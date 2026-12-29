@@ -61,6 +61,7 @@ static HA: Action = Action {
     casts: &[(Stamina, -1000.0)],
     end_skill: Some(18),
     cast_priority: 2,
+    cast_position: Grounded,
     ..ACTION
 };
 static HA_LOOP: Action = Action {
@@ -80,10 +81,20 @@ static HA_END: Action = Action {
     cast: Cast::Heavy,
     plays: &[play(M1606, "1606014 AM_Attack05_01_End_02")],
     after: &[&HA, &HA_LOOP],
+    needs: &[Need::Most(Forte1, 99.0)],
+    ..ACTION
+};
+static HA_END_UP: Action = Action {
+    label: "Pero, Easy (End, Up)",
+    input: Input::BasicHold,
+    cast: Cast::Heavy,
+    plays: &[play(M1606, "1606013 AM_Attack05_01_End_01")],
+    after: &[&HA, &HA_LOOP],
+    needs: &[Need::Least(Forte1, 100.0)],
+    end_position: Midair,
     bullets: &[Bullet {
-        at: At::Frame(30),
-        // The release's own +100 is banked by now, so 100 at release reads 200 here.
-        at_hit: &[Change { when: Trigger::If(|f| f.forte(1) >= 200.0), gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }],
+        at: At::Frame(21),
+        at_hit: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }],
         ..MARK
     }],
     ..ACTION
@@ -95,6 +106,7 @@ static ACROBATIC_TRICK: Action = Action {
     end_position: Midair,
     casts: &[(Forte1, 100.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -215,6 +227,7 @@ static COMMEDIA_IMPROVVISO: Action = Action {
     label: "Commedia Improvviso!",
     plays: &[play(M1606, "1606010 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static COMMEDIA_ATK: Effect = Effect {
@@ -323,6 +336,7 @@ static S5: Effect = Effect {
     pays: &[
         Pay { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), stats: &[B1606.line(sequence_skill(5, 1606010))], ..PAY },
         Pay { when: Trigger::Action(&[&HA_END]), stats: &[B1606.line(sequence_skill(5, 1606014))], ..PAY },
+        Pay { when: Trigger::Action(&[&HA_END_UP]), stats: &[B1606.line(sequence_skill(5, 1606013))], ..PAY },
     ],
     ..PIECE
 };
@@ -349,7 +363,22 @@ static MATRIX_TEAM: Effect = Effect {
     stats: &[(DmgBonus, 20.0, HAVOC)],
     ..BUFF
 };
-pub static ROCCIA_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1606, "Roccia") };
+pub static ROCCIA_RESONATOR: Resonator = Resonator {
+    effect: Effect {
+        name: "Roccia",
+        on_cast: Some(|f| {
+            let stages = [&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3_BOUNCE, &RECREATION_BOUNCE];
+            if f.press.cast == Cast::AirDodge
+                && let Some(stage) = stages.into_iter().find(|stage| f.after(stage))
+            {
+                f.chain_as(stage.press());
+            }
+        }),
+        ..PIECE
+    },
+    matrix: Some(&MATRIX),
+    ..resonator!(1606, "Roccia")
+};
 
 const ROCCIA_LOADOUT: Loadout = Loadout {
     resonator: &ROCCIA_RESONATOR,

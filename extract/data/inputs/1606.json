@@ -1,0 +1,36 @@
+{
+  "BP_Input_Luokeke": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1606022, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1606001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 1606002, "when": [["ground"], ["tag", -546689771]]},
+      {"skill": 1606003, "when": [["ground"], ["tag", -597022628]]},
+      {"skill": 1606001, "when": [["ground"], ["not", "tag", -580245009], ["not", "tag", 1414186847]]},
+      {"skill": 1606004, "when": [["ground"]]},
+      {"skill": 1606027, "when": [["forte1", "<", 100], ["tag", -341856328]]},
+      {"skill": 1606015, "when": [["forte1", "<", 100]]},
+      {"skill": 1606007, "when": [["tag", 1459704896]]},
+      {"skill": 1606020, "when": [["tag", -1325526953]]},
+      {"skill": 1606021, "when": [["tag", -1895287750]]},
+      {"skill": 1606015}
+    ],
+    "Basic hold": [
+      {"skill": 1606005, "when": [["window"], ["ground"]]},
+      {"skill": 1606027, "when": [["window"], ["forte1", "<", 100], ["tag", -341856328]]},
+      {"skill": 1606015, "when": [["window"], ["forte1", "<", 100]]},
+      {"skill": 1606007, "when": [["window"], ["tag", 1459704896]]},
+      {"skill": 1606020, "when": [["window"], ["tag", -1325526953]]},
+      {"skill": 1606021, "when": [["window"], ["tag", -1895287750]]},
+      {"skill": 1606015, "when": [["window"]]}
+    ],
+    "Skill press": [
+      {"skill": 1606009, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1606010, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.3}
+  },
+  "tags": {"-1895287750": "角色.R2T1LuokekeMd10011.状态标识.灵感3层", "-1325526953": "角色.R2T1LuokekeMd10011.状态标识.灵感2层", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-597022628": "角色.R2T1LuokekeMd10011.技能标识.普攻2", "-580245009": "角色.R2T1LuokekeMd10011.技能标识.普攻3", "-546689771": "角色.R2T1LuokekeMd10011.技能标识.普攻1", "-341856328": "角色.R2T1LuokekeMd10011.状态标识.共鸣6状态判定", "1414186847": "角色.R2T1LuokekeMd10011.技能标识.QTE", "1459704896": "角色.R2T1LuokekeMd10011.状态标识.灵感1层"}
+}

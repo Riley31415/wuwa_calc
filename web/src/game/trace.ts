@@ -9,6 +9,8 @@ import type { Attribute, Cast, Input, Node, Position, Scaling, StatKey, Subtype,
 
 export const TUNE_BREAK_ENEMY = { name: "Tune Break", color: "#c9d2de" };
 export const HIT_PRECISION = 10;
+// A second in the units of the engine's `Time`.
+const TIME_UNITS = 6000;
 
 // Bars read Energy, Concerto, Forte 1 to 3, Offtune.
 export const enum Bar { Energy, Concerto, Forte, Offtune = 5, DirectOfftune }
@@ -92,6 +94,7 @@ export interface Tags { element: Attribute | null; type: Type | null; subtype: S
 export interface Bullet extends Tags { at: number; commit: number; mv: number; gives: Bars }
 export interface Press extends Omit<RawPress, "bullets"> { bullets: Bullet[]; input: Input }
 export interface StatEntry { stat: StatKey; value: number; source: string; owner: string | null }
+// Its times in seconds.
 export interface Held { name: string; owner: string; left: number; tick: number | null; gameRows: string[] }
 export interface Gain { source: string; owner: string | null; when: RawRow["moved"][number][2]; at: number;
   gains: number[] }
@@ -179,7 +182,8 @@ export function fightOf(members: Member[], trace: Trace): Fight {
   const snaps = trace.rows.map((row): Snap => {
     const press = presses[row.press]!, { maxForte, forteScale } = members[row.who]!.loadout.resonator;
     const heldOf = (pool: number): Held[] => (row.held[pool] ?? []).map(([name, owner, left, tick]) =>
-      ({ name: text(name), owner: nameOf(owner), left, tick, gameRows: trace.gameRows[name]! }));
+      ({ name: text(name), owner: nameOf(owner), left: left / TIME_UNITS,
+        tick: tick === null ? null : tick / TIME_UNITS, gameRows: trace.gameRows[name]! }));
     return {
       ...tagsOf(row.word), press, name: row.wait ?? press.name, member: nameOf(row.who), slot: nameOf(row.from),
       source: row.by ? { name: text(row.by[0]), owner: nameOf(row.by[1]), left: 0, tick: null,

@@ -1,9 +1,10 @@
-use super::action::{NEVER, Timing};
+use super::action::Timing;
 use super::effect::{E, Held, Rows, Shows};
 use super::fight::{Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::Bars;
 use super::stats::*;
+use super::time::Time;
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter, Result};
 use std::rc::Rc;
@@ -64,9 +65,8 @@ pub struct Paid {
 #[derive(Clone)]
 pub struct Shown {
     pub by: Source,
-    pub left: i32,
-    // Game frames to its next tick.
-    pub tick: Option<i32>,
+    pub left: Time,
+    pub tick: Option<Time>,
 }
 // What its member, the team and the enemy hold, but for what they wear.
 pub type Rosters = [Vec<Shown>; 3];
@@ -180,14 +180,13 @@ impl Fight {
         let trace = self.trace.as_ref().unwrap();
         [who, self.team(), self.enemy()].map(|on| {
             let worn = |g: E| trace.equipped.iter().any(|(by, w)| *by == on && std::ptr::eq(*w, g));
-            let left = |h: &Held| if h.expires < NEVER { h.expires - self.clock.game } else { 0 };
             let held = self.pools[on].held().iter().filter(|h| !h.effect.name.is_empty() && !worn(h.effect));
             let by = |h: &Held| Source {
                 name: self.called(h.effect, h.stacks),
                 owner: self.owner(h.effect),
                 rows: h.effect.rows,
             };
-            held.map(|h| Shown { by: by(h), left: left(h), tick: self.next_tick(h) }).collect()
+            held.map(|h| Shown { by: by(h), left: self.left_of(h), tick: self.next_tick(h) }).collect()
         })
     }
 
@@ -381,10 +380,10 @@ impl Fight {
         if at < self.clock.real
             && let Some((from, then)) = std::mem::take(&mut t.pools).into_iter().rfind(|(from, _)| *from <= at)
         {
-            let gone = self.clock.game_of(at) - self.clock.game_of(from);
+            let gone = Time::frames(self.clock.game_of(at) - self.clock.game_of(from));
             held = then.map(|pool| {
-                let still = pool.into_iter().filter(|h| h.left == 0 || h.left >= gone);
-                still.map(|h| Shown { left: if h.left == 0 { 0 } else { h.left - gone }, ..h }).collect()
+                let still = pool.into_iter().filter(|h| !h.left.is_some() || h.left >= gone);
+                still.map(|h| Shown { left: if h.left.is_some() { h.left - gone } else { h.left }, ..h }).collect()
             });
         }
         t.pools.clear();

@@ -84,6 +84,7 @@ static DC: Action =
 static FROST_SPLINTER: Action = Action {
     label: "Frost Splinter: Present Self",
     plays: &[play(M1108, "1108005 AM_Attack04Pro")],
+    cast_position: Grounded,
     needs: &[Need::Least(Forte1, 300.0)],
     casts: &[(Forte1, -300.0)],
     bullets: &[Bullet {
@@ -185,29 +186,43 @@ static UMA3: Action = Action {
     ..FORECLAIMED_BASIC
 };
 static UMA3_HOLD: Action = Action {
-    input_priority: 2,
+    input_priority: 1,
     cast_position: Midair,
     holds: &[&FORECLAIMED_SELF],
     ..on_input(&UMA3, Input::BasicHold)
 };
 static UHA: Action =
     Action { label: "Foreclaimed Self", plays: &[play(M1108, "1108106 AM_AttackBurst06_End")], ..FORECLAIMED };
-static BITTERFROST: Action = Action {
+const BITTERFROST_DEF: Action = Action {
     label: "Bitterfrost: Foreclaimed Self",
     plays: &[play(M1108, "1108107 AM_AttackBurst06Pro")],
+    cast_position: Grounded,
     end_position: Grounded,
-    input_priority: 1,
+    input_priority: 2,
     needs: &[Need::Least(Forte3, 3.0)],
     casts: &[(Forte3, -3.0)],
     bullets: &[Bullet { at: At::Hit(9), ..LAYS_CHAFE }],
     effect: Effect { at_cast: &[Change { gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }], ..BUFF },
     ..FORECLAIMED
 };
+static BITTERFROST: Action = BITTERFROST_DEF;
+static BITTERFROST_MIDAIR: Action = Action {
+    plays: &[
+        play(M1108, "1108107 AM_AttackBurst06Pro_Air_Start midair"),
+        play(M1108, "1108107 AM_AttackBurst06Pro_Air_Loop midair"),
+        play(M1108, "1108107 AM_AttackBurst06Pro_Air_End midair"),
+        play(M1108, "1108107 AM_AttackBurst06Pro midair"),
+    ],
+    cast_position: Midair,
+    form_of: Some(&BITTERFROST),
+    ..BITTERFROST_DEF
+};
 
 static FROSTBLIGHT: Action = Action {
     label: "Frostblight: Present Self",
     plays: &[play(M1108, "1108011 AM_Skill01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&FROSTBLIGHT_ENHANCED)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..PRESENT
 };
 static FORECLAIMED_SKILL_COOLDOWN: Cooldown = K1108.cooldown(1108111);
@@ -247,11 +262,13 @@ static INWARD_VISION: Action = Action {
         }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..ACTION
 };
 const BLADE_LIBERATION_DEF: Action = Action {
     label: "Foreclaiming: Blade Liberation",
     plays: &[play(M1108, "1108131 AM_Burst02 2fca1ea3=0")],
+    cast_position: Grounded,
     holds: &[&FORECLAIMED_SELF],
     shared_cooldown: Some(&BLADE_LIBERATION_COOLDOWN),
     empties: &[Forte1, Forte2, Forte3],
@@ -340,12 +357,14 @@ static IAI_AIR_FLASH: Action = Action { cast: Cast::AirDodge, cast_position: Mid
 static IAI_HOLD: Action = Action {
     cast_position: Grounded,
     after: &[&JADE_CLEAVE, &PETALFALL],
+    in_window: true,
     needs: FULL_FROSTHEART,
     ..on_input(&IAI_FLASH, Input::SkillHold)
 };
 static IAI_AIR_HOLD: Action = Action {
     cast_position: Midair,
     after: &[&JADE_CLEAVE, &PETALFALL],
+    in_window: true,
     needs: FULL_FROSTHEART,
     ..on_input(&IAI_AIR_FLASH, Input::SkillHold)
 };
@@ -603,14 +622,14 @@ pub static HIYUKI: Loadout = Loadout {
         // 4 iai:
         // UHA, UBA2, UBA3, UHA, UBA2, UBA3, UHA, UBA2, UBA3.commit(0), DODGE, IAI.commit(0), JUMP,
         // PETALFALL.commit(0), DODGE, IAI, IAI.commit(0), JUMP, PETALFALL.commit(0), DODGE, IAI,
-        let plunge = rotation![IAI.commit(0), JUMP, UMA3_HOLD];
+        let leap = rotation![IAI.commit(0), JUMP, BITTERFROST_MIDAIR, VOIDBORNE_CONSTRUCT];
         let finish = rotation![BITTERFROST, VOIDBORNE_CONSTRUCT];
         let (visit, last) = if sequence < 2 {
-            let visit = [foreclaim, plunge, finish].concat();
+            let visit = [foreclaim, leap].concat();
             (visit.clone(), visit)
         } else {
             let visit = [foreclaim, rotation![IAI]].concat();
-            ([visit.clone(), plunge, finish.clone()].concat(), [visit, finish].concat())
+            ([visit.clone(), leap].concat(), [visit, finish].concat())
         };
         let swap_in = rotation![BA2, BA3.hit(1), FROSTBLIGHT];
         vec![

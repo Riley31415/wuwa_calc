@@ -40,6 +40,7 @@ static DC: Action = Action { label: "Concealed Edge", plays: &[play(M1601, "1601
 static HA: Action = Action {
     label: "Concealed Edge",
     plays: &[play(M1601, "1601011 AM_Skill01_End")],
+    cast_position: Grounded,
     casts: &[(Stamina, -3000.0)],
     ..ACTION
 };
@@ -107,9 +108,11 @@ static FORTIFIED_DEFENSE: Action = Action {
     plays: &[play(M1601, "1601030 AM_Skill02")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&ROCKSTEADY).n(3)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
-static UNMOVABLE: Action = Action { label: "Unmovable", plays: &[play(M1601, "1601040 AM_Burst01")], ..ACTION };
+static UNMOVABLE: Action =
+    Action { label: "Unmovable", plays: &[play(M1601, "1601040 AM_Burst01")], cast_position: Grounded, ..ACTION };
 static DEFENSE_FORMATION: Action =
     Action { label: "Defense Formation", plays: &[play(M1601, "1601061 AM_SkillQte")], ..ACTION };
 static IRON_WILL: Action = Action {
@@ -121,8 +124,8 @@ static IRON_WILL: Action = Action {
     ..ACTION
 };
 
-fn shield_life(f: &Fight) -> i32 {
-    if f.is_held(&S3) { 60 * 30 } else { 60 * 12 }
+fn shield_life(f: &Fight) -> Time {
+    Time::frames(if f.is_held(&S3) { 60 * 30 } else { 60 * 12 })
 }
 static ROCKSTEADY: Effect = Effect {
     name: "Taoqi: Rocksteady Shield",
@@ -131,7 +134,7 @@ static ROCKSTEADY: Effect = Effect {
     duration: Duration::By(|f, _| shield_life(f)),
     // A frame early: once the duration runs out there are no shields left to convert.
     tick: Some(Tick {
-        every: Every::By(|f| shield_life(f) - 1),
+        every: Every::By(|f| shield_life(f) - Time::frames(1)),
         fire: Fire::Now(|f| {
             if f.tick_nth == 1 {
                 convert_shields(f);

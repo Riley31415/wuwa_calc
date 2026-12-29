@@ -87,8 +87,12 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
     }
 }
 
-static DC: Action =
-    Action { label: "Rod Technique", plays: &[play(M1513, "1513012 AM_LinitAttack")], ..LUCIELLE_ACTION };
+static DC: Action = Action {
+    label: "Rod Technique",
+    plays: &[play(M1513, "1513012 AM_LinitAttack")],
+    lacks: &[&WAVE_FORM],
+    ..LUCIELLE_ACTION
+};
 static BA1: Action = Action {
     label: "Rod Technique 1",
     plays: &[play(M1513, "1513001 AM_Attack01")],
@@ -150,6 +154,7 @@ static ROD_SKILL: Action = Action {
     lacks: &[&STORM],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }; 7],
     effect: Effect { at_cast: HEAL, ..BUFF },
+    cast_position: Grounded,
     ..LUCIELLE_ACTION
 };
 
@@ -511,7 +516,7 @@ static WATCH_DRAIN: Effect = Effect {
     rows: rows(&[buff(1513820013), buff(1513820021)]),
     max_stacks: 3,
     tick: Some(Tick {
-        every: Every::Frames(B1513.period(1513820021)),
+        every: Every::Time(B1513.period(1513820021)),
         fire: Fire::Now(|f| {
             lose_hp(f);
             f.remove(&WATCH_DRAIN, 1);

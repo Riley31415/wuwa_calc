@@ -31,7 +31,8 @@ static BA3: Action =
     Action { label: "Fengyiquan 3", plays: &[play(M1405, "1405003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
 static BA4: Action =
     Action { label: "Fengyiquan 4", plays: &[play(M1405, "1405004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static HA: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405005 AM_Attack06")], ..ACTION };
+static HA: Action =
+    Action { label: "Fengyiquan", plays: &[play(M1405, "1405005 AM_Attack06")], cast_position: Grounded, ..ACTION };
 static MA: Action = Action {
     label: "Fengyiquan Plunge",
     plays: &[play(M1405, "1405014 AM_AirAttack_End midair")],
@@ -49,6 +50,7 @@ static CHI_PARRY: Action = Action {
     plays: &[play(M1405, "1405011 AM_Skill01_4")],
     bullets: ON_CONCERTO,
     shared_cooldown: Some(&CALMING_AIR_CD),
+    cast_position: Grounded,
     ..ACTION
 };
 // static CHI_COUNTER: Action = Action {
@@ -72,6 +74,7 @@ static SPECIAL_CHI_COUNTER: Action = Action {
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
     effect: Effect { on_hit: Some(gain_shield), ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
@@ -81,8 +84,12 @@ static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&SPECIAL_CHI_COUNTER]),
     ..BUFF
 };
-static PURIFICATION_FORCE_FIELD: Action =
-    Action { label: "Purification Force Field", plays: &[play(M1405, "1405015 AM_Burst01")], ..ACTION };
+static PURIFICATION_FORCE_FIELD: Action = Action {
+    label: "Purification Force Field",
+    plays: &[play(M1405, "1405015 AM_Burst01")],
+    cast_position: Grounded,
+    ..ACTION
+};
 
 // One hold, split where each ring closes; the kit takes its Forte at once and gives its shield itself
 const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
@@ -99,6 +106,7 @@ static ZHOUTIAN_PROGRESS: Effect = Effect {
 static PRIMORDIAL_CHI_SPIRAL: Action = Action {
     label: "Primordial Chi Spiral",
     plays: &[SPIRAL.during(0, 99)],
+    cast_position: Grounded,
     input_priority: 1,
     needs: &[Need::Least(Forte1, 120.0)],
     casts: &[(Forte1, -120.0)],

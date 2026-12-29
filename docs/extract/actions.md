@@ -7,6 +7,7 @@ compared with the kits (`extract/engine/`). The rules behind the frames are the 
 | what | made by |
 | --- | --- |
 | `extract/data/actions/`, `extract/data/resonators.json` | `python -I extract/engine/actions.py <slug or id ... \| all>` |
+| `extract/data/bullets/` | `python -I extract/engine/bullets.py [slug or id ...]` |
 | the comparison with the kits | `python -I extract/engine/check.py <build> [resonator ... \| shared \| echoes]` |
 | echo assets beside the kits' echo presses | `python -I extract/engine/echocompare.py` |
 | what an agent needs to write a new kit | `python -I extract/engine/fullkit.py <build> <slug>` |
@@ -34,8 +35,8 @@ One line a play of the export:
   (above one), `cooldownDelay`, the time until it starts, and `cooldownGroup`, which the skills that share one cooldown have in
   common. The later stages of a skill of several have `cooldownSeconds` 0: the game gives them none, whatever their row
   says (**C#** `CharacterSkillCdComponent.InitSkillCdBySkillInfo`)
-- `nextStage` is on a skill with a stage after it: that stage's `skill`, and the seconds from this one's cast `from` and
-  `until` which it can be pressed (**C#** `MultiSkillData.StartMultiSkill`). No `from` is at once
+- `nextSkill` is a skill's next stage, and `nextWindow` the frames of this one's it can be pressed on, from and until
+  (**C#** `MultiSkillData.StartMultiSkill`). The export's own: the window is part of the action, so it has no seconds
 - What a Resonance Chain does to a cooldown or its charges is not in the file: it is in another skill's row or in a
   buff's effect (`ModifyCd`, `AddSkillLimitCount`)
 - The export's `gauge1` to `gauge5` are written `forte1` to `forte5`. A play that needs a tag or a test has it at the
@@ -157,4 +158,4 @@ hit of a play, by the game's row, in its seconds. A field, a summon or a sword l
   resonator's bullet
 - An entity launches from its own table (**C#** `BaseSkillComponent.FindBulletDataMain`), so a number can be two bullets: where a
   summon has another by the same one (three of Ciaccona's), the resonator's is written
-- The engine doesn't read the file yet
+- The engine reads the times (`docs/engine/data.md` # bullets), but not `hits` and `times`

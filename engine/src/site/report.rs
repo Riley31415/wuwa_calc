@@ -9,6 +9,7 @@ use crate::engine::frames::Kind;
 use crate::engine::gauges::Bars;
 use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
+use crate::engine::time::Time;
 use crate::engine::trace::{Moment, Moved, Name, Pressed, Rosters, Shown, Source, Trace, When};
 use crate::solve::loadout::Pick;
 use crate::solve::team::{Build, Run};
@@ -327,7 +328,7 @@ impl<'a> Report<'a> {
     fn held(&self, of: &Rosters, said: &mut Said) -> Json {
         let mut one = |h: &Shown| {
             let (name, owner) = said.source(&h.by);
-            let (left, tick) = (h.left, h.tick);
+            let (left, tick) = (h.left.in_units(), h.tick.map(Time::in_units));
             json!([name, owner, left, tick])
         };
         Each(of.iter().map(|pool| Each(pool.iter().map(&mut one)).json())).json()

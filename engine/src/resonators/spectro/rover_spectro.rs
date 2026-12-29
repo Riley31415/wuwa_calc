@@ -55,6 +55,8 @@ static BA3: Action = Action {
     effect: READIES_RESONANCE,
     ..BASIC_ATTACK
 };
+static RESONANCE_HOLD: Action =
+    Action { input_priority: 1, after: &[&BA3], holds: &[&RESONANCE_READY], ..on_input(&RESONANCE, Input::BasicHold) };
 static BA4: Action = Action {
     label: "Vibration Manifestation 4",
     plays: &[play(M1502, "1502004 AM_Attack04")],
@@ -80,6 +82,7 @@ static HA: Action = Action {
     label: "Vibration Manifestation",
     plays: &[play(M1502, "1502008 AM_Attack09")],
     effect: READIES_RESONANCE,
+    cast_position: Grounded,
     ..ACTION
 };
 static RESONANCE: Action = Action {
@@ -103,6 +106,7 @@ static RESONATING_SLASHES: Action = Action {
     label: "Resonating Slashes",
     plays: &[play(M1502, "1502100 AM_Skill01")],
     shared_cooldown: Some(&SKILL_CD),
+    cast_position: Grounded,
     ..ACTION
 };
 static RESONATING_SPIN: Action = Action {
@@ -118,6 +122,7 @@ static RESONATING_SPIN: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte1, 50.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&ECHOES_READY)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
@@ -139,6 +144,7 @@ static ECHOING_ORCHESTRA: Action = Action {
         ..BULLET
     }],
     casts: &[(Energy, -12500.0)],
+    cast_position: Grounded,
     ..ACTION
 };
 static WAVESHOCK: Action = Action { label: "Waveshock", plays: &[play(M1502, "1502501 AM_SkillQte")], ..ACTION };

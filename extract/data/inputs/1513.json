@@ -1,0 +1,104 @@
+{
+  "BP_Input_Luxier": {
+    "keeps": {"Basic": {"press": 0.3, "hold": 0.3, "release": 0.2}, "Skill": {"press": 0.3, "hold": 0.2, "release": 0.2}, "Liberation": {"press": 0.3, "hold": 0.2, "release": 0.2}},
+    "Basic press": [
+      {"skill": 1513601, "when": [["tag", -1724444180], ["not", "tag", -2122137094], ["air"]]},
+      {"skill": 1513012, "when": [["tag", -1724444180], ["not", "tag", -2122137094], ["tag", -1221493771]]},
+      {"command": "nothing", "when": [["tag", -1724444180], ["any", ["not", "tag", -2122137094], ["tag", -481286397]]]},
+      {"skill": 1513104, "when": [["tag", -1724444180], ["window"], ["tag", 1360179719]]},
+      {"skill": 1513105, "when": [["tag", -1724444180], ["window"], ["tag", 792800888]]},
+      {"skill": 1513106, "when": [["tag", -1724444180], ["window"], ["tag", 358694620]]},
+      {"skill": 1513103, "when": [["tag", -1724444180], ["window"], ["tag", 1473123679]]},
+      {"skill": 1513104, "when": [["tag", -1724444180], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["tag", -1724444180]]},
+      {"skill": 1513103, "when": [["tag", 1473123679], ["tag", -2122137094]]},
+      {"command": "nothing", "when": [["tag", 1473123679], ["ground"]]},
+      {"skill": 1513601, "when": [["tag", 1473123679]]},
+      {"command": "nothing", "when": [["tag", 1360179719], ["not", "tag", -2122137094], ["ground"]]},
+      {"skill": 1513601, "when": [["tag", 1360179719], ["not", "tag", -2122137094]]},
+      {"command": "nothing", "when": [["tag", 1360179719], ["tag", -481286397]]},
+      {"skill": 1513103, "when": [["tag", 1360179719], ["not", "window"], ["not", "tag", 1108568622]]},
+      {"skill": 1513104, "when": [["tag", 1360179719]]},
+      {"command": "nothing", "when": [["tag", 792800888], ["not", "tag", -2122137094], ["ground"]]},
+      {"skill": 1513601, "when": [["tag", 792800888], ["not", "tag", -2122137094]]},
+      {"command": "nothing", "when": [["tag", 792800888], ["tag", -481286397]]},
+      {"skill": 1513105, "when": [["tag", 792800888], ["window"]]},
+      {"skill": 1513104, "when": [["tag", 792800888], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["tag", 792800888]]},
+      {"skill": 1513601, "when": [["not", "tag", 358694620], ["air"]]},
+      {"skill": 1513012, "when": [["not", "tag", 358694620], ["tag", -1221493771]]},
+      {"command": "nothing", "when": [["not", "tag", 358694620]]},
+      {"command": "nothing", "when": [["tag", -2122137094], ["tag", -481286397]]},
+      {"skill": 1513106, "when": [["tag", -2122137094], ["window"]]},
+      {"skill": 1513104, "when": [["tag", -2122137094], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["tag", -2122137094]]},
+      {"skill": 1513601, "when": [["air"]]}
+    ],
+    "Basic hold": [
+      {"skill": 1513106, "when": [["air"], ["not", "tag", -1724444180], ["tag", 358694620], ["tag", -2122137094], ["not", "tag", -481286397], ["window"]]},
+      {"skill": 1513104, "when": [["air"], ["not", "tag", -1724444180], ["tag", 358694620], ["tag", -2122137094], ["not", "tag", -481286397], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["air"], ["not", "tag", -1724444180], ["tag", 358694620], ["tag", -2122137094], ["not", "tag", -481286397]]},
+      {"command": "nothing", "when": [["air"], ["not", "tag", -1724444180]]},
+      {"skill": 1513104, "when": [["any", ["air"], ["tag", -1724444180]], ["tag", -2122137094], ["not", "tag", -481286397], ["window"], ["tag", 1360179719]]},
+      {"skill": 1513105, "when": [["any", ["air"], ["tag", -1724444180]], ["tag", -2122137094], ["not", "tag", -481286397], ["window"], ["tag", 792800888]]},
+      {"skill": 1513106, "when": [["any", ["air"], ["tag", -1724444180]], ["tag", -2122137094], ["not", "tag", -481286397], ["window"], ["tag", 358694620]]},
+      {"skill": 1513103, "when": [["any", ["air"], ["tag", -1724444180]], ["tag", -2122137094], ["not", "tag", -481286397], ["window"], ["tag", 1473123679]]},
+      {"skill": 1513104, "when": [["any", ["air"], ["tag", -1724444180]], ["tag", -2122137094], ["not", "tag", -481286397], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["any", ["air"], ["tag", -1724444180]], ["tag", -2122137094], ["not", "tag", -481286397]]},
+      {"command": "nothing", "when": [["any", ["air"], ["tag", -1724444180]]]},
+      {"skill": 1513103, "when": [["not", "ended"], ["window"], ["tag", 1473123679], ["tag", -2122137094], ["not", "tag", -481286397]]},
+      {"command": "nothing", "when": [["not", "ended"], ["window"], ["tag", 1473123679]]},
+      {"skill": 1513201, "when": [["not", "ended"], ["window"], ["not", "tag", 1618915889]]},
+      {"command": "nothing", "when": [["not", "ended"]]},
+      {"command": "nothing", "when": [["not", "tag", 1473123679], ["tag", 1618915889]]},
+      {"skill": 1513201, "when": [["not", "tag", 1473123679]]},
+      {"skill": 1513104, "when": [["tag", -2122137094], ["not", "tag", -481286397], ["not", "window"], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["tag", -2122137094], ["not", "tag", -481286397]]}
+    ],
+    "Basic release": [
+      {"skill": 1513002, "when": [["not", "tag", 1360179719], ["not", "tag", 792800888], ["not", "tag", 358694620], ["ground"], ["window"], ["tag", -749655928]]},
+      {"skill": 1513003, "when": [["not", "tag", 1360179719], ["not", "tag", 792800888], ["not", "tag", 358694620], ["ground"], ["window"], ["tag", -467030389]]},
+      {"skill": 1513001, "when": [["not", "tag", 1360179719], ["not", "tag", 792800888], ["not", "tag", 358694620], ["ground"]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["tag", -2122137094], ["tag", -481286397]]},
+      {"skill": 1513104, "when": [["tag", -2122137094], ["window"], ["tag", 1360179719]]},
+      {"skill": 1513105, "when": [["tag", -2122137094], ["window"], ["tag", 792800888]]},
+      {"skill": 1513106, "when": [["tag", -2122137094], ["window"], ["tag", 358694620]]},
+      {"skill": 1513104, "when": [["tag", -2122137094], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["tag", -2122137094]]},
+      {"skill": 1513301, "when": [["ground"]]}
+    ],
+    "Skill hold": [
+      {"command": "nothing", "when": [["tag", -2122137094], ["tag", -481286397]]},
+      {"skill": 1513104, "when": [["tag", -2122137094], ["window"], ["tag", 1360179719]]},
+      {"skill": 1513105, "when": [["tag", -2122137094], ["window"], ["tag", 792800888]]},
+      {"skill": 1513106, "when": [["tag", -2122137094], ["window"], ["tag", 358694620]]},
+      {"skill": 1513104, "when": [["tag", -2122137094], ["tag", 1108568622]]},
+      {"skill": 1513103, "when": [["tag", -2122137094]]},
+      {"skill": 1513301, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["air"], ["above", 1000]]},
+      {"skill": 1513401, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"skill": 1513304, "when": [["not", "tag", -1580467527], ["tag", -1724444180]]},
+      {"command": "nothing", "when": [["not", "tag", -1580467527], ["tag", -2122137094], ["tag", -481286397]]},
+      {"skill": 1513302, "when": [["not", "tag", -1580467527], ["tag", -2122137094]]},
+      {"command": "jump", "when": [["not", "tag", -925267562]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997], ["not", "tag", -1724444180]]},
+      {"command": "nothing", "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997], ["tag", -481286397]]},
+      {"skill": 1513701, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007], ["not", "tag", -1724444180]]},
+      {"skill": 1513701, "when": [["not", "tag", 1748929007], ["not", "tag", -481286397]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Skill": 0.25}
+  },
+  "tags": {"-2122137094": "角色.R2T1LuxierMd10011.状态标识.4444ecca", "-1724444180": "角色.R2T1LuxierMd10011.状态标识.骑龙状态", "-1580467527": "行为状态.动作状态.正常潜水", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-925267562": "角色.Common.禁止开伞", "-749655928": "角色.R2T1LuxierMd10011.技能ID.普攻1", "-481286397": "角色.R2T1LuxierMd10011.状态标识.20b0fdeb", "-467030389": "角色.R2T1LuxierMd10011.技能ID.普攻2", "-69562997": "功能.功能制作.保持持续奔跑", "358694620": "角色.R2T1LuxierMd10011.技能ID.普攻5", "792800888": "角色.R2T1LuxierMd10011.技能ID.普攻4", "1108568622": "角色.R2T1LuxierMd10011.技能ID.空中闪避", "1360179719": "角色.R2T1LuxierMd10011.技能ID.fa951e75", "1473123679": "角色.R2T1LuxierMd10011.技能ID.技能1", "1618915889": "角色.R2T1LuxierMd10011.状态标识.重击蓄力", "1748929007": "角色.Common.技能通用标识.闪避禁止"}
+}

@@ -9,6 +9,7 @@ use syn::{BinOp, Expr, Item, Lit, Member, Type};
 
 #[path = "../src/gear/seconds.rs"]
 mod seconds;
+const FRAME: i32 = 100;
 
 fn files_in(path: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(path).unwrap().map(|file| file.unwrap().path());
@@ -42,17 +43,18 @@ fn rows_in(folder: &str, id: &str) -> impl Iterator<Item = (String, Value)> + us
     let file = fs::read_to_string(data.join(folder).join(format!("{id}.json"))).unwrap_or("{}".into());
     serde_json::from_str::<Map<String, Value>>(&file).unwrap().into_iter()
 }
-fn frames_of(row: &Value, time: &str) -> Option<i32> {
-    row[time].as_f64().map(seconds::frames)
+// Every time here is in the units of `Time`.
+fn time_of(row: &Value, time: &str) -> Option<i32> {
+    row[time].as_f64().map(seconds::units)
 }
 // The times a row has that an effect can last, and the reader of each.
 fn lasting(row: &Value) -> Vec<(i32, &'static str)> {
-    let stage = &row["nextStage"];
-    let open = frames_of(stage, "until").map(|until| until - frames_of(stage, "from").unwrap_or(0));
+    let open =
+        row["nextWindow"].as_array().map(|on| (on[1].as_i64().unwrap() - on[0].as_i64().unwrap()) as i32 * FRAME);
     let cooldowns =
-        ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].map(|kind| (frames_of(row, kind), "cooldown"));
-    let times = [(frames_of(row, "seconds"), "lasts"), (open, "stays_open")].into_iter().chain(cooldowns);
-    times.filter_map(|(frames, reader)| Some((frames?, reader))).collect()
+        ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].map(|kind| (time_of(row, kind), "cooldown"));
+    let times = [(time_of(row, "seconds"), "lasts"), (open, "stays_open")].into_iter().chain(cooldowns);
+    times.filter_map(|(time, reader)| Some((time?, reader))).collect()
 }
 
 fn is_gear(of: &Type) -> bool {
@@ -129,6 +131,12 @@ fn worth(sum: &Expr, consts: &HashMap<String, TokenStream>) -> Option<i32> {
         _ => None,
     }
 }
+// What `Time::frames` of such a sum is.
+fn frames(time: &Expr, consts: &HashMap<String, TokenStream>) -> Option<i32> {
+    let Expr::Call(call) = time else { return None };
+    let of_frames = call.func.to_token_stream().to_string() == "Time :: frames";
+    worth(call.args.first().filter(|_| of_frames)?, consts).map(|frames| frames * FRAME)
+}
 // The numbers a closure's branches come to.
 fn worths(code: TokenStream, consts: &HashMap<String, TokenStream>) -> Vec<i32> {
     if let Some(frames) = syn::parse2(code.clone()).ok().and_then(|sum| worth(&sum, consts)) {
@@ -179,13 +187,18 @@ impl Says {
                         if is_of("Every")
                             && let Some(TokenTree::Group(ticks)) = trees.get(at + 1) =>
                     {
-                        self.ticks.extend(worths(ticks.stream(), consts));
+                        self.ticks.extend(worths(ticks.stream(), consts).iter().map(|frames| frames * FRAME));
                     }
                     "Frames"
                         if is_of("Duration")
                             && let Some(TokenTree::Group(sum)) = trees.get(at + 1) =>
                     {
-                        self.lasts.extend(syn::parse2(sum.stream()).ok().and_then(|sum| worth(&sum, consts)));
+                        self.lasts.extend(
+                            syn::parse2(sum.stream())
+                                .ok()
+                                .and_then(|sum| worth(&sum, consts))
+                                .map(|frames| frames * FRAME),
+                        );
                     }
                     other => {
                         if let Some(code) = consts.get(other)
@@ -224,10 +237,10 @@ fn wrong_with(
         return Some("names a row without its kind: `buff(..)`, `passive(..)`, `tag(..)`".into());
     }
     for (row, of) in rows.iter().filter_map(|row| Some((row, imported.get(row)?))) {
-        if let Some((_, reader)) = lasting(of).iter().find(|(frames, _)| says.lasts.contains(frames)) {
+        if let Some((_, reader)) = lasting(of).iter().find(|(time, _)| says.lasts.contains(time)) {
             return Some(format!("writes by hand a time of {row}, which `extract/data/` has: read it with `{reader}`"));
         }
-        let by_hand = |time: &str| frames_of(of, time).is_some_and(|every| says.ticks.contains(&every));
+        let by_hand = |time: &str| time_of(of, time).is_some_and(|every| says.ticks.contains(&every));
         if by_hand("period") || by_hand("interval") {
             return Some(format!("writes by hand how often {row} ticks: read it with `ticks`, `period` or `interval`"));
         }
@@ -260,23 +273,26 @@ fn wrong_with_press(
         Expr::Call(some) => worth(some.args.first()?, consts),
         other => worth(other, consts),
     };
+    let time = |of: &Expr| match of {
+        Expr::Call(call) if call.func.to_token_stream().to_string() == "Some" => frames(call.args.first()?, consts),
+        other => frames(other, consts),
+    };
     let shared = field(press, "shared_cooldown", items).and_then(|some| {
         let Expr::Call(some) = some else { return None };
         let Expr::Reference(shared) = some.args.first()? else { return None };
         let Expr::Path(shared) = &*shared.expr else { return None };
         items.get(&shared.path.get_ident()?.to_string())
     });
-    let written = |name: &str| field(press, name, items).and_then(number);
-    let of_shared = |name: &str| field(shared?, name, items).and_then(number);
-    let cooldowns = [written("cooldown"), of_shared("frames")];
-    let charges = [written("charges"), of_shared("charges")];
+    let of_shared = |name: &str| field(shared?, name, items);
+    let cooldowns = [field(press, "cooldown", items).and_then(time), of_shared("time").and_then(time)];
+    let charges = [field(press, "charges", items).and_then(number), of_shared("charges").and_then(number)];
     let plays = texts(field(press, "plays", items)?.to_token_stream());
     let skills = plays.iter().filter_map(|play| {
         let id = play.trim_matches('"').split(' ').next()?;
         Some((id, imported.get(&format!("skill {id}"))?))
     });
     skills.into_iter().find_map(|(id, skill)| {
-        let cooldown = frames_of(skill, "cooldownSeconds");
+        let cooldown = time_of(skill, "cooldownSeconds");
         let count = skill["charges"].as_i64().map(|charges| charges as i32);
         let by_hand =
             cooldown.is_some() && cooldowns.contains(&cooldown) || count.is_some() && charges.contains(&count);

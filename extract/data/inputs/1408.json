@@ -1,0 +1,52 @@
+{
+  "BP_Input_Temple": {
+    "keeps": {"Basic": {"press": 0.1, "hold": 0.1, "release": 0.1}, "Skill": {"press": 0.1, "hold": 0.15, "release": 0.1}},
+    "Basic press": [
+      {"skill": 1408008, "when": [["air"], ["tag", -1221493771]]},
+      {"skill": 1408005, "when": [["air"], ["tag", -234170969]]},
+      {"skill": 1408006, "when": [["air"], ["tag", -185351871]]},
+      {"skill": 1408008, "when": [["air"], ["not", "tag", 1150784263], ["not", "tag", 617028448]]},
+      {"skill": 1408007, "when": [["air"]]},
+      {"skill": 1408010, "when": [["tag", -1221493771]]},
+      {"skill": 1408001, "when": [["not", "window"]]},
+      {"skill": 1408004, "when": [["tag", 484704172], ["forte1", "of its most", "<", 1]]},
+      {"skill": 1408202, "when": [["tag", 484704172]]},
+      {"command": "nothing", "when": [["tag", 1496854684], ["forte1", "of its most", "<", 0.5]]},
+      {"skill": 1408203, "when": [["tag", 1496854684]]},
+      {"skill": 1408002, "when": [["not", "tag", -975766218], ["tag", -1064586185]]},
+      {"skill": 1408003, "when": [["not", "tag", -975766218], ["tag", -1731459239]]},
+      {"skill": 1408004, "when": [["not", "tag", -975766218], ["tag", 1675052919]]},
+      {"skill": 1408004, "when": [["not", "tag", -975766218], ["not", "tag", 419544133], ["tag", -547717357]]},
+      {"skill": 1408005, "when": [["not", "tag", -975766218], ["not", "tag", 419544133], ["tag", -234170969]]},
+      {"skill": 1408007, "when": [["not", "tag", -975766218], ["not", "tag", 419544133], ["tag", 1150784263]]},
+      {"skill": 1408006, "when": [["not", "tag", -975766218], ["not", "tag", 419544133], ["tag", -185351871]]},
+      {"skill": 1408001, "when": [["not", "tag", -975766218]]}
+    ],
+    "Basic hold": [
+      {"skill": 1408009, "when": [["ground"], ["tag", -1221493771]]},
+      {"command": "nothing", "when": [["ground"], ["not", "window"]]},
+      {"skill": 1408105, "when": [["ground"], ["tag", -759322097]]},
+      {"skill": 1408104, "when": [["ground"], ["tag", -975766218]]},
+      {"skill": 1408103, "when": [["ground"], ["tag", 1675052919]]},
+      {"skill": 1408101, "when": [["ground"]]},
+      {"skill": 1408009, "when": [["tag", -1221493771]]},
+      {"skill": 1408007, "when": [["window"]]}
+    ],
+    "Basic release": [
+      {"skill": 1408013, "when": [["window"], ["tag", -975766218]]}
+    ],
+    "Skill press": [
+      {"skill": 1408204, "when": [["air"]]},
+      {"skill": 1408201, "when": [["not", "tag", 1496854684], ["forte1", "of its most", "<", 1]]},
+      {"skill": 1408202, "when": [["not", "tag", 1496854684]]},
+      {"skill": 1408201, "when": [["window"], ["forte1", "of its most", "<", 0.5]]},
+      {"skill": 1408203, "when": [["window"]]}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["air"], ["above", 1000]]},
+      {"skill": 1408301, "when": [["energy", "of its most", ">=", 1], ["not", "tag", -800147974]]}
+    ],
+    "holdAfter": {"Basic": 0.15, "Skill": 0.15}
+  },
+  "tags": {"-1731459239": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻2", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1064586185": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻1", "-975766218": "角色.R2T1WindNanzhuMd10011.普攻组.冲刺斩", "-800147974": "功能.功能制作.隐藏按钮功能.隐藏大招按键", "-759322097": "角色.R2T1WindNanzhuMd10011.550c2403.83951277", "-547717357": "角色.R2T1WindNanzhuMd10011.普攻组.普攻派生下落攻击", "-234170969": "角色.R2T1WindNanzhuMd10011.普攻组.起飞", "-185351871": "角色.R2T1WindNanzhuMd10011.普攻组.空中普攻1", "419544133": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻4", "484704172": "角色.R2T1WindNanzhuMd10011.普攻组.特殊派生下落攻击", "617028448": "角色.R2T1WindNanzhuMd10011.技能组.空中E", "1150784263": "角色.R2T1WindNanzhuMd10011.普攻组.空中普攻2", "1496854684": "角色.R2T1WindNanzhuMd10011.技能组.强化E", "1675052919": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻3"}
+}

@@ -1,0 +1,56 @@
+{
+  "BP_Input_Rebecca": {
+    "keeps": {"Basic": {"press": 0.3, "hold": 0.3, "release": 0.2}, "Skill": {"press": 0.3, "hold": 0.2, "release": 0.2}, "Liberation": {"press": 0.3, "hold": 0.2, "release": 0.2}},
+    "Basic press": [
+      {"skill": 1308701, "when": [["ground"], ["tag", -1221493771], ["tag", -729811300]]},
+      {"skill": 1308702, "when": [["ground"], ["tag", -1221493771], ["tag", -1803752494]]},
+      {"command": "nothing", "when": [["ground"]]},
+      {"skill": 1308031, "when": [["not", "tag", -729811300], ["tag", -1803752494]]},
+      {"command": "nothing", "when": [["not", "tag", -729811300]]},
+      {"skill": 1308131, "when": [["not", "tag", 1369328943]]},
+      {"skill": 1308412, "when": [["not", "above", 600]]}
+    ],
+    "Basic hold": [
+      {"skill": 1308412, "when": [["not", "tag", -705162633], ["air"], ["tag", 1369328943], ["not", "above", 600]]},
+      {"command": "nothing", "when": [["not", "tag", -705162633], ["air"]]},
+      {"command": "nothing", "when": [["not", "tag", -705162633], ["tag", -729811300], ["tag", -1532589146]]},
+      {"skill": 1308113, "when": [["not", "tag", -705162633], ["tag", -729811300], ["tag", 1854607519]]},
+      {"skill": 1308111, "when": [["not", "tag", -705162633], ["tag", -729811300], ["forte1", "<", 12000]]},
+      {"skill": 1308112, "when": [["not", "tag", -705162633], ["tag", -729811300]]},
+      {"skill": 1308011, "when": [["not", "tag", -705162633], ["tag", -1803752494], ["forte1", "<", 12000]]},
+      {"skill": 1308012, "when": [["not", "tag", -705162633], ["tag", -1803752494]]}
+    ],
+    "Basic release": [
+      {"skill": 1308701, "when": [["ground"], ["tag", -1221493771], ["tag", -729811300]]},
+      {"skill": 1308702, "when": [["ground"], ["tag", -1221493771], ["tag", -1803752494]]},
+      {"command": "nothing", "when": [["ground"], ["tag", -1221493771]]},
+      {"command": "nothing", "when": [["ground"], ["tag", -729811300], ["tag", -1532589146]]},
+      {"skill": 1308102, "when": [["ground"], ["tag", -729811300], ["window"], ["tag", -1067431437]]},
+      {"skill": 1308103, "when": [["ground"], ["tag", -729811300], ["window"], ["tag", -1016024547]]},
+      {"skill": 1308101, "when": [["ground"], ["tag", -729811300]]},
+      {"skill": 1308002, "when": [["ground"], ["tag", -1803752494], ["window"], ["tag", -997735775]]},
+      {"skill": 1308003, "when": [["ground"], ["tag", -1803752494], ["window"], ["tag", 874212399]]},
+      {"skill": 1308001, "when": [["ground"], ["tag", -1803752494]]}
+    ],
+    "Skill press": [
+      {"skill": 1308021, "when": [["ground"], ["not", "tag", -729811300], ["tag", -1803752494]]},
+      {"skill": 1308121, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1308301, "when": [["ground"], ["not", "tag", -705162633], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 1308401, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997], ["tag", 2064032290], ["tag", -1803752494]]},
+      {"skill": 1308411, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997], ["tag", 2064032290], ["tag", -729811300]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 1308401, "when": [["ground"], ["tag", 2064032290], ["tag", -1803752494]]},
+      {"skill": 1308411, "when": [["ground"], ["tag", 2064032290], ["tag", -729811300]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Liberation": 0.25, "Skill": 0.25}
+  },
+  "tags": {"-1803752494": "角色.R2T1RebeccaMd10011.状态.铁胆状态", "-1532589146": "角色.R2T1RebeccaMd10011.技能ID.手枪组.重击", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1067431437": "角色.R2T1RebeccaMd10011.技能ID.手枪组.普攻一段", "-1016024547": "角色.R2T1RebeccaMd10011.技能ID.手枪组.普攻二段", "-997735775": "角色.R2T1RebeccaMd10011.技能ID.霰弹组.普攻一段", "-729811300": "角色.R2T1RebeccaMd10011.状态.手枪状态", "-705162633": "角色.R2T1RebeccaMd10011.状态.机枪状态", "-69562997": "功能.功能制作.保持持续奔跑", "874212399": "角色.R2T1RebeccaMd10011.技能ID.霰弹组.普攻二段", "1369328943": "角色.R2T1RebeccaMd10011.技能ID.霰弹组.切手枪", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1854607519": "角色.R2T1RebeccaMd10011.技能ID.手枪组.特殊闪避", "2064032290": "角色.R2T1RebeccaMd10011.状态.允许特殊闪避"}
+}

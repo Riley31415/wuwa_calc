@@ -301,10 +301,18 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/game/skill
 
 # timers
 - the clock is whole frames, 60 a second, because the game only acts on its ticks: `Time.Tick` runs once a rendered
-  frame, and `TimerSystemInstance.Tick` fires what is due by then. the hits, windows and ends in `extract/data/actions/`
-  come from wuwa_extract's simulation at 60 ticks a second and have no other form. a plain time (a buff's duration, an
-  echo's cooldown) is exported as the game's seconds, and made frames in one place: `src/gear/seconds.rs`
-  (`docs/engine/data.md` # seconds)
+  frame, and `TimerSystemInstance.Tick` fires what is due by then. but the game's timers keep their exact time, so what
+  hangs on one does too. the split:
+  - **`Time`** (`engine/time.rs`), exact: how long a buff lasts, its period and first tick, what extends or shortens
+    it, the cooldown of a trigger, a passive, a skill, an echo and a swap
+  - **frames** (`i32`): all of an action (hits, cast, chain, end, stops, field and QTE frames, and its next stage's
+    window), and all of a bullet. those come from wuwa_extract's simulation at 60 ticks a second and have no other form
+- a `Time` is a whole number of 1/6000 s, 100 a frame, so any time the game's data has in hundredths or thousandths of a
+  second is exact in it, sums are too, and none is compared as a float. it acts on the first frame at or past it
+  (`due`), and what comes next counts from the exact time, not from that frame: a tick every 0.14 s lands on 9, 17 and
+  26, a charge's cooldown runs on from the end of the last one's (`GroupSkillCdInfo.OnSkillCdFinish`), and an extended
+  buff keeps the part of a frame it had left (`ExtendBuffDurationExecution`)
+- a time written by hand is mostly whole frames: `Duration::Frames(60 * 8)`, `Every::Frames(31)`, `Time::frames(60 * 4)`
 - two timers: the real timer (`f.clock.real`) runs every animation, bullet and queued hit, time stop
   or not; the game timer (`f.clock.game`) is it less every frozen frame, and is what buffs, cooldowns,
   tick clocks (Denia's Erosion Field pulls, Maestro's note timer) and the table run on. a press's time
@@ -313,25 +321,28 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/game/skill
   an earlier one is still to run. never subtract time stop by hand: `game_of()` and `real_of()` convert
 - a duration is a window: granted on game frame 0 for 100 frames, a buff stands for 0-99 and is gone on 100 for every
   press, bullet, end and other clock landing there; only its own tick due on 100 still fires. `Duration::Frames(0)` is
-  for good, `Duration::By` a length that depends on the stacks or the fight
+  for good, `Duration::Time` one read from the data, `Duration::By` a length that depends on the stacks or the fight
 - how a stacked buff runs out is its own, and its row says it (`StackExpirationRemoveNumber`, read by
   `BaseBuffComponent.RemoveBuffWhenTimeout`): 0, stored on most, drops every stack, what a buff does here; a row without
-  the field has 1, and loses one stack as the rest start their whole time again: `expires_by: 1`
+  the field has 1, and loses one stack as the rest start their whole time again, from the frame that acted on it
+  (`SetDuration`): `expires_by: 1`
 - giving a buff again starts its time again, unless its row's `StackDurationRefreshPolicy` is 1: then its `Duration::By`
   returns what is `left` (Cartethyia S1)
-- a buff's tick clock is read with `f.progress(&held)`, the frames since it last ticked: what is held only says since
+- a buff's tick clock is read with `f.progress(&held)`, the time since it last ticked: what is held only says since
   when, as nothing moves it on from frame to frame. a tick's own hooks find every clock where the stride it came in ends
 - how long an `Every::By` tick takes can turn on what else is held. so while one is held (`phase::UNEVEN`), the clock
   stops on every frame something runs out
-- a `Tick` first fires a whole `every` after its buff lands, or `first` frames after where the game runs the period on
-  application (Aero Erosion, `BExecutePeriodicEffectOnApplication`). a refresh never restarts it, as the statuses' rows
+- a `Tick` first fires a whole `every` after its buff lands, or `first` after it where the game runs the period on
+  application (Aero Erosion, `BExecutePeriodicEffectOnApplication`): that is `AT_ONCE`, 0.02 s, which acts on frame 2
+  (`ResetPeriodTimer(0.02)` in `BaseBuffComponent.OnBuffAdded` is a `Delay` of 20 ms), the tick after it a period past
+  the 0.02 s. a refresh never restarts it, as the statuses' rows
   have it (`StackPeriodResetPolicy` 1). the game's default, 0, does restart it: such a buff is taken and given again
   (Jué's thunder, Mornye's and Baizhi's heals). a buff that plays something every so often and spends a stack each time
   is `coordinated(...)`
 - an attack that answers damage does so at most once a second (`CDTime` 1 of its passive, `once_a_second` in
   `resonators/shared.rs`), and its clocks are buffs', so no motion stop holds them. it is one of two:
   - a repeating one (Zhezhi's spirits, Cantarella's Diffusion, Hsin's Edict, Suoming's Blight Rain) is two buffs: the
-    charges, and the 3s one that whoever is on field puts up by dealing damage, an Echo's aside. it attacks 0.02s in,
+    charges, and the 3s one that whoever is on field puts up by dealing damage, an Echo's aside. it attacks at once,
     then every second for a charge each; an answer renews its 3s and never its rhythm (`answering`, `answer_field`)
     Lucielle's Moby Jr. is one too, every 4s for 10s. a shot due while Lucielle is on field is skipped and costs no
     charge, the rhythm running on (buff 1513406004, whose `PeriodicInhibitionPolicy` is None:

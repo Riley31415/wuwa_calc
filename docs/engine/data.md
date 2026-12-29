@@ -4,7 +4,7 @@ edited by hand. Two ways in:
 
 | from | read by | when |
 | --- | --- | --- |
-| `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310` | at compile time |
+| `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json`, `bullets/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310`, `F1310` | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
 
 - a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
@@ -14,8 +14,8 @@ edited by hand. Two ways in:
   (`docs/engine/precompute.md` # kept solves). the WASM has none of it
 - `build.rs` reads the kits as well: `resonator!` has an arm for each kit that uses it, of what the kit declares
   (`docs/resonators.md` # kits), and `LISTED` has the same names for `Reach`
-- a new field in a row of `actions/` or `buffs/` is written out in `play`, `skill` or `buff` of `build.rs`, and added to
-  `Play` (`engine/frames.rs`), `Skill` (`src/cooldowns.rs`) or `Row` (`src/buffs.rs`). one `build.rs` doesn't know is ignored without a word, but for a name
+- a new field in a row of `actions/`, `buffs/` or `bullets/` is written out in `play`, `skill`, `buff` or `bullet` of `build.rs`, and added to
+  `Play` (`engine/frames.rs`), `Skill` (`src/cooldowns.rs`), `Row` (`src/buffs.rs`) or `Flight` (`src/bullets.rs`). one `build.rs` doesn't know is ignored without a word, but for a name
   in `onCast` or `effects`, which stops the build
 - what a row's frames mean is `docs/resonators.md` # frames, and how a press is made of its row and its kit
   `docs/engine/fight.md`
@@ -50,6 +50,8 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
 - `.buff(id)` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether
   a swap ends it. a field the kit writes stands over the row's. a state that pays nothing is a row too, with no stats:
   what it is for is the kit's to write over it
+- a row with no `stats` in the file pays by something else it has there (`converts`, `amps`, `levels`, ...), which the engine
+  doesn't read but for `raises` (`.raises(id)`), or was not read (`unread`): its times are read as any row's, and `.buff`, `.line` and `buffs!` fail the build
 - `buffs!` is several rows that come and go together, as one. the build fails where their times, stacks or swaps
   differ. each must pay one stat: a row with none fails the build there, as in `line`
 - `.worn()` makes it a piece, for a row that is there for good
@@ -57,8 +59,8 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   build there. `.line(id).1` is its number, where the kit gives it a tag of its own (one the import has no word for, so
   left off the row) or takes one row's from another's
 - `.lasts(id)` is how long a row lasts and nothing else, for an effect that writes the rest itself:
-  `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.frames(id)` is the same as
-  a number, for a sum of rows, or a press the game bars with a buff in place of a cooldown (# periods and cooldowns)
+  `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.time(id)` is the same as
+  a `Time`, for a sum of rows, or a press the game bars with a buff in place of a cooldown (# periods and cooldowns)
 - what an effect names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced
   fight says them for the page (`docs/engine/pages.md` # the report of a fight). a stat the import has is read from it
   with one of these three, in the effect or in a const or function of its file the effect names: from the row, or from
@@ -73,27 +75,43 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   a move no other `MulMv` is on
 - before using a row, read what it asks for: `python -I extract/engine/buffs.py <slug> --show`
 
+# bullets
+`extract/data/bullets/<resonator id>.json` has the times of the bullets that are no hit of a play: a field, a summon, a
+sword left on the ground (`docs/extract/actions.md` # Bullets). each reader fails the build where the row has no such time:
+
+| what | reader (`src/bullets.rs`) | from |
+| --- | --- | --- |
+| how long it lives, as an effect's time | `duration: F1102.lasts(1102030001)` | `seconds` |
+| the same as a number, for a sum | `F1209.frames(120900508)` | `seconds` |
+| until it can hit | `F1403.delay(1403004003)` | `delay` |
+| between its hits on one target | `F1209.interval(120900503)` | `interval` |
+| from its launch to that of the first it fires of another, its own life where that comes at its end | `F1301.after(1301600005, 1301600007)` | `after`, `atEnd` |
+| between two of those | `F1203.every(1203601005, 1203601006)` | `every` |
+
+- `interval` and `every` refuse a time that is no whole number of frames
+- what launches it, on which frame, is the kit's: the file has none of it
+- `tests/rows.rs` refuses a life or an interval written by hand by an effect that names the `bullet(..)`
+
 # periods and cooldowns
-each reader gives frames, and fails the build where the row has no such time:
+each reader gives a `Time` (`docs/engine/fight.md` # timers) but for the next stage's, which are frames, and fails the
+build where the row has no such time:
 
 | what | reader | from |
 | --- | --- | --- |
 | a buff's ticks | `..B1505.ticks(1505009005)` in place of `..TICK`: its period, and whether the first comes at once | `period`, `ticksAtOnce` |
 | its period alone, for an `Every::By`, or a kit whose first tick is its own | `B1410.period(1410010103)` | `period` |
-| how often a row has ticked by some frame, where its period is no whole number of frames | `B1104.ticks_by(1104101040, frames)` | `period` |
-| the gap between two answers of a trigger | `Duration::Frames(B1403.cooldown(1403907001))` | `cooldown`, or `cooldownPerTarget` |
-| the same of a passive | `Duration::Frames(P1307.cooldown(1307073))`; `P1211.cooldown_of(rows)` for rows that all have one | `passives/` |
+| the gap between two answers of a trigger | `Duration::Time(B1403.cooldown(1403907001))` | `cooldown`, or `cooldownPerTarget` |
+| the same of a passive | `Duration::Time(P1307.cooldown(1307073))`; `P1211.cooldown_of(rows)` for rows that all have one | `passives/` |
 | the cooldown presses share, with its charges | `static BECKON_CD: Cooldown = K1211.cooldown(1211045)` | `cooldownSeconds`, `charges` |
 | what a Sequence makes of it, where the game has another skill then | `upgrade: K1403.upgrade(&S1, 1403015)` | the same, of that skill |
-| when a skill's next stage opens, and how long it stays open | `K1301.opens(1301610)`, `K1301.stays_open(1301610)` | `nextStage` |
+| when a skill's next stage opens, and how long it stays open | `K1301.opens(1301610)`, `K1301.stays_open(1301610)` | `nextWindow` |
 
 - a press has its own skill's cooldown from its play: it writes none. its charges it does write (`charges`). a later
   stage of a skill has 0, which is none
-- a cooldown the game keeps as a buff that bars the press is that buff's time: `cooldown: Some(B1410.frames(1410100014))`
+- a cooldown the game keeps as a buff that bars the press is that buff's time: `cooldown: Some(B1410.time(1410100014))`
 - a kit counts a cooldown once, whether the game has one for each target or attacker: the same against one enemy
-- a period that is no whole number of frames keeps the rest for its next tick (`ActiveBuffInternal.PeriodCallback`), so it
-  is never rounded: `period` and `ticks` refuse it. `Every::Frames` can't hold one either, so the kit counts the ticks
-  that came due on a clock it has (Lingyang's drain)
+- a period that is no whole number of frames is one like any other: a tick keeps the rest for the next
+  (`ActiveBuffInternal.PeriodCallback`). of the rows the kits read only Lingyang's Concerto has one (0.14 s, 8.4 frames)
 - `cooldownDelay` is not read: no kit has a skill with one
 - `tests/rows.rs` refuses each of these times, and a duration, written by hand where a row the effect names has the very
   same, and a press's or a shared cooldown the skill it plays has. a time that differs from its rows stays by hand, with
@@ -101,11 +119,13 @@ each reader gives frames, and fails the build where the row has no such time:
 - 7101 (the Waybreaker) is from before the seconds: its plays have a `cooldown` in frames, its kit the rest by hand
 
 # seconds
-`frames` in `src/gear/seconds.rs` makes frames of every time the data has in seconds, for `build.rs` and `src/gear.rs`
-both:
-- a time ends on the first tick at or past it (`TimerSystemInstance.Tick`): 0.034 s is 3 frames, 0.1 s is 6. no time
+`src/gear/seconds.rs` reads every time the data has in seconds, for `build.rs` and `src/gear.rs` both: `units`, as a
+`Time` counts it, for a buff, a passive, a skill and an echo, and whole frames of it (`frames` in `build.rs`) for a bullet (`docs/engine/fight.md` # timers
+has the split):
+- a time acts on the first tick at or past it (`TimerSystemInstance.Tick`): 0.034 s on frame 3, 0.1 s on 6. no time
   stays 0
-- one under 20 ms ends on the next tick, 1 frame: a buff's timer is then `Next` in place of `Delay`
+- one that is no whole number of units is rounded up to one. a single row is: 1307100012's 24.700001 s
+- one under 20 ms acts on the next tick, so it is 1 frame: a buff's timer is then `Next` in place of `Delay`
   (`ActiveBuffInternal.ResetDurationTimer`, and `ResetPeriodTimer` for its period)
 - a skill's cooldown is a `Delay` of 20 ms at least (`GroupSkillCdInfo.StartSkillCdTimer`), so one under 20 ms would be
   2 frames, not 1. none is: every echo's is 8, 12, 15, 20 or 25 s

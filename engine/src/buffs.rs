@@ -4,14 +4,15 @@ use crate::engine::prelude::*;
 #[derive(Clone, Copy)]
 pub struct Row {
     stats: Option<&'static [StatLine]>,
-    frames: i32,
+    // Each by a share of all of it, whatever its source.
+    raises: &'static [StatLine],
+    lasts: Time,
     stacks: i32,
     expires_by: i32,
     lost_on_swap: bool,
-    // In frames, whole or not.
-    period: f64,
+    period: Time,
     ticks_at_once: bool,
-    cooldown: i32,
+    cooldown: Time,
 }
 
 impl Row {
@@ -19,9 +20,6 @@ impl Row {
         self.stats.expect("a buff that pays by more than its own stats")
     }
 }
-
-// The game's 0.02 s, in frames: a tick's clock keeps the part of a frame it is past.
-const AT_ONCE: f64 = 1.2;
 
 // A resonator's buffs, by row: a buff's number, or a `sequence`.
 #[derive(Clone, Copy)]
@@ -44,7 +42,7 @@ impl Table {
         Effect {
             rows: std::slice::from_ref(id),
             max_stacks: row.stacks,
-            duration: Duration::Frames(row.frames),
+            duration: Duration::Time(row.lasts),
             expires_by: row.expires_by,
             stats: row.pays(),
             per_stack: row.stacks > 1,
@@ -57,41 +55,35 @@ impl Table {
         assert!(stats.len() == 1, "a buff of several stats");
         stats[0]
     }
+    // What share of itself a stat is raised by.
+    pub const fn raises(self, id: u64) -> f64 {
+        let raises = self.at(id).1.raises;
+        assert!(raises.len() == 1, "no buff that raises one stat");
+        raises[0].1 / 100.0
+    }
     pub const fn lasts(self, id: u64) -> Duration {
-        Duration::Frames(self.frames(id))
+        Duration::Time(self.time(id))
     }
     // How long it lasts, for what is no duration: a press the game bars with a buff, a sum of rows.
-    pub const fn frames(self, id: u64) -> i32 {
-        let frames = self.at(id).1.frames;
-        assert!(frames > 0, "a buff for good");
-        frames
-    }
-    const fn every(self, id: u64) -> f64 {
-        let every = self.at(id).1.period;
-        assert!(every > 0.0, "a buff with no ticks");
-        every
+    pub const fn time(self, id: u64) -> Time {
+        let lasts = self.at(id).1.lasts;
+        assert!(lasts.is_some(), "a buff for good");
+        lasts
     }
     // Between two ticks.
-    pub const fn period(self, id: u64) -> i32 {
-        let (every, whole) = (self.every(id), self.every(id).round());
-        assert!(
-            (every - whole).abs() < 1e-6,
-            "no whole frames: the game keeps the rest for the next tick (`ticks_by`)"
-        );
-        whole as i32
-    }
-    // How often it has ticked so many frames after its first.
-    pub const fn ticks_by(self, id: u64, frames: i32) -> i32 {
-        (frames as f64 / self.every(id) + 1e-6).floor() as i32 + 1
+    pub const fn period(self, id: u64) -> Time {
+        let every = self.at(id).1.period;
+        assert!(every.is_some(), "a buff with no ticks");
+        every
     }
     pub const fn ticks(self, id: u64) -> Tick {
         let first = if self.at(id).1.ticks_at_once { Some(AT_ONCE) } else { None };
-        Tick { every: Every::Frames(self.period(id)), first, ..TICK }
+        Tick { every: Every::Time(self.period(id)), first, ..TICK }
     }
     // Between two answers of a trigger.
-    pub const fn cooldown(self, id: u64) -> i32 {
+    pub const fn cooldown(self, id: u64) -> Time {
         let cooldown = self.at(id).1.cooldown;
-        assert!(cooldown > 0, "a buff with no cooldown");
+        assert!(cooldown.is_some(), "a buff with no cooldown");
         cooldown
     }
     // The first of them, where all of them last alike.
@@ -100,7 +92,10 @@ impl Table {
         let mut i = 1;
         while i < ids.len() {
             let other = self.at(ids[i]).1;
-            assert!(one.frames == other.frames && one.stacks == other.stacks, "they don't last alike");
+            assert!(
+                one.lasts.in_units() == other.lasts.in_units() && one.stacks == other.stacks,
+                "they don't last alike"
+            );
             assert!(
                 one.expires_by == other.expires_by && one.lost_on_swap == other.lost_on_swap,
                 "they don't go alike"

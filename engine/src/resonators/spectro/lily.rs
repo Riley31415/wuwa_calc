@@ -65,8 +65,12 @@ static DC: Action =
     Action { label: "Mend and Cleanse", plays: &[play(M1512, "151240032 AM_Attack03_Counter")], ..ACTION };
 
 static BLEND_CD: Cooldown = K1512.cooldown(15126001);
-const BLEND: Action =
-    Action { plays: &[play(M1512, "15126001 AM_Skill01_1")], shared_cooldown: Some(&BLEND_CD), ..ACTION };
+const BLEND: Action = Action {
+    plays: &[play(M1512, "15126001 AM_Skill01_1")],
+    cast_position: Grounded,
+    shared_cooldown: Some(&BLEND_CD),
+    ..ACTION
+};
 static NIGHTMARE_BLEND: Action = Action {
     label: "Nightmare Blend",
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&PHANTASM_MODE)], ..CHANGE }], ..BULLET }],
@@ -93,6 +97,8 @@ const fn weaving<const N: usize>(concertos: usize) -> [Bullet; N] {
     bullets
 }
 const WOVEN: Action = Action {
+    cast_position: Grounded,
+    in_window: true,
     node: Node::Forte,
     renames: &[(Forte1, Forte2)],
     needs: &[Need::Least(Forte1, 300.0)],
@@ -162,9 +168,11 @@ static WOVEN_PHANTASM: Action = Action {
     ..ACTION
 };
 
-static SILVERED_CD: Cooldown = Cooldown { frames: B1512.frames(1512310006), ..COOLDOWN };
+static SILVERED_CD: Cooldown = Cooldown { time: B1512.time(1512310006), ..COOLDOWN };
 const FINALE: Action = Action {
     input: Input::BasicHold,
+    also: &[Input::Basic],
+    input_priority: 2,
     node: Node::Forte,
     needs: &[Need::Least(Forte2, 300.0)],
     empties: &[Forte2],
@@ -181,7 +189,7 @@ static FAIRYTALES_FINALE: Action = Action {
 static PHANTASMS_END: Action = Action {
     label: "Phantasm's End",
     plays: &[play(M1512, "15124104 AM_ChargeAttack02_End")],
-    input_priority: 1,
+    input_priority: 3,
     after: &[&WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3],
     holds: &[&PHANTASM_MODE],
     ..FINALE
@@ -193,7 +201,6 @@ static INTO_THE_DREAM_CRADLE: Action = Action {
     plays: &[play(M1512, "15128001 AM_Burst01")],
     lacks: &[&SLUMBERLAND_STATE],
     end_skill: Some(3302),
-    blocks: Blocks { swap: Some(302), ..BLOCKS },
     anim_priority: &[(0, 10), (302, 2)],
     bullets: &[HEALING; 17],
     effect: Effect {
@@ -247,7 +254,7 @@ static BLOOMING_FRAGRANCE: Action = Action {
             // A negative reduction: the 20s start over from this frame.
             let now = f.clock.game;
             if let Some(cd) = f.spent(f.who, PHANTASMS_END.press(), now) {
-                f.reduce_cooldown(&PHANTASMS_END, cd.next - SILVERED_CD.frames - now);
+                f.reduce_cooldown(&PHANTASMS_END, cd.next - SILVERED_CD.time - Time::frames(now));
             }
             f.apply_on(f.team(), &SILVERED_DREAM, 1);
         }),
@@ -370,9 +377,9 @@ static S6: Effect = Effect {
 };
 
 static ETERNAL_SCENT_ICD: Effect =
-    Effect { rows: rows(&[buff(1512350007)]), duration: Duration::Frames(B1512.cooldown(1512350007)), ..BUFF };
+    Effect { rows: rows(&[buff(1512350007)]), duration: Duration::Time(B1512.cooldown(1512350007)), ..BUFF };
 static FINALE_SCENT_ICD: Effect =
-    Effect { rows: rows(&[buff(1512350008)]), duration: Duration::Frames(B1512.cooldown(1512350008)), ..BUFF };
+    Effect { rows: rows(&[buff(1512350008)]), duration: Duration::Time(B1512.cooldown(1512350008)), ..BUFF };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Woven Scent",
     rows: rows(&[buff(1512350001), buff(1512350002), buff(1512350007), buff(1512350008)]),

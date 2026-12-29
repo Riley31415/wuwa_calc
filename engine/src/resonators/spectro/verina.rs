@@ -43,8 +43,12 @@ static BA3_SWAP_IN: Action = Action {
     form_of: Some(&BA3),
     ..BASIC_ATTACK
 };
-static BA4: Action =
-    Action { label: "Cultivation 4", plays: &[play(M1503, "1503004 AM_Attack05")], after: &[&BA3], ..BASIC_ATTACK };
+static BA4: Action = Action {
+    label: "Cultivation 4",
+    plays: &[play(M1503, "1503004 AM_Attack05")],
+    after: &[&BA3, &DC],
+    ..BASIC_ATTACK
+};
 static BA5: Action =
     Action { label: "Cultivation 5", plays: &[play(M1503, "1503005 AM_Attack06")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action {
@@ -97,8 +101,12 @@ static MHA: Action = Action {
     ..ACTION
 };
 static DC: Action = Action { label: "Cultivation", plays: &[play(M1503, "1503007 AM_Attack03_Limitdodge")], ..ACTION };
-static BOTANY_EXPERIMENT: Action =
-    Action { label: "Botany Experiment", plays: &[play(M1503, "1503021 AM_Skill02")], ..ACTION };
+static BOTANY_EXPERIMENT: Action = Action {
+    label: "Botany Experiment",
+    plays: &[play(M1503, "1503021 AM_Skill02")],
+    cast_position: Grounded,
+    ..ACTION
+};
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
 const STARFLOWER_MIDAIR: Action = Action {
@@ -120,6 +128,13 @@ static STARFLOWER_HEAVY: Action = Action {
     end_position: Midair,
     needs: A_FORTE,
     ..ACTION
+};
+static STARFLOWER_HEAVY_TAP: Action = Action {
+    after: &[&VERDANT_GROWTH, &HA, &STARFLOWER_HEAVY],
+    cast_position: Grounded,
+    needs: A_FORTE,
+    input_priority: 1,
+    ..on_input(&STARFLOWER_HEAVY, Input::Basic)
 };
 static STARFLOWER_MIDAIR1: Action = Action {
     label: "Starflower Blooms 1",
@@ -153,6 +168,7 @@ static ARBOREAL_FLOURISH: Action = Action {
         Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK)], ..CHANGE }], ..BULLET },
         Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET },
     ],
+    cast_position: Grounded,
     ..ACTION
 };
 static PHOTOSYNTHESIS_MARK: Effect = Effect {
@@ -286,6 +302,14 @@ pub static VERINA_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS0,
     effect: Effect {
         name: "Verina",
+        on_cast: Some(|f| {
+            let stages = [&MA1, &MA2, &STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2];
+            if f.press.cast == Cast::AirDodge
+                && let Some(stage) = stages.into_iter().find(|stage| f.after(stage))
+            {
+                f.chain_as(stage.press());
+            }
+        }),
         at_cast: &[Change { when: Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&BLOSSOM])]), ..HEALS_SELF[0] }],
         ..PIECE
     },

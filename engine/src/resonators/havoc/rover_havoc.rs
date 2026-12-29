@@ -44,7 +44,7 @@ static BA3: Action =
 static BA4: Action = Action {
     label: "Tuneslayer 4",
     plays: &[play(M1604, "1604021 AM_Attack05")],
-    after: &[&BA3, &HA],
+    after: &[&BA3, &HA, &DC],
     in_window: true,
     ..BASIC_ATTACK
 };
@@ -61,7 +61,8 @@ static MA: Action = Action {
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DARK_SURGE], ..on_input(&MA, Input::SwapIn) };
 static DC: Action = Action { label: "Tuneslayer", plays: &[play(M1604, "1604501 AM_LimitAttack01")], ..ACTION };
-static HA: Action = Action { label: "Attack", plays: &[play(M1604, "1604114 AM_Skill01")], ..ACTION };
+static HA: Action =
+    Action { label: "Attack", plays: &[play(M1604, "1604114 AM_Skill01")], cast_position: Grounded, ..ACTION };
 
 static DEVASTATION: Action = Action {
     label: "Devastation",
@@ -71,6 +72,7 @@ static DEVASTATION: Action = Action {
     lacks: &[&DARK_SURGE],
     needs: &[Need::Least(Forte1, 100.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -94,13 +96,14 @@ static EBA3: Action = Action {
     ..UMBRA_BASIC
 };
 static EBA4: Action =
-    Action { label: "Umbra 4", plays: &[play(M1604, "1604009 AM_Ex_Attack04")], after: &[&EBA3], ..UMBRA_BASIC };
-static EBA5: Action = Action {
-    label: "Umbra 5",
-    plays: &[play(M1604, "1604011 AM_Ex_Attack05")],
-    after: &[&EBA4],
-    in_window: true,
-    ..UMBRA_BASIC
+    Action { label: "Umbra 4", plays: &[play(M1604, "1604009 AM_Ex_Attack04")], after: &[&EBA3, &EDC], ..UMBRA_BASIC };
+const EBA5_DEF: Action = Action { label: "Umbra 5", after: &[&EBA4], in_window: true, ..UMBRA_BASIC };
+static EBA5: Action = Action { plays: &[play(M1604, "1604011 AM_Ex_Attack05")], lacks: &[&S5], ..EBA5_DEF };
+static EBA5_S5: Action = Action {
+    plays: &[play(M1604, "1604012 AM_Ex_Attack05_UP")],
+    holds: &[&DARK_SURGE, &S5],
+    form_of: Some(&EBA5),
+    ..EBA5_DEF
 };
 static EMA: Action = Action {
     label: "Umbra Plunge",
@@ -111,8 +114,15 @@ static EMA: Action = Action {
     ..UMBRA_BASIC
 };
 static EMA_SWAP_IN: Action = Action { cast_position: Midair, holds: &[&DARK_SURGE], ..on_input(&EMA, Input::SwapIn) };
-static EDC: Action = Action { label: "Umbra", plays: &[play(M1604, "1604502 AM_LimitAttack02")], ..UMBRA };
-static EHA: Action = Action { label: "Umbra", plays: &[play(M1604, "1604123 AM_Skill01")], input_priority: 2, ..UMBRA };
+static EDC: Action =
+    Action { label: "Umbra", plays: &[play(M1604, "1604502 AM_LimitAttack02")], input_priority: 11, ..UMBRA };
+static EHA: Action = Action {
+    label: "Umbra",
+    plays: &[play(M1604, "1604123 AM_Skill01")],
+    input_priority: 2,
+    cast_position: Grounded,
+    ..UMBRA
+};
 static THWACKBLADE: Action = Action {
     label: "Umbra: Thwackblade",
     plays: &[play(M1604, "1604124 AM_Ex_Skill01_02 命中")],
@@ -128,6 +138,7 @@ static WINGBLADE: Action = Action {
     label: "Wingblade",
     plays: &[play(M1604, "1604101 AM_Skill02")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
+    cast_position: Grounded,
     ..ACTION
 };
 static LIFETAKER: Action = Action {
@@ -135,10 +146,11 @@ static LIFETAKER: Action = Action {
     plays: &[play(M1604, "1604122 AM_Ex_Skill02 命中")],
     input_priority: 1,
     shared_cooldown: Some(&SKILL_COOLDOWN),
+    cast_position: Grounded,
     ..UMBRA
 };
 static DEADENING_ABYSS: Action =
-    Action { label: "Deadening Abyss", plays: &[play(M1604, "1604301 AM_Burst01")], ..ACTION };
+    Action { label: "Deadening Abyss", plays: &[play(M1604, "1604301 AM_Burst01")], cast_position: Grounded, ..ACTION };
 static INSTANT_OF_ANNIHILATION: Action = Action {
     label: "Instant of Annihilation",
     plays: &[play(M1604, "1604302 AM_SkillQte")],
@@ -167,7 +179,7 @@ static SOUNDWEAVER: Action = Action {
 static INHERENT_1: Effect =
     Effect { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..B1604.buff(1604002001).worn() };
 static BLEAK_CRESCENDO_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1604003000)]), duration: Duration::Frames(B1604.cooldown(1604003000)), ..BUFF };
+    Effect { rows: rows(&[buff(1604003000)]), duration: Duration::Time(B1604.cooldown(1604003000)), ..BUFF };
 const BASIC_LANDS: Trigger =
     Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::Not(&Trigger::Held(&BLEAK_CRESCENDO_COOLDOWN))]);
 static INHERENT_2: Effect = Effect {
@@ -208,13 +220,7 @@ static S4: Effect = Effect {
     }],
     ..PIECE
 };
-static S5: Effect = Effect {
-    name: "Havoc Rover S5: Aeon Symphony",
-    rows: rows(&[buff(1604008000)]),
-    stats: &[(MulMv, 50.0, ANY)],
-    when: Trigger::Action(&[&EBA5]),
-    ..PIECE
-};
+static S5: Effect = Effect { name: "Havoc Rover S5: Aeon Symphony", rows: rows(&[buff(1604008000)]), ..PIECE };
 static S6: Effect = Effect {
     name: "Havoc Rover S6: Ebbing Undercurrent",
     when: Trigger::Held(&DARK_SURGE),
@@ -269,14 +275,14 @@ const ROVER_LOADOUT: Loadout = Loadout {
             EBA2,
             EBA3,
             EBA4,
-            EBA5,
+            EBA5_S5,
             LIFETAKER,
             DEADENING_ABYSS,
             EBA1,
             EBA2,
             EBA3,
             EBA4,
-            EBA5,
+            EBA5_S5,
             OUTRO_OR_SWAP,
         ]]
     },

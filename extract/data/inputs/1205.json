@@ -1,0 +1,47 @@
+{
+  "BP_Input_ChangLi": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1205105, "when": [["air"], ["window"], ["not", "tag", 675828401], ["tag", 96532757]]},
+      {"skill": 1205101, "plusCount": 933088669, "upTo": 1205105, "when": [["air"], ["window"], ["not", "tag", 675828401], ["not", "tag", 629953454]]},
+      {"skill": 1205106, "when": [["air"], ["window"]]},
+      {"command": "nothing", "when": [["air"], ["not", "ended"]]},
+      {"skill": 1205106, "when": [["air"], ["tag", 629953454]]},
+      {"skill": 1205101, "plusCount": 933088669, "upTo": 1205105, "when": [["air"]]},
+      {"skill": 1205015, "when": [["tag", -1221493771], ["tag", 629953454]]},
+      {"skill": 1205013, "when": [["tag", -1221493771]]},
+      {"skill": 1205005, "when": [["tag", 629953454], ["not", "tag", 1175854061], ["not", "tag", 2120343608], ["not", "tag", 675828401]]},
+      {"command": "nothing", "when": [["tag", 629953454], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1205005, "when": [["tag", 629953454]]},
+      {"skill": 1205002, "when": [["window"], ["tag", 1091965966]]},
+      {"skill": 1205003, "when": [["window"], ["tag", 1075188347]]},
+      {"skill": 1205004, "when": [["window"], ["tag", 1058410728]]},
+      {"skill": 1205106, "when": [["window"], ["tag", 675828401]]},
+      {"skill": 1205003, "when": [["window"], ["not", "tag", 1159076442], ["tag", 1273275541]]},
+      {"skill": 1205402, "when": [["window"], ["not", "tag", 1159076442], ["tag", 2120343608]]},
+      {"skill": 1205001, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["air"], ["not", "ended"], ["not", "window"]]},
+      {"skill": 1205105, "when": [["air"]]},
+      {"command": "nothing", "when": [["not", "ended"], ["not", "window"]]},
+      {"skill": 1205402, "when": [["tag", -1818958111]]},
+      {"skill": 1205006}
+    ],
+    "Skill press": [
+      {"skill": 1205201}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["air"], ["above", 1000]]},
+      {"skill": 1205401, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"command": "jump", "when": [["not", "tag", -925267562], ["not", "tag", 1591436093], ["not", "tag", 629953454]]},
+      {"command": "nothing", "when": [["not", "tag", -925267562], ["not", "tag", 1591436093], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1205116, "when": [["not", "tag", -925267562], ["not", "tag", 1591436093], ["tag", -1221493771]]},
+      {"skill": 1205106, "when": [["not", "tag", -925267562], ["not", "tag", 1591436093]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-1818958111": "角色.R2T1ChangLiMd10011.buff相关.心火4层", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-925267562": "角色.Common.禁止开伞", "96532757": "角色.R2T1ChangLiMd10011.动作标识.地面跳跃派生", "629953454": "角色.R2T1ChangLiMd10011.buff相关.心眼", "675828401": "角色.R2T1ChangLiMd10011.动作标识.QTE1", "933088669": "角色.R2T1ChangLiMd10011.动作标识.空中普攻次数", "1058410728": "角色.R2T1ChangLiMd10011.动作标识.地面普攻3", "1075188347": "角色.R2T1ChangLiMd10011.动作标识.地面普攻2", "1091965966": "角色.R2T1ChangLiMd10011.动作标识.地面普攻1", "1159076442": "角色.R2T1ChangLiMd10011.动作标识.地面普攻5", "1175854061": "角色.R2T1ChangLiMd10011.动作标识.地面普攻4", "1273275541": "角色.R2T1ChangLiMd10011.动作标识.空中下落攻击", "1591436093": "角色.R2T1ChangLiMd10011.动作标识.前几帧禁止跳跃", "2120343608": "角色.R2T1ChangLiMd10011.动作标识.共鸣技能1"}
+}

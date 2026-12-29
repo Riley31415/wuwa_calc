@@ -1,0 +1,57 @@
+{
+  "BP_Input_Feibi": {
+    "keeps": {"Dodge": {"press": 0.3}, "Skill": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Liberation": {"press": 0.3}},
+    "Basic hold": [
+      {"skill": 1506501, "when": [["not", "tag", 691571478], ["ground"], ["tag", -104846425]]},
+      {"skill": 1506011, "when": [["not", "tag", 691571478], ["ground"], ["not", "tag", -1876550146]]},
+      {"skill": 1506012, "when": [["not", "tag", 691571478], ["ground"], ["tag", -1970535311]]},
+      {"skill": 1506013, "when": [["not", "tag", 691571478], ["ground"]]},
+      {"command": "nothing", "when": [["not", "tag", 691571478], ["tag", -1812350413], ["tag", 672724995]]},
+      {"skill": 1506022, "when": [["not", "tag", 691571478], ["tag", -1812350413], ["tag", 37344055]]},
+      {"skill": 1506021, "when": [["not", "tag", 691571478], ["any", ["tag", -1812350413], ["not", "tag", 37344055]]]}
+    ],
+    "Basic release": [
+      {"command": "nothing", "when": [["held", "<", 0.2], ["air"], ["unread", "D_LineTraceSingleForObjects(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), EX_6E), [0, 1, 5], False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"]]},
+      {"skill": 1506020, "when": [["held", "<", 0.2], ["air"]]},
+      {"skill": 1506032, "when": [["held", "<", 0.2], ["tag", -1221493771], ["tag", 1615892223]]},
+      {"skill": 1506031, "when": [["held", "<", 0.2], ["tag", -1221493771]]},
+      {"skill": 1506006, "when": [["held", "<", 0.2], ["window"], ["tag", 623494092]]},
+      {"skill": 1506005, "when": [["held", "<", 0.2], ["window"], ["tag", 2004956933]]},
+      {"skill": 1506003, "when": [["held", "<", 0.2], ["window"], ["tag", 1240601414]]},
+      {"skill": 1506002, "when": [["held", "<", 0.2], ["window"], ["tag", 1223823795]]},
+      {"skill": 1506004, "when": [["held", "<", 0.2], ["any", ["window"], ["ended"]], ["tag", 1615892223]]},
+      {"skill": 1506001, "when": [["held", "<", 0.2], ["any", ["window"], ["ended"]]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["not", "tag", -104846425], ["next stage", 1506101, "!=", 1506101], ["next stage", 1506101, "!=", 0], ["tag", -248004880]]},
+      {"skill": 1506102, "when": [["not", "tag", -104846425], ["next stage", 1506101, "!=", 1506101], ["next stage", 1506101, "!=", 0]]},
+      {"skill": 1506101, "when": [["not", "tag", -104846425], ["ground"]]}
+    ],
+    "Skill hold": [
+      {"skill": 1506502, "when": [["ground"], ["not", "tag", 691571478], ["tag", -104846425]]}
+    ],
+    "Skill release": [
+      {"command": "nothing", "when": [["held", "<", 0.2], ["tag", -104846425], ["next stage", 1506101, "!=", 1506101], ["next stage", 1506101, "!=", 0], ["tag", -248004880]]},
+      {"skill": 1506102, "when": [["held", "<", 0.2], ["tag", -104846425], ["next stage", 1506101, "!=", 1506101], ["next stage", 1506101, "!=", 0]]},
+      {"skill": 1506101, "when": [["held", "<", 0.2], ["tag", -104846425], ["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1506200, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["tag", 1940616802], ["ground"], ["tag", 1748929007]]},
+      {"skill": 1506701, "when": [["tag", 1940616802], ["ground"], ["moving"]]},
+      {"skill": 1506702, "when": [["tag", 1940616802], ["ground"]]},
+      {"command": "nothing", "when": [["tag", 1940616802], ["tag", 1748929007]]},
+      {"skill": 100003, "when": [["tag", 1940616802], ["moving"]]},
+      {"skill": 100004, "when": [["tag", 1940616802]]},
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007]]}
+    ],
+    "holdAfter": {"Basic": 0.2, "Skill": 0.2}
+  },
+  "tags": {"-1970535311": "角色.R2T1FeibiMd10011.逻辑.延奏标识1", "-1876550146": "角色.R2T1FeibiMd10011.逻辑.可重击Ex", "-1812350413": "角色.R2T1FeibiMd10011.被动.被动1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-248004880": "角色.R2T1FeibiMd10011.逻辑.瞬移计数", "-104846425": "角色.R2T1FeibiMd10011.逻辑.可觉醒", "-69562997": "功能.功能制作.保持持续奔跑", "37344055": "角色.R2T1FeibiMd10011.逻辑.飞行计数", "623494092": "角色.R2T1FeibiMd10011.技能.圈内普攻2", "672724995": "角色.R2T1FeibiMd10011.逻辑.飞行计数2", "691571478": "角色.R2T1FeibiMd10011.逻辑.动作前摇", "1223823795": "角色.R2T1FeibiMd10011.技能.普攻1", "1240601414": "角色.R2T1FeibiMd10011.技能.普攻2", "1615892223": "角色.R2T1FeibiMd10011.逻辑.魔法阵内", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1940616802": "角色.R2T1FeibiMd10011.逻辑.隐藏闪避", "2004956933": "角色.R2T1FeibiMd10011.技能.圈内普攻1"}
+}

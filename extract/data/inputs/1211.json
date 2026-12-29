@@ -1,0 +1,49 @@
+{
+  "BP_Input_Daniya": {
+    "keeps": {"Jump": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Dodge": {"press": 0.3}, "Skill": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Liberation": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1211031, "when": [["tag", -1221493771], ["tag", -667955792], ["ground"]]},
+      {"command": "nothing", "when": [["tag", -1221493771], ["tag", -667955792]]},
+      {"skill": 1211032, "when": [["tag", -1221493771], ["ground"]]},
+      {"skill": 1211033, "when": [["tag", -1221493771]]},
+      {"skill": 1211021, "when": [["air"], ["tag", -667955792]]},
+      {"skill": 1211048, "when": [["air"], ["window"], ["tag", -800441753], ["tag", 1396798390]]},
+      {"command": "nothing", "when": [["air"], ["window"], ["tag", -800441753]]},
+      {"skill": 1211028, "when": [["air"], ["window"], ["tag", 1747363116]]},
+      {"skill": 1211027, "when": [["air"], ["window"], ["tag", -1112027906]]},
+      {"skill": 1211026, "when": [["air"], ["window"], ["tag", -678215577]]},
+      {"skill": 1211025, "when": [["air"]]},
+      {"skill": 1211001, "when": [["tag", -667955792], ["not", "window"], ["ended"]]},
+      {"command": "nothing", "when": [["tag", -667955792], ["not", "window"]]},
+      {"skill": 1211003, "when": [["tag", -667955792], ["not", "tag", -819760330], ["not", "tag", 2106448595], ["tag", 1311157173]]},
+      {"skill": 1211002, "when": [["tag", -667955792], ["not", "tag", -819760330], ["not", "tag", 2106448595], ["tag", 138456458]]},
+      {"skill": 1211001, "when": [["tag", -667955792], ["not", "tag", -819760330], ["not", "tag", 2106448595]]},
+      {"skill": 1211004, "when": [["tag", -667955792]]},
+      {"skill": 1211048, "when": [["window"], ["tag", -1205524307]]},
+      {"skill": 1211008, "when": [["window"], ["tag", -1829507903]]},
+      {"skill": 1211007, "when": [["window"], ["tag", 806563359]]},
+      {"skill": 1211006, "when": [["window"], ["tag", 959276756]]},
+      {"skill": 1211005, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1531791710]]},
+      {"skill": 1211011, "when": [["ground"], ["tag", -667955792]]},
+      {"skill": 1211008, "when": [["ground"], ["tag", -1829507903]]},
+      {"skill": 1211015, "when": [["ground"]]},
+      {"skill": 1211022, "when": [["not", "tag", -667955792]]}
+    ],
+    "Skill press": [
+      {"skill": 1211048, "when": [["tag", -800441753]]},
+      {"skill": 1211047, "when": [["not", "tag", -667955792], ["tag", -1988384381]]},
+      {"skill": 1211045, "when": [["not", "tag", -667955792]]},
+      {"skill": 1211041, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1211051, "when": [["tag", -667955792], ["energy", "of its most", ">=", 1], ["ground"]]},
+      {"command": "nothing", "when": [["tag", -667955792]]},
+      {"skill": 1211053, "when": [["tag", 903484898]]}
+    ],
+    "holdAfter": {"Basic": 0.2, "Skill": 0.2, "Jump": 0.3}
+  },
+  "tags": {"-1988384381": "角色.R2T1DaniyaMd10011.技能按钮.黑强化E按钮特效", "-1829507903": "角色.R2T1DaniyaMd10011.动作标识.黑形态.普攻3", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1205524307": "角色.R2T1DaniyaMd10011.动作标识.黑形态.Ex强化A3", "-1112027906": "角色.R2T1DaniyaMd10011.动作标识.黑形态.空中A2", "-819760330": "角色.R2T1DaniyaMd10011.动作标识.白形态.入场QTE", "-800441753": "角色.R2T1DaniyaMd10011.技能按钮.黑强化E可用", "-678215577": "角色.R2T1DaniyaMd10011.动作标识.黑形态.空中A1", "-667955792": "角色.R2T1DaniyaMd10011.形态标识.白形态", "138456458": "角色.R2T1DaniyaMd10011.动作标识.白形态.普攻1", "806563359": "角色.R2T1DaniyaMd10011.动作标识.黑形态.普攻2", "903484898": "角色.R2T1DaniyaMd10011.buff标识.终结技大就绪", "959276756": "角色.R2T1DaniyaMd10011.动作标识.黑形态.普攻1", "1311157173": "角色.R2T1DaniyaMd10011.动作标识.白形态.普攻2", "1396798390": "角色.R2T1DaniyaMd10011.buff标识.门1", "1531791710": "角色.R2T1DaniyaMd10011.动作标识.黑形态.下落攻击", "1747363116": "角色.R2T1DaniyaMd10011.动作标识.黑形态.空中A3", "2106448595": "角色.R2T1DaniyaMd10011.动作标识.白形态.普攻3"}
+}

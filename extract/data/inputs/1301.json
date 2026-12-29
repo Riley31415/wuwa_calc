@@ -1,0 +1,38 @@
+{
+  "BP_Input_Kakaluo": {
+    "keeps": {"Dodge": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.4, "release": 0.35}, "Skill": {"press": 0.3}, "Liberation": {"press": 0.3}},
+    "Basic press": [
+      {"command": "nothing", "when": [["ground"], ["not", "tag", -1221493771]]},
+      {"skill": 1301800, "when": [["ground"], ["tag", -1114471648]]},
+      {"skill": 1301700, "when": [["ground"]]},
+      {"skill": 1301300, "when": [["not", "tag", -814150985]]}
+    ],
+    "Basic hold": [
+      {"skill": 1301651, "when": [["ground"], ["not", "tag", 1192548103], ["not", "tag", 251393600], ["not", "tag", -1629355851], ["tag", -1114471648], ["forte2", "==", 5]]},
+      {"skill": 1301648, "when": [["ground"], ["not", "tag", 1192548103], ["not", "tag", 251393600], ["not", "tag", -1629355851], ["tag", -1114471648]]},
+      {"skill": 1301650, "when": [["ground"], ["not", "tag", 1192548103], ["not", "tag", 251393600], ["not", "tag", -1629355851], ["forte1", "==", 3]]},
+      {"skill": 1301649, "when": [["ground"], ["not", "tag", 1192548103], ["not", "tag", 251393600], ["not", "tag", -1629355851]]}
+    ],
+    "Basic release": [
+      {"skill": 1301002, "when": [["ground"], ["not", "tag", -1221493771], ["not", "tag", -1114471648], ["window"], ["tag", 1428201729]]},
+      {"skill": 1301003, "when": [["ground"], ["not", "tag", -1221493771], ["not", "tag", -1114471648], ["window"], ["tag", 1377868872]]},
+      {"skill": 1301004, "when": [["ground"], ["not", "tag", -1221493771], ["not", "tag", -1114471648], ["window"], ["tag", 1394646491]]},
+      {"skill": 1301001, "when": [["ground"], ["not", "tag", -1221493771], ["not", "tag", -1114471648]]},
+      {"skill": 1301651, "when": [["ground"], ["not", "tag", -1221493771], ["forte2", "==", 5]]},
+      {"skill": 1301402, "when": [["ground"], ["not", "tag", -1221493771], ["window"], ["tag", -807356385]]},
+      {"skill": 1301403, "when": [["ground"], ["not", "tag", -1221493771], ["window"], ["tag", -790578766]]},
+      {"skill": 1301404, "when": [["ground"], ["not", "tag", -1221493771], ["window"], ["tag", -773801147]]},
+      {"skill": 1301405, "when": [["ground"], ["not", "tag", -1221493771], ["window"], ["tag", -891244480]]},
+      {"skill": 1301401, "when": [["ground"], ["not", "tag", -1221493771]]}
+    ],
+    "Skill press": [
+      {"skill": 1301610, "when": [["ground"], ["next stage", 1301610, "==", 0]]},
+      {"nextStageOf": 1301610, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1301400, "when": [["ground"], ["not", "tag", -1114471648], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-1629355851": "角色.R2T1KakaluoMd10011.技能ID.蓄力开始", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1114471648": "角色.R2T1KakaluoMd10011.状态标识.大招状态", "-891244480": "角色.R2T1KakaluoMd10011.技能ID.大招普攻4", "-814150985": "角色.R2T1KakaluoMd10011.技能ID.空中普攻", "-807356385": "角色.R2T1KakaluoMd10011.技能ID.大招普攻1", "-790578766": "角色.R2T1KakaluoMd10011.技能ID.大招普攻2", "-773801147": "角色.R2T1KakaluoMd10011.技能ID.大招普攻3", "251393600": "角色.Common.技能通用标识.闪避.极限闪避后闪", "1192548103": "角色.Common.技能通用标识.闪避.极限闪避前闪", "1377868872": "角色.R2T1KakaluoMd10011.技能ID.普攻2", "1394646491": "角色.R2T1KakaluoMd10011.技能ID.普攻3", "1428201729": "角色.R2T1KakaluoMd10011.技能ID.普攻1"}
+}

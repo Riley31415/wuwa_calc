@@ -38,7 +38,7 @@ beside this.
 - what the data mostly lacks: an Outro (`cast: Cast::Outro, input: Input::SwapOut`), a held Skill or Liberation, a press
   on another button in some state, and all of a hit written by hand
 - the cast settles what no export has: the usual `node`, an Intro's `end_position` (grounded), a dodge counter's perfect
-  dodge to follow and `input_priority` of 10, and an Outro's `(Concerto, -10000.0)`, which it needs; a Unison one, which
+  dodge to follow and `input_priority` of 10 (a form's counter, valid beside the plain one, writes 11), and an Outro's `(Concerto, -10000.0)`, which it needs; a Unison one, which
   spends none, writes `(Concerto, 0.0)`. write one of these only where it differs: `node: Node::Forte`
 - `Cast` mirrors the game's skill genre (`ESkillGenreName`): ground dodge 6, perfect 7, air 11. `Cast::is_dodge()` is
   true for all three
@@ -189,9 +189,10 @@ an Outro has none: its tag lands once the character has left
 | a bullet's buffs on hit | that bullet's `at_hit` |
 | a montage's notify | a `Bullet` at its frame, `element`, `kind` and `subtype` `NONE` |
 | a gauge passing a value | whoever asks reads the bar (`needs`, `Trigger::If`). where the state stays on, it is given at the next cast |
-| a time, a period, a cooldown | read from the row: `docs/engine/data.md` # periods and cooldowns |
+| a time, a period, a cooldown | read from the row, exact: `docs/engine/data.md` # periods and cooldowns; a field's or a summon's from its bullet, in frames: # bullets. which is which: `docs/engine/fight.md` # timers |
 | a permanent row that asks for a damage id or a type | no buff: `stats` and `when` on the piece |
 | used up by the next X, or removed as X starts | on the buff: `lost_at_cast` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
+| a tag a montage holds on some of its frames, which shuts another press | an effect given at that press's cast, `rows` the `tag`, `duration` those frames; the shut press `lacks` it. `lost_at_cast` names what stops the montage (`Trigger::If`: a dodge, a Skill, the Tune Break): a `Not` of her presses would take a proc, an Echo or a queued play for one |
 | one state for another, or what a bullet's row removes | one `Change` that `takes` and `gives` |
 | goes with another buff; off the field | `lost_with_it` on the other; `lost_on_swap` |
 | set off by a status laid | `grants`, with a trigger that asks what was inflicted. nothing else goes there |
@@ -373,7 +374,7 @@ response ones (no `cast`) take neither length. the engine field for each, with w
 - a press's cooldown comes with its play. two presses on one button share a `static ...: Cooldown`, named in the
   `shared_cooldown` of each and read from the skill, as is its `upgrade`, what a Sequence makes of it; a gap between two
   answers, a tick and a next stage's window are read too (`docs/engine/data.md` # periods and cooldowns).
-  `cooldown: Some(60 * s)` only for one the data lacks, off the text's "... Cooldown" row
+  `cooldown: Some(Time::frames(60 * s))` only for one the data lacks, off the text's "... Cooldown" row
 - an effect's "once every Ns" that enhances a cast with its own damage rows (Suisui's Sky Over Water) is that cast's
   own enhanced action drawing on a shared `Cooldown`, written into the rotation so the cooldown is
   enforced. an Intro's cooldown holds the handoff into it, never a wait row

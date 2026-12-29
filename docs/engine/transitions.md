@@ -61,8 +61,20 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
 # blocks
 - `Blocks` are the game's tags a press puts on its owner that refuse other presses, each its frames from
   the cast; a press one refuses waits it out (`blocked_until()`), past the skill's end too, and a cut ends them:
-  - `swap`, 不能切人: an Outro or a swap (`no_swap_until`), the only thing that holds one back; wuwalab's `no_swap`,
-    raised by the engine to a `timestop`'s end (capped at `end_skill`), which keeps a swap out of a Liberation
+  - `swap`, 不能切人: an Outro or a swap (`no_swap_until`), the only thing that holds one back, raised by the
+    engine to a `timestop`'s end (capped at `end_skill`). the tag is `S:AddTag`'s or `S:Burst`'s
+    (`TsAnimNotifyStateBurst`), and most Liberations hold it to their time stop's end
+    - the game refuses a swap by the tag (`CooperationController.TryCooperate`) and, for the keys, while a cutscene
+      camera plays (`BlockInputDistribute`), not by the time stop. the engine holds one longer than the game on
+      Xiangli Yao's Liberation (tag and camera to 180, stop to 260), Carlotta's first (204, 234) and Shorekeeper's
+      (180, 208)
+    - a camera that outlasts the tag is not in the import, so not held (Jiyan 149 against 109, Verina 135, 106, Lynae
+      247, 240): `docs/kits.md` # gaps. it runs in the caster's game time, a skill that interrupts the press ends it, and
+      no player setting turns it off. a key pressed while it plays is dropped, not kept, and it refuses a dodge, a jump,
+      the echo and an Outro's swap alike, but no basic, skill or Liberation
+    - one exception to the cut: this block stands on through the press that cut it, where the game ends it. it shows
+      where a press follows at the end of a Liberation whose tag runs past it: Havoc and Spectro Rover, and Mortefi
+      into a transform, leave 3 to 6 frames late
   - `morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo
     inputs and none
   - `arrival`, the same tag seen from the team: no swap-in or Intro into its owner before it (`transform_until`). it is

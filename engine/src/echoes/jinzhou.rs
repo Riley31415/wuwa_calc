@@ -69,7 +69,7 @@ fn stonewall_bracer(_: &mut Mainslot, casts: &mut Vec<Action>) {
     *casts = vec![Action {
         label: "Stonewall Bracer 1",
         cast_position: Grounded,
-        cooldown: Some(60 * 15),
+        cooldown: Some(Time::frames(60 * 15)),
         element: PHYSICAL,
         scaling: Scaling::Atk,
         bullets: const { &[blow(0, 0, 11264.0, &[(Energy, 176.0)]), blow(34, 15, 16896.0, &[(Energy, 264.0)])] },

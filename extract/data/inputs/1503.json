@@ -1,0 +1,46 @@
+{
+  "BP_IC_Jueyuan": {
+    "keeps": {"Basic": {"press": 0.3}, "Skill": {"press": 0.3}, "Liberation": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1503011, "plusCount": 1056837266, "when": [["air"], ["count", 1056837266, "<", 3]]},
+      {"command": "nothing", "when": [["air"]]},
+      {"command": "nothing", "when": [["tag", 1769729390], ["forte1", ">", 0], ["not", "tag", -2121351139], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1503106, "when": [["tag", 1769729390], ["forte1", ">", 0], ["not", "tag", -2121351139]]},
+      {"skill": 1503001, "when": [["tag", 1769729390], ["ended"]]},
+      {"command": "nothing", "when": [["tag", 1769729390]]},
+      {"skill": 1503007, "when": [["tag", -1221493771]]},
+      {"skill": 1503001, "when": [["ended"]]},
+      {"skill": 1503002, "when": [["window"], ["tag", -1893748100]]},
+      {"skill": 1503003, "when": [["window"], ["tag", -1843415243]]},
+      {"skill": 1503004, "when": [["window"], ["tag", -1860192862]]},
+      {"skill": 1503005, "when": [["window"], ["tag", -1944080957]]},
+      {"skill": 1503006, "when": [["window"], ["tag", 1151552626]]}
+    ],
+    "Basic hold": [
+      {"skill": 1503103, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["not", "tag", -1910525719], ["tag", -318233597], ["air"], ["held", "<=", 1]]},
+      {"command": "nothing", "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["not", "tag", -1910525719], ["tag", -318233597], ["air"]]},
+      {"skill": 1503105, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["not", "tag", -1910525719], ["tag", -318233597], ["forte1", "of its most", ">=", 0.25]]},
+      {"skill": 1503607, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["not", "tag", -1910525719], ["tag", -318233597], ["held", "<=", 1]]},
+      {"command": "nothing", "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["not", "tag", -1910525719], ["tag", -318233597]]},
+      {"command": "nothing", "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["not", "tag", -1910525719], ["not", "ended"], ["not", "window"]]},
+      {"skill": 1503103, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["air"], ["held", "<=", 1]]},
+      {"command": "nothing", "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["air"]]},
+      {"skill": 1503607, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["forte1", "of its most", "<", 0.25], ["held", "<=", 1]]},
+      {"command": "nothing", "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["forte1", "of its most", "<", 0.25]]},
+      {"skill": 1503106, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576], ["tag", 1769729390]]},
+      {"skill": 1503105, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["not", "tag", -1893748100], ["not", "tag", -1960858576]]},
+      {"skill": 1503103, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["air"], ["held", "<=", 1]]},
+      {"command": "nothing", "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["air"]]},
+      {"skill": 1503105, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["forte1", "of its most", ">=", 0.25]]},
+      {"skill": 1503607, "when": [["not", "tag", -357208447], ["not", "tag", 253762225], ["not", "tag", 203429368], ["held", "<=", 1]]}
+    ],
+    "Skill press": [
+      {"skill": 1503021, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1503031, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.3}
+  },
+  "tags": {"-2121351139": "角色.R2T1JueyuanMd10011.过程标识.蓄力攻击后摇", "-1960858576": "角色.R2T1JueyuanMd10011.技能ID.普攻5", "-1944080957": "角色.R2T1JueyuanMd10011.技能ID.普攻4", "-1910525719": "角色.R2T1JueyuanMd10011.技能ID.普攻6", "-1893748100": "角色.R2T1JueyuanMd10011.技能ID.普攻1", "-1860192862": "角色.R2T1JueyuanMd10011.技能ID.普攻3", "-1843415243": "角色.R2T1JueyuanMd10011.技能ID.普攻2", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-357208447": "角色.R2T1JueyuanMd10011.技能ID.蓄力地面", "-318233597": "角色.R2T1JueyuanMd10011.技能ID.空中普攻1", "203429368": "角色.R2T1JueyuanMd10011.技能ID.特殊普攻2", "253762225": "角色.R2T1JueyuanMd10011.技能ID.特殊普攻1", "1056837266": "角色.R2T1JueyuanMd10011.过程标识.空中普攻次数", "1151552626": "角色.R2T1JueyuanMd10011.技能ID.蓄力空中", "1769729390": "角色.R2T1JueyuanMd10011.技能ID.冲刺命中后撤"}
+}

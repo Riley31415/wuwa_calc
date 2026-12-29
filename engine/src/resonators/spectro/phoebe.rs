@@ -89,6 +89,7 @@ static HA: Action = Action {
     plays: &[play(M1506, "1506011 AM_Attack_Hold")],
     needs: HAS_PRAYER,
     lacks: &[&STARFLASH_READY],
+    cast_position: Grounded,
     ..PHOEBE_ACTION
 };
 
@@ -124,18 +125,21 @@ static CHAMUELS_STAR2: Action = Action {
     label: "Chamuel's Star 2",
     plays: &[play(M1506, "1506005 AM_Attack02Ex")],
     after: &[&CHAMUELS_STAR1],
+    holds: &[],
     ..CHAMUELS_STAR
 };
 static CHAMUELS_STAR3: Action = Action {
     label: "Chamuel's Star 3",
     plays: &[play(M1506, "1506006 AM_Attack03Ex")],
     after: &[&CHAMUELS_STAR2],
+    holds: &[],
     effect: READIES_STARFLASH,
     ..CHAMUELS_STAR
 };
 static CHAMUELS_STAR_COUNTER: Action = Action {
     label: "Chamuel's Star",
     plays: &[play(M1506, "1506032 AM_Move_AttackEx")],
+    input_priority: 11,
     holds: &[&RING_OF_MIRRORS],
     effect: READIES_STARFLASH,
     ..PHOEBE_ACTION
@@ -159,6 +163,7 @@ static TO_WHERE_LIGHT_SHINES: Action = Action {
         ..BULLET
     }],
     effect: Effect { at_cast: &[Change { gives: &[own(&RING_OF_MIRRORS), own(&RING_RISING)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..PHOEBE_ACTION
 };
 static TELEPORT: Action = Action {
@@ -179,17 +184,20 @@ static ABSOLUTION_LITANY: Action = Action {
     label: "Absolution Litany",
     plays: &[play(M1506, "1506501 AM_Mode1")],
     effect: Effect { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ENTERS_MODE
 };
 static UTTER_CONFESSION: Action = Action {
     label: "Utter Confession",
     plays: &[play(M1506, "1506502 AM_Mode2")],
     effect: Effect { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ENTERS_MODE
 };
 
 const STARFLASH_DEF: Action = Action {
     label: "Starflash",
+    cast_position: Grounded,
     node: Node::Forte,
     plays: &[play(M1506, "1506012 AM_Attack_HoldEx1")],
     casts: &[(Forte2, -30.0)],
@@ -209,6 +217,7 @@ static STARFLASH_ABSOLUTION: Action = Action {
 };
 const STARFLASH_CONFESSION_DEF: Action = Action {
     label: "Starflash (Confession)",
+    plays: &[play(M1506, "1506013 AM_Attack_HoldEx2")],
     input_priority: 1,
     holds: &[&CONFESSION, &STARFLASH_READY],
     lacks: &[&S3],

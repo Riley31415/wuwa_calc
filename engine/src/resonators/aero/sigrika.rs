@@ -171,7 +171,12 @@ static DC: Action = Action {
     cast_position: Grounded,
     ..SIGRIKA_ACTION
 };
-static HA: Action = Action { label: "One, Two, Three", plays: &[play(M1412, "1412201 AM_Skill_2")], ..SIGRIKA_ACTION };
+static HA: Action = Action {
+    label: "One, Two, Three",
+    plays: &[play(M1412, "1412201 AM_Skill_2")],
+    cast_position: Grounded,
+    ..SIGRIKA_ACTION
+};
 const BA2_DEF: Action =
     Action { label: "One, Two, Three 2", plays: &[play(M1412, "1412002 AM_Attack02")], ..BASIC_ATTACK };
 static BA2: Action =
@@ -199,10 +204,21 @@ static BA4: Action = Action {
     ..BASIC_ATTACK
 };
 
-const ELUCIDATED_DEF: Action =
-    Action { label: "Elucidated", plays: &[play(M1412, "1412005 AM_Attack04_burst")], ..SIGRIKA_ACTION };
-static ELUCIDATED: Action =
-    Action { input_priority: 3, cast_position: Grounded, holds: DECIPHERING, bullets: GAINS_TRUST, ..ELUCIDATED_DEF };
+static RUNES_SPENT: Effect = Effect {
+    rows: rows(&[tag(-692814213)]),
+    duration: Duration::Frames(30),
+    lost_at_cast: Trigger::If(|f| f.press.cast.is_dodge() || f.casting(Cast::TuneBreak)),
+    ..BUFF
+};
+const SPENDS_RUNES: Effect = Effect { at_cast: &[Change { gives: &[own(&RUNES_SPENT)], ..CHANGE }], ..BUFF };
+const ELUCIDATED_DEF: Action = Action {
+    label: "Elucidated",
+    plays: &[play(M1412, "1412005 AM_Attack04_burst")],
+    cast_position: Grounded,
+    effect: SPENDS_RUNES,
+    ..SIGRIKA_ACTION
+};
+static ELUCIDATED: Action = Action { input_priority: 3, holds: DECIPHERING, bullets: GAINS_TRUST, ..ELUCIDATED_DEF };
 static ELUCIDATED_CONVERGENT: Action = Action {
     label: "Elucidated (Convergent)",
     input_priority: 5,
@@ -219,13 +235,18 @@ static ELUCIDATED_DIVERGENT: Action = Action {
     bullets: TRUST_DIVERGENT,
     ..ELUCIDATED_DEF
 };
-const DECIPHER_COUNTER_DEF: Action =
-    Action { label: "Decipher", plays: &[play(M1412, "1412602 AM_Dodgeatk_A5")], ..SIGRIKA_ACTION };
+const DECIPHER_COUNTER_DEF: Action = Action {
+    label: "Decipher",
+    plays: &[play(M1412, "1412602 AM_Dodgeatk_A5")],
+    cast_position: Grounded,
+    effect: SPENDS_RUNES,
+    ..SIGRIKA_ACTION
+};
 static DECIPHER_COUNTER: Action =
-    Action { cast_position: Grounded, holds: DECIPHERING, bullets: GAINS_TRUST, ..DECIPHER_COUNTER_DEF };
+    Action { input_priority: 11, holds: DECIPHERING, bullets: GAINS_TRUST, ..DECIPHER_COUNTER_DEF };
 static DECIPHER_COUNTER_CONVERGENT: Action = Action {
     label: "Decipher (Convergent)",
-    input_priority: 12,
+    input_priority: 13,
     holds: IN_CONVERGENT,
     needs: &[NOT_FULL],
     bullets: TRUST_CONVERGENT,
@@ -233,24 +254,28 @@ static DECIPHER_COUNTER_CONVERGENT: Action = Action {
 };
 static DECIPHER_COUNTER_DIVERGENT: Action = Action {
     label: "Decipher (Divergent)",
-    input_priority: 11,
+    input_priority: 12,
     holds: IN_DIVERGENT,
     needs: &[NOT_FULL],
     bullets: TRUST_DIVERGENT,
     ..DECIPHER_COUNTER_DEF
 };
 
-static BOOMY_BOOM: Action =
-    Action { label: "BOOMY BOOM!", plays: &[play(M1412, "1412100 AM_Skill01")], ..SIGRIKA_ACTION };
-const BIG_BOOMY_BOOM_DEF: Action =
-    Action { label: "BIG BOOMY BOOM!", plays: &[play(M1412, "1412101 AM_Attack02_wind")], ..SIGRIKA_ACTION };
-static BIG_BOOMY_BOOM: Action = Action {
-    input_priority: 1,
+static BOOMY_BOOM: Action = Action {
+    label: "BOOMY BOOM!",
+    plays: &[play(M1412, "1412100 AM_Skill01")],
     cast_position: Grounded,
-    holds: DECIPHERING,
-    bullets: GAINS_ANSWER,
-    ..BIG_BOOMY_BOOM_DEF
+    ..SIGRIKA_ACTION
 };
+const BIG_BOOMY_BOOM_DEF: Action = Action {
+    label: "BIG BOOMY BOOM!",
+    plays: &[play(M1412, "1412101 AM_Attack02_wind")],
+    effect: SPENDS_RUNES,
+    cast_position: Grounded,
+    ..SIGRIKA_ACTION
+};
+static BIG_BOOMY_BOOM: Action =
+    Action { input_priority: 1, holds: DECIPHERING, bullets: GAINS_ANSWER, ..BIG_BOOMY_BOOM_DEF };
 static BIG_BOOMY_BOOM_CONVERGENT: Action = Action {
     label: "BIG BOOMY BOOM! (Convergent)",
     input_priority: 3,
@@ -267,11 +292,15 @@ static BIG_BOOMY_BOOM_DIVERGENT: Action = Action {
     bullets: ANSWER_DIVERGENT,
     ..BIG_BOOMY_BOOM_DEF
 };
-const SOLISKIN_TO_THE_AID_DEF: Action =
-    Action { label: "Soliskin to the Aid", plays: &[play(M1412, "1412102 AM_Attack03_knife")], ..SIGRIKA_ACTION };
+const SOLISKIN_TO_THE_AID_DEF: Action = Action {
+    label: "Soliskin to the Aid",
+    plays: &[play(M1412, "1412102 AM_Attack03_knife")],
+    effect: SPENDS_RUNES,
+    cast_position: Grounded,
+    ..SIGRIKA_ACTION
+};
 static SOLISKIN_TO_THE_AID: Action = Action {
     input_priority: 4,
-    cast_position: Grounded,
     holds: DECIPHERING,
     needs: &[HALF_FULL],
     bullets: GAINS_ANSWER,
@@ -411,8 +440,10 @@ const RUNICS: &[&Action] = &[&RUNIC_OUTBURST, &RUNIC_CHAIN_WHIP, &RUNIC_SOLISKIN
 const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET };
 const SCHEMATA: Action = Action {
     label: "Schemata of Runes",
+    cast_position: Grounded,
     node: Node::Forte,
     plays: &[play(M1412, "1412202 AM_SpSkill")],
+    lacks: &[&RUNES_SPENT],
     input_priority: 2,
     needs: &[Need::Least(Forte1, 2.0)],
     effect: Effect {
@@ -480,12 +511,14 @@ static LEARN_MY_TRUE_NAME: Action = Action {
         }),
         ..BUFF
     },
+    cast_position: Grounded,
     ..SIGRIKA_ACTION
 };
 static WHERE_TRUST_LEADS_ME: Action = Action {
     label: "Where Trust Leads Me!",
     plays: &[play(M1412, "1412301 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..SIGRIKA_ACTION
 };
 static SOLSWORN_ETYMOLOGY: Action =

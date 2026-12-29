@@ -49,7 +49,7 @@ static BA1: Action = Action {
 static BA2: Action = Action {
     label: "Gnawing Fangs 2",
     plays: &[play(M1301, "1301002 AM_Attack02_New")],
-    after: &[&BA1],
+    after: &[&BA1, &DC],
     ..BASIC_ATTACK
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
@@ -65,8 +65,12 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
-static HA: Action =
-    Action { label: "Gnawing Fangs", plays: &[play(M1301, "1301649 AM_Attack10_1")], ..CALCHARO_ACTION };
+static HA: Action = Action {
+    label: "Gnawing Fangs",
+    plays: &[play(M1301, "1301649 AM_Attack10_1")],
+    cast_position: Grounded,
+    ..CALCHARO_ACTION
+};
 static MA: Action = Action {
     label: "Gnawing Fangs",
     plays: &[play(M1301, "1301300 AM_AirAttack_End midair")],
@@ -114,6 +118,7 @@ static EXTERMINATION_ORDER1: Action = Action {
         },
         GAINS_CRUELTY,
     ],
+    cast_position: Grounded,
     ..EXTERMINATION_ORDER
 };
 static EXTERMINATION_ORDER2: Action = Action {
@@ -129,6 +134,7 @@ static EXTERMINATION_ORDER2: Action = Action {
         },
         GAINS_CRUELTY,
     ],
+    cast_position: Grounded,
     ..EXTERMINATION_ORDER
 };
 static EXTERMINATION_ORDER3: Action = Action {
@@ -137,6 +143,7 @@ static EXTERMINATION_ORDER3: Action = Action {
     input_priority: 1,
     holds: &[&STAGE3_OPEN],
     bullets: &[GAINS_CRUELTY],
+    cast_position: Grounded,
     ..EXTERMINATION_ORDER
 };
 static MERCY: Action = Action {
@@ -144,21 +151,35 @@ static MERCY: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1301, "1301650 AM_Attack10_2")],
-    input_priority: 2,
+    input_priority: 1,
     needs: &[Need::Least(Forte1, 3.0)],
     casts: &[(Forte1, -3.0), (Energy, 600.0)],
+    cast_position: Grounded,
     ..CALCHARO_ACTION
+};
+
+static OUT_OF_DEATHBLADE: Action = Action {
+    label: "Deathblade Gear Wait",
+    waits: Some(|f| Wait::game(f.left(f.who, &DEATHBLADE_GEAR).due(), Reason::Named("Deathblade Gear"))),
+    ..ACTION
+};
+static OUT_OF_DEATHBLADE_RESOLVER: Action = Action {
+    label: "Deathblade Gear Wait Resolver",
+    resolve: Some(|f, _| f.is_held(&DEATHBLADE_GEAR).then_some(&OUT_OF_DEATHBLADE)),
+    ..ACTION
 };
 
 static PHANTOM_ETCHING: Action = Action {
     label: "Phantom Etching",
     plays: &[play(M1301, "1301400 AM_Burst01")],
+    lacks: &[&DEATHBLADE_GEAR],
     empties: &[Forte2],
     casts: &[(Forte2, 5.0)],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR), own(&NECESSARY_MEANS_READY)], ..CHANGE }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..CALCHARO_ACTION
 };
 const IN_DEATHBLADE: Action = Action { node: Node::Liberation, holds: &[&DEATHBLADE_GEAR], ..CALCHARO_ACTION };
@@ -171,6 +192,7 @@ static HOUNDS_ROAR1: Action = Action {
     label: "Hounds Roar 1",
     plays: &[play(M1301, "1301401 AM_Attack01_Burst")],
     input_priority: 1,
+    cast_position: Grounded,
     ..HOUNDS_ROAR
 };
 static HOUNDS_ROAR2: Action = Action {
@@ -194,13 +216,14 @@ static HOUNDS_ROAR4: Action = Action {
 static HOUNDS_ROAR5: Action = Action {
     label: "Hounds Roar 5",
     plays: &[play(M1301, "1301405 AM_Attack05_Burst"), play(M1301, "1301905 AM_Attack05_Burst_Shadow").apart()],
-    after: &[&HOUNDS_ROAR4],
+    after: &[&HOUNDS_ROAR4, &DEATHBLADE_COUNTER],
     ..HOUNDS_ROAR
 };
 static DEATHBLADE_HEAVY: Action = Action {
     label: "Gnawing Fangs (Deathblade Gear)",
     plays: &[play(M1301, "1301648 AM_BurstAttack10_1")],
-    input_priority: 1,
+    input_priority: 2,
+    cast_position: Grounded,
     ..IN_DEATHBLADE
 };
 static DEATHBLADE_COUNTER: Action = Action {
@@ -222,10 +245,12 @@ static DEATH_MESSENGER: Action = Action {
     label: "Death Messenger",
     node: Node::Forte,
     plays: &[play(M1301, "1301651 AM_BurstAttack10_2")],
+    also: &[Input::BasicHold],
     input_priority: 3,
     needs: &[Need::Least(Forte2, 5.0)],
     casts: &[(Energy, 500.0)],
     effect: Effect { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..IN_DEATHBLADE
 };
 
@@ -274,17 +299,13 @@ static BLOODSHED_AWAKEN: Effect = Effect { name: "Inherent: Bloodshed Awaken", .
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Bloodshed Awaken",
     rows: rows(&[buff(1301500001)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&MERCY]), Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR))]),
-        gives: &[own(&BLOODSHED_AWAKEN)],
-        ..CHANGE
-    }],
+    at_cast: &[Change { when: Trigger::Action(&[&MERCY]), gives: &[own(&BLOODSHED_AWAKEN)], ..CHANGE }],
     ..PIECE
 };
 static INHERENT_2: Effect = Effect { name: "Inherent: Revenant Rush", ..PIECE };
 
 static COVERT_NEGOTIATION_CD: Effect =
-    Effect { rows: rows(&[buff(1301600001)]), duration: Duration::Frames(B1301.cooldown(1301600001)), ..BUFF };
+    Effect { rows: rows(&[buff(1301600001)]), duration: Duration::Time(B1301.cooldown(1301600001)), ..BUFF };
 static S1: Effect = Effect {
     name: "Calcharo S1: Covert Negotiation",
     rows: rows(&[buff(1301600001)]),
@@ -363,7 +384,7 @@ pub static CALCHARO: Loadout = Loadout {
             PHANTOM_ETCHING,
             DEATH_MESSENGER,
         ];
-        let close = rotation![MERCY, NM_MEPHIS.insta(), SHADOWY_RAID];
+        let close = rotation![OUT_OF_DEATHBLADE_RESOLVER, MERCY, NM_MEPHIS.insta(), SHADOWY_RAID];
         vec![[opening, to_messenger.clone(), to_messenger, close].concat()]
     },
     ..LOADOUT

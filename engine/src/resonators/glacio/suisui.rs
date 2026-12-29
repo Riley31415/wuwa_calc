@@ -54,17 +54,23 @@ static MA: Action = Action {
     ..ZEPHYR_BASIC
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DRIZZLE_STANCE], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action { label: "Zephyr Stance 3", plays: &[play(M1110, "1110200 AM_SpDodge_2")], ..ACTION };
+static DC: Action = Action {
+    label: "Zephyr Stance 3",
+    plays: &[play(M1110, "1110200 AM_SpDodge_2")],
+    lacks: &[&DRIZZLE_STANCE],
+    ..ACTION
+};
 static VERNAL_SCREEN_CD: Cooldown = K1110.cooldown(1110005);
 static VERNAL_SCREEN_ZEPHYR: Action = Action {
     label: "Vernal Screen: Zephyr Stance",
     plays: &[play(M1110, "1110005 AM_Skill01_Lower")],
+    needs: &[Need::Most(Forte1, 119.0)],
     shared_cooldown: Some(&VERNAL_SCREEN_CD),
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     ..ACTION
 };
 
-static SKY_OVER_WATER_CD: Cooldown = Cooldown { frames: B1110.frames(1110100105), ..COOLDOWN };
+static SKY_OVER_WATER_CD: Cooldown = Cooldown { time: B1110.time(1110100105), ..COOLDOWN };
 const ENTERS_DRIZZLE: Action = Action {
     end_position: Midair,
     effect: Effect {
@@ -82,13 +88,18 @@ const ENTERS_DRIZZLE: Action = Action {
     ..ACTION
 };
 const SPRING: Action = Action { needs: &[Need::Least(Forte1, 120.0)], input_priority: 1, ..ENTERS_DRIZZLE };
-static AWAKENING_SPRING: Action =
-    Action { label: "Awakening Spring", plays: &[play(M1110, "1110010 AM_Skill02")], ..SPRING };
+static AWAKENING_SPRING: Action = Action {
+    label: "Awakening Spring",
+    plays: &[play(M1110, "1110010 AM_Skill02")],
+    cast_position: Grounded,
+    ..SPRING
+};
 static AWAKENING_SPRING_SKY: Action = Action {
     label: "Awakening Spring (Sky Over Water)",
     plays: &[play(M1110, "1110010 AM_Skill02 ceaf58f4")],
     input_priority: 2,
     shared_cooldown: Some(&SKY_OVER_WATER_CD),
+    cast_position: Grounded,
     ..SPRING
 };
 
@@ -120,8 +131,23 @@ static FBA4: Action = Action {
     effect: Effect { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BUFF },
     ..DRIZZLE_BASIC
 };
-static FHA: Action =
-    Action { label: "Drizzle Stance", plays: &[play(M1110, "1110014 AM_HAttack2_3")], end_position: Midair, ..DRIZZLE };
+const DRIZZLE_STRING: Trigger = Trigger::Action(&[&FBA1, &FBA2, &FBA3, &FBA4]);
+// The tag stands to the window of each stage, and the fourth has none.
+static HEAVY_SHUT: Effect = Effect {
+    rows: rows(&[tag(20964148)]),
+    duration: Duration::By(|f, _| Time::frames(if f.runs(&FBA4) { 62 } else { f.press.chain_frame })),
+    lost_at_cast: Trigger::If(|f| {
+        f.press.cast.is_dodge() || matches!(f.press.cast, Cast::Skill | Cast::Liberation | Cast::TuneBreak)
+    }),
+    ..BUFF
+};
+static FHA: Action = Action {
+    label: "Drizzle Stance",
+    plays: &[play(M1110, "1110014 AM_HAttack2_3")],
+    lacks: &[&HEAVY_SHUT],
+    end_position: Midair,
+    ..DRIZZLE
+};
 static ILLUMINATING_DEW: Action = Action {
     label: "Illuminating Dew",
     plays: &[play(M1110, "1110015 AM_Airattack_2_End")],
@@ -288,7 +314,11 @@ static TRANSCENDENT_DANCE: Effect = Effect {
     duration: B1110.lasts(1110100740),
     tick: Some(Tick {
         every: Every::By(|f| {
-            if f.on_field == Some(f.member_of(&SUISUI_RESONATOR)) { 0 } else { const { B1110.period(1110001044) } }
+            if f.on_field == Some(f.member_of(&SUISUI_RESONATOR)) {
+                Time::NONE
+            } else {
+                const { B1110.period(1110001044) }
+            }
         }),
         fire: Fire::Now(|f| {
             if f.tick_nth <= 3 {
@@ -413,6 +443,7 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Glimmering Gold", ..PIECE 
 static SUISUI_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Suisui",
+        at_cast: &[Change { when: DRIZZLE_STRING, gives: &[own(&HEAVY_SHUT)], ..CHANGE }],
         on_cast: Some(|f| {
             if f.runs(&PERFECT_DODGE)
                 && f.is_held(&DRIZZLE_STANCE)

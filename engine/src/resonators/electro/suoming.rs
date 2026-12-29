@@ -68,6 +68,7 @@ static RIFT_CLEAVER: Action = Action {
         }),
         ..BUFF
     },
+    cast_position: Grounded,
     ..ACTION
 };
 static CRIMSON_GLEAM_PARRY: Action = Action {
@@ -118,6 +119,12 @@ static UHA2: Action = Action {
     plays: &[play(M1312, "1312022 AM_Attack_III_02")],
     after: &[&UHA1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
     ..UNFURLED
+};
+static UHA2_TAP: Action = Action {
+    input_priority: 1,
+    after: &[&UHA1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
+    holds: &[&DEEP_MIND],
+    ..on_input(&UHA2, Input::Basic)
 };
 static UDC: Action = Action {
     label: "Unfurled Canopy",
@@ -207,12 +214,14 @@ static SEALED_DELUSION: Action = Action {
     plays: &[play(M1312, "1312010 AM_Skill_01")],
     holds: &[&AWAKENED_MIND],
     effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF },
+    cast_position: Grounded,
     ..FULL_FORTE
 };
 static UNFORSAKEN_MIND: Action = Action {
     label: "Unfurled Canopy: Unforsaken Mind",
     plays: &[play(M1312, "1312030 AM_Skill_01_SP")],
     holds: &[&DEEP_MIND],
+    cast_position: Grounded,
     ..FULL_FORTE
 };
 static ENGRAVED_HEART: Action = Action {

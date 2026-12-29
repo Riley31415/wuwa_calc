@@ -38,10 +38,15 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Zapstring's Dance 4",
     plays: &[play(M1302, "1302004 AM_Attack04")],
-    after: &[&BA3, &RAGING_STORM],
+    after: &[&BA3, &RAGING_STORM, &DC],
     ..BASIC_ATTACK
 };
-static HA: Action = Action { label: "Zapstring's Dance", plays: &[play(M1302, "1302010 AM_XuliAttack01")], ..ACTION };
+static HA: Action = Action {
+    label: "Zapstring's Dance",
+    plays: &[play(M1302, "1302010 AM_XuliAttack01")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static MA: Action = Action {
     label: "Zapstring's Dance Plunge",
     plays: &[play(M1302, "1302060 AM_Airattack_End midair")],
@@ -68,6 +73,7 @@ static MAGNETIC_ROAR: Action = Action {
         at_cast: &[Change { gives: &[own(&LIGHTNING_EXECUTION_READY)], ..CHANGE }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..ACTION
 };
 static LIGHTNING_EXECUTION: Action = Action {
@@ -75,6 +81,7 @@ static LIGHTNING_EXECUTION: Action = Action {
     plays: &[play(M1302, "1302021 AM_Skill02")],
     input_priority: 1,
     holds: &[&LIGHTNING_EXECUTION_READY],
+    cast_position: Grounded,
     ..ACTION
 };
 static ELECTROMAGNETIC_BLAST: Action = Action {
@@ -84,8 +91,12 @@ static ELECTROMAGNETIC_BLAST: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
     ..ACTION
 };
-static THUNDERING_WRATH: Action =
-    Action { label: "Thundering Wrath", plays: &[play(M1302, "1302040 AM_Burst01")], ..ACTION };
+static THUNDERING_WRATH: Action = Action {
+    label: "Thundering Wrath",
+    plays: &[play(M1302, "1302040 AM_Burst01")],
+    cast_position: Grounded,
+    ..ACTION
+};
 
 const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
 static CHAMELEON_CIPHER: Action = Action {
@@ -100,6 +111,7 @@ static CHAMELEON_CIPHER: Action = Action {
         ..BULLET
     }],
     effect: Effect { at_cast: &[Change { gives: &[own(&JUDGING)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static JUDGMENT_STRIKE: Action = Action {
@@ -251,7 +263,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 static PURSUIT_GAP: Effect =
-    Effect { rows: rows(&[buff(1302906010)]), duration: Duration::Frames(B1302.cooldown(1302906010)), ..BUFF };
+    Effect { rows: rows(&[buff(1302906010)]), duration: Duration::Time(B1302.cooldown(1302906010)), ..BUFF };
 static PURSUIT_OF_JUSTICE: Effect = Effect {
     name: "Yinlin S6: Pursuit of Justice",
     rows: rows(&[buff(1302906010)]),

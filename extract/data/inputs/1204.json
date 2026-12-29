@@ -1,0 +1,33 @@
+{
+  "BP_Input_Baer": {
+    "keeps": {"Jump": {"press": 0.2}, "Basic": {"press": 0.3, "release": 0.3}, "Liberation": {"press": 0.2}, "Skill": {"press": 0.2}},
+    "Basic press": [
+      {"skill": 1204050, "when": [["air"]]},
+      {"skill": 1204006, "when": [["not", "aiming"], ["tag", -1221493771]]}
+    ],
+    "Basic hold": [
+      {"skill": 1204040, "when": [["ground"], ["not", "tag", -1036349300]]}
+    ],
+    "Basic release": [
+      {"skill": 1204041, "when": [["ground"], ["not", "tag", -221721248], ["aiming"], ["not", "tag", 1769145221], ["not", "tag", -1167409290]]},
+      {"command": "nothing", "when": [["ground"], ["not", "tag", -221721248], ["aiming"]]},
+      {"skill": 1204002, "when": [["ground"], ["not", "tag", -221721248], ["held", "<", 0.4], ["window"], ["tag", 82362933]]},
+      {"skill": 1204003, "when": [["ground"], ["not", "tag", -221721248], ["held", "<", 0.4], ["window"], ["tag", 32030076]]},
+      {"skill": 1204004, "when": [["ground"], ["not", "tag", -221721248], ["held", "<", 0.4], ["window"], ["tag", 48807695]]},
+      {"skill": 1204001, "when": [["ground"], ["not", "tag", -221721248], ["held", "<", 0.4]]}
+    ],
+    "Skill press": [
+      {"skill": 1204021, "when": [["ground"], ["forte1", "of its most", "==", 1]]},
+      {"skill": 1204011, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1204070, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Aim press": [
+      {"skill": 1204043, "when": [["aiming"]]},
+      {"skill": 1204042, "when": [["ground"], ["not", "tag", -1036349300]]}
+    ],
+    "holdAfter": {"Basic": 0.2, "Skill": 0.2}
+  },
+  "tags": {"-1221493771": "角色.Common.技能通用标识.极限闪避", "-1167409290": "功能.功能制作.瞄准模式.射击通知", "-1036349300": "角色.Common.BUFF通用标识.禁止瞄准模式", "-221721248": "功能.功能制作.瞄准模式.瞄准前摇", "32030076": "角色.R2T1BaerMd10011.技能ID.普攻2", "48807695": "角色.R2T1BaerMd10011.技能ID.普攻3", "82362933": "角色.R2T1BaerMd10011.技能ID.普攻1", "1769145221": "功能.功能制作.瞄准模式.瞄准射击"}
+}

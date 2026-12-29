@@ -12,7 +12,7 @@ How a page asks the engine and what it gets back: `engine/src/site/` but for the
 | `pack.rs` | a solve in few characters |
 | `json.rs` | JSON straight to bytes |
 | `catalog.rs` | all there is to pick from |
-| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, for `extract/engine/check.py` to hold against the game. not in the WASM |
+| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, and every press with what it asks for, for `extract/engine/check.py` and `inputcheck.py` to hold against the game. not in the WASM |
 
 # what a page asks
 one JSON request, one JSON answer, `{"error": why}` where it can't be met. picks have to be one a member, each a place
@@ -72,6 +72,7 @@ from a fight that is kept if there is one, then played once more with a trace.
   came (`Report::bars`)
 - a press past the fight's end has a row and no line
 - a row shows the stats of its last hit that dealt anything
+- how long a held buff has left and when it next ticks are exact, in the units of `Time`: `trace.ts` makes seconds of them
 
 # JSON
 - a solve and a trace are written straight to bytes (`src/site/json.rs`): its `json!` is written as serde_json's, but

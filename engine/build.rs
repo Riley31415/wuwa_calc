@@ -11,15 +11,23 @@ mod seconds;
 fn option(v: &Value) -> String {
     v.as_i64().map_or("None".into(), |n| format!("Some({n})"))
 }
-fn time(v: &Value) -> Option<i32> {
-    v.as_f64().map(seconds::frames)
+// The frame a bullet's time acts on: the first at or past it.
+fn frames(v: &Value) -> Option<i32> {
+    v.as_f64().map(|seconds| (f64::from(seconds::units(seconds)) / 100.0).ceil() as i32)
 }
 fn number(v: Option<&Value>) -> String {
     format!("{:?}", v.and_then(Value::as_f64).unwrap_or(0.0))
 }
-// Whole or not: the reader refuses one it can't take.
+// `Time` as the engine counts it.
+fn exact(v: &Value) -> Option<String> {
+    v.as_f64().map(|seconds| format!("Time::units({})", seconds::units(seconds)))
+}
+fn or_none(time: Option<String>) -> String {
+    time.unwrap_or("Time::NONE".into())
+}
+// In frames, whole or not: the reader refuses one it can't take.
 fn ticks(v: &Value) -> String {
-    format!("{:?}", v.as_f64().unwrap_or(0.0) * seconds::FRAMES)
+    format!("{:?}", v.as_f64().unwrap_or(0.0) * 60.0)
 }
 fn list<'a>(rows: impl Iterator<Item = String> + 'a) -> String {
     format!("&[{}]", rows.collect::<Vec<_>>().join(", "))
@@ -56,7 +64,9 @@ fn tag(v: &Value) -> String {
 
 fn play(name: &str, m: &Value) -> String {
     // `7101.json` is from before the seconds, and has frames.
-    let cooldown = time(&m["cooldownSeconds"]).or(m["cooldown"].as_i64().map(|frames| frames as i32));
+    let cooldown =
+        exact(&m["cooldownSeconds"]).or(m["cooldown"].as_i64().map(|frames| format!("Time::frames({frames})")));
+    let cooldown = cooldown.map_or("None".into(), |time| format!("Some({time})"));
     let hits = list(m["hits"].as_array().into_iter().flatten().map(|h| {
         let at = &h["hitFrame"];
         let commit = h.get("commitFrame").unwrap_or(at);
@@ -95,7 +105,7 @@ fn play(name: &str, m: &Value) -> String {
         format!("Rate {{ from: {}, to: {}, per_second: {:?}, midair: {midair} }}", r[0], r[1], r[2].as_f64().unwrap())
     }));
     format!(
-        "({name:?}, Play {{ cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown:?}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
+        "({name:?}, Play {{ key: {name:?}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
          stamina_rate: {rates}, slice: WHOLE }})",
@@ -117,27 +127,27 @@ fn play(name: &str, m: &Value) -> String {
 }
 
 // Its own, or the one it has for each it answers: a kit counts it once either way.
-fn cooldown(v: &Value) -> i32 {
-    ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].iter().find_map(|kind| time(&v[*kind])).unwrap_or(0)
+fn cooldown(v: &Value) -> String {
+    or_none(["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].iter().find_map(|kind| exact(&v[*kind])))
 }
 fn buff(name: &str, v: &Value) -> String {
     // None: it pays by what the file has beside, or was not read.
-    let stats = v["stats"].as_array().map(|stats| {
-        list(stats.iter().map(|s| {
-            let of = s[0].as_str().unwrap();
-            format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
-        }))
-    });
+    let line = |s: &Value| {
+        let of = s[0].as_str().unwrap();
+        format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
+    };
+    let stats = v["stats"].as_array().map(|stats| list(stats.iter().map(line)));
     let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
-        "({}, Row {{ stats: {stats}, frames: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
+        "({}, Row {{ stats: {stats}, raises: {}, lasts: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
          ticks_at_once: {}, cooldown: {} }})",
         row_id(name),
-        time(&v["seconds"]).unwrap_or(0),
+        list(v["raises"].as_array().into_iter().flatten().map(line)),
+        or_none(exact(&v["seconds"])),
         v["stacks"].as_i64().unwrap_or(1),
         v["expiresBy"].as_i64().unwrap_or(0),
         v["lostOnSwap"] == true,
-        ticks(&v["period"]),
+        or_none(exact(&v["period"])),
         v["ticksAtOnce"] == true,
         cooldown(v),
     )
@@ -150,28 +160,27 @@ fn bullet(id: &str, v: &Value) -> String {
         format!(
             "Fired {{ bullet: {}, after: {}, every: {}, at_end: {} }}",
             of["bullet"],
-            time(&of["after"]).unwrap_or(0),
+            frames(&of["after"]).unwrap_or(0),
             ticks(&of["every"]),
             of["atEnd"] == true,
         )
     }));
     format!(
         "({id}, Flight {{ frames: {}, delay: {}, interval: {}, fires: {fires} }})",
-        time(&v["seconds"]).unwrap_or(0),
-        time(&v["delay"]).unwrap_or(0),
+        frames(&v["seconds"]).unwrap_or(0),
+        frames(&v["delay"]).unwrap_or(0),
         ticks(&v["interval"]),
     )
 }
 // Each of its plays has its times. Nothing of a play that is no skill's.
 fn skill(play: &str, m: &Value) -> String {
     let id = play.split(' ').next().unwrap();
-    let (cooldown, next) = (time(&m["cooldownSeconds"]), &m["nextStage"]);
-    if id.parse::<u64>().is_err() || cooldown.is_none() && next.is_null() {
+    let (cooldown, next) = (exact(&m["cooldownSeconds"]), span(&m["nextWindow"]));
+    if id.parse::<u64>().is_err() || cooldown.is_none() && next == "None" {
         return String::new();
     }
-    let next = next.is_object().then(|| (time(&next["from"]).unwrap_or(0), time(&next["until"]).unwrap()));
-    let (cooldown, charges) = (cooldown.unwrap_or(0), m["charges"].as_i64().unwrap_or(1));
-    format!("({id}, Skill {{ cooldown: {cooldown}, charges: {charges}, next_stage: {next:?} }})")
+    let (cooldown, charges) = (or_none(cooldown), m["charges"].as_i64().unwrap_or(1));
+    format!("({id}, Skill {{ cooldown: {cooldown}, charges: {charges}, next_stage: {next} }})")
 }
 
 // A buff's row as a kit writes it: its number, or the `sequence` it is the rates of.

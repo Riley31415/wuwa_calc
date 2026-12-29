@@ -12,23 +12,28 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 const LINGYANG_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..LINGYANG_ACTION };
 
-// The Concerto has a clock of its own, every 0.14 s: each drain gives what came due since the last.
 static LIONS_SPIRIT_DRAIN: Effect = Effect {
     name: "Lingyang: Lion's Spirit (drain)",
-    rows: rows(&[buff(1104101040), buff(1104101041), buff(1104101042), buff(1104101043)]),
+    rows: rows(&[buff(1104101041), buff(1104101042)]),
     tick: Some(Tick {
         fire: Fire::Now(|f| {
-            let ran = B1104.period(1104101041) * (f.tick_nth - 1);
-            let restored = B1104.ticks_by(1104101040, ran) - B1104.ticks_by(1104101040, ran - B1104.period(1104101041));
-            let (drained, concerto) = if f.is_held(&LIONS_VIGOR) { (1.0, 49.0) } else { (2.0, 98.0) };
-            f.gain(&[(Forte1, -drained), (Concerto, concerto * restored as f64)]);
+            f.gain(&[(Forte1, if f.is_held(&LIONS_VIGOR) { -1.0 } else { -2.0 })]);
             if f.forte(1) <= 0.0 {
                 f.revoke(&LIONS_SPIRIT_DRAIN);
             }
         }),
         ..B1104.ticks(1104101041)
     }),
-    lost_with_it: &[&STRIDING_LION],
+    lost_with_it: &[&STRIDING_LION, &LIONS_SPIRIT_CONCERTO],
+    ..BUFF
+};
+static LIONS_SPIRIT_CONCERTO: Effect = Effect {
+    name: "Lingyang: Lion's Spirit (Concerto)",
+    rows: rows(&[buff(1104101040), buff(1104101043)]),
+    tick: Some(Tick {
+        fire: Fire::Now(|f| f.gain(&[(Concerto, if f.is_held(&LIONS_VIGOR) { 49.0 } else { 98.0 })])),
+        ..B1104.ticks(1104101040)
+    }),
     ..BUFF
 };
 static STRIDING_LION: Effect = Effect {
@@ -108,7 +113,7 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Majestic Fists 4",
     plays: &[play(M1104, "1104004 AM_AttAck04")],
-    after: &[&BA3],
+    after: &[&BA3, &DC],
     bullets: &[Bullet { at: At::Hit(6), ..READIES_FURIOUS }],
     ..BASIC_ATTACK
 };
@@ -128,7 +133,12 @@ static FERAL_ROARS: Action = Action {
     bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
     ..BASIC_ATTACK
 };
-static HA: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104011 AM_AttAck11")], ..LINGYANG_ACTION };
+static HA: Action = Action {
+    label: "Majestic Fists",
+    plays: &[play(M1104, "1104011 AM_AttAck11")],
+    cast_position: Grounded,
+    ..LINGYANG_ACTION
+};
 static MA: Action = Action {
     label: "Majestic Fists Plunge",
     plays: &[play(M1104, "1104015 AM_AirAttack_End midair")],
@@ -143,6 +153,7 @@ static DC: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104
 static ANCIENT_ARTS: Action = Action {
     label: "Ancient Arts",
     plays: &[play(M1104, "1104040 AM_Skill01")],
+    cast_position: Grounded,
     effect: Effect {
         on_cast: Some(|f| {
             if let Some(last) = f.me().last_press {
@@ -157,6 +168,7 @@ static FURIOUS_PUNCHES: Action = Action {
     label: "Furious Punches",
     plays: &[play(M1104, "1104045 AM_Skill01_Spec2")],
     input_priority: 1,
+    cast_position: Grounded,
     holds: &[&FURIOUS_READY],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -189,6 +201,7 @@ static STRIVE: Action = Action {
         ],
         ..BUFF
     },
+    cast_position: Grounded,
     ..LINGYANG_ACTION
 };
 const STRIVE_S5_PLAY: Play = play(M1104, "1104060 AM_Burst01 共鸣5");
@@ -223,7 +236,11 @@ const POLE_ENTRY: Action = Action {
     bullets: &[
         Bullet {
             at: At::Hit(1),
-            at_hit: &[Change { takes: &[own(&FURIOUS_READY)], gives: &[own(&LIONS_SPIRIT_DRAIN)], ..CHANGE }],
+            at_hit: &[Change {
+                takes: &[own(&FURIOUS_READY)],
+                gives: &[own(&LIONS_SPIRIT_CONCERTO), own(&LIONS_SPIRIT_DRAIN)],
+                ..CHANGE
+            }],
             ..BULLET
         },
         Bullet { at: At::Frame(57), ..HOP },
@@ -232,8 +249,13 @@ const POLE_ENTRY: Action = Action {
     ..LINGYANG_ACTION
 };
 // Opens no Diligent Practice window: wuwalab says it does, and is wrong.
-static GLORIOUS_PLUNGE: Action =
-    Action { label: "Glorious Plunge", plays: &[play(M1104, "1104010 AM_AttAck10")], input_priority: 1, ..POLE_ENTRY };
+static GLORIOUS_PLUNGE: Action = Action {
+    label: "Glorious Plunge",
+    plays: &[play(M1104, "1104010 AM_AttAck10")],
+    input_priority: 1,
+    cast_position: Grounded,
+    ..POLE_ENTRY
+};
 static STRIDING_LION_ENTRY: Action = Action {
     label: "Striding Lion",
     plays: &[play(M1104, "1104007 AM_AttAck09")],
@@ -268,6 +290,7 @@ static STORMY_KICKS: Action = Action {
     label: "Stormy Kicks",
     node: Node::Forte,
     plays: &[play(M1104, "1104026 AM_AirAttack03")],
+    also: &[Input::Skill],
     cast_position: Midair,
     holds: &[&STRIDING_LION],
     needs: &[Need::Most(Forte1, 9.0)],
@@ -349,7 +372,7 @@ static S1: Effect = Effect { name: "Lingyang S1: Lion of Light, Blessings Abound
 static S2_COOLDOWN: Effect = Effect {
     name: "Lingyang S2: cooldown",
     rows: rows(&[buff(1104002001)]),
-    duration: Duration::Frames(B1104.cooldown(1104002001)),
+    duration: Duration::Time(B1104.cooldown(1104002001)),
     ..BUFF
 };
 static S2: Effect = Effect { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };

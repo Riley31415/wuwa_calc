@@ -36,14 +36,20 @@ static MA: Action = Action {
     also: &[Input::SwapIn],
     ..ZANI_ACTION
 };
-static HA: Action =
-    Action { label: "Routine Negotiation", plays: &[play(M1507, "1507201 AM_Attack_Hard")], ..ZANI_ACTION };
+static HA: Action = Action {
+    label: "Routine Negotiation",
+    plays: &[play(M1507, "1507201 AM_Attack_Hard")],
+    lacks: &[&INFERNO_MODE],
+    cast_position: Grounded,
+    ..ZANI_ACTION
+};
 static DC: Action =
     Action { label: "Routine Negotiation", plays: &[play(M1507, "1507013 AM_Attack03_2")], ..ZANI_ACTION };
 static STANDARD_DEFENSE_PROTOCOL: Action = Action {
     label: "Standard Defense Protocol",
     plays: &[play(M1507, "1507701 AM_SkillE_1")],
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOCK_STANCE)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ZANI_ACTION
 };
 static TARGETED_ACTION: Action = Action {
@@ -52,6 +58,7 @@ static TARGETED_ACTION: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
     plays: &[play(M1507, "1507301 AM_AttackSP2")],
+    cast_position: Grounded,
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
     input_priority: 1,
     lacks: &[&INFERNO_MODE],
@@ -79,7 +86,7 @@ static BA1: Action = Action {
 static BA2: Action = Action {
     label: "Routine Negotiation 2",
     plays: &[play(M1507, "1507002 AM_Attack02")],
-    after: &[&BA1],
+    after: &[&BA1, &TARGETED_ACTION],
     ..BASIC_ATTACK
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
@@ -104,7 +111,7 @@ static BREAKTHROUGH: Action = Action {
 };
 static BA4: Action = Action {
     label: "Routine Negotiation 4",
-    plays: &[play(M1507, "1507004 AM_Attack04")],
+    plays: &[play(M1507, "1507005 AM_Attack04_2")],
     after: &[&BREAKTHROUGH],
     ..BASIC_ATTACK
 };
@@ -136,6 +143,7 @@ static LIGHTSMASH: Action = Action {
     label: "Heavy Slash: Lightsmash",
     plays: &[play(M1507, "1507423 AM_AttackSP15_Burst_CarryOn")],
     bullets: &[spends(1, &[(Forte2, -10.0)]), spends(3, &[(Forte2, -10.0)])],
+    input_priority: 11,
     needs: ENOUGH_BLAZE,
     ..HEAVY_SLASH
 };
@@ -149,7 +157,7 @@ static NIGHTFALL: Action = Action {
         spends(5, &[(Forte2, -10.0)]),
         spends(9, &[(Forte2, -20.0)]),
     ],
-    input_priority: 3,
+    input_priority: 12,
     after: &[&DAWNING, &LIGHTSMASH],
     ..HEAVY_SLASH
 };
@@ -163,6 +171,8 @@ static SCORCHING_LIGHT_TAP: Action = Action {
     end_skill: Some(30),
     ..SCORCHING_LIGHT
 };
+static SCORCHING_LIGHT_BASIC: Action =
+    Action { after: &[&REKINDLE], input_priority: 12, ..on_input(&SCORCHING_LIGHT_TAP, Input::Basic) };
 static SCORCHING_LIGHT_HOLD: Action = Action {
     label: "Scorching Light (Hold)",
     cast: Cast::Skill,
@@ -199,6 +209,7 @@ static REKINDLE: Action = Action {
     plays: &[play(M1507, "1507501 AM_Burst01")],
     casts: &[(Forte2, 50.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ZANI_ACTION
 };
 static THE_LAST_STAND: Action = Action {
@@ -213,6 +224,7 @@ static THE_LAST_STAND: Action = Action {
         }),
         ..BUFF
     },
+    cast_position: Grounded,
     ..ZANI_ACTION
 };
 static IMMEDIATE_EXECUTION: Action =
@@ -398,18 +410,21 @@ pub static ZANI: Loadout = Loadout {
     },
     rotations: |sequence| {
         let slashes = rotation![DAYBREAK, DAWNING, NIGHTFALL];
-        let combos = if sequence >= 6 { 3 } else { 2 };
+        let first = rotation![SCORCHING_LIGHT_BASIC, DAYBREAK_TAP, DAWNING, NIGHTFALL];
+        let more = if sequence >= 6 { 2 } else { 1 };
         vec![
             [
                 rotation![IMMEDIATE_EXECUTION, STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP, TARGETED_ACTION, REKINDLE],
-                vec![slashes.clone(); combos].concat(),
+                first.clone(),
+                vec![slashes.clone(); more].concat(),
                 rotation![THE_LAST_STAND, CAPITANEUS, BEACON_FOR_THE_FUTURE],
             ]
             .concat(),
             [
                 rotation![START, BA2.insta(), STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP.insta(), SWAP],
                 rotation![IMMEDIATE_EXECUTION.previsit(), TARGETED_ACTION, REKINDLE],
-                vec![slashes.clone(); 2].concat(),
+                first,
+                slashes.clone(),
                 rotation![BEACON_FOR_THE_FUTURE, SWAP_IN, BA2.insta()],
                 slashes.clone(),
                 rotation![THE_LAST_STAND, STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP.insta(), CAPITANEUS, SWAP],

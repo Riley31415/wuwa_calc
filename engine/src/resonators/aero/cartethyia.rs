@@ -95,7 +95,7 @@ const RECALL: Effect = Effect {
     on_cast: Some(|f| {
         let recalled = SWORDS.iter().filter(|sword| f.is_held(sword)).count() as i32;
         if f.is_held(&S2) && recalled > 0 {
-            f.reduce_cooldown(&SWORD_TO_BEAR, 60 * recalled);
+            f.reduce_cooldown(&SWORD_TO_BEAR, Time::frames(60 * recalled));
         }
         for (sword, blessing) in SWORDS.iter().zip([&HEART_OF_VIRTUE, &MANDATE_OF_DIVINITY, &POWER_OF_DISCORD]) {
             if f.is_held(sword) {
@@ -138,7 +138,7 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Sword to Carve My Forms 4",
     plays: &[play(M1409, "1409004 AM_Attack04")],
-    after: &[&BA3],
+    after: &[&BA3, &DC],
     cast_position: Grounded,
     bullets: &[
         Bullet {
@@ -260,18 +260,32 @@ static MIDAIR_TEMPEST3: Action = Action {
     end_position: Grounded,
     ..IN_MANIFEST
 };
-static TEMPEST_HEAVY: Action =
-    Action { label: "Tempest", plays: &[play(M1409, "1409211 AM_HAtt01")], cast_position: Grounded, ..IN_MANIFEST };
+static MIDAIR_TEMPEST3_TAP: Action = Action {
+    input_priority: 1,
+    after: &[&MIDAIR_TEMPEST2],
+    cast_position: Midair,
+    holds: &[&MANIFEST],
+    ..on_input(&MIDAIR_TEMPEST3, Input::Basic)
+};
+static TEMPEST_HEAVY: Action = Action {
+    label: "Tempest",
+    plays: &[play(M1409, "1409211 AM_HAtt01")],
+    cast_position: Grounded,
+    in_window: true,
+    ..IN_MANIFEST
+};
 static TEMPEST_ENHANCED: Action = Action {
     label: "Tempest (Enhanced)",
     plays: &[play(M1409, "1409212 AM_AttackH_chracter")],
     after: &[&TEMPEST_HEAVY],
+    in_window: true,
     bullets: &[FLEURDELYS_EROSION],
     ..IN_MANIFEST
 };
 static UPWARD_CUT_AFTER_HEAVY: Action = Action {
     input_priority: 1,
     after: &[&TEMPEST_ENHANCED],
+    in_window: true,
     cast_position: Grounded,
     holds: &[&MANIFEST],
     ..on_input(&UPWARD_CUT, Input::Basic)
@@ -332,6 +346,7 @@ static KNIGHTS_PRAYERS: Action = Action {
     scaling: Scaling::Hp,
     kind: LIBERATION,
     plays: &[play(M1409, "1409052 AM_Bust01_Air")],
+    lacks: &[&MANIFEST],
     bullets: &[
         Bullet {
             at: At::Frame(154),
@@ -494,7 +509,7 @@ const AS_FLEURDELYS: Trigger = Trigger::Any(&[Trigger::Held(&MANIFEST), Trigger:
 static CROWN_OF_FATE: Effect = Effect {
     name: "Cartethyia S1: Crown Destined by Fate",
     duration: Duration::By(|f, _| match f.left(f.who, &CROWN_OF_FATE) {
-        0 => 60 * 15,
+        Time::NONE => Time::frames(60 * 15),
         left => left,
     }),
     when: AS_FLEURDELYS,
@@ -583,7 +598,17 @@ static STORMS_WAKE: Effect = Effect {
 // static MATRIX: Effect = Effect { name: "Cartethyia: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CARTETHYIA_RESONATOR: Resonator = Resonator {
     forms: &[(&MANIFEST, Body::FemaleZ)],
-    effect: Effect { name: "Cartethyia", ..PIECE },
+    effect: Effect {
+        name: "Cartethyia",
+        on_cast: Some(|f| {
+            if f.press.cast == Cast::AirDodge
+                && let Some(stage) = [&MIDAIR_TEMPEST1, &MIDAIR_TEMPEST2].into_iter().find(|stage| f.after(stage))
+            {
+                f.chain_as(stage.press());
+            }
+        }),
+        ..PIECE
+    },
     // matrix: Some(&MATRIX),
     ..resonator!(1409, "Cartethyia")
 };

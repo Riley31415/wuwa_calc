@@ -25,7 +25,8 @@ static BA1: Action = Action {
 static BA2: Action =
     Action { label: "Wind Cutter 2", plays: &[play(M1408, "1408002 AM_W_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static HA: Action = Action { label: "Wind Cutter", plays: &[play(M1408, "1408101 AM_W_Attack10")], ..ACTION };
+static HA: Action =
+    Action { label: "Wind Cutter", plays: &[play(M1408, "1408101 AM_W_Attack10")], cast_position: Grounded, ..ACTION };
 static BA3: Action = Action {
     label: "Wind Cutter 3",
     plays: &[play(M1408, "1408003 AM_W_Attack03")],
@@ -47,14 +48,19 @@ static BA4: Action = Action {
     after: &[&BA3, &MA],
     ..BASIC_ATTACK
 };
+static BA4_UNLESS_FULL: Action =
+    Action { label: "Wind Cutter 4 Resolver", resolve: Some(|f, _| (f.forte(1) < 120.0).then_some(&BA4)), ..ACTION };
 static DC: Action = Action { label: "Wind Cutter", plays: &[play(M1408, "1408010 AM_W_Attack03_Child")], ..ACTION };
-static RAZOR_WIND: Action = Action {
-    label: "Razor Wind",
-    plays: &[play(M1408, "1408103 AM_W_Attack04_1")],
-    after: &[&BA3, &DC, &HA],
-    in_window: true,
-    end_position: Midair,
-    ..ACTION
+const RAZOR_WIND_DEF: Action =
+    Action { label: "Razor Wind", in_window: true, cast_position: Grounded, end_position: Midair, ..ACTION };
+static RAZOR_WIND: Action =
+    Action { plays: &[play(M1408, "1408103 AM_W_Attack04_1")], after: &[&BA3, &DC], ..RAZOR_WIND_DEF };
+static RAZOR_WIND_AFTER_HEAVY: Action = Action {
+    label: "Razor Wind (After Heavy)",
+    plays: &[play(M1408, "1408105 AM_W_Attack04_1EX2")],
+    after: &[&HA],
+    form_of: Some(&RAZOR_WIND),
+    ..RAZOR_WIND_DEF
 };
 
 static AWAKENING_GALE: Action = Action {
@@ -90,19 +96,28 @@ static SKYFALL_SEVERANCE: Action = Action {
     ..ACTION
 };
 
+const FULL_WINDSTRINGS: &[Need] = &[Need::Least(Forte1, 120.0)];
 static UNBOUND_FLOW1: Action = Action {
     label: "Unbound Flow 1",
     input: Input::Skill,
     node: Node::Forte,
     plays: &[play(M1408, "1408202 AM_Skill02")],
     input_priority: 1,
-    needs: &[Need::Least(Forte1, 120.0)],
+    cast_position: Grounded,
+    needs: FULL_WINDSTRINGS,
     bullets: &[Bullet {
         at: At::Frame(67),
         at_hit: &[Change { when: Trigger::Not(&Trigger::Active), plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE }],
         ..MARK
     }],
     ..ACTION
+};
+static UNBOUND_FLOW1_AFTER_PLUNGE: Action = Action {
+    input_priority: 2,
+    after: &[&MA],
+    cast_position: Grounded,
+    needs: FULL_WINDSTRINGS,
+    ..on_input(&UNBOUND_FLOW1, Input::Basic)
 };
 const UNBOUND_FLOW2_DEF: Action = Action {
     label: "Unbound Flow 2",
@@ -112,7 +127,8 @@ const UNBOUND_FLOW2_DEF: Action = Action {
     after: &[&UNBOUND_FLOW1],
     ..ACTION
 };
-static UNBOUND_FLOW2: Action = Action { input: Input::Skill, ..UNBOUND_FLOW2_DEF };
+static UNBOUND_FLOW2: Action =
+    Action { input: Input::Skill, cast_position: Grounded, also: &[Input::Basic], ..UNBOUND_FLOW2_DEF };
 static UNBOUND_FLOW2_SWAP: Action = Action { input: Input::None, form_of: Some(&UNBOUND_FLOW2), ..UNBOUND_FLOW2_DEF };
 
 static OMEGA_STORM: Action = Action {
@@ -268,7 +284,7 @@ pub static ROVER_AERO: Loadout = Loadout {
             CLOUDBURST_DANCE1,
             CLOUDBURST_DANCE2,
             MA,
-            BA4,
+            BA4_UNLESS_FULL,
             UNBOUND_FLOW1.insta(),
             STORMS_ECHO,
         ]]

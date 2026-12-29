@@ -1,0 +1,49 @@
+{
+  "BP_Input_Xigelika": {
+    "keeps": {"Basic": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3, "hold": 0.3, "release": 0.3}},
+    "Basic press": [
+      {"skill": 1412603, "when": [["air"], ["tag", -1221493771]]},
+      {"skill": 1412501, "when": [["air"]]},
+      {"skill": 1412602, "when": [["tag", -1221493771], ["tag", 851283139]]},
+      {"skill": 1412601, "when": [["tag", -1221493771]]},
+      {"skill": 1412005, "when": [["not", "window"], ["tag", 851283139]]},
+      {"skill": 1412002, "when": [["not", "window"], ["tag", 386737032]]},
+      {"skill": 1412001, "when": [["not", "window"]]},
+      {"skill": 1412005, "when": [["tag", 386737032], ["tag", 851283139]]},
+      {"skill": 1412003, "when": [["tag", 386737032], ["tag", 1746209289]]},
+      {"skill": 1412004, "when": [["tag", 386737032], ["tag", -418666921]]},
+      {"skill": 1412003, "when": [["tag", 386737032], ["not", "tag", 639869903], ["not", "tag", 714762733], ["not", "tag", 2117440435], ["tag", 1344189102]]},
+      {"skill": 1412002, "when": [["tag", 386737032]]},
+      {"skill": 1412005, "when": [["tag", 851283139]]},
+      {"skill": 1412003, "when": [["not", "tag", -2040336635], ["tag", 1746209289]]},
+      {"skill": 1412004, "when": [["not", "tag", -2040336635], ["tag", -418666921]]},
+      {"skill": 1412003, "when": [["not", "tag", -2040336635], ["not", "tag", 639869903], ["not", "tag", 714762733], ["not", "tag", 2117440435], ["tag", 1344189102]]},
+      {"skill": 1412001, "when": [["not", "tag", -2040336635], ["not", "tag", 639869903], ["not", "tag", 714762733], ["not", "tag", 2117440435]]},
+      {"skill": 1412002}
+    ],
+    "Basic hold": [
+      {"skill": 1412602, "when": [["ground"], ["tag", -1221493771], ["tag", 851283139]]},
+      {"skill": 1412601, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1412201, "when": [["ground"], ["not", "tag", 1039422942]]},
+      {"skill": 1412202, "when": [["ground"], ["not", "tag", -692814213]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["ground"], ["forte2", ">=", 100], ["not", "tag", 1896584801]]},
+      {"skill": 1412100, "when": [["ground"], ["not", "tag", 851283139]]},
+      {"skill": 1412102, "when": [["ground"], ["tag", 386737032]]},
+      {"skill": 1412101, "when": [["ground"]]}
+    ],
+    "Skill hold": [
+      {"skill": 1412104, "when": [["ground"], ["tag", -1351112970], ["not", "tag", 1896584801]]}
+    ],
+    "Skill release": [
+      {"skill": 1412102, "when": [["ground"], ["tag", -1351112970], ["not", "tag", 1896584801], ["tag", 851283139]]},
+      {"skill": 1412100, "when": [["ground"], ["tag", -1351112970], ["not", "tag", 1896584801]]}
+    ],
+    "Liberation press": [
+      {"skill": 1412301, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Skill": 0.15}
+  },
+  "tags": {"-2040336635": "角色.R2T1XigelikaMd10011.技能标识.A1", "-1351112970": "角色.R2T1XigelikaMd10011.状态标识.信心值Max", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-692814213": "角色.R2T1XigelikaMd10011.状态标识.三符文已使用", "-418666921": "角色.R2T1XigelikaMd10011.技能标识.A3", "386737032": "角色.R2T1XigelikaMd10011.状态标识.普攻替换", "639869903": "角色.R2T1XigelikaMd10011.技能标识.下落攻击", "714762733": "角色.R2T1XigelikaMd10011.技能标识.重击", "851283139": "角色.R2T1XigelikaMd10011.状态标识.派生选择", "1039422942": "角色.R2T1XigelikaMd10011.状态标识.强化重击可使用", "1344189102": "角色.R2T1XigelikaMd10011.技能标识.共鸣技能", "1746209289": "角色.R2T1XigelikaMd10011.技能标识.A2", "1896584801": "角色.R2T1XigelikaMd10011.状态标识.终结E冷却中", "2117440435": "角色.R2T1XigelikaMd10011.技能标识.变奏技能"}
+}

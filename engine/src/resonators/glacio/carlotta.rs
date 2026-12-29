@@ -73,7 +73,7 @@ static BA2: Action = Action {
     label: "Silent Execution 2",
     plays: &[play(M1107, "1107002 AM_Attack02")],
     input_priority: 1,
-    after: &[&BA1],
+    after: &[&BA1, &SWAP_IN_BASIC],
     lacks: &[&TWILIGHT_TANGO],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[GAIN_CRYSTALS], ..BULLET }],
     ..CARLOTTA_ACTION
@@ -110,7 +110,7 @@ static MA2: Action = Action {
 static DC: Action = Action {
     label: "Silent Execution",
     plays: &[play(M1107, "1107004 AM_LimitAttack")],
-    needs: &[Need::Least(Forte1, 1.0)],
+    cast_position: Grounded,
     bullets: &[SPEND_CRYSTAL],
     ..CARLOTTA_ACTION
 };
@@ -132,7 +132,7 @@ static NM1: Action = Action {
 static NM2: Action = Action {
     label: "Silent Execution: Necessary Measures 2",
     plays: &[play(M1107, "1107012 AM_Attack02_Pro")],
-    after: &[&NM1],
+    after: &[&NM1, &DC],
     ..NECESSARY_MEASURES
 };
 static NM3: Action = Action {
@@ -147,30 +147,36 @@ static NM3: Action = Action {
 };
 
 const SHORTEN_ART_OF_VIOLENCE: Effect =
-    Effect { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, 60 * 6)), ..BUFF };
+    Effect { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, Time::frames(60 * 6))), ..BUFF };
 static HA: Action = Action {
     label: "Silent Execution",
     plays: &[play(M1107, "1107060 AM_Attack09_B")],
+    lacks: &[&TWILIGHT_TANGO],
     effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
+    cast_position: Grounded,
     ..CARLOTTA_ACTION
 };
 static CONTAINMENT_TACTICS: Action = Action {
     label: "Silent Execution: Containment Tactics",
     plays: &[play(M1107, "1107061 AM_Attack09_SP")],
+    lacks: &[&TWILIGHT_TANGO],
     input_priority: 1,
     needs: &[Need::Least(Forte2, 120.0)],
     effect: SHORTEN_ART_OF_VIOLENCE,
+    cast_position: Grounded,
     ..CARLOTTA_ACTION
 };
 static IMMINENT_OBLIVION: Action = Action {
     label: "Imminent Oblivion",
     node: Node::Forte,
     plays: &[play(M1107, "1107061 AM_Attack10")],
+    lacks: &[&TWILIGHT_TANGO],
     input_priority: 2,
     needs: &[Need::Least(Forte2, 120.0)],
-    cooldown: Some(B1107.frames(11070690001)),
+    cooldown: Some(B1107.time(11070690001)),
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
     effect: SHORTEN_ART_OF_VIOLENCE,
+    cast_position: Grounded,
     ..CARLOTTA_ACTION
 };
 
@@ -179,6 +185,7 @@ static ART_OF_VIOLENCE: Action = Action {
     plays: &[play(M1107, "1107051 AM_Skill01")],
     bullets: &[DISPERSE, Bullet { at: At::Hit(2), ..DISPERSE }],
     effect: Effect { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
+    cast_position: Grounded,
     ..CARLOTTA_ACTION
 };
 static CHROMATIC_SPLENDOR: Action = Action {
@@ -198,6 +205,7 @@ static CHROMATIC_SPLENDOR: Action = Action {
             ..NO_HIT
         },
     ],
+    cast_position: Grounded,
     ..CARLOTTA_ACTION
 };
 
@@ -213,6 +221,8 @@ const DEATH_KNELL_DEF: Action = Action {
     label: "Death Knell",
     input: Input::Liberation,
     plays: &[play(M1107, "1107031 AM_AttackBurst_01_B 大招普攻记层")],
+    also: &[Input::Basic, Input::BasicHold],
+    cast_position: Grounded,
     input_priority: 1,
     holds: &[&TWILIGHT_TANGO],
     lacks: &[&S6],
@@ -237,6 +247,8 @@ const FATAL_FINALE_DEF: Action = Action {
     label: "Fatal Finale",
     input: Input::Liberation,
     plays: &[play(M1107, "1107092 AM_Burst02")],
+    also: &[Input::Basic, Input::BasicHold],
+    cast_position: Grounded,
     input_priority: 2,
     needs: &[Need::Least(Forte3, 4.0)],
     holds: &[&TWILIGHT_TANGO],

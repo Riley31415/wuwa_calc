@@ -28,8 +28,12 @@ static BA1: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA2: Action =
-    Action { label: "Probe 2", plays: &[play(M1305, "1305002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA2: Action = Action {
+    label: "Probe 2",
+    plays: &[play(M1305, "1305002 AM_Attack02")],
+    after: &[&BA1, &HA, &PRINCIPLE],
+    ..BASIC_ATTACK
+};
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&INTUITION], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Probe 3", plays: &[play(M1305, "1305003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
@@ -42,7 +46,13 @@ static BA4: Action = Action {
 };
 static BA5: Action =
     Action { label: "Probe 5", plays: &[play(M1305, "1305005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static HA: Action = Action { label: "Probe", plays: &[play(M1305, "1305021 AM_Attack11")], ..ACTION };
+static HA: Action = Action {
+    label: "Probe",
+    plays: &[play(M1305, "1305021 AM_Attack11")],
+    cast_position: Grounded,
+    lacks: &[&INTUITION],
+    ..ACTION
+};
 static MA: Action = Action {
     label: "Probe Plunge",
     plays: &[play(M1305, "1305043 AM_AirAttack_End midair")],
@@ -52,13 +62,22 @@ static MA: Action = Action {
     ..ACTION
 };
 static DC: Action = Action { label: "Probe", plays: &[play(M1305, "1305020 AM_Attack05_LimitDodge")], ..ACTION };
-static DEDUCTION: Action = Action { label: "Deduction", plays: &[play(M1305, "1305051 AM_Skill01_Ground")], ..ACTION };
+static DEDUCTION: Action = Action {
+    label: "Deduction",
+    plays: &[play(M1305, "1305051 AM_Skill01_Ground")],
+    lacks: &[&INTUITION],
+    cast_position: Grounded,
+    ..ACTION
+};
 static DECIPHER: Action = Action {
     label: "Decipher",
     node: Node::Forte,
     plays: &[play(M1305, "1305052 AM_Skill02_Air")],
+    input_priority: 1,
+    lacks: &[&INTUITION],
     needs: &[Need::Least(Forte1, 100.0)],
     end_position: Midair,
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -66,6 +85,7 @@ static COGITATION_MODEL: Action = Action {
     label: "Cogitation Model",
     plays: &[play(M1305, "1305061 AM_Burst01")],
     effect: Effect { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 const PIVOT: Action = Action { node: Node::Liberation, holds: &[&INTUITION], ..BASIC_ATTACK };
@@ -78,8 +98,12 @@ static PIVOT1: Action = Action {
     also: &[Input::SwapIn],
     ..PIVOT
 };
-static PIVOT2: Action =
-    Action { label: "Pivot: Impale 2", plays: &[play(M1305, "1305012 AM_Attack04_Pro")], after: &[&PIVOT1], ..PIVOT };
+static PIVOT2: Action = Action {
+    label: "Pivot: Impale 2",
+    plays: &[play(M1305, "1305012 AM_Attack04_Pro")],
+    after: &[&PIVOT1, &UNFATHOMED],
+    ..PIVOT
+};
 static PIVOT3: Action = Action {
     label: "Pivot: Impale 3",
     plays: &[play(M1305, "1305013 AM_Attack05_Pro")],
@@ -87,8 +111,13 @@ static PIVOT3: Action = Action {
     after: &[&PIVOT2],
     ..PIVOT
 };
-static DIVERGENCE: Action =
-    Action { label: "Divergence", plays: &[play(M1305, "1305031 AM_Attack12")], end_position: Midair, ..PIVOT };
+static DIVERGENCE: Action = Action {
+    label: "Divergence",
+    plays: &[play(M1305, "1305031 AM_Attack12")],
+    end_position: Midair,
+    cast_position: Grounded,
+    ..PIVOT
+};
 static UNFATHOMED: Action = Action {
     label: "Unfathomed",
     node: Node::Liberation,
@@ -105,6 +134,7 @@ static LAW_OF_REIGNS: Action = Action {
     input_priority: 2,
     needs: &[Need::Least(Forte2, 5.0)],
     holds: &[&INTUITION],
+    cast_position: Grounded,
     ..ACTION
 };
 static REVAMP: Action = Action {
@@ -142,7 +172,7 @@ const LASER: Action = Action { label: "Outro - Chain Rule (Laser)", field: true,
 static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
 static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
 static LASER_GAP: Effect =
-    Effect { rows: rows(&[buff(2002202211)]), duration: Duration::Frames(B1305.cooldown(2002202211)), ..BUFF };
+    Effect { rows: rows(&[buff(2002202211)]), duration: Duration::Time(B1305.cooldown(2002202211)), ..BUFF };
 static XLY_OUTRO: Effect = Effect {
     name: "Xiangli Yao: Outro",
     rows: rows(&[buff(2002202211)]),

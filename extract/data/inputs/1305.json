@@ -1,0 +1,39 @@
+{
+  "BP_InputComponent_Xiangliyao": {
+    "keeps": {"Dodge": {"press": 0.3}, "Basic": {"press": 0.334, "hold": 0.2}, "Liberation": {"press": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1305044, "when": [["air"], ["tag", 1955985684], ["tag", 916318453]]},
+      {"skill": 1305043, "when": [["air"], ["tag", 1955985684]]},
+      {"skill": 1305044, "when": [["air"], ["tag", 1279770694]]},
+      {"skill": 1305043, "when": [["air"]]},
+      {"skill": 1305020, "when": [["tag", -1221493771]]},
+      {"skill": 1305011, "when": [["not", "window"], ["tag", 1955985684]]},
+      {"skill": 1305001, "when": [["not", "window"]]},
+      {"skill": 1305012, "when": [["tag", 1955985684], ["tag", -1433303146]]},
+      {"skill": 1305013, "when": [["tag", 1955985684], ["tag", -1450080765]]},
+      {"skill": 1305011, "when": [["tag", 1955985684]]},
+      {"skill": 1305002, "when": [["tag", -440084978]]},
+      {"skill": 1305003, "when": [["tag", -456862597]]},
+      {"skill": 1305004, "when": [["tag", -473640216]]},
+      {"skill": 1305005, "when": [["tag", -356196883]]},
+      {"skill": 1305001}
+    ],
+    "Basic hold": [
+      {"skill": 1305021, "when": [["ground"], ["not", "tag", 1955985684]]},
+      {"skill": 1305012, "when": [["ground"], ["tag", -1433303146]]},
+      {"skill": 1305013, "when": [["ground"], ["tag", -1450080765]]},
+      {"skill": 1305011, "when": [["ground"]]}
+    ],
+    "Skill press": [
+      {"skill": 1305031, "when": [["ground"], ["tag", 1955985684], ["forte2", "of its most", "<", 1]]},
+      {"skill": 1305053, "when": [["ground"], ["tag", 1955985684]]},
+      {"skill": 1305051, "when": [["ground"], ["forte1", "of its most", "<", 1]]},
+      {"skill": 1305052, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1305061, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Skill": 0.25}
+  },
+  "tags": {"-1450080765": "角色.R2T1XiangliyaoMd10011.技能ID.强化普攻2", "-1433303146": "角色.R2T1XiangliyaoMd10011.技能ID.强化普攻1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-473640216": "角色.R2T1XiangliyaoMd10011.技能ID.普攻3", "-456862597": "角色.R2T1XiangliyaoMd10011.技能ID.普攻2", "-440084978": "角色.R2T1XiangliyaoMd10011.技能ID.普攻1", "-356196883": "角色.R2T1XiangliyaoMd10011.技能ID.普攻4", "916318453": "角色.R2T1XiangliyaoMd10011.技能ID.大招E", "1279770694": "角色.R2T1XiangliyaoMd10011.技能ID.强化技能E", "1955985684": "角色.R2T1XiangliyaoMd10011.角色状态.爆甲状态"}
+}

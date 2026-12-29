@@ -98,10 +98,16 @@ static DC: Action = Action {
     plays: &[play(M1511, "1511003 AM_Attack03 极限闪避反击")],
     ..LUCY_ACTION
 };
-static HA1: Action = Action { label: "Locked Thread 1", plays: &[play(M1511, "1511011 AM_H_Attack01")], ..LUCY_ACTION };
+static HA1: Action = Action {
+    label: "Locked Thread 1",
+    plays: &[play(M1511, "1511011 AM_H_Attack01")],
+    cast_position: Grounded,
+    ..LUCY_ACTION
+};
 static HA2: Action = Action {
     label: "Locked Thread 2",
     plays: &[play(M1511, "1511012 AM_H_Attack02")],
+    cast_position: Grounded,
     input_priority: 1,
     after: &[&HA1, &BA3, &DC, &PAYLOAD],
     ..LUCY_ACTION
@@ -158,17 +164,20 @@ static EDC: Action = Action {
     label: "Algorithm Compaction",
     cast: Cast::DodgeCounter,
     plays: &[play(M1511, "1511302 AM_Sp_Attack02 极限闪避反击")],
+    input_priority: 11,
     ..IN_COMPACTION
 };
 static SINGLE_THREADING: Action = Action {
     label: "Single Threading",
     plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
+    cast_position: Grounded,
     input_priority: 1,
     ..IN_COMPACTION
 };
 static DUAL_THREADING: Action = Action {
     label: "Dual Threading",
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
+    cast_position: Grounded,
     input_priority: 2,
     needs: &[Need::Least(Forte2, FULL_BAR)],
     effect: Effect { at_cast: &[Change { gives: &[own(&MULTI_THREADING_READY)], ..CHANGE }], ..BUFF },
@@ -178,7 +187,8 @@ const MULTI_THREADING_DEF: Action = Action {
     label: "Multi-threading",
     input: Input::BasicHold,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2")],
-    input_priority: 3,
+    also: &[Input::Basic],
+    input_priority: 12,
     after: &[&DUAL_THREADING],
     holds: &[&MULTI_THREADING_READY],
     bullets: &[
@@ -200,7 +210,7 @@ const WITH_SQL: Action = Action {
     kind: HEAVY,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2").first_hits(0)],
     casts: &[(Stamina, -2000.0)],
-    input_priority: 4,
+    input_priority: 13,
     ..MULTI_THREADING_DEF
 };
 const fn sql_hits(mv: f64) -> [Bullet; 4] {
@@ -241,6 +251,7 @@ static MULTI_THREADING_RESOLVER: Action = Action {
 static PAYLOAD: Action = Action {
     label: "Payload",
     plays: &[play(M1511, "1511100 AM_Skill01"), play(M1511, "1511100 AM_Skill01_Ex")],
+    lacks: &[&ALGORITHM_COMPACTION],
     bullets: &[
         Bullet { at: At::Hit(1), ..HACKS },
         Bullet { at: At::Hit(2), ..HACKS },
@@ -252,6 +263,7 @@ static PAYLOAD: Action = Action {
             ..BULLET
         },
     ],
+    cast_position: Grounded,
     ..LUCY_ACTION
 };
 static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
@@ -259,7 +271,7 @@ static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
 const DEADLOCK_TO_OLD_NET: i32 = 315;
 fn too_early_for_old_net(f: &Fight) -> i32 {
     let spent = f.spent(f.who, OVERRIDE.press(), f.clock.game).filter(|cd| cd.charges == 0);
-    spent.map_or(0, |cd| cd.next - f.clock.game - DEADLOCK_TO_OLD_NET)
+    spent.map_or(0, |cd| cd.next.due() - f.clock.game - DEADLOCK_TO_OLD_NET)
 }
 static OLD_NET_WAIT: Action = Action {
     label: "Old Net Deep Dive Wait",
@@ -285,13 +297,13 @@ static PULSE_INTERFERENCE: Action = Action {
         at_hit: &[Change { gives: &[own(&DIGITAL_HANDSHAKE)], ..CHANGE }],
         ..BULLET
     }],
+    cast_position: Grounded,
     ..LUCY_ACTION
 };
-static DEADLOCK: Action = Action {
+const DEADLOCK_DEF: Action = Action {
     label: "Deadlock",
     plays: &[play(M1511, "1511200 AM_Skill05")],
     input_priority: 1,
-    needs: &[Need::Least(Forte1, FULL_BAR)],
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
     effect: Effect {
         at_cast: &[Change {
@@ -302,8 +314,12 @@ static DEADLOCK: Action = Action {
         }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..LUCY_ACTION
 };
+static DEADLOCK: Action = Action { needs: &[Need::Least(Forte1, FULL_BAR)], ..DEADLOCK_DEF };
+static DEADLOCK_IN_COMPACTION: Action =
+    Action { holds: &[&ALGORITHM_COMPACTION], form_of: Some(&DEADLOCK), ..DEADLOCK_DEF };
 
 const OVERRIDE_DEF: Action = Action {
     empties: &[Forte1],
@@ -383,7 +399,11 @@ static DIGITAL_HANDSHAKE: Effect = Effect {
     rows: rows(&[buff(1511102000)]),
     tick: Some(Tick {
         every: Every::By(|f| {
-            if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) { const { B1511.period(1511102000) } } else { 0 }
+            if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) {
+                const { B1511.period(1511102000) }
+            } else {
+                Time::NONE
+            }
         }),
         fire: Fire::Now(|f| {
             f.set_forte(1, f.forte(1) + 60.0);
@@ -543,7 +563,7 @@ static ADAM_SMASHER_LUCY: Loaded<Action> = Loaded::new(|| {
     keep(Action {
         label: "Adam Smasher",
         mainslot: Some(&ADAM_SMASHER_MAINSLOT.effect),
-        cooldown: Some(60 * 20),
+        cooldown: Some(Time::frames(60 * 20)),
         input_priority: 1,
         holds: const { &[&LUCY_RESONATOR.effect] },
         element: SPECTRO,

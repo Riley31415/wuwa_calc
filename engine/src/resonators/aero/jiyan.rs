@@ -66,8 +66,12 @@ static DC: Action =
 
 static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: B1404.lasts(1404300001), ..BUFF };
 
-static BA2: Action =
-    Action { label: "Lone Lance 2", plays: &[play(M1404, "1404002 AM_attack2")], after: &[&BA1], ..NEXT_BASIC };
+static BA2: Action = Action {
+    label: "Lone Lance 2",
+    plays: &[play(M1404, "1404002 AM_attack2")],
+    after: &[&BA1, &ABYSSAL_SLASH],
+    ..NEXT_BASIC
+};
 static BA2_SWAP_IN: Action = Action {
     label: "Lone Lance 2",
     plays: &[play(M1404, "1404901 AM_SwitchSkill")],
@@ -77,11 +81,15 @@ static BA2_SWAP_IN: Action = Action {
     ..JIYAN_ACTION
 };
 static BA3: Action =
-    Action { label: "Lone Lance 3", plays: &[play(M1404, "1404003 AM_attack3")], after: &[&BA2], ..NEXT_BASIC };
+    Action { label: "Lone Lance 3", plays: &[play(M1404, "1404003 AM_attack3")], after: &[&BA2, &MA2], ..NEXT_BASIC };
 static BA4: Action =
     Action { label: "Lone Lance 4", plays: &[play(M1404, "1404004 AM_attack4")], after: &[&BA3], ..NEXT_BASIC };
-static BA5: Action =
-    Action { label: "Lone Lance 5", plays: &[play(M1404, "1404005 AM_attack5")], after: &[&BA4, &DC], ..NEXT_BASIC };
+static BA5: Action = Action {
+    label: "Lone Lance 5",
+    plays: &[play(M1404, "1404005 AM_attack5")],
+    after: &[&BA4, &DC, &LANCE1, &LANCE2, &LANCE3],
+    ..NEXT_BASIC
+};
 
 static WINDQUELLER_BONUS: Effect = Effect {
     name: "Jiyan: Windqueller",
@@ -131,8 +139,12 @@ const EMERALD_STORM: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
     ..JIYAN_ACTION
 };
-static PRELUDE: Action =
-    Action { label: "Emerald Storm: Prelude", plays: &[play(M1404, "1404300 AM_BurstStart")], ..EMERALD_STORM };
+static PRELUDE: Action = Action {
+    label: "Emerald Storm: Prelude",
+    plays: &[play(M1404, "1404300 AM_BurstStart")],
+    cast_position: Grounded,
+    ..EMERALD_STORM
+};
 static FINALE: Action = Action {
     label: "Emerald Storm: Finale",
     plays: &[play(M1404, "1404304 AM_Burst_Attack04")],
@@ -146,22 +158,23 @@ const LANCE_OF_QINGLOONG: Action =
     Action { node: Node::Liberation, input_priority: 2, holds: &[&QINGLOONG_MODE], ..JIYAN_ACTION };
 static LANCE1: Action = Action {
     label: "Lance of Qingloong 1",
-    input: Input::BasicHold,
     plays: &[play(M1404, "1404301 AM_Burst_NewAttack03")],
     input_priority: 1,
     cast_position: Grounded,
     ..LANCE_OF_QINGLOONG
 };
+static LANCE1_HOLD: Action =
+    Action { cast_position: Grounded, holds: &[&QINGLOONG_MODE], ..on_input(&LANCE1, Input::BasicHold) };
 static LANCE2: Action = Action {
     label: "Lance of Qingloong 2",
-    input: Input::BasicHold,
+    also: &[Input::BasicHold],
     plays: &[play(M1404, "1404302 AM_Burst_NewAttack01")],
     after: &[&LANCE1],
     ..LANCE_OF_QINGLOONG
 };
 static LANCE3: Action = Action {
     label: "Lance of Qingloong 3",
-    input: Input::BasicHold,
+    also: &[Input::BasicHold],
     plays: &[play(M1404, "1404303 AM_Burst_NewAttack02")],
     after: &[&LANCE2],
     ..LANCE_OF_QINGLOONG
@@ -181,7 +194,7 @@ const COORDINATED_LANCE: Action =
 static DISCIPLINE_LANCE: Action = Action { plays: &[play(M1404, "bullet 1404009014").apart()], ..COORDINATED_LANCE };
 static DISCIPLINE_LANCE_S5: Action = Action { plays: &[play(M1404, "bullet 1404009015").apart()], ..COORDINATED_LANCE };
 static LANCE_GAP: Effect =
-    Effect { rows: rows(&[buff(2002201211)]), duration: Duration::Frames(B1404.cooldown(2002201211)), ..BUFF };
+    Effect { rows: rows(&[buff(2002201211)]), duration: Duration::Time(B1404.cooldown(2002201211)), ..BUFF };
 static JIYAN_OUTRO: Effect = Effect {
     name: "Jiyan: Outro",
     rows: rows(&[buff(2002201211)]),
@@ -300,8 +313,9 @@ pub static JIYAN: Loadout = Loadout {
         vec![
             [
                 rotation![START_LAST, BA1.insta(), WINDQUELLER.insta(), SWAP],
-                rotation![TACTICAL_STRIKE, NM_FEILIAN_BERINGAL, FINALE, LANCE1, WINDQUELLER],
-                vec![rotation![LANCE1.commit(0), DODGE]; 5].concat(),
+                rotation![TACTICAL_STRIKE, NM_FEILIAN_BERINGAL, FINALE, LANCE1_HOLD, WINDQUELLER],
+                rotation![LANCE1_HOLD.commit(0), DODGE],
+                vec![rotation![LANCE1.commit(0), DODGE]; 4].concat(),
                 rotation![LANCE1, WINDQUELLER.insta(), DISCIPLINE],
             ]
             .concat(),

@@ -79,7 +79,8 @@ static BA1: Action = Action {
     also: &[Input::SwapIn],
     ..ANSWERING_BASIC
 };
-static HA: Action = Action { label: "Answering Form", plays: &[play(M1311, "13111101 AM_Hold")], ..ANSWERING };
+static HA: Action =
+    Action { label: "Answering Form", plays: &[play(M1311, "13111101 AM_Hold")], cast_position: Grounded, ..ANSWERING };
 static MA: Action = Action {
     label: "Answering Form Plunge",
     plays: &[play(M1311, "13111005 AM_AirAttack_End midair")],
@@ -98,6 +99,7 @@ static REIGN_AT_EASE: Action = Action {
 static REIGN_AT_EASE_PLUNGE: Action = Action {
     label: "Answering Form: Reign at Ease Plunge",
     plays: &[play(M1311, "13111008 AM_AirAttack_End_Ex midair")],
+    input_priority: 1,
     after: &[&REIGN_AT_EASE],
     cast_position: Midair,
     end_position: Grounded,
@@ -118,6 +120,7 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Answering Form 4",
     plays: &[play(M1311, "13111004 AM_Attack04")],
+    cast_position: Grounded,
     after: &[&BA3, &SKILL_PRESS, &FLARE_ANSWERING_INTRO],
     ..ANSWERING_BASIC
 };
@@ -132,6 +135,7 @@ static SKILL_PRESS: Action = Action {
 
 const REALM: Action = Action {
     node: Node::Forte,
+    cast_position: Grounded,
     needs: &[Need::Least(Forte1, 10000.0)],
     casts: &[(Forte1, -10000.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF },
@@ -147,7 +151,7 @@ static REALM_PROTECTOR: Action = Action {
     label: "Answering Form: Realm Protector",
     plays: &[play(M1311, "13111102 AM_Skill02 1655ef6e")],
     input_priority: 2,
-    cooldown: Some(B1311.frames(1311400007)),
+    cooldown: Some(B1311.time(1311400007)),
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     ..REALM
 };
@@ -304,6 +308,7 @@ static PILLARS_ALIGNED: Action = Action {
     plays: &[play(M1311, "13112200 AM_HoldEx")],
     input_priority: 1,
     cast_position: Grounded,
+    lacks: &[&MECHANISM_DOMINION],
     needs: &[Need::Least(Forte2, 30000.0)],
     casts: &[(Concerto, 2000.0)],
     bullets: &[
@@ -321,11 +326,11 @@ static PILLARS_ALIGNED: Action = Action {
     ..ILLUMINING
 };
 const IN_DOMINION: Action = Action { node: Node::Forte, holds: &[&MECHANISM_DOMINION], ..ACTION };
-const PILLARS_BASIC: Action = Action { input_priority: 2, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
+const PILLARS_BASIC: Action = Action { input_priority: 3, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
 static FBA1: Action = Action {
     label: "Illumining Form: Pillars Aligned 1",
     plays: &[play(M1311, "13112201 AM_Skill_Attack01")],
-    input_priority: 1,
+    input_priority: 2,
     also: &[Input::SwapIn],
     ..PILLARS_BASIC
 };
@@ -376,7 +381,7 @@ static STILLING_ALL_HORIZONS: Action = Action {
     label: "Illumining Form: Stilling All Horizons",
     plays: &[play(M1311, "13112205 AM_Skill02 9cf65cdd")],
     input_priority: 2,
-    cooldown: Some(B1311.frames(1311400008)),
+    cooldown: Some(B1311.time(1311400008)),
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
     ..HORIZONS
 };
@@ -834,7 +839,7 @@ static SUHSIN_HSIN: Loaded<Action> = Loaded::new(|| {
     keep(Action {
         label: "Reminiscence: Suhsin (Hsin)",
         mainslot: Some(&SUHSIN_MAINSLOT.effect),
-        cooldown: Some(60 * 20),
+        cooldown: Some(Time::frames(60 * 20)),
         input_priority: 1,
         holds: const { &[&HSIN_RESONATOR.effect] },
         element: ELECTRO,

@@ -1,0 +1,39 @@
+{
+  "BP_Input_Taohua": {
+    "keeps": {"Skill": {"press": 0.3}, "Basic": {"press": 0.4, "release": 0.4}},
+    "Basic press": [
+      {"skill": 1601005, "when": [["air"]]},
+      {"skill": 1601022, "when": [["tag", -1221493771]]},
+      {"skill": 1601028, "when": [["tag", 71573378], ["forte1", "<=", 0], ["window"]]},
+      {"skill": 1601001, "when": [["tag", 71573378], ["forte1", "<=", 0]]},
+      {"skill": 1601025, "when": [["tag", 71573378], ["window"]]},
+      {"command": "nothing", "when": [["tag", 71573378]]},
+      {"command": "nothing", "when": [["tag", 1854745740], ["forte1", "<=", 0], ["window"]]},
+      {"skill": 1601001, "when": [["tag", 1854745740], ["forte1", "<=", 0]]},
+      {"skill": 1601026, "when": [["tag", 1854745740], ["window"]]},
+      {"command": "nothing", "when": [["tag", 1854745740]]},
+      {"skill": 1601002, "when": [["not", "tag", 1905078597], ["window"], ["tag", -2016802392]]},
+      {"skill": 1601003, "when": [["not", "tag", 1905078597], ["window"], ["tag", -139697869]]},
+      {"skill": 1601004, "when": [["not", "tag", 1905078597], ["window"], ["tag", -72749802]]},
+      {"command": "nothing", "when": [["not", "tag", 1905078597], ["window"], ["not", "tag", -615981271], ["not", "tag", 1829907119]]},
+      {"skill": 1601001, "when": [["not", "tag", 1905078597]]},
+      {"command": "nothing", "when": [["forte1", "<=", 0], ["window"]]},
+      {"skill": 1601001, "when": [["forte1", "<=", 0]]},
+      {"skill": 1601027, "when": [["window"]]}
+    ],
+    "Basic hold": [
+      {"skill": 1601110, "when": [["ground"], ["not", "tag", 1257671368]]}
+    ],
+    "Basic release": [
+      {"skill": 1601011, "when": [["held", ">=", 0.13], ["tag", 1257671368]]}
+    ],
+    "Skill press": [
+      {"skill": 1601030, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1601040, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.2}
+  },
+  "tags": {"-2016802392": "角色.R2T1TaohuaMd10011.技能标识.普攻1段", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-615981271": "角色.Common.技能通用标识.极限闪避反击", "-139697869": "角色.R2T1TaohuaMd10011.技能标识.普攻2段", "-72749802": "角色.R2T1TaohuaMd10011.技能标识.普攻3段", "71573378": "角色.R2T1TaohuaMd10011.技能标识.玄武受身技能", "1257671368": "角色.R2T1TaohuaMd10011.技能标识.蓄力前摇", "1829907119": "角色.R2T1TaohuaMd10011.技能标识.蓄力后摇", "1854745740": "角色.R2T1TaohuaMd10011.技能标识.玄武受身反击1", "1905078597": "角色.R2T1TaohuaMd10011.技能标识.玄武受身反击2"}
+}

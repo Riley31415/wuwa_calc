@@ -1,0 +1,95 @@
+{
+  "BP_Input_Xinyuehu": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.2}, "Skill": {"press": 0.3, "hold": 0.25}},
+    "Basic press": [
+      {"skill": 13111501, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 13111001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 13111003, "when": [["ground"], ["tag", 1674960297], ["tag", 1140274167]]},
+      {"skill": 13111004, "when": [["ground"], ["tag", 1674960297]]},
+      {"skill": 13111002, "when": [["ground"], ["tag", -1079579010]]},
+      {"skill": 13111003, "when": [["ground"], ["tag", 79417556]]},
+      {"skill": 13111001, "when": [["ground"], ["not", "tag", -1896082501], ["not", "tag", 1789841994], ["not", "tag", 123165919], ["not", "tag", 1765860521]]},
+      {"skill": 13111002, "when": [["ground"], ["not", "tag", -1896082501], ["not", "tag", 1789841994]]},
+      {"skill": 13111004, "when": [["ground"]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["air"], ["tag", -1656597578]]},
+      {"skill": 13111007, "when": [["air"]]},
+      {"skill": 13111102, "when": [["tag", -773681040]]},
+      {"command": "nothing", "when": [["not", "tag", 123165919], ["tag", 1140274167], ["tag", 1674960297]]},
+      {"skill": 13111101, "when": [["not", "tag", 123165919]]}
+    ],
+    "Basic release": [
+      {"skill": 13111008, "when": [["air"], ["tag", -1656597578]]},
+      {"skill": 13111005, "when": [["air"], ["not", "tag", 1789841994]]}
+    ],
+    "Skill press": [
+      {"skill": 13111201}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["not", "tag", -1070372713], ["not", "tag", 1569250026]]},
+      {"command": "nothing", "when": [["not", "tag", -1070372713], ["air"], ["above", 1000]]},
+      {"skill": 13111401, "when": [["not", "tag", -1070372713]]},
+      {"skill": 13111402, "when": [["ground"]]},
+      {"skill": 13111403, "when": [["not", "tag", 1765860521], ["not", "tag", 1789841994]]}
+    ],
+    "Move press": [
+      {"skill": 13111801, "when": [["ground"], ["tag", 1234335271]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "BP_Input_XinyuehuShen": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.2}, "Skill": {"press": 0.3, "hold": 0.25}},
+    "Basic press": [
+      {"skill": 13112006, "when": [["ground"], ["tag", -1221493771], ["tag", 2073522598]]},
+      {"skill": 13112005, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 13112202, "when": [["ground"], ["tag", 2073522598], ["tag", -768110633]]},
+      {"skill": 13112203, "when": [["ground"], ["tag", 2073522598], ["tag", -94398580]]},
+      {"skill": 13112204, "when": [["ground"], ["tag", 2073522598], ["tag", 918479507]]},
+      {"skill": 13112201, "when": [["ground"], ["tag", 2073522598]]},
+      {"skill": 13112001, "when": [["ground"], ["not", "window"], ["ended"]]},
+      {"command": "nothing", "when": [["ground"], ["not", "window"]]},
+      {"skill": 13112002, "when": [["ground"], ["tag", 393235504]]},
+      {"skill": 13112003, "when": [["ground"], ["tag", -252141742]]},
+      {"skill": 13112003, "when": [["ground"], ["not", "tag", 1481418453], ["tag", -850454359]]},
+      {"skill": 13112001, "when": [["ground"]]},
+      {"skill": 13112006, "when": [["tag", -1221493771], ["tag", 2073522598]]},
+      {"skill": 13112005, "when": [["tag", -1221493771]]},
+      {"skill": 13112202, "when": [["tag", 2073522598], ["tag", -768110633]]},
+      {"skill": 13112203, "when": [["tag", 2073522598], ["tag", -94398580]]},
+      {"skill": 13112204, "when": [["tag", 2073522598], ["tag", 918479507]]},
+      {"skill": 13112201, "when": [["tag", 2073522598]]},
+      {"skill": 13112008, "when": [["window"], ["tag", 393235504]]},
+      {"skill": 13112009, "when": [["window"], ["tag", -252141742]]},
+      {"skill": 13112009, "when": [["window"], ["not", "tag", 1481418453], ["tag", -850454359]]},
+      {"skill": 13112007, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"skill": 13112205, "when": [["tag", -336508915]]},
+      {"skill": 13112004, "when": [["window"], ["not", "tag", -850454359]]}
+    ],
+    "Skill press": [
+      {"skill": 13112011, "when": [["air"]]},
+      {"skill": 13112200, "when": [["tag", -751161556]]},
+      {"skill": 13112101}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["tag", -956413290], ["energy", "of its most", ">=", 1], ["air"], ["above", 1000]]},
+      {"skill": 13112401, "when": [["tag", -956413290], ["energy", "of its most", ">=", 1]]},
+      {"skill": 13112402, "when": [["ground"]]},
+      {"skill": 13112403, "when": [["not", "tag", 851399899]]}
+    ],
+    "Jump press": [
+      {"skill": 13112012, "when": [["ground"]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 13112902, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 13112901, "when": [["ground"]]},
+      {"skill": 13112904, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 13112903, "when": [["not", "tag", 1748929007]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-1896082501": "角色.R2T1XinMd10011.技能ID.一阶段.普攻3", "-1656597578": "角色.R2T1XinMd10011.技能ID.一阶段.空中重击", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1079579010": "角色.R2T1XinMd10011.技能ID.一阶段.普攻1", "-1070372713": "角色.R2T1XinMd10011.状态标记.大招期间", "-956413290": "角色.R2T1XinMd10011.状态标记.二阶段大招可用", "-850454359": "角色.R2T1XinMd10011.技能ID.二阶段.重击", "-773681040": "角色.R2T1XinMd10011.状态标记.3b6608a0", "-768110633": "角色.R2T1XinMd10011.技能ID.二阶段.强化普攻1", "-751161556": "角色.R2T1XinMd10011.状态标记.bcfb2322", "-336508915": "角色.R2T1XinMd10011.状态标记.终结重击可用", "-252141742": "角色.R2T1XinMd10011.技能ID.二阶段.普攻2", "-94398580": "角色.R2T1XinMd10011.技能ID.二阶段.强化普攻2", "-69562997": "功能.功能制作.保持持续奔跑", "79417556": "角色.R2T1XinMd10011.技能ID.一阶段.普攻2", "123165919": "角色.R2T1XinMd10011.技能ID.一阶段.重击", "393235504": "角色.R2T1XinMd10011.技能ID.二阶段.普攻1", "851399899": "角色.R2T1XinMd10011.技能ID.二阶段.下落攻击", "918479507": "角色.R2T1XinMd10011.技能ID.二阶段.强化普攻3", "1140274167": "角色.Common.双模式.模式1", "1234335271": "角色.R2T1XinMd10011.状态标记.变身狐狸.可变身", "1481418453": "角色.R2T1XinMd10011.技能ID.二阶段.普攻3", "1569250026": "角色.R2T1XinMd10011.状态标记.一阶段大招可用", "1674960297": "角色.Common.技能通用标识.QTE", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1765860521": "角色.R2T1XinMd10011.技能ID.一阶段.下落攻击", "1789841994": "角色.R2T1XinMd10011.技能ID.一阶段.技能1", "2073522598": "角色.R2T1XinMd10011.状态标记.岁主强化状态"}
+}

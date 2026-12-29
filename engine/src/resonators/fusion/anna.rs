@@ -62,6 +62,7 @@ static EFFLORESCENT_RETURN: Action = Action {
     plays: &[play(M1213, "1213191 AM_Attack04_Return")],
     holds: PHANTOM,
     effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static MA: Action = Action {
@@ -79,6 +80,7 @@ static ROSETTE_VORACITY: Action = Action {
     lacks: PHANTOM,
     needs: &[Need::Most(Forte1, 99.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -107,6 +109,7 @@ static PHANTOM_DODGE_COUNTER: Action = Action {
 static THORNCAGE: Action = Action {
     label: "Voracity: Thorncage",
     plays: &[play(M1213, "1213111 AM_SkillAlter01")],
+    cast_position: Grounded,
     holds: PHANTOM,
     effect: Effect { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
     ..ACTION
@@ -187,14 +190,21 @@ static PYRE_OF_DESIRE: Action = Action {
     lacks: PHANTOM,
     needs: &[Need::Least(Forte1, 100.0)],
     effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
-const VORACITY: Action = Action { node: Node::Forte, holds: PHANTOM, needs: &[Need::Least(Forte2, 100.0)], ..ACTION };
+const VORACITY: Action = Action {
+    node: Node::Forte,
+    cast_position: Grounded,
+    holds: PHANTOM,
+    needs: &[Need::Least(Forte2, 100.0)],
+    ..ACTION
+};
 static ECLIPSE: Action = Action {
     label: "Voracity: Eclipse",
     plays: &[play(M1213, "1213112 AM_AttackAlter06pro")],
     input_priority: 2,
-    cooldown: Some(B1213.frames(1213104001)),
+    cooldown: Some(B1213.time(1213104001)),
     effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST);
@@ -217,6 +227,7 @@ static MOONLIT_KISS: Action = Action {
     label: "Moonlit Kiss",
     plays: &[play(M1213, "1213031 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static THORNROSE_BLOODRITE: Action = Action {
@@ -478,7 +489,7 @@ static EVERNIGHT_REVELRY: Effect = Effect {
     ..B1213.buff(1213604010)
 };
 static EVERNIGHT_REVELRY_LOCK: Effect =
-    Effect { rows: rows(&[passive(1213604013)]), duration: Duration::Frames(P1213.cooldown(1213604013)), ..BUFF };
+    Effect { rows: rows(&[passive(1213604013)]), duration: Duration::Time(P1213.cooldown(1213604013)), ..BUFF };
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 

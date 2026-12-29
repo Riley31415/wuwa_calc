@@ -102,6 +102,7 @@ static HA: Action = Action {
     chain_frame: Some(64),
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     effect: Effect { on_cast: Some(|f| spend_concentration(f, 400.0, 250.0)), ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 // static HA_LOOP: Action = Action {
@@ -156,6 +157,7 @@ static EMERGENCY_PLAN: Action = Action {
         ],
         ..BUFF
     },
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -163,27 +165,41 @@ static REMNANT: Action = Action {
     label: "Liberation - Remnant Entities",
     field: true,
     node: Node::Liberation,
-    plays: &[play(M1103, "bullet 11030130001").apart()],
+    plays: &[play(M1103, "bullet 110360200").apart()],
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     ..ACTION
 };
+const UNION: Play = play(M1103, "1103300 AM_Burst01");
+// Her own time stop, in which a tick's clock stands still, does not hold the bullets.
+const FIRST_REMNANT: i32 =
+    F1103.after(110360401, 110360110) + F1103.after(110360110, 110360200) - UNION.timestop.unwrap().1;
 static REMNANT_ENTITIES: Effect = Effect {
-    rows: rows(&[bullet(11030130001)]),
-    ..coordinated("Baizhi: Remnant Entities", 5, F1103.frames(110360401), &BAIZHI_RESONATOR, Fire::Play(&REMNANT))
-        .in_field()
+    name: "Baizhi: Remnant Entities",
+    rows: rows(&[buff(1103100008), bullet(110360200)]),
+    max_stacks: 6,
+    tick: Some(Tick {
+        every: Every::Frames(F1103.frames(110360402) - F1103.frames(110360401)),
+        first: Some(Time::frames(FIRST_REMNANT)),
+        fire: Fire::Play(&REMNANT),
+        owner: Some(&BAIZHI_RESONATOR),
+        spends: true,
+        field: true,
+        ..TICK
+    }),
+    ..BUFF
 };
 static MOMENTARY_UNION: Action = Action {
     label: "Momentary Union",
-    plays: &[play(M1103, "1103300 AM_Burst01")],
-    bullets: &[Bullet {
-        at: At::Effect(Heal),
-        at_hit: &[
-            Change { gives: &[own(&HEALS)], plays: &[&REMNANT], ..CHANGE },
-            Change { when: Trigger::Held(&S4), gives: &[team(&REMNANT_ENTITIES).n(5)], ..CHANGE },
-            Change { when: Trigger::Not(&Trigger::Held(&S4)), gives: &[team(&REMNANT_ENTITIES).n(3)], ..CHANGE },
+    plays: &[UNION],
+    cast_position: Grounded,
+    bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }],
+    effect: Effect {
+        at_cast: &[
+            Change { when: Trigger::Held(&S4), gives: &[team(&REMNANT_ENTITIES).n(6)], ..CHANGE },
+            Change { when: Trigger::Not(&Trigger::Held(&S4)), gives: &[team(&REMNANT_ENTITIES).n(4)], ..CHANGE },
         ],
-        ..BULLET
-    }],
+        ..BUFF
+    },
     ..ACTION
 };
 

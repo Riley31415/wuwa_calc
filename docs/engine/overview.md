@@ -29,10 +29,11 @@ in `engine/`:
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and what a fight scores: the table after |
-| `build.rs` | turns `actions/`, `buffs/` and `passives/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
+| `build.rs` | turns `actions/`, `buffs/`, `passives/` and `bullets/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
 | `src/buffs.rs` | what a kit takes from `extract/data/buffs/` |
+| `src/bullets.rs` | what it takes from `extract/data/bullets/`: how long a bullet lives, when it hits and fires others |
 | `src/cooldowns.rs` | what it takes from `extract/data/passives/`, and of a skill from `actions/`: cooldowns, charges, the next stage's window |
-| `src/gear/seconds.rs` | the one place that makes frames of the data's seconds |
+| `src/gear/seconds.rs` | the one place that reads the data's seconds, as an exact `Time` (`engine/time.rs`) or as frames |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `extract/data/gear/`, and what each resonator is from `extract/data/resonators.json` |
 | `src/site/` | what a page asks and is answered (`docs/engine/pages.md`), the precompute (`docs/engine/precompute.md`) and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
@@ -73,7 +74,7 @@ cargo test --release
 cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
-cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/engine/check.py
+cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/engine/check.py and inputcheck.py
 cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
                                                  # folder too, only those not kept there (docs/engine/precompute.md)
 cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
@@ -99,7 +100,7 @@ time). 20 of them:
 | --- | --- |
 | `teams.rs` | team and loadout lists that hold together: each loadout an id of its own, every listed team with rotations that go together. every press has what the data lacks from its kit, comes out as the data has it, and takes a tag its kit writes on a hit |
 | `gear.rs` | `extract/data/gear/` read whole |
-| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it |
+| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it. a tick lands on the first frame at or past its time and keeps the rest for the next |
 | `page.rs` | answers that don't turn on what was asked before |
 | `every.rs` | the best build at a price against every build tried by hand, for three kinds of team |
 | `reach.rs` | what each loadout has against what it is said to come from, and that no two loadouts come from the same |

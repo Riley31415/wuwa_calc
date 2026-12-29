@@ -30,6 +30,7 @@ static HA: Action = Action {
     label: "Impromptu Show",
     plays: &[play(M1204, "1204040 AimShot_Attack_Montage 瞄准蓄力完成").later(47)],
     end_skill: Some(49),
+    cast_position: Grounded,
     ..ACTION
 };
 const MIDAIR_ATTACK: Action = Action {
@@ -47,6 +48,7 @@ static PASSIONATE_VARIATION: Action = Action {
     label: "Passionate Variation",
     plays: &[play(M1204, "1204011 AM_Skill01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static FURY_FUGUE: Action = Action {
@@ -56,6 +58,7 @@ static FURY_FUGUE: Action = Action {
     plays: &[play(M1204, "1204021 AM_Skill02")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 100.0)],
+    cast_position: Grounded,
     ..ACTION
 };
 static VIOLENT_FINALE: Action = Action {
@@ -63,6 +66,7 @@ static VIOLENT_FINALE: Action = Action {
     plays: &[play(M1204, "1204070 AM_Burst01")],
     casts: &[(Energy, -12500.0)],
     effect: Effect { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, ..ACTION };
@@ -113,13 +117,15 @@ static PASSIONATE_TAIL: Effect = Effect {
 };
 static MARCATO_GAP: Effect = Effect {
     rows: rows(&[buff(1204070011), buff(1204070012), buff(1204070013), buff(1204070006)]),
-    duration: Duration::Frames(B1204.frames(1204070011) + B1204.frames(1204070006)),
+    duration: Duration::Time(B1204.time(1204070011).plus(B1204.time(1204070006))),
     ..BUFF
 };
 static BURNING_RHAPSODY: Effect = Effect {
     name: "Mortefi: Burning Rhapsody",
     rows: rows(&[buff(1204070000), buff(1204040002)]),
-    duration: Duration::By(|f, _| 60 * if f.holds(f.member_of(&MORTEFI_RESONATOR), &S4) { 17 } else { 10 }),
+    duration: Duration::By(|f, _| {
+        Time::frames(60 * if f.holds(f.member_of(&MORTEFI_RESONATOR), &S4) { 17 } else { 10 })
+    }),
     on_after_hit: Some(|f| {
         let shots: &[&'static Action] = if f.is_type(HEAVY) {
             &[&HEAVY_MARCATO_RIGHT, &HEAVY_MARCATO_LEFT]
@@ -172,7 +178,7 @@ static S1: Effect = Effect {
 static S2_GAP: Effect = Effect {
     name: "Mortefi S2: Hypocritical Hymn (cooldown)",
     rows: rows(&[buff(1204020001)]),
-    duration: Duration::Frames(B1204.cooldown(1204020001)),
+    duration: Duration::Time(B1204.cooldown(1204020001)),
     ..BUFF
 };
 static S2: Effect = Effect {

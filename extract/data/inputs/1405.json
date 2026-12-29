@@ -1,0 +1,31 @@
+{
+  "BP_Input_Jianxin": {
+    "keeps": {"Basic": {"press": 0.3}, "Liberation": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3, "hold": 0.3}},
+    "Basic press": [
+      {"skill": 1405014, "when": [["air"]]},
+      {"skill": 1405017, "when": [["tag", -1221493771]]},
+      {"skill": 1405002, "when": [["window"], ["tag", -200748784]]},
+      {"skill": 1405003, "when": [["window"], ["tag", -150415927]]},
+      {"skill": 1405004, "when": [["window"], ["tag", -167193546]]},
+      {"skill": 1405001}
+    ],
+    "Basic hold": [
+      {"skill": 1405007, "when": [["ground"], ["any", ["tag", -828137227], ["forte1", "of its most", ">=", 1]]]},
+      {"skill": 1405005, "when": [["ground"], ["not", "tag", -488074998]]}
+    ],
+    "Basic release": [
+      {"skill": 1405006, "when": [["ground"], ["window"], ["tag", 883919101], ["tag", -234276717]]},
+      {"skill": 1405009, "when": [["ground"], ["window"], ["tag", 883919101]]}
+    ],
+    "Skill press": [
+      {"skill": 1405020, "when": [["ground"], ["tag", 2140200099]]},
+      {"skill": 1405022, "when": [["ground"], ["tag", -1424278746]]},
+      {"skill": 1405011, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1405015, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.2}
+  },
+  "tags": {"-1424278746": "角色.R2T1JianxinMd10011.共鸣.共鸣2", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-828137227": "角色.R2T1JianxinMd10011.技能标识.满能量", "-488074998": "角色.Common.技能通用标识.蓄力", "-234276717": "角色.R2T1JianxinMd10011.技能ID.重击.守1", "-200748784": "角色.R2T1JianxinMd10011.技能ID.普攻1", "-167193546": "角色.R2T1JianxinMd10011.技能ID.普攻3", "-150415927": "角色.R2T1JianxinMd10011.技能ID.普攻2", "883919101": "角色.R2T1JianxinMd10011.技能ID.重击.搓盾", "2140200099": "角色.R2T1JianxinMd10011.共鸣.共鸣6.强化E"}
+}

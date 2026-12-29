@@ -1,10 +1,11 @@
-use super::action::{Action, NEVER};
+use super::action::Action;
 use super::fight::Fight;
 use super::frames::Kind;
 use super::layers::FIGHT;
 use super::resonator::Resonator;
 use super::room::keeps_room;
 use super::stats::*;
+use super::time::Time;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 pub type E = &'static Effect;
@@ -205,13 +206,14 @@ pub enum Fire {
 #[derive(Clone, Copy)]
 pub enum Every {
     Frames(i32),
-    // None while it gives 0.
-    By(fn(&Fight) -> i32),
+    Time(Time),
+    // None while it gives none.
+    By(fn(&Fight) -> Time),
 }
 #[derive(Clone, Copy)]
 pub struct Tick {
     pub every: Every,
-    pub first: Option<f64>,
+    pub first: Option<Time>,
     pub fire: Fire,
     pub hits: usize,
     // After what it fires.
@@ -232,12 +234,15 @@ pub const TICK: Tick = Tick {
     spends: false,
     field: false,
 };
+// The 0.02 s the game waits with a tick that comes as its buff is put up.
+pub const AT_ONCE: Time = Time::units(120);
 
 #[derive(Clone, Copy)]
 pub enum Duration {
     Frames(i32),
-    // By the stacks it is put up to; none where it gives 0.
-    By(fn(&Fight, i32) -> i32),
+    Time(Time),
+    // By the stacks it is put up to; none where it gives none.
+    By(fn(&Fight, i32) -> Time),
 }
 
 // What a list of what is held writes for it.
@@ -512,7 +517,7 @@ impl Effect {
                 self.on_end.is_some() || !matches!(self.lost_at_end, Trigger::Never) || !self.at_end.is_empty(),
             ),
             (phase::TICK, self.tick.is_some()),
-            (phase::UNEVEN, self.tick.is_some_and(|tick| !matches!(tick.every, Every::Frames(1..)))),
+            (phase::UNEVEN, self.tick.is_some_and(|tick| matches!(tick.every, Every::By(_) | Every::Frames(0)))),
             (phase::TYPE, self.retypes.is_some()),
             (phase::PAUSES, self.pauses),
         ];
@@ -588,8 +593,8 @@ impl Effect {
 pub struct Held {
     pub effect: E,
     pub stacks: i32,
-    pub expires: i32,
-    pub(super) clock_from: f64,
+    pub expires: Time,
+    pub(super) clock_from: Time,
     pub ticks: i32,
     pub phases: u32,
     // Which put-up of the pool's it was.
@@ -602,8 +607,8 @@ impl Held {
         Held {
             effect,
             stacks,
-            expires: NEVER,
-            clock_from: 0.0,
+            expires: Time::NEVER,
+            clock_from: Time::NONE,
             ticks: 0,
             phases: effect.phases(),
             nth: 0,
@@ -697,7 +702,7 @@ impl Pool {
     }
 
     // `expires`: none leaves its time as it was.
-    pub(super) fn set(&mut self, effect: E, stacks: i32, expires: Option<i32>, clock_from: i32, layer: usize) {
+    pub(super) fn set(&mut self, effect: E, stacks: i32, expires: Option<Time>, clock_from: Time, layer: usize) {
         effect.register();
         let known = self.place(effect, layer);
         let at = known.unwrap_or_else(|| {
@@ -708,7 +713,7 @@ impl Pool {
             }
             list[k] = if layer == FIGHT { self.held.len() as u16 + 1 } else { list[k] + 1 };
             self.puts += 1;
-            let mut held = Held { nth: self.puts, layer, clock_from: clock_from.into(), ..Held::new(effect, stacks) };
+            let mut held = Held { nth: self.puts, layer, clock_from, ..Held::new(effect, stacks) };
             // The constants a member has worked out are the fight's alone.
             if layer != FIGHT && held.phases & phase::CONSTANT != 0 {
                 let pays = if held.phases & phase::APPLY != 0 { phase::APPLY } else { phase::STEADY };
@@ -727,17 +732,17 @@ impl Pool {
             self.changes(phases);
         }
     }
-    pub fn extend(&mut self, effect: E, frames: i32, layer: usize) {
-        if let Some(at) = self.place(effect, layer).filter(|&at| self.held[at].expires < NEVER) {
-            self.held[at].expires += frames;
+    pub fn extend(&mut self, effect: E, by: Time, layer: usize) {
+        if let Some(at) = self.place(effect, layer).filter(|&at| self.held[at].expires < Time::NEVER) {
+            self.held[at].expires += by;
         }
     }
-    pub(super) fn pause(&mut self, frames: i32) {
+    pub(super) fn pause(&mut self, by: Time) {
         if self.phases & phase::PAUSES == 0 {
             return;
         }
-        for h in self.held.iter_mut().filter(|h| h.phases & phase::PAUSES != 0 && h.expires < NEVER) {
-            h.expires += frames;
+        for h in self.held.iter_mut().filter(|h| h.phases & phase::PAUSES != 0 && h.expires < Time::NEVER) {
+            h.expires += by;
         }
     }
     pub(super) fn remove(&mut self, effect: E, layer: usize) {

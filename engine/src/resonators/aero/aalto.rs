@@ -114,6 +114,7 @@ static HA: Action = Action {
     label: "Half Truths (Charged)",
     plays: &[play(M1403, "1403040 AM_AimShot_Attack 瞄准蓄力完成").later(50)],
     end_skill: Some(52),
+    cast_position: Grounded,
     ..ACTION
 };
 static MA: Action = Action {
@@ -138,6 +139,7 @@ static SHIFT_TRICK: Action = Action {
     bullets: &[Bullet { at: At::Frame(8 + MIST_OPENS), commit: Some(8), ..SPREADS_MIST }],
     shared_cooldown: Some(&SHIFT_TRICK_COOLDOWN),
     effect: Effect { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static MIST_AVATAR: Effect = Effect {
@@ -151,6 +153,7 @@ static FLOWER_IN_THE_MIST: Action = Action {
     plays: &[play(M1403, "1403080 AM_Burst01")],
     casts: &[(Concerto, 0.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 const PAST_THE_CAST: Trigger = Trigger::Not(&Trigger::Action(&[&FLOWER_IN_THE_MIST]));
@@ -196,7 +199,7 @@ static AALTO_OUTRO: Effect = Effect { name: "Aalto: Outro", ..B1403.buff(2002200
 
 static PERFECT_PERFORMANCE_CD: Effect = Effect {
     name: "Inherent: Perfect Performance (cooldown)",
-    duration: Duration::Frames(B1403.cooldown(1403907001)),
+    duration: Duration::Time(B1403.cooldown(1403907001)),
     stats: &[],
     ..B1403.buff(1403907001)
 };

@@ -8,8 +8,7 @@ pub const fn answering(of: Table, row: u64, owner: &'static Resonator, answer: &
     Effect { duration: of.lasts(row), tick: Some(tick), ..BUFF }
 }
 pub fn answer_field(f: &mut Fight, answers: E, but: &[&'static Action]) {
-    let (Duration::Frames(lasts), Some(Tick { every: Every::Frames(every), .. })) = (answers.duration, answers.tick)
-    else {
+    let (Duration::Time(lasts), Some(Tick { every: Every::Time(every), .. })) = (answers.duration, answers.tick) else {
         return;
     };
     let answered = lasts - f.left(f.team(), answers) < every;

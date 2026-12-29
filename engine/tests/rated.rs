@@ -170,7 +170,7 @@ macro_rules! ticks_for {
         [$({
             static GATE: Effect = Effect { duration: Duration::Frames($frames), ..BUFF };
             static GATED: Effect =
-                Effect { tick: Some(Tick { every: Every::By(|f| 10 * f.stacks_of(&GATE)), ..TICKS }), ..BUFF };
+                Effect { tick: Some(Tick { every: Every::By(|f| Time::frames(10 * f.stacks_of(&GATE))), ..TICKS }), ..BUFF };
             static LASTING: Effect = Effect { duration: Duration::Frames($frames), tick: Some(TICKS), ..BUFF };
             const PUTS_UP: [Effect; 2] = [
                 Effect { at_start: &[Change { gives: &[own(&LASTING)], ..CHANGE }], ..PIECE },
@@ -203,7 +203,7 @@ fn a_timer_stands_still_from_the_frame_what_it_goes_by_runs_out() {
 }
 
 static WHILE_IT_HITS: Effect = Effect {
-    duration: Duration::By(|f, _| f.left(f.who, &WHILE_IT_HITS).max(f.press.last_hit + 1)),
+    duration: Duration::By(|f, _| f.left(f.who, &WHILE_IT_HITS).max(Time::frames(f.press.last_hit + 1))),
     pauses: true,
     ..BUFF
 };
@@ -232,6 +232,39 @@ fn a_motion_stop_holds_a_buff_that_pauses_as_long_as_the_bullets_shot_under_it()
         let _ = run_team(&armed(&any_team(&mut dice), &PROBED, 0, 0), false);
     }
     assert!(HELD_BACK.get() > 50, "{} bullets", HELD_BACK.get());
+}
+
+// 8.4 frames, for 100.8: the 13th tick would come 8.4 past the 12th, which is the last.
+const UNEVEN: Time = Time::units(840);
+static UNEVEN_TICKS: Effect = Effect {
+    duration: Duration::Time(Time::units(12 * 840)),
+    tick: Some(Tick {
+        every: Every::Time(UNEVEN),
+        fire: Fire::Now(|f| {
+            let exact = f64::from(f.tick_nth) * 8.4;
+            assert_eq!(f.clock.game, exact.ceil() as i32, "tick {}", f.tick_nth);
+            assert!(f.tick_nth <= 12);
+            LANDED.set(LANDED.get() + 1);
+        }),
+        ..TICK
+    }),
+    ..BUFF
+};
+thread_local!(static LANDED: Cell<usize> = const { Cell::new(0) });
+static UNEVENLY: Weapons = LazyLock::new(|| {
+    const PUTS_UP: Effect = Effect { at_start: &[Change { gives: &[own(&UNEVEN_TICKS)], ..CHANGE }], ..PIECE };
+    weapon(Rarity::Limited, 21010074, [PUTS_UP; 5])
+});
+static UNEVEN_WEAPON: [&Weapons; 1] = [&UNEVENLY];
+#[test]
+fn a_tick_lands_on_the_first_frame_past_its_time_and_keeps_the_rest() {
+    let mut dice = Dice(0x517cc1b727220a95);
+    for _ in 0..100 {
+        LANDED.set(0);
+        if run_team(&armed(&any_team(&mut dice), &UNEVEN_WEAPON, 0, 0), false).is_ok() {
+            assert_eq!(LANDED.get(), 12);
+        }
+    }
 }
 
 type Rewrite = dyn Fn(usize, &mut Step);

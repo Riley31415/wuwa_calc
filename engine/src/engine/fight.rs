@@ -14,6 +14,7 @@ use super::run::Watch;
 use super::schedule::Course;
 use super::stamina::Stamina;
 use super::stats::*;
+use super::time::Time;
 use super::trace::Trace;
 use super::valid::Spent;
 use std::fmt;
@@ -460,9 +461,12 @@ impl Fight {
     pub fn held(&self, on: usize, effect: E) -> Option<Held> {
         self.seen(on, effect).copied()
     }
-    // Game frames until it runs out.
-    pub fn left(&self, on: usize, effect: E) -> i32 {
-        self.held(on, effect).filter(|h| h.expires < NEVER).map_or(0, |h| h.expires - self.clock.game)
+    // Until it runs out, on the game's clock.
+    pub fn left(&self, on: usize, effect: E) -> Time {
+        self.held(on, effect).map_or(Time::NONE, |h| self.left_of(&h))
+    }
+    pub(super) fn left_of(&self, h: &Held) -> Time {
+        if h.expires < Time::NEVER { h.expires - Time::frames(self.clock.game) } else { Time::NONE }
     }
 
     pub fn source_of(&self, effect: E) -> Option<usize> {
@@ -566,19 +570,20 @@ impl Fight {
         let stacks = (held + n).min(max);
         self.hold_from(on, effect, stacks, self.clock.game);
     }
-    fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<i32>) {
-        let clock_from = self.ticks_ran_to();
+    fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<Time>) {
+        let clock_from = Time::frames(self.ticks_ran_to());
         self.pools[on].set(effect, stacks, expires, clock_from, self.layer);
     }
     // Its time starting on game frame `from`.
     pub(super) fn hold_from(&mut self, on: usize, effect: E, stacks: i32, from: i32) {
-        let frames = match effect.duration {
-            Duration::Frames(frames) => frames,
-            Duration::By(frames) => frames(self, stacks),
+        let lasts = match effect.duration {
+            Duration::Frames(frames) => Time::frames(frames),
+            Duration::Time(time) => time,
+            Duration::By(time) => time(self, stacks),
         };
-        let expires = (frames > 0).then_some(from + frames);
+        let expires = lasts.is_some().then(|| Time::frames(from) + lasts);
         self.set_on(on, effect, stacks, expires);
-        self.note_expiry(expires.unwrap_or(NEVER), self.layer);
+        self.note_expiry(expires.unwrap_or(Time::NEVER), self.layer);
     }
     pub fn apply_on(&mut self, on: usize, effect: E, n: i32) {
         if on == self.enemy() && effect.barred_by.is_some_and(|by| self.stacks_on(on, by) > 0) {
@@ -605,9 +610,9 @@ impl Fight {
             self.hold_from(on, effect, n, self.clock.game);
         }
     }
-    pub fn extend(&mut self, effect: E, frames: i32) {
+    pub fn extend(&mut self, effect: E, by: Time) {
         if self.is_held(effect) && self.may_change(self.who, effect) {
-            self.pools[self.who].extend(effect, frames, self.layer);
+            self.pools[self.who].extend(effect, by, self.layer);
         }
     }
     pub fn revoke_on(&mut self, on: usize, effect: E) {

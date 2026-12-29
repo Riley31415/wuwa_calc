@@ -23,7 +23,7 @@ const VERITYS_HANDLE_GEAR: [Effect; 5] = ranks!(R => {
     Effect {
         on_cast: Some(|f| {
             if f.casting(Cast::Skill) && f.is_held(&EXTENSIONS) {
-                f.extend(&AD_VERITATEM, 60 * 5);
+                f.extend(&AD_VERITATEM, Time::frames(60 * 5));
                 f.remove(&EXTENSIONS, 1);
             }
             if f.casting(Cast::Liberation) {

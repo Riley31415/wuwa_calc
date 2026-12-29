@@ -1,0 +1,48 @@
+{
+  "BP_Input_Fuluoluo": {
+    "keeps": {"Basic": {"press": 0.3, "hold": 0.334, "release": 0.2}, "Skill": {"press": 0.3}, "Liberation": {"press": 0.3, "hold": 0.3, "release": 0.3}},
+    "Basic press": [
+      {"skill": 1608007, "when": [["not", "tag", 1361455570], ["air"]]},
+      {"skill": 1608104, "when": [["not", "tag", 1361455570], ["tag", -1221493771], ["tag", 506193382]]},
+      {"skill": 1608008, "when": [["not", "tag", 1361455570], ["tag", -1221493771]]},
+      {"skill": 1608104, "when": [["not", "tag", 1361455570], ["not", "window"], ["tag", 506193382]]},
+      {"skill": 1608001, "when": [["not", "tag", 1361455570], ["not", "window"]]},
+      {"skill": 1608004, "when": [["not", "tag", 1361455570], ["tag", 506193382], ["tag", 606162101]]},
+      {"skill": 1608103, "when": [["not", "tag", 1361455570], ["tag", 506193382], ["tag", -691676532]]},
+      {"skill": 1608104, "when": [["not", "tag", 1361455570], ["tag", 506193382]]},
+      {"skill": 1608002, "when": [["not", "tag", 1361455570], ["tag", 1588346878]]},
+      {"skill": 1608004, "when": [["not", "tag", 1361455570], ["not", "tag", -1932508769], ["tag", 606162101]]},
+      {"skill": 1608002, "when": [["not", "tag", 1361455570], ["not", "tag", -1932508769], ["tag", -1361342395]]},
+      {"skill": 1608001, "when": [["not", "tag", 1361455570], ["not", "tag", -1932508769], ["not", "tag", 1346243015], ["not", "tag", 1253623453], ["not", "tag", -531807280]]},
+      {"skill": 1608003, "when": [["not", "tag", 1361455570]]}
+    ],
+    "Basic hold": [
+      {"skill": 1608006, "when": [["ground"], ["forte2", ">=", 600], ["not", "tag", 414280119], ["not", "tag", -1521033040]]},
+      {"skill": 1608005, "when": [["ground"]]}
+    ],
+    "Skill press": [
+      {"skill": 1608102, "when": [["ground"], ["tag", 506193382]]},
+      {"skill": 1608101, "when": [["ground"]]}
+    ],
+    "Liberation hold": [
+      {"skill": 1608302, "when": [["not", "tag", 1361455570], ["ground"], ["tag", 414280119]]}
+    ],
+    "Liberation release": [
+      {"skill": 1608301, "when": [["not", "tag", 1361455570], ["ground"], ["tag", 414280119]]}
+    ],
+    "Jump press": [
+      {"command": "jump", "when": [["not", "tag", -925267562], ["not", "tag", 1361455570]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997], ["tag", 1361455570]]},
+      {"skill": 100002, "when": [["ground"], ["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"], ["not", "tag", 1748929007], ["not", "tag", 1361455570]]},
+      {"command": "nothing", "when": [["ground"]]},
+      {"command": "nothing", "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997], ["tag", 1361455570]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007], ["not", "tag", 1361455570]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Liberation": 0.3}
+  },
+  "tags": {"-1932508769": "角色.R2T1FuluoluoMd10011.技能标识.普攻2", "-1521033040": "角色.R2T1FuluoluoMd10011.状态标识.强化重击CD", "-1361342395": "角色.R2T1FuluoluoMd10011.技能标识.重击", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-925267562": "角色.Common.禁止开伞", "-691676532": "角色.R2T1FuluoluoMd10011.技能标识.共鸣技能", "-531807280": "角色.R2T1FuluoluoMd10011.技能标识.强化QTE", "-69562997": "功能.功能制作.保持持续奔跑", "414280119": "角色.R2T1FuluoluoMd10011.状态标识.大招解禁", "506193382": "角色.R2T1FuluoluoMd10011.状态标识.派生状态", "606162101": "角色.R2T1FuluoluoMd10011.技能标识.普攻3", "1253623453": "角色.R2T1FuluoluoMd10011.技能标识.极限闪避反击", "1346243015": "角色.R2T1FuluoluoMd10011.技能标识.QTE", "1361455570": "角色.R2T1FuluoluoMd10011.技能标识.共鸣解放", "1588346878": "角色.R2T1FuluoluoMd10011.技能标识.普攻1", "1748929007": "角色.Common.技能通用标识.闪避禁止"}
+}

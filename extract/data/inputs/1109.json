@@ -1,0 +1,52 @@
+{
+  "BP_Input_Luosela": {
+    "keeps": {"Basic": {"press": 0.3, "hold": 0.2, "release": 0.3}, "Liberation": {"press": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1109104, "when": [["air"], ["tag", 293749884]]},
+      {"skill": 1109006, "when": [["air"]]},
+      {"skill": 1109501, "when": [["not", "tag", 293749884], ["tag", -1221493771]]},
+      {"skill": 1109002, "when": [["not", "tag", 293749884], ["window"], ["tag", 187397233]]},
+      {"skill": 1109003, "when": [["not", "tag", 293749884], ["window"], ["any", ["tag", 1244768034], ["tag", -1209132990]]]},
+      {"skill": 1109002, "when": [["not", "tag", 293749884], ["window"], ["tag", 759995086]]},
+      {"skill": 1109002, "when": [["not", "tag", 293749884], ["window"], ["not", "tag", -1744196662], ["tag", 102211553]]},
+      {"skill": 1109001, "when": [["not", "tag", 293749884]]},
+      {"skill": 1109502, "when": [["tag", -1221493771]]},
+      {"skill": 1109102, "when": [["window"], ["tag", -414662521]]},
+      {"skill": 1109103, "when": [["window"], ["any", ["tag", 731541034], ["tag", 1287728773]]]},
+      {"skill": 1109102, "when": [["window"], ["tag", -752644689]]},
+      {"skill": 1109103, "when": [["window"], ["not", "tag", 124075542], ["tag", -1744196662]]},
+      {"skill": 1109001, "when": [["window"], ["not", "tag", 124075542], ["tag", -695877565]]},
+      {"skill": 1109101}
+    ],
+    "Basic hold": [
+      {"skill": 1109501, "when": [["ground"], ["not", "tag", 293749884], ["tag", -1221493771]]},
+      {"skill": 1109002, "when": [["ground"], ["not", "tag", 293749884], ["window"], ["tag", 187397233]]},
+      {"skill": 1109003, "when": [["ground"], ["not", "tag", 293749884], ["window"], ["tag", 1244768034]]},
+      {"skill": 1109003, "when": [["ground"], ["not", "tag", 293749884], ["window"], ["not", "tag", -1033222212], ["tag", -1209132990]]},
+      {"skill": 1109002, "when": [["ground"], ["not", "tag", 293749884], ["window"], ["not", "tag", -1033222212], ["tag", 759995086]]},
+      {"skill": 1109002, "when": [["ground"], ["not", "tag", 293749884], ["window"], ["not", "tag", -1033222212], ["not", "tag", -1744196662], ["tag", 102211553]]},
+      {"skill": 1109001, "when": [["ground"], ["not", "tag", 293749884]]},
+      {"skill": 1109502, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1109102, "when": [["ground"], ["window"], ["tag", -414662521]]},
+      {"skill": 1109103, "when": [["ground"], ["window"], ["any", ["tag", 731541034], ["tag", 1287728773]]]},
+      {"skill": 1109102, "when": [["ground"], ["window"], ["tag", -752644689]]},
+      {"skill": 1109103, "when": [["ground"], ["window"], ["not", "tag", 124075542], ["tag", -1744196662]]},
+      {"skill": 1109001, "when": [["ground"], ["window"], ["not", "tag", 124075542], ["tag", -695877565]]},
+      {"skill": 1109101, "when": [["ground"]]}
+    ],
+    "Skill press": [
+      {"skill": 1109201, "when": [["ground"], ["not", "tag", 293749884]]}
+    ],
+    "Skill hold": [
+      {"skill": 1109201, "when": [["ground"], ["not", "tag", 293749884]]}
+    ],
+    "Liberation press": [
+      {"skill": 1109401, "when": [["tag", 293327046], ["not", "tag", 293749884], ["any", ["ground"], ["not", "above", 1000]]]}
+    ],
+    "Aim press": [
+      {"skill": 1109801, "when": [["ground"], ["not", "tag", -1791250236], ["not", "tag", 2010420871]]}
+    ],
+    "holdAfter": {"Basic": 0.3}
+  },
+  "tags": {"-1791250236": "角色.Common.处决.处决中", "-1744196662": "角色.R2T1LuoselaMd10011.技能ID.QTE入场技能", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1209132990": "角色.R2T1LuoselaMd10011.技能ID.极限闪避反击", "-1033222212": "角色.R2T1LuoselaMd10011.技能ID.普攻3", "-752644689": "角色.R2T1LuoselaMd10011.技能ID.强化下落攻击", "-695877565": "角色.R2T1LuoselaMd10011.技能ID.强化普攻3", "-414662521": "角色.R2T1LuoselaMd10011.技能ID.强化普攻1", "102211553": "角色.R2T1LuoselaMd10011.技能ID.E技能", "124075542": "角色.R2T1LuoselaMd10011.技能ID.大招", "187397233": "角色.R2T1LuoselaMd10011.技能ID.普攻1", "293327046": "角色.R2T1LuoselaMd10011.状态.大招解锁", "293749884": "角色.R2T1LuoselaMd10011.状态.强化状态", "731541034": "角色.R2T1LuoselaMd10011.技能ID.强化普攻2", "759995086": "角色.R2T1LuoselaMd10011.技能ID.下落攻击", "1244768034": "角色.R2T1LuoselaMd10011.技能ID.普攻2", "1287728773": "角色.R2T1LuoselaMd10011.技能ID.强化极限闪避反击", "2010420871": "关卡.Common.镜头"}
+}

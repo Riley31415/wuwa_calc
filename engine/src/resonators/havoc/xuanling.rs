@@ -91,7 +91,7 @@ static BA_F1_SWAP_IN: Action = Action {
 };
 static MA_F: Action = Action {
     label: "Feather Sword Stance Plunge",
-    plays: &[play(M1610, "1610031 AM_AirAttack_End01 midair")],
+    plays: &[play(M1610, "1610131 AM_AirAttack_End02 midair")],
     cast_position: Midair,
     lacks: &[&AZURE_STANCE],
     end_position: Grounded,
@@ -110,8 +110,12 @@ static BA_F2: Action = Action {
     after: &[&BA_F1, &MA_F],
     ..FEATHER_BASIC
 };
-static DC_F: Action =
-    Action { label: "Feather Sword Stance 2", plays: &[play(M1610, "1610141 AM_Attack02_02_LimitDodge")], ..FEATHER };
+static DC_F: Action = Action {
+    label: "Feather Sword Stance 2",
+    plays: &[play(M1610, "1610141 AM_Attack02_02_LimitDodge")],
+    lacks: &[&HARK_THE_WIND],
+    ..FEATHER
+};
 static BA_F3: Action = Action {
     label: "Feather Sword Stance 3",
     plays: &[play(M1610, "1610103 AM_Attack02_03")],
@@ -173,6 +177,7 @@ static FLOW_AZURE: Action = Action {
     plays: &[play(M1610, "1610152 AM_Skill01_Sp")],
     holds: &[&FEATHER_STANCE],
     effect: Effect { at_cast: &[TO_AZURE], ..BUFF },
+    cast_position: Grounded,
     ..FLOW
 };
 static FLOW_FEATHER: Action = Action {
@@ -180,6 +185,7 @@ static FLOW_FEATHER: Action = Action {
     plays: &[play(M1610, "1610052 AM_Skill02_Sp")],
     holds: &[&AZURE_STANCE],
     effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
+    cast_position: Grounded,
     ..FLOW
 };
 
@@ -198,6 +204,7 @@ static HEAVY_AZURE: Action = Action {
     label: "Azure Sword Stance",
     node: Node::Forte,
     plays: &[play(M1610, "1610021 AM_Hold01_Sp")],
+    cast_position: Grounded,
     needs: FULL_FLOW,
     casts: &[(Forte2, -2.0)],
     bullets: &[Bullet { at: At::Frame(50), ..HEAVY_BANE }],
@@ -211,10 +218,17 @@ static HEAVY_AZURE: Action = Action {
     },
     ..AZURE
 };
+static FEATHER_RISE: Effect = Effect {
+    rows: rows(&[tag(-1811380249)]),
+    duration: Duration::Frames(67),
+    lost_at_cast: Trigger::If(|f| f.press.cast.is_dodge() || f.casting(Cast::TuneBreak)),
+    ..BUFF
+};
 static HEAVY_FEATHER: Action = Action {
     label: "Feather Sword Stance",
     node: Node::Forte,
     plays: &[play(M1610, "1610121 AM_Hold02_Sp")],
+    lacks: &[&HARK_THE_WIND],
     cast_position: Grounded,
     end_position: Midair,
     needs: FULL_FLOW,
@@ -225,6 +239,7 @@ static HEAVY_FEATHER: Action = Action {
             gives: &[own(&STREAMING_STORM), own(&STREAMING_STORM_CD)],
             ..CHANGE
         }],
+        on_cast: Some(|f| f.apply(&FEATHER_RISE, 1)),
         ..BUFF
     },
     ..FEATHER
@@ -236,7 +251,7 @@ static FEATHER_FALL: Action = Action {
     cast_position: Midair,
     end_position: Grounded,
     needs: FULL_FLOW,
-    lacks: &[&AZURE_STANCE],
+    lacks: &[&AZURE_STANCE, &FEATHER_RISE, &HARK_THE_WIND],
     casts: &[(Forte2, -2.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&HARK_THE_WIND)], ..CHANGE }], ..BUFF },
     ..FEATHER_BASIC
@@ -281,6 +296,7 @@ static HUSH_OF_A_THOUSAND_VOICES: Action = Action {
         ..BULLET
     }],
     effect: Effect { at_cast: &[Change { gives: &[own(&VOICE_UPON_VOICE)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..XUANLING_ACTION
 };
 static SHADOW_OF_XUANLING: Action = Action {
@@ -363,9 +379,9 @@ static STREAMING_STORM: Effect = Effect {
 static WINDBOUND: Effect =
     Effect { name: "Xuanling: Windbound", rows: rows(&[buff(1610006102)]), max_stacks: 6, ..BUFF };
 static WINDBOUND_ICD: Effect =
-    Effect { rows: rows(&[passive(1610006101)]), duration: Duration::Frames(P1610.cooldown(1610006101)), ..BUFF };
+    Effect { rows: rows(&[passive(1610006101)]), duration: Duration::Time(P1610.cooldown(1610006101)), ..BUFF };
 static OATH_ICD: Effect =
-    Effect { rows: rows(&[passive(1610006081)]), duration: Duration::Frames(P1610.cooldown(1610006081)), ..BUFF };
+    Effect { rows: rows(&[passive(1610006081)]), duration: Duration::Time(P1610.cooldown(1610006081)), ..BUFF };
 static ONE_WITH_THE_WIND: Effect =
     Effect { name: "Xuanling: One with the Wind", rows: rows(&[buff(1610006103)]), ..BUFF };
 static VOICE_UPON_VOICE: Effect = Effect {
@@ -392,7 +408,7 @@ static TONAL_SWITCH: Effect = Effect {
 static TONAL_SWITCH_AMP: Effect = Effect {
     name: "Xuanling: Outro",
     duration: Duration::By(|f, _| match f.left(f.team(), &TONAL_SWITCH) {
-        0 => 60 * 20,
+        Time::NONE => Time::frames(60 * 20),
         left => left,
     }),
     ..B1610.buff(2002205004)
@@ -523,9 +539,9 @@ static WITHERED_WOOD: Effect = Effect {
     ..BUFF
 };
 static WITHERED_WOOD_CD: Effect =
-    Effect { rows: rows(&[buff(1610007601)]), duration: Duration::Frames(B1610.cooldown(1610007601)), ..BUFF };
+    Effect { rows: rows(&[buff(1610007601)]), duration: Duration::Time(B1610.cooldown(1610007601)), ..BUFF };
 static WITHERED_WOOD_ICD: Effect =
-    Effect { rows: rows(&[passive(1610007602)]), duration: Duration::Frames(P1610.cooldown(1610007602)), ..BUFF };
+    Effect { rows: rows(&[passive(1610007602)]), duration: Duration::Time(P1610.cooldown(1610007602)), ..BUFF };
 static S6: Effect = Effect {
     name: "Xuanling S6: Let the Azure Keep Its Light",
     rows: rows(&[buff(1610007601), buff(1610007606), buff(1610007608)]),

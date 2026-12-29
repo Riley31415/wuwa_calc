@@ -1,0 +1,60 @@
+{
+  "BP_InputComponent_Kamola": {
+    "keeps": {"Basic": {"press": 0.334, "hold": 0.334, "release": 0.3}, "Liberation": {"press": 0.334}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1107022, "when": [["air"], ["tag", -82211779], ["tag", -1274775673]]},
+      {"skill": 1107021, "when": [["air"]]},
+      {"skill": 1107004, "when": [["tag", -1221493771]]},
+      {"skill": 1107092, "when": [["tag", 1933097273], ["tag", -377514436]]},
+      {"skill": 1107032, "when": [["tag", 1933097273], ["tag", -1940473842]]},
+      {"skill": 1107033, "when": [["tag", 1933097273], ["tag", -1957251461]]},
+      {"skill": 1107034, "when": [["tag", 1933097273], ["tag", -1974029080]]},
+      {"skill": 1107003, "when": [["tag", 1933097273], ["tag", -730755823]]},
+      {"skill": 1107031, "when": [["tag", 1933097273]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["ground"], ["not", "ended"], ["not", "window"]]},
+      {"skill": 1107004, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1107092, "when": [["ground"], ["tag", 1933097273], ["tag", -377514436]]},
+      {"skill": 1107032, "when": [["ground"], ["tag", 1933097273], ["tag", -1940473842]]},
+      {"skill": 1107033, "when": [["ground"], ["tag", 1933097273], ["tag", -1957251461]]},
+      {"skill": 1107034, "when": [["ground"], ["tag", 1933097273], ["tag", -1974029080]]},
+      {"skill": 1107031, "when": [["ground"], ["tag", 1933097273]]},
+      {"skill": 1107061, "when": [["ground"], ["forte1", "==", 120]]},
+      {"skill": 1107060, "when": [["ground"], ["not", "tag", 1088689966]]}
+    ],
+    "Basic release": [
+      {"skill": 1107012, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["tag", -248361655], ["window"], ["tag", 41374248]]},
+      {"skill": 1107013, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["tag", -248361655], ["window"], ["tag", 91707105]]},
+      {"skill": 1107003, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["tag", -248361655], ["window"], ["not", "tag", 74929486], ["tag", -730755823]]},
+      {"skill": 1107011, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["tag", -248361655]]},
+      {"skill": 1107002, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["window"], ["tag", -187499160]]},
+      {"skill": 1107011, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["window"], ["tag", -137166303]]},
+      {"skill": 1107003, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3], ["window"], ["tag", -730755823]]},
+      {"skill": 1107001, "when": [["ground"], ["not", "tag", 1933097273], ["held", "<", 0.3]]}
+    ],
+    "Skill press": [
+      {"skill": 1107051, "when": [["ground"], ["next stage", 1107051, "==", 0]]},
+      {"nextStageOf": 1107051, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1107091, "when": [["air"], ["not", "above", 1000], ["not", "tag", 1933097273], ["energy", "of its most", ">=", 1]]},
+      {"command": "nothing", "when": [["air"]]},
+      {"skill": 1107092, "when": [["tag", 1933097273], ["tag", -377514436]]},
+      {"skill": 1107032, "when": [["tag", 1933097273], ["tag", -1940473842]]},
+      {"skill": 1107033, "when": [["tag", 1933097273], ["tag", -1957251461]]},
+      {"skill": 1107034, "when": [["tag", 1933097273], ["tag", -1974029080]]},
+      {"skill": 1107031, "when": [["tag", 1933097273]]},
+      {"skill": 1107091, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "Liberation hold": [
+      {"skill": 1107092, "when": [["ground"], ["tag", 1933097273], ["tag", -377514436]]},
+      {"skill": 1107032, "when": [["ground"], ["tag", 1933097273], ["tag", -1940473842]]},
+      {"skill": 1107033, "when": [["ground"], ["tag", 1933097273], ["tag", -1957251461]]},
+      {"skill": 1107034, "when": [["ground"], ["tag", 1933097273], ["tag", -1974029080]]},
+      {"skill": 1107031, "when": [["ground"], ["tag", 1933097273]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Liberation": 0.2}
+  },
+  "tags": {"-1974029080": "角色.R2T1KamolaMd10011.技能ID.大招普攻3", "-1957251461": "角色.R2T1KamolaMd10011.技能ID.大招普攻2", "-1940473842": "角色.R2T1KamolaMd10011.技能ID.大招普攻1", "-1274775673": "角色.R2T1KamolaMd10011.技能ID.强化普攻1派生", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-730755823": "角色.R2T1KamolaMd10011.技能ID.空中攻击", "-377514436": "角色.R2T1KamolaMd10011.技能标识.可释放终结大招", "-248361655": "角色.R2T1KamolaMd10011.技能标识.启用燧发枪", "-187499160": "角色.R2T1KamolaMd10011.技能ID.普攻1", "-137166303": "角色.R2T1KamolaMd10011.技能ID.普攻2", "-82211779": "角色.R2T1KamolaMd10011.被动.被动1", "41374248": "角色.R2T1KamolaMd10011.技能ID.强化普攻1", "74929486": "角色.R2T1KamolaMd10011.技能ID.强化普攻3", "91707105": "角色.R2T1KamolaMd10011.技能ID.强化普攻2", "1088689966": "角色.R2T1KamolaMd10011.技能ID.重击", "1933097273": "角色.R2T1KamolaMd10011.技能标识.启用狙击枪"}
+}

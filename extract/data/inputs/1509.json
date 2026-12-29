@@ -1,0 +1,89 @@
+{
+  "BP_Input_Linnai": {
+    "keeps": {"Jump": {"press": 0.3, "hold": 0.3}, "Basic": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3, "hold": 0.3}},
+    "Basic press": [
+      {"skill": 1509036, "when": [["tag", 35512583], ["ground"], ["not", "tag", 294175648], ["tag", -1221493771]]},
+      {"skill": 1509032, "when": [["tag", 35512583], ["ground"], ["not", "tag", 294175648], ["window"], ["tag", -1414857562]]},
+      {"skill": 1509033, "when": [["tag", 35512583], ["ground"], ["not", "tag", 294175648], ["window"], ["tag", 1752524448]]},
+      {"skill": 1509034, "when": [["tag", 35512583], ["ground"], ["not", "tag", 294175648], ["window"], ["tag", -519809814]]},
+      {"skill": 1509035, "when": [["tag", 35512583], ["ground"], ["not", "tag", 294175648], ["window"], ["tag", -1670852818]]},
+      {"skill": 1509031, "when": [["tag", 35512583], ["ground"], ["not", "tag", 294175648], ["window"]]},
+      {"command": "nothing", "when": [["tag", 35512583]]},
+      {"skill": 1509007, "when": [["air"]]},
+      {"skill": 1509063, "when": [["tag", 294175648], ["forte2", "<", 120]]},
+      {"command": "nothing", "when": [["tag", 294175648]]},
+      {"skill": 1509006, "when": [["tag", -1221493771]]},
+      {"skill": 1509002, "when": [["window"], ["tag", 749570453]]},
+      {"skill": 1509003, "when": [["window"], ["tag", -1018234243]]},
+      {"skill": 1509001, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["held", ">=", 0.2], ["tag", 35512583], ["air"], ["tag", -263237713]]},
+      {"skill": 1509045, "when": [["held", ">=", 0.2], ["tag", 35512583], ["air"]]},
+      {"skill": 1509040, "when": [["held", ">=", 0.2], ["tag", 35512583], ["not", "unread", "长按攻击中"]]},
+      {"skill": 1509040, "when": [["held", ">=", 0.2], ["tag", 35512583], ["not", "tag", -466050482], ["not", "unread", "连续重击"]]},
+      {"skill": 1509062, "when": [["held", ">=", 0.2], ["tag", 35512583], ["moving"], ["tag", 2130437044], ["not", "unread", "GetYawPitchFromVector.1 < 0"], ["unread", "GetYawPitchFromVector.1 <= 180"]]},
+      {"skill": 1509061, "when": [["held", ">=", 0.2], ["tag", 35512583], ["moving"], ["tag", 2130437044]]},
+      {"skill": 1509062, "when": [["held", ">=", 0.2], ["tag", 35512583], ["moving"], ["unread", "GetYawPitchFromVector.1 < 135"], ["not", "unread", "GetYawPitchFromVector.1 < -180"], ["not", "unread", "GetYawPitchFromVector.1 <= -135"], ["not", "unread", "GetYawPitchFromVector.1 < 0"]]},
+      {"skill": 1509061, "when": [["held", ">=", 0.2], ["tag", 35512583], ["moving"], ["unread", "GetYawPitchFromVector.1 < 135"]]},
+      {"skill": 1509062, "when": [["held", ">=", 0.2], ["tag", 35512583], ["moving"], ["unread", "GetYawPitchFromVector.1 <= 180"]]},
+      {"skill": 1509061, "when": [["held", ">=", 0.2], ["tag", 35512583]]},
+      {"skill": 1509020, "when": [["held", ">=", 0.2], ["ground"], ["forte2", ">=", 120]]},
+      {"skill": 1509063, "when": [["held", ">=", 0.2], ["ground"], ["tag", 294175648]]},
+      {"skill": 1509002, "when": [["held", ">=", 0.2], ["ground"], ["window"], ["tag", 749570453]]},
+      {"skill": 1509003, "when": [["held", ">=", 0.2], ["ground"], ["window"], ["tag", -1018234243]]},
+      {"skill": 1509001, "when": [["held", ">=", 0.2], ["ground"], ["any", ["window"], ["ended"]]]}
+    ],
+    "Basic release": [
+      {"skill": 1509064, "when": [["tag", -1021149630], ["unread", "连续重击"]]},
+      {"skill": 1509023, "when": [["tag", -1021149630], ["tag", 35512583], ["tag", 1895139670]]},
+      {"skill": 1509054, "when": [["tag", -1021149630], ["tag", 35512583], ["held", "<", 0.2], ["air"], ["forte3", "<", 3]]},
+      {"skill": 1509055, "when": [["tag", -1021149630], ["tag", 35512583], ["held", "<", 0.2], ["air"], ["tag", -922579053]]},
+      {"skill": 1509037, "when": [["tag", -1021149630], ["tag", 35512583], ["held", "<", 0.2], ["air"]]},
+      {"skill": 1509031, "when": [["tag", -1021149630], ["tag", 35512583], ["held", "<", 0.2], ["not", "window"], ["ended"]]},
+      {"command": "nothing", "when": [["tag", -1021149630]]},
+      {"skill": 1509063, "when": [["not", "tag", 35512583], ["held", "<", 0.2], ["forte2", ">=", 120], ["ground"], ["tag", 294175648]]},
+      {"command": "nothing", "when": [["not", "tag", 35512583]]},
+      {"skill": 1509023, "when": [["tag", 1895139670]]},
+      {"skill": 1509054, "when": [["held", "<", 0.2], ["air"], ["forte3", "<", 3]]},
+      {"skill": 1509055, "when": [["held", "<", 0.2], ["air"], ["tag", -922579053]]},
+      {"skill": 1509037, "when": [["held", "<", 0.2], ["air"]]},
+      {"skill": 1509063, "when": [["held", "<", 0.2], ["not", "tag", -1221493771], ["tag", 294175648]]},
+      {"skill": 1509031, "when": [["held", "<", 0.2], ["not", "tag", -1221493771], ["not", "window"], ["ended"]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 35512583]]},
+      {"skill": 1509008, "when": [["ground"]]},
+      {"skill": 1509055, "when": [["tag", 35512583], ["forte3", ">=", 3], ["tag", -922579053]]},
+      {"skill": 1509037, "when": [["tag", 35512583], ["forte3", ">=", 3]]}
+    ],
+    "Skill hold": [
+      {"skill": 1509024, "when": [["ground"], ["held", ">=", 0.3], ["tag", 35512583], ["not", "tag", 41628639]]}
+    ],
+    "Skill release": [
+      {"skill": 1509008, "when": [["ground"], ["unread", "长按跳跃时长 <= 0.3"], ["tag", 35512583]]}
+    ],
+    "Liberation press": [
+      {"skill": 1509005, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"command": "nothing", "when": [["tag", 35512583], ["tag", 958328631], ["forte1", "<", 12000], ["tag", -925267562]]},
+      {"command": "jump", "when": [["tag", 35512583], ["tag", 958328631], ["forte1", "<", 12000]]},
+      {"skill": 1509026, "when": [["tag", 35512583], ["any", ["tag", 958328631], ["forte1", ">=", 4000]], ["tag", 314638086]]},
+      {"skill": 1509027, "when": [["tag", 35512583], ["any", ["tag", 958328631], ["forte1", ">=", 4000]], ["tag", 1672994516]]},
+      {"skill": 1509025, "when": [["tag", 35512583], ["any", ["tag", 958328631], ["forte1", ">=", 4000]]]},
+      {"command": "jump", "when": [["not", "tag", -925267562]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 1509053, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997], ["tag", 35512583]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 1509052, "when": [["ground"], ["tag", 35512583]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-1670852818": "角色.LinnaiMd10011.轮滑普攻4", "-1414857562": "角色.LinnaiMd10011.轮滑普攻1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1021149630": "角色.LinnaiMd10011.长按普攻左loop", "-1018234243": "角色.LinnaiMd10011.常态.普攻标记.普攻2", "-925267562": "角色.Common.禁止开伞", "-922579053": "角色.LinnaiMd10011.下砸冷却", "-519809814": "角色.LinnaiMd10011.轮滑普攻3", "-466050482": "角色.LinnaiMd10011.4528504a", "-263237713": "角色.LinnaiMd10011.空中重击限制", "-69562997": "功能.功能制作.保持持续奔跑", "35512583": "角色.LinnaiMd10011.轮滑状态", "41628639": "角色.LinnaiMd10011.e技能冷却", "294175648": "角色.LinnaiMd10011.大招标记", "314638086": "角色.LinnaiMd10011.136c9de0", "749570453": "角色.LinnaiMd10011.常态.普攻标记.普攻1", "958328631": "角色.LinnaiMd10011.共鸣.共鸣6", "1672994516": "角色.LinnaiMd10011.e1a159d9", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1752524448": "角色.LinnaiMd10011.轮滑普攻2", "1895139670": "角色.LinnaiMd10011.长按跳跃标记", "2130437044": "角色.Common.拥有锁定目标"}
+}

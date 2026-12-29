@@ -43,7 +43,7 @@ static BA2: Action = Action {
     label: "Execution 2",
     plays: &[play(M1602, "1602002 AM_Attack02")],
     input_priority: 1,
-    after: &[&BA1],
+    after: &[&BA1, &CARMINE_GLEAM, &HA],
     effect: READIES_EROSION,
     ..ACTION
 };
@@ -63,20 +63,37 @@ static MA: Action = Action {
     also: &[Input::SwapIn],
     ..ACTION
 };
-static HA: Action = Action { label: "Execution", plays: &[play(M1602, "1602100 AM_Burst_Attack01")], ..ACTION };
+static HA: Action = Action {
+    label: "Execution",
+    plays: &[play(M1602, "1602100 AM_Burst_Attack01")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static RUBY_SHADES: Action =
     Action { label: "Ruby Shades", plays: &[play(M1602, "1602024 AM_LimitAttack")], effect: READIES_EROSION, ..ACTION };
 
-static CARMINE_GLEAM: Action =
-    Action { label: "Carmine Gleam", input: Input::Skill, plays: &[play(M1602, "1602200 AM_NewSkill01_1")], ..ACTION };
+static CARMINE_GLEAM: Action = Action {
+    label: "Carmine Gleam",
+    input: Input::Skill,
+    plays: &[play(M1602, "1602200 AM_NewSkill01_1")],
+    cast_position: Grounded,
+    ..ACTION
+};
 const CRIMSON_EROSION: Action = Action { input_priority: 1, holds: &[&EROSION_READY], ..ACTION };
 static CRIMSON_EROSION1: Action = Action {
     label: "Crimson Erosion 1",
     plays: &[play(M1602, "1602202 AM_NewSkill02_1")],
-    after: &[&BA2, &RUBY_SHADES, &VINDICATION],
+    after: &[&BA2, &VINDICATION],
     ..CRIMSON_EROSION
 };
-static CRIMSON_EROSION2: Action = Action {
+static CRIMSON_EROSION1_COUNTER: Action = Action {
+    label: "Crimson Erosion 1 (Ruby Shades)",
+    plays: &[play(M1602, "1602025 AM_NewSkill02_1")],
+    after: &[&RUBY_SHADES],
+    form_of: Some(&CRIMSON_EROSION1),
+    ..CRIMSON_EROSION
+};
+const CRIMSON_EROSION2_DEF: Action = Action {
     label: "Crimson Erosion 2",
     plays: &[play(M1602, "1602203 AM_NewSkill02_2")],
     bullets: &[Bullet {
@@ -86,6 +103,14 @@ static CRIMSON_EROSION2: Action = Action {
     }],
     after: &[&CRIMSON_EROSION1],
     ..CRIMSON_EROSION
+};
+static CRIMSON_EROSION2: Action = CRIMSON_EROSION2_DEF;
+static CRIMSON_EROSION2_COUNTER: Action = Action {
+    label: "Crimson Erosion 2 (Ruby Shades)",
+    plays: &[play(M1602, "1602026 AM_NewSkill02_2")],
+    after: &[&CRIMSON_EROSION1_COUNTER],
+    form_of: Some(&CRIMSON_EROSION2),
+    ..CRIMSON_EROSION2_DEF
 };
 const SANGUINE_PULSE: Action = Action { input_priority: 1, holds: &[&SANGUINE_READY], ..ACTION };
 static SANGUINE_PULSE1: Action = Action {
@@ -119,6 +144,7 @@ static CHAOSCLEAVE: Action = Action {
     casts: &[(Energy, 0.0)],
     input_priority: 11,
     needs: &[Need::Least(Forte1, 60.0)],
+    cast_position: Grounded,
     ..FORTE_HEAVY
 };
 static SCATTERBLOOM: Action = Action {
@@ -134,6 +160,7 @@ static FULL_CHAOSCLEAVE: Action = Action {
     bullets: HEALS_SELF,
     input_priority: 12,
     needs: &[Need::Least(Forte1, 120.0)],
+    cast_position: Grounded,
     ..FORTE_HEAVY
 };
 static FULL_SCATTERBLOOM: Action = Action {
@@ -146,7 +173,8 @@ static FULL_SCATTERBLOOM: Action = Action {
     ..FORTE_HEAVY
 };
 
-static CRIMSON_BLOOM: Action = Action { label: "Crimson Bloom", plays: &[play(M1602, "1602301 AM_Burst01")], ..ACTION };
+static CRIMSON_BLOOM: Action =
+    Action { label: "Crimson Bloom", plays: &[play(M1602, "1602301 AM_Burst01")], cast_position: Grounded, ..ACTION };
 static VINDICATION: Action = Action {
     label: "Vindication",
     plays: &[play(M1602, "1602501 AM_SkillQte")],
@@ -188,7 +216,6 @@ static CRIMSON_LIGHT: Effect = Effect {
     name: "Inherent: Crimson Light",
     rows: rows(&[buff(1602300004), buff(1602300006), buff(1602300007)]),
     duration: B1602.lasts(1602300004),
-    at_cast: &[Change { when: Trigger::Action(&[&CRIMSON_EROSION1]), gains: &[(Forte1, 10.0)], ..CHANGE }],
     stats: &[B1602.line(1602300007)],
     when: EROSIONS,
     lost_at_cast: Trigger::Not(&EROSIONS),
@@ -212,7 +239,7 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static S1_GAP: Effect =
-    Effect { rows: rows(&[buff(1602310501)]), duration: Duration::Frames(B1602.cooldown(1602310501)), ..BUFF };
+    Effect { rows: rows(&[buff(1602310501)]), duration: Duration::Time(B1602.cooldown(1602310501)), ..BUFF };
 static S1_STACKS: Effect = Effect { name: "Danjin S1: Crimson Heart of Justice", ..B1602.buff(1602310502) };
 static S2: Effect = Effect {
     name: "Danjin S2: Dusted Mirror",
@@ -272,7 +299,6 @@ pub static DANJIN: Loadout = Loadout {
             CRIMSON_EROSION2,
             CRIMSON_BLOOM,
             CARMINE_GLEAM,
-            BA1,
             BA2,
             BA3,
             SANGUINE_PULSE1,

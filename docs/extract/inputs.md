@@ -7,7 +7,7 @@ blueprints are run is wuwa_extract's `docs/game/skills.md` "Inputs".
 | --- | --- |
 | `inputs/<resonator id>.json`, `inputs/shared.json` | `python -I extract/engine/inputs.py [slug or id ...] [--to <folder>]` |
 | the conditions it has no words for | `python -I extract/engine/inputs.py --unread` |
-| the comparison with the kits | `python -I extract/engine/inputcheck.py [slug or id ...]` |
+| the comparison with the kits | `python -I extract/engine/inputcheck.py [slug or id ...]`: it builds and runs the `kits` command itself |
 
 Before them: wuwa_extract's `export/combat/kit/inputs.py`, and its kit build and frame export for all.
 
@@ -54,6 +54,9 @@ taken to stand at once, as one main skill plays at a time (`BaseSkillComponent.D
 
 ## Checking against the kits
 
+With no name it prints a line of counts a resonator, with names every press of theirs. A `differs` is something to read, not a
+fault: of 32 read by hand, 18 were faults of the kit (# what the reading found).
+
 Each press of a kit on a button is matched to the branches that give the skill of its plays:
 
 - *same*: one branch, whose input, conditions and place agree. *merges*: several, that differ only in what the kit does not ask
@@ -76,3 +79,36 @@ game's list has once and the kit twice, with another multiplier, is matched to t
 
 After each kit come the tags its own inputs ask for and what could answer them, the first that does: a row the kit names by the tag,
 a buff it names that grants it, a play that holds it, a skill's own tag (what `after` stands for), a buff it does not name, an ability.
+
+### What the reading found
+
+After two readings: 458 same, 187 merges, 484 differs, 22 no branch (429, 177, 477 and 19 after the first, 335, 155, 577 and 19
+before it). The second gave the kits more presses, so a count alone does not say how much is wrong. What it left is in
+`docs/kits.md` # departures from the game and # skills with no press.
+
+Faults, and what they looked like:
+
+- a counter of a form at the plain counter's `input_priority` of 10, both valid at once (`place`)
+- a press that asks for no ground, or no state, where the game has another skill there (`less`, `where it stands`)
+- a press on the tap alone or the hold alone where both functions give it, or on both where one does (`input`)
+- a skill the kit had no press for, its place taken by the plain stage (`no` press names it: only the blueprint's list shows it)
+- a stage read as a multiplier where the game plays another skill (Havoc Rover's S5)
+- a press that comes out after more presses than its `after` had: the game asks for a tag, and a dodge counter, an Intro or another
+  form's stage holds it too (`same`: the check does not compare `after` with who holds the tag)
+- a chain kept by a buff "until taken", which outlives other presses, a dodge or a Tune Break, where the kit has the press before alone
+  (Cantarella's Phantom Stings, Chisa's Rending Lunge, Brant's and Ciaccona's stages)
+- a tag held on part of a play that shuts another press meanwhile (Suisui's Heavy, Xuanling's Feather Fall): only the montage's
+  frames show it
+- the same button with another skill for that moment, whose frames differ (Buling 1307006, Zhezhi 1105111, Phoebe 1506013)
+- an ability that plays other montages in the air than on the ground, under one skill id (Hiyuki 1108107)
+- a press the game asks a window of, which the kit's priority lets out before it
+
+No faults, though they say `differs`:
+
+- a state said another way: the kit holds the effect a press gives, the branch reads the tag of a buff or of a skill beside it, or a
+  bar for a tag that comes with the bar's mark. most of `more` and `a bar for a state`
+- `less` with `no` before a tag: a state the kit has no press in, a boss fight's, or one the presses above it already took
+- a hold that the press function has answered first: the player who holds never reaches the other branches (`input`, `place`)
+- two skills with one montage and one set of rows, of which the kit names the other
+- an effect with no `name` prints only its rows, so two that say the same are not matched
+- a tag sent as an event to an ability already running, which is not in the export: the branch looks to give nothing

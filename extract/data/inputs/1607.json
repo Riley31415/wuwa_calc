@@ -1,0 +1,77 @@
+{
+  "BP_Input_Kanteleila": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.15}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1607113, "when": [["ground"], ["tag", -1737183401], ["tag", -1221493771]]},
+      {"skill": 1607012, "when": [["ground"], ["tag", -1737183401], ["tag", 2053189737]]},
+      {"skill": 1607013, "when": [["ground"], ["tag", -1737183401], ["tag", -408513885]]},
+      {"skill": 1607011, "when": [["ground"], ["tag", -1737183401]]},
+      {"skill": 1607112, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1607002, "when": [["ground"], ["window"], ["tag", -1800007622]]},
+      {"skill": 1607003, "when": [["ground"], ["window"], ["tag", 220871484]]},
+      {"skill": 1607003, "when": [["ground"], ["window"], ["not", "tag", -295661983], ["tag", 515642340]]},
+      {"skill": 1607001, "when": [["ground"]]},
+      {"skill": 1607113, "when": [["tag", -1737183401], ["tag", -1221493771]]},
+      {"skill": 1607022, "when": [["tag", -1737183401], ["tag", 2053189737]]},
+      {"skill": 1607023, "when": [["tag", -1737183401], ["tag", -408513885]]},
+      {"skill": 1607021, "when": [["tag", -1737183401]]},
+      {"skill": 1607111, "when": [["not", "tag", -1221493771], ["not", "tag", 1398601871]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ground"], ["tag", -1737183401], ["tag", -564513464]]},
+      {"skill": 1607101, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ground"], ["tag", -1737183401]]},
+      {"command": "nothing", "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ground"], ["not", "ended"], ["not", "window"]]},
+      {"skill": 1607100, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ground"], ["forte1", "<", 1]]},
+      {"skill": 1607101, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ground"]]},
+      {"command": "nothing", "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"], ["not", "tag", -1737183401], ["tag", 1398601871]]},
+      {"skill": 1607111, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"], ["not", "tag", -1737183401]]},
+      {"skill": 1607113, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"], ["tag", -1221493771]]},
+      {"command": "nothing", "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"], ["not", "window"]]},
+      {"skill": 1607022, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"], ["tag", 2053189737]]},
+      {"skill": 1607023, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"], ["tag", -408513885]]},
+      {"skill": 1607021, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["ended"]]},
+      {"skill": 1607113, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["window"], ["tag", -1737183401], ["tag", -1221493771]]},
+      {"skill": 1607022, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["window"], ["tag", -1737183401], ["tag", 2053189737]]},
+      {"skill": 1607023, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["window"], ["tag", -1737183401], ["tag", -408513885]]},
+      {"skill": 1607021, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["window"], ["tag", -1737183401]]},
+      {"skill": 1607111, "when": [["not", "tag", -1580467527], ["not", "tag", 457513750], ["not", "tag", 1501154053], ["window"], ["not", "tag", 1398601871]]}
+    ],
+    "Skill press": [
+      {"skill": 1607220, "when": [["tag", -1737183401], ["ground"], ["tag", -638714302]]},
+      {"skill": 1607210, "when": [["tag", -1737183401], ["ground"]]},
+      {"skill": 1607221, "when": [["tag", -1737183401], ["tag", -638714302]]},
+      {"skill": 1607211, "when": [["tag", -1737183401]]},
+      {"skill": 1607201, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["air"], ["above", 1000]]},
+      {"skill": 1607301, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"skill": 1607121, "when": [["tag", -925267562], ["tag", -1737183401], ["air"]]},
+      {"command": "nothing", "when": [["tag", -925267562]]},
+      {"skill": 1607121, "when": [["tag", -1737183401], ["air"]]},
+      {"command": "jump", "when": [["not", "tag", -564513464]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997], ["not", "tag", -1737183401]]},
+      {"command": "nothing", "when": [["ground"], ["not", "moving"], ["any", ["not", "tag", -69562997], ["tag", -1737183401]], ["tag", 936452968]]},
+      {"skill": 1607604, "when": [["ground"], ["not", "moving"], ["any", ["not", "tag", -69562997], ["tag", -1737183401]]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 1607602, "when": [["tag", 1748929007], ["tag", -1737183401], ["not", "tag", 936452968], ["moving"]]},
+      {"skill": 1607604, "when": [["tag", 1748929007], ["tag", -1737183401], ["not", "tag", 936452968]]},
+      {"command": "nothing", "when": [["tag", 1748929007]]},
+      {"skill": 100003, "when": [["moving"], ["not", "tag", -1737183401]]},
+      {"command": "nothing", "when": [["moving"], ["tag", 936452968]]},
+      {"skill": 1607601, "when": [["moving"]]},
+      {"skill": 100003, "when": [["tag", -69562997], ["not", "tag", -1737183401]]},
+      {"command": "nothing", "when": [["tag", -69562997], ["tag", 936452968]]},
+      {"skill": 1607602, "when": [["tag", -69562997]]},
+      {"skill": 100004, "when": [["not", "tag", -1737183401]]},
+      {"skill": 1607602, "when": [["not", "tag", 936452968]]}
+    ],
+    "holdAfter": {"Basic": 0.2}
+  },
+  "tags": {"-1800007622": "角色.R2T1KanteleilaMd10011.动作标识.普攻1", "-1737183401": "角色.R2T1KanteleilaMd10011.状态标识.强化状态", "-1580467527": "行为状态.动作状态.正常潜水", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-925267562": "角色.Common.禁止开伞", "-638714302": "角色.R2T1KanteleilaMd10011.状态标识.终结技能可用", "-564513464": "角色.R2T1KanteleilaMd10011.动作标识.重击2", "-408513885": "角色.R2T1KanteleilaMd10011.动作标识.强化普攻2", "-295661983": "角色.R2T1KanteleilaMd10011.动作标识.普攻3", "-69562997": "功能.功能制作.保持持续奔跑", "220871484": "角色.R2T1KanteleilaMd10011.动作标识.普攻2", "457513750": "行为状态.动作状态.滑坡.普通滑坡", "515642340": "角色.R2T1KanteleilaMd10011.技能标识.QTE", "936452968": "角色.R2T1KanteleilaMd10011.状态标识.强化状态闪避禁止", "1398601871": "角色.R2T1KanteleilaMd10011.动作标识.下落攻击", "1501154053": "角色.BaseRole.状态通用标识.输入硬直", "1748929007": "角色.Common.技能通用标识.闪避禁止", "2053189737": "角色.R2T1KanteleilaMd10011.动作标识.强化普攻1"}
+}

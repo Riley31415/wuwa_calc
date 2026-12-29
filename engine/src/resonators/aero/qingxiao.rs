@@ -90,13 +90,8 @@ static BA3: Action = Action {
     effect: READIES_ASCENDANT,
     ..BASIC_ATTACK
 };
-static DC: Action = Action {
-    label: "Stringblade",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1413, "1413030 AM_Attack03 极限闪避反击")],
-    effect: READIES_ASCENDANT,
-    ..ACTION
-};
+static DC: Action =
+    Action { label: "Stringblade", plays: &[play(M1413, "14130130 AM_Attack03")], effect: READIES_ASCENDANT, ..ACTION };
 
 static STRINGBLADE_HEAVY: Action = Action {
     label: "Stringblade",
@@ -253,8 +248,7 @@ static EPHEMERAL_DODGE_COUNTER: Action = Action {
     element: AERO,
     kind: BASIC,
     scaling: Scaling::Atk,
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1413, "1413083 AM_AttackEX04")],
+    plays: &[play(M1413, "14130131 AM_AttackEX04")],
     input_priority: 11,
     bullets: hits![
         (10, 2645.0, 48.0, 95.0, 1520.0, 603.0),
@@ -269,6 +263,7 @@ static HEAVENS_RECKONING: Action = Action {
     label: "Heaven's Reckoning",
     node: Node::Forte,
     plays: &[play(M1413, "14130100 AM_Skill02")],
+    input_priority: 1,
     end_position: Midair,
     needs: &[Need::Least(Forte1, 10000.0)],
     holds: &[&EPHEMERAL_TRANSCENDENCE],

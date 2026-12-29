@@ -39,7 +39,7 @@ fn lays(f: &mut Fight) {
     }
 }
 const fn lay_cooldown(rows: Rows) -> Effect {
-    Effect { name: "Aemeath: lay cooldown", rows, duration: Duration::Frames(P1210.cooldown_of(rows)), ..BUFF }
+    Effect { name: "Aemeath: lay cooldown", rows, duration: Duration::Time(P1210.cooldown_of(rows)), ..BUFF }
 }
 static LAY_COOLDOWNS: [(&Action, Effect); 8] = [
     (&ABA3, lay_cooldown(rows(&[passive(1210073001), passive(1210073101)]))),
@@ -103,7 +103,8 @@ static ABA4: Action = Action {
     effect: GIVES_DUO,
     ..AEMEATH_BASIC
 };
-const CHARGED: Action = Action { input: Input::BasicHold, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
+const CHARGED: Action =
+    Action { input: Input::BasicHold, cast_position: Grounded, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
 static AHA1: Action = Action {
     label: "Aemeath: Charged I",
     plays: &[play(M1210, "12101009 AM_AttackL01_End1")],
@@ -323,6 +324,7 @@ static STARBURST: Action = Action {
 static OVERDRIVE: Action = Action {
     label: "Heavenfall Edict: Overdrive",
     plays: &[play(M1210, "12101201 AM_Burst01")],
+    lacks: &[&UNBOUND],
     casts: &[(Forte3, 1.0)],
     effect: Effect {
         at_cast: &[
@@ -342,7 +344,8 @@ static FINALE: Action = Action {
     label: "Heavenfall Edict: Finale",
     input: Input::Liberation,
     plays: &[play(M1210, "12101202 AM_Burst02")],
-    input_priority: 1,
+    also: &[Input::Skill],
+    input_priority: 2,
     needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     casts: &[(Forte3, -4.0)],
     holds: &[&UNBOUND],

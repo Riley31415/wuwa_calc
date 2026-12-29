@@ -83,14 +83,20 @@ static MA: Action = Action {
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action { label: "Snapshot", plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")], ..ACTION };
+static DC: Action = Action {
+    label: "Snapshot",
+    plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")],
+    lacks: &[&REMINISCENCE],
+    ..ACTION
+};
 
 static SKILL_COOLDOWN: Cooldown = K1109.cooldown(1109201);
 const RESONANCE_SKILL: Action = Action { lacks: &[&REMINISCENCE], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
 static COMPENSATE: Action = Action {
     label: "Compensate",
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109202 AM_Skill01_End1")],
-    effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&COMPENSATE, 60 * 8)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&COMPENSATE, Time::frames(60 * 8))), ..BUFF },
+    cast_position: Grounded,
     ..RESONANCE_SKILL
 };
 static SPOTLIGHT: Action = Action {
@@ -98,6 +104,7 @@ static SPOTLIGHT: Action = Action {
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109203 AM_Skill01_End2")],
     input: Input::SkillHold,
     bullets: &[Bullet { at: At::Hit(6), at_hit: &[Change { when: IN_CHAFE, ..LAYS_CHAFE }], ..BULLET }],
+    cast_position: Grounded,
     ..RESONANCE_SKILL
 };
 static CLEAR_AS_DAY: Action = Action {

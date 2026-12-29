@@ -1,0 +1,41 @@
+{
+  "BP_InputComponent_Yangyang": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"command": "nothing", "when": [["air"], ["tag", 53819297]]},
+      {"skill": 1402304, "when": [["air"], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2], ["forte1", "==", 3]]},
+      {"command": "nothing", "when": [["air"], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2]]},
+      {"skill": 1402006, "when": [["air"]]},
+      {"skill": 1402408, "when": [["tag", -1221493771], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2], ["forte1", "==", 3]]},
+      {"command": "nothing", "when": [["tag", -1221493771], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2]]},
+      {"skill": 1402407, "when": [["tag", -1221493771]]},
+      {"skill": 1402002, "when": [["window"], ["not", "tag", -694535828], ["not", "tag", 42957609], ["tag", -1080569917]]},
+      {"skill": 1402003, "when": [["window"], ["not", "tag", -694535828], ["not", "tag", 42957609], ["tag", -1063792298]]},
+      {"skill": 1402004, "when": [["window"], ["not", "tag", -694535828], ["not", "tag", 42957609], ["tag", -1047014679]]},
+      {"skill": 1402001, "when": [["window"], ["not", "tag", -694535828], ["not", "tag", 42957609]]},
+      {"skill": 1402017, "when": [["window"], ["tag", 1677971994]]},
+      {"skill": 1402007, "when": [["window"]]},
+      {"skill": 1402001, "when": [["ended"]]}
+    ],
+    "Basic hold": [
+      {"skill": 1402101, "when": [["ground"], ["ended"], ["not", "tag", 498797146], ["not", "tag", -77519963], ["not", "tag", 42957609], ["window"], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2], ["forte1", "==", 3]]},
+      {"command": "nothing", "when": [["ground"], ["ended"], ["not", "tag", 498797146], ["not", "tag", -77519963], ["not", "tag", 42957609], ["window"], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2]]},
+      {"skill": 1402100, "when": [["ground"], ["ended"], ["not", "tag", 498797146], ["not", "tag", -77519963], ["not", "tag", 42957609], ["window"]]},
+      {"command": "nothing", "when": [["ground"], ["ended"]]},
+      {"skill": 1402101, "when": [["ground"], ["window"], ["not", "tag", 498797146], ["not", "tag", -77519963], ["not", "tag", 42957609], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2], ["forte1", "==", 3]]},
+      {"command": "nothing", "when": [["ground"], ["window"], ["not", "tag", 498797146], ["not", "tag", -77519963], ["not", "tag", 42957609], ["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2]]},
+      {"skill": 1402100, "when": [["ground"], ["window"], ["not", "tag", 498797146], ["not", "tag", -77519963], ["not", "tag", 42957609]]}
+    ],
+    "Skill press": [
+      {"skill": 1402411, "when": [["ground"], ["not", "tag", -2076507769], ["tag", -447355154], ["tag", -2135101104]]},
+      {"skill": 1402402, "when": [["ground"], ["not", "tag", -2076507769], ["tag", -447355154]]},
+      {"skill": 1402411, "when": [["ground"], ["not", "tag", -2076507769], ["tag", -2135101104]]},
+      {"skill": 1402401, "when": [["ground"], ["not", "tag", -2076507769]]}
+    ],
+    "Liberation press": [
+      {"skill": 1402300, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-2135101104": "角色.R2T1YangyangMd10011.主线.473b9e11", "-2076507769": "角色.R2T1YangyangMd10011.技能ID.技能E", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1080569917": "角色.R2T1YangyangMd10011.技能ID.普攻1", "-1063792298": "角色.R2T1YangyangMd10011.技能ID.普攻2", "-1047014679": "角色.R2T1YangyangMd10011.技能ID.普攻3", "-694535828": "角色.R2T1YangyangMd10011.技能ID.闪避反击", "-447355154": "角色.R2T1YangyangMd10011.共鸣.共鸣3", "-77519963": "角色.R2T1YangyangMd10011.技能ID.极限闪避后闪", "42957609": "角色.R2T1YangyangMd10011.技能ID.蓄力普攻", "53819297": "角色.R2T1YangyangMd10011.技能ID.空中普攻", "498797146": "角色.R2T1YangyangMd10011.技能ID.极限闪避前闪", "1677971994": "角色.R2T1YangyangMd10011.主线.677639d4"}
+}

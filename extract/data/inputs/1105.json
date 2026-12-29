@@ -1,0 +1,45 @@
+{
+  "BP_Input_Zhezhi": {
+    "keeps": {"Basic": {"press": 0.23}, "Skill": {"press": 0.2}, "Liberation": {"press": 0.1}},
+    "Basic press": [
+      {"skill": 1105016, "when": [["air"], ["tag", 678531046]]},
+      {"skill": 1105004, "when": [["air"], ["tag", -872281383]]},
+      {"skill": 1105007, "when": [["air"]]},
+      {"skill": 1105005, "when": [["tag", -1221493771]]},
+      {"skill": 1105001, "when": [["not", "window"]]},
+      {"skill": 1105003, "when": [["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["not", "tag", -430381908], ["tag", -380049051]]},
+      {"command": "nothing", "when": [["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["not", "tag", -430381908], ["tag", -396826670]]},
+      {"skill": 1105001, "when": [["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["not", "tag", -430381908]]},
+      {"skill": 1105002, "when": [["not", "tag", 661753427], ["not", "tag", 678531046]]},
+      {"skill": 1105015}
+    ],
+    "Basic hold": [
+      {"skill": 1105016, "when": [["air"]]},
+      {"command": "nothing", "when": [["not", "tag", -1221493771], ["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -396826670], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["tag", -380049051], ["tag", 1682105978]]},
+      {"skill": 1105012, "when": [["not", "tag", -1221493771], ["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -396826670], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["tag", -380049051]]},
+      {"skill": 1105010, "when": [["not", "tag", -1221493771], ["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -396826670], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["not", "tag", -430381908]]},
+      {"command": "nothing", "when": [["not", "tag", -1221493771], ["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -396826670], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933], ["tag", 1682105978]]},
+      {"skill": 1105011, "when": [["not", "tag", -1221493771], ["not", "tag", 661753427], ["not", "tag", 678531046], ["not", "tag", -396826670], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
+      {"skill": 1105015}
+    ],
+    "Skill press": [
+      {"skill": 1105110, "plusCount": 15975204, "when": [["ground"], ["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
+      {"command": "nothing", "when": [["ground"], ["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1105110, "plusCount": 15975204, "when": [["ground"], ["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"]]},
+      {"skill": 1105101, "when": [["ground"]]},
+      {"skill": 1105120, "plusCount": 15975204, "when": [["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
+      {"command": "nothing", "when": [["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1105120, "plusCount": 15975204, "when": [["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"]]},
+      {"skill": 1105103}
+    ],
+    "Skill hold": [
+      {"command": "event", "when": [["held", ">", 0.2], ["ground"], ["tag", -1910922832], ["tag", 661753427]]}
+    ],
+    "Liberation press": [
+      {"skill": 1105040, "when": [["energy", "of its most", ">=", 1], ["ground"]]},
+      {"skill": 1105041, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.133, "Skill": 0.2}
+  },
+  "tags": {"-1910922832": "角色.R2T1ZhezhiMd10011.状态.技能前摇可打断", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-872281383": "角色.R2T1ZhezhiMd10011.状态.普攻空中攻击计数", "-430381908": "角色.R2T1ZhezhiMd10011.技能.普攻1", "-396826670": "角色.R2T1ZhezhiMd10011.技能.普攻3", "-386187552": "角色.R2T1ZhezhiMd10011.技能.派生技能2", "-380049051": "角色.R2T1ZhezhiMd10011.技能.普攻2", "-369409933": "角色.R2T1ZhezhiMd10011.技能.派生技能3", "-335854695": "角色.R2T1ZhezhiMd10011.技能.派生技能1", "15975204": "角色.R2T1ZhezhiMd10011.状态.派生攻击计数", "661753427": "角色.R2T1ZhezhiMd10011.技能.小技能1", "678531046": "角色.R2T1ZhezhiMd10011.技能.小技能2", "1682105978": "角色.R2T1ZhezhiMd10011.技能.重击"}
+}

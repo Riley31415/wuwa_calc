@@ -1,0 +1,19 @@
+{
+  "BP_InputComponent": {
+    "keeps": {"Jump": {"press": 0.3}, "Dodge": {"press": 0.1}},
+    "Jump press": [
+      {"command": "jump", "when": [["not", "tag", -925267562]]}
+    ],
+    "Jump release": [
+      {"command": "jump"}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007]]}
+    ]
+  },
+  "tags": {"-925267562": "角色.Common.禁止开伞", "-69562997": "功能.功能制作.保持持续奔跑", "1748929007": "角色.Common.技能通用标识.闪避禁止"}
+}

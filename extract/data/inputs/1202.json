@@ -1,0 +1,43 @@
+{
+  "BP_Input_Maxiaofang": {
+    "keeps": {"Skill": {"press": 0.5, "release": 0.3}, "Basic": {"press": 0.3, "release": 0.3}, "Liberation": {"press": 0.2}},
+    "Basic press": [
+      {"command": "nothing", "when": [["not", "aiming"], ["air"], ["tag", -569747006]]},
+      {"skill": 120206, "when": [["not", "aiming"], ["air"]]},
+      {"skill": 120241, "when": [["not", "aiming"], ["tag", -1221493771]]},
+      {"skill": 120207, "when": [["not", "aiming"], ["tag", 989470493]]},
+      {"skill": 120205, "when": [["not", "aiming"], ["tag", 1280168885]]},
+      {"skill": 120202, "when": [["not", "aiming"], ["tag", 1674960297]]}
+    ],
+    "Basic hold": [
+      {"skill": 120211, "when": [["ground"], ["not", "aiming"], ["not", "tag", -1036349300]]}
+    ],
+    "Basic release": [
+      {"skill": 120213, "when": [["ground"], ["aiming"], ["not", "tag", 1769145221], ["not", "tag", -1167409290]]},
+      {"command": "nothing", "when": [["ground"], ["aiming"]]},
+      {"skill": 120241, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 120203, "when": [["ground"], ["window"], ["not", "tag", -569747006], ["not", "tag", -417029544], ["tag", -366696687]]},
+      {"skill": 120201, "when": [["ground"], ["window"], ["not", "tag", -569747006], ["not", "tag", -417029544], ["not", "tag", -383474306], ["not", "tag", -1101375542]]},
+      {"skill": 120204, "when": [["ground"], ["window"], ["not", "tag", -569747006], ["not", "tag", -417029544]]},
+      {"skill": 120202, "when": [["ground"], ["window"]]},
+      {"skill": 120202, "when": [["ground"], ["ended"], ["tag", -569747006]]},
+      {"skill": 120201, "when": [["ground"], ["ended"]]}
+    ],
+    "Skill press": [
+      {"skill": 120261, "when": [["ground"], ["not", "tag", 1280168885], ["forte2", ">=", 2], ["not", "tag", 1418516434]]},
+      {"skill": 120221, "when": [["ground"], ["not", "tag", 1280168885]]}
+    ],
+    "Skill release": [
+      {"skill": 120221, "when": [["held", "<=", 0.2], ["ground"], ["not", "tag", 1280168885]]}
+    ],
+    "Liberation press": [
+      {"skill": 120231, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Aim press": [
+      {"skill": 120214, "when": [["not", "tag", 1372194565], ["aiming"]]},
+      {"skill": 120212, "when": [["not", "tag", 1372194565], ["ground"], ["not", "tag", -1036349300]]}
+    ],
+    "holdAfter": {"Basic": 0.16, "Skill": 0.5}
+  },
+  "tags": {"-1221493771": "角色.Common.技能通用标识.极限闪避", "-1167409290": "功能.功能制作.瞄准模式.射击通知", "-1101375542": "角色.R2T1MaxiaofangMd10011.技能ID.出场", "-1036349300": "角色.Common.BUFF通用标识.禁止瞄准模式", "-569747006": "角色.R2T1MaxiaofangMd10011.技能ID.QTE", "-417029544": "角色.R2T1MaxiaofangMd10011.技能ID.普攻1", "-383474306": "角色.R2T1MaxiaofangMd10011.技能ID.普攻3", "-366696687": "角色.R2T1MaxiaofangMd10011.技能ID.普攻2", "989470493": "角色.R2T1MaxiaofangMd10011.技能标识.可强化退出", "1280168885": "角色.R2T1MaxiaofangMd10011.技能标识.移动射击技能持续", "1372194565": "角色.Common.技能通用标识.移动射击", "1418516434": "角色.R2T1MaxiaofangMd10011.技能标识.退出移动射击", "1674960297": "角色.Common.技能通用标识.QTE", "1769145221": "功能.功能制作.瞄准模式.瞄准射击"}
+}

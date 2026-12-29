@@ -15,6 +15,7 @@ pub mod run;
 pub mod schedule;
 pub mod stamina;
 pub mod stats;
+pub mod time;
 pub mod totals;
 pub mod trace;
 pub mod valid;
@@ -44,6 +45,7 @@ pub mod prelude {
     pub use super::stats::Position::{Grounded, Midair};
     pub use super::stats::Stat::*;
     pub use super::stats::*;
+    pub use super::time::Time;
     pub use super::valid::View;
     pub use crate::rotation;
 }

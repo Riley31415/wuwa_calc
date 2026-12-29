@@ -158,7 +158,8 @@ static MA4: Action = Action {
 static MA4_HOLD: Action = Action { cast_position: Midair, ..on_input(&MA4, Input::BasicHold) };
 const MIDAIR_CYCLE: &[&Action] = &[&MA1, &MA2, &MA3, &MA2R, &MA3R];
 
-static GOLDEN_REFLUX_COOLDOWN: Cooldown = Cooldown { upgrade: Some((&S5, 60 * 6, 3)), ..K1510.cooldown(1510601) };
+static GOLDEN_REFLUX_COOLDOWN: Cooldown =
+    Cooldown { upgrade: Some((&S5, Time::frames(60 * 6), 3)), ..K1510.cooldown(1510601) };
 static GOLDEN_REFLUX: Action = Action {
     label: "Golden Reflux",
     plays: &[play(M1510, "1510601 AM_Skill01_Normal")],
@@ -200,7 +201,7 @@ static GOLDEN_IMPALE: Action = Action {
     label: "Golden Impale",
     plays: &[play(M1510, "1510602 AM_Skill01_Normal")],
     node: Node::Skill,
-    input_priority: 11,
+    input_priority: 9,
     holds: &[&IMPALE_READY],
     ..ACTION
 };

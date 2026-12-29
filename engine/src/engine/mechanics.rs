@@ -6,6 +6,7 @@ use super::resonator::is_plain_dodge;
 use super::rotation::{Does, STEP, Step};
 use super::run::Watch;
 use super::stats::*;
+use super::time::Time;
 use super::valid::{Verdict, View};
 use std::rc::Rc;
 use std::sync::LazyLock;
@@ -70,8 +71,11 @@ pub static CHAFE_RUNGS: Rungs = LazyLock::new(|| {
     ];
     rungs("Glacio Chafe", GLACIO, GLACIO_CHAFE, &mvs)
 });
-static FROZEN: Effect =
-    Effect { name: "Frozen", duration: Duration::By(|f, _| 240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3)), ..BUFF };
+static FROZEN: Effect = Effect {
+    name: "Frozen",
+    duration: Duration::By(|f, _| Time::frames(240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3))),
+    ..BUFF
+};
 pub static CHAFE: Effect = Effect {
     name: "Glacio Chafe",
     max_stacks: 10,
@@ -136,8 +140,8 @@ pub static EROSION: Effect = Effect {
     max_stacks: 3,
     duration: Duration::Frames(888),
     tick: Some(Tick {
-        every: Every::By(|f| if f.enemy_stacks(&EROSION_HASTE) > 0 { 90 } else { 180 }),
-        first: Some(1.2),
+        every: Every::By(|f| Time::frames(if f.enemy_stacks(&EROSION_HASTE) > 0 { 90 } else { 180 })),
+        first: Some(AT_ONCE),
         fire: Fire::Now(|f| {
             if let Some(rung) = rung(&EROSION_RUNGS, f.enemy_stacks(&EROSION)) {
                 f.queue_on_applier(&EROSION, rung);
@@ -160,7 +164,7 @@ pub static FRAZZLE: Effect = Effect {
     name: "Spectro Frazzle",
     max_stacks: 10,
     tick: Some(Tick {
-        every: Every::By(|f| if f.enemy_stacks(&FRAZZLE_SLOWED) > 0 { 270 } else { 180 }),
+        every: Every::By(|f| Time::frames(if f.enemy_stacks(&FRAZZLE_SLOWED) > 0 { 270 } else { 180 })),
         fire: Fire::Now(|f| {
             if let Some(rung) = rung(&FRAZZLE_RUNGS, f.enemy_stacks(&FRAZZLE)) {
                 f.queue_on_applier(&FRAZZLE, rung);

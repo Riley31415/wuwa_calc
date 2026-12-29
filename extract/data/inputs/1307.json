@@ -1,0 +1,31 @@
+{
+  "BP_Input_Buling": {
+    "keeps": {"Dodge": {"press": 0.3}, "Skill": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Liberation": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1307022, "when": [["air"]]},
+      {"skill": 1307031, "when": [["tag", -1221493771]]},
+      {"skill": 1307006, "when": [["window"], ["tag", -1713547293]]},
+      {"skill": 1307004, "when": [["window"], ["tag", 1325426812]]},
+      {"skill": 1307003, "when": [["window"], ["tag", 1379208878]]},
+      {"skill": 1307002, "when": [["window"], ["tag", -2001052113]]},
+      {"skill": 1307001, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"skill": 1307012, "when": [["not", "tag", -1221493771], ["ground"], ["tag", -763924872]]},
+      {"skill": 1307011, "when": [["not", "tag", -1221493771], ["ground"], ["tag", -1011739628]]},
+      {"skill": 1307014, "when": [["not", "tag", -1221493771], ["ground"], ["tag", -1546961632]]},
+      {"skill": 1307013, "when": [["not", "tag", -1221493771], ["ground"], ["tag", 1061036332]]},
+      {"command": "nothing", "when": [["not", "tag", -1221493771], ["ground"], ["not", "tag", -1126618116], ["not", "tag", 726762077], ["not", "tag", -1605189918], ["not", "tag", 481974939]]},
+      {"skill": 1307015, "when": [["not", "tag", -1221493771], ["ground"], ["not", "tag", -1126618116]]}
+    ],
+    "Skill press": [
+      {"skill": 1307041, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1307052, "when": [["ground"], ["energy", "of its most", ">=", 1], ["tag", -359492818]]},
+      {"skill": 1307051, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.4, "Skill": 0.2}
+  },
+  "tags": {"-2001052113": "角色.BulingMd10011.动作标识.普攻1", "-1713547293": "角色.BulingMd10011.动作标识.技能1可派生", "-1605189918": "角色.BulingMd10011.卦象.结算准备.6B", "-1546961632": "角色.BulingMd10011.卦象.结算准备.3AA", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1126618116": "角色.BulingMd10011.动作标识.派生标识.不可派生重击", "-1011739628": "角色.BulingMd10011.卦象.结算准备.2BA", "-763924872": "角色.BulingMd10011.卦象.结算准备.1AB", "-359492818": "角色.BulingMd10011.阴阳鱼.嵌合中", "481974939": "角色.BulingMd10011.卦象.结算准备.空", "726762077": "角色.BulingMd10011.卦象.结算准备.5A", "1061036332": "角色.BulingMd10011.卦象.结算准备.4BB", "1325426812": "角色.BulingMd10011.动作标识.普攻3", "1379208878": "角色.BulingMd10011.动作标识.普攻2"}
+}

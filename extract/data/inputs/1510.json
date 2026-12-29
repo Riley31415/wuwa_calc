@@ -1,0 +1,56 @@
+{
+  "BP_Input_Luhesi": {
+    "keeps": {"Dodge": {"press": 0.35}, "Basic": {"press": 0.35, "hold": 0.4}, "Skill": {"press": 0.5}, "Liberation": {"press": 0.35}},
+    "Basic press": [
+      {"skill": 1510305, "when": [["air"], ["tag", 526463869]]},
+      {"skill": 1510504, "when": [["air"], ["tag", -1221493771]]},
+      {"skill": 1510602, "when": [["air"], ["tag", -225844067]]},
+      {"skill": 1510401, "when": [["air"], ["count", 251397614, "==", 3]]},
+      {"command": "nothing", "when": [["air"], ["tag", 1524936646], ["count", 1524936646, "!=", 1], ["count", 1524936646, "!=", 2]]},
+      {"skill": 1510101, "plusCount": 251397614, "when": [["air"]]},
+      {"skill": 1510504, "when": [["tag", -1221493771]]},
+      {"skill": 1510602, "when": [["tag", -225844067]]},
+      {"skill": 1510001, "when": [["not", "window"]]},
+      {"skill": 1510002, "when": [["tag", -921094620]]},
+      {"skill": 1510004, "when": [["not", "tag", -646785383], ["tag", 469596512]]},
+      {"skill": 1510001, "when": [["not", "tag", -646785383], ["not", "tag", -615981271]]},
+      {"skill": 1510003}
+    ],
+    "Basic hold": [
+      {"skill": 1510602, "when": [["ground"], ["tag", -225844067]]},
+      {"skill": 1510010, "when": [["ground"]]},
+      {"skill": 1510305, "when": [["tag", 526463869]]},
+      {"skill": 1510602, "when": [["tag", -225844067]]},
+      {"skill": 1510401}
+    ],
+    "Skill press": [
+      {"skill": 1510104, "when": [["tag", 586403234]]},
+      {"skill": 1510204, "when": [["tag", -1744469769]]},
+      {"skill": 1510304, "when": [["tag", 688060226]]},
+      {"skill": 1510601}
+    ],
+    "Liberation press": [
+      {"skill": 1510801, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"command": "nothing", "when": [["tag", -1580467527], ["tag", -925267562]]},
+      {"command": "jump", "when": [["tag", -1580467527]]},
+      {"skill": 1510110, "plusCount": 251397614, "upTo": 1510112, "when": [["not", "tag", -925267562], ["tag", 2092030875]]},
+      {"command": "jump", "when": [["not", "tag", -925267562]]},
+      {"skill": 1510110, "plusCount": 251397614, "upTo": 1510112, "when": [["tag", 2092030875]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"command": "nothing", "when": [["tag", 1748929007], ["tag", 1546350315]]},
+      {"skill": 1510501, "when": [["tag", 1748929007], ["moving"]]},
+      {"skill": 1510502, "when": [["tag", 1748929007]]},
+      {"command": "nothing", "when": [["moving"], ["tag", 1546350315]]},
+      {"skill": 1510501, "when": [["moving"]]},
+      {"skill": 1510502, "when": [["not", "tag", 1546350315]]}
+    ],
+    "holdAfter": {"Basic": 0.2}
+  },
+  "tags": {"-1744469769": "角色.R2T1LuhesiMd10011.技能.双镰强化E可用", "-1580467527": "行为状态.动作状态.正常潜水", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-925267562": "角色.Common.禁止开伞", "-921094620": "角色.R2T1LuhesiMd10011.技能.普攻1", "-646785383": "角色.R2T1LuhesiMd10011.技能.普攻2", "-615981271": "角色.Common.技能通用标识.极限闪避反击", "-225844067": "角色.R2T1LuhesiMd10011.状态.飞雷神强化普攻可使用", "-69562997": "功能.功能制作.保持持续奔跑", "251397614": "角色.R2T1LuhesiMd10011.技能.空中普攻次数", "469596512": "角色.R2T1LuhesiMd10011.技能.普攻3", "526463869": "角色.R2T1LuhesiMd10011.状态.双镰下落攻击可使用", "586403234": "角色.R2T1LuhesiMd10011.技能.长镰强化E可用", "688060226": "角色.R2T1LuhesiMd10011.技能.第三强化E可用", "1524936646": "角色.R2T1LuhesiMd10011.技能.强化E使用次数", "1546350315": "角色.R2T1LuhesiMd10011.状态.闪避禁止", "1748929007": "角色.Common.技能通用标识.闪避禁止", "2092030875": "角色.R2T1LuhesiMd10011.状态.可切换武器"}
+}

@@ -41,7 +41,7 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Blazing Enlightenment 4",
     plays: &[play(M1205, "1205004 AM_Attack04")],
-    after: &[&BA3],
+    after: &[&BA3, &DC],
     bullets: &[Bullet { at: At::Frame(23), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
     ..BASIC_ATTACK
 };
@@ -51,6 +51,7 @@ static HA: Action = Action {
     label: "Blazing Enlightenment",
     plays: &[play(M1205, "1205006 AM_AttackL")],
     cast_position: Grounded,
+    in_window: true,
     end_position: Midair,
     ..ACTION
 };
@@ -92,7 +93,15 @@ static MHA: Action = Action {
     plays: &[play(M1205, "1205105 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    in_window: true,
     ..ACTION
+};
+static MHA_TAP: Action = Action {
+    input_priority: 3,
+    after: &[&CHARGE, &MIDAIR_CHARGE],
+    cast_position: Midair,
+    in_window: true,
+    ..on_input(&MHA, Input::Basic)
 };
 
 const TRUE_SIGHT_ATTACK: Action = Action {
@@ -143,6 +152,7 @@ static FLAMING_SACRIFICE: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1205, "1205402 AM_Burst02")],
+    in_window: true,
     input_priority: 1,
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 4.0)],
@@ -266,6 +276,13 @@ static MATRIX: Effect =
 pub static CHANGLI_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Changli",
+        on_cast: Some(|f| {
+            if f.press.cast == Cast::AirDodge
+                && let Some(stage) = [&HA, &MA1, &MA2, &MA3].into_iter().find(|stage| f.after(stage))
+            {
+                f.chain_as(stage.press());
+            }
+        }),
         at_cast: &[Change {
             when: Trigger::Action(&[&CONQUEST, &CHARGE, &MIDAIR_CHARGE]),
             takes: &[own(&TRUE_SIGHT)],

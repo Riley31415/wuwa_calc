@@ -39,7 +39,6 @@ static BA1: Action = Action {
     label: "Slash of Breaking Dawn 1",
     plays: &[play(M1304, "1304001 AM_Attack01")],
     cast_position: Grounded,
-    lacks: &[&ORDINATION_GLOW],
     input_priority: 0,
     ..BASIC_ATTACK
 };
@@ -48,7 +47,6 @@ static BA2: Action = Action {
     plays: &[play(M1304, "1304002 AM_Attack02")],
     after: &[&BA1],
     cast_position: Grounded,
-    lacks: &[&ORDINATION_GLOW],
     ..BASIC_ATTACK
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
@@ -61,11 +59,16 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Slash of Breaking Dawn 4",
     plays: &[play(M1304, "1304004 AM_Attack04")],
-    after: &[&BA3],
+    after: &[&BA3, &DC],
     effect: Effect { at_cast: &[Change { gives: &[own(&RADIANCE_WINDOW)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
-static HA: Action = Action { label: "Slash of Breaking Dawn", plays: &[play(M1304, "1304100 AM_Attack06")], ..ACTION };
+static HA: Action = Action {
+    label: "Slash of Breaking Dawn",
+    plays: &[play(M1304, "1304100 AM_Attack06")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static MA: Action = Action {
     label: "Slash of Breaking Dawn Plunge",
     plays: &[play(M1304, "1304006 AM_AirAttack_Start"), play(M1304, "1304006 AM_AirAttack_End midair")],
@@ -88,12 +91,15 @@ static TRAILING_LIGHTS_OF_EONS: Action = Action {
     label: "Trailing Lights of Eons",
     plays: &[play(M1304, "1304200 AM_Skill01_1")],
     shared_cooldown: Some(&SKILL_CD),
+    cast_position: Grounded,
     ..ACTION
 };
 static OVERFLOWING_RADIANCE: Action = Action {
     label: "Overflowing Radiance",
     plays: &[play(M1304, "1304210 AM_Skill01_2")],
     input_priority: 1,
+    cooldown: Some(K1304.cooldown(1304210).time),
+    shared_cooldown: Some(&SKILL_CD),
     holds: &[&RADIANCE_WINDOW],
     effect: Effect { at_cast: &[Change { gives: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
     ..ACTION
@@ -155,11 +161,14 @@ static INCARNATION_HEAVY: Action = Action {
     label: "Incarnation",
     node: Node::Forte,
     plays: &[play(M1304, "1304106 AM_SkillAirAttack_Start"), play(M1304, "1304106 AM_SkillAirAttack_End")],
+    cast_position: Midair,
     holds: &[&ORDINATION_GLOW],
     ..ACTION
 };
 static INCARNATION_HEAVY_SWAP_IN: Action =
     Action { cast_position: Midair, holds: &[&ORDINATION_GLOW], ..on_input(&INCARNATION_HEAVY, Input::SwapIn) };
+static INCARNATION_HEAVY_HOLD: Action =
+    Action { cast_position: Midair, holds: &[&INCARNATION], ..on_input(&INCARNATION_HEAVY, Input::BasicHold) };
 static INCARNATION_COUNTER: Action = Action {
     label: "Incarnation",
     node: Node::Forte,
@@ -174,8 +183,6 @@ static CRESCENT_DIVINITY: Action = Action {
     plays: &[play(M1304, "1304110 AM_Skill03")],
     input_priority: 1,
     holds: &[&INCARNATION],
-    cooldown: Some(K1304.cooldown(1304110).frames),
-    shared_cooldown: Some(&SKILL_CD),
     ..ACTION
 };
 
@@ -183,14 +190,14 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     label: "Illuminous Epiphany",
     node: Node::Forte,
     plays: &[play(M1304, "1304310 AM_Skill02")],
-    input_priority: 1,
+    input_priority: 2,
     holds: &[&ORDINATION_GLOW],
     effect: Effect { on_cast: Some(release_incandescence), ..BUFF },
     ..ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
-    input_priority: 2,
+    input_priority: 3,
     cooldown: Some(B1304.cooldown(1304310001)),
     effect: Effect {
         on_cast: Some(release_incandescence),

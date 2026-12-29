@@ -44,14 +44,14 @@ static BA2: Action = Action {
     label: "Dimming Brush 2",
     plays: &[play(M1105, "1105002 AM_Attack02")],
     input_priority: 1,
-    after: &[&BA1],
+    after: &[&BA1, &STROKE_OF_GENIUS, &CREATIONS_ZENITH],
     ..ACTION
 };
 static BA3: Action = Action {
     label: "Dimming Brush 3",
     plays: &[play(M1105, "1105003 AM_Attack03")],
     input_priority: 1,
-    after: &[&BA2],
+    after: &[&BA2, &DC],
     ..ACTION
 };
 
@@ -80,6 +80,7 @@ static DC: Action = Action {
 static HA: Action = Action {
     label: "Dimming Brush",
     plays: &[play(M1105, "1105010 AM_Attack04")],
+    cast_position: Grounded,
     effect: Effect {
         on_cast: Some(|f| {
             if let Some(before) = f.me().last_press {
@@ -103,23 +104,44 @@ static MANIFESTATION: Action = Action {
         }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..ACTION
 };
 const IMPRINT_SKILL: Action = Action { node: Node::Forte, holds: &[&PHANTASMIC_IMPRINT], ..ACTION };
-static STROKE_OF_GENIUS: Action = Action {
+const DELIGHT_STACK: Effect = Effect { rows: rows(&[buff(1105120001)]), duration: B1105.lasts(1105120001), ..BUFF };
+// Held at one stack or more, and at two.
+static PAINTERS_DELIGHT: [Effect; 2] = [DELIGHT_STACK, DELIGHT_STACK];
+const STROKE: Action = Action {
     label: "Stroke of Genius",
-    plays: &[play(M1105, "1105110 AM_Skill03")],
     end_position: Grounded,
-    casts: &[(Forte2, 1.0)],
+    effect: Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0])], ..CHANGE }], ..BUFF },
     ..IMPRINT_SKILL
+};
+static STROKE_OF_GENIUS: Action = Action { plays: &[play(M1105, "1105110 AM_Skill03")], ..STROKE };
+static STROKE_OF_GENIUS2: Action = Action {
+    plays: &[play(M1105, "1105111 AM_Skill04")],
+    input_priority: 1,
+    holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[0]],
+    effect: Effect {
+        at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0]), own(&PAINTERS_DELIGHT[1])], ..CHANGE }],
+        ..BUFF
+    },
+    form_of: Some(&STROKE_OF_GENIUS),
+    ..STROKE
 };
 static CREATIONS_ZENITH: Action = Action {
     label: "Creation's Zenith",
     plays: &[play(M1105, "1105112 AM_Skill05")],
-    input_priority: 1,
-    needs: &[Need::Least(Forte2, 2.0)],
-    casts: &[(Forte2, -2.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF },
+    input_priority: 2,
+    holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[1]],
+    effect: Effect {
+        at_cast: &[Change {
+            takes: &[own(&PAINTERS_DELIGHT[0]), own(&PAINTERS_DELIGHT[1])],
+            gives: &[own(&IVORY_HERALD)],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
     ..IMPRINT_SKILL
 };
 static CONJURATION: Action = Action {
@@ -128,7 +150,7 @@ static CONJURATION: Action = Action {
     plays: &[play(M1105, "1105015 AM_Attack05")],
     input_priority: 1,
     after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA1, &MA2],
-    after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge, Cast::Jump],
+    after_casts: &[Cast::AirDodge, Cast::PerfectDodge, Cast::Jump],
     node: Node::Forte,
     casts: &[(Forte1, -3000.0)],
     effect: Effect {
@@ -141,6 +163,8 @@ static CONJURATION: Action = Action {
     },
     ..ACTION
 };
+static CONJURATION_TAP: Action =
+    Action { after: &[&MANIFESTATION], in_window: true, ..on_input(&CONJURATION, Input::Basic) };
 
 static LIVING_CANVAS: Action = Action {
     label: "Living Canvas",
@@ -292,7 +316,7 @@ static MATRIX_TEAM: Effect = Effect {
 };
 
 pub static ZHEZHI_RESONATOR: Resonator =
-    Resonator { matrix: Some(&MATRIX), max_forte: Some([9000.0, 2.0, 0.0]), ..resonator!(1105, "Zhezhi") };
+    Resonator { matrix: Some(&MATRIX), max_forte: Some([9000.0, 0.0, 0.0]), ..resonator!(1105, "Zhezhi") };
 
 pub static ZHEZHI: Loadout = Loadout {
     id: 11051,
@@ -331,7 +355,7 @@ pub static ZHEZHI: Loadout = Loadout {
             CONJURATION,
             STROKE_OF_GENIUS.commit(0),
             JUMP,
-            STROKE_OF_GENIUS.commit(0),
+            STROKE_OF_GENIUS2.commit(0),
             JUMP,
             CREATIONS_ZENITH.insta(),
             CARVE_AND_DRAW,

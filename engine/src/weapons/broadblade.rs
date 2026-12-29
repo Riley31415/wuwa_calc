@@ -50,7 +50,7 @@ const WILDFIRE_MARK_GEAR: [Effect; 5] = ranks!(R => {
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], LIBERATION)],
         on_hit: Some(|f| {
             if f.is_type(HEAVY) && !f.is_held(&EXTENDED) {
-                f.extend(&BLAZING_STARFIRE, 60 * 4);
+                f.extend(&BLAZING_STARFIRE, Time::frames(60 * 4));
                 f.apply(&EXTENDED, 1);
                 f.apply_on(f.team(), &TEAM, 1);
             }

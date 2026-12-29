@@ -29,12 +29,14 @@ static ETERNAL_FROST: Action = Action {
     label: "Eternal Frost",
     plays: &[play(M1102, "1102020 AM_Skill02")],
     effect: Effect { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static GLACIAL_GAZE: Action = Action {
     label: "Glacial Gaze",
     plays: &[play(M1102, "1102030 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -53,13 +55,18 @@ static BA2: Action = Action {
     also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static BA3: Action =
-    Action { label: "Frigid Light 3", plays: &[play(M1102, "1102003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA3: Action = Action {
+    label: "Frigid Light 3",
+    plays: &[play(M1102, "1102003 AM_Attack03")],
+    after: &[&BA2, &FREEZING_THORNS],
+    ..BASIC_ATTACK
+};
 static BA4: Action =
     Action { label: "Frigid Light 4", plays: &[play(M1102, "1102004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
 static BA5: Action =
     Action { label: "Frigid Light 5", plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static HA: Action = Action { label: "Frigid Light", plays: &[play(M1102, "1102010 AM_Skill01_2")], ..ACTION };
+static HA: Action =
+    Action { label: "Frigid Light", plays: &[play(M1102, "1102010 AM_Skill01_2")], cast_position: Grounded, ..ACTION };
 static MA: Action = Action {
     label: "Frigid Light Plunge",
     plays: &[play(M1102, "1102007 AM_AirAttack_End midair")],

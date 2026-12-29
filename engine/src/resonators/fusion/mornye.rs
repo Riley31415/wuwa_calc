@@ -86,7 +86,6 @@ static DODGE_FORWARD: Action = Action {
 
 const IN_WIDE_FIELD: Action =
     Action { cast_position: Midair, holds: &[&WIDE_FIELD], stamina_rate: NO_REGEN, ..BASIC_ATTACK };
-const WIDE_FIELD_BASIC: Action = Action { needs: &[Need::Most(Forte2, 9999.0)], ..IN_WIDE_FIELD };
 const fn gives_forte2(hit: i32, gives: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Hit(hit), gives, ..BULLET }
 }
@@ -101,20 +100,21 @@ static WBA1: Action = Action {
         gives_forte2(3, WBA1_MASS),
         gives_forte2(4, WBA1_MASS),
     ],
-    ..WIDE_FIELD_BASIC
+    ..IN_WIDE_FIELD
 };
 const WBA2_MASS: &[(Kind, f64)] = &[(Forte1, 0.0), (Forte2, 300.0)];
 static WBA2: Action = Action {
     label: "Wide Field Observation 2",
     plays: &[play(M1209, "1209008 AM_AirAttack02")],
     after: &[&WBA1],
+    after_casts: &[Cast::AirDodge],
     bullets: &[
         gives_forte2(1, WBA2_MASS),
         gives_forte2(2, WBA2_MASS),
         gives_forte2(3, WBA2_MASS),
         gives_forte2(4, WBA2_MASS),
     ],
-    ..WIDE_FIELD_BASIC
+    ..IN_WIDE_FIELD
 };
 static WBA3: Action = Action {
     label: "Wide Field Observation 3",
@@ -125,12 +125,12 @@ static WBA3: Action = Action {
         gives_forte2(2, &[(Forte2, 450.0)]),
         gives_forte2(3, &[(Forte1, 0.0), (Forte2, 450.0)]),
     ],
-    ..WIDE_FIELD_BASIC
+    ..IN_WIDE_FIELD
 };
 static WDC: Action = Action {
     label: "Wide Field Observation",
     plays: &[play(M1209, "1209015 AM_Move_Limit_AirAttack")],
-    input_priority: 0,
+    input_priority: 11,
     bullets: &[gives_forte2(4, &[(Forte2, 1200.0)])],
     ..IN_WIDE_FIELD
 };
@@ -206,6 +206,7 @@ const SHIFT_PLAY: Play = play(M1209, "1209005 AM_AttackL");
 static EXPECTATION_ERROR: Action = Action {
     label: "Expectation Error",
     plays: &[play(M1209, "1209021 AM_Skill01")],
+    cast_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&PARRY), own(&HEALS)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
@@ -214,7 +215,7 @@ static OPTIMAL_SOLUTION: Action = Action {
     input: Input::Auto,
     plays: &[play(M1209, "1209022 AM_Skill01_1")],
     holds: &[&PARRY],
-    effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&EXPECTATION_ERROR, 60 * 2)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&EXPECTATION_ERROR, Time::frames(60 * 2))), ..BUFF },
     ..ACTION
 };
 static DISTRIBUTED_ARRAY: Action = Action {
@@ -308,7 +309,7 @@ const INTERFERED: Trigger = Trigger::Any(&[Trigger::Enemy(&RUPTURE_INTERFERED), 
 static INTERFERED_MARKER: Effect = Effect {
     name: "Mornye: Interfered Marker",
     rows: rows(&[buff(1209300002), buff(1209300004), buff(1209300008), passive(1209300007)]),
-    duration: Duration::By(|f, _| if she_holds(f, &S1) { 60 * 20 } else { 60 * 8 }),
+    duration: Duration::By(|f, _| Time::frames(if she_holds(f, &S1) { 60 * 20 } else { 60 * 8 })),
     pays: &[
         Pay { when: INTERFERED, stats: &[(DmgBonus, 40.0, ANY)], ..PAY },
         Pay {
@@ -323,9 +324,9 @@ static INTERFERED_MARKER: Effect = Effect {
 };
 
 static ANALYSIS_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600001)]), duration: Duration::Frames(B1209.cooldown(1209600001)), ..BUFF };
+    Effect { rows: rows(&[buff(1209600001)]), duration: Duration::Time(B1209.cooldown(1209600001)), ..BUFF };
 static CONVERGENCE_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600002)]), duration: Duration::Frames(B1209.cooldown(1209600002)), ..BUFF };
+    Effect { rows: rows(&[buff(1209600002)]), duration: Duration::Time(B1209.cooldown(1209600002)), ..BUFF };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Blueprint",
     rows: rows(&[buff(1209600010), buff(1209600001), buff(1209600002), buff(1209600003)]),

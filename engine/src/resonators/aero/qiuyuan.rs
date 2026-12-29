@@ -44,7 +44,8 @@ static BA3: Action = Action {
     after: &[&BA2],
     ..ACTION
 };
-static HA: Action = Action { label: "Inkwash", plays: &[play(M1411, "1411100 AM_Attack_Hold")], ..ACTION };
+static HA: Action =
+    Action { label: "Inkwash", plays: &[play(M1411, "1411100 AM_Attack_Hold")], cast_position: Grounded, ..ACTION };
 static MA: Action = Action {
     label: "Inkwash Plunge",
     plays: &[play(M1411, "1411010 AM_AirAttack_End midair")],
@@ -90,6 +91,7 @@ static SKILL_COOLDOWN: Cooldown = K1411.cooldown(1411200);
 static THROUGH_THE_GROVES: Action = Action {
     label: "Through the Groves",
     plays: &[play(M1411, "1411200 AM_Skill04")],
+    cast_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     ..ACTION
 };
@@ -102,7 +104,8 @@ static UNDAUNTED_WAYFARER: Action = Action {
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     label: "Straw Cape in Drizzly Rain (S3)",
     plays: &[play(M1411, "1411280 AM_EX_Skill01_Qianghua")],
-    cooldown: Some(B1411.frames(1411932014)),
+    cast_position: Grounded,
+    cooldown: Some(B1411.time(1411932014)),
     input_priority: 1,
     needs: &[Need::Least(Concerto, 10000.0)],
     holds: &[&S3],
@@ -122,6 +125,7 @@ static SUNDERING_STRIKE_CAST: Action = Action {
     label: "Sundering Strike",
     plays: &[play(M1411, "1411300 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 static ATTACK_THE_MUST_DEFEND: Action =
@@ -156,6 +160,7 @@ const BLADE: Action =
 static TO_TEACH: Action = Action {
     label: "Thus Spoke the Blade: To Teach",
     plays: &[play(M1411, "1411110 AM_EX_Attack_Hold_01")],
+    cast_position: Grounded,
     input_priority: 1,
     ..BLADE
 };
@@ -163,6 +168,7 @@ static TO_SAVE: Action = Action {
     label: "Thus Spoke the Blade: To Save",
     input: Input::BasicHold,
     plays: &[play(M1411, "1411120 AM_EX_Attack_Hold_02_2")],
+    also: &[Input::Basic],
     after: &[&TO_TEACH],
     ..BLADE
 };
@@ -170,6 +176,7 @@ static TO_SACRIFICE: Action = Action {
     label: "Thus Spoke the Blade: To Sacrifice",
     input: Input::BasicHold,
     plays: &[play(M1411, "1411130 AM_EX_Attack_Hold_03")],
+    also: &[Input::Basic],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }],
     after: &[&TO_SAVE],
     ..BLADE

@@ -144,6 +144,7 @@ static AFTERLIFES_GUIDE: Action = Action {
 };
 static ENCROACHING_YIN: Action = Action {
     label: "Encroaching Yin",
+    plays: &[play(M1212, "12120302 AM_Skill_N_01")],
     holds: &[&YIN_VESSEL],
     effect: Effect { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
     ..RISING_SKILL
@@ -234,6 +235,7 @@ static SOUL_RAID: Action = Action {
         at_end: &[Change { takes: &[own(&YIN_VESSEL)], gives: &[own(&YANG_FONT)], ..CHANGE }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..FORTE_HEAVY
 };
 const FORTE_HEAVIES: Trigger = Trigger::Action(&[&STARDOME_MEANDER, &SOUL_RAID]);
@@ -311,7 +313,7 @@ static FORTUNE_IN_DISGUISE: Effect = Effect {
 static FIXATION: Effect =
     Effect { name: "Jingran: Fixation", rows: rows(&[buff(1212900803), buff(1212900801)]), ..BUFF };
 static VESTIGE_COOLDOWN: Effect =
-    Effect { rows: rows(&[passive(1212900820)]), duration: Duration::Frames(P1212.cooldown(1212900820)), ..BUFF };
+    Effect { rows: rows(&[passive(1212900820)]), duration: Duration::Time(P1212.cooldown(1212900820)), ..BUFF };
 static VESTIGE: Effect = Effect {
     rows: rows(&[buff(1212900820), buff(1212900821)]),
     on_cast: Some(leave_vestige),
@@ -393,7 +395,7 @@ static S4: Effect = Effect {
 };
 static S5: Effect = Effect { name: "Jingran S5: Ends Return to Beginnings, Truth of Life Laid Bare", ..PIECE };
 static PARADE_GAP: Effect =
-    Effect { rows: rows(&[passive(1212000023)]), duration: Duration::Frames(P1212.cooldown(1212000023)), ..BUFF };
+    Effect { rows: rows(&[passive(1212000023)]), duration: Duration::Time(P1212.cooldown(1212000023)), ..BUFF };
 static PARADE_OF_THOUSAND_SOULS: Effect = Effect {
     name: "Jingran S6: Parade of Thousand Souls",
     rows: rows(&[buff(1212000021), buff(1212000023), buff(1212000030)]),

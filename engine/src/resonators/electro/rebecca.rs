@@ -40,6 +40,9 @@ static GUTS: Effect = Effect {
 };
 const TO_GUTS: &[Change] = &[Change { takes: &[own(&HUNTRESS)], gives: &[own(&GUTS)], ..CHANGE }];
 const TO_HUNTRESS: &[Change] = &[Change { takes: &[own(&GUTS)], gives: &[own(&HUNTRESS)], ..CHANGE }];
+const fn changes_gun(frame: i32, to: &'static [Change]) -> Bullet {
+    Bullet { at: At::Frame(frame), element: NONE, kind: NONE, subtype: NONE, at_hit: to, ..BULLET }
+}
 
 static HBA1: Action = Action {
     label: "Huntress 1",
@@ -61,6 +64,8 @@ static HBA3: Action = Action {
 static HHA: Action = Action {
     label: "Huntress",
     plays: &[play(M1308, "1308111 AM_Attack_Hold01_S")],
+    cast_position: Grounded,
+    lacks: &[&MK31_HMG],
     effect: Effect {
         on_cast: Some(|f| {
             if f.after(&HUNTRESS_DODGE) || f.after(&COMIN_IN_HOT) {
@@ -100,7 +105,13 @@ static GBA2: Action =
     Action { label: "Guts 2", plays: &[play(M1308, "1308002 AM_Attack02_M")], after: &[&GBA1], ..GUTS_BASIC };
 static GBA3: Action =
     Action { label: "Guts 3", plays: &[play(M1308, "1308003 AM_Attack03_M")], after: &[&GBA2], ..GUTS_BASIC };
-static GHA: Action = Action { label: "Guts", plays: &[play(M1308, "1308011 AM_Attack_Hold_M")], ..IN_GUTS };
+static GHA: Action = Action {
+    label: "Guts",
+    plays: &[play(M1308, "1308011 AM_Attack_Hold_M")],
+    cast_position: Grounded,
+    lacks: &[&MK31_HMG],
+    ..IN_GUTS
+};
 static GMA: Action = Action {
     label: "Guts Plunge",
     plays: &[play(M1308, "1308031 AM_AirAttack_End_M midair")],
@@ -115,7 +126,8 @@ static BIG_BOOMIN_TIME: Action = Action {
     label: "It's Big Boomin' Time!",
     plays: &[play(M1308, "1308121 AM_Skill02")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    effect: Effect { at_cast: TO_GUTS, ..BUFF },
+    bullets: &[changes_gun(46, TO_GUTS)],
+    cast_position: Grounded,
     ..IN_HUNTRESS
 };
 static COME_N_GET_ME: Action = Action {
@@ -123,12 +135,13 @@ static COME_N_GET_ME: Action = Action {
     plays: &[play(M1308, "1308021 AM_Skill01_Start01")],
     end_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    effect: Effect { at_cast: TO_HUNTRESS, ..BUFF },
+    bullets: &[changes_gun(40, TO_HUNTRESS)],
+    cast_position: Grounded,
     ..IN_GUTS
 };
 
 const fn hack_cooldown(rows: Rows) -> Effect {
-    Effect { rows, duration: Duration::Frames(P1308.cooldown_of(rows)), ..BUFF }
+    Effect { rows, duration: Duration::Time(P1308.cooldown_of(rows)), ..BUFF }
 }
 fn hack_every_3s(f: &mut Fight, cooldown: E) {
     if !f.is_held(cooldown) {
@@ -144,6 +157,8 @@ static RAT_TAT_TAT_COOLDOWN: Effect =
 static RAT_TAT_TAT: Action = Action {
     label: "Rat-tat-tat!: Huntress",
     plays: &[play(M1308, "1308112 AM_Attack_Hold_S_Ex")],
+    cast_position: Grounded,
+    lacks: &[&MK31_HMG],
     bullets: &[Bullet {
         at: At::Hit(5),
         gives: FORTY_HOT_HAND,
@@ -159,6 +174,8 @@ static BANG_BANG_BANG_COOLDOWN: Effect =
 static BANG_BANG_BANG: Action = Action {
     label: "Bang-bang-bang!: Guts",
     plays: &[play(M1308, "1308012 AM_Attack_Hold_M_Ex")],
+    cast_position: Grounded,
+    lacks: &[&MK31_HMG],
     bullets: &[Bullet {
         at: At::Hit(1),
         gives: FORTY_HOT_HAND,
@@ -181,6 +198,7 @@ static PARTY_TIL_DAWN: Action = Action {
     label: "Party 'til Dawn!",
     plays: &[play(M1308, "1308301 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&MK31_HMG)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..REBECCA_ACTION
 };
 const fn shots<const N: usize>(frames: [i32; N], shot: Bullet) -> [Bullet; N] {
@@ -244,7 +262,7 @@ static BOOM: Action = Action { input: Input::Auto, after: &[&VOLLEY3], ..BOOM_DE
 static BOOM_EARLY: Action = Action { input: Input::LiberationHold, form_of: Some(&BOOM), ..BOOM_DEF };
 
 // Not in the kit: keeps her from arriving before Hot Hand has refilled.
-static INTRO_COOLDOWN: Cooldown = Cooldown { frames: 60 * 24, ..COOLDOWN };
+static INTRO_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60 * 24), ..COOLDOWN };
 static YO_COOLDOWN: Effect = Effect {
     name: "Rebecca: Yo, It's Big Boomin' Time! (Hack cooldown)",
     ..hack_cooldown(rows(&[passive(1308700016)]))
@@ -254,7 +272,8 @@ static YO_BIG_BOOMIN_TIME: Action = Action {
     plays: &[play(M1308, "1308511 AM_QTE_S")],
     shared_cooldown: Some(&INTRO_COOLDOWN),
     lacks: &[&GUTS],
-    effect: Effect { at_cast: TO_GUTS, on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
+    bullets: &[changes_gun(58, TO_GUTS)],
+    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
     ..REBECCA_ACTION
 };
 static HEY_COOLDOWN: Effect = Effect {
@@ -265,7 +284,8 @@ static HEY_LEADHEAD: Action = Action {
     label: "Hey, Leadhead, Come 'n' Get Me!",
     plays: &[play(M1308, "1308501 AM_QTE_M_Start01")],
     shared_cooldown: Some(&INTRO_COOLDOWN),
-    effect: Effect { at_cast: TO_HUNTRESS, on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
+    bullets: &[changes_gun(32, TO_HUNTRESS)],
+    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..IN_GUTS
 };
 static COMIN_IN_HOT: Action = Action {
@@ -394,7 +414,9 @@ static EDGERUNNER_BONDS: Effect = Effect {
         ..CHANGE
     }],
     tick: Some(Tick {
-        every: Every::By(|f| if f.stacks_of(&OVERLIMIT) >= 70 { 0 } else { const { B1308.period(2002204609) } }),
+        every: Every::By(
+            |f| if f.stacks_of(&OVERLIMIT) >= 70 { Time::NONE } else { const { B1308.period(2002204609) } },
+        ),
         fire: Fire::Now(|f| {
             if f.stacks_of(&OVERLIMIT) < 70 {
                 f.apply(&OVERLIMIT, 1);
@@ -541,7 +563,7 @@ static S6: Effect = Effect {
     }],
     converts: &[Convert {
         from: BasicDmgBonus,
-        per: B1308.line(1308906001).1 / 100.0,
+        per: B1308.raises(1308906001),
         to: (DmgBonus, BASIC),
         late: true,
         ..CONVERT
@@ -600,7 +622,7 @@ static ADAM_SMASHER_REBECCA: Loaded<Action> = Loaded::new(|| {
     keep(Action {
         label: "Adam Smasher",
         mainslot: Some(&ADAM_SMASHER_MAINSLOT.effect),
-        cooldown: Some(60 * 20),
+        cooldown: Some(Time::frames(60 * 20)),
         input_priority: 1,
         holds: const { &[&REBECCA_RESONATOR.effect] },
         element: ELECTRO,

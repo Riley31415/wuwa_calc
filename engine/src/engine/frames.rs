@@ -1,5 +1,6 @@
 use super::stamina::Rate;
 use super::stats::*;
+use super::time::Time;
 
 // The bars of a member, then what fills others'.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -32,11 +33,13 @@ pub struct Hit {
 // One montage of the game's, as `extract/engine/actions.py` writes it to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Play {
+    // The skill's id and the montage, as the data names it.
+    pub key: &'static str,
     // `Any` where the game names none: the kit does.
     pub cast: Cast,
     pub button: Input,
     pub cast_priority: i32,
-    pub cooldown: Option<i32>,
+    pub cooldown: Option<Time>,
     pub chain_frame: Option<i32>,
     pub break_point: Option<i32>,
     pub end_skill: i32,
@@ -166,6 +169,7 @@ fn leak<T>(of: impl Iterator<Item = T>) -> &'static [T] {
     Vec::leak(of.collect())
 }
 const NO_PLAY: Play = Play {
+    key: "",
     cast: Cast::Any,
     button: Input::Any,
     cast_priority: 0,

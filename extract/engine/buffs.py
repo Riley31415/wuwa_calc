@@ -34,8 +34,8 @@ TOTALS = {"Atk": "Atk", "LifeMax": "Hp", "Def": "Def"}
 GAUGES = {f"SpecialEnergy{n}": f"Forte{n}" for n in range(1, 5)}
 # EAttributeType's old names, as EPropertyIndex has them
 RENAMED = {"ReactionChange1": "SpecialEnergy5Max", "ReactionChange2": "SpecialEnergy5"}
-# ECalculationPolicyType. It lacks 10, which only Rebecca's S6 has: its text multiplies the whole bonus, and the file has it as a plain line
-ADD, RATE, FROM, SET, SET_FROM, RATE_FROM, SERVER_ONLY = 0, 1, 2, 3, 4, 9, 10
+# ECalculationPolicyType. It lacks 10, which only Rebecca's S6 has: its text raises the whole bonus, from every source
+ADD, RATE, FROM, SET, SET_FROM, RATE_FROM, RAISE = 0, 1, 2, 3, 4, 9, 10
 # EAttributeBasedFloatCalculationType, of what a value is taken; ESnapAttributeSourceType, whose
 VALUE = {0: "base", 1: None, 2: "bonus"}
 WHOSE = {0: "giver", 1: None, 2: "attacker", 3: "target"}
@@ -106,7 +106,7 @@ class Kit(Piece):
         related = [str(i) for field in ("RelatedExtraEffectBuffId", "RelatedAttributeBuffId") for i in row.get(field) or []]
         if by := [int(i) for i in related if pays(self.buffs.get(i) or {})]:
             out["with"] = by
-        partly = {"converts", "sets", "amps", "once", "stacksOf"} & set(out) or "with" in out and not out["stats"]
+        partly = {"converts", "sets", "raises", "amps", "once", "stacksOf"} & set(out) or "with" in out and not out["stats"]
         if partly and out["stats"]:
             out["besides"] = out.pop("stats")
         return ({} if partly else {"stats": out["stats"]}) | {key: of for key, of in out.items() if key != "stats"}, asks
@@ -118,11 +118,14 @@ class Kit(Piece):
         # a share of its holder's own base value is RATE
         if kind == FROM and name_of(policy[1]) == name in RATES and policy[2:4] == [0, 0] and len(policy) < 6:
             kind, policy = RATE, [RATE]
-        if kind in (ADD, RATE, SET, SERVER_ONLY) and len(policy) == 1:
+        if kind in (ADD, RATE, SET, RAISE) and len(policy) == 1:
             if not plain:
-                out["attributes"].append({"attribute": name, {RATE: "rate", SET: "set"}.get(kind, "add"): number(value)})
+                out["attributes"].append({"attribute": name, {RATE: "rate", SET: "set", RAISE: "raise"}.get(kind, "add"): number(value)})
             elif kind == SET:
                 out["sets"].append([f"Base{TOTALS[name]}" if name in RATES else KIT_STATS[name][0], *worth(name, value, False)[1:]])
+            elif kind == RAISE:
+                stat, tag = KIT_STATS[name]
+                out["raises"].append([stat, number(value / 100)] + ([tag] if tag else []))
             elif kind == RATE and name not in RATES:
                 self.convert(out, name, name, value / 10000, value_of=0)
             else:

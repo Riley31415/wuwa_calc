@@ -1,0 +1,45 @@
+{
+  "BP_Input_Shouanren": {
+    "keeps": {"Liberation": {"press": 0.1}, "Basic": {"press": 0.3}, "Skill": {"press": 0.2}},
+    "Basic press": [
+      {"command": "event", "when": [["tag", 480284552]]},
+      {"skill": 1505202, "when": [["air"], ["forte1", "<", 5]]},
+      {"skill": 1505212, "when": [["air"]]},
+      {"skill": 1505012, "when": [["tag", -1221493771]]},
+      {"skill": 1505002, "when": [["window"], ["tag", -108127055]]},
+      {"skill": 1505003, "when": [["window"], ["tag", -158459912]]},
+      {"skill": 1505004, "when": [["window"], ["tag", -141682293]]},
+      {"skill": 1505002, "when": [["window"], ["not", "tag", -57794198], ["tag", -1049843613]]},
+      {"skill": 1505002, "when": [["window"], ["not", "tag", -57794198], ["not", "tag", 842942875], ["tag", 628610997]]},
+      {"skill": 1505001, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"skill": 1505201, "when": [["ground"], ["forte1", "<", 5]]},
+      {"skill": 1505211, "when": [["ground"]]},
+      {"skill": 1505202, "when": [["forte1", "<", 5]]},
+      {"skill": 1505212}
+    ],
+    "Skill press": [
+      {"skill": 1505301, "when": [["ground"]]},
+      {"skill": 1505302}
+    ],
+    "Liberation press": [
+      {"skill": 1505402, "when": [["ground"], ["energy", "of its most", ">=", 1], ["tag", 1348980261]]},
+      {"skill": 1505401, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Dodge press": [
+      {"skill": 100023, "when": [["tag", -2044964178], ["not", "tag", -1390464883], ["not", "tag", 1072084846], ["not", "tag", -1936884442], ["not", "tag", 581080458], ["tag", -1087325072]]},
+      {"command": "nothing", "when": [["tag", -2044964178]]},
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007]]}
+    ],
+    "Dodge release": [
+      {"command": "soar", "when": [["tag", -2044964178]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-2044964178": "功能.功能制作.被击硬直时间", "-1936884442": "战斗状态.技能限制.禁止空中闪避", "-1390464883": "战斗状态.技能限制.禁止地面闪避", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1087325072": "角色.R2T1ShouanrenMd10011.buff标识.退场技.buff1", "-1049843613": "角色.R2T1ShouanrenMd10011.动作标识.空中普攻4", "-158459912": "角色.R2T1ShouanrenMd10011.动作标识.地面普攻2", "-141682293": "角色.R2T1ShouanrenMd10011.动作标识.地面普攻3", "-108127055": "角色.R2T1ShouanrenMd10011.动作标识.地面普攻1", "-69562997": "功能.功能制作.保持持续奔跑", "-57794198": "角色.R2T1ShouanrenMd10011.动作标识.地面普攻4", "480284552": "角色.R2T1ShouanrenMd10011.动作标识.重击.蝴蝶状态", "581080458": "战斗状态.输入限制.禁止闪避", "628610997": "角色.R2T1ShouanrenMd10011.动作标识.技能.普通技能", "842942875": "角色.R2T1ShouanrenMd10011.动作标识.重击", "1072084846": "战斗状态.技能限制.禁止极限闪避", "1348980261": "角色.R2T1ShouanrenMd10011.buff标识.共鸣链1", "1748929007": "角色.Common.技能通用标识.闪避禁止"}
+}

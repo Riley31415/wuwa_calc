@@ -46,7 +46,12 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
-static HA: Action = Action { label: "Feather as Blade", plays: &[play(M1402, "1402100 AM_Skill02")], ..ACTION };
+static HA: Action = Action {
+    label: "Feather as Blade",
+    plays: &[play(M1402, "1402100 AM_Skill02")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static DC: Action =
     Action { label: "Feather as Blade", plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")], ..ACTION };
 static ZEPHYR_SONG: Action =
@@ -67,6 +72,7 @@ static STORMY_STRIKE: Action = Action {
     plays: &[play(M1402, "1402101 AM_Skill02_01"), play(M1402, "1402101 AM_Skill01_01")],
     input_priority: 1,
     end_position: Midair,
+    cast_position: Grounded,
     ..FULL_MELODIES
 };
 static STORMY_STRIKE_COUNTER: Action = Action {
@@ -87,12 +93,18 @@ static FEATHER_RELEASE: Action = Action {
     ..FULL_MELODIES
 };
 
-static ZEPHYR_DOMAIN: Action =
-    Action { label: "Zephyr Domain", plays: &[play(M1402, "1402401 AM_Skill01")], casts: &[(Forte1, 1.0)], ..ACTION };
+static ZEPHYR_DOMAIN: Action = Action {
+    label: "Zephyr Domain",
+    plays: &[play(M1402, "1402401 AM_Skill01")],
+    casts: &[(Forte1, 1.0)],
+    cast_position: Grounded,
+    ..ACTION
+};
 static WIND_SPIRALS: Action = Action {
     label: "Wind Spirals",
     plays: &[play(M1402, "1402300 AM_Burst01")],
     casts: &[(Energy, -10000.0)],
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -142,7 +154,7 @@ static S2: Effect = Effect {
 static S2_COOLDOWN: Effect = Effect {
     name: "Yangyang S2: cooldown",
     rows: rows(&[buff(1402902001)]),
-    duration: Duration::Frames(B1402.cooldown(1402902001)),
+    duration: Duration::Time(B1402.cooldown(1402902001)),
     ..BUFF
 };
 static S3: Effect = Effect { name: "Yangyang S3: Nature Sings in Symphony", ..B1402.buff(1402903001).worn() };

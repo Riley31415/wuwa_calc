@@ -11,7 +11,13 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static HA: Action = Action { label: "Wooly Attack", plays: &[play(M1203, "1203100 AM_Attack10")], ..ACTION };
+static HA: Action = Action {
+    label: "Wooly Attack",
+    plays: &[play(M1203, "1203100 AM_Attack10")],
+    cast_position: Grounded,
+    in_window: true,
+    ..ACTION
+};
 static MA: Action = Action {
     label: "Wooly Attack Plunge",
     plays: &[play(M1203, "1203007 AM_AirSkill01_End midair")],
@@ -21,11 +27,16 @@ static MA: Action = Action {
     ..ACTION
 };
 static DC: Action = Action { label: "Wooly Attack", plays: &[play(M1203, "1203407 AM_Attack03_LimitDodge")], ..ACTION };
-static FLAMING_WOOLIES: Action =
-    Action { label: "Flaming Woolies", plays: &[play(M1203, "1203200 AM_Skill03_1")], ..ACTION };
+static FLAMING_WOOLIES: Action = Action {
+    label: "Flaming Woolies",
+    plays: &[play(M1203, "1203200 AM_Skill03_1")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static ENERGETIC_WELCOME: Action = Action {
     label: "Energetic Welcome",
     input: Input::Skill,
+    also: &[Input::Basic],
     plays: &[play(M1203, "1203201 AM_Skill04")],
     input_priority: 1,
     after: &[&FLAMING_WOOLIES],
@@ -38,9 +49,11 @@ static CLOUDY_FRENZY: Action = Action {
     label: "Cloudy Frenzy",
     node: Node::Forte,
     plays: &[play(M1203, "1203312 AM_Skill02_1")],
+    in_window: true,
     input_priority: 1,
     needs: FULL_MAYHEM,
     casts: SPEND_MAYHEM,
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -72,8 +85,12 @@ static BA3_SWAP_IN: Action = Action {
     form_of: Some(&BA3),
     ..BASIC_ATTACK
 };
-static BA4: Action =
-    Action { label: "Wooly Attack 4", plays: &[play(M1203, "1203013 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static BA4: Action = Action {
+    label: "Wooly Attack 4",
+    plays: &[play(M1203, "1203013 AM_Attack04")],
+    after: &[&BA3, &DC],
+    ..BASIC_ATTACK
+};
 static WOOLY_STRIKE: Action = Action {
     label: "Wooly Strike",
     plays: &[play(M1203, "1203901 AM_Skill01_New")],
@@ -86,6 +103,7 @@ static COSMOS_RAVE_CAST: Action = Action {
     label: "Cosmos Rave",
     plays: &[play(M1203, "1203300 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&COSMOS_RAVE)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 const IN_RAVE: Action = Action { node: Node::Liberation, holds: &[&COSMOS_RAVE], input_priority: 1, ..ACTION };
@@ -119,26 +137,37 @@ static FROLICKING3: Action = Action {
 static FROLICKING4: Action = Action {
     label: "Cosmos: Frolicking 4",
     plays: &[play(M1203, "1203305 AM_Burst_Attack05")],
-    after: &[&FROLICKING3],
+    after: &[&FROLICKING3, &COSMOS_DODGE_COUNTER],
     ..IN_RAVE
 };
-static COSMOS_HEAVY: Action =
-    Action { label: "Cosmos: Heavy Attack", plays: &[play(M1203, "1203101 AM_Burst_Attack10")], ..IN_RAVE };
-static RAMPAGE: Action =
-    Action { label: "Cosmos: Rampage", plays: &[play(M1203, "1203202 AM_Burst_Attack03")], ..IN_RAVE };
+static COSMOS_HEAVY: Action = Action {
+    label: "Cosmos: Heavy Attack",
+    plays: &[play(M1203, "1203101 AM_Burst_Attack10")],
+    in_window: true,
+    cast_position: Grounded,
+    ..IN_RAVE
+};
+static RAMPAGE: Action = Action {
+    label: "Cosmos: Rampage",
+    plays: &[play(M1203, "1203202 AM_Burst_Attack03")],
+    cast_position: Grounded,
+    ..IN_RAVE
+};
 static COSMOS_DODGE_COUNTER: Action = Action {
     label: "Cosmos",
     plays: &[play(M1203, "1203408 AM_Burst_Attack_LimitDodge")],
-    input_priority: 0,
+    input_priority: 11,
     ..IN_RAVE
 };
 static COSMOS_RUPTURE: Action = Action {
     label: "Cosmos Rupture",
     node: Node::Forte,
     plays: &[play(M1203, "1203311 AM_Skill02")],
+    in_window: true,
     input_priority: 2,
     needs: FULL_MAYHEM,
     casts: SPEND_MAYHEM,
+    cast_position: Grounded,
     ..IN_RAVE
 };
 
@@ -192,7 +221,7 @@ static S1: Effect = Effect {
 };
 static S1_STACKS: Effect = Effect { name: "Encore S1: Wooly's Fairy Tale", ..B1203.buff(1203901002) };
 static S2_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1203902001)]), duration: Duration::Frames(B1203.cooldown(1203902001)), ..BUFF };
+    Effect { rows: rows(&[buff(1203902001)]), duration: Duration::Time(B1203.cooldown(1203902001)), ..BUFF };
 static S2: Effect = Effect {
     name: "Encore S2",
     rows: rows(&[buff(1203902001), buff(1203902002)]),

@@ -170,18 +170,17 @@ def recharges(configs):
     return out
 
 
-def next_stage(config):
-    """When the skill's next stage can be pressed, in seconds from its cast (MultiSkillData.StartMultiSkill)."""
-    if config["SectionCount"] < 2 or not int(config["NextSkillId"]):
+def next_stage(skill, config):
+    """The skill's next stage and the frames of its own it can be pressed on (MultiSkillData.StartMultiSkill)."""
+    if config["SectionCount"] < 2 or "nextSkill" not in skill:
         return {}
-    times = {"from": config["StartTime"], "until": config["StopTime"]}
-    return {"nextStage": {"skill": int(config["NextSkillId"])} | {name: number(seconds) for name, seconds in times.items() if seconds > 0}}
+    return {"nextSkill": skill["nextSkill"], "nextWindow": skill["nextWindow"][0]}
 
 
 def timed(skills, tables):
     configs = {skill_id: game.table(tables[skill["table"]])[skill_id]["CooldownConfig"] for skill_id, skill in skills.items()}
     cooldowns = recharges({skill_id: config for skill_id, config in configs.items() if "cooldown" in skills[skill_id]})
-    return {skill_id: cooldowns.get(skill_id, {}) | next_stage(config) for skill_id, config in configs.items()}
+    return {skill_id: cooldowns.get(skill_id, {}) | next_stage(skills[skill_id], config) for skill_id, config in configs.items()}
 
 
 def move(play, skill, rates, gauges, inputs, seconds):

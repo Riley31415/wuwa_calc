@@ -88,7 +88,7 @@ static SNOWFALL_CRIT: Effect = Effect {
     stats: &[(CritRate, 25.0, ANY)],
     on_after_hit: Some(|f| {
         if f.is_type(LIBERATION) && !f.is_held(&SNOWFALL_EXTEND_GAP) && f.stacks_of(&SNOWFALL_EXTENDS) < 6 {
-            f.extend(&SNOWFALL_CRIT, 60 * 4);
+            f.extend(&SNOWFALL_CRIT, Time::frames(60 * 4));
             f.apply(&SNOWFALL_EXTENDS, 1);
             f.apply(&SNOWFALL_EXTEND_GAP, 1);
         }
@@ -170,7 +170,7 @@ fn collapsar_blade(slot: &mut Mainslot, casts: &mut Vec<Action>) {
     *casts = vec![Action {
         label: "Twin Nova: Collapsar Blade",
         anim_priority: &[(0, 0), (300, 5)],
-        cooldown: Some(60 * 8),
+        cooldown: Some(Time::frames(60 * 8)),
         element: ELECTRO,
         scaling: Scaling::Atk,
         bullets: &COLLAPSAR_SHOTS,

@@ -71,7 +71,7 @@ static DARK_CORE: Effect = Effect {
 const LAST_HIT: Trigger = Trigger::If(Fight::last_hit);
 
 const fn lay_gap(name: &'static str, rows: Rows) -> Effect {
-    Effect { name, rows, duration: Duration::Frames(P1211.cooldown_of(rows)), ..BUFF }
+    Effect { name, rows, duration: Duration::Time(P1211.cooldown_of(rows)), ..BUFF }
 }
 fn lay_every_2s(f: &mut Fight, gap: E, n: i32) {
     if f.is_held(gap) {
@@ -143,7 +143,12 @@ static BA4: Action = Action {
     after: &[&BA3, &DC, &ITS_BEEN_A_WHILE],
     ..STAGECRAFT_BASIC
 };
-static HA: Action = Action { label: "Stagecraft Form", plays: &[play(M1211, "1211011 AM_Hold01")], ..IN_STAGECRAFT };
+static HA: Action = Action {
+    label: "Stagecraft Form",
+    plays: &[play(M1211, "1211011 AM_Hold01")],
+    cast_position: Grounded,
+    ..IN_STAGECRAFT
+};
 static MA: Action = Action {
     label: "Stagecraft Form Plunge",
     plays: &[play(M1211, "1211021 AM_AirAttack_Start"), play(M1211, "1211021 AM_AirAttack_End midair")],
@@ -153,8 +158,12 @@ static MA: Action = Action {
     also: &[Input::SwapIn],
     ..IN_STAGECRAFT
 };
-static DC: Action =
-    Action { label: "Stagecraft Form 3", plays: &[play(M1211, "1211031 AM_AttackI-03_limit")], ..IN_STAGECRAFT };
+static DC: Action = Action {
+    label: "Stagecraft Form 3",
+    plays: &[play(M1211, "1211031 AM_AttackI-03_limit")],
+    cast_position: Grounded,
+    ..IN_STAGECRAFT
+};
 
 static UBA1: Action = Action {
     label: "Breakdown Form 1",
@@ -185,8 +194,16 @@ static UBA4: Action = Action {
     plays: &[play(M1211, "1211008 AM_AttackII_04")],
     bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))],
     casts: &[(Forte1, -58.0)],
-    after: &[&UBA3, &UDC, &UMDC],
+    after: &[&UBA3, &UDC],
+    cast_position: Grounded,
     ..BREAKDOWN_BASIC
+};
+static UBA4_HOLD: Action = Action {
+    input_priority: 1,
+    after: &[&UBA3, &UDC],
+    cast_position: Grounded,
+    holds: &[&BREAKDOWN_FORM],
+    ..on_input(&UBA4, Input::BasicHold)
 };
 static UMBA1: Action = Action {
     label: "Breakdown Form 1",
@@ -242,15 +259,14 @@ static UMHA: Action = Action {
 const BREAKDOWN_COUNTER: Action = Action { casts: &[(Forte1, -52.0)], ..IN_BREAKDOWN };
 static UDC: Action = Action {
     label: "Breakdown Form 3",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1211, "1211007 AM_AttackII_03 极限闪避反击")],
+    plays: &[play(M1211, "1211032 AM_AttackII_03")],
+    cast_position: Grounded,
     bullets: &[laid(LAY_BREAKDOWN_3)],
     ..BREAKDOWN_COUNTER
 };
 static UMDC: Action = Action {
     label: "Breakdown Form 3 (Mid-Air)",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1211, "1211027 AM_AirAttackII_03_Start 极限闪避反击")],
+    plays: &[play(M1211, "1211033 AM_AirAttackII_03_Start")],
     bullets: &[laid(LAY_MIDAIR_3)],
     cast_position: Midair,
     ..BREAKDOWN_COUNTER
@@ -260,6 +276,7 @@ static PHANTOM_BUBBLE: Action = Action {
     label: "Phantom Bubble",
     plays: &[play(M1211, "1211041 AM_Skill_01")],
     input_priority: 2,
+    cast_position: Grounded,
     ..IN_STAGECRAFT
 };
 static BECKON_CD: Cooldown = K1211.cooldown(1211045);
@@ -274,7 +291,7 @@ static BANISH1: Action = Action {
     plays: &[play(M1211, "1211047 AM_Skill_02_Ex1_Start")],
     shared_cooldown: Some(&BECKON_CD),
     input_priority: 1,
-    holds: &[&DARK_CORE],
+    holds: &[&BREAKDOWN_FORM, &DARK_CORE],
     ..DENIA_ACTION
 };
 static BANISH2: Action = Action {
@@ -299,6 +316,7 @@ static FINAL_ACT_STAGECRAFT: Action = Action {
         }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..IN_STAGECRAFT
 };
 static FINAL_ACT_BREAKDOWN: Action = Action {
@@ -456,7 +474,7 @@ static DARK_CORE_REGEN: Effect = Effect {
     tick: Some(Tick {
         every: Every::By(|f| {
             if !f.is_held(&ENTROPY_BREAKDOWN) && !f.is_held(&ENTROPY_STAGECRAFT) {
-                0
+                Time::NONE
             } else if f.is_held(&S3) {
                 const { B1211.period(1211300002) }
             } else {
@@ -640,7 +658,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 static S6_STRAIN_GAP: Effect =
-    Effect { rows: rows(&[passive(1211702605)]), duration: Duration::Frames(P1211.cooldown(1211702605)), ..BUFF };
+    Effect { rows: rows(&[passive(1211702605)]), duration: Duration::Time(P1211.cooldown(1211702605)), ..BUFF };
 // At the hit, ahead of the break converting Shifting: the game checks the target as the hit found it
 static S6_STRAIN: Effect = Effect {
     rows: rows(&[passive(1211702605)]),

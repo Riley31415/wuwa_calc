@@ -12,7 +12,7 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver |
 | `extract/` | what reads the game through wuwa_extract: `engine/` writes `data/` and checks the kits against it, `banners/` makes the resonators' art, `look.py` looks one thing up |
-| `extract/data/` | game data written by `extract/engine/`, never by hand: `resonators.json`, and by resonator id their `actions/`, `buffs/`, `passives/` and `bullets/`; echoes, sonatas and weapons in `gear/` |
+| `extract/data/` | game data written by `extract/engine/`, never by hand: `resonators.json`, and by resonator id their `actions/`, `buffs/`, `passives/`, `bullets/` and `inputs/`; echoes, sonatas and weapons in `gear/` |
 | `web/src/` | the pages and the UI they share |
 | `web/build/` | source checks, the line wrapper, and what makes and checks `web/dist/` |
 | `web/kept/` | each team's solves from the last precompute, to use again: not in git |

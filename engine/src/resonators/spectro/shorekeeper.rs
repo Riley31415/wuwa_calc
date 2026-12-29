@@ -130,7 +130,7 @@ static BA2: Action = Action {
 static BA3: Action = Action {
     label: "Origin Calculus 3",
     plays: &[play(M1505, "1505003 AM_Attack03")],
-    after: &[&BA2],
+    after: &[&BA2, &DC],
     bullets: &[FIRST_COLLAPSES],
     ..BASIC_ATTACK
 };
@@ -168,6 +168,7 @@ static ILLATION: Action = Action {
     needs: FULL_SEGMENTS,
     node: Node::Forte,
     effect: TURNS_CORES,
+    cast_position: Grounded,
     ..ACTION
 };
 static TRANSMUTATION: Action = Action {
@@ -182,11 +183,17 @@ static TRANSMUTATION: Action = Action {
 
 const HEALS_SELF: Change = Change { gives: &[own(&HEALS)], ..CHANGE };
 const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Heal), at_hit: &[HEALS_SELF], ..BULLET }];
-static CHAOS_THEORY: Action =
-    Action { label: "Chaos Theory", plays: &[play(M1505, "1505301 AM_Skill01")], bullets: HEALING, ..ACTION };
+static CHAOS_THEORY: Action = Action {
+    label: "Chaos Theory",
+    plays: &[play(M1505, "1505301 AM_Skill01")],
+    bullets: HEALING,
+    cast_position: Grounded,
+    ..ACTION
+};
 static END_LOOP: Action = Action {
     label: "End Loop",
     plays: &[play(M1505, "1505401 AM_Burst01")],
+    cast_position: Grounded,
     effect: Effect {
         on_cast: Some(|f| {
             let team = f.team();
@@ -327,9 +334,9 @@ fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
             ILLATION.commit(0),
             DODGE
         ],
-        rotation![BA1, BA2, BA3, ILLATION.commit(0), JUMP],
+        rotation![BA1, BA2, BA3, ILLATION.commit(0), DODGE],
         echoes(),
-        rotation![END_LOOP, MA.insta(), BINARY_BUTTERFLY, ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
+        rotation![END_LOOP, JUMP, MA.insta(), BINARY_BUTTERFLY, ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
         echoes(),
         rotation![END_LOOP],
         intro_end.clone(),

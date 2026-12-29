@@ -1,8 +1,9 @@
 use serde_json::{Map, Value, json};
 
-use crate::engine::action::{NEVER, P};
+use crate::engine::action::{NEVER, Need, P};
+use crate::engine::effect::{E, row_text};
 use crate::engine::resonator::{Mainslot, Moves};
-use crate::engine::stats::{Cast, Input, Position};
+use crate::engine::stats::{Cast, INPUTS, Input, Position};
 use crate::gear::echo_id;
 use crate::resonators::LOADOUTS;
 
@@ -36,6 +37,60 @@ fn action(p: P) -> Value {
             .collect::<Value>(),
     })
 }
+fn played(p: P) -> Value {
+    json!({ "name": p.name, "plays": p.action.plays.iter().map(|m| m.key).collect::<Value>() })
+}
+// What lets an input give this press, and its place among those of that input.
+fn asked(p: P) -> Value {
+    let effects = |of: &[E]| -> Value {
+        let rows = |e: &E| e.rows.iter().map(|&row| row_text(row)).collect::<Value>();
+        of.iter().map(|e| json!({ "name": e.name, "rows": rows(e) })).collect()
+    };
+    let need = |n: &Need| match *n {
+        Need::Least(kind, n) => json!([format!("{kind:?}"), ">=", number(n)]),
+        Need::Most(kind, n) => json!([format!("{kind:?}"), "<=", number(n)]),
+    };
+    let a = p.action;
+    let mut out = played(p);
+    let more = json!({
+        "cast": format!("{:?}", p.cast),
+        "input": format!("{:?}", p.input),
+        "priority": p.input_priority,
+        "position": format!("{:?}", a.cast_position),
+        "ends": format!("{:?}", p.end_position),
+        "after": a.after.iter().map(|of| played(of.press())).collect::<Value>(),
+        "afterCasts": a.after_casts.iter().map(|cast| format!("{cast:?}")).collect::<Value>(),
+        "inWindow": a.in_window,
+        "holds": effects(a.holds),
+        "lacks": effects(a.lacks),
+        "needs": p.needs.iter().map(need).collect::<Value>(),
+        "cooldown": p.cooldown.is_some(),
+        "root": a.root().press().name,
+    });
+    out.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    out
+}
+fn presses(moves: &Moves) -> Value {
+    const ALL: [Input; INPUTS] = [
+        Input::Basic,
+        Input::BasicHold,
+        Input::Skill,
+        Input::SkillHold,
+        Input::Liberation,
+        Input::LiberationHold,
+        Input::Echo,
+        Input::Dodge,
+        Input::PerfectDodge,
+        Input::Jump,
+        Input::TuneBreak,
+        Input::Intro,
+        Input::SwapOut,
+        Input::SwapIn,
+        Input::Auto,
+        Input::None,
+    ];
+    ALL.iter().filter(|&&on| on != Input::Echo).flat_map(|&on| moves.on(on)).map(|&p| asked(p)).collect()
+}
 fn dodges(moves: &Moves) -> Value {
     let named = |p: &P| {
         let kind = match p.cast {
@@ -66,6 +121,8 @@ pub fn kits() -> Value {
                 "name": r.name,
                 "actions": hits.filter(|p| p.shots.iter().any(|s| s.mv > 0.0)).map(action).collect::<Value>(),
                 "moves": dodges(&moves),
+                "presses": presses(&moves),
+                "maxForte": r.max_forte(),
                 "tuneBreaks": moves.on(Input::TuneBreak).iter().map(|&p| action(p)).collect::<Value>(),
             })
         });

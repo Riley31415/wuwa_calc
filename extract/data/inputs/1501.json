@@ -1,0 +1,52 @@
+{
+  "BP_InputComponent_Nanzhu": {
+    "keeps": {"Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1501009, "when": [["air"]]},
+      {"skill": 1501007, "when": [["tag", -1221493771]]},
+      {"skill": 1501006, "when": [["tag", 142383705], ["window"]]},
+      {"skill": 1501001, "when": [["tag", 142383705], ["ended"]]},
+      {"command": "nothing", "when": [["tag", 142383705]]},
+      {"skill": 1501401, "when": [["not", "window"], ["tag", -1193959487], ["ended"]]},
+      {"command": "nothing", "when": [["not", "window"], ["tag", -1193959487]]},
+      {"skill": 1501001, "when": [["not", "window"], ["ended"]]},
+      {"command": "nothing", "when": [["not", "window"]]},
+      {"skill": 1501016, "when": [["tag", 1976962792], ["tag", -382573648]]},
+      {"skill": 1501001, "when": [["tag", 1976962792]]},
+      {"skill": 1501401, "when": [["tag", -1193959487]]},
+      {"skill": 1501002, "when": [["not", "tag", 1969264482], ["tag", 1935709244]]},
+      {"skill": 1501003, "when": [["not", "tag", 1969264482], ["tag", 1986042101]]},
+      {"skill": 1501001, "when": [["not", "tag", 1969264482]]},
+      {"skill": 1501006, "when": [["tag", 2027295649]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["ground"], ["not", "ended"], ["not", "window"]]},
+      {"skill": 1501006, "when": [["ground"], ["not", "tag", 1976962792], ["tag", 1969264482]]},
+      {"skill": 1501008, "when": [["ground"], ["not", "tag", 1976962792], ["not", "tag", 142383705], ["not", "tag", -527011479]]}
+    ],
+    "Basic release": [
+      {"skill": 1501004, "when": [["ground"], ["window"], ["tag", 1969264482], ["not", "tag", 1625803292]]}
+    ],
+    "Skill press": [
+      {"skill": 1501100, "when": [["ground"], ["not", "tag", -1949137153], ["forte1", "of its most", "<", 0.5]]},
+      {"skill": 1501101, "when": [["ground"], ["not", "tag", -1949137153]]}
+    ],
+    "Liberation press": [
+      {"skill": 1501301, "when": [["ground"], ["energy", "of its most", ">=", 1], ["not", "tag", -800147974]]}
+    ],
+    "Dodge press": [
+      {"skill": 100023, "when": [["not", "tag", -387336764], ["tag", -2044964178], ["not", "tag", -1390464883], ["not", "tag", 1072084846], ["not", "tag", -1936884442], ["not", "tag", 581080458], ["tag", -1087325072]]},
+      {"command": "nothing", "when": [["not", "tag", -387336764], ["tag", -2044964178]]},
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100002, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100001, "when": [["ground"]]},
+      {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 100003, "when": [["not", "tag", 1748929007]]}
+    ],
+    "Dodge release": [
+      {"command": "soar", "when": [["tag", -2044964178]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-2044964178": "功能.功能制作.被击硬直时间", "-1949137153": "功能.功能制作.隐藏按钮功能.隐藏技能按键", "-1936884442": "战斗状态.技能限制.禁止空中闪避", "-1390464883": "战斗状态.技能限制.禁止地面闪避", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1193959487": "角色.R2T1PlayMaleMd10011.技能ID.技能2", "-1087325072": "角色.R2T1ShouanrenMd10011.buff标识.退场技.buff1", "-800147974": "功能.功能制作.隐藏按钮功能.隐藏大招按键", "-527011479": "角色.R2T1PlayMaleMd10011.技能ID.派生预判", "-387336764": "角色.Common.技能通用标识.闪避.击飞落地可闪避", "-382573648": "角色.R2T1PlayerFemaleMd10011.技能标识.掏心命中", "-69562997": "功能.功能制作.保持持续奔跑", "142383705": "角色.R2T1PlayMaleMd10011.技能ID.蓄力攻击", "581080458": "战斗状态.输入限制.禁止闪避", "1072084846": "战斗状态.技能限制.禁止极限闪避", "1625803292": "角色.R2T1PlayMaleMd10011.技能标识.无法连点", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1935709244": "角色.R2T1PlayMaleMd10011.技能ID.普攻1", "1969264482": "角色.R2T1PlayMaleMd10011.技能ID.普攻3", "1976962792": "角色.R2T1PlayMaleMd10011.技能ID.派生1", "1986042101": "角色.R2T1PlayMaleMd10011.技能ID.普攻2", "2027295649": "角色.R2T1PlayMaleMd10011.技能ID.派生2"}
+}

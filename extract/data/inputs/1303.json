@@ -1,0 +1,43 @@
+{
+  "BP_Input_Yuanwu": {
+    "keeps": {"Basic": {"press": 0.2, "hold": 0.3, "release": 0.2}, "Skill": {"press": 0.25, "hold": 0.2, "release": 0.2}, "Liberation": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1303401, "when": [["ground"], ["tag", -1221493771], ["tag", 568858646]]},
+      {"skill": 1303400, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1303101, "when": [["ground"], ["tag", -685194970]]},
+      {"skill": 1303501, "when": [["ground"], ["not", "window"], ["tag", 568858646]]},
+      {"skill": 1303001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 1303502, "when": [["ground"], ["tag", 568858646], ["tag", 928610958]]},
+      {"skill": 1303503, "when": [["ground"], ["tag", 568858646], ["tag", 911833339]]},
+      {"skill": 1303504, "when": [["ground"], ["tag", 568858646], ["tag", 895055720]]},
+      {"skill": 1303502, "when": [["ground"], ["tag", 568858646], ["not", "tag", 1012499053], ["tag", -214735191]]},
+      {"skill": 1303503, "when": [["ground"], ["tag", 568858646], ["not", "tag", 1012499053], ["tag", 2084619642]]},
+      {"skill": 1303504, "when": [["ground"], ["tag", 568858646], ["not", "tag", 1012499053], ["tag", 1682295135]]},
+      {"skill": 1303501, "when": [["ground"], ["tag", 568858646], ["not", "tag", 1012499053], ["not", "tag", -1534818296]]},
+      {"skill": 1303505, "when": [["ground"], ["tag", 568858646]]},
+      {"skill": 1303002, "when": [["ground"], ["tag", 928610958]]},
+      {"skill": 1303003, "when": [["ground"], ["tag", 911833339]]},
+      {"skill": 1303004, "when": [["ground"], ["tag", 895055720]]},
+      {"skill": 1303002, "when": [["ground"], ["not", "tag", 1012499053], ["tag", -214735191]]},
+      {"skill": 1303003, "when": [["ground"], ["not", "tag", 1012499053], ["tag", 2084619642]]},
+      {"skill": 1303004, "when": [["ground"], ["not", "tag", 1012499053], ["tag", 1682295135]]},
+      {"skill": 1303001, "when": [["ground"], ["not", "tag", 1012499053], ["not", "tag", -1534818296]]},
+      {"skill": 1303005, "when": [["ground"]]},
+      {"skill": 1303006, "when": [["not", "tag", -59970841]]}
+    ],
+    "Basic hold": [
+      {"skill": 1303100, "when": [["ground"], ["not", "tag", -488074998]]}
+    ],
+    "Skill press": [
+      {"skill": 1303200, "when": [["ground"]]}
+    ],
+    "Skill hold": [
+      {"skill": 1303201, "when": [["ground"], ["tag", 351303197]]}
+    ],
+    "Liberation press": [
+      {"skill": 1303300, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.3, "Skill": 0.25}
+  },
+  "tags": {"-1534818296": "角色.R2T1YuanwuMd10011.技能标识.普攻4充盈版", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-685194970": "角色.R2T1YuanwuMd10011.状态标识.重击派生可用", "-488074998": "角色.Common.技能通用标识.蓄力", "-214735191": "角色.R2T1YuanwuMd10011.技能标识.普攻1充盈版", "-59970841": "角色.R2T1YuanwuMd10011.技能标识.空中下落攻击", "351303197": "角色.R2T1YuanwuMd10011.状态标识.充盈状态就绪", "568858646": "角色.R2T1YuanwuMd10011.状态标识.充盈状态", "895055720": "角色.R2T1YuanwuMd10011.技能标识.普攻3", "911833339": "角色.R2T1YuanwuMd10011.技能标识.普攻2", "928610958": "角色.R2T1YuanwuMd10011.技能标识.普攻1", "1012499053": "角色.R2T1YuanwuMd10011.技能标识.普攻4", "1682295135": "角色.R2T1YuanwuMd10011.技能标识.普攻3充盈版", "2084619642": "角色.R2T1YuanwuMd10011.技能标识.普攻2充盈版"}
+}

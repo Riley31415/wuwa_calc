@@ -157,7 +157,6 @@ static MA3: Action = Action {
     label: "Captain's Rhapsody 3",
     plays: &[play(M1206, "1206030 AM_SwAttack03_Pre")],
     after: &[&MA2_FLIP],
-    after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge],
     ..MIDAIR_ATTACK
 };
 static MA3_FLIP: Action = Action {
@@ -198,7 +197,7 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Captain's Rhapsody 4",
     plays: &[play(M1206, "1206004 AM_Attack04")],
-    after: &[&BA3],
+    after: &[&BA3, &DC],
     ..BASIC_ATTACK
 };
 static RHAPSODIC_RIFF: Action = Action {
@@ -206,10 +205,12 @@ static RHAPSODIC_RIFF: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1206, "1206101 AM_Attack10_L")],
     input_priority: 1,
-    after: &[&BA2, &BA4, &MA4],
+    after: &[&BA2, &BA4],
     cast_position: Grounded,
     ..ACTION
 };
+static RHAPSODIC_RIFF_AFTER_MIDAIR: Action =
+    Action { after: &[&MA4], cast_position: Grounded, ..on_input(&RHAPSODIC_RIFF, Input::Basic) };
 static BREAK: Action = Action { end_position: Midair, ..tune_break(90, 70, SWORD_BREAK) };
 
 const MIDAIR_ATTACKS: &[&Action] =
@@ -275,7 +276,7 @@ static COURSE_BLAST: Action = Action {
     ..ACTION
 };
 static COURSE_BLAST_GAP: Effect =
-    Effect { rows: rows(&[buff(2002202814)]), duration: Duration::Frames(B1206.cooldown(2002202814)), ..BUFF };
+    Effect { rows: rows(&[buff(2002202814)]), duration: Duration::Time(B1206.cooldown(2002202814)), ..BUFF };
 static COURSE_BLASTS: Effect = Effect {
     name: "Brant S2: The Course is Set!",
     rows: rows(&[buff(2002202814)]),
@@ -335,6 +336,16 @@ static BRANT_RESONATOR: Resonator = Resonator {
         name: "Brant",
         at_start: &[Change { gives: &[own(&THEATRICAL_MOMENT)], ..CHANGE }],
         on_cast: Some(|f| {
+            let goes_on = f.runs_any(MIDAIR_ATTACKS) || f.runs_any(&[&PLUNGE, &RETURNED_FROM_ASHES]);
+            if f.me().position == Midair && !goes_on {
+                if [&MA1_FLIP, &MA2, &MA2_CHARGED].iter().any(|press| f.after(press)) {
+                    f.chain_as(MA1_FLIP.press());
+                } else if [&MA2_FLIP, &MA3].iter().any(|press| f.after(press)) {
+                    f.chain_as(MA2_FLIP.press());
+                } else if !f.runs(&TO_THE_HORIZON) && [&MA3_FLIP, &MA4].iter().any(|press| f.after(press)) {
+                    f.chain_as(MA3_FLIP.press());
+                }
+            }
             if !f.is_held(&INTERLUDE_APPLAUSE) {
                 return;
             }
@@ -389,8 +400,6 @@ pub static BRANT_MDPS: Loadout = Loadout {
             APPLAUD_FOR_ME,
             MA2.insta(),
             TO_THE_HORIZON,
-            MA1_CHARGED,
-            MA1_FLIP,
             MA2_CHARGED,
             MA2_FLIP,
             MA3,

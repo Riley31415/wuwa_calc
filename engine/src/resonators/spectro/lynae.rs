@@ -59,6 +59,7 @@ static BA3: Action = Action {
 static DC: Action = Action {
     label: "Chroma Drift",
     plays: &[play(M1509, "1509006 AM_Attack03_SF")],
+    lacks: &[&KALEIDOSCOPIC_PARADE],
     bullets: OVERFLOW,
     ..LYNAE_ACTION
 };
@@ -79,6 +80,7 @@ static SPARK_COLLISION: Action = Action {
     input: Input::BasicHold,
     cast: Cast::Heavy,
     plays: &[play(M1509, "1509023 AM_Skill02_End")],
+    cast_position: Grounded,
     lacks: &[&KALEIDOSCOPIC_PARADE],
     needs: &[Need::Least(Forte1, 120.0)],
     casts: &[(Forte1, -120.0), (Forte2, 12000.0)],
@@ -99,10 +101,17 @@ static KBA1: Action = Action {
     also: &[Input::SwapIn],
     ..IN_PARADE
 };
+static KDC: Action = Action {
+    label: "Kaleidoscopic Parade",
+    plays: &[play(M1509, "1509036 AM_Attack6_sf")],
+    input_priority: 11,
+    cast_position: Grounded,
+    ..IN_PARADE
+};
 static KBA2: Action = Action {
     label: "Kaleidoscopic Parade 2",
     plays: &[play(M1509, "1509032 AM_Attack07")],
-    after: &[&KBA1, &ADDITIVE_COLOR, &VIVID_TOMORROW, &POLYCHROME_LEAP1, &IRIDESCENT_SPLASH, &VISUAL_IMPACT],
+    after: &[&KBA1, &KDC, &ADDITIVE_COLOR, &VIVID_TOMORROW, &POLYCHROME_LEAP1, &IRIDESCENT_SPLASH, &VISUAL_IMPACT],
     cast_position: Grounded,
     ..IN_PARADE
 };
@@ -160,7 +169,8 @@ static POLYCHROME_LEAP3: Action = Action {
     ..LEAP
 };
 // Both need 3 True Color, which isn't modelled: following Leap 3 stands in for it.
-const TRUE_COLOR: Action = Action { needs: &[], after: &[&POLYCHROME_LEAP3], end_position: Grounded, ..LEAP };
+const TRUE_COLOR: Action =
+    Action { needs: &[], after: &[&POLYCHROME_LEAP3], end_position: Grounded, also: &[Input::Skill], ..LEAP };
 static IRIDESCENT_SPLASH: Action =
     Action { label: "Iridescent Splash", plays: &[play(M1509, "1509055 AM_AirAttack_EndE midair")], ..TRUE_COLOR };
 static VISUAL_IMPACT: Action = Action {
@@ -177,6 +187,7 @@ static SKILL_COOLDOWN: Cooldown = K1509.cooldown(1509008);
 const PALETTES_DEF: Action = Action {
     label: "Lynae-Style Palettes",
     plays: &[play(M1509, "1509008 AM_Skill01")],
+    cast_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: OVERFLOW,
     ..LYNAE_ACTION
@@ -204,6 +215,7 @@ static PRISMATIC_OVERBLAST_CAST: Action = Action {
         at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST), own(&VIVID_TOMORROW_READY)], ..CHANGE }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..LYNAE_ACTION
 };
 static VIVID_TOMORROW: Action = Action {
@@ -339,8 +351,21 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
-pub static LYNAE_RESONATOR: Resonator =
-    Resonator { max_forte: Some([120.0, 12000.0, 0.0]), ..resonator!(1509, "Lynae") };
+pub static LYNAE_RESONATOR: Resonator = Resonator {
+    effect: Effect {
+        name: "Lynae",
+        on_cast: Some(|f| {
+            if f.press.cast == Cast::AirDodge
+                && let Some(leap) = LEAPS.iter().find(|leap| f.after(leap))
+            {
+                f.chain_as(leap.press());
+            }
+        }),
+        ..PIECE
+    },
+    max_forte: Some([120.0, 12000.0, 0.0]),
+    ..resonator!(1509, "Lynae")
+};
 
 static SETS: [EchoSet; 4] = [
     five(&VOIDWING_MOTH_MAINSLOT, &REEL).requires(&[&AEMEATH_RESONATOR, &LUUK_RESONATOR, &QINGXIAO_RESONATOR]),

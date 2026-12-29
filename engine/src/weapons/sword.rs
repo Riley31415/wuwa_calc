@@ -22,7 +22,7 @@ const BLAZING_BRILLIANCE_GEAR: [Effect; 5] = ranks!(R => {
     static SEARING_FEATHER: Effect = Effect {
         name: "Blazing Brilliance: Crimson Phoenix",
         max_stacks: FULL,
-        duration: Duration::By(|_, stacks| if stacks >= FULL { 60 * 12 } else { 0 }),
+        duration: Duration::By(|_, stacks| Time::frames(if stacks >= FULL { 60 * 12 } else { 0 })),
         stats: &[(DmgBonus, [4.0, 5.0, 6.0, 7.0, 8.0][R], SKILL)],
         per_stack: true,
         ..BUFF
@@ -108,7 +108,7 @@ const GLINT_OF_CLOUDS_GEAR: [Effect; 5] = ranks!(R => {
     static EVILS_SCOURGE: Effect = Effect {
         name: "Glint of Clouds: Evil's Scourge",
         max_stacks: 5,
-        duration: Duration::By(|_, stacks| if stacks >= 5 { 60 * 30 } else { 60 * 2 }),
+        duration: Duration::By(|_, stacks| Time::frames(if stacks >= 5 { 60 * 30 } else { 60 * 2 })),
         stats: &[(DmgBonus, [11.2, 14.0, 16.8, 19.6, 22.4][R], AERO)],
         per_stack: true,
         pays: &[Pay {

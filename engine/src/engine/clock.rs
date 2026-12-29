@@ -3,6 +3,7 @@ use super::effect::{E, Every, Fire, Held, NOTHING, Tick, phase};
 use super::fight::Fight;
 use super::layers::FIGHT;
 use super::room::keeps_room;
+use super::time::Time;
 
 // The real clock and the game's, which a timestop holds: spans [start, end) on the real one, in order, merged; the
 // last may lie ahead of it.
@@ -88,7 +89,8 @@ pub(super) struct Ticked {
     layer: usize,
 }
 impl Fight {
-    pub(super) fn note_expiry(&mut self, at: i32, layer: usize) {
+    pub(super) fn note_expiry(&mut self, at: Time, layer: usize) {
+        let at = if at < Time::NEVER { at.due() } else { NEVER };
         self.next_expiry = self.next_expiry.min(at);
         if layer == FIGHT {
             self.next_own_expiry = self.next_own_expiry.min(at);
@@ -101,7 +103,7 @@ impl Fight {
             for on in 0..self.pools.len() {
                 for i in 0..self.pools[on].held().len() {
                     let h = self.pools[on].held()[i];
-                    if h.expires <= now {
+                    if h.expires <= Time::frames(now) {
                         gone.push((on, h));
                     } else {
                         self.note_expiry(h.expires, h.layer);
@@ -111,7 +113,7 @@ impl Fight {
             for (on, Held { effect, stacks, expires, layer, .. }) in gone {
                 self.layer = layer;
                 if effect.expires_by > 0 && stacks > effect.expires_by {
-                    self.hold_from(on, effect, stacks - effect.expires_by, expires);
+                    self.hold_from(on, effect, stacks - effect.expires_by, expires.due());
                 } else {
                     self.revoke_on(on, effect);
                 }
@@ -123,8 +125,8 @@ impl Fight {
     pub(super) fn ticks_ran_to(&self) -> i32 {
         self.clock.game.max(self.ticked_to)
     }
-    pub fn progress(&self, held: &Held) -> f64 {
-        f64::from(self.ticks_ran_to()) - held.clock_from
+    pub fn progress(&self, held: &Held) -> Time {
+        Time::frames(self.ticks_ran_to()) - held.clock_from
     }
     // From one game frame to another, `real_from` being the first on the real clock.
     pub(super) fn run_ticks(&mut self, from: i32, to: i32, motion_stop: i32, real_from: i32) {
@@ -134,6 +136,7 @@ impl Fight {
         }
         let has_expiry = self.next_expiry < to;
         let mut due = std::mem::take(&mut self.ticked);
+        let (start, end) = (Time::frames(from), Time::frames(to));
         for on in 0..self.pools.len() {
             let goes_on = motion_stop == 0 && !has_expiry && self.pools[on].known_tick().is_some_and(|at| to < at);
             if !self.pools[on].ticking() || goes_on {
@@ -151,27 +154,27 @@ impl Fight {
                 let tick = h.effect.tick.as_ref().unwrap();
                 let owner = tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
                 let held = tick.field && owner.is_some() && self.presser.is_some() && owner != self.presser;
-                let skip = if held { motion_stop } else { 0 };
-                let until = h.expires.min(to);
+                let skip = Time::frames(if held { motion_stop } else { 0 });
+                let until = h.expires.min(end);
                 let mut every = self.tick_span(tick, h.ticks);
-                if until - from <= skip || every <= 0.0 {
-                    h.clock_from += f64::from(to - from);
+                if until - start <= skip || !every.is_some() {
+                    h.clock_from += end - start;
                     self.pools[on].set_clock(i, h);
                     continue;
                 }
-                h.clock_from += f64::from(skip + to - until);
-                while f64::from(to) - h.clock_from >= every {
+                h.clock_from += skip + end - until;
+                while end - h.clock_from >= every {
                     h.clock_from += every;
                     h.ticks += 1;
                     due.push(Ticked {
-                        at: from.max((h.clock_from - f64::from(to - until) + 0.5).floor() as i32),
+                        at: from.max((h.clock_from - (end - until)).due()),
                         on,
                         effect: h.effect,
                         nth: h.ticks,
                         layer: h.layer,
                     });
                     every = self.tick_span(tick, h.ticks);
-                    if every <= 0.0 {
+                    if !every.is_some() {
                         break;
                     }
                 }
@@ -219,20 +222,21 @@ impl Fight {
     fn pause_held(&mut self, frames: i32) {
         for on in (0..self.team()).filter(|&on| Some(on) != self.presser) {
             if self.members[on].stands_at(self.clock.real) {
-                self.pools[on].pause(frames);
+                self.pools[on].pause(Time::frames(frames));
             }
         }
     }
-    fn tick_span(&self, tick: &Tick, ticks: i32) -> f64 {
+    fn tick_span(&self, tick: &Tick, ticks: i32) -> Time {
         match (tick.first.filter(|_| ticks == 0), tick.every) {
             (Some(first), _) => first,
-            (None, Every::Frames(frames)) => frames as f64,
-            (None, Every::By(frames)) => frames(self) as f64,
+            (None, Every::Frames(frames)) => Time::frames(frames),
+            (None, Every::Time(time)) => time,
+            (None, Every::By(time)) => time(self),
         }
     }
-    pub(super) fn next_tick(&self, h: &Held) -> Option<i32> {
-        let every = h.effect.tick.as_ref().map_or(0.0, |tick| self.tick_span(tick, h.ticks));
-        (every > 0.0).then(|| (every - self.progress(h)).ceil() as i32)
+    pub(super) fn next_tick(&self, h: &Held) -> Option<Time> {
+        let every = h.effect.tick.as_ref().map_or(Time::NONE, |tick| self.tick_span(tick, h.ticks));
+        every.is_some().then(|| every - self.progress(h))
     }
     // The soonest anything held ticks.
     pub(super) fn ticks_in(&mut self) -> i32 {
@@ -253,7 +257,7 @@ impl Fight {
                 let h = self.pools[on].held()[i];
                 if h.phases & phase::TICK != 0 && !self.layers.is_out(h.layer) {
                     self.layer = h.layer;
-                    soonest = soonest.min(self.next_tick(&h).map_or(NEVER, |frames| self.clock.game + frames));
+                    soonest = soonest.min(self.next_tick(&h).map_or(NEVER, |time| self.clock.game + time.due()));
                 }
             }
             self.pools[on].note_tick(soonest);

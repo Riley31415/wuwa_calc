@@ -47,6 +47,7 @@ static PARRY_STANCE: Action = Action {
     label: "Parry Stance",
     input: Input::BasicHold,
     cast: Cast::Heavy,
+    cast_position: Grounded,
     casts: &[(Stamina, -2000.0)],
     stamina_rate: play(M1310, "1310100 AM_Skill01_S").stamina_rate,
     end_skill: Some(10),
@@ -72,12 +73,16 @@ static DC: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-static BA3: Action =
-    Action { label: "Deterrence 3", plays: &[play(M1310, "1310003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
+static BA3: Action = Action {
+    label: "Deterrence 3",
+    plays: &[play(M1310, "1310003 AM_Attack03")],
+    after: &[&BA2, &DC, &THRUM_HAVOC1],
+    ..BASIC_ATTACK
+};
 static BA4: Action = Action {
     label: "Deterrence 4",
     plays: &[play(M1310, "1310004 AM_Attack04_End")],
-    after: &[&BA3, &OVERSHOCK, &OVERSHOCK_HOLD],
+    after: &[&BA3, &OVERSHOCK, &OVERSHOCK_HOLD, &THRUM_HAVOC2],
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
@@ -191,19 +196,19 @@ static THRUM_SPECTRO1: Action = Action {
 static THRUM_SPECTRO2: Action = Action {
     label: "Thrum of All Sounds: Spectro 2",
     plays: &[thrum!("1310117 AM_Skill02_Light_A1")],
-    after: &[&THRUM_SPECTRO1],
+    after: &[&THRUM_SPECTRO1, &BA1],
     ..THRUM
 };
 static THRUM_SPECTRO3: Action = Action {
     label: "Thrum of All Sounds: Spectro 3",
     plays: &[thrum!("1310118 AM_Skill02_Light_A2")],
-    after: &[&THRUM_SPECTRO2],
+    after: &[&THRUM_SPECTRO2, &BA2],
     ..THRUM
 };
 static THRUM_HAVOC1: Action = Action {
     label: "Thrum of All Sounds: Havoc 1",
     plays: &[thrum!("1310119 AM_Skill02_Dark_A1")],
-    after: &[&THRUM_SPECTRO3],
+    after: &[&THRUM_SPECTRO3, &BA3],
     ..THRUM
 };
 static THRUM_HAVOC2: Action = Action {
@@ -215,7 +220,7 @@ static THRUM_HAVOC2: Action = Action {
 static THRUM_HAVOC3: Action = Action {
     label: "Thrum of All Sounds: Havoc 3",
     plays: &[thrum!("1310121 AM_Skill02_Dark_A3")],
-    after: &[&THRUM_HAVOC2],
+    after: &[&THRUM_HAVOC2, &BA4, &REPEL],
     ..THRUM
 };
 static THRUM_AERO_LEAP: Action = Action {
@@ -278,8 +283,12 @@ static THRUM_MIDAIR_AERO2: Action = Action {
     ..THRUM
 };
 
-static ULTIMATE_TACTICS: Action =
-    Action { label: "Ultimate Tactics", plays: &[play(M1310, "1310200 AM_Burst01")], ..ACTION };
+static ULTIMATE_TACTICS: Action = Action {
+    label: "Ultimate Tactics",
+    plays: &[play(M1310, "1310200 AM_Burst01")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static THUNDEROUS_FURY: Action = Action {
     label: "Thunderous Fury",
     plays: &[play(M1310, "1310300 AM_SkillQte")],

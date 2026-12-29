@@ -1,0 +1,27 @@
+{
+  "BP_InputComponent_YinLin": {
+    "keeps": {"Basic": {"press": 0.3, "hold": 0.3}, "Liberation": {"press": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1302070, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1302001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 1302002, "when": [["ground"], ["tag", -1513631783]]},
+      {"skill": 1302003, "when": [["ground"], ["tag", -1563964640]]},
+      {"skill": 1302001, "when": [["ground"], ["not", "tag", -1547187021], ["not", "tag", -2112501141]]},
+      {"skill": 1302004, "when": [["ground"]]},
+      {"skill": 1302060, "when": [["not", "tag", 645608518]]}
+    ],
+    "Basic hold": [
+      {"skill": 1302010, "when": [["ground"], ["forte1", "of its most", "<", 1]]},
+      {"skill": 1302013, "when": [["ground"]]}
+    ],
+    "Skill press": [
+      {"skill": 1302020, "when": [["ground"], ["next stage", 1302020, "==", 0]]},
+      {"nextStageOf": 1302020, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1302040, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.3}
+  },
+  "tags": {"-2112501141": "角色.R2T1YinlinMd10011.技能.QTE", "-1563964640": "角色.R2T1YinlinMd10011.技能.普攻2", "-1547187021": "角色.R2T1YinlinMd10011.技能.普攻3", "-1513631783": "角色.R2T1YinlinMd10011.技能.普攻1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "645608518": "角色.R2T1YinlinMd10011.状态.空中攻击次数记录"}
+}

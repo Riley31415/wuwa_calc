@@ -1,0 +1,79 @@
+{
+  "BP_Input_Katixiya": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1409013, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1409001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 1409003, "when": [["ground"], ["not", "tag", 97060560], ["tag", 147393417]]},
+      {"skill": 1409004, "when": [["ground"], ["not", "tag", 97060560], ["tag", 130615798]]},
+      {"skill": 1409001, "when": [["ground"], ["not", "tag", 97060560], ["not", "tag", 164171036], ["not", "tag", 1674960297]]},
+      {"skill": 1409002, "when": [["ground"]]}
+    ],
+    "Basic hold": [
+      {"skill": 1409041, "when": [["ground"]]},
+      {"skill": 1409042}
+    ],
+    "Basic release": [
+      {"skill": 1409021, "when": [["air"], ["any", ["ended"], ["window"]]]}
+    ],
+    "Skill press": [
+      {"skill": 1409012}
+    ],
+    "Liberation press": [
+      {"skill": 1409292, "when": [["not", "tag", -592555498], ["not", "unread", "GetCharacterMorphType() == 0"], ["energy", "of its most", "<", 1]]},
+      {"skill": 1409281, "when": [["not", "tag", -592555498], ["not", "unread", "GetCharacterMorphType() == 0"]]},
+      {"skill": 1409053, "when": [["not", "tag", -592555498], ["tag", 1907158625], ["ground"]]},
+      {"skill": 1409054, "when": [["not", "tag", -592555498], ["tag", 1907158625]]},
+      {"command": "nothing", "when": [["not", "tag", -592555498], ["ground"], ["energy", "of its most", "<", 1]]},
+      {"skill": 1409051, "when": [["not", "tag", -592555498], ["ground"]]},
+      {"skill": 1409052, "when": [["not", "tag", -592555498], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.3}
+  },
+  "BP_Input_Katixiya2": {
+    "keeps": {"Dodge": {"press": 0.3}, "Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3, "release": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1409275, "when": [["air"], ["not", "tag", -1011587350]]},
+      {"skill": 1409279, "when": [["air"], ["count", -1011587350, "==", 1]]},
+      {"skill": 1409272, "when": [["air"]]},
+      {"skill": 1409208, "when": [["tag", -1221493771]]},
+      {"skill": 1409202, "when": [["not", "window"], ["tag", -1800191060], ["tag", -927108879]]},
+      {"skill": 1409201, "when": [["not", "window"]]},
+      {"skill": 1409202, "when": [["tag", 326255231]]},
+      {"skill": 1409204, "when": [["not", "tag", 343032850], ["tag", 359810469]]},
+      {"skill": 1409225, "when": [["not", "tag", 343032850], ["tag", 242367136]]},
+      {"skill": 1409212, "when": [["not", "tag", 343032850], ["tag", -695480872]]},
+      {"skill": 1409202, "when": [["not", "tag", 343032850], ["tag", -927108879]]},
+      {"skill": 1409260, "when": [["not", "tag", 343032850], ["tag", -1736764382]]},
+      {"skill": 1409202, "when": [["not", "tag", 343032850], ["not", "tag", 1431258026], ["not", "tag", -615981271], ["tag", 1674960297]]},
+      {"skill": 1409201, "when": [["not", "tag", 343032850], ["not", "tag", 1431258026], ["not", "tag", -615981271], ["not", "tag", -1322526668]]},
+      {"skill": 1409203}
+    ],
+    "Basic hold": [
+      {"skill": 1409272, "when": [["air"]]},
+      {"skill": 1409211, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Skill press": [
+      {"skill": 1409253, "when": [["next stage", 1409253, "==", 0]]},
+      {"nextStageOf": 1409253}
+    ],
+    "Liberation press": [
+      {"skill": 1409292, "when": [["not", "tag", -592555498], ["forte2", "<", 120], ["ground"]]},
+      {"skill": 1409293, "when": [["not", "tag", -592555498], ["forte2", "<", 120]]},
+      {"skill": 1409282, "when": [["not", "tag", -592555498], ["above", 1500]]},
+      {"skill": 1409281, "when": [["not", "tag", -592555498]]}
+    ],
+    "Jump press": [
+      {"skill": 1409260, "when": [["ground"]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 1409904, "when": [["ground"], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 1409903, "when": [["ground"]]},
+      {"skill": 1409902, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
+      {"skill": 1409901, "when": [["not", "tag", 1748929007]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-1800191060": "角色.Common.技能通用标识.闪避", "-1736764382": "角色.Katixiya.解放状态.技能.重击连段1", "-1322526668": "角色.Katixiya.解放状态.技能.下落攻击", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1011587350": "角色.Katixiya.解放状态.状态.记录普攻4", "-927108879": "角色.Katixiya.解放状态.技能.重击2", "-695480872": "角色.Katixiya.解放状态.技能.重击1", "-615981271": "角色.Common.技能通用标识.极限闪避反击", "-592555498": "战斗状态.技能限制.禁止大招", "-69562997": "功能.功能制作.保持持续奔跑", "97060560": "角色.Katixiya.技能.普攻1", "130615798": "角色.Katixiya.技能.普攻3", "147393417": "角色.Katixiya.技能.普攻2", "164171036": "角色.Katixiya.技能.普攻5", "242367136": "角色.Katixiya.解放状态.技能.普攻4", "326255231": "角色.Katixiya.解放状态.技能.普攻1", "343032850": "角色.Katixiya.解放状态.技能.普攻2", "359810469": "角色.Katixiya.解放状态.技能.普攻3", "1431258026": "角色.Katixiya.解放状态.技能.技能2", "1674960297": "角色.Common.技能通用标识.QTE", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1907158625": "角色.Katixiya.状态.凭依时间"}
+}

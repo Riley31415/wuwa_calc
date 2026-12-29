@@ -4,6 +4,7 @@ use super::frames::{Hit, Kind, Play};
 use super::gauges::Bars;
 use super::stamina::Rate;
 use super::stats::*;
+use super::time::Time;
 use super::valid::View;
 use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -106,20 +107,20 @@ impl Need {
     }
 }
 
-// Presses that name one spend it together. `upgrade`: while this is held, these frames and charges instead.
+// Presses that name one spend it together. `upgrade`: while this is held, this time and these charges instead.
 pub struct Cooldown {
-    pub frames: i32,
+    pub time: Time,
     pub charges: i32,
-    pub upgrade: Option<(E, i32, i32)>,
+    pub upgrade: Option<(E, Time, i32)>,
 }
-pub const COOLDOWN: Cooldown = Cooldown { frames: 0, charges: 1, upgrade: None };
+pub const COOLDOWN: Cooldown = Cooldown { time: Time::NONE, charges: 1, upgrade: None };
 // A press's, by what it is shared by.
 #[derive(Clone, Copy)]
 pub struct Recharge {
     pub key: usize,
-    pub frames: i32,
+    pub time: Time,
     pub charges: i32,
-    pub upgrade: Option<(E, i32, i32)>,
+    pub upgrade: Option<(E, Time, i32)>,
 }
 
 // Everything unset (`None`, `Any`, empty) is as the game's data in `plays` has it: what is written is the exception.
@@ -154,7 +155,7 @@ pub struct Action {
     pub empties: &'static [Kind],
     // What its data gives one Forte bar goes on another, or on none.
     pub renames: &'static [(Kind, Kind)],
-    pub cooldown: Option<i32>,
+    pub cooldown: Option<Time>,
     pub charges: i32,
     // Its own length counts where it writes both.
     pub shared_cooldown: Option<&'static Cooldown>,
@@ -447,15 +448,15 @@ impl Press {
         };
         let chain_bound = !a.after.is_empty() || !after_casts.is_empty() || a.cast_position != Position::Any;
         let swap_out = cast == Cast::Outro || input == Input::SwapOut;
-        let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|&n| n > 0).map(|frames| Recharge {
+        let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|of| of.is_some()).map(|time| Recharge {
             key: a.root() as *const Action as usize,
-            frames,
+            time,
             charges: a.charges,
             upgrade: None,
         });
         let shared = a.shared_cooldown.map(|cd| Recharge {
             key: cd as *const Cooldown as usize,
-            frames: a.cooldown.filter(|&own| own > 0).unwrap_or(cd.frames),
+            time: a.cooldown.filter(|own| own.is_some()).unwrap_or(cd.time),
             charges: cd.charges,
             upgrade: cd.upgrade,
         });

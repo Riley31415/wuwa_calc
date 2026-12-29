@@ -76,7 +76,7 @@
   "1308904002": {"stats": [["DefIgnore", 24]]},
   "1308905001": {"stats": []},
   "1308905002": {"stats": [["DmgBonus", 20, "Basic"]], "seconds": 8},
-  "1308906001": {"stats": [["DmgBonus", 40, "Basic"]]},
+  "1308906001": {"raises": [["DmgBonus", 40, "Basic"]]},
   "1308906003": {"unread": "effect 39:server-only", "cooldown": 600},
   "1308910001": {"stats": []},
   "1308910002": {"stats": []},

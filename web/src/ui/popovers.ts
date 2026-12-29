@@ -134,9 +134,10 @@ export function buffsPopover({ own, team, enemy }: Snap["held"], slotHue: Map<st
   const rank = (b: Held) => { const i = order.indexOf(b.owner); return i === -1 ? order.length : i; };
   const sorted = (buffs: Held[]) => [...buffs]
     .sort((a, b) => rank(a) - rank(b) || a.owner.localeCompare(b.owner) || a.name.localeCompare(b.name));
-  const left = (frames: number) => (frames > 0 ? ` <span class="left">(${Math.floor(frames / 6) / 10}s)</span>` : "");
+  const left = (seconds: number) => (seconds > 0
+    ? ` <span class="left">(${Math.floor(seconds * 10) / 10}s)</span>` : "");
   const said = ({ name, tick }: Held) => (tick === null ? name
-    : `${name} (tick in ${Math.round(tick / 6) / 10}s)`);
+    : `${name} (tick in ${Math.round(tick * 10) / 10}s)`);
   const rows = (b: Held) => (b.gameRows.length ? ` title="${esc(b.gameRows.join(", "))}"` : "");
   const row = (b: Held) => `<tr${rows(b)}>`
     + `<td class="s" style="--own:${slotHue.get(b.owner) ?? TUNE_BREAK_ENEMY.color}">`

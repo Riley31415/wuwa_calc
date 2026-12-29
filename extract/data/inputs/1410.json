@@ -1,0 +1,82 @@
+{
+  "BP_Input_Younuo": {
+    "keeps": {"Liberation": {"press": 0.3}, "Basic": {"press": 0.3, "hold": 0.3}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1410205, "when": [["tag", 603138836], ["tag", 19058783]]},
+      {"skill": 1410500, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 1410101, "when": [["ground"], ["not", "window"], ["tag", -2010155753]]},
+      {"skill": 1410001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 1410102, "when": [["ground"], ["tag", -2010155753], ["not", "tag", 95458625], ["tag", 426563666]]},
+      {"skill": 1410103, "when": [["ground"], ["tag", -2010155753], ["not", "tag", 95458625], ["tag", 629802119]]},
+      {"skill": 1410101, "when": [["ground"], ["tag", -2010155753]]},
+      {"skill": 1410002, "when": [["ground"], ["tag", 850906954]]},
+      {"skill": 1410003, "when": [["ground"], ["tag", 1628985049]]},
+      {"skill": 1410001, "when": [["ground"]]},
+      {"skill": 1410500, "when": [["tag", -1221493771], ["tag", -2010155753]]},
+      {"skill": 1410100, "when": [["tag", -1221493771]]},
+      {"skill": 1410102, "when": [["tag", -2010155753], ["window"], ["not", "tag", 95458625], ["tag", 426563666]]},
+      {"skill": 1410103, "when": [["tag", -2010155753], ["window"], ["not", "tag", 95458625], ["tag", 629802119]]},
+      {"skill": 1410101, "when": [["tag", -2010155753]]},
+      {"skill": 1410100, "when": [["not", "tag", 928219689]]}
+    ],
+    "Basic hold": [
+      {"skill": 1410205, "when": [["tag", 19058783]]},
+      {"command": "nothing", "when": [["tag", -1221493771], ["air"], ["not", "tag", -2010155753]]},
+      {"skill": 1410500, "when": [["tag", -1221493771]]},
+      {"command": "nothing", "when": [["not", "ended"], ["not", "window"]]},
+      {"skill": 1410102, "when": [["tag", -2010155753], ["not", "tag", 95458625], ["tag", 426563666]]},
+      {"skill": 1410103, "when": [["tag", -2010155753], ["not", "tag", 95458625], ["tag", 629802119]]},
+      {"skill": 1410101, "when": [["tag", -2010155753]]},
+      {"skill": 1410002, "when": [["ground"], ["tag", 850906954]]},
+      {"skill": 1410003, "when": [["ground"], ["tag", 1628985049]]},
+      {"skill": 1410001, "when": [["ground"]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["tag", 1155792662], ["air"]]},
+      {"skill": 1410203, "when": [["tag", 1155792662], ["tag", 324586812]]},
+      {"skill": 1410202, "when": [["tag", 1155792662]]},
+      {"skill": 1410201, "when": [["not", "tag", 2077191201], ["ground"]]},
+      {"command": "nothing", "when": [["not", "tag", 2077191201]]},
+      {"skill": 1410204, "when": [["tag", -2010155753]]},
+      {"skill": 1410203, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 1410300, "when": [["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"command": "jump", "when": [["not", "tag", -925267562], ["not", "tag", 2077191201]]},
+      {"skill": 1410005, "when": [["any", ["not", "tag", -925267562], ["tag", 2077191201]], ["tag", -2010155753]]},
+      {"skill": 1410004, "when": [["any", ["not", "tag", -925267562], ["tag", 2077191201]]]}
+    ],
+    "Jump hold": [
+      {"skill": 1410297, "when": [["tag", 2077191201]]}
+    ],
+    "Dodge press": [
+      {"skill": 1410800, "when": [["ground"], ["tag", 1748929007], ["tag", 2077191201], ["not", "tag", -2022873087], ["moving"]]},
+      {"skill": 1410801, "when": [["ground"], ["tag", 1748929007], ["tag", 2077191201], ["not", "tag", -2022873087]]},
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"skill": 100001, "when": [["ground"], ["moving"], ["not", "tag", 2077191201]]},
+      {"command": "nothing", "when": [["ground"], ["moving"], ["tag", -2022873087]]},
+      {"skill": 1410800, "when": [["ground"], ["moving"]]},
+      {"skill": 100001, "when": [["ground"], ["tag", -69562997], ["not", "tag", 2077191201]]},
+      {"command": "nothing", "when": [["ground"], ["tag", -69562997], ["tag", -2022873087]]},
+      {"skill": 1410801, "when": [["ground"], ["tag", -69562997]]},
+      {"skill": 100002, "when": [["ground"], ["not", "tag", 2077191201]]},
+      {"command": "nothing", "when": [["ground"], ["tag", -2022873087]]},
+      {"skill": 1410801, "when": [["ground"]]},
+      {"skill": 1410810, "when": [["tag", 1748929007], ["tag", 2077191201], ["not", "tag", -2022873087], ["moving"]]},
+      {"skill": 1410811, "when": [["tag", 1748929007], ["tag", 2077191201], ["not", "tag", -2022873087]]},
+      {"command": "nothing", "when": [["tag", 1748929007]]},
+      {"skill": 100003, "when": [["moving"], ["not", "tag", 2077191201]]},
+      {"command": "nothing", "when": [["moving"], ["tag", -2022873087]]},
+      {"skill": 1410810, "when": [["moving"]]},
+      {"skill": 100003, "when": [["tag", -69562997], ["not", "tag", 2077191201]]},
+      {"command": "nothing", "when": [["tag", -69562997], ["tag", -2022873087]]},
+      {"skill": 1410811, "when": [["tag", -69562997]]},
+      {"skill": 100004, "when": [["not", "tag", 2077191201]]},
+      {"skill": 1410811, "when": [["not", "tag", -2022873087]]}
+    ],
+    "holdAfter": {"Basic": 0.25, "Jump": 0.3}
+  },
+  "tags": {"-2022873087": "角色.R2T1YounuoMd10011.状态标识.月神状态闪避禁止", "-2010155753": "角色.R2T1YounuoMd10011.状态标识.月弓模式", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-925267562": "角色.Common.禁止开伞", "-69562997": "功能.功能制作.保持持续奔跑", "19058783": "角色.R2T1YounuoMd10011.状态标识.协奏能量满", "95458625": "角色.R2T1YounuoMd10011.技能标识.重击1", "324586812": "角色.R2T1YounuoMd10011.任务玩法.禁止月相流转", "426563666": "角色.R2T1YounuoMd10011.技能标识.月弓普攻1", "603138836": "角色.R2T1YounuoMd10011.任务玩法.0d0ec091", "629802119": "角色.R2T1YounuoMd10011.技能标识.月弓普攻2", "850906954": "角色.R2T1YounuoMd10011.技能标识.普攻1", "928219689": "角色.R2T1YounuoMd10011.状态标识.禁止下落攻击", "1155792662": "角色.R2T1YounuoMd10011.状态标识.E2可使用", "1628985049": "角色.R2T1YounuoMd10011.技能标识.普攻2", "1748929007": "角色.Common.技能通用标识.闪避禁止", "2077191201": "角色.R2T1YounuoMd10011.状态标识.月神状态"}
+}

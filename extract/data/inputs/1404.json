@@ -1,0 +1,42 @@
+{
+  "BP_InputComponent_Jiyan": {
+    "keeps": {"Skill": {"press": 0.3}, "Basic": {"press": 0.334, "hold": 0.3, "release": 1}, "Liberation": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 1404007, "when": [["air"], ["tag", -417964083]]},
+      {"skill": 1404007, "when": [["air"], ["not", "tag", -800617545], ["not", "tag", 1696562152]]},
+      {"skill": 1404006, "when": [["air"]]},
+      {"skill": 1404408, "when": [["tag", -1221493771], ["tag", -432937109]]},
+      {"skill": 1404407, "when": [["tag", -1221493771]]},
+      {"skill": 1404301, "when": [["tag", -432937109], ["not", "window"], ["ended"]]},
+      {"command": "nothing", "when": [["tag", -432937109], ["not", "window"]]},
+      {"skill": 1404302, "when": [["tag", -432937109], ["tag", -2077690248]]},
+      {"skill": 1404303, "when": [["tag", -432937109], ["tag", -2027357391]]},
+      {"skill": 1404301, "when": [["tag", -432937109]]},
+      {"skill": 1404002, "when": [["window"], ["tag", -1878278710]]},
+      {"skill": 1404003, "when": [["window"], ["tag", -1895056329]]},
+      {"skill": 1404004, "when": [["window"], ["tag", -1911833948]]},
+      {"skill": 1404005, "when": [["window"], ["tag", -1928611567]]},
+      {"skill": 1404008, "when": [["window"], ["tag", -468296940]]},
+      {"skill": 1404001, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["ground"], ["not", "ended"], ["not", "window"]]},
+      {"skill": 1404302, "when": [["ground"], ["tag", -432937109], ["tag", -2077690248]]},
+      {"skill": 1404303, "when": [["ground"], ["tag", -432937109], ["tag", -2027357391]]},
+      {"skill": 1404301, "when": [["ground"], ["tag", -432937109]]},
+      {"skill": 1404100, "when": [["ground"], ["not", "tag", -988791505]]}
+    ],
+    "Skill press": [
+      {"skill": 1404201, "when": [["not", "tag", -42554436], ["tag", 383114877]]},
+      {"skill": 1404200, "when": [["not", "tag", -42554436]]}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["ground"], ["energy", "of its most", "<", 1]]},
+      {"skill": 1404300, "when": [["ground"], ["forte2", "<", 30]]},
+      {"skill": 1404304, "when": [["ground"]]},
+      {"skill": 1404304, "when": [["not", "above", 1000], ["energy", "of its most", ">=", 1], ["forte2", ">=", 30]]}
+    ],
+    "holdAfter": {"Basic": 0.3}
+  },
+  "tags": {"-2077690248": "角色.R2T1JiyanMd10011.技能ID.大招普攻1", "-2027357391": "角色.R2T1JiyanMd10011.技能ID.大招普攻2", "-1928611567": "角色.R2T1JiyanMd10011.技能ID.普攻4", "-1911833948": "角色.R2T1JiyanMd10011.技能ID.普攻3", "-1895056329": "角色.R2T1JiyanMd10011.技能ID.普攻2", "-1878278710": "角色.R2T1JiyanMd10011.技能ID.普攻1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-988791505": "角色.R2T1JiyanMd10011.技能ID.蓄力攻击", "-800617545": "角色.R2T1JiyanMd10011.技能标识.空中E派生", "-468296940": "角色.R2T1JiyanMd10011.技能ID.空中普攻2", "-432937109": "角色.R2T1JiyanMd10011.技能标识.大招状态", "-417964083": "角色.R2T1JiyanMd10011.技能ID.空中普攻1", "-42554436": "角色.R2T1JiyanMd10011.技能ID.E技能", "383114877": "角色.R2T1JiyanMd10011.共鸣.共鸣1", "1696562152": "角色.R2T1JiyanMd10011.技能ID.蓄力攻击.挑飞"}
+}

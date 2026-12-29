@@ -102,7 +102,7 @@ fn suhsin(slot: &mut Mainslot, casts: &mut Vec<Action>) {
     slot.effect.name = "Reminiscence: Suhsin";
     slot.effect.grants = const { &[Change { when: FLARE_OR_UNISON, gives: &[own(&SUHSIN_BUFF)], ..CHANGE }] };
     let last = casts.pop().unwrap();
-    *casts = vec![Action { label: "Reminiscence: Suhsin", cooldown: Some(60 * 20), ..last }];
+    *casts = vec![Action { label: "Reminiscence: Suhsin", cooldown: Some(Time::frames(60 * 20)), ..last }];
 }
 static SUHSIN_BUFF: Effect = Effect {
     name: "Reminiscence: Suhsin (flare/unison)",

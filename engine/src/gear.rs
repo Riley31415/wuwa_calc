@@ -74,8 +74,8 @@ fn number(v: &Value, rank: usize) -> f64 {
 fn whole(v: &Value) -> Option<i32> {
     v.as_i64().map(|n| n as i32)
 }
-fn frames(v: &Value) -> Option<i32> {
-    v.as_f64().map(seconds::frames)
+fn time(v: &Value) -> Option<Time> {
+    v.as_f64().map(|seconds| Time::units(seconds::units(seconds)))
 }
 
 macro_rules! named {
@@ -295,7 +295,7 @@ fn echo_cast(v: &Value, label: String) -> Action {
         label: keep(label),
         cast_position: if air { base.cast_position } else { Grounded },
         end_position: if air && kind == "transform" { Grounded } else { base.end_position },
-        cooldown: frames(&v["cooldown"]).or(base.cooldown),
+        cooldown: time(&v["cooldown"]).or(base.cooldown),
         charges: whole("charges").unwrap_or(base.charges),
         element: word("element", base.element),
         kind: word("type", base.kind),

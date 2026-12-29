@@ -121,7 +121,7 @@ static MA3: Action = Action {
 static MDC: Action = Action {
     label: "Moonbow",
     plays: &[play(M1410, "1410500 AM_Attack02_Ex_LimitDodge")],
-    input_priority: 0,
+    input_priority: 11,
     needs: &[],
     ..MOONBOW
 };
@@ -151,12 +151,15 @@ static PULSE_OF_ORIGINS: Action = Action {
     label: "Pulse of Origins",
     plays: &[play(M1410, "1410201 AM_Skill01")],
     effect: READIES_REFRAIN,
+    cast_position: Grounded,
+    lacks: &[&LUNAR_CYCLE],
     ..ACTION
 };
 static CLOSING_REFRAIN: Action = Action {
     label: "Closing Refrain",
     plays: &[play(M1410, "1410202 AM_Skill02")],
     input_priority: 1,
+    cast_position: Grounded,
     holds: &[&CLOSING_REFRAIN_READY],
     effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
@@ -223,7 +226,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1410, "1410205 AM_Skill04")],
-    cooldown: Some(B1410.frames(1410100014)),
+    cooldown: Some(B1410.time(1410100014)),
     input_priority: 2,
     needs: &[Need::Least(Concerto, 10000.0)],
     effect: Effect {

@@ -25,7 +25,7 @@ static MIRAGE: Effect = Effect {
     lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
     ..BUFF
 };
-// Which sting a swap in goes on with, 2 or 3.
+// Which sting comes next, 2 or 3: it stands through her other presses and a swap.
 static STING_NEXT: [Effect; 2] =
     [Effect { rows: rows(&[buff(1607101001)]), ..BUFF }, Effect { rows: rows(&[buff(1607101002)]), ..BUFF }];
 
@@ -61,13 +61,22 @@ static MA: Action = Action {
 };
 
 const TRANCE: &[Need] = &[Need::Least(Forte1, 1.0)];
+const ENTERS_MIRAGE: Change = Change { when: Trigger::Not(&Trigger::Held(&MIRAGE)), gives: &[own(&MIRAGE)], ..CHANGE };
 static DELUSIVE_DIVE: Action = Action {
     label: "Delusive Dive",
     plays: &[play(M1607, "1607101 AM_H_Attack03")],
     casts: &[(Stamina, -2000.0)],
     end_position: Midair,
     needs: TRANCE,
-    effect: Effect { at_cast: &[Change { gives: &[own(&MIRAGE)], ..CHANGE }], ..BUFF },
+    bullets: &[Bullet {
+        at: At::Frame(22),
+        element: NONE,
+        kind: NONE,
+        subtype: NONE,
+        at_hit: &[ENTERS_MIRAGE],
+        ..BULLET
+    }],
+    cast_position: Grounded,
     ..KIT_ACTION
 };
 const PAYS_MIDAIR: Effect = Effect {
@@ -100,14 +109,15 @@ static STING1: Action = Action {
 static STING2: Action = Action {
     label: "Phantom Sting 2",
     plays: &[play(M1607, "1607012 AM_Sp_Attack02")],
-    after: &[&STING1],
+    also: &[Input::SwapIn],
+    holds: &[&MIRAGE, &STING_NEXT[0]],
     ..PHANTOM_STING
 };
-static STING2_SWAP_IN: Action = Action { holds: &[&MIRAGE, &STING_NEXT[0]], ..on_input(&STING2, Input::SwapIn) };
 static STING3: Action = Action {
     label: "Phantom Sting 3",
     plays: &[play(M1607, "1607013 AM_Sp_Attack03")],
-    after: &[&STING2],
+    also: &[Input::SwapIn],
+    holds: &[&MIRAGE, &STING_NEXT[1]],
     bullets: &[
         Bullet { subtype: COORDINATED, ..SPENDS_TRANCE },
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
@@ -115,12 +125,12 @@ static STING3: Action = Action {
     ],
     ..PHANTOM_STING
 };
-static STING3_SWAP_IN: Action = Action { holds: &[&MIRAGE, &STING_NEXT[1]], ..on_input(&STING3, Input::SwapIn) };
 
 static GRACEFUL_STEP: Action = Action {
     label: "Graceful Step",
     plays: &[play(M1607, "1607201 AM_Skill01")],
     casts: &[(Concerto, 1000.0)],
+    cast_position: Grounded,
     ..KIT_ACTION
 };
 const LEAVES_DREAM: &[Change] =
@@ -183,7 +193,7 @@ static DIFFUSION_ANSWERS: Effect = Effect {
     ..answering(B1607, 1607301304, &CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1))
 };
 
-static REBIRTH_CD: Cooldown = Cooldown { frames: B1607.frames(1607510004), ..COOLDOWN };
+static REBIRTH_CD: Cooldown = Cooldown { time: B1607.time(1607510004), ..COOLDOWN };
 const RIPPLE_DEF: Action =
     Action { label: "Ripple", plays: &[play(M1607, "1607401 AM_SkillQTE")], lacks: &[&MIRAGE], ..KIT_ACTION };
 static RIPPLE: Action = RIPPLE_DEF;
@@ -251,8 +261,8 @@ static HAZY_DREAM: Effect = Effect {
         }
         let cantarella = f.member_of(&CANTARELLA_RESONATOR);
         let deep = f.stacks_on(cantarella, &S6) > 0 && !(f.runs_any(INFLICTS_DREAM) && f.on_bullet(-1));
-        let unbreakable = if deep { 72 } else { 12 };
-        if DREAM_FRAMES - f.left(f.enemy(), &HAZY_DREAM) < unbreakable {
+        let unbreakable = Time::frames(if deep { 72 } else { 12 });
+        if Time::frames(DREAM_FRAMES) - f.left(f.enemy(), &HAZY_DREAM) < unbreakable {
             return;
         }
         f.revoke_on(f.enemy(), &HAZY_DREAM);
@@ -317,7 +327,7 @@ static S3: Effect = Effect {
     rows: rows(&[sequence(3), buff(1607301011)]),
     stats: &[(MulMv, 370.0, ANY)],
     when: ON_LIBERATION,
-    at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&MIRAGE)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::All(&[ON_LIBERATION, Trigger::Not(&Trigger::Held(&MIRAGE))]), ..ENTERS_MIRAGE }],
     ..PIECE
 };
 static S4: Effect = Effect {
@@ -355,7 +365,11 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
                 gives: &[own(&STING_NEXT[1])],
                 ..CHANGE
             },
-            Change { when: Trigger::Action(&[&STING3]), takes: &[own(&STING_NEXT[0]), own(&STING_NEXT[1])], ..CHANGE },
+            Change {
+                when: Trigger::Action(&[&STING3, &TIDAL_SURGE, &TIDAL_SURGE_REBIRTH]),
+                takes: &[own(&STING_NEXT[0]), own(&STING_NEXT[1])],
+                ..CHANGE
+            },
         ],
         ..PIECE
     },
@@ -401,8 +415,8 @@ pub static CANTARELLA: Loadout = Loadout {
             DELUSIVE_DIVE,
             STING1,
             FLICKERING_REVERIE,
-            STING1,
             STING2,
+            STING3,
             PERCEPTION_DRAIN,
             GENTLE_TENTACLES,
         ]]

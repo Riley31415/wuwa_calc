@@ -17,15 +17,17 @@ static CHAINSAW_MODE: Effect = Effect {
     name: "Chisa: Chainsaw Mode",
     rows: rows(&[buff(1508100000)]),
     lost_at_cast: Trigger::Action(&[&ERADICATION]),
+    lost_with_it: &[&RINGS_SPENT],
     ..BUFF
 };
+static RINGS_SPENT: Effect =
+    Effect { name: "Chisa: Sawring Eradication Ready", rows: rows(&[buff(1508404000)]), ..BUFF };
 static RENDING_LUNGE_READY: Effect = Effect {
     name: "Chisa: Rending Lunge Ready",
     rows: rows(&[buff(1508007001)]),
     lost_at_cast: Trigger::Action(&[&RENDING_LUNGE]),
     ..BUFF
 };
-const READY_LUNGE: Effect = Effect { at_cast: &[Change { gives: &[own(&RENDING_LUNGE_READY)], ..CHANGE }], ..BUFF };
 const MARK_SNARE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
 const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
@@ -54,15 +56,11 @@ static BA2: Action = Action {
     label: "Reign of Silence 2",
     plays: &[play(M1508, "1508002 AM_Attack02")],
     after: &[&BA1, &MA, &MOMENT_OF_NIHILITY, &INTRO_CAST],
-    effect: READY_LUNGE,
+    lacks: &[&CHAINSAW_MODE],
     ..BASIC_ATTACK
 };
-static DC: Action = Action {
-    label: "Reign of Silence 2",
-    plays: &[play(M1508, "1508011 AM_Attack02_LimitDodge")],
-    effect: READY_LUNGE,
-    ..CHISA_ACTION
-};
+static DC: Action =
+    Action { label: "Reign of Silence 2", plays: &[play(M1508, "1508011 AM_Attack02_LimitDodge")], ..CHISA_ACTION };
 static MA: Action = Action {
     label: "Reign of Silence Plunge",
     plays: &[play(M1508, "1508008 AM_AirAttack_End midair")],
@@ -75,7 +73,9 @@ static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Inpu
 static HA: Action = Action {
     label: "Reign of Silence",
     plays: &[play(M1508, "1508000 AM_H_Attack01")],
+    cast_position: Grounded,
     end_position: Midair,
+    in_window: true,
     ..CHISA_ACTION
 };
 static SEVERED_FACET: Action = Action {
@@ -97,11 +97,13 @@ static EYE_OF_UNRAVELING: Action = Action {
         }],
         ..MARK_SNARE
     },
+    cast_position: Grounded,
     ..CHISA_ACTION
 };
 const CHAINSAW_ENTRY: Action = Action {
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 100.0)],
+    lacks: &[&CHAINSAW_MODE],
     effect: Effect {
         at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], gives: &[own(&CHAINSAW_MODE)], ..CHANGE }],
         ..MARK_SNARE
@@ -130,17 +132,21 @@ static MOMENT_OF_NIHILITY: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
     ..CHISA_ACTION
 };
-static RENDING_LUNGE: Action = Action {
+const RENDING_LUNGE_DEF: Action = Action {
     label: "Rending Lunge",
     plays: &[play(M1508, "1508007 AM_Attack_Ex3")],
-    after: &[&BA2, &DC, &EYE_OF_UNRAVELING],
-    holds: &[&RENDING_LUNGE_READY],
+    lacks: &[&CHAINSAW_MODE],
     ..BASIC_ATTACK
 };
+static RENDING_LUNGE_AFTER_BA2: Action =
+    Action { form_of: Some(&RENDING_LUNGE), after: &[&BA2, &DC], ..RENDING_LUNGE_DEF };
+static RENDING_LUNGE: Action =
+    Action { input_priority: 2, cast_position: Grounded, holds: &[&RENDING_LUNGE_READY], ..RENDING_LUNGE_DEF };
 static HANGING_FINALITY: Action = Action {
     label: "Hanging Finality",
     plays: &[play(M1508, "1508003 AM_Attack03_Start"), play(M1508, "1508003 AM_Attack03_End midair")],
     after: &[&HA, &SEVERED_FACET, &RENDING_LUNGE],
+    lacks: &[&CHAINSAW_MODE],
     cast_position: Midair,
     end_position: Grounded,
     ..BASIC_ATTACK
@@ -193,6 +199,9 @@ const BLITZ: Action = Action {
             let spent = f.hit().map_or(0.0, |hit| -hit.gives[Forte1]).min(f.forte(1));
             if spent > 0.0 {
                 f.apply(&RING_CONSUMED, spent as i32);
+                if spent >= f.forte(1) {
+                    f.apply(&RINGS_SPENT, 1);
+                }
             }
         }),
         ..BUFF
@@ -200,7 +209,7 @@ const BLITZ: Action = Action {
     ..CHISA_ACTION
 };
 const RINGS_LEFT: &[Need] = &[Need::Least(Forte1, 1.0)];
-const AFTER_PLUNGE: &[&Action] = &[&MA, &HANGING_FINALITY];
+
 static BLITZ1: Action = Action {
     label: "Sawring Blitz 1",
     plays: &[play(M1508, "1508401 AM_Sp_Attack01")],
@@ -213,20 +222,21 @@ static BLITZ2: Action = Action {
     label: "Sawring Blitz 2",
     plays: &[play(M1508, "1508402 AM_Sp_Attack05").first_hits(8)],
     input_priority: 1,
-    after: &[&BLITZ1, &SERRATED_LOOP],
+    after: &[&BLITZ1, &SERRATED_LOOP, &EYE_OF_UNRAVELING],
     needs: RINGS_LEFT,
     ..BLITZ
 };
 static BLITZ2_DODGE_COUNTER: Action = Action {
     label: "Sawring Blitz 2",
     plays: &[play(M1508, "1508422 AM_Sp_Attack05_LimitDodge").first_hits(8)],
+    input_priority: 11,
     ..BLITZ
 };
-static BLITZ2_AFTER_PLUNGE: Action = Action {
-    label: "Sawring Blitz 2 (After Plunge)",
+static BLITZ2_AFTER_INTRO: Action = Action {
+    label: "Sawring Blitz 2 (After Intro)",
     plays: &[play(M1508, "1508432 AM_Sp_Attack05_1").first_hits(8)],
     input_priority: 1,
-    after: AFTER_PLUNGE,
+    after: &[&INTRO_CAST],
     in_window: true,
     ..BLITZ
 };
@@ -235,12 +245,13 @@ static BLITZ2_DISCORDANCE: Action = Action {
     cast: Cast::None,
     plays: &[play(M1508, "1508412 AM_Sp_Attack05_Ex_F")],
     input: Input::Auto,
-    after: &[&BLITZ2, &BLITZ2_AFTER_PLUNGE, &BLITZ2_DODGE_COUNTER],
+    after: &[&BLITZ2, &BLITZ2_AFTER_INTRO, &BLITZ2_DODGE_COUNTER],
     ..BLITZ
 };
 static BLITZ2_HOLD: Action = Action {
     label: "Sawring Blitz 2 (Hold)",
     plays: &[play(M1508, "1508402 AM_Sp_Attack05")],
+    cast_position: Grounded,
     input: Input::BasicHold,
     input_priority: 1,
     ..BLITZ
@@ -252,20 +263,20 @@ static BLITZ2_HOLD_DODGE_COUNTER: Action = Action {
     input_priority: 12,
     ..BLITZ
 };
-static BLITZ2_HOLD_AFTER_PLUNGE: Action = Action {
-    label: "Sawring Blitz 2 (Hold After Plunge)",
+static BLITZ2_HOLD_AFTER_LANDING: Action = Action {
+    label: "Sawring Blitz 2 (Hold After Plunge Or Intro)",
     plays: &[play(M1508, "1508432 AM_Sp_Attack05_1")],
     input: Input::BasicHold,
     input_priority: 2,
-    after: AFTER_PLUNGE,
+    after: &[&MA, &INTRO_CAST],
     in_window: true,
     ..BLITZ
 };
 const AFTER_STAGE_2: &[&Action] = &[
     &BLITZ2,
     &BLITZ2_HOLD,
-    &BLITZ2_AFTER_PLUNGE,
-    &BLITZ2_HOLD_AFTER_PLUNGE,
+    &BLITZ2_AFTER_INTRO,
+    &BLITZ2_HOLD_AFTER_LANDING,
     &BLITZ2_DODGE_COUNTER,
     &BLITZ2_HOLD_DODGE_COUNTER,
     &BLITZ2_DISCORDANCE,
@@ -273,7 +284,7 @@ const AFTER_STAGE_2: &[&Action] = &[
 static BLITZ3: Action = Action {
     label: "Sawring Blitz 3",
     input: Input::Basic,
-    plays: &[play(M1508, "1508403 AM_Sp_Attack03").first_hits(8)],
+    plays: &[play(M1508, "1508423 AM_Sp_Attack03_1").first_hits(8)],
     input_priority: 1,
     after: AFTER_STAGE_2,
     needs: RINGS_LEFT,
@@ -282,7 +293,7 @@ static BLITZ3: Action = Action {
 static BLITZ3_FALLTONE: Action = Action {
     label: "Forte Basic - Sawring Blitz 3: Falltone",
     cast: Cast::None,
-    plays: &[play(M1508, "1508403 AM_Sp_Attack03_End").alone()],
+    plays: &[play(M1508, "1508423 AM_Sp_Attack03_End").alone()],
     input: Input::Auto,
     after: &[&BLITZ3],
     ..BLITZ
@@ -295,25 +306,33 @@ static BLITZ3_HOLD: Action = Action {
     after: AFTER_STAGE_2,
     ..BLITZ
 };
-static ERADICATION: Action = Action {
+const ERADICATION_DEF: Action = Action {
     label: "Sawring Eradication",
     plays: &[play(M1508, "1508404 AM_Sp_Attack03_Ex")],
-    input_priority: 1,
-    after: &[&BLITZ3, &BLITZ3_FALLTONE, &BLITZ3_HOLD],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }],
     effect: BUFF,
     ..BLITZ
+};
+static ERADICATION: Action =
+    Action { input_priority: 1, after: &[&BLITZ3, &BLITZ3_FALLTONE, &BLITZ3_HOLD], ..ERADICATION_DEF };
+static ERADICATION_RINGS_SPENT: Action = Action {
+    form_of: Some(&ERADICATION),
+    also: &[Input::BasicHold],
+    input_priority: 3,
+    cast_position: Grounded,
+    holds: &[&CHAINSAW_MODE, &RINGS_SPENT],
+    ..ERADICATION_DEF
 };
 
 const BLITZ_CHAIN: Trigger = Trigger::Action(&[
     &BLITZ1,
     &BLITZ2,
     &BLITZ2_DODGE_COUNTER,
-    &BLITZ2_AFTER_PLUNGE,
+    &BLITZ2_AFTER_INTRO,
     &BLITZ2_DISCORDANCE,
     &BLITZ2_HOLD,
     &BLITZ2_HOLD_DODGE_COUNTER,
-    &BLITZ2_HOLD_AFTER_PLUNGE,
+    &BLITZ2_HOLD_AFTER_LANDING,
     &BLITZ3,
     &BLITZ3_FALLTONE,
     &BLITZ3_HOLD,

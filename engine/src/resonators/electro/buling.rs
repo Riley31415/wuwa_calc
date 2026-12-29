@@ -44,8 +44,16 @@ static BA3: Action = Action {
 static BA4: Action = Action {
     label: "Hexagram Calls, Lightning Falls 4",
     plays: &[play(M1307, "1307004 AM_Attack04")],
-    after: &[&BA3, &IN_SHADOW_THUNDER_STIRS, &DC],
+    after: &[&BA3, &DC],
     effect: GAINS_THUNDER,
+    ..BASIC_ATTACK
+};
+static BA4_AFTER_SKILL: Action = Action {
+    label: "Hexagram Calls, Lightning Falls 4",
+    plays: &[play(M1307, "1307006 AM_Attack04_1")],
+    after: &[&IN_SHADOW_THUNDER_STIRS],
+    effect: GAINS_THUNDER,
+    form_of: Some(&BA4),
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
@@ -60,8 +68,7 @@ static MA: Action = Action {
 };
 static DC: Action = Action {
     label: "Hexagram Calls, Lightning Falls 3",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1307, "1307003 AM_Attack03")],
+    plays: &[play(M1307, "1307031 AM_Attack03_Limitdodge")],
     ..ACTION
 };
 
@@ -82,12 +89,14 @@ static HA_MOUNTAIN_OVER_THUNDER: Action = Action {
     label: "Mountain Over Thunder",
     plays: &[play(M1307, "1307011 AM_Attack_Hold01AB")],
     holds: &[&MOUNTAIN_OVER_THUNDER_READY],
+    cast_position: Grounded,
     ..TRIGRAM_HEAVY
 };
 static HA_THUNDER_OVER_MOUNTAIN: Action = Action {
     label: "Thunder Over Mountain",
     plays: &[play(M1307, "1307012 AM_Attack_Hold01BA")],
     holds: &[&THUNDER_OVER_MOUNTAIN_READY],
+    cast_position: Grounded,
     ..TRIGRAM_HEAVY
 };
 static HA_TWIN_MOUNTAINS: Action = Action {
@@ -101,6 +110,7 @@ static HA_TWIN_MOUNTAINS: Action = Action {
         }),
         ..SPENDS_TRIGRAMS
     }],
+    cast_position: Grounded,
     ..TRIGRAM_HEAVY
 };
 static HA_TWIN_THUNDERS: Action = Action {
@@ -115,6 +125,7 @@ static HA_TWIN_THUNDERS: Action = Action {
         }),
         ..SPENDS_TRIGRAMS
     }],
+    cast_position: Grounded,
     ..TRIGRAM_HEAVY
 };
 static TWIN_THUNDERS_HEALS: Effect = Effect {
@@ -145,6 +156,7 @@ static IN_SHADOW_THUNDER_STIRS: Action = Action {
     label: "In Shadow Thunder Stirs",
     plays: &[play(M1307, "1307041 AM_Skill01")],
     effect: Effect { on_cast: Some(|f| gain_trigram(f, THUNDER)), ..BUFF },
+    cast_position: Grounded,
     ..ACTION
 };
 
@@ -155,32 +167,45 @@ static HARMONY: Action = Action {
     input_priority: 1,
     holds: &[&YIN_YANG_BALANCE],
     shared_cooldown: Some(&LIBERATION_CD),
-    bullets: &[Bullet {
-        element: NONE,
-        kind: NONE,
-        on_hit: Some(|f| {
-            if f.is_held(&S5) {
-                inflict_flare(f, 6);
-            }
-        }),
-        ..BULLET
-    }],
+    bullets: &[
+        Bullet {
+            element: NONE,
+            kind: NONE,
+            on_hit: Some(|f| {
+                if f.is_held(&S5) {
+                    inflict_flare(f, 6);
+                }
+            }),
+            ..BULLET
+        },
+        Bullet {
+            at: At::Frame(ARRAY_LAUNCH),
+            commit: Some(0),
+            element: NONE,
+            kind: NONE,
+            subtype: NONE,
+            at_hit: &[Change { gives: &[team(&FIVE_THUNDERS_SPELL_ARRAY)], ..CHANGE }],
+            ..BULLET
+        },
+    ],
     effect: Effect {
         on_cast: Some(|f| f.cancel(&[&ARRAY_PULLS])),
         at_cast: &[Change {
             takes: &[team(&PRIMORDIAL_QI), team(&YIN_AND_YANG), team(&HEAVEN_EARTH_MIND), own(&YIN_YANG_BALANCE)],
-            gives: &[team(&PRIMORDIAL_QI), team(&FIVE_THUNDERS_SPELL_ARRAY)],
+            gives: &[team(&PRIMORDIAL_QI)],
             plays: &[&ARRAY_PULLS],
             ..CHANGE
         }],
         ..BUFF
     },
+    cast_position: Grounded,
     ..ACTION
 };
 static FLASHING_THUNDER_SPELL: Action = Action {
     label: "Flashing Thunder Spell",
     plays: &[play(M1307, "1307051 AM_Burst01")],
     shared_cooldown: Some(&LIBERATION_CD),
+    cast_position: Grounded,
     ..ACTION
 };
 static LIB: Action = Action {
@@ -190,8 +215,8 @@ static LIB: Action = Action {
 };
 
 const ARRAY_PULL: Hit = play(M1307, "damage 1307019002").hits[0];
-// The array is launched on 235, and it the bullets that pull.
-const FIRST_PULL: i32 = 235 + F1307.after(1307019002, 1307019006) + F1307.delay(1307019011);
+const ARRAY_LAUNCH: i32 = 235;
+const FIRST_PULL: i32 = ARRAY_LAUNCH + F1307.after(1307019002, 1307019006) + F1307.delay(1307019011);
 const PULLS_APART: i32 = F1307.every(1307019006, 1307019011);
 const fn pull(nth: i32) -> Bullet {
     Bullet {
@@ -220,18 +245,15 @@ static ARRAY_PULLS: Action = Action {
         pull(8),
         pull(9),
         pull(10),
-        Bullet {
-            on_hit: Some(|f| {
-                inflict_flare(f, 2);
-                f.revoke_on(f.team(), &FIVE_THUNDERS_SPELL_ARRAY);
-            }),
-            ..pull(11)
-        },
+        pull(11),
     ],
     ..ACTION
 };
-static FIVE_THUNDERS_SPELL_ARRAY: Effect =
-    Effect { name: "Buling: Five Thunders Spell Array", rows: rows(&[buff(1307600003)]), ..BUFF };
+static FIVE_THUNDERS_SPELL_ARRAY: Effect = Effect {
+    name: "Buling: Five Thunders Spell Array",
+    lost_with_it: &[&YIN_AND_YANG, &HEAVEN_EARTH_MIND],
+    ..B1307.buff(1307600003)
+};
 
 static SUMMON_AND_SMITE: Action = Action {
     label: "Summon and Smite",
@@ -259,12 +281,8 @@ static EXORCISM_HEALS: Effect = Effect {
 };
 static BULING_OUTRO: Effect = Effect { name: "Buling: Outro", ..B1307.buff(2002203706) };
 
-fn turn_spell(f: &mut Fight, next: Option<E>) {
-    if f.team_stacks(&FIVE_THUNDERS_SPELL_ARRAY) == 0 {
-        f.revoke_on(f.team(), f.effect);
-    } else if let Some(next) = next
-        && f.press.input == Input::Intro
-    {
+fn turn_spell(f: &mut Fight, next: E) {
+    if f.press.input == Input::Intro && f.team_stacks(&FIVE_THUNDERS_SPELL_ARRAY) > 0 {
         f.revoke_on(f.team(), f.effect);
         f.apply_on(f.team(), next, 1);
     }
@@ -272,13 +290,13 @@ fn turn_spell(f: &mut Fight, next: Option<E>) {
 static PRIMORDIAL_QI: Effect = Effect {
     name: "Buling: Thunder Spell - Primordial Qi",
     rows: rows(&[buff(1307600001), passive(1307071)]),
-    every_cast: Some(|f| turn_spell(f, Some(&YIN_AND_YANG))),
+    every_cast: Some(|f| turn_spell(f, &YIN_AND_YANG)),
     ..BUFF
 };
 static YIN_AND_YANG: Effect = Effect {
     name: "Buling: Thunder Spell - Yin and Yang",
     rows: rows(&[buff(1307600004), buff(1307600006)]),
-    every_cast: Some(|f| turn_spell(f, Some(&HEAVEN_EARTH_MIND))),
+    every_cast: Some(|f| turn_spell(f, &HEAVEN_EARTH_MIND)),
     stats: &[B1307.line(1307600006)],
     when: Trigger::Active,
     ..BUFF
@@ -286,7 +304,6 @@ static YIN_AND_YANG: Effect = Effect {
 static HEAVEN_EARTH_MIND: Effect = Effect {
     name: "Buling: Thunder Spell - Heaven, Earth, Mind",
     rows: rows(&[buff(1307600005), buff(1307600006), buff(1307600007), buff(1307600009)]),
-    every_cast: Some(|f| turn_spell(f, None)),
     stats: &[B1307.line(1307600006), B1307.line(1307600007)],
     when: Trigger::Active,
     pays: &[Pay {
@@ -365,7 +382,7 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static S2_COOLDOWN: Effect =
-    Effect { rows: rows(&[passive(1307073)]), duration: Duration::Frames(P1307.cooldown(1307073)), ..BUFF };
+    Effect { rows: rows(&[passive(1307073)]), duration: Duration::Time(P1307.cooldown(1307073)), ..BUFF };
 static S2: Effect = Effect {
     name: "Buling S2",
     rows: rows(&[buff(13078000501)]),
@@ -428,7 +445,7 @@ pub static BULING: Loadout = Loadout {
             BA1,
             SUMMON_AND_SMITE,
             IN_SHADOW_THUNDER_STIRS,
-            BA4.commit(0),
+            BA4_AFTER_SKILL.commit(0),
             JUMP,
             MA,
             BA1,

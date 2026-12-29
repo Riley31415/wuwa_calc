@@ -1,0 +1,34 @@
+{
+  "BP_Input_Lili": {
+    "keeps": {"Basic": {"press": 0.2, "hold": 0.3}, "Skill": {"press": 0.3, "hold": 0.2, "release": 0.2}},
+    "Basic press": [
+      {"skill": 151240032, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 15124001, "when": [["ground"], ["not", "window"]]},
+      {"skill": 15124002, "when": [["ground"], ["tag", -1632857927]]},
+      {"skill": 15124004, "when": [["ground"], ["not", "tag", 1841511822], ["tag", 1271662629]]},
+      {"skill": 15124001, "when": [["ground"], ["not", "tag", 1841511822], ["tag", 160562220]]},
+      {"skill": 15124004, "when": [["ground"], ["not", "tag", 1841511822], ["not", "tag", -1877124479], ["not", "tag", 1481093738], ["tag", -1789931525]]},
+      {"skill": 15124001, "when": [["ground"], ["not", "tag", 1841511822], ["not", "tag", -1877124479], ["not", "tag", 1481093738]]},
+      {"skill": 15124003, "when": [["ground"]]},
+      {"skill": 15124201, "when": [["not", "tag", -277437908]]}
+    ],
+    "Basic hold": [
+      {"skill": 151240032, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 15124101, "when": [["ground"], ["window"], ["forte1", "of its most", ">=", 1], ["tag", 1676578970]]},
+      {"skill": 15124103, "when": [["ground"], ["window"], ["forte1", "of its most", ">=", 1]]},
+      {"skill": 15124002, "when": [["ground"], ["window"], ["tag", -1632857927]]},
+      {"skill": 15124003, "when": [["ground"], ["window"], ["tag", 1841511822]]},
+      {"skill": 15124004, "when": [["ground"], ["window"], ["tag", 1271662629]]},
+      {"skill": 15124001, "when": [["ground"]]}
+    ],
+    "Skill press": [
+      {"skill": 15126001, "when": [["ground"]]}
+    ],
+    "Liberation press": [
+      {"skill": 15128002, "when": [["tag", 1183895655]]},
+      {"skill": 15128001, "when": [["energy", "of its most", ">=", 1], ["any", ["ground"], ["not", "above", 1000]]]}
+    ],
+    "holdAfter": {"Basic": 0.25}
+  },
+  "tags": {"-1877124479": "角色.R2T1LiliMd10011.技能ID.QTE", "-1789931525": "角色.R2T1LiliMd10011.技能ID.闪反普通攻击3", "-1632857927": "角色.R2T1LiliMd10011.技能ID.普通攻击1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-277437908": "角色.R2T1LiliMd10011.技能ID.白重击", "160562220": "角色.R2T1LiliMd10011.技能ID.普通攻击4", "1183895655": "角色.R2T1LiliMd10011.技能ID.大招", "1271662629": "角色.R2T1LiliMd10011.技能ID.普通攻击3", "1481093738": "角色.R2T1LiliMd10011.技能ID.强化QTE", "1676578970": "角色.R2T1LiliMd10011.逻辑标识.美梦标识", "1841511822": "角色.R2T1LiliMd10011.技能ID.普通攻击2"}
+}

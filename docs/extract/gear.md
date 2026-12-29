@@ -75,6 +75,7 @@ and one or more of these in its place:
 | --- | --- |
 | `converts` | by another stat: `to` and `from` (`[stat, tag]`), `per` for each `step` of `from` past `over`, up to `most`, and `plus` beside. `value` is `base` or `bonus` where it is only that part of `from`, `of` whose it is where not its holder's (`giver`, `attacker`, `target`), `fixed` where it is read once, as the row is given. A `from` of `Forte1` to `Forte4` is in the game's units of the gauge |
 | `sets` | the stat becomes this |
+| `raises` | the stat by this share of all of it, whatever its source (policy 10) |
 | `amps` | `[bucket, value, tag]`: an amplify that multiplies apart from the others (wuwa_extract's `docs/game/skills.md` # Amplify) |
 | `once` | paid once, whatever its stacks |
 | `stacksOf` | paid for each stack of another `buff`, its holder's or `of` the target |
@@ -95,7 +96,9 @@ some buffs). They stand beside `stats`.
 
 - No `seconds` is for good, no `stacks` is one, no `expiresBy` beside `seconds` and `stacks` is all of them at once
 - `period` is the time between its ticks, with `ticksAtOnce` where the first comes as it is applied instead of a period
-  later (0.02 s in, **C#** `BaseBuffComponent.OnBuffAdded`)
+  later (0.02 s in, **C#** `BaseBuffComponent.OnBuffAdded`). The game raises one under 0.034 s to 0.034, and one under 0.2 s to 0.2
+  where its effect is one of `ExtraEffectIdSets.periodExecutionIds` (**C#** `ActiveBuffInternal.RefreshPeriodInternal`), so the
+  file has what runs: no resonator's row is raised today
 - `cooldown` is a trigger's own, between two answers of it, and `cooldownPerTarget` the same for each target
   (`ExtraEffectCD`, `ExtraEffectCdForTarget`). A trigger that launches a bullet has at least 0.5 s, whatever its row says
   (**C#** `ExtraEffectLibrary`)

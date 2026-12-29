@@ -1,0 +1,132 @@
+{
+  "BP_Input_Aimisi_2": {
+    "keeps": {"Dodge": {"press": 0.3}, "Basic": {"press": 0.23, "hold": 0.35, "release": 0.28}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 12101006, "when": [["ground"], ["tag", -1221493771]]},
+      {"skill": 12101002, "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["tag", -1648056068]]},
+      {"skill": 12101004, "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", 1362304462], ["tag", -1549698387]]},
+      {"skill": 12101004, "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", 1362304462], ["not", "tag", 429596581], ["not", "tag", 1887739468], ["tag", -234240206]]},
+      {"skill": 12101001, "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", 1362304462], ["not", "tag", 429596581], ["not", "tag", 1887739468], ["tag", 746248831]]},
+      {"command": "nothing", "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", 1362304462], ["not", "tag", 429596581], ["not", "tag", 1887739468], ["not", "tag", 902216459], ["not", "tag", -465606003], ["not", "tag", -1033503246], ["not", "tag", 1259250963], ["not", "tag", 1253639179]]},
+      {"skill": 12101003, "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", 1362304462], ["not", "tag", 429596581], ["not", "tag", 1887739468], ["not", "tag", 902216459], ["not", "tag", -465606003], ["not", "tag", -1033503246]]},
+      {"skill": 12101002, "when": [["ground"], ["window"], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", 1362304462]]},
+      {"skill": 12101003, "when": [["ground"], ["window"]]}
+    ],
+    "Basic hold": [
+      {"skill": 12101005, "when": [["ground"], ["not", "tag", 443489183]]}
+    ],
+    "Basic release": [
+      {"command": "nothing", "when": [["air"], ["tag", 429596581], ["not", "window"]]},
+      {"skill": 12101007, "when": [["air"]]},
+      {"skill": 12101001, "when": [["not", "tag", -1221493771], ["not", "tag", 1032419773], ["not", "window"], ["held", "<", 0.27]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["not", "tag", 247622984], ["tag", -844145458], ["air"], ["above", 1000]]},
+      {"skill": 12101202, "when": [["not", "tag", 247622984], ["tag", -844145458]]},
+      {"command": "nothing", "when": [["not", "tag", 247622984], ["forte2", ">=", 10000], ["tag", 982722547], ["air"], ["above", 1000]]},
+      {"skill": 12101103, "when": [["not", "tag", 247622984], ["forte2", ">=", 10000], ["tag", 982722547]]},
+      {"skill": 12101104, "when": [["not", "tag", 247622984], ["tag", -1441681125]]},
+      {"skill": 12101102, "when": [["not", "tag", 247622984], ["tag", 833486288]]},
+      {"skill": 12101101, "when": [["not", "tag", 247622984]]},
+      {"skill": 12101007, "when": [["air"]]},
+      {"skill": 12101192, "when": [["window"], ["tag", 811650466]]},
+      {"skill": 12101193, "when": [["window"], ["tag", -584238387]]},
+      {"skill": 12101194, "when": [["window"], ["tag", 778757374]]},
+      {"skill": 12101192, "when": [["window"], ["not", "tag", 705731169], ["not", "tag", -1648056068], ["tag", 1362304462]]},
+      {"skill": 12101193, "when": [["window"], ["not", "tag", 705731169], ["not", "tag", -1648056068], ["tag", -1549698387]]},
+      {"command": "nothing", "when": [["window"], ["not", "tag", 705731169], ["not", "tag", -1648056068], ["not", "tag", 746248831]]},
+      {"skill": 12101191, "when": [["any", ["window"], ["ended"]]]}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["air"], ["above", 1000]]},
+      {"skill": 12101202, "when": [["tag", -844145458]]},
+      {"skill": 12101201, "when": [["not", "tag", 860414201], ["energy", "of its most", ">=", 1]]}
+    ],
+    "holdAfter": {"Basic": 0.27}
+  },
+  "BP_Input_AimisiGD_2": {
+    "keeps": {"Dodge": {"press": 0.3}, "Basic": {"press": 0.23, "hold": 0.35, "release": 0.28}, "Skill": {"press": 0.3}},
+    "Basic press": [
+      {"skill": 12102011, "when": [["not", "tag", 120701695], ["any", ["tag", 146426896], ["tag", 64083188]]]},
+      {"skill": 12102008, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["air"], ["not", "tag", -1267021124], ["not", "tag", 1146333993], ["not", "tag", -1373721413]]},
+      {"skill": 12102004, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["air"], ["not", "tag", -1267021124]]},
+      {"skill": 12102005, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["tag", -1221493771]]},
+      {"command": "nothing", "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "window"]]},
+      {"skill": 12102001, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["tag", -1800191060]]},
+      {"skill": 12102002, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["tag", 1880340568]]},
+      {"skill": 12102004, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", -1732517230], ["tag", 1146333993]]},
+      {"skill": 12102001, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", -1732517230], ["not", "tag", 1900959121], ["not", "tag", 1645505880], ["tag", -1185753525]]},
+      {"skill": 12102004, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", -1732517230], ["not", "tag", 1900959121], ["not", "tag", 1645505880], ["tag", -1373721413]]},
+      {"command": "nothing", "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", -1732517230], ["not", "tag", 1900959121], ["not", "tag", 1645505880], ["not", "tag", -465606003], ["not", "tag", -1756455817], ["not", "tag", -1033503246], ["not", "tag", 1259250963], ["not", "tag", -1465761682]]},
+      {"skill": 12102003, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", -1732517230], ["not", "tag", 1900959121], ["not", "tag", 1645505880], ["not", "tag", -465606003], ["not", "tag", -1756455817], ["not", "tag", -1033503246]]},
+      {"skill": 12102002, "when": [["not", "tag", 120701695], ["not", "tag", 654736179], ["not", "tag", -706560414], ["not", "tag", 841044302], ["not", "tag", -1732517230]]},
+      {"skill": 12102003, "when": [["not", "tag", 120701695], ["not", "tag", 654736179]]},
+      {"skill": 12102008, "when": [["air"], ["not", "tag", -1267021124]]},
+      {"skill": 12102001}
+    ],
+    "Basic hold": [
+      {"command": "nothing", "when": [["air"], ["not", "tag", -1267021124]]},
+      {"skill": 12102006, "when": [["not", "tag", 443489183]]}
+    ],
+    "Basic release": [
+      {"command": "nothing", "when": [["air"], ["not", "tag", -1267021124]]},
+      {"skill": 12102001, "when": [["not", "tag", -1221493771], ["not", "tag", -1814642127], ["not", "window"], ["held", "<", 0.27]]}
+    ],
+    "Skill press": [
+      {"command": "nothing", "when": [["tag", -844145458], ["not", "tag", -1267021124], ["air"], ["above", 1000]]},
+      {"skill": 12101202, "when": [["tag", -844145458]]},
+      {"command": "nothing", "when": [["forte2", ">=", 10000], ["tag", 982722547], ["air"], ["above", 1000]]},
+      {"skill": 12102103, "when": [["forte2", ">=", 10000], ["tag", 982722547]]},
+      {"skill": 12101104, "when": [["tag", -1441681125]]},
+      {"skill": 12102102, "when": [["tag", 833486288]]},
+      {"skill": 12101012, "when": [["tag", -465606003], ["window"]]},
+      {"skill": 12102101}
+    ],
+    "Liberation press": [
+      {"command": "nothing", "when": [["not", "tag", -1267021124], ["air"], ["above", 1000]]},
+      {"skill": 12101202, "when": [["tag", -844145458]]},
+      {"skill": 12101201, "when": [["not", "tag", 860414201], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Jump press": [
+      {"command": "jump", "when": [["not", "tag", 146914653], ["not", "tag", -1750579735], ["not", "tag", -291592299]]}
+    ],
+    "Jump release": [
+      {"command": "jump", "when": [["not", "tag", 64083188]]}
+    ],
+    "Dodge press": [
+      {"command": "nothing", "when": [["ground"], ["tag", 1748929007]]},
+      {"command": "nothing", "when": [["ground"], ["moving"], ["tag", 146914653], ["not", "tag", 120701695]]},
+      {"skill": 12102815, "when": [["ground"], ["moving"], ["not", "tag", -354673116], ["not", "tag", 1944836470]]},
+      {"skill": 12102801, "when": [["ground"], ["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -60, 60, True, True)"]]},
+      {"skill": 12102804, "when": [["ground"], ["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, 60, 140, True, True)"]]},
+      {"skill": 12102803, "when": [["ground"], ["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -140, -60, True, True)"]]},
+      {"skill": 12102802, "when": [["ground"], ["moving"]]},
+      {"command": "nothing", "when": [["ground"], ["tag", 146914653], ["not", "tag", 120701695]]},
+      {"skill": 12102816, "when": [["ground"], ["not", "tag", -354673116], ["not", "tag", 1944836470]]},
+      {"skill": 12102801, "when": [["ground"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -60, 60, True, True)"]]},
+      {"skill": 12102804, "when": [["ground"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, 60, 140, True, True)"]]},
+      {"skill": 12102803, "when": [["ground"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -140, -60, True, True)"]]},
+      {"skill": 12102802, "when": [["ground"]]},
+      {"command": "nothing", "when": [["not", "tag", 1748929007], ["moving"], ["tag", 146914653], ["not", "tag", 120701695]]},
+      {"skill": 12102817, "when": [["not", "tag", 1748929007], ["moving"], ["not", "tag", -354673116], ["not", "tag", 1944836470]]},
+      {"skill": 12102805, "when": [["not", "tag", 1748929007], ["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -60, 60, True, True)"]]},
+      {"skill": 12102808, "when": [["not", "tag", 1748929007], ["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, 60, 140, True, True)"]]},
+      {"skill": 12102807, "when": [["not", "tag", 1748929007], ["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -140, -60, True, True)"]]},
+      {"skill": 12102806, "when": [["not", "tag", 1748929007], ["moving"]]},
+      {"command": "nothing", "when": [["not", "tag", 1748929007], ["tag", 146914653], ["not", "tag", 120701695]]},
+      {"skill": 12102818, "when": [["not", "tag", 1748929007], ["not", "tag", -354673116], ["not", "tag", 1944836470]]},
+      {"skill": 12102805, "when": [["not", "tag", 1748929007], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -60, 60, True, True)"]]},
+      {"skill": 12102808, "when": [["not", "tag", 1748929007], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, 60, 140, True, True)"]]},
+      {"skill": 12102807, "when": [["not", "tag", 1748929007], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -140, -60, True, True)"]]},
+      {"skill": 12102806, "when": [["not", "tag", 1748929007]]}
+    ],
+    "Drop press": [
+      {"command": "drop", "when": [["not", "tag", 146914653]]}
+    ],
+    "Drop release": [
+      {"command": "drop", "when": [["not", "tag", 64083188]]}
+    ],
+    "holdAfter": {"Basic": 0.27}
+  },
+  "tags": {"-1814642127": "角色.AimisiMd10011.机甲.技能.重击1", "-1800191060": "角色.Common.技能通用标识.闪避", "-1756455817": "角色.AimisiMd10011.机甲.技能.机甲下落攻击", "-1750579735": "角色.AimisiMd10011.状态.空冲刺能量惩罚", "-1732517230": "角色.AimisiMd10011.机甲.技能.普攻2", "-1648056068": "角色.AimisiMd10011.技能.普攻1", "-1549698387": "角色.AimisiMd10011.技能.普攻3", "-1465761682": "角色.AimisiMd10011.机甲.技能.机甲破弱", "-1441681125": "角色.AimisiMd10011.事件.a53e0ef1", "-1373721413": "角色.AimisiMd10011.机甲.技能.机甲闪避反击", "-1267021124": "行为状态.动作状态.悬浮.近地", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1185753525": "角色.AimisiMd10011.机甲.技能.普攻4", "-1033503246": "角色.AimisiMd10011.机制标记.重击蓄力1档", "-844145458": "角色.AimisiMd10011.状态.炮大招激活", "-706560414": "角色.AimisiMd10011.机甲.技能.机甲QTE", "-584238387": "角色.AimisiMd10011.主线专用.触发主线合击QTE2", "-465606003": "角色.AimisiMd10011.技能.大招变身", "-354673116": "角色.AimisiMd10011.机甲.技能", "-291592299": "战斗状态.行为限制.禁止跳跃", "-234240206": "角色.AimisiMd10011.技能.爱弥斯闪避反击", "64083188": "行为状态.逻辑状态.悬浮.冲刺移动.冲刺循环", "120701695": "行为状态.逻辑状态.悬浮.冲刺移动.冲刺结束", "146426896": "行为状态.动作状态.悬浮.冲刺移动.冲刺循环", "146914653": "行为状态.逻辑状态.悬浮.冲刺移动", "247622984": "角色.AimisiMd10011.主线专用.阶段1", "429596581": "角色.AimisiMd10011.技能.技能1", "443489183": "战斗状态.技能限制.禁止蓄力攻击", "654736179": "行为状态.动作状态.悬浮.冲刺移动.冲刺结束", "705731169": "角色.AimisiMd10011.主线专用.触发主线合击QTE4", "746248831": "角色.AimisiMd10011.技能.普攻4", "778757374": "角色.AimisiMd10011.主线专用.触发主线合击QTE3", "811650466": "角色.AimisiMd10011.主线专用.触发主线合击QTE1", "833486288": "角色.AimisiMd10011.事件.可触发合击", "841044302": "角色.AimisiMd10011.技能.爱弥斯QTE", "860414201": "角色.AimisiMd10011.状态.解锁炮大招前置条件", "902216459": "角色.AimisiMd10011.技能.爱弥斯下落攻击", "982722547": "角色.AimisiMd10011.事件.强化合击可释放", "1032419773": "角色.AimisiMd10011.技能.重击1", "1146333993": "角色.AimisiMd10011.机甲.技能.普攻3", "1253639179": "角色.AimisiMd10011.技能.爱弥斯破弱", "1259250963": "角色.AimisiMd10011.机制标记.重击蓄力2档", "1362304462": "角色.AimisiMd10011.技能.普攻2", "1645505880": "角色.AimisiMd10011.机甲.技能.技能2", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1880340568": "角色.AimisiMd10011.机甲.技能.普攻1", "1887739468": "角色.AimisiMd10011.技能.技能2", "1900959121": "角色.AimisiMd10011.机甲.技能.技能1", "1944836470": "行为状态.逻辑状态.悬浮.锁敌移动"}
+}

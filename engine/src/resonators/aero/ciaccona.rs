@@ -31,13 +31,15 @@ static BA2: Action = Action {
 static BA3: Action = Action {
     label: "Quadruple Time Steps 3",
     plays: &[play(M1407, "1407003 AM_Attack03 2"), play(M1407, "1407003 AM_Attack03")],
-    after: &[&BA2, &ROAMING_WITH_THE_WIND, &DC],
+    after: &[&BA2, &ROAMING_WITH_THE_WIND],
     ..BASIC_ATTACK
 };
+static BA3_HOLD_AFTER_INTRO: Action =
+    Action { input_priority: 2, after: &[&ROAMING_WITH_THE_WIND], ..on_input(&BA3, Input::BasicHold) };
 static BA4: Action = Action {
     label: "Quadruple Time Steps 4",
     plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 2").apart()],
-    after: &[&BA3, &MA2],
+    after: &[&BA3, &MA2, &DC],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[
         Bullet { at: At::Hit(4), ..ERODES },
@@ -65,6 +67,7 @@ static HA: Action = Action {
     label: "Attack",
     plays: &[play(M1407, "1407010 AM_Attack_Hold 2")],
     end_position: Midair,
+    cast_position: Grounded,
     ..CIACCONA_ACTION
 };
 // The aimed shots are the hold's length, not a state: disabled.
@@ -122,6 +125,7 @@ static HARMONIC_ALLEGRO: Action = Action {
     plays: &[play(M1407, "1407101 AM_Skill01")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
+    cast_position: Grounded,
     ..CIACCONA_ACTION
 };
 static QUADRUPLE_DOWNBEAT: Action = Action {
@@ -154,6 +158,7 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
 }
 // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
 const TRIPLE_CADENZA: Action = Action {
+    cast_position: Grounded,
     element: AERO,
     scaling: Scaling::Atk,
     kind: LIBERATION,
@@ -298,7 +303,8 @@ pub static CIACCONA_RESONATOR: Resonator = Resonator {
             if !f.press.cast.is_dodge() {
                 return;
             }
-            if let Some(stage) = [&BA1, &BA2, &BA3].into_iter().find(|a| f.after(a)) {
+            let resumes = [(&BA2, &BA1), (&BA3, &BA2), (&MA1, &MA1)];
+            if let Some((_, stage)) = resumes.into_iter().find(|(stopped, _)| f.after(stopped)) {
                 f.chain_as(stage.press());
             }
         }),

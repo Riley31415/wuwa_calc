@@ -15,7 +15,7 @@ static IMPETUS_SURGE: Effect = Effect {
     rows: rows(&[buff(7101360001), buff(7101360002)]),
     max_stacks: 2,
     lost_on_swap: true,
-    duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 15 } else { 10 }),
+    duration: Duration::By(|_, stacks| Time::frames(60 * if stacks > 1 { 15 } else { 10 })),
     lost_with_it: &[&HELIX_COUNT, &HEAVY_BOOM_READY],
     ..BUFF
 };
@@ -152,7 +152,7 @@ static BLADE_QUAKE: Action = Action {
     plays: &[play(M7101, "71012403 AM_WipeoutMode_Attack05")],
     input: Input::SkillHold,
     holds: &[&ANNIHILATION],
-    cooldown: Some(60 * 5),
+    cooldown: Some(Time::frames(60 * 5)),
     ..ACTION
 };
 static KINETIC_RESET: Action = Action {
@@ -219,7 +219,7 @@ static THRESHOLD_EXECUTION: Action = Action {
     input_priority: 1,
     holds: &[&ANNIHILATION],
     needs: FULL_ARCFLASH,
-    cooldown: Some(60 * 25),
+    cooldown: Some(Time::frames(60 * 25)),
     ..ACTION
 };
 static THRESHOLD_FOLLOW_UP: Action = Action {
@@ -283,7 +283,7 @@ const SUPPORT: Action = Action {
     renames: &[(Energy, Kind::None), (Concerto, Kind::None), (Offtune, Kind::None)],
     casts: &[(Stamina, 0.0)],
     end_skill: Some(0),
-    cooldown: Some(0),
+    cooldown: Some(Time::NONE),
     effect: Effect { stats: &[(DamageReduce, 50.0, ANY)], ..BUFF },
     ..ACTION
 };
@@ -408,7 +408,7 @@ static HARMONIC_RESPONSE: Effect = Effect {
     tick: Some(Tick {
         every: Every::By(|f| {
             let ticks = f.held(f.who, &HARMONIC_RESPONSE).map_or(0, |h| h.ticks);
-            SUPPORT_CASTS.get(ticks as usize).map_or(0, |(wait, _)| *wait)
+            SUPPORT_CASTS.get(ticks as usize).map_or(Time::NONE, |(wait, _)| Time::frames(*wait))
         }),
         fire: Fire::Now(|f| {
             let (_, cast) = SUPPORT_CASTS[f.tick_nth as usize - 1];
@@ -440,7 +440,7 @@ static FIRE_SUPPORT: Effect = Effect {
 static HARMONIC_CD: Effect = Effect {
     rows: rows(&[buff(7101010003)]),
     max_stacks: 2,
-    duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 50 } else { 25 }),
+    duration: Duration::By(|_, stacks| Time::frames(60 * if stacks > 1 { 50 } else { 25 })),
     ..BUFF
 };
 static INHERENT_1: Effect = Effect {

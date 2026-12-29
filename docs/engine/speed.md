@@ -85,6 +85,16 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
 - the round before it is commits 9440005 and 05940dd: far more shared by layers, sums over many main stats at once,
   solves kept from the last run, AVX2. all the docs recorded of it is what `every` took
   (`docs/engine/search.md` # speed)
+- `Play::key`, the data's name of a play, which only the `kits` command reads: three builds in turns, six rounds, the
+  medians, on a machine that was not quite quiet by the end. more than half of the difference is there with the longer
+  command and no field, so a table beside the plays could win back 0.8% at most. the ranges touch, and a race before it
+  had 0.8% on the CPU and 1.6% on one fight
+
+  | | precompute's CPU | one fight |
+  | --- | --- | --- |
+  | without either | 190.0 s (187.7 to 195.5) | 1216 us (1210 to 1224) |
+  | the longer `kits` command alone | 192.0 s (188.6 to 193.7) | 1231 us (1220 to 1251) |
+  | the command and the field | 193.4 s (190.1 to 194.9) | 1239 us (1219 to 1267) |
 
 # where to read what was done
 | doc | its # speed has |

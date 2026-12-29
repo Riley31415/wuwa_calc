@@ -74,8 +74,8 @@ neither check nor count
   text says follows a dodge as such (Brant's mid-air Stage 3) lists the dodge
 - `cast_position` and `end_position` (`Grounded`/`Midair`): mid-air presses need
   the air, a plunge lands on the ground, a jump lifts and only from the ground
-  (`docs/engine/transitions.md` # jumps and the glide), dodges change nothing; a stand only where
-  the text restricts a press. a press cut within `INPUT_PRECISION` (an insta cut) leaves them where they stood, a jump aside.
+  (`docs/engine/transitions.md` # jumps and the glide), dodges change nothing; a stand where
+  the resonator's input blueprint asks for one (`docs/extract/inputs.md`), which the text often leaves out. a press cut within `INPUT_PRECISION` (an insta cut) leaves them where they stood, a jump aside.
   an Intro ends grounded: write `end_position: Midair` where its text leaves them in the air
 - an Intro into one still on the field keeps their position, as does a swap back into one; one who has left takes the outgoing
   one's (the fight's first actor and `START`: grounded). their arrival with no Intro opens on the kit's press on

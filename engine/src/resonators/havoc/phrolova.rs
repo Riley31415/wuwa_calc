@@ -60,7 +60,7 @@ static MAESTRO: Effect = Effect {
     name: "Phrolova: Maestro",
     rows: rows(&[buff(1608301004), buff(1608220002)]),
     stats: &[B1608.line(1608220002)],
-    tick: Some(Tick { every: Every::Frames(MAESTRO_TICK), fire: Fire::Now(consume_note), ..TICK }),
+    tick: Some(Tick { every: Every::Time(MAESTRO_TICK), fire: Fire::Now(consume_note), ..TICK }),
     on_cast: Some(|f| {
         if !f.triggered && ends_maestro(f.press) {
             end_maestro(f, false);
@@ -79,7 +79,7 @@ static MAESTRO: Effect = Effect {
     lost_with_it: &[&ECHOES_SENT],
     ..BUFF
 };
-const MAESTRO_TICK: i32 = B1608.period(1608301004);
+const MAESTRO_TICK: Time = B1608.period(1608301004);
 static ECHOES_SENT: Effect = Effect { rows: rows(&[passive(1608999001)]), ..BUFF };
 
 const GAINS_STRINGS: Bullet =
@@ -119,11 +119,16 @@ static MA: Action = Action {
     also: &[Input::SwapIn],
     ..KIT_ACTION
 };
-static HA: Action =
-    Action { label: "Movement of Life and Death", plays: &[play(M1608, "1608005 AM_Attack04")], ..KIT_ACTION };
+static HA: Action = Action {
+    label: "Movement of Life and Death",
+    plays: &[play(M1608, "1608005 AM_Attack04")],
+    cast_position: Grounded,
+    ..KIT_ACTION
+};
 static DC: Action = Action {
     label: "Movement of Life and Death",
     plays: &[play(M1608, "1608008 AM_Attack02_LimitDodge")],
+    lacks: &[&REINCARNATE],
     ..KIT_ACTION
 };
 
@@ -144,16 +149,25 @@ static WHISPERS: Action = Action {
         Bullet { at: At::Frame(48), commit: Some(18), mv: Some(WHISPERS_HIT.mv), gives: WHISPERS_HIT.gives, ..BULLET },
     ],
     effect: GIVES_REINCARNATE,
+    cast_position: Grounded,
     ..KIT_ACTION
 };
 const REINCARNATED: Action =
     Action { node: Node::Forte, cast_position: Grounded, holds: &[&REINCARNATE], ..KIT_ACTION };
-static FATE_AND_FINALITY: Action = Action {
+const FATE: Action = Action {
     label: "Movement of Fate and Finality",
-    plays: &[play(M1608, "1608004 AM_AttackPro01")],
+    plays: &[play(M1608, "1608104 AM_AttackPro_F")],
     input_priority: 2,
     bullets: &[GAINS_STRINGS],
     ..REINCARNATED
+};
+static FATE_AND_FINALITY: Action = FATE;
+static FATE_AND_FINALITY_AFTER_BASIC: Action = Action {
+    plays: &[play(M1608, "1608004 AM_AttackPro01")],
+    input_priority: 3,
+    after: &[&BA3],
+    form_of: Some(&FATE_AND_FINALITY),
+    ..FATE
 };
 static MURMURS: Action = Action {
     label: "Murmurs in a Haunting Dream",
@@ -167,10 +181,12 @@ static SCARLET_CODA: Action = Action {
     subcast: Cast::Echo,
     plays: &[play(M1608, "1608006 AM_Attack04Pro")],
     input_priority: 1,
+    lacks: &[&RESOLVING_CHORD],
     needs: &[Need::Least(Forte1, 6.0)],
     casts: &[(Forte1, -6.0)],
-    cooldown: Some(B1608.frames(1608006004)),
+    cooldown: Some(B1608.time(1608006004)),
     bullets: &[Bullet { at: At::Hit(11), at_hit: &[Change { gives: &[own(&RESOLVING_CHORD)], ..CHANGE }], ..BULLET }],
+    cast_position: Grounded,
     ..KIT_ACTION
 };
 
@@ -185,16 +201,26 @@ static WALTZ: Action = Action {
         on_end: Some(start_maestro),
         ..BUFF
     },
+    cast_position: Grounded,
     ..KIT_ACTION
 };
 static CURTAIN_CALL: Action = Action {
     label: "Curtain Call",
     plays: &[play(M1608, "1608302 AM_Burst_NomalEnd")],
-    cast_position: Grounded,
+    end_position: Grounded,
+    empties: &[Forte1],
     holds: &[&CURTAIN_CALL_READY],
-    effect: Effect { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
+    effect: Effect {
+        on_cast: Some(|f| {
+            end_maestro(f, false);
+            set_notes(f, NO_NOTES);
+        }),
+        ..BUFF
+    },
     ..KIT_ACTION
 };
+static CURTAIN_CALL_SKIPPING_WALTZ: Action =
+    Action { cast_position: Grounded, holds: &[&RESOLVING_CHORD], ..on_input(&CURTAIN_CALL, Input::LiberationHold) };
 static CURTAIN_CALL_SWAP_IN: Action =
     Action { input_priority: 2, holds: &[&CURTAIN_CALL_READY], ..on_input(&CURTAIN_CALL, Input::SwapIn) };
 
@@ -476,11 +502,12 @@ fn hecate_hold(f: &Fight, next: P) -> Option<Wait> {
     // Then the queued ones back to back, each on the note in front by then: a note goes every tick, and the last one
     // ends Maestro and the attacks with it.
     let notes = f.stacks_on(her, &NOTES) & NOTE_BITS;
-    let first_tick = f.clock.real_of(f.clock.game + MAESTRO_TICK - f.progress(&maestro) as i32);
+    let every = MAESTRO_TICK.due();
+    let first_tick = f.clock.real_of(f.clock.game + (MAESTRO_TICK - f.progress(&maestro)).due());
     let stored = (0..6).take_while(|k| notes >> (2 * k) > 0).count() as i32;
-    let maestro_ends = if stored > 0 { first_tick + (stored - 1) * MAESTRO_TICK } else { f.clock.real };
+    let maestro_ends = if stored > 0 { first_tick + (stored - 1) * every } else { f.clock.real };
     for _ in 0..queue & ENHANCED_BITS {
-        let consumed = if end < first_tick { 0 } else { (end - first_tick) / MAESTRO_TICK + 1 };
+        let consumed = if end < first_tick { 0 } else { (end - first_tick) / every + 1 };
         let note = if end < maestro_ends { (notes >> (2 * consumed)) & 3 } else { 0 };
         if note == 0 {
             break;

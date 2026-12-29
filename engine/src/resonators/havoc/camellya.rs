@@ -52,9 +52,11 @@ static BA4: Action = Action {
     label: "Burgeoning 4 (Hold)",
     plays: &[play(M1603, "1603004 AM_Attack04")],
     input: Input::BasicHold,
-    after: &[&BA3, &PRUNING],
+    after: &[&BA3, &DC, &PRUNING],
+    lacks: &[&BLOSSOM_MODE],
     ..BASIC_ATTACK
 };
+static BA4_TAP: Action = Action { after: &[&BA3, &DC], lacks: &[&BLOSSOM_MODE], ..on_input(&BA4, Input::Basic) };
 static BA5: Action =
     Action { label: "Burgeoning 5", plays: &[play(M1603, "1603005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
 static MA: Action = Action {
@@ -69,8 +71,13 @@ static MA: Action = Action {
 };
 static DC: Action =
     Action { label: "Burgeoning", plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")], ..KIT_ACTION };
-static PRUNING: Action =
-    Action { label: "Pruning", plays: &[play(M1603, "1603200 AM_Attack06 被动1")], ..KIT_ACTION };
+static PRUNING: Action = Action {
+    label: "Pruning",
+    plays: &[play(M1603, "1603200 AM_Attack06 被动1")],
+    lacks: &[&BLOSSOM_MODE],
+    cast_position: Grounded,
+    ..KIT_ACTION
+};
 
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
@@ -104,8 +111,12 @@ static VW1: Action = Action {
 };
 static VW2: Action =
     Action { label: "Vining Waltz 2", plays: &[play(M1603, "1603112 AM_Attack02_Ex")], after: &[&VW1], ..WALTZ };
-static VW3: Action =
-    Action { label: "Vining Waltz 3", plays: &[play(M1603, "1603113 AM_Attack03_Ex")], after: &[&VW2], ..WALTZ };
+static VW3: Action = Action {
+    label: "Vining Waltz 3",
+    plays: &[play(M1603, "1603113 AM_Attack03_Ex")],
+    after: &[&VW2, &ATONEMENT],
+    ..WALTZ
+};
 static BLAZING_WALTZ: Action = Action {
     label: "Blazing Waltz",
     plays: &[play(M1603, "1603114 AM_Attack03_Ex_Loop")],

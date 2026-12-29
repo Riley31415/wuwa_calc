@@ -7,10 +7,11 @@ use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Step, is_swap};
 use super::rules;
 use super::stats::*;
+use super::time::Time;
 use super::valid::View;
 
 const MAX_PRESSES: usize = 100_000;
-const SWAP_COOLDOWN: i32 = 60;
+const SWAP_COOLDOWN: Time = Time::frames(60);
 // Whichever Intro of theirs it will be.
 static ANY_INTRO: Action = Action { cast: Cast::Intro, input: Input::Intro, cast_priority: 11, ..ACTION };
 
@@ -280,7 +281,7 @@ impl Fight {
         let arrived = own.is_some_and(|row| row.press.action.root().press().cast == Cast::Intro);
         let m = &mut self.members[self.active];
         m.fades = m.ends_at > real;
-        m.swap_ready_at = if arrived { -NEVER } else { real + SWAP_COOLDOWN };
+        m.swap_ready_at = if arrived { -NEVER } else { real + SWAP_COOLDOWN.due() };
     }
     // What this resonator holds whoever has the field for, ahead of a press of their own.
     fn hold_before(&self, who: usize, next: P) -> Option<Wait> {
@@ -292,7 +293,7 @@ impl Fight {
         let view = self.view(who);
         let mut others = self.members[who].moves.on(p.input).iter().filter(|o| !std::ptr::eq(**o, p));
         let other = others.any(|o| self.ready(o, who) && self.valid(o, who, view));
-        let frames = cd.next - now + if other { INPUT_PRECISION } else { 0 };
+        let frames = cd.next.due() - now + if other { INPUT_PRECISION } else { 0 };
         Some(Wait::game(frames, Reason::Cooldown(p)))
     }
     // Casts a press of the rotation's, or one played beside it: how much later it leaves everybody off field.

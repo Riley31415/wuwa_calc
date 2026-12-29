@@ -3,6 +3,7 @@ use super::effect::{E, Holder};
 use super::fight::{Fight, Member};
 use super::frames::Kind;
 use super::stats::*;
+use super::time::Time;
 
 // What a press is asked against, where not the member's own last press and stand.
 #[derive(Clone, Copy, Default)]
@@ -106,19 +107,19 @@ impl Fight {
 pub struct Spent {
     key: usize,
     pub charges: i32,
-    // The game frame the next comes back.
-    pub next: i32,
+    // When the next comes back, on the game's clock.
+    pub next: Time,
 }
 
 impl Member {
     fn spent(&self, of: Recharge, now: i32) -> Spent {
         let Some(cd) = self.cooldowns.iter().find(|c| c.key == of.key) else {
-            return Spent { key: of.key, charges: of.charges, next: NEVER };
+            return Spent { key: of.key, charges: of.charges, next: Time::NEVER };
         };
         let mut spent = Spent { ..*cd };
-        while spent.charges < of.charges && spent.next <= now {
+        while spent.charges < of.charges && spent.next <= Time::frames(now) {
             spent.charges += 1;
-            spent.next = if spent.charges < of.charges { spent.next + of.frames } else { NEVER };
+            spent.next = if spent.charges < of.charges { spent.next + of.time } else { Time::NEVER };
         }
         spent
     }
@@ -127,7 +128,8 @@ impl Member {
         self.cooldowns.push(spent);
     }
     pub fn next_charge_after(&self, now: i32) -> i32 {
-        self.cooldowns.iter().map(|c| c.next).filter(|&next| next > now).min().unwrap_or(NEVER)
+        let next = self.cooldowns.iter().map(|c| c.next).filter(|&next| next > Time::frames(now)).min();
+        next.map_or(NEVER, Time::due)
     }
 }
 
@@ -136,7 +138,7 @@ impl Fight {
     pub(super) fn recharge(&self, who: usize, p: P) -> Option<Recharge> {
         let of = p.cooldown?;
         Some(match of.upgrade.filter(|(held, ..)| self.held(who, held).is_some()) {
-            Some((_, frames, charges)) => Recharge { frames, charges, ..of },
+            Some((_, time, charges)) => Recharge { time, charges, ..of },
             None => of,
         })
     }
@@ -150,8 +152,8 @@ impl Fight {
     pub(super) fn spend(&mut self, who: usize, p: P, now: i32) {
         let Some(of) = self.recharge(who, p) else { return };
         let mut spent = self.members[who].spent(of, now);
-        if spent.next == NEVER {
-            spent.next = now + of.frames;
+        if spent.next == Time::NEVER {
+            spent.next = Time::frames(now) + of.time;
         }
         spent.charges = (spent.charges - 1).max(0);
         self.members[who].set_spent(spent);
@@ -171,14 +173,14 @@ impl Fight {
         self.change_cooldown(action, |cd, of| {
             cd.charges = of.charges.min(cd.charges + charges);
             if cd.charges == of.charges {
-                cd.next = NEVER;
+                cd.next = Time::NEVER;
             }
         });
     }
-    pub fn reduce_cooldown(&mut self, action: &'static Action, frames: i32) {
+    pub fn reduce_cooldown(&mut self, action: &'static Action, by: Time) {
         self.change_cooldown(action, |cd, _| {
-            if cd.next < NEVER {
-                cd.next -= frames;
+            if cd.next < Time::NEVER {
+                cd.next -= by;
             }
         });
     }

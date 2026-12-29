@@ -2,10 +2,10 @@ use crate::engine::prelude::*;
 
 // How long until a resonator's passive answers again, by its row, as `extract/engine/buffs.py` writes it.
 #[derive(Clone, Copy)]
-pub struct Passives(&'static [(u64, i32)]);
+pub struct Passives(&'static [(u64, Time)]);
 
 impl Passives {
-    const fn at(self, row: u64) -> i32 {
+    const fn at(self, row: u64) -> Time {
         let mut i = 0;
         while i < self.0.len() {
             if self.0[i].0 == row {
@@ -15,15 +15,15 @@ impl Passives {
         }
         panic!("extract/data/ has no cooldown of such a passive")
     }
-    pub const fn cooldown(self, id: u64) -> i32 {
+    pub const fn cooldown(self, id: u64) -> Time {
         self.at(passive(id))
     }
     // The one all of these have.
-    pub const fn cooldown_of(self, rows: Rows) -> i32 {
+    pub const fn cooldown_of(self, rows: Rows) -> Time {
         let one = self.at(rows[0]);
         let mut i = 1;
         while i < rows.len() {
-            assert!(self.at(rows[i]) == one, "their cooldowns differ");
+            assert!(self.at(rows[i]).in_units() == one.in_units(), "their cooldowns differ");
             i += 1;
         }
         one
@@ -33,9 +33,9 @@ impl Passives {
 // The times of one of a resonator's skills, as `extract/engine/actions.py` writes them with each of its plays.
 #[derive(Clone, Copy)]
 pub struct Skill {
-    cooldown: i32,
+    cooldown: Time,
     charges: i32,
-    // From its cast, when its next stage can be pressed.
+    // The frames from its cast its next stage can be pressed in.
     next_stage: Option<(i32, i32)>,
 }
 #[derive(Clone, Copy)]
@@ -54,13 +54,13 @@ impl Skills {
     }
     pub const fn cooldown(self, id: u64) -> Cooldown {
         let of = self.at(id);
-        assert!(of.cooldown > 0, "a skill with no cooldown");
-        Cooldown { frames: of.cooldown, charges: of.charges, ..COOLDOWN }
+        assert!(of.cooldown.is_some(), "a skill with no cooldown");
+        Cooldown { time: of.cooldown, charges: of.charges, ..COOLDOWN }
     }
     // What a cooldown becomes while this is held, where the game has the skill it is then in the place of the other.
-    pub const fn upgrade(self, held: E, id: u64) -> Option<(E, i32, i32)> {
+    pub const fn upgrade(self, held: E, id: u64) -> Option<(E, Time, i32)> {
         let of = self.cooldown(id);
-        Some((held, of.frames, of.charges))
+        Some((held, of.time, of.charges))
     }
     const fn next_stage(self, id: u64) -> (i32, i32) {
         self.at(id).next_stage.expect("a skill with no next stage")

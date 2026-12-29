@@ -40,7 +40,7 @@ static BA2: Action = Action {
     label: "Slayer's Trigger 2",
     plays: &[play(M1208, "1208002 AM_Attack02_N")],
     input_priority: 1,
-    after: &[&BA1, &BA4, &HA1, &HELLFIRE_ABSOLUTION, &HELLFLARE_OVERLOAD],
+    after: &[&BA1, &BA4, &HA1, &HELLFIRE_ABSOLUTION, &HELLFLARE_OVERLOAD, &DEMON_INTRO, &FLAMEWING_VERDICT1],
     ..GALBRENA_ACTION
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
@@ -48,7 +48,7 @@ static BA3: Action = Action {
     label: "Slayer's Trigger 3",
     plays: &[play(M1208, "1208003 AM_Attack03_N")],
     input_priority: 1,
-    after: &[&BA2, &HA2, &HA3, &MA],
+    after: &[&BA2, &HA2, &HA3, &MA, &FLAMEWING_VERDICT2, &FLAMEWING_VERDICT3, &HELLSENT_BARRAGE],
     ..GALBRENA_ACTION
 };
 static BA4: Action = Action {
@@ -73,6 +73,7 @@ static MA_SUSTAINED: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1208, "1208008 AM_AirAttack_Loop1")],
     cast_position: Midair,
+    lacks: &[&DEMON_HYPOSTASIS],
     ..GALBRENA_ACTION
 };
 static MA_RELEASE: Action = Action {
@@ -107,23 +108,20 @@ static HA1: Action = Action {
         &SERAPHIC_EXECUTION3,
         &SERAPHIC_EXECUTION4,
         &SERAPHIC_EXECUTION5,
-        &FLAMEWING_VERDICT1,
-        &FLAMEWING_VERDICT2,
         &FLAMEWING_VERDICT3,
-        &DEMON_INTRO,
     ],
     ..GALBRENA_ACTION
 };
 static HA2: Action = Action {
     label: "Volley of Death 2",
     plays: &[play(M1208, "1208017 AM_HeavyAttack_Human02")],
-    after: &[&HA1, &HELLFLARE_OVERLOAD],
+    after: &[&HA1, &HELLFLARE_OVERLOAD, &DEMON_INTRO, &FLAMEWING_VERDICT1],
     ..GALBRENA_ACTION
 };
 static HA3: Action = Action {
     label: "Volley of Death 3",
     plays: &[play(M1208, "1208018 AM_HeavyAttack_Human03")],
-    after: &[&HA2],
+    after: &[&HA2, &FLAMEWING_VERDICT2],
     ..GALBRENA_ACTION
 };
 
@@ -148,6 +146,7 @@ static ENCROACH: Action = Action {
     end_position: Midair,
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
     effect: DRIVE,
+    cast_position: Grounded,
     ..GALBRENA_ACTION
 };
 static ASCENT_OF_MALICE: Action = Action {
@@ -158,6 +157,7 @@ static ASCENT_OF_MALICE: Action = Action {
     casts: &[(Forte2, 100.0)],
     empties: &[Forte2],
     effect: Effect { at_cast: &[Change { gives: &[own(&BURNING_DRIVE), own(&DEMON_HYPOSTASIS)], ..CHANGE }], ..BUFF },
+    cast_position: Grounded,
     ..GALBRENA_ACTION
 };
 static RAVAGE: Action = Action {
@@ -171,6 +171,7 @@ static RAVAGE: Action = Action {
     end_position: Midair,
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
     effect: DRIVE,
+    cast_position: Grounded,
     ..IN_DEMON
 };
 
@@ -208,8 +209,12 @@ static SERAPHIC_EXECUTION5: Action = Action {
     after: &[&SERAPHIC_EXECUTION4],
     ..EXECUTION
 };
-static FLAMEWING_VERDICT1: Action =
-    Action { label: "Flamewing Verdict 1", plays: &[play(M1208, "1208020 AM_HeavyAttack_evil01")], ..VERDICT };
+static FLAMEWING_VERDICT1: Action = Action {
+    label: "Flamewing Verdict 1",
+    plays: &[play(M1208, "1208020 AM_HeavyAttack_evil01")],
+    cast_position: Grounded,
+    ..VERDICT
+};
 static FLAMEWING_VERDICT2: Action = Action {
     label: "Flamewing Verdict 2",
     plays: &[play(M1208, "1208021 AM_HeavyAttack_evil02")],
@@ -230,14 +235,27 @@ static PURGATORY_SCOURGE: Action = Action {
     input_priority: 11,
     ..EXECUTION
 };
-static HELLSENT_BARRAGE: Action = Action {
+const HELLSENT_DEF: Action = Action {
     label: "Hellsent Barrage (Plunge)",
     plays: &[play(M1208, "1208008 AM_AirAttack_End 0c77b016")],
-    input_priority: 2,
     cast_position: Midair,
     end_position: Grounded,
-    also: &[Input::SwapIn],
     ..EXECUTION
+};
+static HELLSENT_BARRAGE: Action = Action { input_priority: 2, also: &[Input::SwapIn], ..HELLSENT_DEF };
+static HELLSENT_SUSTAINED: Action = Action {
+    label: "Hellsent Barrage (Sustained Fire)",
+    input: Input::BasicHold,
+    plays: &[play(M1208, "1208008 AM_AirAttack_Loop1 0c77b016")],
+    cast_position: Midair,
+    ..EXECUTION
+};
+static HELLSENT_RELEASE: Action = Action {
+    after: &[&HELLSENT_SUSTAINED],
+    casts: &[(Stamina, 0.0)],
+    cast_position: Position::Any,
+    form_of: Some(&HELLSENT_BARRAGE),
+    ..HELLSENT_DEF
 };
 
 static HELLFIRE_ABSOLUTION: Action = Action {
@@ -272,6 +290,7 @@ const DEMON_FORM: &[&Action] = &[
     &FLAMEWING_VERDICT2,
     &FLAMEWING_VERDICT3,
     &HELLSENT_BARRAGE,
+    &HELLSENT_SUSTAINED,
     &PURGATORY_SCOURGE,
 ];
 
@@ -285,7 +304,7 @@ static BURNING_DRIVE: Effect = Effect {
     ..BUFF
 };
 const fn fated_end_gap(rows: Rows) -> Effect {
-    Effect { rows, duration: Duration::Frames(P1208.cooldown_of(rows)), ..BUFF }
+    Effect { rows, duration: Duration::Time(P1208.cooldown_of(rows)), ..BUFF }
 }
 static FATED_END_GAPS: [(&[&Action], Effect); 11] = [
     (&[&BA1, &BA2, &BA3, &BA4], fated_end_gap(rows(&[passive(1208003501)]))),
@@ -298,7 +317,10 @@ static FATED_END_GAPS: [(&[&Action], Effect); 11] = [
         &[&SERAPHIC_EXECUTION1, &SERAPHIC_EXECUTION2, &SERAPHIC_EXECUTION3, &SERAPHIC_EXECUTION4, &SERAPHIC_EXECUTION5],
         fated_end_gap(rows(&[passive(1208003507)])),
     ),
-    (&[&MA, &MA_SUSTAINED, &MA_RELEASE, &HELLSENT_BARRAGE], fated_end_gap(rows(&[passive(1208003508)]))),
+    (
+        &[&MA, &MA_SUSTAINED, &MA_RELEASE, &HELLSENT_BARRAGE, &HELLSENT_SUSTAINED],
+        fated_end_gap(rows(&[passive(1208003508)])),
+    ),
     (&[&HELLSTRIDE], fated_end_gap(rows(&[passive(1208003509)]))),
     (&[&HELLFLARE_OVERLOAD, &DEMON_INTRO], fated_end_gap(rows(&[passive(1208003510)]))),
     (&[&DC, &PURGATORY_SCOURGE], fated_end_gap(rows(&[passive(1208003516)]))),
