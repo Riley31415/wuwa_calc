@@ -27,16 +27,10 @@ static REMINISCENCE: Effect = Effect {
 };
 
 const INTRO: Action = Action { bullets: &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }], ..ACTION };
-static CLIP_IT: Action =
-    Action { label: "Clip It", plays: &[play(M1109, "1109601 AM_Skill_QTE")], lacks: &[&REMINISCENCE], ..INTRO };
-static HARD_CUT: Action = Action {
-    label: "Clip It: Hard Cut",
-    plays: &[play(M1109, "1109601 AM_Skill_SpQTE")],
-    holds: &[&REMINISCENCE],
-    ..INTRO
-};
+static CLIP_IT: Action = Action { plays: &[play(M1109, "1109601 AM_Skill_QTE")], lacks: &[&REMINISCENCE], ..INTRO };
+static HARD_CUT: Action = Action { plays: &[play(M1109, "1109601 AM_Skill_SpQTE")], holds: &[&REMINISCENCE], ..INTRO };
 static MONTAGE: Action = Action {
-    label: "Montage",
+    name: named("Montage"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -51,7 +45,6 @@ static MONTAGE: Action = Action {
 };
 
 static BA1: Action = Action {
-    label: "Snapshot 1",
     plays: &[play(M1109, "1109001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&REMINISCENCE],
@@ -61,17 +54,16 @@ static BA1: Action = Action {
 static BA1_SWAP_IN: Action =
     Action { cast_position: Grounded, lacks: &[&REMINISCENCE], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
-    label: "Snapshot 2",
     plays: &[play(M1109, "1109002 AM_Attack02")],
-    after: &[&BA1, &MA, &COMPENSATE, &SPOTLIGHT],
+    after: &[&BA1, &PLUNGE, &COMPENSATE, &SPOTLIGHT],
     ..BASIC_ATTACK
 };
 // Let go before the pointer (`DT_Qta` 11090011) the shot goes off on 26; the pointer (11090012) starts there and is in
 // its first zone from 0.257s on (`DA_Qta_LimitedHold_Lusela`: 0.12 + 0.38t >= 0.25 - 0.125t).
 const LET_GO: i32 = 26;
 const FOCUSED: i32 = LET_GO + 16;
-static BA3: Action = Action {
-    label: "Snapshot 3 - Commendable",
+static BA3_COMMENDABLE: Action = Action {
+    name: named("Snapshot").stage(3).note("Commendable"),
     input: Input::BasicHold,
     plays: &[
         play(M1109, "1109003 AM_Attack03_Start").during(0, FOCUSED),
@@ -81,8 +73,8 @@ static BA3: Action = Action {
     in_window: true,
     ..BASIC_ATTACK
 };
-static BA3_TAP: Action = Action {
-    label: "Snapshot 3",
+static BA3_UNREMARKABLE: Action = Action {
+    name: named("Snapshot").stage(3).note("Unremarkable"),
     plays: &[
         play(M1109, "1109003 AM_Attack03_Start").during(0, LET_GO),
         play(M1109, "1109004 AM_Attack03_End1").later(LET_GO),
@@ -91,33 +83,26 @@ static BA3_TAP: Action = Action {
     in_window: true,
     ..BASIC_ATTACK
 };
-static MA: Action = Action {
-    label: "Snapshot Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1109, "1109006 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Snapshot",
-    plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")],
-    lacks: &[&REMINISCENCE],
-    ..ACTION
-};
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action =
+    Action { plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")], lacks: &[&REMINISCENCE], ..ACTION };
 
 static SKILL_COOLDOWN: Cooldown = K1109.cooldown(1109201);
 const RESONANCE_SKILL: Action = Action { lacks: &[&REMINISCENCE], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
 static COMPENSATE: Action = Action {
-    label: "Compensate",
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109202 AM_Skill01_End1")],
     effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&COMPENSATE, Time::frames(60 * 8))), ..BUFF },
     cast_position: Grounded,
     ..RESONANCE_SKILL
 };
 static SPOTLIGHT: Action = Action {
-    label: "Spotlight",
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109203 AM_Skill01_End2")],
     input: Input::SkillHold,
     bullets: &[Bullet { at: At::Hit(6), at_hit: &[Change { when: IN_CHAFE, ..LAYS_CHAFE }], ..BULLET }],
@@ -125,7 +110,6 @@ static SPOTLIGHT: Action = Action {
     ..RESONANCE_SKILL
 };
 static CLEAR_AS_DAY: Action = Action {
-    label: "Clear As Day",
     plays: &[play(M1109, "1109401 AM_Burst01")],
     needs: &[Need::Least(Forte1, 150.0)],
     lacks: &[&REMINISCENCE],
@@ -143,43 +127,39 @@ static CLEAR_AS_DAY: Action = Action {
 };
 
 const TRACING_FORMS: Action = Action { holds: &[&REMINISCENCE], node: Node::Liberation, ..BASIC_ATTACK };
-static UBA1: Action = Action {
-    label: "Tracing Forms 1",
+static TRACING_FORMS1: Action = Action {
     plays: &[play(M1109, "1109101 AM_Attack_Sp01")],
     cast_position: Grounded,
     input_priority: 2,
     ..TRACING_FORMS
 };
-static UBA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&REMINISCENCE], ..on_input(&UBA1, Input::SwapIn) };
-static UMA: Action = Action {
-    label: "Tracing Forms Plunge",
+static TRACING_FORMS1_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&REMINISCENCE], ..on_input(&TRACING_FORMS1, Input::SwapIn) };
+static REMINISCENCE_PLUNGE: Action = Action {
     plays: &[play(M1109, "1109104 AM_AirAttack_Sp_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 2,
     ..TRACING_FORMS
 };
-static UMA_SWAP_IN: Action = Action { cast_position: Midair, holds: &[&REMINISCENCE], ..on_input(&UMA, Input::SwapIn) };
-static UBA2: Action = Action {
-    label: "Tracing Forms 2",
+static REMINISCENCE_PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, holds: &[&REMINISCENCE], ..on_input(&REMINISCENCE_PLUNGE, Input::SwapIn) };
+static TRACING_FORMS2: Action = Action {
     plays: &[play(M1109, "1109102 AM_Attack_Sp02")],
     input_priority: 3,
-    after: &[&UBA1, &UMA],
+    after: &[&TRACING_FORMS1, &REMINISCENCE_PLUNGE],
     ..TRACING_FORMS
 };
-static UDC: Action = Action {
-    label: "Tracing Forms",
+static REMINISCENCE_DC: Action = Action {
     plays: &[play(M1109, "1109502 AM_Attack_Sp02_LimitDodge")],
     holds: &[&REMINISCENCE],
     node: Node::Liberation,
     ..ACTION
 };
-static UBA3: Action = Action {
-    label: "Tracing Forms 3",
+static TRACING_FORMS3: Action = Action {
     plays: &[play(M1109, "1109103 AM_Attack_Sp03")],
     input_priority: 3,
-    after: &[&UBA2, &UDC, &HARD_CUT],
+    after: &[&TRACING_FORMS2, &REMINISCENCE_DC, &HARD_CUT],
     bullets: &[Bullet {
         at: At::Hit(1),
         on_hit: Some(|f| {
@@ -192,11 +172,11 @@ static UBA3: Action = Action {
     ..TRACING_FORMS
 };
 static LETTING_IT_GO: Action = Action {
-    label: "Letting It Go",
+    name: named("Letting It Go"),
     plays: &[play(M1109, "1109103 AM_Attack_Sp04").alone()],
     input: Input::Auto,
     input_priority: 2,
-    after: &[&UBA3],
+    after: &[&TRACING_FORMS3],
     bullets: &[Bullet { at: At::Effect(Concerto), ..BULLET }],
     ..TRACING_FORMS
 };
@@ -208,9 +188,9 @@ const OBLIVION: Action = Action {
     casts: &[(Forte1, -50.0)],
     ..ACTION
 };
-const fn oblivion_echo(label: &'static str) -> Action {
+const fn oblivion_echo(name: &'static str) -> Action {
     Action {
-        label,
+        name: named(name),
         cast: Cast::Basic,
         subcast: Cast::Echo,
         kind: ECHO,
@@ -221,8 +201,8 @@ const fn oblivion_echo(label: &'static str) -> Action {
 }
 static OBLIVION_ECHO: [Action; 3] =
     [oblivion_echo("Oblivion 1"), oblivion_echo("Oblivion 2"), oblivion_echo("Oblivion 3")];
-const fn oblivion_chafe(label: &'static str) -> Action {
-    Action { label, kind: BASIC, effect: Effect { at_hit: &[LAYS_CHAFE], ..BUFF }, ..OBLIVION }
+const fn oblivion_chafe(name: &'static str) -> Action {
+    Action { name: named(name), kind: BASIC, effect: Effect { at_hit: &[LAYS_CHAFE], ..BUFF }, ..OBLIVION }
 }
 static OBLIVION_CHAFE: [Action; 3] = [
     oblivion_chafe("Forte - Oblivion 1 (Chafe)"),
@@ -383,9 +363,9 @@ const LUCILLA_LOADOUT: Loadout = Loadout {
             CLIP_IT,
             SPOTLIGHT,
             CLEAR_AS_DAY,
-            UBA1,
-            UBA2,
-            UBA3,
+            TRACING_FORMS1,
+            TRACING_FORMS2,
+            TRACING_FORMS3,
             LETTING_IT_GO,
             BELL_BORNE_GEOCHELONE.insta(),
             HERON.insta(),
@@ -402,9 +382,9 @@ const LUCILLA_LOADOUT: Loadout = Loadout {
             FALLACY,
             GLOMMOTH,
             CLEAR_AS_DAY,
-            UBA1,
-            UBA2,
-            UBA3,
+            TRACING_FORMS1,
+            TRACING_FORMS2,
+            TRACING_FORMS3,
             LETTING_IT_GO,
             BA1,
             SPOTLIGHT,

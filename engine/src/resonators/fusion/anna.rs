@@ -25,31 +25,19 @@ static BLOODTHIRST: Effect =
 const PHANTOM: &[E] = &[&ECLIPSE_PHANTOM];
 
 const PRELUDE: Action = Action { input_priority: 1, lacks: PHANTOM, ..ACTION };
-static DC: Action = Action {
-    label: "Rosed Silverthorn",
-    plays: &[play(M1213, "1213009 AM_Attack02_LimitDodge")],
-    lacks: PHANTOM,
-    ..ACTION
-};
-static BA1: Action = Action {
-    label: "Thornrose Prelude 1",
-    plays: &[play(M1213, "1213001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..PRELUDE
-};
-static BA2: Action =
-    Action { label: "Thornrose Prelude 2", plays: &[play(M1213, "1213002 AM_Attack02")], after: &[&BA1], ..PRELUDE };
+static ROSED_SILVERTHORN_DC: Action =
+    Action { plays: &[play(M1213, "1213009 AM_Attack02_LimitDodge")], lacks: PHANTOM, ..ACTION };
+static BA1: Action =
+    Action { plays: &[play(M1213, "1213001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..PRELUDE };
+static BA2: Action = Action { plays: &[play(M1213, "1213002 AM_Attack02")], after: &[&BA1], ..PRELUDE };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: PHANTOM, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
-    label: "Thornrose Prelude 3",
     plays: &[play(M1213, "1213003 AM_Attack03")],
-    after: &[&BA2, &DC],
+    after: &[&BA2, &ROSED_SILVERTHORN_DC],
     effect: Effect { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..PRELUDE
 };
 static EFFLORESCENT: Action = Action {
-    label: "Thornrose Prelude: Efflorescent",
     plays: &[play(M1213, "1213004 AM_Attack04")],
     input_priority: 2,
     cast_position: Grounded,
@@ -57,25 +45,24 @@ static EFFLORESCENT: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static EFFLORESCENT_RETURN: Action = Action {
-    label: "Thornrose Prelude: Efflorescent (Liberation)",
+static EFFLORESCENT_LIBERATION: Action = Action {
+    name: noted("Liberation"),
     plays: &[play(M1213, "1213191 AM_Attack04_Return")],
     holds: PHANTOM,
     effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
-static MA: Action = Action {
-    label: "Rosed Silverthorn Plunge",
+static ROSED_SILVERTHORN_PLUNGE: Action = Action {
     plays: &[play(M1213, "1213005 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..PRELUDE
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: PHANTOM, ..on_input(&MA, Input::SwapIn) };
+static ROSED_SILVERTHORN_PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, lacks: PHANTOM, ..on_input(&ROSED_SILVERTHORN_PLUNGE, Input::SwapIn) };
 static ROSETTE_VORACITY: Action = Action {
-    label: "Rosette Voracity",
     plays: &[play(M1213, "1213011 AM_Skill01")],
     lacks: PHANTOM,
     needs: &[Need::Most(Forte1, 99.0)],
@@ -99,58 +86,52 @@ const fn devours<const N: i32>(hit: i32) -> Bullet {
 }
 
 const WALTZ: Action = Action { input_priority: 1, holds: PHANTOM, ..ACTION };
-static PHANTOM_DODGE_COUNTER: Action = Action {
-    label: "Eclipse Phantom",
+static ECLIPSE_PHANTOM_DC: Action = Action {
     plays: &[play(M1213, "1213109 AM_AttackAlter02_LimitDodge")],
     holds: PHANTOM,
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4)],
     ..ACTION
 };
 static THORNCAGE: Action = Action {
-    label: "Voracity: Thorncage",
     plays: &[play(M1213, "1213111 AM_SkillAlter01")],
     cast_position: Grounded,
     holds: PHANTOM,
     effect: Effect { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
     ..ACTION
 };
-static WALTZ1: Action = Action {
-    label: "Crescent Moon Waltz 1",
+static CRESCENT_MOON_WALTZ1: Action = Action {
     plays: &[play(M1213, "1213101 AM_AttackAlter01")],
     cast_position: Grounded,
     input_priority: 0,
     bullets: &[devours::<5>(1)],
     ..WALTZ
 };
-static WALTZ2: Action = Action {
-    label: "Crescent Moon Waltz 2",
+static CRESCENT_MOON_WALTZ2: Action = Action {
     plays: &[play(M1213, "1213102 AM_AttackAlter02")],
-    after: &[&WALTZ1, &THORNCAGE],
+    after: &[&CRESCENT_MOON_WALTZ1, &THORNCAGE],
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4)],
     ..WALTZ
 };
-static WALTZ2_SWAP_IN: Action = Action { cast_position: Grounded, holds: PHANTOM, ..on_input(&WALTZ2, Input::SwapIn) };
+static CRESCENT_MOON_WALTZ2_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: PHANTOM, ..on_input(&CRESCENT_MOON_WALTZ2, Input::SwapIn) };
 static OVERTURE: Action = Action {
-    label: "Crescent Moon Waltz: Overture",
     plays: &[play(M1213, "1213103 AM_AttackAlter03")],
-    after: &[&WALTZ2, &PHANTOM_DODGE_COUNTER],
+    after: &[&CRESCENT_MOON_WALTZ2, &ECLIPSE_PHANTOM_DC],
     ..WALTZ
 };
-static WALTZ3: Action = Action {
-    label: "Crescent Moon Waltz 3",
+static CRESCENT_MOON_WALTZ3: Action = Action {
     plays: &[play(M1213, "1213104 AM_AttackAlter04_1"), play(M1213, "1213104 AM_AttackAlter04_End")],
     input: Input::BasicHold,
-    after: &[&WALTZ2, &OVERTURE, &PHANTOM_DODGE_COUNTER],
+    after: &[&CRESCENT_MOON_WALTZ2, &OVERTURE, &ECLIPSE_PHANTOM_DC],
     bullets: &[devours::<2>(1), devours::<2>(2), devours::<2>(3), devours::<2>(4), devours::<12>(5)],
     ..WALTZ
 };
-static WALTZ3_AFTER_OVERTURE: Action =
-    Action { after: &[&OVERTURE], holds: PHANTOM, ..on_input(&WALTZ3, Input::Basic) };
-static WALTZ4: Action = Action {
-    label: "Crescent Moon Waltz 4",
+static CRESCENT_MOON_WALTZ3_AFTER_OVERTURE: Action =
+    Action { after: &[&OVERTURE], holds: PHANTOM, ..on_input(&CRESCENT_MOON_WALTZ3, Input::Basic) };
+static CRESCENT_MOON_WALTZ4: Action = Action {
     plays: &[play(M1213, "1213105 AM_AttackAlter05")],
     input: Input::BasicHold,
-    after: &[&WALTZ3],
+    after: &[&CRESCENT_MOON_WALTZ3],
     bullets: &[devours::<4>(1), devours::<4>(2), devours::<4>(3), devours::<4>(4), devours::<28>(5)],
     effect: Effect {
         on_cast: Some(|f| {
@@ -165,25 +146,22 @@ static WALTZ4: Action = Action {
     ..WALTZ
 };
 static FINALE: Action = Action {
-    label: "Crescent Moon Waltz: Finale",
     plays: &[play(M1213, "1213106 AM_AttackAlter05_EX")],
-    after: &[&WALTZ3],
+    after: &[&CRESCENT_MOON_WALTZ3],
     bullets: &[devours::<14>(1), devours::<14>(2), devours::<16>(3)],
     ..WALTZ
 };
-static PHANTOM_PLUNGE: Action = Action {
-    label: "Eclipse Phantom Plunge",
+static ECLIPSE_PHANTOM_PLUNGE: Action = Action {
     plays: &[play(M1213, "1213107 AM_AirAttack01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..WALTZ
 };
-static PHANTOM_PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, holds: PHANTOM, ..on_input(&PHANTOM_PLUNGE, Input::SwapIn) };
+static ECLIPSE_PHANTOM_PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, holds: PHANTOM, ..on_input(&ECLIPSE_PHANTOM_PLUNGE, Input::SwapIn) };
 
 static PYRE_OF_DESIRE: Action = Action {
-    label: "Pyre of Desire",
     node: Node::Forte,
     plays: &[play(M1213, "1213012 AM_Skill01Pro")],
     input_priority: 1,
@@ -201,7 +179,6 @@ const VORACITY: Action = Action {
     ..ACTION
 };
 static ECLIPSE: Action = Action {
-    label: "Voracity: Eclipse",
     plays: &[play(M1213, "1213112 AM_AttackAlter06pro")],
     input_priority: 2,
     cooldown: Some(B1213.time(1213104001)),
@@ -217,21 +194,15 @@ static ECLIPSE: Action = Action {
     },
     ..VORACITY
 };
-static EVERNIGHT: Action = Action {
-    label: "Voracity: Evernight",
-    plays: &[play(M1213, "1213113 AM_AttackAlter06pro_Low")],
-    input_priority: 1,
-    ..VORACITY
-};
+static EVERNIGHT: Action =
+    Action { plays: &[play(M1213, "1213113 AM_AttackAlter06pro_Low")], input_priority: 1, ..VORACITY };
 static MOONLIT_KISS: Action = Action {
-    label: "Moonlit Kiss",
     plays: &[play(M1213, "1213031 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
 static THORNROSE_BLOODRITE: Action = Action {
-    label: "Thornrose Bloodrite",
     plays: &[play(M1213, "1213201 AM_SkillQte")],
     empties: &[Forte1],
     casts: &[(Forte1, 70.0)],
@@ -249,7 +220,7 @@ const HANDS_A_STACK: &[Change] = &[
     },
 ];
 static LINGERING_SCENT: Action = Action {
-    label: "Lingering Scent",
+    name: named("Lingering Scent"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -275,7 +246,7 @@ static LINGERING_SCENT: Action = Action {
 };
 
 const BLOOM_OF_VORACITY: Action = Action {
-    label: "Bloom of Voracity",
+    name: named("Bloom of Voracity"),
     input: Input::None,
     element: FUSION,
     end_skill: Some(0),
@@ -297,8 +268,16 @@ static BLOOM_RUPTURE: Action = Action {
 };
 
 fn shifts(f: &Fight) -> bool {
-    let shifters =
-        [&THORNROSE_BLOODRITE, &WALTZ3, &WALTZ4, &PYRE_OF_DESIRE, &THORNCAGE, &ECLIPSE, &EVERNIGHT, &MOONLIT_KISS];
+    let shifters = [
+        &THORNROSE_BLOODRITE,
+        &CRESCENT_MOON_WALTZ3,
+        &CRESCENT_MOON_WALTZ4,
+        &PYRE_OF_DESIRE,
+        &THORNCAGE,
+        &ECLIPSE,
+        &EVERNIGHT,
+        &MOONLIT_KISS,
+    ];
     f.runs_any(&shifters) && f.hit().is_some_and(|hit| hit.mv > 0.0)
 }
 static MODE_CONCORD: Effect = Effect {
@@ -458,7 +437,14 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-const CASTS_WALTZ: Trigger = Trigger::Action(&[&WALTZ1, &WALTZ2, &WALTZ3, &WALTZ4, &OVERTURE, &FINALE]);
+const CASTS_WALTZ: Trigger = Trigger::Action(&[
+    &CRESCENT_MOON_WALTZ1,
+    &CRESCENT_MOON_WALTZ2,
+    &CRESCENT_MOON_WALTZ3,
+    &CRESCENT_MOON_WALTZ4,
+    &OVERTURE,
+    &FINALE,
+]);
 static S1: Effect = Effect { name: "Anna S1: Scarlet Verdict", when: CASTS_WALTZ, ..B1213.buff(sequence(1)).worn() };
 static S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..PIECE };
 static BLOODBATHED_S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..B1213.buff(1213604004) };
@@ -526,9 +512,9 @@ const ANNA_SUBDPS: Loadout = Loadout {
             MOONLIT_KISS,
             PYRE_OF_DESIRE,
             THORNCAGE,
-            WALTZ2,
-            WALTZ3,
-            WALTZ4,
+            CRESCENT_MOON_WALTZ2,
+            CRESCENT_MOON_WALTZ3,
+            CRESCENT_MOON_WALTZ4,
             ECLIPSE,
             LINGERING_SCENT,
         ]]
@@ -569,14 +555,14 @@ pub static ANNA_RUPTURE_MDPS: Loadout = Loadout {
             MOONLIT_KISS,
             PYRE_OF_DESIRE,
             THORNCAGE,
-            WALTZ2,
-            WALTZ3,
+            CRESCENT_MOON_WALTZ2,
+            CRESCENT_MOON_WALTZ3,
             FINALE,
             ECLIPSE,
-            WALTZ1,
-            WALTZ2,
+            CRESCENT_MOON_WALTZ1,
+            CRESCENT_MOON_WALTZ2,
             OVERTURE,
-            WALTZ3,
+            CRESCENT_MOON_WALTZ3,
             FINALE,
             LINGERING_SCENT,
         ]]

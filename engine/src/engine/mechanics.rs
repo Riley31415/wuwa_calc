@@ -7,6 +7,7 @@ use super::rotation::{Does, STEP, Step};
 use super::run::Watch;
 use super::stats::*;
 use super::time::Time;
+use super::title::named;
 use super::valid::{Verdict, View};
 use std::rc::Rc;
 use std::sync::LazyLock;
@@ -16,8 +17,8 @@ pub static HEALS: Effect = Effect { name: "Healed", max_stacks: 9999, ..BUFF };
 pub static HP_LOSS: Effect = Effect { name: "Lost HP", max_stacks: 9999, ..BUFF };
 pub static SHIELD: Effect = Effect { name: "Shield", max_stacks: 9999, ..BUFF };
 static SHIELD_PAID: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
-static HEAL: Action = Action { label: "Heal", ..ACTION };
-static LOSE_HP: Action = Action { label: "Lose HP", ..ACTION };
+static HEAL: Action = Action { name: named("Heal"), ..ACTION };
+static LOSE_HP: Action = Action { name: named("Lose HP"), ..ACTION };
 pub fn heal(f: &mut Fight) {
     f.moment(&HEAL, &HEALS);
 }
@@ -38,7 +39,15 @@ pub fn rungs(name: &str, element: Tag, subtype: Tag, mvs: &[f64]) -> Vec<&'stati
         let label = format!("{name} - {} Stack{}", i + 1, if i > 0 { "s" } else { "" }).leak();
         let bullets = vec![Bullet { mv: Some(mv), ..BULLET }].leak();
         let kind = STATUS;
-        Box::leak(Box::new(Action { label, element, kind, subtype, scaling: Scaling::Dot, bullets, ..ACTION }))
+        Box::leak(Box::new(Action {
+            name: named(label),
+            element,
+            kind,
+            subtype,
+            scaling: Scaling::Dot,
+            bullets,
+            ..ACTION
+        }))
     };
     mvs.iter().enumerate().map(rung).collect()
 }
@@ -360,7 +369,7 @@ pub static TUNE_BREAK_ENEMY: Effect = Effect {
 
 pub static TUNE_BREAK: Action = ANY_BREAK;
 pub const ANY_BREAK: Action = Action {
-    label: "Auto Generated",
+    name: named("Auto Generated"),
     element: PHYSICAL,
     scaling: Scaling::Tune,
     cast: Cast::TuneBreak,

@@ -1,5 +1,7 @@
 """Writes which skill each button gives, one JSON file per resonator, from their input blueprints: inputs/<resonator id>.json,
-and inputs/shared.json, what every blueprint does for a button that has no function of its own (docs/extract/inputs.md).
+and inputs/shared.json, what every blueprint does for a button that has no function of its own (docs/extract/inputs.md). `Swap in` is
+what the resonator casts on arriving without an Intro, from the `FightCommand` of their own blueprint. tags/<resonator id>.json: what
+gives each tag those ask for.
 
 usage: python -I inputs.py [<slug or id> ...] [--build live|beta|<build>] [--to <folder>] [--unread]   (from extract/engine/)
 no name: every resonator; --to: in place of extract/data; --unread: only prints each condition that has no words here, with whose it is
@@ -23,8 +25,10 @@ import inputs as bp  # noqa: E402  wuwa_extract's own
 # the Waybreaker's mechsuit: no export of its frames or its kit
 LEFT_OUT = {"7101"}
 BASE = f"{bp.CHARACTER}/Input/Blueprints/BP_InputComponent"
+MODELS = "Client/Content/Aki/Data/Entity/Sub_DT_ModelConfig/DT_ModelConfig_Player"
 ACTIONS = f"{bp.CHARACTER}/Input/Enum/EInputAction"
 STATES = {"按下": "press", "长按": "hold", "抬起": "release"}
+ARRIVAL, ARRIVES = "FightCommand", "Swap in"
 # ECommandType
 COMMANDS = {2: "jump", 3: "climb", 4: "sprint", 5: "fast swim", 6: "fast climb", 8: "walk or run", 9: "event", 10: "soar", 11: "nothing", 12: "drop"}
 # EAttributeType
@@ -46,20 +50,39 @@ SETTLED = [
     (r"tag 角色\.Common\.技能通用标识\.闪避\.击飞落地可闪避", False, "a dodge out of a knockdown: the resonators are never hit"),
     (r"tag 角色\.BaseRole\.技能通用标识\.幻象变身中", False, "a transform echo's morph: the engine's `morph` block"),
     (r"tag 关卡\.\S+", False, "a level's own mode"),
+    (r"tag 功能\.功能制作\.QTE\.(QTE可使用|CD)", False, "an arrival with an Intro, or while one is on its way: RoleTeamComponent.OnChangeRole plays that instead"),
+    (r"tag 角色\.Common\.BUFF通用标识\.无QTE则强制出场技", False, "a scripted scene's forced arrival"),
 ]
 SETTLED = [(re.compile(asked), answer) for asked, answer, _ in SETTLED]
-# Another game mode's upgrades, never held whatever gives them: the rows of a resonator's that do are the mode's own or ask for its tags.
-MODE = re.compile(r"(.*\.)?(肉鸽[^.]*|Rogue|Roguelike|TowerDefence)(\..*)?")
+# Another game mode's upgrades, a trial's or a boss fight's states, never held whatever gives them: the rows of a resonator's that do are the mode's own or ask for its tags.
+MODE = re.compile(r"(.*\.)?(肉鸽[^.]*|Rogue|Roguelike|TowerDefence|副本|[^.]*Boss战)(\..*)?")
+# The tags asked for that a class of the game sets by itself.
+CODE = {
+    "行为状态.动作状态.受击": "CharacterUnifiedStateComponent.MoveTagList",
+    "行为状态.动作状态.正常潜水": "CharacterUnifiedStateComponent.MoveTagList",
+    "行为状态.动作状态.滑翔": "CharacterUnifiedStateComponent.MoveTagList",
+    "行为状态.动作状态.滑坡.普通滑坡": "CharacterUnifiedStateComponent.MoveTagList",
+    "行为状态.动作状态.风筝": "CharacterUnifiedStateComponent.MoveTagList",
+    "行为状态.动作状态.悬浮.近地": "CharacterFloatingComponent.CheckGround",
+    "行为状态.逻辑状态.进入战斗": "CharacterUnifiedStateComponent.TryAddInFightTags",
+    "功能.功能制作.保持持续奔跑": "InputContinuously.UpdateAutoMovingTag",
+    "功能.功能制作.被击硬直时间": "CharacterHitComponent",
+    "角色.Common.拥有锁定目标": "CharacterLockOnComponent",
+    "角色.Common.BUFF通用标识.禁止瞄准模式": "CameraConfigController.EnableHookConfig",
+    "关卡.Common.镜头": "QuickHackController",
+    **{f"角色.BulingMd10011.卦象.结算准备.{of}": "SpecialSkillBuling.SetSpecialEnergyTag" for of in ("空", "1AB", "2BA", "3AA", "4BB", "5A", "6B")},
+}
 GROUND = "IsMovingOnGround()"
-SAME = {"tag 行为状态.位置状态.地面": (GROUND, True), "tag 行为状态.位置状态.空中": (GROUND, False)}
+SAME = {"isInAir": (GROUND, False), "tag 行为状态.位置状态.地面": (GROUND, True), "tag 行为状态.位置状态.空中": (GROUND, False)}
 
 
 class Givers:
-    """What of a resonator gives each tag, by its decoded name: {"buff" | "skill" | "play" | "ability": which}. A skill's own tags
-    stand from its cast to its end (Skill.BeginSkillBuffAndTag, EndSkill)."""
+    """What of a resonator gives each tag, by its decoded name: {kind: which}. A skill's own tags stand from its cast to its end
+    (Skill.BeginSkillBuffAndTag, EndSkill), its cooldown's while it has no charge left (GroupSkillCdInfo.OnCountChanged)."""
 
     def __init__(self, kit=None):
-        self.of, self.main = collections.defaultdict(lambda: collections.defaultdict(set)), set()
+        self.of, self.main, self.priority = collections.defaultdict(lambda: collections.defaultdict(set)), set(), {}
+        self.spans, self.casts = collections.defaultdict(lambda: collections.defaultdict(set)), collections.defaultdict(set)
         if not kit:
             return
         for row in kit.data["buffs"].values():
@@ -67,13 +90,20 @@ class Givers:
         for _, skill, row in rows.tables(kit, rows.SKILLS):
             if skill.isdigit():
                 self.add("skill", int(skill), bp.default(row.get("SkillTag") or []))
+                self.add("cooldown", int(skill), bp.default((row.get("CooldownConfig") or {}).get("CdTags") or []))
+                self.casts[(row.get("SkillGA") or {}).get("AssetPathName", "").rsplit(".", 1)[-1].removesuffix("_C")].add(int(skill))
                 if row.get("GroupId") == 1:
                     self.main.add(int(skill))
         for skill, of in kit.frames["skills"].items():
+            self.priority[int(skill)] = of["castPriority"]
             self.add("play", int(skill), [tag for tag, *_ in of.get("holds", [])] + [tag for p in of["plays"] for tag, *_ in p.get("tags", [])])
-        for package in kit.assets("/[Gg][AaBb]_"):
+            for p in of["plays"]:
+                for tag, *span in p.get("tags", []):
+                    self.spans[game.names().name(tag)][f"{skill} {p['montage']}"].add(tuple(span))
+        for package in kit.assets("/([Gg][AaBb]|BP)_"):
+            name = package.rsplit("/", 1)[1]
             for code in assets.functions(package).values():
-                self.add("ability", package.rsplit("/", 1)[1], [tag for _, line in code for tag in ADDED.findall(line)])
+                self.add("blueprint" if name.startswith("BP_") else "ability", name, [tag for _, line in code for tag in ADDED.findall(line)])
 
     def add(self, kind, which, tags):
         for tag in tags:
@@ -93,14 +123,50 @@ class Givers:
         """The main skills a tag stands for, where nothing else gives it: none two of them play at once (DoCheckInterrupt)."""
         givers = self.under(tag)
         of = givers["skill"] | givers["play"]
-        return of if givers["skill"] and of <= self.main and not givers["buff"] and not givers["ability"] else frozenset()
+        return of if givers["skill"] and of <= self.main and givers.keys() <= {"skill", "play"} else frozenset()
+
+    def told(self, tag):
+        """What the data says of a tag: the buffs of no resonator's kit only where nothing else gives it."""
+        givers, spans = self.under(tag), collections.defaultdict(set)
+        for name, plays in self.spans.items():
+            if f"{name}.".startswith(f"{tag}."):
+                for play, of in plays.items():
+                    spans[play] |= of
+        out = {"name": tag, "skills": sorted(givers["skill"]), "cooldowns": sorted(givers["cooldown"]),
+               "plays": {play: sorted(map(list, of)) for play, of in sorted(spans.items())}, "buffs": sorted(givers["buff"]),
+               "abilities": {name: sorted(self.casts.get(name, ())) for name in sorted(givers["ability"])},
+               "blueprints": sorted(givers["blueprint"]), "code": CODE.get(tag)}
+        if not any(of for kind, of in out.items() if kind != "name"):
+            out["elsewhere"] = sorted(i for name, ids in granted().items() if f"{name}.".startswith(f"{tag}.") for i in ids)
+        return {k: v for k, v in out.items() if v}
 
 
-ADDED = re.compile(r"\b(?:AddTag|AddLooseGameplayTags?)\([^()]*?'([^']+\.[^']+)'")
+@functools.cache
+def granted():
+    """Every buff row of the game by each tag it grants."""
+    out = collections.defaultdict(set)
+    for row in game.ask("buff", "1", []).values():
+        for tag in row.get("GrantedTags") or []:
+            out[game.names().name(tag)].add(int(row["Id"]))
+    return out
+
+
+ADDED = re.compile(r"(?<!\w)(?:AddTag|AddTagWithDuration|AddLooseGameplayTags?|施法者添加标签)\((?:MakeLiteralGameplayTag\()?[^()']*'([^']+\.[^']+)'")
 
 
 class Run(bp.Run):
     givers = Givers()
+
+    def __init__(self, blueprint, assumed):
+        super().__init__(blueprint, assumed)
+        self.begun = None
+
+    def begin(self, skill):
+        """A blueprint that calls its parent's function begins two on one frame: the second comes out only where its priority is above
+        the first's, which has no window yet (BaseSkillComponent.DoCheckInterrupt)."""
+        level = lambda of: self.givers.priority[int(of)]  # noqa: E731
+        if self.begun is None or level(skill) > level(self.begun):
+            self.begun = skill
 
     def settled(self, asked):
         if not asked.startswith("tag "):
@@ -145,6 +211,14 @@ class Frame(bp.Frame):
             _, attribute, *_, into = e["Parameters"]
             self.store(into, bp.Symbol(f"GetAttributeCurrentValue({self.value(attribute)})"))
             return None
+        if self.function == ARRIVAL and (function := bp.name(e["Function"])) in ("BeginSkill", "ContainsTag", "ContainsAnyTag"):
+            *whose, tags = [self.value(p) for p in e["Parameters"][:2]]
+            if function == "BeginSkill":
+                self.run.begin(bp.only(tags))
+                return True
+            of = bp.text(whose[0]) if whose else bp.text(on)
+            asked = [(f"{of}: " if "GetDynamicEntity" in of else "") + f"tag {bp.text(tag)}" for tag in bp.flat(tags)]
+            return bp.Symbol(" or ".join(asked), lambda run: any(run.ask(one) for one in asked))
         return super().call(e, on)
 
     def go(self):
@@ -176,11 +250,14 @@ class Tree:
         if self.runs > bp.MOST_PATHS:
             raise RuntimeError(f"{self.blueprint.path} {function}: over {bp.MOST_PATHS} runs")
         try:
-            result = Frame(Run(self.blueprint, assumed), self.blueprint.owner(function), function, [bp.Symbol("time")]).go()
+            run = Run(self.blueprint, assumed)
+            result = Frame(run, self.blueprint.owner(function), function, [bp.Symbol("isInAir" if function == ARRIVAL else "time")]).go()
         except bp.Unknown as e:
             asked = str(e)
             yes, no = self.read(function, {**assumed, asked: True}), self.read(function, {**assumed, asked: False})
             return yes if yes == no else self.add((asked, yes, no))
+        if function == ARRIVAL:
+            result = bp.Skill(run.begun) if run.begun else None
         if isinstance(result, Command):
             return self.add((None, "command", result.kind))
         return self.add((None, "skill", bp.text(result.number))) if isinstance(result, bp.Skill) and result.number else 0
@@ -325,14 +402,27 @@ def settings(blueprint, actions):
     return out
 
 
+def ways(blueprint, function, words):
+    tree = Tree(blueprint)
+    return [words.branch(when, tree.result(to)) for when, to in joined(tree.branches(tree.read(function)))]
+
+
 def decided(blueprint, words):
+    return {f"{name} {of}": ways(blueprint, button + state, words) for button, name in bp.BUTTONS.items() for state, of in STATES.items()
+            if blueprint.owner(button + state)}
+
+
+def arrivals(kit, words):
+    """What each of a resonator's own blueprints casts on arriving without an Intro, by the folder it is in: RoleTeamComponent.OnChangeRole
+    calls the role's `GoBattle`, and that `FightCommand(isInAir)`. Of the blueprints there, those a model is made with."""
+    with open(game.combat("sk", *MODELS.split("/")) + ".json", encoding="utf-8") as f:
+        used = set(re.findall(r"/Game/Aki/Character/(Role/[^.\"]*/BP_[^.\"]*)\.", f.read()))
     out = {}
-    for button, name in bp.BUTTONS.items():
-        for state, of in STATES.items():
-            if blueprint.owner(button + state):
-                tree = Tree(blueprint)
-                ways = tree.branches(tree.read(button + state))
-                out[f"{name} {of}"] = [words.branch(when, tree.result(to)) for when, to in joined(ways)]
+    for path in kit.assets(r"/Character/Role/[^/]+/[^/]+/BP_[^/]*$"):
+        blueprint = bp.Blueprint.at(os.path.join(game.OUT, "sk"), path)
+        if game.shown(path).removeprefix("Character/") in used and blueprint.owner(ARRIVAL) and (found := ways(blueprint, ARRIVAL, words)):
+            assert out.get(folder := path.split("/")[6], found) == found, f"{path}: another arrival beside it"
+            out[folder] = found
     return out
 
 
@@ -366,19 +456,26 @@ def made(job):
     base = bp.Blueprint.at(root, BASE)
     Run.givers = Givers()
     shared = settings(base, actions) | decided(base, words)
+    common = {str(k): v for k, v in words.tags.items() if str(k) in re.findall(r"-?\d+", json.dumps(shared))}
     if slug:
         kit, words = game.Kit(slug), Words()
         Run.givers = Givers(kit)
+        arriving = arrivals(kit, words)
         for path in folders(kit, root):
-            blueprint = bp.Blueprint.at(root, path)
-            of = settings(blueprint, actions) | decided(blueprint, words)
+            blueprint, folder = bp.Blueprint.at(root, path), path.split("/")[6]
+            of = settings(blueprint, actions) | decided(blueprint, words) | ({ARRIVES: arriving.pop(folder)} if folder in arriving else {})
             out[path.rsplit("/", 1)[1]] = {k: of.get(k, []) for k in shared | of if of.get(k, []) != shared.get(k, [])}
+        assert not arriving, f"{slug}: no input blueprint beside what {', '.join(arriving)} casts on arriving"
     else:
         out["BP_InputComponent"] = {k: v for k, v in shared.items() if v}
     used = {n for of in out.values() for n in re.findall(r"-?\d+", json.dumps(of))}
     out["tags"] = {str(k): v for k, v in sorted(words.tags.items()) if str(k) in used}
     if to:
-        write(os.path.join(to, f"{kit.id if slug else 'shared'}.json"), out)
+        write(os.path.join(to, "inputs", f"{kit.id if slug else 'shared'}.json"), out)
+    if slug and to:
+        told = {k: Run.givers.told(name) for k, name in sorted((common | out["tags"]).items(), key=lambda x: int(x[0]))}
+        with open(os.path.join(to, "tags", f"{kit.id}.json"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in told.items()) + "\n}\n")
     counts = [sum(len(v) for k, v in of.items() if " " in k) for name, of in out.items() if name != "tags"]
     return slug, sum(counts), words.unread
 
@@ -396,9 +493,10 @@ def main():
         sys.exit(f"no input blueprints of {game.BUILD}: run wuwa_extract's export/combat/kit/inputs.py {game.BUILD}")
     kits = [game.Kit(slug) for slug in args.slugs or [k["slug"] for k in game.kits() if str(k["role"]) not in LEFT_OUT]]
     game.names(), game.listing()
-    to = None if args.unread else os.path.join(args.to, "inputs")
+    to = None if args.unread else args.to
     if to:
-        os.makedirs(to, exist_ok=True)
+        for folder in ("inputs", "tags"):
+            os.makedirs(os.path.join(to, folder), exist_ok=True)
     with multiprocessing.Pool(4) as pool:
         done = pool.map(made, [(args.build, slug, to) for slug in (None, *(kit.slug for kit in kits))], 1)
     whose = collections.defaultdict(set)

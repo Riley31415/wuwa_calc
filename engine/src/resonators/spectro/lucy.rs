@@ -51,7 +51,6 @@ static SQL: Effect = Effect {
 };
 
 static BA1: Action = Action {
-    label: "Locked Thread 1",
     plays: &[
         play(M1511, "1511001 AM_Attack01_Start").during(0, 12),
         play(M1511, "1511001 AM_Attack01_End").alone().later(12),
@@ -64,25 +63,13 @@ static BA1: Action = Action {
 static BA1_SWAP_IN: Action =
     Action { cast_position: Grounded, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
-    label: "Locked Thread 2",
     plays: &[play(M1511, "1511002 AM_Attack02")],
-    after: &[&BA1, &MA, &PAYLOAD, &PULSE_INTERFERENCE, &OUTDATED_HALLUCINATION_INTRO],
+    after: &[&BA1, &PLUNGE, &PAYLOAD, &PULSE_INTERFERENCE, &OUTDATED_HALLUCINATION_INTRO],
     ..LOCKED_THREAD
 };
-static BA3: Action = Action {
-    label: "Locked Thread 3",
-    plays: &[play(M1511, "1511003 AM_Attack03")],
-    after: &[&BA2, &HA1],
-    ..LOCKED_THREAD
-};
-static BA4: Action = Action {
-    label: "Locked Thread 4",
-    plays: &[play(M1511, "1511004 AM_Attack04")],
-    after: &[&BA3, &DC],
-    ..LOCKED_THREAD
-};
-static MA: Action = Action {
-    label: "Locked Thread Plunge",
+static BA3: Action = Action { plays: &[play(M1511, "1511003 AM_Attack03")], after: &[&BA2, &HA1], ..LOCKED_THREAD };
+static BA4: Action = Action { plays: &[play(M1511, "1511004 AM_Attack04")], after: &[&BA3, &DC], ..LOCKED_THREAD };
+static PLUNGE: Action = Action {
     plays: &[play(M1511, "1511005 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -90,22 +77,12 @@ static MA: Action = Action {
     input_priority: 0,
     ..LOCKED_THREAD
 };
-static MA_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Locked Thread",
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1511, "1511003 AM_Attack03 极限闪避反击")],
-    ..LUCY_ACTION
-};
-static HA1: Action = Action {
-    label: "Locked Thread 1",
-    plays: &[play(M1511, "1511011 AM_H_Attack01")],
-    cast_position: Grounded,
-    ..LUCY_ACTION
-};
+static PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action =
+    Action { cast: Cast::DodgeCounter, plays: &[play(M1511, "1511003 AM_Attack03 极限闪避反击")], ..LUCY_ACTION };
+static HA1: Action = Action { plays: &[play(M1511, "1511011 AM_H_Attack01")], cast_position: Grounded, ..LUCY_ACTION };
 static HA2: Action = Action {
-    label: "Locked Thread 2",
     plays: &[play(M1511, "1511012 AM_H_Attack02")],
     cast_position: Grounded,
     input_priority: 1,
@@ -113,72 +90,64 @@ static HA2: Action = Action {
     ..LUCY_ACTION
 };
 
-static EBA1: Action = Action {
-    label: "Thread Shredding 1",
+static THREAD_SHREDDING1: Action = Action {
     plays: &[play(M1511, "1511301 AM_Sp_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
     ..THREAD_SHREDDING
 };
-static EBA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EBA1, Input::SwapIn) };
-static EBA2: Action = Action {
-    label: "Thread Shredding 2",
+static THREAD_SHREDDING1_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&ALGORITHM_COMPACTION], ..on_input(&THREAD_SHREDDING1, Input::SwapIn) };
+static THREAD_SHREDDING2: Action = Action {
     plays: &[play(M1511, "1511302 AM_Sp_Attack02")],
     input_priority: 10,
     after: &[
-        &EBA1,
+        &THREAD_SHREDDING1,
         &SINGLE_THREADING,
         &MULTI_THREADING,
         &MULTI_THREADING_SQL,
         &MULTI_THREADING_SQL_S2,
         &DEADLOCK,
-        &EMA,
+        &ALGORITHM_COMPACTION_PLUNGE,
         &OUTDATED_HALLUCINATION_INTRO,
         &DUAL_THREADING,
     ],
     ..THREAD_SHREDDING
 };
-static EBA3: Action = Action {
-    label: "Thread Shredding 3",
+static THREAD_SHREDDING3: Action = Action {
     plays: &[play(M1511, "1511303 AM_Sp_Attack03")],
-    after: &[&EBA2, &EDC],
+    after: &[&THREAD_SHREDDING2, &ALGORITHM_COMPACTION_DC],
     ..THREAD_SHREDDING
 };
-static EBA4: Action = Action {
-    label: "Thread Shredding 4",
-    plays: &[play(M1511, "1511304 AM_Sp_Attack04")],
-    after: &[&EBA3],
-    ..THREAD_SHREDDING
-};
-static EMA: Action = Action {
-    label: "Algorithm Compaction Plunge",
+static THREAD_SHREDDING4: Action =
+    Action { plays: &[play(M1511, "1511304 AM_Sp_Attack04")], after: &[&THREAD_SHREDDING3], ..THREAD_SHREDDING };
+static ALGORITHM_COMPACTION_PLUNGE: Action = Action {
     plays: &[play(M1511, "1511316 AM_Sp_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..IN_COMPACTION
 };
-static EMA_AFTER_HEAVY: Action = Action {
-    label: "Algorithm Compaction Plunge (After Single Threading)",
+static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
     plays: &[play(M1511, "1511326 AM_Sp_AirAttack_End midair")],
     input_priority: 11,
     after: &[&SINGLE_THREADING],
     cast_position: Midair,
     end_position: Grounded,
-    form_of: Some(&EMA),
+    form_of: Some(&ALGORITHM_COMPACTION_PLUNGE),
     ..IN_COMPACTION
 };
-static EMA_SWAP_IN: Action =
-    Action { cast_position: Midair, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EMA, Input::SwapIn) };
-static EDC: Action = Action {
-    label: "Algorithm Compaction",
+static ALGORITHM_COMPACTION_PLUNGE_SWAP_IN: Action = Action {
+    cast_position: Midair,
+    holds: &[&ALGORITHM_COMPACTION],
+    ..on_input(&ALGORITHM_COMPACTION_PLUNGE, Input::SwapIn)
+};
+static ALGORITHM_COMPACTION_DC: Action = Action {
     cast: Cast::DodgeCounter,
     plays: &[play(M1511, "1511302 AM_Sp_Attack02 极限闪避反击")],
     input_priority: 11,
     ..IN_COMPACTION
 };
 static SINGLE_THREADING: Action = Action {
-    label: "Single Threading",
     plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
     cast_position: Grounded,
     end_position: Midair,
@@ -186,7 +155,6 @@ static SINGLE_THREADING: Action = Action {
     ..IN_COMPACTION
 };
 static DUAL_THREADING: Action = Action {
-    label: "Dual Threading",
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
     cast_position: Grounded,
     input_priority: 3,
@@ -195,7 +163,6 @@ static DUAL_THREADING: Action = Action {
     ..IN_COMPACTION
 };
 const MULTI_THREADING_DEF: Action = Action {
-    label: "Multi-threading",
     input: Input::BasicHold,
     plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2")],
     also: &[Input::Basic],
@@ -234,21 +201,21 @@ const fn sql_hits(mv: f64) -> [Bullet; 4] {
     ]
 }
 static MULTI_THREADING_SQL: Action = Action {
-    label: "Multi-threading (SQL)",
+    name: noted("SQL"),
     holds: &[&MULTI_THREADING_READY, &SQL],
     lacks: &[&S2],
     bullets: &sql_hits(22068.0),
     ..WITH_SQL
 };
 static MULTI_THREADING_SQL_S2: Action = Action {
-    label: "Multi-threading (SQL S2)",
+    name: noted("SQL S2"),
     holds: &[&MULTI_THREADING_READY, &SQL, &S2],
     bullets: &sql_hits(39365.0),
     ..WITH_SQL
 };
 const MULTI_THREADINGS: Trigger = Trigger::Action(&[&MULTI_THREADING, &MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]);
 static MULTI_THREADING_RESOLVER: Action = Action {
-    label: "Multi-threading Resolver",
+    name: named("Multi-threading Resolver"),
     resolve: Some(|f, _| {
         Some(match (f.is_held(&SQL), f.is_held(&S2)) {
             (false, _) => &MULTI_THREADING,
@@ -260,7 +227,6 @@ static MULTI_THREADING_RESOLVER: Action = Action {
 };
 
 static PAYLOAD: Action = Action {
-    label: "Payload",
     plays: &[play(M1511, "1511100 AM_Skill01"), play(M1511, "1511100 AM_Skill01_Ex")],
     lacks: &[&ALGORITHM_COMPACTION],
     bullets: &[
@@ -281,22 +247,21 @@ static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
 // The Liberation's cooldown is waited out before Deadlock, not inside the Algorithm Compaction it starts.
 const DEADLOCK_TO_OLD_NET: i32 = 315;
 fn too_early_for_old_net(f: &Fight) -> i32 {
-    let spent = f.spent(f.who, OVERRIDE.press(), f.clock.game).filter(|cd| cd.charges == 0);
+    let spent = f.spent(f.who, NETRUNNER_OVERRIDE.press(), f.clock.game).filter(|cd| cd.charges == 0);
     spent.map_or(0, |cd| cd.next_at - f.clock.game - DEADLOCK_TO_OLD_NET)
 }
 static OLD_NET_WAIT: Action = Action {
-    label: "Old Net Deep Dive Wait",
+    name: named("Old Net Deep Dive Wait"),
     waits: Some(|f| Wait::game(too_early_for_old_net(f), Reason::Named("Old Net Deep Dive"))),
     ..ACTION
 };
 static OLD_NET_WAIT_RESOLVER: Action = Action {
-    label: "Old Net Deep Dive Wait Resolver",
+    name: named("Old Net Deep Dive Wait Resolver"),
     // Asked too as Pulse Interference starts, where what it gives way to is Deadlock.
     resolve: Some(|f, _| (f.after(&PULSE_INTERFERENCE) && too_early_for_old_net(f) > 0).then_some(&OLD_NET_WAIT)),
     ..ACTION
 };
 static PULSE_INTERFERENCE: Action = Action {
-    label: "Pulse Interference",
     plays: &[play(M1511, "1511101 AM_Skill02"), play(M1511, "1511101 AM_Skill03_End")],
     casts: &[(Forte1, 0.0)],
     holds: &[&PULSE_READY],
@@ -313,7 +278,6 @@ static PULSE_INTERFERENCE: Action = Action {
     ..LUCY_ACTION
 };
 const DEADLOCK_DEF: Action = Action {
-    label: "Deadlock",
     plays: &[play(M1511, "1511200 AM_Skill05")],
     input_priority: 2,
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
@@ -347,13 +311,9 @@ const OVERRIDE_DEF: Action = Action {
     },
     ..LUCY_ACTION
 };
-static OVERRIDE: Action = Action {
-    label: "Netrunner: Override",
-    plays: &[play(M1511, "1511400 AM_Burst01"), play(M1511, "1511400 AM_Burst01_Ex")],
-    ..OVERRIDE_DEF
-};
-static OLD_NET_OVERRIDE: Action = Action {
-    label: "Old Net Deep Dive: Override",
+static NETRUNNER_OVERRIDE: Action =
+    Action { plays: &[play(M1511, "1511400 AM_Burst01"), play(M1511, "1511400 AM_Burst01_Ex")], ..OVERRIDE_DEF };
+static OLD_NET_DEEP_DIVE_OVERRIDE: Action = Action {
     plays: &[play(M1511, "1511400 AM_Burst01"), play(M1511, "1511400 AM_Burst01_Ex 54ed058a")],
     input_priority: 1,
     holds: &[&OLD_NET_READY],
@@ -365,16 +325,20 @@ const SPOOFING_PROGRAM: Action = Action {
     plays: &[play(M1511, "bullet 1511500002").apart()],
     ..LUCY_ACTION
 };
-static PING: Action =
-    Action { label: "Liberation - Spoofing Program: Ping", kind: HEAVY, scaling: Scaling::Atk, ..SPOOFING_PROGRAM };
+static PING: Action = Action {
+    name: named("Liberation - Spoofing Program: Ping"),
+    kind: HEAVY,
+    scaling: Scaling::Atk,
+    ..SPOOFING_PROGRAM
+};
 static SYNAPSE_BURNOUT: Action = Action {
-    label: "Liberation - Spoofing Program: Synapse Burnout",
+    name: named("Liberation - Spoofing Program: Synapse Burnout"),
     kind: HEAVY,
     scaling: Scaling::Atk,
     ..SPOOFING_PROGRAM
 };
 static CRIPPLE_MOVEMENT: Action = Action {
-    label: "Liberation - Spoofing Program: Cripple Movement",
+    name: named("Liberation - Spoofing Program: Cripple Movement"),
     scaling: Scaling::Tune,
     plays: &[play(M1511, "damage 151102003").apart()],
     ..SPOOFING_PROGRAM
@@ -390,7 +354,6 @@ static BREACH_PROTOCOL: Effect =
     Effect { name: "Spoofing Program: Breach Protocol", stats: &[(DefReduce, 5.0, ANY)], ..B1511.buff(1511500103) };
 
 static OUTDATED_HALLUCINATION_INTRO: Action = Action {
-    label: "Outdated Hallucination",
     plays: &[play(M1511, "1511800 AM_SkillQte")],
     effect: Effect { at_cast: &[Change { gives: &[own(&OUTDATED_HALLUCINATION)], ..CHANGE }], ..BUFF },
     ..LUCY_ACTION
@@ -434,7 +397,7 @@ fn shake_hands(f: &mut Fight) {
 }
 
 static COUNTERMEASURE_PROGRAM: Action = Action {
-    label: "Countermeasure Program",
+    name: named("Countermeasure Program"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -466,7 +429,7 @@ const CRASH: Play = play(M1511, "damage 151107111").apart();
 static DATA_CRASH_COOLDOWN: Effect =
     Effect { rows: rows(&[buff(1511600102)]), duration: B1511.lasts(1511600102), ..BUFF };
 static DATA_CRASH: Action = Action {
-    label: "Data Crash",
+    name: named("Data Crash"),
     input: Input::None,
     cast: Cast::HackResponse,
     node: Node::Forte,
@@ -490,7 +453,7 @@ static S2: Effect = Effect {
     ..PIECE
 };
 static S2_PULSE: Action = Action {
-    label: "Skill - Pulse Interference (S2 Additional)",
+    name: named("Skill - Pulse Interference").note("S2 Additional"),
     node: Node::Skill,
     plays: &[play(M1511, "damage 151103601").apart()],
     bullets: &[Bullet {
@@ -505,7 +468,7 @@ static S3: Effect = Effect {
     rows: rows(&[sequence(3), buff(1511930004)]),
     pays: &[
         Pay {
-            when: Trigger::Action(&[&OVERRIDE, &OLD_NET_OVERRIDE]),
+            when: Trigger::Action(&[&NETRUNNER_OVERRIDE, &OLD_NET_DEEP_DIVE_OVERRIDE]),
             stats: &[B1511.line(sequence(3)), B1511.line(1511930004)],
             ..PAY
         },
@@ -541,7 +504,7 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Function Cracking", ..PIEC
 static MATRIX: Effect = Effect {
     name: "Lucy: Matrix Buff",
     rows: rows(&[passive(1511710007)]),
-    at_cast: &[Change { when: Trigger::Action(&[&OVERRIDE]), gives: &[team(&NETWORK_BACKDOOR)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&NETRUNNER_OVERRIDE]), gives: &[team(&NETWORK_BACKDOOR)], ..CHANGE }],
     ..PIECE
 };
 static NETWORK_BACKDOOR: Effect = Effect {
@@ -573,7 +536,7 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
 
 static ADAM_SMASHER_LUCY: Loaded<Action> = Loaded::new(|| {
     keep(Action {
-        label: "Adam Smasher",
+        name: named("Adam Smasher"),
         mainslot: Some(&ADAM_SMASHER_MAINSLOT.effect),
         cooldown: Some(Time::frames(60 * 20)),
         input_priority: 1,
@@ -606,7 +569,7 @@ pub static LUCY: Loadout = Loadout {
         vec![rotation![
             START_LAST,
             BA1.insta(),
-            OVERRIDE,
+            NETRUNNER_OVERRIDE,
             ADAM_SMASHER_LUCY,
             HA1.insta(),
             SWAP,
@@ -618,13 +581,13 @@ pub static LUCY: Loadout = Loadout {
             PULSE_INTERFERENCE,
             OLD_NET_WAIT_RESOLVER,
             DEADLOCK,
-            EBA2,
-            EBA3,
-            EBA4,
+            THREAD_SHREDDING2,
+            THREAD_SHREDDING3,
+            THREAD_SHREDDING4,
             DUAL_THREADING,
             MULTI_THREADING_RESOLVER,
             ADAM_SMASHER_LUCY,
-            OLD_NET_OVERRIDE,
+            OLD_NET_DEEP_DIVE_OVERRIDE,
             HA1,
             HA2.hit(1),
             COUNTERMEASURE_PROGRAM,

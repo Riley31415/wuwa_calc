@@ -1,0 +1,20 @@
+{
+  "1109001": {"group": "Snapshot", "stage": 1, "handle": "BA1"},
+  "1109002": {"group": "Snapshot", "stage": 2, "handle": "BA2"},
+  "1109003": {"group": "Commendable", "handle": "COMMENDABLE"},
+  "1109004": {"group": "Unremarkable", "handle": "UNREMARKABLE"},
+  "1109005": {"group": "Commendable", "handle": "COMMENDABLE_1109005"},
+  "1109006": {"group": "Snapshot Plunge", "handle": "PLUNGE"},
+  "1109101": {"group": "Tracing Forms", "stage": 1, "handle": "TRACING_FORMS1"},
+  "1109102": {"group": "Tracing Forms", "stage": 2, "handle": "TRACING_FORMS2"},
+  "1109103": {"group": "Tracing Forms", "stage": 3, "handle": "TRACING_FORMS3"},
+  "1109104": {"group": "Reminiscence Plunge", "handle": "REMINISCENCE_PLUNGE"},
+  "1109201": {"group": "Phantom Frame", "handle": "PHANTOM_FRAME"},
+  "1109202": {"group": "Compensate", "handle": "COMPENSATE"},
+  "1109203": {"group": "Spotlight", "handle": "SPOTLIGHT"},
+  "1109401": {"group": "Clear As Day", "handle": "CLEAR_AS_DAY"},
+  "1109501": {"group": "Snapshot", "handle": "DC"},
+  "1109502": {"group": "Reminiscence", "handle": "REMINISCENCE_DC"},
+  "1109601": {"group": "Clip It: Hard Cut", "handle": "CLIP_IT_HARD_CUT"},
+  "1109601 AM_Skill_QTE": {"group": "Clip It", "handle": "CLIP_IT"}
+}

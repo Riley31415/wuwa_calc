@@ -52,7 +52,6 @@ const fn sentience<const HIT: i32, const N: i32>() -> Bullet {
 }
 
 static BA1: Action = Action {
-    label: "Moonring 1",
     plays: &[play(M1410, "1410001 AM_Attack01")],
     bullets: &[sentience::<1, 5>()],
     cast_position: Grounded,
@@ -62,22 +61,19 @@ static BA1: Action = Action {
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
-    label: "Moonring 2",
     plays: &[play(M1410, "1410002 AM_Attack02")],
     bullets: &[sentience::<1, 3>(), sentience::<2, 3>(), sentience::<3, 4>()],
     after: &[&BA1],
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
-    label: "Moonring 3",
     plays: &[play(M1410, "1410003 AM_Attack03")],
     bullets: &[sentience::<1, 7>(), sentience::<2, 7>(), sentience::<3, 6>()],
     after: &[&BA2, &DC],
     effect: READIES_REFRAIN,
     ..BASIC_ATTACK
 };
-static MA: Action = Action {
-    label: "Moonring Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1410, "1410100 AM_AirAttack_Start"), play(M1410, "1410100 AM_AirAttack_End midair")],
     cast_position: Midair,
     lacks: &[&NEW_MOON],
@@ -89,7 +85,6 @@ static MA: Action = Action {
 };
 const PAYS_NOTHING: &[(Kind, f64)] = &[(Concerto, 0.0), (Forte1, 0.0)];
 static DC: Action = Action {
-    label: "Moonring",
     plays: &[play(M1410, "1410500 AM_Attack02_LimitDodge")],
     casts: PAYS_NOTHING,
     bullets: &[sentience::<1, 7>(), sentience::<2, 7>(), sentience::<3, 6>()],
@@ -103,52 +98,37 @@ const MOONBOW: Action = Action {
     casts: PAYS_NOTHING,
     ..BASIC_ATTACK
 };
-static MA1: Action = Action {
-    label: "Moonbow 1",
-    plays: &[play(M1410, "1410101 AM_Attack01_Ex")],
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..MOONBOW
-};
-static MA2: Action =
-    Action { label: "Moonbow 2", plays: &[play(M1410, "1410102 AM_Attack02_Ex")], after: &[&MA1, &FMA1], ..MOONBOW };
-static MA3: Action = Action {
-    label: "Moonbow 3",
+static MOONBOW1: Action =
+    Action { plays: &[play(M1410, "1410101 AM_Attack01_Ex")], input_priority: 0, also: &[Input::SwapIn], ..MOONBOW };
+static MOONBOW2: Action =
+    Action { plays: &[play(M1410, "1410102 AM_Attack02_Ex")], after: &[&MOONBOW1, &ENHANCED_MOONBOW1], ..MOONBOW };
+static MOONBOW3: Action = Action {
     plays: &[play(M1410, "1410103 AM_Attack03_Ex")],
-    after: &[&MA2, &FMA2, &MDC],
+    after: &[&MOONBOW2, &ENHANCED_MOONBOW2, &MOONBOW_DC],
     ..MOONBOW
 };
-static MDC: Action = Action {
-    label: "Moonbow",
-    plays: &[play(M1410, "1410500 AM_Attack02_Ex_LimitDodge")],
-    input_priority: 11,
-    needs: &[],
-    ..MOONBOW
-};
+static MOONBOW_DC: Action =
+    Action { plays: &[play(M1410, "1410500 AM_Attack02_Ex_LimitDodge")], input_priority: 11, needs: &[], ..MOONBOW };
 const ENHANCED_MOONBOW: Action =
     Action { node: Node::Forte, needs: &[Need::Least(Forte1, 1.0)], casts: &[], ..MOONBOW };
-static FMA1: Action = Action {
-    label: "Enhanced Moonbow 1",
+static ENHANCED_MOONBOW1: Action = Action {
     plays: &[play(M1410, "1410101 AM_Attack01_Ex 2ae167bf")],
     input_priority: 0,
     also: &[Input::SwapIn],
     ..ENHANCED_MOONBOW
 };
-static FMA2: Action = Action {
-    label: "Enhanced Moonbow 2",
+static ENHANCED_MOONBOW2: Action = Action {
     plays: &[play(M1410, "1410102 AM_Attack02_Ex 2ae167bf")],
-    after: &[&FMA1, &MA1],
+    after: &[&ENHANCED_MOONBOW1, &MOONBOW1],
     ..ENHANCED_MOONBOW
 };
-static FMA3: Action = Action {
-    label: "Enhanced Moonbow 3",
+static ENHANCED_MOONBOW3: Action = Action {
     plays: &[play(M1410, "1410103 AM_Attack03_Ex 2ae167bf")],
-    after: &[&FMA2, &MA2, &MDC],
+    after: &[&ENHANCED_MOONBOW2, &MOONBOW2, &MOONBOW_DC],
     ..ENHANCED_MOONBOW
 };
 
 static PULSE_OF_ORIGINS: Action = Action {
-    label: "Pulse of Origins",
     plays: &[play(M1410, "1410201 AM_Skill01")],
     effect: READIES_REFRAIN,
     cast_position: Grounded,
@@ -156,7 +136,6 @@ static PULSE_OF_ORIGINS: Action = Action {
     ..ACTION
 };
 static CLOSING_REFRAIN: Action = Action {
-    label: "Closing Refrain",
     plays: &[play(M1410, "1410202 AM_Skill02")],
     input_priority: 1,
     cast_position: Grounded,
@@ -164,8 +143,7 @@ static CLOSING_REFRAIN: Action = Action {
     effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
-static CLOSING_REFRAIN_IN_CYCLE: Action = Action {
-    label: "Closing Refrain (Lunar Cycle)",
+static UNFINISHED_REFRAIN: Action = Action {
     plays: &[play(M1410, "1410203 AM_Skill02")],
     cast_position: Grounded,
     holds: &[&LUNAR_CYCLE],
@@ -175,15 +153,13 @@ static CLOSING_REFRAIN_IN_CYCLE: Action = Action {
 };
 static ARC_COOLDOWN: Cooldown = K1410.cooldown(1410204);
 static ARC_BEYOND_THE_EDGE: Action = Action {
-    label: "Arc Beyond the Edge",
     plays: &[play(M1410, "1410204 AM_Skill03")],
     input_priority: 2,
     shared_cooldown: Some(&ARC_COOLDOWN),
     casts: &[(Forte1, 0.0)],
     ..MOONBOW
 };
-static ENHANCED_ARC: Action = Action {
-    label: "Enhanced Arc Beyond the Edge",
+static ENHANCED_ARC_BEYOND_THE_EDGE: Action = Action {
     plays: &[play(M1410, "1410204 AM_Skill03 2ae167bf")],
     input_priority: 2,
     shared_cooldown: Some(&ARC_COOLDOWN),
@@ -192,19 +168,14 @@ static ENHANCED_ARC: Action = Action {
 };
 
 static BENEATH_LUNAR_TIDES: Action = Action {
-    label: "Beneath Lunar Tides",
     plays: &[play(M1410, "1410300 AM_Burst01")],
     effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
-static ILLUMINATED_MANIFESTATION: Action = Action {
-    label: "Illuminated Manifestation",
-    plays: &[play(M1410, "1410600 AM_SkillQte")],
-    effect: READIES_REFRAIN,
-    ..ACTION
-};
+static ILLUMINATED_MANIFESTATION: Action =
+    Action { plays: &[play(M1410, "1410600 AM_SkillQte")], effect: READIES_REFRAIN, ..ACTION };
 static FROM_GLOOM_TO_GLEAM: Action = Action {
-    label: "From Gloom to Gleam",
+    name: named("From Gloom to Gleam"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -215,7 +186,6 @@ static FROM_GLOOM_TO_GLEAM: Action = Action {
 
 const FLUX: Action = Action { node: Node::Forte, ..ACTION };
 static FLUX_MOONBOW: Action = Action {
-    label: "Flux: Moonbow",
     plays: &[play(M1410, "1410004 AM_Attack04_Ex")],
     holds: &[&LUNAR_CYCLE],
     stamina_rate: NO_REGEN,
@@ -223,15 +193,9 @@ static FLUX_MOONBOW: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
     ..FLUX
 };
-static FLUX_MOONRING: Action = Action {
-    label: "Flux: Moonring",
-    plays: &[play(M1410, "1410005 AM_Attack04")],
-    input_priority: 1,
-    holds: &[&NEW_MOON],
-    ..FLUX
-};
+static FLUX_MOONRING: Action =
+    Action { plays: &[play(M1410, "1410005 AM_Attack04")], input_priority: 1, holds: &[&NEW_MOON], ..FLUX };
 static ABSOLUTE_FULLNESS: Action = Action {
-    label: "Absolute Fullness",
     input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1410, "1410205 AM_Skill04")],
@@ -317,8 +281,9 @@ static S1: Effect = Effect {
 };
 static S2: Effect =
     Effect { name: "Iuno S2: Day or Night, Let This Be Eternal", rows: rows(&[buff(1410010320)]), ..PIECE };
-const MOONBOWS: [&Action; 7] = [&MA1, &MA2, &MA3, &MDC, &FMA1, &FMA2, &FMA3];
-const ARCS: &[&Action] = &[&ARC_BEYOND_THE_EDGE, &ENHANCED_ARC];
+const MOONBOWS: [&Action; 7] =
+    [&MOONBOW1, &MOONBOW2, &MOONBOW3, &MOONBOW_DC, &ENHANCED_MOONBOW1, &ENHANCED_MOONBOW2, &ENHANCED_MOONBOW3];
+const ARCS: &[&Action] = &[&ARC_BEYOND_THE_EDGE, &ENHANCED_ARC_BEYOND_THE_EDGE];
 static S3: Effect = Effect {
     name: "Iuno S3: I Drink Deep of Their Forgetting",
     on_cast: Some(|f| {
@@ -342,7 +307,7 @@ static S6: Effect = Effect {
     when: FULLNESS,
     on_cast: Some(|f| {
         if f.runs(&ABSOLUTE_FULLNESS) {
-            f.reset_cooldown(&ENHANCED_ARC, i32::MAX / 2);
+            f.reset_cooldown(&ENHANCED_ARC_BEYOND_THE_EDGE, i32::MAX / 2);
         }
     }),
     at_cast: &[Change { when: FULLNESS, gains: &[(Forte1, 100.0)], ..CHANGE }],
@@ -358,10 +323,10 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
                 &BA2,
                 &BA3,
                 &DC,
-                &MA1,
-                &MA2,
-                &MA3,
-                &MDC,
+                &MOONBOW1,
+                &MOONBOW2,
+                &MOONBOW3,
+                &MOONBOW_DC,
                 &PULSE_OF_ORIGINS,
                 &CLOSING_REFRAIN,
                 &ARC_BEYOND_THE_EDGE,
@@ -369,10 +334,10 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
                 &ILLUMINATED_MANIFESTATION,
                 &FLUX_MOONBOW,
                 &FLUX_MOONRING,
-                &FMA1,
-                &FMA2,
-                &FMA3,
-                &ENHANCED_ARC,
+                &ENHANCED_MOONBOW1,
+                &ENHANCED_MOONBOW2,
+                &ENHANCED_MOONBOW3,
+                &ENHANCED_ARC_BEYOND_THE_EDGE,
                 &ABSOLUTE_FULLNESS,
             ]) {
                 gain_shield(f);
@@ -383,8 +348,8 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
     ..resonator!(1410, "Iuno")
 };
 
-const MA123: Group = Group(&[&MA1, &MA2, &MA3]);
-const FMA123: Group = Group(&[&FMA1, &FMA2, &FMA3]);
+const MA123: Group = Group(&[&MOONBOW1, &MOONBOW2, &MOONBOW3]);
+const FMA123: Group = Group(&[&ENHANCED_MOONBOW1, &ENHANCED_MOONBOW2, &ENHANCED_MOONBOW3]);
 const MYA_SET: EchoSet = mixed(&MYA_MAINSLOT, [(&COV, 3), (&SIERRA_GALE, 2), NO_SET]);
 const BUILD: Loadout = Loadout {
     resonator: &IUNO_RESONATOR,
@@ -409,9 +374,9 @@ pub static IUNO: Loadout = Loadout {
             BENEATH_LUNAR_TIDES,
             FLUX_MOONBOW,
             FMA123,
-            ENHANCED_ARC.commit(0),
+            ENHANCED_ARC_BEYOND_THE_EDGE.commit(0),
             DODGE,
-            ENHANCED_ARC,
+            ENHANCED_ARC_BEYOND_THE_EDGE,
             ABSOLUTE_FULLNESS.insta(),
             FROM_GLOOM_TO_GLEAM,
         ]]
@@ -435,13 +400,13 @@ pub static IUNO_MDPS: Loadout = Loadout {
                 ILLUMINATED_MANIFESTATION,
                 CLOSING_REFRAIN,
                 FLUX_MOONBOW,
-                ENHANCED_ARC.commit(0),
+                ENHANCED_ARC_BEYOND_THE_EDGE.commit(0),
                 DODGE,
                 FMA123,
                 MYA,
                 BENEATH_LUNAR_TIDES,
                 FMA123,
-                ENHANCED_ARC,
+                ENHANCED_ARC_BEYOND_THE_EDGE,
                 MA123,
                 ABSOLUTE_FULLNESS.insta(),
                 FROM_GLOOM_TO_GLEAM,
@@ -451,15 +416,15 @@ pub static IUNO_MDPS: Loadout = Loadout {
             ILLUMINATED_MANIFESTATION,
             BENEATH_LUNAR_TIDES,
             FLUX_MOONBOW,
-            ENHANCED_ARC.commit(0),
+            ENHANCED_ARC_BEYOND_THE_EDGE.commit(0),
             DODGE,
             FMA123,
-            ENHANCED_ARC,
+            ENHANCED_ARC_BEYOND_THE_EDGE,
             ABSOLUTE_FULLNESS,
             MYA,
-            ENHANCED_ARC,
+            ENHANCED_ARC_BEYOND_THE_EDGE,
             FMA123,
-            ENHANCED_ARC,
+            ENHANCED_ARC_BEYOND_THE_EDGE,
             FROM_GLOOM_TO_GLEAM,
         ]]
     },

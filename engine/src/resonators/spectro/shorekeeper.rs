@@ -59,8 +59,16 @@ static REALM_HEALS: Effect = Effect {
 
 const STAR_HIT: Hit = play(M1505, "bullet 1505009980").hits[0];
 const FLARE_STAR: Bullet = Bullet { commit: Some(0), mv: Some(STAR_HIT.mv), gives: STAR_HIT.gives, ..BULLET };
-const fn butterfly(label: &'static str, bullets: &'static [Bullet]) -> Action {
-    Action { label, element: SPECTRO, scaling: Scaling::Atk, node: Node::Forte, kind: BASIC, bullets, ..ACTION }
+const fn butterfly(name: &'static str, bullets: &'static [Bullet]) -> Action {
+    Action {
+        name: named(name),
+        element: SPECTRO,
+        scaling: Scaling::Atk,
+        node: Node::Forte,
+        kind: BASIC,
+        bullets,
+        ..ACTION
+    }
 }
 static BUTTERFLY: Action = butterfly("Forte - Flare Star Butterfly", &[Bullet { at: At::Frame(36), ..FLARE_STAR }]);
 static CONSUMED_STARS: [Action; 5] = [
@@ -111,7 +119,6 @@ const FIRST_COLLAPSES: Bullet = Bullet { at: At::Hit(1), ..COLLAPSES };
 const SECOND_COLLAPSES: Bullet = Bullet { at: At::Hit(2), ..COLLAPSES };
 
 static BA1: Action = Action {
-    label: "Origin Calculus 1",
     plays: &[play(M1505, "1505001 AM_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
@@ -120,7 +127,6 @@ static BA1: Action = Action {
 };
 static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
 static BA2: Action = Action {
-    label: "Origin Calculus 2",
     plays: &[play(M1505, "1505002 AM_Attack02")],
     after: &[&BA1, &MA, &TRANSMUTATION, &CHAOS_THEORY],
     cast_position: Grounded,
@@ -128,42 +134,33 @@ static BA2: Action = Action {
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
-    label: "Origin Calculus 3",
     plays: &[play(M1505, "1505003 AM_Attack03")],
     after: &[&BA2, &DC],
     bullets: &[FIRST_COLLAPSES],
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
-    label: "Origin Calculus 4",
     plays: &[play(M1505, "1505004 AM_Attack04")],
     after: &[&BA3],
     bullets: &[FIRST_COLLAPSES],
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
-    label: "Origin Calculus",
     plays: &[play(M1505, "1505012 AM_Attack02_limitdodge")],
     bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES],
     ..ACTION
 };
-const PLUNGE: Action = Action {
+const PLUNGE_DEF: Action = Action {
     plays: &[play(M1505, "1505202 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static MA: Action = Action {
-    label: "Origin Calculus Plunge",
-    needs: &[Need::Most(Forte1, 4.0)],
-    bullets: &[FIRST_COLLAPSES],
-    also: &[Input::SwapIn],
-    ..PLUNGE
-};
+static MA: Action =
+    Action { needs: &[Need::Most(Forte1, 4.0)], bullets: &[FIRST_COLLAPSES], also: &[Input::SwapIn], ..PLUNGE_DEF };
 
 const FULL_SEGMENTS: &[Need] = &[Need::Least(Forte1, 5.0)];
 static ILLATION: Action = Action {
-    label: "Illation",
     plays: &[play(M1505, "1505211 AM_AttackL02")],
     needs: FULL_SEGMENTS,
     node: Node::Forte,
@@ -172,26 +169,19 @@ static ILLATION: Action = Action {
     ..ACTION
 };
 static TRANSMUTATION: Action = Action {
-    label: "Transmutation",
     plays: &[play(M1505, "1505212 AM_AirAttack_End midair")],
     needs: FULL_SEGMENTS,
     node: Node::Forte,
     effect: TURNS_CORES,
     also: &[Input::SwapIn],
-    ..PLUNGE
+    ..PLUNGE_DEF
 };
 
 const HEALS_SELF: Change = Change { gives: &[own(&HEALS)], ..CHANGE };
 const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Heal), at_hit: &[HEALS_SELF], ..BULLET }];
-static CHAOS_THEORY: Action = Action {
-    label: "Chaos Theory",
-    plays: &[play(M1505, "1505301 AM_Skill01")],
-    bullets: HEALING,
-    cast_position: Grounded,
-    ..ACTION
-};
+static CHAOS_THEORY: Action =
+    Action { plays: &[play(M1505, "1505301 AM_Skill01")], bullets: HEALING, cast_position: Grounded, ..ACTION };
 static END_LOOP: Action = Action {
-    label: "End Loop",
     plays: &[play(M1505, "1505401 AM_Burst01")],
     cast_position: Grounded,
     effect: Effect {
@@ -214,10 +204,8 @@ static END_LOOP: Action = Action {
 fn rover_on_team(f: &Fight) -> Option<usize> {
     f.members.iter().position(|m| m.resonator.name.ends_with(" Rover"))
 }
-static ENLIGHTENMENT: Action =
-    Action { label: "Enlightenment", plays: &[play(M1505, "1505505 AM_SkillQte01")], bullets: HEALING, ..ACTION };
+static ENLIGHTENMENT: Action = Action { plays: &[play(M1505, "1505505 AM_SkillQte01")], bullets: HEALING, ..ACTION };
 static DISCERNMENT: Action = Action {
-    label: "Discernment",
     plays: &[play(M1505, "1505505 AM_Burst02")],
     input_priority: 1,
     holds: &[&SUPERNAL_REALM],
@@ -238,7 +226,7 @@ static DISCERNMENT: Action = Action {
     ..ACTION
 };
 static BINARY_BUTTERFLY: Action = Action {
-    label: "Binary Butterfly",
+    name: named("Binary Butterfly"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),

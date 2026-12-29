@@ -47,14 +47,14 @@ static GLARE_READY: Effect = Effect {
 static IMPALE_READY: Effect = Effect {
     name: "Luuk: Golden Impale Ready",
     rows: rows(&[buff(1510001102)]),
-    lost_at_cast: Trigger::Action(&[&GOLDEN_IMPALE, &MDC]),
+    lost_at_cast: Trigger::Action(&[&GOLDEN_IMPALE, &DC_MID_AIR]),
     ..UNTIL_SWAP
 };
 static GAVEL_READY: Effect = Effect {
     name: "Luuk: Gavel of Earthshaker Ready",
     rows: rows(&[buff(1510001101)]),
     duration: B1510.lasts(1510001101),
-    lost_at_cast: Trigger::Action(&[&GAVEL_OF_EARTHSHAKER, &WINTERS_MARGINS]),
+    lost_at_cast: Trigger::Action(&[&GAVEL_OF_EARTHSHAKER, &REWRITTEN_IN_WINTERS_MARGINS]),
     ..UNTIL_SWAP
 };
 
@@ -70,98 +70,71 @@ const ARM_AUREOLE: &[Change] = &[
 ];
 const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
 
-static BA1: Action = Action {
-    label: "Such is Light 1",
-    plays: &[play(M1510, "1510001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { label: "Such is Light 2", plays: &[play(M1510, "1510002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA1: Action =
+    Action { plays: &[play(M1510, "1510001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1510, "1510002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    label: "Such is Light 3",
-    plays: &[play(M1510, "1510003 AM_Attack03")],
-    after: &[&BA2, &DC],
-    ..BASIC_ATTACK
-};
+static BA3: Action = Action { plays: &[play(M1510, "1510003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
 static BA4: Action = Action {
-    label: "Such is Light 4",
     plays: &[play(M1510, "1510004 AM_Attack04")],
     after: &[&BA3],
     effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Such is Light",
-    plays: &[play(M1510, "1510010 AM_AttackL")],
-    cast_position: Grounded,
-    end_position: Midair,
-    ..ACTION
-};
-static DC: Action = Action {
-    label: "Such is Light",
-    plays: &[play(M1510, "1510504 AM_Attack02_DodgeAttack")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static MDC: Action = Action {
-    label: "Such is Light (Mid-Air)",
+static HA: Action =
+    Action { plays: &[play(M1510, "1510010 AM_AttackL")], cast_position: Grounded, end_position: Midair, ..ACTION };
+static DC: Action =
+    Action { plays: &[play(M1510, "1510504 AM_Attack02_DodgeAttack")], cast_position: Grounded, ..ACTION };
+static DC_MID_AIR: Action = Action {
+    name: noted("Mid-Air"),
     plays: &[play(M1510, "1510504 AM_Skill01_Normal_DodgeAttack")],
     cast_position: Midair,
     ..ACTION
 };
 
 static MA1: Action = Action {
-    label: "Such is Light 1",
     plays: &[play(M1510, "1510101 AM_Weapon01_Attack01")],
     lacks: &[&IMPALE_READY],
     input_priority: 0,
     ..DISSECTION
 };
-static MA2: Action = Action {
-    label: "Scythe: Dissection 2",
+static DISSECTION2: Action = Action {
     plays: &[play(M1510, "1510102 AM_Weapon01_Attack02_Start")],
     after: &[&MA1, &BEFORE_INJECTION_OF_DAWN],
     ..DISSECTION
 };
-static MA2_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA2, Input::SwapIn) };
-static MA3: Action = Action {
-    label: "Scythe: Dissection 3",
+static DISSECTION2_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&DISSECTION2, Input::SwapIn) };
+static DISSECTION3: Action = Action {
     plays: &[play(M1510, "1510103 AM_Weapon01_Attack03 ca655b52")],
-    after: &[&MA2, &MA2R],
+    after: &[&DISSECTION2, &RESECTION2],
     effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
     ..DISSECTION
 };
-static MA2R: Action = Action {
-    label: "Scythe: Resection 2",
+static RESECTION2: Action = Action {
     plays: &[play(M1510, "1510111 AM_Weapon02_Attack01")],
     after: &[&MA1, &BEFORE_INJECTION_OF_DAWN],
     effect: STRAIN,
     ..RESECTION
 };
-static MA3R: Action = Action {
-    label: "Scythe: Resection 3",
+static RESECTION3: Action = Action {
     plays: &[play(M1510, "1510112 AM_Weapon02_Attack02")],
-    after: &[&MA2, &MA2R],
+    after: &[&DISSECTION2, &RESECTION2],
     effect: Effect { at_cast: ARM_AUREOLE, ..STRAIN },
     ..RESECTION
 };
-static MA4: Action = Action {
-    label: "Such is Light 4 Plunge",
+static PLUNGE: Action = Action {
+    name: named("Such is Light Plunge"),
     plays: &[play(M1510, "1510401 AM_AirAttack_End midair")],
-    after: &[&MA3, &MA3R],
+    after: &[&DISSECTION3, &RESECTION3],
     end_position: Grounded,
     ..DISSECTION
 };
-static MA4_HOLD: Action = Action { cast_position: Midair, ..on_input(&MA4, Input::BasicHold) };
-const MIDAIR_CYCLE: &[&Action] = &[&MA1, &MA2, &MA3, &MA2R, &MA3R];
+static PLUNGE_HOLD: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::BasicHold) };
+const MIDAIR_CYCLE: &[&Action] = &[&MA1, &DISSECTION2, &DISSECTION3, &RESECTION2, &RESECTION3];
 
 static GOLDEN_REFLUX_COOLDOWN: Cooldown =
     Cooldown { upgrade: Some((&S5, Time::frames(60 * 6), 3)), ..K1510.cooldown(1510601) };
 static GOLDEN_REFLUX: Action = Action {
-    label: "Golden Reflux",
     plays: &[play(M1510, "1510601 AM_Skill01_Normal")],
     shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN),
     end_position: Midair,
@@ -169,7 +142,6 @@ static GOLDEN_REFLUX: Action = Action {
     ..ACTION
 };
 static RING: Action = Action {
-    label: "Aureole of Execution: Ring",
     input: Input::Skill,
     plays: &[play(M1510, "1510104 AM_Weapon02_Skill01_Start")],
     holds: &[&RING_READY],
@@ -181,7 +153,6 @@ static RING: Action = Action {
     ..AUREOLE_OF_EXECUTION
 };
 static BREACH: Action = Action {
-    label: "Aureole of Execution: Breach",
     plays: &[play(M1510, "1510204 AM_Weapon01_Skill01")],
     holds: &[&BREACH_READY],
     effect: Effect {
@@ -192,7 +163,6 @@ static BREACH: Action = Action {
     ..AUREOLE_OF_EXECUTION
 };
 static GLARE: Action = Action {
-    label: "Aureole of Execution: Glare",
     plays: &[play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1)],
     holds: &[&GLARE_READY],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&GAVEL_READY)], ..CHANGE }], ..BULLET }],
@@ -200,7 +170,6 @@ static GLARE: Action = Action {
     ..AUREOLE_OF_EXECUTION
 };
 static GOLDEN_IMPALE: Action = Action {
-    label: "Golden Impale",
     plays: &[play(M1510, "1510602 AM_Skill01_Normal")],
     node: Node::Skill,
     input_priority: 9,
@@ -208,7 +177,6 @@ static GOLDEN_IMPALE: Action = Action {
     ..ACTION
 };
 static GAVEL_OF_EARTHSHAKER: Action = Action {
-    label: "Gavel of Earthshaker",
     node: Node::Forte,
     plays: &[play(M1510, "1510305 AM_Weapon01_Attack04_End midair")],
     input_priority: 11,
@@ -223,7 +191,7 @@ static GAVEL_OF_EARTHSHAKER: Action = Action {
     ..ACTION
 };
 static ICHOR_DEPOSIT: Action = Action {
-    label: "Skill - Ichor Deposit",
+    name: named("Skill - Ichor Deposit"),
     end_skill: Some(0),
     node: Node::Skill,
     plays: &[play(M1510, "bullet 151030452").apart()],
@@ -232,21 +200,12 @@ static ICHOR_DEPOSIT: Action = Action {
 const AUREOLES: &[&Action] = &[&RING, &BREACH, &GLARE];
 const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT]);
 
-static WINTERS_MARGINS: Action = Action {
-    label: "Rewritten in Winter's Margins",
-    plays: &[play(M1510, "1510801 AM_Burst01")],
-    end_position: Midair,
-    ..ACTION
-};
-static BEFORE_INJECTION_OF_DAWN: Action = Action {
-    label: "Before Injection of Dawn",
-    plays: &[play(M1510, "1510701 AM_QTE")],
-    end_position: Midair,
-    effect: STRAIN,
-    ..ACTION
-};
+static REWRITTEN_IN_WINTERS_MARGINS: Action =
+    Action { plays: &[play(M1510, "1510801 AM_Burst01")], end_position: Midair, ..ACTION };
+static BEFORE_INJECTION_OF_DAWN: Action =
+    Action { plays: &[play(M1510, "1510701 AM_QTE")], end_position: Midair, effect: STRAIN, ..ACTION };
 static BOW_TO_THE_LAST_LIGHT: Action = Action {
-    label: "Bow to the Last Light",
+    name: named("Bow to the Last Light"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -288,8 +247,8 @@ static ENDNOTES: Effect = Effect {
     max_stacks: 3,
     stats: &[(MulMv, 25.0, ANY)],
     per_stack: true,
-    when: Trigger::Action(&[&WINTERS_MARGINS]),
-    lost_at_end: Trigger::Action(&[&WINTERS_MARGINS]),
+    when: Trigger::Action(&[&REWRITTEN_IN_WINTERS_MARGINS]),
+    lost_at_end: Trigger::Action(&[&REWRITTEN_IN_WINTERS_MARGINS]),
     ..UNTIL_SWAP
 };
 static GOLDEN_RULE: Effect = Effect {
@@ -329,14 +288,14 @@ const STRAIN_AMP: Convert =
 
 static S1: Effect = Effect {
     name: "Luuk S1: Gold Kindled in Ash",
-    when: Trigger::Action(&[&MA1, &MA2, &MA3, &MA2R, &MA3R, &MA4]),
+    when: Trigger::Action(&[&MA1, &DISSECTION2, &DISSECTION3, &RESECTION2, &RESECTION3, &PLUNGE]),
     ..B1510.buff(1510010072).worn()
 };
 static S2: Effect = Effect {
     name: "Luuk S2: Avalanche Roaring in Eyes",
     rows: rows(&[buff(1510010100), buff(15100100500), buff(15100100550)]),
     stats: &[(MulMv, 60.0, ANY)],
-    when: Trigger::Action(&[&WINTERS_MARGINS]),
+    when: Trigger::Action(&[&REWRITTEN_IN_WINTERS_MARGINS]),
     converts: &[Convert {
         per: B1510.line(15100100500).1 - B1510.line(1510010050).1,
         most: B1510.line(15100100550).1 - B1510.line(1510010055).1,
@@ -397,17 +356,17 @@ static S6: Effect = Effect {
     }],
     pays: &[
         Pay {
-            when: Trigger::If(|f| f.runs(&WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 1),
+            when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 1),
             stats: &[B1510.line(1510010122)],
             ..PAY
         },
         Pay {
-            when: Trigger::If(|f| f.runs(&WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 2),
+            when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 2),
             stats: &[B1510.line(1510010123)],
             ..PAY
         },
         Pay {
-            when: Trigger::If(|f| f.runs(&WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 3),
+            when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 3),
             stats: &[B1510.line(1510010124)],
             ..PAY
         },
@@ -457,16 +416,24 @@ pub static LUUK: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Basic, Sub::AtkPct, Sub::FlatAtk, Sub::Skill, Sub::Heavy])
     },
     rotations: |_| {
-        let dissection = rotation![MA1, MA2, MA3.hit(2), DODGE];
+        let dissection = rotation![MA1, DISSECTION2, DISSECTION3.hit(2), DODGE];
         let judge = [
-            rotation![BEFORE_INJECTION_OF_DAWN, MA2, MA3.hit(2), DODGE, RING, GOLDEN_IMPALE],
+            rotation![BEFORE_INJECTION_OF_DAWN, DISSECTION2, DISSECTION3.hit(2), DODGE, RING, GOLDEN_IMPALE],
             dissection.clone(),
             rotation![BREACH.commit(0), DODGE, GOLDEN_IMPALE],
             dissection.clone(),
-            rotation![GLARE, GAVEL_OF_EARTHSHAKER, WINTERS_MARGINS],
+            rotation![GLARE, GAVEL_OF_EARTHSHAKER, REWRITTEN_IN_WINTERS_MARGINS],
         ]
         .concat();
-        let opener = rotation![START, BA1.insta(), WINTERS_MARGINS, GOLDEN_REFLUX, GOLDEN_REFLUX, MA4_HOLD, SWAP];
+        let opener = rotation![
+            START,
+            BA1.insta(),
+            REWRITTEN_IN_WINTERS_MARGINS,
+            GOLDEN_REFLUX,
+            GOLDEN_REFLUX,
+            PLUNGE_HOLD,
+            SWAP
+        ];
         vec![
             [judge.clone(), rotation![GOLDEN_REFLUX.insta(), BOW_TO_THE_LAST_LIGHT]].concat(),
             [opener, judge, dissection, rotation![RING.insta(), BOW_TO_THE_LAST_LIGHT]].concat(),

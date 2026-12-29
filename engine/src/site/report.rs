@@ -10,6 +10,7 @@ use crate::engine::gauges::Bars;
 use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
 use crate::engine::time::Time;
+use crate::engine::title::Title;
 use crate::engine::trace::{Moment, Moved, Name, Pressed, Rosters, Shown, Source, Trace, When};
 use crate::solve::loadout::Pick;
 use crate::solve::team::{Build, Run};
@@ -90,11 +91,6 @@ const HALF: f64 = 1e-9;
 fn wait_name(wait: &Wait) -> String {
     format!("Wait {:.2}s for {}", wait.frames as f64 / 60.0, wait.why)
 }
-// `Move 1 (Hold)` to `("Move 1", " (Hold)")`.
-fn noted(name: &str) -> (&str, &str) {
-    let note = name.strip_suffix(')').and_then(|name| name.rfind(" ("));
-    name.split_at(note.unwrap_or(name.len()))
-}
 // Energy, Concerto, the three Forte bars and Offtune.
 const SHOWN: usize = Kind::Offtune as usize + 1;
 // What a moment did to the bars: a gain on one below 0 starts from 0.
@@ -152,14 +148,12 @@ impl<'a> Report<'a> {
         rows.map(settled).collect()
     }
 
-    // `Move 1` to `("Move", 1)`, whatever its note.
+    // The move and which of its stages, where it has several.
     fn stage(&self, row: usize) -> Option<(&'static str, u32)> {
         let (played, press) = (&self.f.rows[row], self.press(row));
-        if played.queued || press.triggered || press.wait.is_some() {
-            return None;
-        }
-        let (stem, last) = noted(played.press.action.label).0.rsplit_once(' ')?;
-        Some((stem, last.parse().ok().filter(|n| *n < 10)?))
+        let title = played.press.title;
+        let alone = played.queued || press.triggered || press.wait.is_some() || title.stage == 0;
+        (!alone).then_some((title.group, title.stage))
     }
     // A press by itself, or the stages of one move pressed in a row with what they queued themselves.
     fn line(&self, rows: &[usize], taken: &mut [bool]) -> Vec<Line> {
@@ -179,7 +173,7 @@ impl<'a> Report<'a> {
             same_member(row)
                 && by.is_some_and(|(by, _)| stages.iter().any(|&s| self.f.rows[s].press.name == by.name.to_string()))
         };
-        let Some((stem, mut last)) = self.stage(head) else { return vec![alone(head, false)] };
+        let Some((group, mut last)) = self.stage(head) else { return vec![alone(head, false)] };
         let (mut stages, mut own_rows, mut spilled) = (vec![head], Vec::new(), Vec::new());
         let (mut parts, mut between) = (vec![head], Vec::new());
         for (at, &row) in rows.iter().enumerate().skip(1) {
@@ -188,7 +182,7 @@ impl<'a> Report<'a> {
             }
             if self.f.rows[row].queued {
                 between.push((at, row));
-            } else if self.stage(row) == Some((stem, last + 1)) && same_member(row) {
+            } else if self.stage(row) == Some((group, last + 1)) && same_member(row) {
                 for (at, row) in between.drain(..) {
                     taken[at] = true;
                     parts.push(row);
@@ -209,19 +203,8 @@ impl<'a> Report<'a> {
             parts.push(row);
             own_rows.push(row);
         }
-        let first = self.name(head);
-        let (first, _) = noted(&first);
-        let mut notes: Vec<&str> = Vec::new();
-        for &row in &stages {
-            let note = noted(self.f.rows[row].press.action.label).1;
-            if !note.is_empty() && !notes.contains(&note) {
-                notes.push(note);
-            }
-        }
-        let note = notes.concat().replace(") (", ", ");
-        let digits: String =
-            (0..stages.len() as u32).map(|n| (last + 1 + n - stages.len() as u32).to_string()).collect();
-        let name = format!("{}{digits}{note}", &first[..first.len() - 1]);
+        let titles: Vec<Title> = stages.iter().map(|&row| self.f.rows[row].press.title).collect();
+        let name = format!("{}{}", self.f.rows[head].press.prefix, Title::joined(&titles));
         let shown = *stages.last().unwrap();
         let all = Line { name, parts, rows: [stages, own_rows].concat(), shown, ..alone(head, false) };
         std::iter::once(all).chain(spilled.into_iter().map(|row| alone(row, true))).collect()

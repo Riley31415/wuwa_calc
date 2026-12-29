@@ -1,0 +1,16 @@
+{
+  "1204001": {"group": "Impromptu Show", "stage": 1, "handle": "BA1"},
+  "1204002": {"group": "Impromptu Show", "stage": 2, "handle": "BA2"},
+  "1204003": {"group": "Impromptu Show", "stage": 3, "handle": "BA3"},
+  "1204004": {"group": "Impromptu Show", "stage": 4, "handle": "BA4"},
+  "1204006": {"group": "Impromptu Show", "handle": "DC"},
+  "1204011": {"group": "Passionate Variation", "handle": "PASSIONATE_VARIATION"},
+  "1204021": {"group": "Fury Fugue", "handle": "FURY_FUGUE"},
+  "1204040": {"group": "Impromptu Show", "handle": "HA"},
+  "1204042": {"group": "Impromptu Show", "handle": "HA_1204042"},
+  "1204050": {"group": "Impromptu Show", "stage": 1, "handle": "BA1_1204050"},
+  "1204060": {"group": "Dissonance", "handle": "DISSONANCE"},
+  "1204062": {"group": "Violent Finale", "handle": "VIOLENT_FINALE_1204062"},
+  "1204070": {"group": "Violent Finale", "handle": "VIOLENT_FINALE"},
+  "1204080": {"group": "Impromptu Show", "stage": 4, "handle": "BA4_1204080"}
+}

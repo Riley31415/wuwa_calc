@@ -10,10 +10,9 @@ use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static CERULEAN_SONG: Action =
-    Action { label: "Cerulean Song", plays: &[play(M1402, "1402601 AM_SkillQte")], end_position: Midair, ..ACTION };
+static CERULEAN_SONG: Action = Action { plays: &[play(M1402, "1402601 AM_SkillQte")], end_position: Midair, ..ACTION };
 static WHISPERING_BREEZE: Action = Action {
-    label: "Whispering Breeze",
+    name: named("Whispering Breeze"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -21,32 +20,12 @@ static WHISPERING_BREEZE: Action = Action {
     ..ACTION
 };
 
-static BA1: Action = Action {
-    label: "Feather as Blade 1",
-    plays: &[play(M1402, "1402001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action {
-    label: "Feather as Blade 2",
-    plays: &[play(M1402, "1402002 AM_Attack02")],
-    after: &[&BA1],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    label: "Feather as Blade 3",
-    plays: &[play(M1402, "1402003 AM_Attack03")],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1402, "1402001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1402, "1402002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1402, "1402003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA3_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA3, Input::SwapIn) };
-static BA4: Action = Action {
-    label: "Feather as Blade 4",
-    plays: &[play(M1402, "1402004 AM_Attack04")],
-    after: &[&BA3],
-    ..BASIC_ATTACK
-};
+static BA4: Action = Action { plays: &[play(M1402, "1402004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
 // A held Basic gives nothing while one plays.
 static HEAVY_PLAYS: Effect = Effect {
     rows: rows(&[tag(42957609)]),
@@ -56,23 +35,16 @@ static HEAVY_PLAYS: Effect = Effect {
 };
 const REFUSES_HOLDS: Effect = Effect { at_cast: &[Change { gives: &[own(&HEAVY_PLAYS)], ..CHANGE }], ..BUFF };
 static HA: Action = Action {
-    label: "Feather as Blade",
     plays: &[play(M1402, "1402100 AM_Skill02")],
     cast_position: Grounded,
     lacks: &[&HEAVY_PLAYS],
     effect: REFUSES_HOLDS,
     ..ACTION
 };
-static DC: Action = Action {
-    label: "Feather as Blade",
-    plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")],
-    effect: REFUSES_HOLDS,
-    ..ACTION
-};
+static DC: Action = Action { plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")], effect: REFUSES_HOLDS, ..ACTION };
 static ZEPHYR_SONG: Action =
-    Action { label: "Zephyr Song", plays: &[play(M1402, "1402007 AM_Attack06")], after: &[&HA, &DC], ..BASIC_ATTACK };
-static MA: Action = Action {
-    label: "Feather as Blade Plunge",
+    Action { plays: &[play(M1402, "1402007 AM_Attack06")], after: &[&HA, &DC], ..BASIC_ATTACK };
+static PLUNGE: Action = Action {
     plays: &[play(M1402, "1402006 AM_AirAttack_End midair")],
     cast_position: Midair,
     needs: &[Need::Most(Forte1, 2.0)],
@@ -82,8 +54,7 @@ static MA: Action = Action {
 };
 
 const FULL_MELODIES: Action = Action { node: Node::Forte, needs: &[Need::Least(Forte1, 3.0)], ..ACTION };
-static STORMY_STRIKE: Action = Action {
-    label: "Stormy Strike",
+static STORMY_STRIKE_HA: Action = Action {
     plays: &[play(M1402, "1402101 AM_Skill02_01"), play(M1402, "1402101 AM_Skill01_01")],
     input_priority: 1,
     end_position: Midair,
@@ -91,15 +62,13 @@ static STORMY_STRIKE: Action = Action {
     lacks: &[&HEAVY_PLAYS],
     ..FULL_MELODIES
 };
-static STORMY_STRIKE_COUNTER: Action = Action {
-    label: "Stormy Strike",
+static STORMY_STRIKE_DC: Action = Action {
     plays: &[play(M1402, "1402408 AM_Attack05_limitdodge_Sp"), play(M1402, "1402408 AM_Skill01_01")],
     input_priority: 11,
     end_position: Midair,
     ..FULL_MELODIES
 };
 static FEATHER_RELEASE: Action = Action {
-    label: "Feather Release",
     plays: &[play(M1402, "1402304 AM_AirAttack_Start_2"), play(M1402, "1402304 AM_AirAttack_End_2 midair")],
     input_priority: 1,
     cast_position: Midair,
@@ -109,15 +78,9 @@ static FEATHER_RELEASE: Action = Action {
     ..FULL_MELODIES
 };
 
-static ZEPHYR_DOMAIN: Action = Action {
-    label: "Zephyr Domain",
-    plays: &[play(M1402, "1402401 AM_Skill01")],
-    casts: &[(Forte1, 1.0)],
-    cast_position: Grounded,
-    ..ACTION
-};
+static ZEPHYR_DOMAIN: Action =
+    Action { plays: &[play(M1402, "1402401 AM_Skill01")], casts: &[(Forte1, 1.0)], cast_position: Grounded, ..ACTION };
 static WIND_SPIRALS: Action = Action {
-    label: "Wind Spirals",
     plays: &[play(M1402, "1402300 AM_Burst01")],
     casts: &[(Energy, -10000.0)],
     cast_position: Grounded,
@@ -208,7 +171,7 @@ pub static YANGYANG: Loadout = Loadout {
     rotations: |_| {
         let ending = rotation![ZEPHYR_DOMAIN.commit(0), JUMP, FEATHER_RELEASE, HERON.insta(), WHISPERING_BREEZE];
         let opener = rotation![SWAP_IN, HA, ZEPHYR_SONG, WIND_SPIRALS, HA, ZEPHYR_SONG];
-        let visit = rotation![CERULEAN_SONG, MA, WIND_SPIRALS, BA1, HA, ZEPHYR_SONG];
+        let visit = rotation![CERULEAN_SONG, PLUNGE, WIND_SPIRALS, BA1, HA, ZEPHYR_SONG];
         vec![[opener, ending.clone(), visit, ending].concat()]
     },
     ..LOADOUT

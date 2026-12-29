@@ -42,30 +42,22 @@ static YIN_CLEANSE: Effect = Effect {
 };
 
 static BA1: Action = Action {
-    label: "Devil's Bane 1",
     plays: &[play(M1212, "12120101 AM_Attack_G_01")],
     cast_position: Grounded,
     input_priority: 0,
     ..YANG_BASIC
 };
 static BA2: Action = Action {
-    label: "Devil's Bane 2",
     plays: &[play(M1212, "12120102 AM_Attack_G_02")],
     input_priority: 2,
-    after: &[&BA1, &MA, &SHADOW_STEP, &AFTERLIFES_GUIDE, &SOUL_RAID, &QUESTION_THE_TOMBS, &TUNE_BREAK],
+    after: &[&BA1, &PLUNGE, &SHADOW_STEP, &AFTERLIFES_GUIDE, &SOUL_RAID, &QUESTION_THE_TOMBS, &TUNE_BREAK],
     ..YANG_BASIC
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, holds: &[&YANG_FONT], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action =
-    Action { label: "Devil's Bane 3", plays: &[play(M1212, "12120103 AM_Attack_G_03")], after: &[&BA2], ..YANG_BASIC };
-static BA4: Action = Action {
-    label: "Devil's Bane 4",
-    plays: &[play(M1212, "12120104 AM_Attack_G_04")],
-    after: &[&BA3, &LIGHT_WATCH],
-    ..YANG_BASIC
-};
-static MA: Action = Action {
-    label: "Edge of Life and Death Plunge",
+static BA3: Action = Action { plays: &[play(M1212, "12120103 AM_Attack_G_03")], after: &[&BA2], ..YANG_BASIC };
+static BA4: Action =
+    Action { plays: &[play(M1212, "12120104 AM_Attack_G_04")], after: &[&BA3, &LIGHT_WATCH], ..YANG_BASIC };
+static PLUNGE: Action = Action {
     plays: &[play(M1212, "12120501 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -73,18 +65,16 @@ static MA: Action = Action {
     ..ACTION
 };
 static DRINK_SOUL1: Action = Action {
-    label: "Drink Soul 1",
     plays: &[play(M1212, "12120201 AM_Attack_N_01")],
     cast_position: Grounded,
     input_priority: 1,
     ..YIN_BASIC
 };
 static DRINK_SOUL2: Action = Action {
-    label: "Drink Soul 2",
     plays: &[play(M1212, "12120202 AM_Attack_N_02")],
     after: &[
         &DRINK_SOUL1,
-        &MA,
+        &PLUNGE,
         &SHADOW_STEP,
         &NETHERWORLD_TRAVERSE,
         &STARDOME_MEANDER,
@@ -95,24 +85,15 @@ static DRINK_SOUL2: Action = Action {
 };
 static DRINK_SOUL2_SWAP_IN: Action =
     Action { cast_position: Grounded, holds: &[&YIN_VESSEL], ..on_input(&DRINK_SOUL2, Input::SwapIn) };
-static DRINK_SOUL3: Action = Action {
-    label: "Drink Soul 3",
-    plays: &[play(M1212, "12120203 AM_Attack_N_03")],
-    after: &[&DRINK_SOUL2],
-    ..YIN_BASIC
-};
-static DRINK_SOUL4: Action = Action {
-    label: "Drink Soul 4",
-    plays: &[play(M1212, "12120204 AM_Attack_N_04")],
-    after: &[&DRINK_SOUL3, &NETHER_DIVE],
-    ..YIN_BASIC
-};
-static LIGHT_WATCH: Action =
-    Action { label: "Light Watch", plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")], ..YANG };
+static DRINK_SOUL3: Action =
+    Action { plays: &[play(M1212, "12120203 AM_Attack_N_03")], after: &[&DRINK_SOUL2], ..YIN_BASIC };
+static DRINK_SOUL4: Action =
+    Action { plays: &[play(M1212, "12120204 AM_Attack_N_04")], after: &[&DRINK_SOUL3, &NETHER_DIVE], ..YIN_BASIC };
+static LIGHT_WATCH: Action = Action { plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")], ..YANG };
 static NETHER_DIVE: Action =
-    Action { label: "Nether Dive", plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")], input_priority: 11, ..YIN };
+    Action { plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")], input_priority: 11, ..YIN };
 static SHADOW_STEP: Action = Action {
-    label: "Shadow Step",
+    name: named("Shadow Step"),
     element: FUSION,
     kind: BASIC,
     scaling: Scaling::Fixed,
@@ -127,43 +108,35 @@ static SHADOW_STEP: Action = Action {
     ..ACTION
 };
 
-const RISING_SKILL: Action =
+const SCORCHING_YANG_DEF: Action =
     Action { plays: &[play(M1212, "12120301 AM_Skill_G_01")], cast_position: Grounded, end_position: Midair, ..ACTION };
 const FALLING_SKILL: Action = Action { input_priority: 1, cast_position: Midair, end_position: Grounded, ..ACTION };
 static SCORCHING_YANG: Action = Action {
-    label: "Scorching Yang",
     holds: &[&YANG_FONT],
     effect: Effect { at_cast: &[Change { gives: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..RISING_SKILL
+    ..SCORCHING_YANG_DEF
 };
 static AFTERLIFES_GUIDE: Action = Action {
-    label: "Afterlife's Guide",
     plays: &[play(M1212, "12120401 AM_Skill_G_02"), play(M1212, "12120401 AM_Skill_G_02_End midair")],
     holds: &[&YANG_CLEANSE],
     ..FALLING_SKILL
 };
 static ENCROACHING_YIN: Action = Action {
-    label: "Encroaching Yin",
     plays: &[play(M1212, "12120302 AM_Skill_N_01")],
     holds: &[&YIN_VESSEL],
     effect: Effect { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..RISING_SKILL
+    ..SCORCHING_YANG_DEF
 };
 static NETHERWORLD_TRAVERSE: Action = Action {
-    label: "Netherworld Traverse",
     plays: &[play(M1212, "12120402 AM_Skill_N_02"), play(M1212, "12120402 AM_Skill_N_02_End midair")],
     holds: &[&YIN_CLEANSE],
     ..FALLING_SKILL
 };
 
-static BURIAL_OF_THOUSAND_SOULS: Action = Action {
-    label: "Burial of Thousand Souls",
-    plays: &[play(M1212, "12120801 AM_Burst01")],
-    casts: &[(Forte1, 200.0)],
-    ..ACTION
-};
+static BURIAL_OF_THOUSAND_SOULS: Action =
+    Action { plays: &[play(M1212, "12120801 AM_Burst01")], casts: &[(Forte1, 200.0)], ..ACTION };
 const CHIMEI_DEF: Action = Action {
-    label: "Liberation - Chimei Wangliang",
+    name: named("Liberation - Chimei Wangliang"),
     node: Node::Liberation,
     plays: &[play(M1212, "bullet 1212080114").later(33)],
     bullets: &[Bullet { at: At::Hit(1), commit: Some(0), ..BULLET }],
@@ -173,7 +146,6 @@ static CHIMEI_WANGLIANG: Action = CHIMEI_DEF;
 static PARADE_CHIMEI_WANGLIANG: Action = Action { field: true, ..CHIMEI_DEF };
 
 static QUESTION_THE_TOMBS: Action = Action {
-    label: "Question the Tombs",
     plays: &[play(M1212, "12121001 AM_Skill_Qte_G")],
     effect: Effect {
         on_cast: Some(|f| {
@@ -188,7 +160,7 @@ static QUESTION_THE_TOMBS: Action = Action {
     ..ACTION
 };
 static RISING_FORTUNE: Action = Action {
-    label: "Rising Fortune and Ebbing Evil",
+    name: named("Rising Fortune and Ebbing Evil"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -216,7 +188,6 @@ const FORTE_HEAVY: Action = Action {
     ..ACTION
 };
 static STARDOME_MEANDER: Action = Action {
-    label: "Stardome Meander",
     plays: &[play(M1212, "12120601 AM_Skill_G_SP")],
     holds: &[&YANG_FONT],
     effect: Effect {
@@ -227,7 +198,6 @@ static STARDOME_MEANDER: Action = Action {
     ..FORTE_HEAVY
 };
 static SOUL_RAID: Action = Action {
-    label: "Soul Raid",
     plays: &[play(M1212, "12120701 AM_Skill_N_SP")],
     holds: &[&YIN_VESSEL],
     effect: Effect {

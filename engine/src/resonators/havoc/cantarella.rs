@@ -30,29 +30,21 @@ static STING_NEXT: [Effect; 2] =
     [Effect { rows: rows(&[buff(1607101001)]), ..BUFF }, Effect { rows: rows(&[buff(1607101002)]), ..BUFF }];
 
 static BA1: Action = Action {
-    label: "Illusion Collapse 1",
     plays: &[play(M1607, "1607001 AM_Attack01")],
     cast_position: Grounded,
     also: &[Input::SwapIn],
     ..KIT_ACTION
 };
-static BA2: Action = Action {
-    label: "Illusion Collapse 2",
-    plays: &[play(M1607, "1607002 AM_Attack02")],
-    input_priority: 1,
-    after: &[&BA1],
-    ..KIT_ACTION
-};
+static BA2: Action =
+    Action { plays: &[play(M1607, "1607002 AM_Attack02")], input_priority: 1, after: &[&BA1], ..KIT_ACTION };
 static BA3: Action = Action {
-    label: "Illusion Collapse 3",
     plays: &[play(M1607, "1607003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2, &RIPPLE, &RIPPLE_REBIRTH],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET }],
     ..KIT_ACTION
 };
-static MA: Action = Action {
-    label: "Illusion Collapse Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1607, "1607111 AM_AirAttack_Start"), play(M1607, "1607111 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -63,7 +55,6 @@ static MA: Action = Action {
 const TRANCE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const ENTERS_MIRAGE: Change = Change { when: Trigger::Not(&Trigger::Held(&MIRAGE)), gives: &[own(&MIRAGE)], ..CHANGE };
 static DELUSIVE_DIVE: Action = Action {
-    label: "Delusive Dive",
     plays: &[play(M1607, "1607101 AM_H_Attack03")],
     casts: &[(Stamina, -2000.0)],
     end_position: Midair,
@@ -99,22 +90,19 @@ const PHANTOM_STING: Action = Action {
     effect: PAYS_MIDAIR,
     ..KIT_ACTION
 };
-static STING1: Action = Action {
-    label: "Phantom Sting 1",
+static PHANTOM_STING1: Action = Action {
     plays: &[play(M1607, "1607011 AM_Sp_Attack01")],
     input_priority: 2,
     also: &[Input::SwapIn],
     ..PHANTOM_STING
 };
-static STING2: Action = Action {
-    label: "Phantom Sting 2",
+static PHANTOM_STING2: Action = Action {
     plays: &[play(M1607, "1607012 AM_Sp_Attack02")],
     also: &[Input::SwapIn],
     holds: &[&MIRAGE, &STING_NEXT[0]],
     ..PHANTOM_STING
 };
-static STING3: Action = Action {
-    label: "Phantom Sting 3",
+static PHANTOM_STING3: Action = Action {
     plays: &[play(M1607, "1607013 AM_Sp_Attack03")],
     also: &[Input::SwapIn],
     holds: &[&MIRAGE, &STING_NEXT[1]],
@@ -127,7 +115,6 @@ static STING3: Action = Action {
 };
 
 static GRACEFUL_STEP: Action = Action {
-    label: "Graceful Step",
     plays: &[play(M1607, "1607201 AM_Skill01")],
     casts: &[(Concerto, 1000.0)],
     cast_position: Grounded,
@@ -136,7 +123,6 @@ static GRACEFUL_STEP: Action = Action {
 const LEAVES_DREAM: &[Change] =
     &[Change { when: Trigger::If(|f| f.on_bullet(-1)), gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
 static FLICKERING_REVERIE: Action = Action {
-    label: "Flickering Reverie",
     subcast: Cast::Echo,
     plays: &[play(M1607, "1607210 AM_Skill02")],
     input_priority: 1,
@@ -146,7 +132,6 @@ static FLICKERING_REVERIE: Action = Action {
     ..KIT_ACTION
 };
 static PERCEPTION_DRAIN: Action = Action {
-    label: "Perception Drain",
     cast: Cast::Skill,
     subcast: Cast::Echo,
     node: Node::Forte,
@@ -159,8 +144,7 @@ static PERCEPTION_DRAIN: Action = Action {
     ..KIT_ACTION
 };
 
-static BENEATH_THE_SEA: Action = Action {
-    label: "Beneath the Sea",
+static FLOWING_SUFFOCATION: Action = Action {
     subcast: Cast::Echo,
     plays: &[play(M1607, "1607301 AM_Burst01")],
     effect: Effect {
@@ -173,7 +157,7 @@ static BENEATH_THE_SEA: Action = Action {
     ..KIT_ACTION
 };
 static DIFFUSION_TICK: Action = Action {
-    label: "Liberation - Diffusion",
+    name: named("Liberation - Diffusion"),
     node: Node::Liberation,
     plays: &[play(M1607, "1607303").apart()],
     field: true,
@@ -194,18 +178,16 @@ static DIFFUSION_ANSWERS: Effect = Effect {
 };
 
 static REBIRTH_CD: Cooldown = Cooldown { time: B1607.time(1607510004), ..COOLDOWN };
-const RIPPLE_DEF: Action =
-    Action { label: "Ripple", plays: &[play(M1607, "1607401 AM_SkillQTE")], lacks: &[&MIRAGE], ..KIT_ACTION };
+const RIPPLE_DEF: Action = Action { plays: &[play(M1607, "1607401 AM_SkillQTE")], lacks: &[&MIRAGE], ..KIT_ACTION };
 static RIPPLE: Action = RIPPLE_DEF;
 static RIPPLE_REBIRTH: Action = Action {
-    label: "Ripple (Abyssal Rebirth)",
+    name: noted("Abyssal Rebirth"),
     input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
     effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..RIPPLE_DEF
 };
 const TIDAL_SURGE_DEF: Action = Action {
-    label: "Tidal Surge",
     plays: &[play(M1607, "1607401 AM_Sp_SkillQTE")],
     holds: &[&MIRAGE],
     bullets: &[
@@ -217,14 +199,14 @@ const TIDAL_SURGE_DEF: Action = Action {
 };
 static TIDAL_SURGE: Action = TIDAL_SURGE_DEF;
 static TIDAL_SURGE_REBIRTH: Action = Action {
-    label: "Tidal Surge (Abyssal Rebirth)",
+    name: noted("Abyssal Rebirth"),
     input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
     effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..TIDAL_SURGE_DEF
 };
 static GENTLE_TENTACLES: Action = Action {
-    label: "Gentle Tentacles",
+    name: named("Gentle Tentacles"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -233,14 +215,14 @@ static GENTLE_TENTACLES: Action = Action {
 };
 
 static JOLT: Action = Action {
-    label: "Jolt",
+    name: named("Jolt"),
     node: Node::Skill,
     end_skill: Some(0),
     plays: &[play(M1607, "bullet 1607210002").apart()],
     ..ACTION
 };
 const DREAM_FRAMES: i32 = 402;
-const INFLICTS_DREAM: &[&Action] = &[&FLICKERING_REVERIE, &PERCEPTION_DRAIN, &BENEATH_THE_SEA];
+const INFLICTS_DREAM: &[&Action] = &[&FLICKERING_REVERIE, &PERCEPTION_DRAIN, &FLOWING_SUFFOCATION];
 static HAZY_DREAM: Effect = Effect {
     name: "Cantarella: Hazy Dream",
     rows: rows(&[
@@ -309,7 +291,7 @@ static INHERENT_2: Effect = Effect {
 };
 
 const SKILLS: Trigger = Trigger::Action(&[&GRACEFUL_STEP, &FLICKERING_REVERIE, &PERCEPTION_DRAIN]);
-const ON_LIBERATION: Trigger = Trigger::Action(&[&BENEATH_THE_SEA]);
+const ON_LIBERATION: Trigger = Trigger::Action(&[&FLOWING_SUFFOCATION]);
 static S1: Effect = Effect {
     name: "Cantarella S1: Embrace the Endless Waves",
     rows: rows(&[sequence(1), buff(1607100107)]),
@@ -346,7 +328,7 @@ static S6: Effect = Effect {
     name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",
     rows: rows(&[sequence(6), passive(1607510007)]),
     stats: &[(MulMv, 80.0, ANY)],
-    when: Trigger::Action(&[&STING1, &STING2, &STING3]),
+    when: Trigger::Action(&[&PHANTOM_STING1, &PHANTOM_STING2, &PHANTOM_STING3]),
     at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&FALL_DEEPER)], ..CHANGE }],
     ..PIECE
 };
@@ -358,19 +340,19 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
         name: "Cantarella",
         at_cast: &[
             Change {
-                when: Trigger::Action(&[&STING1]),
+                when: Trigger::Action(&[&PHANTOM_STING1]),
                 takes: &[own(&STING_NEXT[1])],
                 gives: &[own(&STING_NEXT[0])],
                 ..CHANGE
             },
             Change {
-                when: Trigger::Action(&[&STING2]),
+                when: Trigger::Action(&[&PHANTOM_STING2]),
                 takes: &[own(&STING_NEXT[0])],
                 gives: &[own(&STING_NEXT[1])],
                 ..CHANGE
             },
             Change {
-                when: Trigger::Action(&[&STING3, &TIDAL_SURGE, &TIDAL_SURGE_REBIRTH]),
+                when: Trigger::Action(&[&PHANTOM_STING3, &TIDAL_SURGE, &TIDAL_SURGE_REBIRTH]),
                 takes: &[own(&STING_NEXT[0]), own(&STING_NEXT[1])],
                 ..CHANGE
             },
@@ -415,12 +397,12 @@ pub static CANTARELLA: Loadout = Loadout {
             HERON.insta().then(DODGE),
             NM_CROWNLESS.insta().then(DODGE),
             HECATE,
-            BENEATH_THE_SEA,
+            FLOWING_SUFFOCATION,
             DELUSIVE_DIVE,
-            STING1,
+            PHANTOM_STING1,
             FLICKERING_REVERIE,
-            STING2,
-            STING3,
+            PHANTOM_STING2,
+            PHANTOM_STING3,
             PERCEPTION_DRAIN,
             GENTLE_TENTACLES,
         ]]

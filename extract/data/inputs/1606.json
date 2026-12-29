@@ -30,7 +30,11 @@
     "Liberation press": [
       {"skill": 1606010, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
-    "holdAfter": {"Basic": 0.3}
+    "holdAfter": {"Basic": 0.3},
+    "Swap in": [
+      {"skill": 1606002, "when": [["ground"]]},
+      {"skill": 1606015}
+    ]
   },
   "tags": {"-1895287750": "角色.R2T1LuokekeMd10011.状态标识.灵感3层", "-1325526953": "角色.R2T1LuokekeMd10011.状态标识.灵感2层", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-597022628": "角色.R2T1LuokekeMd10011.技能标识.普攻2", "-580245009": "角色.R2T1LuokekeMd10011.技能标识.普攻3", "-546689771": "角色.R2T1LuokekeMd10011.技能标识.普攻1", "-341856328": "角色.R2T1LuokekeMd10011.状态标识.共鸣6状态判定", "1414186847": "角色.R2T1LuokekeMd10011.技能标识.QTE", "1459704896": "角色.R2T1LuokekeMd10011.状态标识.灵感1层"}
 }

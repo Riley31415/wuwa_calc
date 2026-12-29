@@ -1,16 +1,18 @@
-use super::action::{ACTION, Action, HOLD_BUFFER, INPUT_PRECISION, NEVER, P, Pace, Timing};
+use super::action::{ACTION, Action, HOLD_BUFFER, INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
 use super::effect::NOTHING;
 use super::fight::*;
 use super::frames::Kind;
 use super::mechanics::MAX_OFFTUNE;
 use super::resonator::STAMINA_TO_GLIDE;
-use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Step, is_swap};
+use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, is_swap};
 use super::rules;
 use super::stats::*;
 use super::time::Time;
 use super::valid::View;
 
 const MAX_PRESSES: usize = 100_000;
+// A rotation that waits for something longer than this waits for what never comes.
+const LONGEST_WAIT: i32 = 60 * 60;
 const SWAP_COOLDOWN: Time = Time::frames(60);
 // Whichever Intro of theirs it will be.
 static ANY_INTRO: Action = Action { cast: Cast::Intro, input: Input::Intro, cast_priority: 11, ..ACTION };
@@ -38,6 +40,9 @@ impl Fight {
     fn pass(&mut self, until: Option<i32>) {
         self.walk();
         self.land(Vec::new(), until);
+        if self.ends_wait() {
+            self.land(Vec::new(), until);
+        }
         if self.stop.is_some() || self.clock.real < self.plays_to {
             return;
         }
@@ -161,6 +166,55 @@ impl Fight {
         self.rows[row].pending -= 1;
     }
 
+    pub(super) fn sees(&self, sight: Sight, who: usize) -> bool {
+        match sight {
+            Sight::Bar(need) => self.bar_meets(who, need),
+            Sight::Full(bar) => self.bar_meets(who, Need::Least(bar, self.members[who].caps[bar])),
+            Sight::Held(effect) => self.holds(who, effect),
+            Sight::Gone(effect) => !self.holds(who, effect),
+            Sight::Back(action) => self.ready(action.press(), who),
+        }
+    }
+    // Whether it has to wait for that: `who` presses on this input once it is there, `by` standing around until then.
+    fn awaits(&mut self, step: Step, until: Until, (who, input): (usize, Input), by: Option<usize>) -> bool {
+        if self.sees(until.sight, who) {
+            return false;
+        }
+        self.awaited = Some(Awaited { until, who, input, takes_early: self.takes(who, input), row: None });
+        self.steps.put_back(step);
+        self.steps.put_back(Step { who: by, ..Step::wait(Wait::real(LONGEST_WAIT, until.why)) });
+        true
+    }
+    // Whether any press comes out of an input as things stand.
+    fn takes(&self, who: usize, input: Input) -> bool {
+        let view = if input == Input::SwapIn {
+            View { after: None, position: self.stand_left().or(Position::Grounded), opening: true }
+        } else {
+            self.view(who)
+        };
+        self.members[who].moves.on(input).iter().any(|p| self.ready(p, who) && self.valid(p, who, view))
+    }
+    // Ends the wait being stood out where what it is for is seen.
+    fn ends_wait(&mut self) -> bool {
+        let Some((awaited, row)) = self.awaited.and_then(|a| Some((a, a.row?))) else { return false };
+        let Awaited { until, who, input, .. } = awaited;
+        let now = self.clock.real;
+        if !self.sees(until.sight, who) {
+            if now >= self.plays_to {
+                self.fail(|f| format!("{}: waits for {}, which never comes", f.name(who), until.why));
+            }
+            self.awaited = Some(Awaited { takes_early: self.takes(who, input), ..awaited });
+            return false;
+        }
+        self.awaited = None;
+        self.plays_to = now;
+        self.trace_waited(row, self.plays_to - self.rows[row].at);
+        if let Some(end) = self.timed.iter_mut().find(|t| t.row == Some(row) && t.is_end()) {
+            end.due = self.plays_to;
+        }
+        self.timed.sort_by_key(|t| t.due);
+        true
+    }
     fn wait_before(&mut self, step: Step, wait: Wait) {
         self.steps.put_back(step);
         self.steps.put_back(Step::wait(wait));
@@ -186,6 +240,12 @@ impl Fight {
             presses && cast != Cast::Intro && self.last_actor != Some(who) && self.members[who].stands_at(now);
         if presses && !still_there {
             self.land_behind();
+        }
+        if self.presser.is_some_and(|p| p != who)
+            && let Some(until) = step.wait_for.filter(|_| step.does != Does::Intro)
+            && self.awaits(step, until, (who, Input::SwapIn), self.presser)
+        {
+            return false;
         }
         if self.presser.is_some_and(|p| p != who)
             && let Does::Press(a) = step.does
@@ -241,6 +301,20 @@ impl Fight {
 
     fn waits(&mut self, step: Step, p: P) -> bool {
         let now = self.clock.game;
+        // An Intro has waited ahead of the Outro that hands to it.
+        if let Some(until) = step.wait_for.filter(|_| step.does != Does::Intro)
+            && self.awaits(step, until, (self.active, p.input), None)
+        {
+            return true;
+        }
+        if p.swap_out
+            && !p.plain_swap
+            && self.free_at() >= self.no_swap_until
+            && let Some(until) = self.next_waits_for()
+            && self.awaits(step, until, (self.next, Input::Intro), None)
+        {
+            return true;
+        }
         let swap = if p.swap_out { self.swap_waits(p) } else { None };
         if let Some(wait) = swap.or_else(|| self.cooldown(self.active, p, now)) {
             self.wait_before(step, wait);
@@ -251,6 +325,15 @@ impl Fight {
         }
         self.spend(self.active, p, now);
         false
+    }
+    // What the visit the next Outro opens is written to wait for.
+    fn next_waits_for(&self) -> Option<Until> {
+        let mut chains = self.next_chains.iter().flatten().flat_map(|list| list.iter());
+        if chains.clone().all(|chain| chain.steps[0].wait_for.is_none()) {
+            return None;
+        }
+        let intro = self.intro(self.next, self.view(self.next))?;
+        chains.find(|chain| chain.intros.iter().any(|i| std::ptr::eq(*i, intro)))?.steps[0].wait_for
     }
     // What a press that hands the field over has to wait for.
     fn swap_waits(&self, p: P) -> Option<Wait> {
@@ -309,6 +392,9 @@ impl Fight {
         }
         if self.stop.is_some() {
             return 0;
+        }
+        if let Some(awaited) = self.awaited.as_mut().filter(|_| wait.is_some()) {
+            awaited.row = Some(row);
         }
         if rules::STAMINA && (mover || p.gives[Kind::Stamina] != 0.0) {
             let at = p.end_position.or(self.members[who].position);
@@ -482,6 +568,7 @@ impl Fight {
             let watched = self.watch.as_ref().map_or(NEVER, |w| w.strides_to(from));
             let to = if next < self.plays_to { from.max(next) } else { self.plays_to };
             let to = to.min(clock.next_freeze_after(from)).min(motion).min(watched).min(from + ticks);
+            let to = self.awaited.map_or(to, |a| to.min(from + self.quiet_for(a.who, ticks).max(1)));
             let thaw = to.min(from + clock.frozen_from(from));
             let stop = (to.min(clock.motion_until) - thaw.max(clock.motion_from)).max(0);
             self.who = self.active;
@@ -789,7 +876,9 @@ impl Fight {
             _ => w.next,
         };
         let same = |p: P| std::ptr::eq(p.action.root(), next.action.root());
-        let given = if self.valid(next, owner, view) {
+        // Waited for once this one is cut: until it is seen, what the press itself asks may be missing.
+        let is_awaited = w.step.wait_for.is_some_and(|until| !self.sees(until.sight, owner));
+        let given = if is_awaited || self.valid(next, owner, view) {
             Some(next)
         } else if self.members[owner].moves.on(next.input).iter().any(|p| same(p)) {
             self.pick(owner, next.input, view)

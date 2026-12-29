@@ -1,0 +1,21 @@
+{
+  "1501001": {"group": "Vibration Manifestation", "stage": 1, "handle": "BA1"},
+  "1501002": {"group": "Vibration Manifestation", "stage": 2, "handle": "BA2"},
+  "1501003": {"group": "Vibration Manifestation", "stage": 3, "handle": "BA3"},
+  "1501004": {"group": "Vibration Manifestation", "stage": 4, "handle": "BA4"},
+  "1501006": {"group": "Resonance", "handle": "RESONANCE"},
+  "1501007": {"group": "Vibration Manifestation", "handle": "DC"},
+  "1501008": {"group": "Vibration Manifestation", "handle": "HA"},
+  "1501009": {"group": "Vibration Manifestation Plunge", "handle": "PLUNGE"},
+  "1501016": {"group": "Aftertune", "handle": "AFTERTUNE"},
+  "1501100": {"group": "Resonating Slashes", "handle": "RESONATING_SLASHES"},
+  "1501101": {"group": "Resonating Spin", "handle": "RESONATING_SPIN"},
+  "1501105": {"group": "Resonating Slashes", "handle": "RESONATING_SLASHES_1501105"},
+  "1501106": {"group": "Resonating Spin", "handle": "RESONATING_SPIN_1501106"},
+  "1501301": {"group": "Echoing Orchestra", "handle": "ECHOING_ORCHESTRA"},
+  "1501401": {"group": "Resonating Echoes", "handle": "RESONATING_ECHOES"},
+  "1501501": {"group": "Waveshock", "handle": "WAVESHOCK"},
+  "1501601": {"group": "Vibration Manifestation", "stage": 2, "handle": "BA2_1501601"},
+  "1501602": {"group": "Vibration Manifestation Plunge", "handle": "PLUNGE_1501602"},
+  "1501902": {"group": "Vibration Manifestation", "handle": "BA"}
+}

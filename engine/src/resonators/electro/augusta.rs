@@ -26,64 +26,37 @@ static LEAP_WINDOW: Effect = Effect {
 static PLUNGE_WINDOW: Effect = Effect {
     name: "Augusta: Undying Sunlight: Plunge Window",
     rows: rows(&[buff(1306006400), buff(1306006410)]),
-    lost_at_cast: Trigger::Action(&[&PLUNGE]),
+    lost_at_cast: Trigger::Action(&[&UNDYING_SUNLIGHT_PLUNGE]),
     ..BUFF
 };
 
-static BA1: Action = Action {
-    label: "Hunter's Path 1",
-    plays: &[play(M1306, "1306001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1306, "1306001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
 static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    label: "Hunter's Path 2",
-    plays: &[play(M1306, "1306002 AM_Attack02")],
-    after: &[&BA1, &HA],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    label: "Hunter's Path 3",
-    plays: &[play(M1306, "1306003 AM_Attack03")],
-    after: &[&BA2, &DC],
-    ..BASIC_ATTACK
-};
-static BA4: Action =
-    Action { label: "Hunter's Path 4", plays: &[play(M1306, "1306004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static MA: Action = Action {
-    label: "Hunter's Path Plunge",
+static BA2: Action =
+    Action { plays: &[play(M1306, "1306002 AM_Attack02")], after: &[&BA1, &STEELCLASH_HA], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1306, "1306003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1306, "1306004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static PLUNGE: Action = Action {
     plays: &[play(M1306, "1306200 AM_AirAttack01_Start"), play(M1306, "1306200 AM_AirAttack01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Hunter's Path 2",
-    plays: &[play(M1306, "1306700 AM_Attack02")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static MIDAIR_DC: Action = Action {
-    label: "Hunter's Path (Mid-Air)",
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action = Action { plays: &[play(M1306, "1306700 AM_Attack02")], cast_position: Grounded, ..ACTION };
+static DC_MID_AIR: Action = Action {
     plays: &[play(M1306, "1306730 AM_AirAttack01_Start"), play(M1306, "1306730 AM_AirAttack01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static HA: Action = Action {
-    label: "Hunter's Path",
-    plays: &[play(M1306, "1306100 AM_Attack_HeavyHack")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static STEELCLASH_HA: Action =
+    Action { plays: &[play(M1306, "1306100 AM_Attack_HeavyHack")], cast_position: Grounded, ..ACTION };
 
 const FULL_PROWESS: Need = Need::Least(Forte1, 650.0);
-static BACKSTEP: Action = Action {
-    label: "Thunderoar: Backstep",
+static BACKSTEP_HA: Action = Action {
     plays: &[play(M1306, "1306210 AM_Attack_Pull")],
     cast_position: Grounded,
     input_priority: 1,
@@ -92,12 +65,11 @@ static BACKSTEP: Action = Action {
     ..ACTION
 };
 const SPINSLASH_DEF: Action = Action {
-    label: "Thunderoar: Spinslash",
     input: Input::BasicHold,
     also: &[Input::Basic],
     plays: &[play(M1306, "1306211 AM_Attack_SpeedDrive")],
     input_priority: 2,
-    after: &[&BACKSTEP],
+    after: &[&BACKSTEP_HA],
     holds: &[&SPINSLASH_WINDOW],
     lacks: &[&S6],
     ..ACTION
@@ -106,7 +78,7 @@ static SPINSLASH: Action = SPINSLASH_DEF;
 const SPINSLASH_S6_PLAY: Play = play(M1306, "1306211 AM_Attack_SpeedDrive 47a2fb5d");
 const SPINSLASH_HITS: &[Hit] = SPINSLASH_S6_PLAY.hits;
 static SPINSLASH_S6: Action = Action {
-    label: "Thunderoar: Spinslash (S6)",
+    name: named("Thunderoar: Spinslash").note("S6"),
     plays: &[Play { hits: &[SPINSLASH_HITS[0], SPINSLASH_HITS[2], SPINSLASH_HITS[4]], ..SPINSLASH_S6_PLAY }],
     holds: &[&SPINSLASH_WINDOW, &S6],
     lacks: &[],
@@ -114,12 +86,11 @@ static SPINSLASH_S6: Action = Action {
     ..SPINSLASH_DEF
 };
 static SPINSLASH_RESOLVER: Action = Action {
-    label: "Spinslash Resolver",
+    name: named("Spinslash Resolver"),
     resolve: Some(|f, _| Some(if f.is_held(&S6) { &SPINSLASH_S6 } else { &SPINSLASH })),
     ..ACTION
 };
 const UPPERCUT_DEF: Action = Action {
-    label: "Thunderoar: Uppercut",
     plays: &[play(M1306, "1306311 AM_RiseKick_Zero")],
     input: Input::Jump,
     in_window: true,
@@ -130,7 +101,7 @@ const UPPERCUT_DEF: Action = Action {
 static UPPERCUT: Action = UPPERCUT_DEF;
 const UPPERCUT_S6_PLAY: Play = play(M1306, "1306311 AM_RiseKick_Zero 47a2fb5d");
 static UPPERCUT_S6: Action = Action {
-    label: "Thunderoar: Uppercut (S6)",
+    name: named("Thunderoar: Uppercut").note("S6"),
     plays: &[UPPERCUT_S6_PLAY.first_hits(2)],
     holds: &[&S6],
     lacks: &[],
@@ -138,20 +109,20 @@ static UPPERCUT_S6: Action = Action {
     ..UPPERCUT_DEF
 };
 static UPPERCUT_RESOLVER: Action = Action {
-    label: "Uppercut Resolver",
+    name: named("Uppercut Resolver"),
     resolve: Some(|f, _| Some(if f.is_held(&S6) { &UPPERCUT_S6 } else { &UPPERCUT })),
     ..ACTION
 };
 static UPPERCUT_AFTER_HEAVY: Action = Action {
     input_priority: 2,
-    after: &[&HA],
+    after: &[&STEELCLASH_HA],
     needs: &[FULL_PROWESS],
     lacks: &[&S6],
     ..on_input(&UPPERCUT, Input::Basic)
 };
 static UPPERCUT_AFTER_HEAVY_HOLD: Action = Action {
     input_priority: 2,
-    after: &[&HA],
+    after: &[&STEELCLASH_HA],
     needs: &[FULL_PROWESS],
     lacks: &[&S6],
     ..on_input(&UPPERCUT, Input::BasicHold)
@@ -165,14 +136,14 @@ static UPPERCUT_AFTER_SKILL: Action = Action {
 };
 static UPPERCUT_AFTER_HEAVY_S6: Action = Action {
     input_priority: 2,
-    after: &[&HA],
+    after: &[&STEELCLASH_HA],
     needs: &[FULL_PROWESS],
     holds: &[&S6],
     ..on_input(&UPPERCUT_S6, Input::Basic)
 };
 static UPPERCUT_AFTER_HEAVY_HOLD_S6: Action = Action {
     input_priority: 2,
-    after: &[&HA],
+    after: &[&STEELCLASH_HA],
     needs: &[FULL_PROWESS],
     holds: &[&S6],
     ..on_input(&UPPERCUT_S6, Input::BasicHold)
@@ -186,7 +157,6 @@ static UPPERCUT_AFTER_SKILL_S6: Action = Action {
 };
 
 static WARRIORS_BLADE: Action = Action {
-    label: "Warrior's Blade",
     plays: &[play(M1306, "1306300 AM_Skill_JumpHack")],
     cast_position: Grounded,
     end_position: Grounded,
@@ -194,8 +164,7 @@ static WARRIORS_BLADE: Action = Action {
     ..ACTION
 };
 const UNDYING_SUNLIGHT: Action = Action { node: Node::Forte, input_priority: 2, ..ACTION };
-static STRIKE: Action = Action {
-    label: "Undying Sunlight: Strike",
+static STRIKE_SKILL: Action = Action {
     plays: &[play(M1306, "1306400 AM_Skill_Strike")],
     end_position: Midair,
     input_priority: 1,
@@ -204,11 +173,10 @@ static STRIKE: Action = Action {
     ..UNDYING_SUNLIGHT
 };
 static LEAP: Action = Action {
-    label: "Undying Sunlight: Leap",
     input: Input::Skill,
     plays: &[play(M1306, "1306411 AM_Skill_Strike_Rise")],
     also: &[Input::Basic, Input::BasicHold],
-    after: &[&STRIKE],
+    after: &[&STRIKE_SKILL],
     cast_position: Midair,
     holds: &[&LEAP_WINDOW],
     effect: Effect {
@@ -217,8 +185,7 @@ static LEAP: Action = Action {
     },
     ..UNDYING_SUNLIGHT
 };
-static PLUNGE: Action = Action {
-    label: "Undying Sunlight: Plunge",
+static UNDYING_SUNLIGHT_PLUNGE: Action = Action {
     input: Input::Skill,
     plays: &[play(M1306, "1306420 AM_AirAttack01_Sp_Start"), play(M1306, "1306420 AM_AirAttack01_Sp_End midair")],
     also: &[Input::Basic, Input::BasicHold],
@@ -230,12 +197,8 @@ static PLUNGE: Action = Action {
     ..UNDYING_SUNLIGHT
 };
 
-static ETERNAL_OATH: Action = Action {
-    label: "Sword of Eternal Oath",
-    plays: &[play(M1306, "1306500 AM_Attack_SpSkill")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static SWORD_OF_ETERNAL_OATH: Action =
+    Action { plays: &[play(M1306, "1306500 AM_Attack_SpSkill")], cast_position: Grounded, ..ACTION };
 const SUN_STAGES: [Play; 10] = [
     play(M1306, "1306610 AM_SpAttack01"),
     play(M1306, "1306620 AM_SpAttack02"),
@@ -257,7 +220,7 @@ const fn sun(stage: usize) -> Play {
 }
 const SUN_END: i32 = sun_opens(9) + SUN_STAGES[9].end_skill;
 static SUBLIME_IS_THE_SUN: Action = Action {
-    label: "Sublime is the Sun",
+    name: named("Sublime is the Sun"),
     plays: &[
         play(M1306, "1306600 AM_Trigger_Attack").later(0),
         sun(0),
@@ -281,16 +244,15 @@ static SUBLIME_IS_THE_SUN: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-const THUNDER_RAGE: Action = Action { label: "Heavy - Thunder Rage (S6)", node: Node::Forte, ..ACTION };
+const THUNDER_RAGE: Action = Action { name: named("Heavy - Thunder Rage").note("S6"), node: Node::Forte, ..ACTION };
 const SPINSLASH_RAGE_PLAY: Play = Play { hits: &[SPINSLASH_HITS[1], SPINSLASH_HITS[3]], ..SPINSLASH_S6_PLAY };
 static SPINSLASH_RAGE: Action = Action { plays: &[SPINSLASH_RAGE_PLAY.apart()], ..THUNDER_RAGE };
 const UPPERCUT_RAGE_PLAY: Play =
     Play { hits: &[UPPERCUT_S6_PLAY.hits[2], UPPERCUT_S6_PLAY.hits[3]], ..UPPERCUT_S6_PLAY };
 static UPPERCUT_RAGE: Action = Action { plays: &[UPPERCUT_RAGE_PLAY.apart()], ..THUNDER_RAGE };
-static STRIDE_OF_GOLDENFLARE: Action =
-    Action { label: "Stride of Goldenflare", plays: &[play(M1306, "1306800 AM_SkillQTE")], ..ACTION };
+static STRIDE_OF_GOLDENFLARE: Action = Action { plays: &[play(M1306, "1306800 AM_SkillQTE")], ..ACTION };
 static BATTLESONG: Action = Action {
-    label: "Battlesong of the Unyielding",
+    name: named("Battlesong of the Unyielding"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -379,7 +341,7 @@ static S3: Effect = Effect {
     name: "Augusta S3: Forged in Rot and Ruin",
     rows: rows(&[sequence(3)]),
     stats: &[B1306.line(sequence(3))],
-    when: Trigger::Action(&[&BACKSTEP, &SPINSLASH, &UPPERCUT, &PLUNGE, &SUBLIME_IS_THE_SUN]),
+    when: Trigger::Action(&[&BACKSTEP_HA, &SPINSLASH, &UPPERCUT, &UNDYING_SUNLIGHT_PLUNGE, &SUBLIME_IS_THE_SUN]),
     ..PIECE
 };
 static ASCENT: Effect = Effect { name: "Augusta S4: Ascent in Sun and Glory", ..B1306.buff(1306008041) };
@@ -420,7 +382,7 @@ pub static AUGUSTA_RESONATOR: Resonator = Resonator {
         on_cast: Some(|f| {
             if let Some(last) = f.me().last_press
                 && f.press.cast.is_dodge()
-                && (f.after(&BACKSTEP) || f.after(&STRIKE) || f.after(&LEAP))
+                && (f.after(&BACKSTEP_HA) || f.after(&STRIKE_SKILL) || f.after(&LEAP))
             {
                 f.chain_as(last);
             }
@@ -451,17 +413,17 @@ pub static AUGUSTA: Loadout = Loadout {
     rotations: |_| {
         vec![rotation![
             STRIDE_OF_GOLDENFLARE,
-            BACKSTEP,
+            BACKSTEP_HA,
             SPINSLASH_RESOLVER,
             WARRIORS_BLADE,
-            BACKSTEP,
+            BACKSTEP_HA,
             SPINSLASH_RESOLVER,
-            HA,
-            ETERNAL_OATH,
-            HA,
-            STRIKE,
+            STEELCLASH_HA,
+            SWORD_OF_ETERNAL_OATH,
+            STEELCLASH_HA,
+            STRIKE_SKILL,
             LEAP,
-            PLUNGE,
+            UNDYING_SUNLIGHT_PLUNGE,
             SUBLIME_IS_THE_SUN,
             UPPERCUT_RESOLVER,
             FALSE_SOVEREIGN.insta(),

@@ -231,6 +231,14 @@ impl Fight {
         }
     }
 
+    pub(super) fn trace_waited(&mut self, row: usize, frames: i32) {
+        if let Some(t) = &mut self.trace {
+            let press = &mut t.presses[row];
+            press.frames = frames;
+            press.wait = press.wait.map(|wait| Wait { frames, ..wait });
+        }
+    }
+
     pub(super) fn trace_open(&mut self, part: Part) {
         let (who, bars) = (self.who, self.bars(self.who));
         let own = !self.triggered || self.press.cast == Cast::Outro;

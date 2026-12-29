@@ -9,37 +9,28 @@ use crate::weapons::standard::DISCORD;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static BA1: Action = Action {
-    label: "Concealed Edge 1",
-    plays: &[play(M1601, "1601001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { label: "Concealed Edge 2", plays: &[play(M1601, "1601002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA1: Action =
+    Action { plays: &[play(M1601, "1601001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1601, "1601002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action =
-    Action { label: "Concealed Edge 3", plays: &[play(M1601, "1601003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1601, "1601003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 const BA4_DEF: Action = Action {
-    label: "Concealed Edge 4",
     plays: &[play(M1601, "1601004 AM_Attack04")],
     after: &[&BA3],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }],
     ..BASIC_ATTACK
 };
 static BA4: Action = BA4_DEF;
-static MA: Action = Action {
-    label: "Concealed Edge",
+static PLUNGE: Action = Action {
     plays: &[play(M1601, "1601005 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     also: &[Input::SwapIn],
     ..ACTION
 };
-static DC: Action = Action { label: "Concealed Edge", plays: &[play(M1601, "1601022 AM_LimitAttack")], ..ACTION };
+static DC: Action = Action { plays: &[play(M1601, "1601022 AM_LimitAttack")], ..ACTION };
 static HA: Action = Action {
-    label: "Concealed Edge",
+    name: named("Concealed Edge"),
     plays: &[play(M1601, "1601011 AM_Skill01_End")],
     cast_position: Grounded,
     casts: &[(Stamina, -3000.0)],
@@ -47,7 +38,7 @@ static HA: Action = Action {
 };
 // Never valid: it answers an enemy attack, and none is modelled.
 // static PARRY: Action = Action {
-//     label: "Heavy - Strategic Parry",
+//     name: named("Heavy - Strategic Parry"),
 //     input: Input::BasicHold,
 //     end_skill: Some(61),
 //     anim_priority: &[(0, 5), (30, 2)],
@@ -76,8 +67,8 @@ static HA: Action = Action {
 // };
 // static HEAVYLIFTING_COOLDOWN: Effect = Effect { duration: Duration::Frames(60 * 15), ..BUFF };
 
-static BA4_AFTER_INTRO: Action = Action {
-    label: "Concealed Edge 4 (After Intro)",
+static HA4_AFTER_INTRO: Action = Action {
+    name: noted("After Intro"),
     plays: &[play(M1601, "1601028 AM_Attack05")],
     after: &[&DEFENSE_FORMATION],
     needs: &[Need::Most(Forte1, 0.0)],
@@ -92,27 +83,14 @@ const TIMED_COUNTER: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }],
     ..BASIC_ATTACK
 };
-static TC1: Action = Action {
-    label: "Timed Counters 1",
-    plays: &[play(M1601, "1601025 AM_Skill04_1")],
-    after: &[&DEFENSE_FORMATION],
-    ..TIMED_COUNTER
-};
-static TC2: Action = Action {
-    label: "Timed Counters 2",
-    plays: &[play(M1601, "1601026 AM_Skill04_2")],
-    after: &[&TC1],
-    ..TIMED_COUNTER
-};
-static TC3: Action = Action {
-    label: "Timed Counters 3",
-    plays: &[play(M1601, "1601027 AM_Skill04_3")],
-    after: &[&TC2],
-    ..TIMED_COUNTER
-};
+static TIMED_COUNTERS1: Action =
+    Action { plays: &[play(M1601, "1601025 AM_Skill04_1")], after: &[&DEFENSE_FORMATION], ..TIMED_COUNTER };
+static TIMED_COUNTERS2: Action =
+    Action { plays: &[play(M1601, "1601026 AM_Skill04_2")], after: &[&TIMED_COUNTERS1], ..TIMED_COUNTER };
+static TIMED_COUNTERS3: Action =
+    Action { plays: &[play(M1601, "1601027 AM_Skill04_3")], after: &[&TIMED_COUNTERS2], ..TIMED_COUNTER };
 
 static FORTIFIED_DEFENSE: Action = Action {
-    label: "Fortified Defense",
     scaling: Scaling::Atk,
     plays: &[play(M1601, "1601030 AM_Skill02")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
@@ -120,12 +98,10 @@ static FORTIFIED_DEFENSE: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-static UNMOVABLE: Action =
-    Action { label: "Unmovable", plays: &[play(M1601, "1601040 AM_Burst01")], cast_position: Grounded, ..ACTION };
-static DEFENSE_FORMATION: Action =
-    Action { label: "Defense Formation", plays: &[play(M1601, "1601061 AM_SkillQte")], ..ACTION };
+static UNMOVABLE: Action = Action { plays: &[play(M1601, "1601040 AM_Burst01")], cast_position: Grounded, ..ACTION };
+static DEFENSE_FORMATION: Action = Action { plays: &[play(M1601, "1601061 AM_SkillQte")], ..ACTION };
 static IRON_WILL: Action = Action {
-    label: "Iron Will",
+    name: named("Iron Will"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -179,7 +155,7 @@ static S2: Effect = Effect {
 };
 static S3: Effect = Effect { name: "Taoqi S3: Keen-eyed Observer", ..PIECE };
 static S4: Effect = Effect { name: "Taoqi S4: Heavylifting Duty", ..PIECE };
-const TIMED_COUNTERS: Trigger = Trigger::Action(&[&TC1, &TC2, &TC3]);
+const TIMED_COUNTERS: Trigger = Trigger::Action(&[&TIMED_COUNTERS1, &TIMED_COUNTERS2, &TIMED_COUNTERS3]);
 static S5: Effect = Effect {
     name: "Taoqi S5: Benevolent Guardian",
     rows: rows(&[buff(1601905002), buff(1601905003), buff(1601905004)]),
@@ -226,9 +202,9 @@ pub static TAOQI: Loadout = Loadout {
             HERON.insta(),
             IRON_WILL,
             DEFENSE_FORMATION,
-            TC1,
-            TC2,
-            TC3,
+            TIMED_COUNTERS1,
+            TIMED_COUNTERS2,
+            TIMED_COUNTERS3,
             FORTIFIED_DEFENSE,
             BA1,
             BA2,

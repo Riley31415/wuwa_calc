@@ -16,19 +16,27 @@ const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 const HEAL_MARK: Bullet = Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK };
 
 static BA1: Action = Action {
-    label: "Wind Cutter 1",
+    name: named("Wind Cutter").stage(1),
     plays: &[play(M1408, "1408001 AM_W_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA2: Action =
-    Action { label: "Wind Cutter 2", plays: &[play(M1408, "1408002 AM_W_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA2: Action = Action {
+    name: named("Wind Cutter").stage(2),
+    plays: &[play(M1408, "1408002 AM_W_Attack02")],
+    after: &[&BA1],
+    ..BASIC_ATTACK
+};
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static HA: Action =
-    Action { label: "Wind Cutter", plays: &[play(M1408, "1408101 AM_W_Attack10")], cast_position: Grounded, ..ACTION };
+static HA: Action = Action {
+    name: named("Wind Cutter"),
+    plays: &[play(M1408, "1408101 AM_W_Attack10")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static HA_AFTER_DODGE: Action = Action {
-    label: "Wind Cutter (After Dodge)",
+    name: named("Wind Cutter").note("After Dodge"),
     plays: &[play(M1408, "1408009 AM_W_Attack10_Child")],
     input_priority: 10,
     after_casts: &[Cast::PerfectDodge],
@@ -36,13 +44,13 @@ static HA_AFTER_DODGE: Action = Action {
     ..ACTION
 };
 static BA3: Action = Action {
-    label: "Wind Cutter 3",
+    name: named("Wind Cutter").stage(3),
     plays: &[play(M1408, "1408003 AM_W_Attack03")],
     after: &[&BA2, &HA],
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
-    label: "Wind Cutter Plunge",
+    name: named("Wind Cutter Plunge"),
     plays: &[play(M1408, "1408007 AM_AirAttack_End02 midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -51,16 +59,20 @@ static MA: Action = Action {
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
-    label: "Wind Cutter 4",
+    name: named("Wind Cutter").stage(4),
     plays: &[play(M1408, "1408004 AM_W_Attack04")],
     after: &[&BA3, &MA],
     ..BASIC_ATTACK
 };
-static BA4_UNLESS_FULL: Action =
-    Action { label: "Wind Cutter 4 Resolver", resolve: Some(|f, _| (f.forte(1) < 120.0).then_some(&BA4)), ..ACTION };
-static DC: Action = Action { label: "Wind Cutter", plays: &[play(M1408, "1408010 AM_W_Attack03_Child")], ..ACTION };
+static BA4_UNLESS_FULL: Action = Action {
+    name: named("Wind Cutter 4 Resolver"),
+    resolve: Some(|f, _| (f.forte(1) < 120.0).then_some(&BA4)),
+    ..ACTION
+};
+static DC: Action =
+    Action { name: named("Wind Cutter"), plays: &[play(M1408, "1408010 AM_W_Attack03_Child")], ..ACTION };
 const RAZOR_WIND_DEF: Action = Action {
-    label: "Razor Wind",
+    name: named("Razor Wind"),
     in_window: true,
     cast_position: Grounded,
     end_position: Midair,
@@ -70,7 +82,7 @@ const RAZOR_WIND_DEF: Action = Action {
 static RAZOR_WIND: Action =
     Action { plays: &[play(M1408, "1408103 AM_W_Attack04_1")], after: &[&BA3, &DC], ..RAZOR_WIND_DEF };
 static RAZOR_WIND_AFTER_HEAVY: Action = Action {
-    label: "Razor Wind (After Heavy)",
+    name: named("Razor Wind").note("After Heavy"),
     plays: &[play(M1408, "1408105 AM_W_Attack04_1EX2")],
     after: &[&HA],
     form_of: Some(&RAZOR_WIND),
@@ -78,7 +90,7 @@ static RAZOR_WIND_AFTER_HEAVY: Action = Action {
 };
 
 static AWAKENING_GALE: Action = Action {
-    label: "Awakening Gale",
+    name: named("Awakening Gale"),
     plays: &[play(M1408, "1408201 AM_Skill01")],
     cast_position: Grounded,
     end_position: Midair,
@@ -98,7 +110,7 @@ const CONVERTS_TO_EROSION: Bullet = Bullet {
     ..BULLET
 };
 static SKYFALL_SEVERANCE: Action = Action {
-    label: "Skyfall Severance",
+    name: named("Skyfall Severance"),
     plays: &[play(M1408, "1408204 AM_W_Attack11")],
     cast_position: Midair,
     bullets: &[
@@ -112,7 +124,7 @@ static SKYFALL_SEVERANCE: Action = Action {
 
 const FULL_WINDSTRINGS: &[Need] = &[Need::Least(Forte1, 120.0)];
 static UNBOUND_FLOW1: Action = Action {
-    label: "Unbound Flow 1",
+    name: named("Unbound Flow").stage(1),
     input: Input::Skill,
     node: Node::Forte,
     plays: &[play(M1408, "1408202 AM_Skill02")],
@@ -134,7 +146,7 @@ static UNBOUND_FLOW1_AFTER_PLUNGE: Action = Action {
     ..on_input(&UNBOUND_FLOW1, Input::Basic)
 };
 const UNBOUND_FLOW2_DEF: Action = Action {
-    label: "Unbound Flow 2",
+    name: named("Unbound Flow").stage(2),
     node: Node::Forte,
     plays: &[play(M1408, "1408203 AM_Skill03")],
     input_priority: 2,
@@ -146,30 +158,34 @@ static UNBOUND_FLOW2: Action =
 static UNBOUND_FLOW2_SWAP: Action = Action { input: Input::None, form_of: Some(&UNBOUND_FLOW2), ..UNBOUND_FLOW2_DEF };
 
 static OMEGA_STORM: Action = Action {
-    label: "Omega Storm",
+    name: named("Omega Storm"),
     plays: &[play(M1408, "1408301 AM_Burst01")],
     bullets: &[Bullet { at: At::Frame(151), ..HEAL_MARK }],
     ..ACTION
 };
-static RELENTLESS_SQUALL: Action =
-    Action { label: "Relentless Squall", plays: &[play(M1408, "1408401 AM_SkillQTE")], end_position: Midair, ..ACTION };
+static RELENTLESS_SQUALL: Action = Action {
+    name: named("Relentless Squall"),
+    plays: &[play(M1408, "1408401 AM_SkillQTE")],
+    end_position: Midair,
+    ..ACTION
+};
 const CLOUDBURST_DANCE: Action =
     Action { node: Node::Forte, cast_position: Midair, bullets: &[HEAL_MARK], ..BASIC_ATTACK };
 static CLOUDBURST_DANCE1: Action = Action {
-    label: "Cloudburst Dance 1",
+    name: named("Cloudburst Dance").stage(1),
     plays: &[play(M1408, "1408005 AM_W_Attack05")],
     after: &[&AWAKENING_GALE, &RELENTLESS_SQUALL, &RAZOR_WIND],
     ..CLOUDBURST_DANCE
 };
 static CLOUDBURST_DANCE2: Action = Action {
-    label: "Cloudburst Dance 2",
+    name: named("Cloudburst Dance").stage(2),
     plays: &[play(M1408, "1408006 AM_W_Attack06")],
     input_priority: 2,
     after: &[&CLOUDBURST_DANCE1],
     ..CLOUDBURST_DANCE
 };
 static STORMS_ECHO: Action = Action {
-    label: "Storm's Echo",
+    name: named("Storm's Echo"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[team(&AEOLIAN_REALM)], ..CHANGE }], ..BUFF },

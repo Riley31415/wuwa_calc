@@ -100,7 +100,7 @@ class Kit:
         out = {CONTENT + "/".join(t.split("/")[:4]) for s in self.data["skills"] for t in (s.get("row") or {}).get("tables") or []}
         with contextlib.suppress(SystemExit):
             tables = {s["table"].split("/")[0] for s in self.frames["skills"].values()}
-            out |= {m[1] for p in listing() if (m := re.match(rf"({CONTENT}Character/Monster/Summon/([^/]+))/", p)) and m[2] in tables}
+            out |= {m[1] for p in listing() if (m := re.match(rf"({CONTENT}Character/{'Monster/Summon' if out else 'Role/[^/]+'}/([^/]+))/", p)) and m[2] in tables}
         return sorted(out)
 
     def packages(self):

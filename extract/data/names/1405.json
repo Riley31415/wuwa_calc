@@ -1,0 +1,22 @@
+{
+  "1405001": {"group": "Fengyiquan", "stage": 1, "handle": "BA1"},
+  "1405002": {"group": "Fengyiquan", "stage": 2, "handle": "BA2"},
+  "1405003": {"group": "Fengyiquan", "stage": 3, "handle": "BA3"},
+  "1405004": {"group": "Fengyiquan", "stage": 4, "handle": "BA4"},
+  "1405005": {"group": "Fengyiquan", "handle": "HA"},
+  "1405006": {"group": "Pushing Punch", "handle": "PUSHING_PUNCH"},
+  "1405007": {"group": "Pushing Punch", "handle": "PUSHING_PUNCH_1405007"},
+  "1405007 AM_Attack08_2": {"group": "Yielding Pull", "handle": "YIELDING_PULL"},
+  "1405009": {"group": "Yielding Pull", "handle": "YIELDING_PULL_1405009"},
+  "1405011": {"group": "Chi Counter", "handle": "CHI_COUNTER"},
+  "1405011 AM_Skill01_4": {"group": "Chi Parry", "handle": "CHI_PARRY"},
+  "1405014": {"group": "Fengyiquan Plunge", "handle": "PLUNGE"},
+  "1405015": {"group": "Purification Force Field", "handle": "PURIFICATION_FORCE_FIELD"},
+  "1405017": {"group": "Fengyiquan", "handle": "DC"},
+  "1405018": {"group": "Essence of Tao", "handle": "ESSENCE_OF_TAO"},
+  "1405020": {"group": "Calming Air", "handle": "CALMING_AIR"},
+  "1405021": {"group": "Fengyiquan", "stage": 2, "handle": "BA2_1405021"},
+  "1405022": {"group": "Chi Counter", "note": "S2", "handle": "CHI_COUNTER_S2"},
+  "1405022 AM_Skill01_4": {"group": "Chi Parry", "note": "S2", "handle": "CHI_PARRY_S2"},
+  "1405023": {"group": "Chi Counter", "handle": "CHI_COUNTER_1405023"}
+}

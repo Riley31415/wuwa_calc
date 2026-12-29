@@ -28,12 +28,11 @@ static KALEIDOSCOPIC_PARADE: Effect = Effect {
 static VIVID_TOMORROW_READY: Effect = Effect {
     name: "Lynae: To a Vivid Tomorrow! Ready",
     rows: rows(&[skill(1509005)]),
-    lost_at_cast: Trigger::Action(&[&VIVID_TOMORROW]),
+    lost_at_cast: Trigger::Action(&[&TO_A_VIVID_TOMORROW]),
     ..BUFF
 };
 
 static BA1: Action = Action {
-    label: "Chroma Drift 1",
     plays: &[play(M1509, "1509001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&KALEIDOSCOPIC_PARADE],
@@ -42,14 +41,12 @@ static BA1: Action = Action {
     ..LYNAE_ACTION
 };
 static BA2: Action = Action {
-    label: "Chroma Drift 2",
     plays: &[play(M1509, "1509002 AM_Attack02")],
     input_priority: 1,
     after: &[&BA1, &LYNAE_STYLE_PALETTES],
     ..LYNAE_ACTION
 };
 static BA3: Action = Action {
-    label: "Chroma Drift 3",
     plays: &[play(M1509, "1509003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2],
@@ -57,14 +54,13 @@ static BA3: Action = Action {
     ..LYNAE_ACTION
 };
 static DC: Action = Action {
-    label: "Chroma Drift",
     plays: &[play(M1509, "1509006 AM_Attack03_SF")],
     lacks: &[&KALEIDOSCOPIC_PARADE],
     bullets: OVERFLOW,
     ..LYNAE_ACTION
 };
-static MA: Action = Action {
-    label: "Chroma Drift Plunge",
+static PLUNGE: Action = Action {
+    name: named("Chroma Drift Plunge"),
     plays: &[play(M1509, "1509007 AM_AirAttack_Start"), play(M1509, "1509007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -76,8 +72,8 @@ static MA: Action = Action {
 
 const SPARK_HIT: Hit = play(M1509, "damage 15090230012").hits[0];
 const SPARK_LV3: Bullet = Bullet { mv: Some(SPARK_HIT.mv), gives: SPARK_HIT.gives, ..BULLET };
-static SPARK_COLLISION: Action = Action {
-    label: "Spark Collision Lv. 3",
+static SPARK_COLLISION_LV3: Action = Action {
+    name: named("Spark Collision Lv.").stage(3),
     input: Input::BasicHold,
     cast: Cast::Heavy,
     plays: &[play(M1509, "1509023 AM_Skill02_End")],
@@ -94,56 +90,44 @@ static SPARK_COLLISION: Action = Action {
 };
 
 const IN_PARADE: Action = Action { holds: &[&KALEIDOSCOPIC_PARADE], input_priority: 3, ..LYNAE_ACTION };
-static KBA1: Action = Action {
-    label: "Kaleidoscopic Parade 1",
+static KALEIDOSCOPIC_PARADE1: Action = Action {
     plays: &[play(M1509, "1509031 AM_Attack06")],
     input_priority: 2,
     cast_position: Grounded,
     also: &[Input::SwapIn],
     ..IN_PARADE
 };
-static KDC: Action = Action {
-    label: "Kaleidoscopic Parade",
-    plays: &[play(M1509, "1509036 AM_Attack6_sf")],
-    input_priority: 11,
-    cast_position: Grounded,
-    ..IN_PARADE
-};
-static KBA2: Action = Action {
-    label: "Kaleidoscopic Parade 2",
+static KALEIDOSCOPIC_PARADE_DC: Action =
+    Action { plays: &[play(M1509, "1509036 AM_Attack6_sf")], input_priority: 11, cast_position: Grounded, ..IN_PARADE };
+static KALEIDOSCOPIC_PARADE2: Action = Action {
     plays: &[play(M1509, "1509032 AM_Attack07")],
-    after: &[&KBA1, &KDC, &ADDITIVE_COLOR, &VIVID_TOMORROW, &POLYCHROME_LEAP1, &IRIDESCENT_SPLASH, &VISUAL_IMPACT],
+    after: &[
+        &KALEIDOSCOPIC_PARADE1,
+        &KALEIDOSCOPIC_PARADE_DC,
+        &ADDITIVE_COLOR,
+        &TO_A_VIVID_TOMORROW,
+        &POLYCHROME_LEAP1,
+        &IRIDESCENT_SPLASH,
+        &VISUAL_IMPACT,
+    ],
     cast_position: Grounded,
     ..IN_PARADE
 };
-static KBA3: Action = Action {
-    label: "Kaleidoscopic Parade 3",
-    plays: &[play(M1509, "1509033 AM_Attack08")],
-    after: &[&KBA2],
-    ..IN_PARADE
-};
-static KBA4: Action = Action {
-    label: "Kaleidoscopic Parade 4",
-    plays: &[play(M1509, "1509034 AM_Attack09")],
-    after: &[&KBA3],
-    ..IN_PARADE
-};
-static KBA5: Action = Action {
-    label: "Kaleidoscopic Parade 5",
-    plays: &[play(M1509, "1509035 AM_Attack10")],
-    after: &[&KBA4],
-    ..IN_PARADE
-};
-static KHA: Action = Action {
-    label: "Kaleidoscopic Parade (Ground)",
+static KALEIDOSCOPIC_PARADE3: Action =
+    Action { plays: &[play(M1509, "1509033 AM_Attack08")], after: &[&KALEIDOSCOPIC_PARADE2], ..IN_PARADE };
+static KALEIDOSCOPIC_PARADE4: Action =
+    Action { plays: &[play(M1509, "1509034 AM_Attack09")], after: &[&KALEIDOSCOPIC_PARADE3], ..IN_PARADE };
+static KALEIDOSCOPIC_PARADE5: Action =
+    Action { plays: &[play(M1509, "1509035 AM_Attack10")], after: &[&KALEIDOSCOPIC_PARADE4], ..IN_PARADE };
+static KALEIDOSCOPIC_PARADE_HA: Action = Action {
+    name: named("Kaleidoscopic Parade"),
     plays: &[play(M1509, "1509040 AM_AttackL02_F"), play(M1509, "1509040 AM_AttackL02_End")],
     input_priority: 1,
     cast_position: Grounded,
     ..IN_PARADE
 };
 
-static KMA: Action = Action {
-    label: "Kaleidoscopic Parade Plunge",
+static KALEIDOSCOPIC_PARADE_PLUNGE: Action = Action {
     plays: &[play(M1509, "1509054 AM_AirAttack_Start1"), play(M1509, "1509054 AM_AirAttack_End1 midair")],
     input_priority: 0,
     cast_position: Midair,
@@ -160,32 +144,21 @@ const LEAP: Action = Action {
     ..IN_PARADE
 };
 static POLYCHROME_LEAP1: Action = Action {
-    label: "Polychrome Leap 1",
     plays: &[play(M1509, "1509025 AM_Skill08")],
     input_priority: 0,
     cast_position: Position::Any,
     end_position: Midair,
     ..LEAP
 };
-static POLYCHROME_LEAP2: Action = Action {
-    label: "Polychrome Leap 2",
-    plays: &[play(M1509, "1509026 AM_Skill09")],
-    after: &[&POLYCHROME_LEAP1],
-    ..LEAP
-};
-static POLYCHROME_LEAP3: Action = Action {
-    label: "Polychrome Leap 3",
-    plays: &[play(M1509, "1509027 AM_Skill10")],
-    after: &[&POLYCHROME_LEAP2],
-    ..LEAP
-};
+static POLYCHROME_LEAP2: Action =
+    Action { plays: &[play(M1509, "1509026 AM_Skill09")], after: &[&POLYCHROME_LEAP1], ..LEAP };
+static POLYCHROME_LEAP3: Action =
+    Action { plays: &[play(M1509, "1509027 AM_Skill10")], after: &[&POLYCHROME_LEAP2], ..LEAP };
 // Both need 3 True Color, which isn't modelled: following Leap 3 stands in for it.
 const TRUE_COLOR: Action =
     Action { needs: &[], after: &[&POLYCHROME_LEAP3], end_position: Grounded, also: &[Input::Skill], ..LEAP };
-static IRIDESCENT_SPLASH: Action =
-    Action { label: "Iridescent Splash", plays: &[play(M1509, "1509055 AM_AirAttack_EndE midair")], ..TRUE_COLOR };
+static IRIDESCENT_SPLASH: Action = Action { plays: &[play(M1509, "1509055 AM_AirAttack_EndE midair")], ..TRUE_COLOR };
 static VISUAL_IMPACT: Action = Action {
-    label: "Visual Impact",
     plays: &[play(M1509, "1509037 AM_Skill06_End midair")],
     input_priority: 2,
     effect: Effect { at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB)], ..CHANGE }], ..BUFF },
@@ -195,23 +168,21 @@ const LEAPS: &[&Action] = &[&POLYCHROME_LEAP1, &POLYCHROME_LEAP2, &POLYCHROME_LE
 const TRUE_COLORS: Trigger = Trigger::Action(&[&IRIDESCENT_SPLASH, &VISUAL_IMPACT]);
 
 static SKILL_COOLDOWN: Cooldown = K1509.cooldown(1509008);
-const PALETTES_DEF: Action = Action {
-    label: "Lynae-Style Palettes",
+const LYNAE_STYLE_PALETTES_DEF: Action = Action {
     plays: &[play(M1509, "1509008 AM_Skill01")],
     cast_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: OVERFLOW,
     ..LYNAE_ACTION
 };
-static LYNAE_STYLE_PALETTES: Action = PALETTES_DEF;
+static LYNAE_STYLE_PALETTES: Action = LYNAE_STYLE_PALETTES_DEF;
 static LYNAE_STYLE_PALETTES_HOLD: Action = Action {
-    label: "Lynae-Style Palettes (Hold)",
+    name: noted("Hold"),
     input: Input::SkillHold,
     holds: &[&KALEIDOSCOPIC_PARADE],
-    ..PALETTES_DEF
+    ..LYNAE_STYLE_PALETTES_DEF
 };
 static ADDITIVE_COLOR: Action = Action {
-    label: "Additive Color",
     plays: &[play(M1509, "1509008 AM_Skill02_EndE")],
     input_priority: 1,
     cast_position: Grounded,
@@ -220,7 +191,6 @@ static ADDITIVE_COLOR: Action = Action {
 };
 
 static PRISMATIC_OVERBLAST_CAST: Action = Action {
-    label: "Prismatic Overblast",
     plays: &[play(M1509, "1509005 AM_Burst01")],
     effect: Effect {
         at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST), own(&VIVID_TOMORROW_READY)], ..CHANGE }],
@@ -229,18 +199,16 @@ static PRISMATIC_OVERBLAST_CAST: Action = Action {
     cast_position: Grounded,
     ..LYNAE_ACTION
 };
-static VIVID_TOMORROW: Action = Action {
-    label: "To a Vivid Tomorrow!",
+static TO_A_VIVID_TOMORROW: Action = Action {
     plays: &[play(M1509, "1509063 AM_SkillQte02")],
     input_priority: 3,
     after: &[&PRISMATIC_OVERBLAST_CAST],
     holds: &[&VIVID_TOMORROW_READY],
     ..LYNAE_ACTION
 };
-static TIME_TO_SHOW_SOME_COLORS: Action =
-    Action { label: "Time to Show Some Colors!", plays: &[play(M1509, "1509044 AM_SkillQte01")], ..LYNAE_ACTION };
+static TIME_TO_SHOW_SOME_COLORS: Action = Action { plays: &[play(M1509, "1509044 AM_SkillQte01")], ..LYNAE_ACTION };
 static LETS_HIT_THE_ROAD: Action = Action {
-    label: "Let's Hit the Road!",
+    name: named("Let's Hit the Road!"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1509, "1509038 AM_SkillQte02")],
@@ -248,7 +216,7 @@ static LETS_HIT_THE_ROAD: Action = Action {
     ..LYNAE_ACTION
 };
 static SPECTRAL_ANALYSIS: Action = Action {
-    label: "Spectral Analysis",
+    name: named("Spectral Analysis"),
     input: Input::None,
     cast: Cast::RuptureResponse,
     node: Node::Forte,
@@ -352,7 +320,7 @@ static S6: Effect = Effect {
     name: "Lynae S6: Painted in My True Color",
     rows: rows(&[buff(1509001606), buff(1509001610)]),
     at_cast: &[
-        Change { when: Trigger::Action(&[&KHA]), gives: &[own(&COLOR_OF_SOUL)], ..CHANGE },
+        Change { when: Trigger::Action(&[&KALEIDOSCOPIC_PARADE_HA]), gives: &[own(&COLOR_OF_SOUL)], ..CHANGE },
         Change {
             when: Trigger::All(&[Trigger::Action(&[&TIME_TO_SHOW_SOME_COLORS]), Trigger::Held(&KALEIDOSCOPIC_PARADE)]),
             gains: &[(Forte2, 12000.0)],
@@ -394,28 +362,29 @@ const LYNAE: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
     rotations: |sequence| {
-        let play = |v: usize| {
-        let mut leaps_on = rotation![
+        let leaps_on = rotation![
             Group(LEAPS),
             VISUAL_IMPACT,
+            HYVATIA,
             PRISMATIC_OVERBLAST_CAST,
             VOIDWING_MOTH.insta(),
-            HYVATIA,
             HERON.insta(),
             STONEWALL_BRACER_1.insta(),
             LETS_HIT_THE_ROAD,
         ];
-        if v == 1 { let e = leaps_on.remove(4); leaps_on.insert(2, e); }
-        if v == 2 { let e = leaps_on.remove(4); leaps_on.insert(1, e); }
-        let first = rotation![LYNAE_STYLE_PALETTES, SPARK_COLLISION];
+        let first = rotation![LYNAE_STYLE_PALETTES, SPARK_COLLISION_LV3];
         if sequence < 6 {
-            return [rotation![TIME_TO_SHOW_SOME_COLORS], first, leaps_on].concat();
+            return vec![[rotation![TIME_TO_SHOW_SOME_COLORS], first, leaps_on].concat()];
         }
         let opener = rotation![TIME_TO_SHOW_SOME_COLORS.first_intro()];
-        let parade = rotation![TIME_TO_SHOW_SOME_COLORS, KBA1, KBA2, KHA, ADDITIVE_COLOR];
-        [opener, first, leaps_on.clone(), parade, leaps_on].concat()
-        };
-        vec![play(0), play(1), play(2)]
+        let parade = rotation![
+            TIME_TO_SHOW_SOME_COLORS,
+            KALEIDOSCOPIC_PARADE1,
+            KALEIDOSCOPIC_PARADE2,
+            KALEIDOSCOPIC_PARADE_HA,
+            ADDITIVE_COLOR
+        ];
+        vec![[opener, first, leaps_on.clone(), parade, leaps_on].concat()]
     },
     ..LOADOUT
 };

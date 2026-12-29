@@ -243,8 +243,8 @@ fn echo_of(id: u32, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>)) ->
     let (v, name) = entry(&ECHOES, id);
     assert!(by_hand || v["buffs"] != true, "{name} has buffs, which are to be written by hand");
     let stages = rows(&v["casts"]).count();
-    let label = |i: usize| if stages > 1 { format!("{name} {}", i + 1) } else { name.to_string() };
-    let mut casts: Vec<_> = rows(&v["casts"]).enumerate().map(|(i, cast)| echo_cast(cast, label(i))).collect();
+    let named = |i: usize| named(keep(name.to_string())).stage(if stages > 1 { i as u32 + 1 } else { 0 });
+    let mut casts: Vec<_> = rows(&v["casts"]).enumerate().map(|(i, cast)| echo_cast(cast, named(i))).collect();
     let mut effect = piece(v, name.to_string(), 0);
     let stats = std::mem::take(&mut effect.stats);
     let mut slot = Mainslot { effect, cost: whole(&v["cost"]).unwrap(), stats, actions: &[] };
@@ -263,7 +263,7 @@ fn echo_of(id: u32, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>)) ->
         &*slot
     }
 }
-fn echo_cast(v: &Value, label: String) -> Action {
+fn echo_cast(v: &Value, name: Title) -> Action {
     let whole = |key: &str| whole(&v[key]);
     let kind = text(&v["kind"]);
     let base = match kind {
@@ -292,7 +292,7 @@ fn echo_cast(v: &Value, label: String) -> Action {
         blow(at as i32, commit as i32, mv, if energy > 0.0 { list([(Energy, energy)]) } else { &[] })
     });
     Action {
-        label: keep(label),
+        name,
         cast_position: if air { base.cast_position } else { Grounded },
         end_position: if air && kind == "transform" { Grounded } else { base.end_position },
         cooldown: time(&v["cooldown"]).or(base.cooldown),

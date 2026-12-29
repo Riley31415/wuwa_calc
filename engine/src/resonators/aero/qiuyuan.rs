@@ -21,33 +21,20 @@ static INKSPLASH_OF_MIND: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    label: "Inkwash 1",
-    plays: &[play(M1411, "1411001 AM_Attack01")],
-    cast_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-static BA2: Action = Action {
-    label: "Inkwash 2",
-    plays: &[play(M1411, "1411002 AM_Attack02")],
-    input_priority: 2,
-    after: &[&BA1],
-    ..ACTION
-};
+static BA1: Action =
+    Action { plays: &[play(M1411, "1411001 AM_Attack01")], cast_position: Grounded, also: &[Input::SwapIn], ..ACTION };
+static BA2: Action =
+    Action { plays: &[play(M1411, "1411002 AM_Attack02")], input_priority: 2, after: &[&BA1], ..ACTION };
 const ON_FORTE: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
 static BA3: Action = Action {
-    label: "Inkwash 3",
     plays: &[play(M1411, "1411003 AM_Attack03")],
     bullets: ON_FORTE,
     input_priority: 2,
     after: &[&BA2],
     ..ACTION
 };
-static HA: Action =
-    Action { label: "Inkwash", plays: &[play(M1411, "1411100 AM_Attack_Hold")], cast_position: Grounded, ..ACTION };
-static MA: Action = Action {
-    label: "Inkwash Plunge",
+static HA: Action = Action { plays: &[play(M1411, "1411100 AM_Attack_Hold")], cast_position: Grounded, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1411, "1411010 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -56,7 +43,6 @@ static MA: Action = Action {
 };
 
 static DC: Action = Action {
-    label: "Inkwash",
     plays: &[play(M1411, "1411500 AM_Move_Attack")],
     needs: &[Need::Most(Forte1, 199.0)],
     bullets: ON_FORTE,
@@ -65,8 +51,7 @@ static DC: Action = Action {
 
 const THUS_SPOKE: Action = Action { input_priority: 2, ..ACTION };
 const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
-static EBA1: Action = Action {
-    label: "Thus Spoke the Blade: Inkwash 1",
+static THUS_SPOKE_THE_BLADE_INKWASH1: Action = Action {
     plays: &[play(M1411, "1411020 AM_EX_Attack01")],
     input_priority: 1,
     needs: ENOUGH_SOLILOQUY,
@@ -74,43 +59,35 @@ static EBA1: Action = Action {
     also: &[Input::SwapIn],
     ..THUS_SPOKE
 };
-static EBA2: Action = Action {
-    label: "Thus Spoke the Blade: Inkwash 2",
+static THUS_SPOKE_THE_BLADE_INKWASH2: Action = Action {
     plays: &[play(M1411, "1411030 AM_EX_Attack02")],
-    after: &[&EBA1],
+    after: &[&THUS_SPOKE_THE_BLADE_INKWASH1],
     needs: ENOUGH_SOLILOQUY,
     ..THUS_SPOKE
 };
-static EBA3: Action = Action {
-    label: "Thus Spoke the Blade: Inkwash 3",
+static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action {
     plays: &[play(M1411, "1411040 AM_EX_Attack03")],
     bullets: ON_FORTE,
-    after: &[&EBA2, &ATTACK_THE_MUST_DEFEND],
+    after: &[&THUS_SPOKE_THE_BLADE_INKWASH2, &ATTACK_THE_MUST_DEFEND],
     ..THUS_SPOKE
 };
-static EBA4: Action = Action {
-    label: "Thus Spoke the Blade: Inkwash 4",
+static THUS_SPOKE_THE_BLADE_INKWASH4: Action = Action {
     plays: &[play(M1411, "1411050 AM_EX_Attack04")],
-    after: &[&EBA3, &HA],
+    after: &[&THUS_SPOKE_THE_BLADE_INKWASH3, &HA],
     ..THUS_SPOKE
 };
 
 static SKILL_COOLDOWN: Cooldown = K1411.cooldown(1411200);
 static THROUGH_THE_GROVES: Action = Action {
-    label: "Through the Groves",
     plays: &[play(M1411, "1411200 AM_Skill04")],
     cast_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     ..ACTION
 };
-static UNDAUNTED_WAYFARER: Action = Action {
-    label: "Undaunted Wayfarer (Hold)",
-    plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")],
-    shared_cooldown: Some(&SKILL_COOLDOWN),
-    ..ACTION
-};
+static UNDAUNTED_WAYFARER: Action =
+    Action { plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
-    label: "Straw Cape in Drizzly Rain (S3)",
+    name: named("Straw Cape in Drizzly Rain"),
     plays: &[play(M1411, "1411280 AM_EX_Skill01_Qianghua")],
     cast_position: Grounded,
     cooldown: Some(B1411.time(1411932014)),
@@ -119,7 +96,7 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     holds: &[&S3],
     lacks: &[&INKSPLASH_OF_MIND],
     effect: Effect {
-        on_cast: Some(|f| f.chain_as(EBA2.press())),
+        on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())),
         at_cast: &[Change {
             takes: &[own(&QUIETUDE_WITHIN)],
             gives: &[own(&STRAW_CAPE), own(&SHEATH_READY)],
@@ -130,24 +107,22 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     ..ACTION
 };
 static SUNDERING_STRIKE_CAST: Action = Action {
-    label: "Sundering Strike",
     plays: &[play(M1411, "1411300 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
-static ATTACK_THE_MUST_DEFEND: Action =
-    Action { label: "Attack the Must-Defend", plays: &[play(M1411, "1411400 AM_SkillQte")], ..ACTION };
+static ATTACK_THE_MUST_DEFEND: Action = Action { plays: &[play(M1411, "1411400 AM_SkillQte")], ..ACTION };
 static STRIKE_BEFORE_READY: Action = Action {
-    label: "Strike Before Ready",
+    name: named("Strike Before Ready"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte")],
     effect: Effect { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static SHEATH_FALLEN: Action = Action {
-    label: "Sheath Fallen, New Shoots Revealed (S3)",
+static SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3: Action = Action {
+    name: named("Sheath Fallen, New Shoots Revealed").note("S3"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte 0502f6de")],
@@ -157,7 +132,7 @@ static SHEATH_FALLEN: Action = Action {
     ..ACTION
 };
 static INKSPLASH_EXIT: Action = Action {
-    label: "Forte - Inksplash of Mind (S6)",
+    name: named("Forte - Inksplash of Mind").note("S6"),
     node: Node::Forte,
     plays: &[play(M1411, "bullet 1411900008").apart()],
     ..ACTION
@@ -166,14 +141,12 @@ static INKSPLASH_EXIT: Action = Action {
 const BLADE: Action =
     Action { subcast: Cast::Echo, node: Node::Forte, input_priority: 2, holds: &[&INKSPLASH_OF_MIND], ..ACTION };
 static TO_TEACH: Action = Action {
-    label: "Thus Spoke the Blade: To Teach",
     plays: &[play(M1411, "1411110 AM_EX_Attack_Hold_01")],
     cast_position: Grounded,
     input_priority: 1,
     ..BLADE
 };
 static TO_SAVE: Action = Action {
-    label: "Thus Spoke the Blade: To Save",
     input: Input::BasicHold,
     plays: &[play(M1411, "1411120 AM_EX_Attack_Hold_02_2")],
     also: &[Input::Basic],
@@ -181,7 +154,6 @@ static TO_SAVE: Action = Action {
     ..BLADE
 };
 static TO_SACRIFICE: Action = Action {
-    label: "Thus Spoke the Blade: To Sacrifice",
     input: Input::BasicHold,
     plays: &[play(M1411, "1411130 AM_EX_Attack_Hold_03")],
     also: &[Input::Basic],
@@ -218,12 +190,12 @@ static QUIETUDE_WITHIN: Effect = Effect {
 };
 static QUIETUDE_COOLDOWN: Effect = Effect { name: "Inherent: Quietude Within Cooldown", ..B1411.buff(1411800103) };
 static QUIETUDE_WAIT: Action = Action {
-    label: "Quietude Within Wait",
+    name: named("Quietude Within Wait"),
     waits: Some(|f| Wait::game(f.left(f.who, &QUIETUDE_COOLDOWN).due(), Reason::Named("Quietude Within"))),
     ..ACTION
 };
 static QUIETUDE_WAIT_RESOLVER: Action = Action {
-    label: "Quietude Within Wait Resolver",
+    name: named("Quietude Within Wait Resolver"),
     resolve: Some(|f, _| f.is_held(&QUIETUDE_COOLDOWN).then_some(&QUIETUDE_WAIT)),
     ..ACTION
 };
@@ -300,7 +272,7 @@ static STRAW_CAPE: Effect = Effect {
 static SHEATH_READY: Effect = Effect {
     name: "Qiuyuan S3: Sheath Fallen, New Shoots Revealed Ready",
     rows: rows(&[buff(1411932011)]),
-    lost_at_cast: Trigger::Action(&[&SHEATH_FALLEN]),
+    lost_at_cast: Trigger::Action(&[&SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3]),
     ..BUFF
 };
 static S4: Effect = Effect { name: "Qiuyuan S4: O Blade, I, Who Sacrifice No More", ..B1411.buff(1411000004).worn() };
@@ -359,15 +331,21 @@ pub static QIUYUAN: Loadout = Loadout {
         let blades = rotation![TO_TEACH, TO_SAVE, TO_SACRIFICE, STRIKE_BEFORE_READY];
         vec![
             [
-                rotation![SWAP_IN, BA1, HA, EBA4],
+                rotation![SWAP_IN, BA1, HA, THUS_SPOKE_THE_BLADE_INKWASH4],
                 echoes.clone(),
-                rotation![SUNDERING_STRIKE_CAST, HA, EBA4.commit(0), DODGE],
-                rotation![EBA1, EBA2.insta(), DODGE, EBA1, EBA2.insta()],
+                rotation![SUNDERING_STRIKE_CAST, HA, THUS_SPOKE_THE_BLADE_INKWASH4.commit(0), DODGE],
+                rotation![
+                    THUS_SPOKE_THE_BLADE_INKWASH1,
+                    THUS_SPOKE_THE_BLADE_INKWASH2.insta(),
+                    DODGE,
+                    THUS_SPOKE_THE_BLADE_INKWASH1,
+                    THUS_SPOKE_THE_BLADE_INKWASH2.insta()
+                ],
                 blades.clone(),
                 // rotation![ATTACK_THE_MUST_DEFEND, UNDAUNTED_WAYFARER.insta()],
                 // echoes.clone(),
-                // rotation![SUNDERING_STRIKE_CAST, EBA1, EBA2.insta(), TO_TEACH, TO_SAVE, TO_SACRIFICE],
-                rotation![ATTACK_THE_MUST_DEFEND, EBA3, EBA4],
+                // rotation![SUNDERING_STRIKE_CAST, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), TO_TEACH, TO_SAVE, TO_SACRIFICE],
+                rotation![ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH3, THUS_SPOKE_THE_BLADE_INKWASH4],
                 echoes,
                 rotation![SUNDERING_STRIKE_CAST, UNDAUNTED_WAYFARER],
                 blades,
@@ -384,18 +362,18 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
         if sequence < 3 {
             return vec![];
             // return vec![rotation![
-            //     ATTACK_THE_MUST_DEFEND, EBA3, EBA4, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY,
-            //     UNDAUNTED_WAYFARER, TO_TEACH, TO_SAVE, TO_SACRIFICE, HA, EBA4, SUNDERING_STRIKE_CAST, HA,
-            //     EBA4.commit(0), DODGE, EBA1, EBA2.insta(), DODGE, EBA1, EBA2.insta(),
+            //     ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH3, THUS_SPOKE_THE_BLADE_INKWASH4, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY,
+            //     UNDAUNTED_WAYFARER, TO_TEACH, TO_SAVE, TO_SACRIFICE, HA, THUS_SPOKE_THE_BLADE_INKWASH4, SUNDERING_STRIKE_CAST, HA,
+            //     THUS_SPOKE_THE_BLADE_INKWASH4.commit(0), DODGE, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), DODGE, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(),
             //     TO_TEACH, TO_SAVE, TO_SACRIFICE, STRIKE_BEFORE_READY,
             // ]];
         }
         vec![rotation![
             ATTACK_THE_MUST_DEFEND,
-            EBA3,
-            QUIETUDE_WAIT_RESOLVER,
-            EBA4,
+            THUS_SPOKE_THE_BLADE_INKWASH3,
             FENRICO,
+            QUIETUDE_WAIT_RESOLVER,
+            THUS_SPOKE_THE_BLADE_INKWASH4,
             HERON,
             BELL_BORNE_GEOCHELONE,
             FALLACY,
@@ -405,54 +383,12 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
             TO_SACRIFICE,
             SUNDERING_STRIKE_CAST,
             STRAW_CAPE_IN_DRIZZLY_RAIN,
-            EBA3,
-            EBA4,
+            THUS_SPOKE_THE_BLADE_INKWASH3,
+            THUS_SPOKE_THE_BLADE_INKWASH4,
             TO_TEACH,
             TO_SAVE,
             TO_SACRIFICE,
-            SHEATH_FALLEN,
-        ], rotation![
-            ATTACK_THE_MUST_DEFEND,
-            FENRICO,
-            HERON,
-            BELL_BORNE_GEOCHELONE,
-            FALLACY,
-            EBA3,
-            QUIETUDE_WAIT_RESOLVER,
-            EBA4,
-            UNDAUNTED_WAYFARER,
-            TO_TEACH,
-            TO_SAVE,
-            TO_SACRIFICE,
-            SUNDERING_STRIKE_CAST,
-            STRAW_CAPE_IN_DRIZZLY_RAIN,
-            EBA3,
-            EBA4,
-            TO_TEACH,
-            TO_SAVE,
-            TO_SACRIFICE,
-            SHEATH_FALLEN,
-        ], rotation![
-            ATTACK_THE_MUST_DEFEND,
-            EBA3,
-            FENRICO,
-            QUIETUDE_WAIT_RESOLVER,
-            EBA4,
-            HERON,
-            BELL_BORNE_GEOCHELONE,
-            FALLACY,
-            UNDAUNTED_WAYFARER,
-            TO_TEACH,
-            TO_SAVE,
-            TO_SACRIFICE,
-            SUNDERING_STRIKE_CAST,
-            STRAW_CAPE_IN_DRIZZLY_RAIN,
-            EBA3,
-            EBA4,
-            TO_TEACH,
-            TO_SAVE,
-            TO_SACRIFICE,
-            SHEATH_FALLEN,
+            SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3,
         ]]
     },
     ..QIUYUAN_DEF

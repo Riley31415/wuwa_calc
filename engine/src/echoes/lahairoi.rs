@@ -183,7 +183,7 @@ static GILDED_REVELATION_STACKS: Effect = Effect {
 fn collapsar_blade(slot: &mut Mainslot, casts: &mut Vec<Action>) {
     slot.stats = &[(DmgBonus, 12.0, ELECTRO), (DmgBonus, 12.0, BASIC)];
     *casts = vec![Action {
-        label: "Twin Nova: Collapsar Blade",
+        name: named("Twin Nova: Collapsar Blade"),
         anim_priority: &[(0, 0), (300, 5)],
         cooldown: casts[0].cooldown,
         element: ELECTRO,

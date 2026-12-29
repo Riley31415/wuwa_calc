@@ -20,7 +20,6 @@ static INTERLUDE_APPLAUSE: Effect = Effect {
     ..BUFF
 };
 static APPLAUD_FOR_ME: Action = Action {
-    label: "Applaud for Me!",
     plays: &[play(M1206, "1206400 AM_SkillQTE_F")],
     end_position: Midair,
     casts: &[(Forte1, 0.0)],
@@ -29,29 +28,22 @@ static APPLAUD_FOR_ME: Action = Action {
     ..ACTION
 };
 static THE_COURSE_IS_SET: Action = Action {
-    label: "The Course is Set!",
+    name: named("The Course is Set!"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[qte(&OUTRO_BUFF)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
-static ANCHORS_AWEIGH: Action = Action {
-    label: "Anchors Aweigh!",
-    plays: &[play(M1206, "1206201 AM_Skill01")],
-    cast_position: Grounded,
-    end_position: Midair,
-    ..ACTION
-};
+static ANCHORS_AWEIGH: Action =
+    Action { plays: &[play(M1206, "1206201 AM_Skill01")], cast_position: Grounded, end_position: Midair, ..ACTION };
 static TO_THE_HORIZON: Action = Action {
-    label: "To the Horizon",
     plays: &[play(M1206, "1206300 AM_Burst_Fall")],
     end_position: Midair,
     effect: Effect { at_end: &[Change { gives: &[own(&AFLAME), own(&MY_MOMENT)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static RETURNED_FROM_ASHES: Action = Action {
-    label: "Returned from Ashes",
     node: Node::Forte,
     plays: &[play(M1206, "1206203 AM_Skill_DS01_Start"), play(M1206, "1206203 AM_Skill_DS01_End")],
     input_priority: 1,
@@ -77,15 +69,9 @@ static RETURNED_FROM_ASHES: Action = Action {
     },
     ..ACTION
 };
-static HA: Action = Action {
-    label: "Captain's Rhapsody",
-    plays: &[play(M1206, "1206100 AM_Attack10_N")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static DC: Action = Action { label: "Captain's Rhapsody", plays: &[play(M1206, "1206501 AM_LimitAttack01")], ..ACTION };
-static PLUNGE: Action = Action {
-    label: "Plunging Attack",
+static HA: Action = Action { plays: &[play(M1206, "1206100 AM_Attack10_N")], cast_position: Grounded, ..ACTION };
+static DC: Action = Action { plays: &[play(M1206, "1206501 AM_LimitAttack01")], ..ACTION };
+static ANCHORS_AWEIGH_MID_AIR: Action = Action {
     input: Input::Skill,
     plays: &[play(M1206, "1206200 AM_Skill_DS00_End midair")],
     cast_position: Midair,
@@ -96,7 +82,7 @@ static PLUNGE: Action = Action {
 const MIDAIR_ATTACK: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
 const FLIP: Action = Action { input_priority: 0, ..MIDAIR_ATTACK };
 static MA1: Action = Action {
-    label: "Captain's Rhapsody 1",
+    name: named("Captain's Rhapsody").stage(1),
     plays: &[play(M1206, "1206010 AM_SwAttack01_Pre_Sec01 midair"), play(M1206, "1206010 AM_SwAttack01_Pre_Sec02")],
     input_priority: 0,
     ..MIDAIR_ATTACK
@@ -104,7 +90,7 @@ static MA1: Action = Action {
 static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, Input::SwapIn) };
 // Never valid: the missed-Grapple branch
 // static MA_SLASH: Action = Action {
-//     label: "Captain's Rhapsody 1 Slash",
+//     name: named("Captain's Rhapsody 1 Slash"),
 //     node: Node::Normal,
 //     cast_priority: 2,
 //     bullets: &[
@@ -115,8 +101,7 @@ static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, In
 //     ..MIDAIR_ATTACK
 // };
 // const SLASH_GIVES: &[(Kind, f64)] = &[(Energy, 42.0), (Concerto, 84.0), (Offtune, 1333.0)];
-static MA1_CHARGED: Action = Action {
-    label: "Captain's Rhapsody 1 (Charged)",
+static MA1_CHARGED_ATTACK: Action = Action {
     plays: &[
         play(M1206, "1206010 AM_SwAttack01_Pre_Sec01 midair"),
         play(M1206, "1206010 AM_SwAttack01_Pre_Sec02"),
@@ -127,81 +112,51 @@ static MA1_CHARGED: Action = Action {
     ..MIDAIR_ATTACK
 };
 static MA1_FLIP: Action = Action {
-    label: "Captain's Rhapsody 1 (Flip)",
     input: Input::Auto,
     plays: &[play(M1206, "1206010 AM_SwAttack01_F").alone()],
-    after: &[&MA1, &MA1_CHARGED],
+    after: &[&MA1, &MA1_CHARGED_ATTACK],
     ..FLIP
 };
 static MA2: Action = Action {
-    label: "Captain's Rhapsody 2",
+    name: named("Captain's Rhapsody").stage(2),
     plays: &[play(M1206, "1206020 AM_SwAttack02_Pre_Sec02")],
     after: &[&MA1_FLIP],
     ..MIDAIR_ATTACK
 };
-static MA2_CHARGED: Action = Action {
-    label: "Captain's Rhapsody 2 (Charged)",
+static MA2_CHARGED_ATTACK: Action = Action {
     plays: &[play(M1206, "1206020 AM_SwAttack02_Pre_Sec02"), play(M1206, "1206020 AM_SwAttack02_R")],
     input: Input::BasicHold,
     after: &[&MA1_FLIP],
     ..MIDAIR_ATTACK
 };
 static MA2_FLIP: Action = Action {
-    label: "Captain's Rhapsody 2 (Flip)",
     input: Input::Auto,
     plays: &[play(M1206, "1206020 AM_SwAttack02_F").alone()],
-    after: &[&MA2, &MA2_CHARGED],
+    after: &[&MA2, &MA2_CHARGED_ATTACK],
     ..FLIP
 };
-static MA3: Action = Action {
-    label: "Captain's Rhapsody 3",
-    plays: &[play(M1206, "1206030 AM_SwAttack03_Pre")],
-    after: &[&MA2_FLIP],
-    ..MIDAIR_ATTACK
-};
+static MA3: Action =
+    Action { plays: &[play(M1206, "1206030 AM_SwAttack03_Pre")], after: &[&MA2_FLIP], ..MIDAIR_ATTACK };
 static MA3_FLIP: Action = Action {
-    label: "Captain's Rhapsody 3 (Flip)",
     input: Input::Auto,
     plays: &[play(M1206, "1206030 AM_SwAttack03_F midair").alone()],
     after: &[&MA3],
     ..FLIP
 };
 static MA4: Action = Action {
-    label: "Captain's Rhapsody 4",
     plays: &[play(M1206, "1206040 AM_SwAttack_DS01_Start")],
     after: &[&MA3_FLIP],
     end_position: Grounded,
     ..MIDAIR_ATTACK
 };
 
-static BA1: Action = Action {
-    label: "Captain's Rhapsody 1",
-    plays: &[play(M1206, "1206001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1206, "1206001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
 static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    label: "Captain's Rhapsody 2",
-    plays: &[play(M1206, "1206002 AM_Attack02")],
-    after: &[&BA1],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    label: "Captain's Rhapsody 3",
-    plays: &[play(M1206, "1206003 AM_Attack03")],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    label: "Captain's Rhapsody 4",
-    plays: &[play(M1206, "1206004 AM_Attack04")],
-    after: &[&BA3, &DC],
-    ..BASIC_ATTACK
-};
+static BA2: Action = Action { plays: &[play(M1206, "1206002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1206, "1206003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1206, "1206004 AM_Attack04")], after: &[&BA3, &DC], ..BASIC_ATTACK };
 static RHAPSODIC_RIFF: Action = Action {
-    label: "Rhapsodic Riff",
     input: Input::BasicHold,
     plays: &[play(M1206, "1206101 AM_Attack10_L")],
     input_priority: 1,
@@ -214,7 +169,7 @@ static RHAPSODIC_RIFF_AFTER_MIDAIR: Action =
 static BREAK: Action = Action { end_position: Midair, ..tune_break(90, 70, SWORD_BREAK) };
 
 const MIDAIR_ATTACKS: &[&Action] =
-    &[&MA1, &MA1_CHARGED, &MA2, &MA2_CHARGED, &MA3, &MA1_FLIP, &MA2_FLIP, &MA3_FLIP, &MA4];
+    &[&MA1, &MA1_CHARGED_ATTACK, &MA2, &MA2_CHARGED_ATTACK, &MA3, &MA1_FLIP, &MA2_FLIP, &MA3_FLIP, &MA4];
 
 static AFLAME: Effect = Effect {
     name: "Brant: Aflame",
@@ -271,7 +226,7 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static COURSE_BLAST: Action = Action {
-    label: "Outro - The Course is Set! (S2 Blast)",
+    name: named("Outro - The Course is Set!").note("S2 Blast"),
     plays: &[play(M1206, "bullet 2002202815").apart()],
     ..ACTION
 };
@@ -318,7 +273,7 @@ static S5: Effect = Effect {
 const ASHES_S6_PLAY: Play = play(M1206, "1206203 AM_Skill_DS01_End 共鸣6");
 const ASHES_BLAST_PLAY: Play = Play { hits: &[ASHES_S6_PLAY.hits[3]], ..ASHES_S6_PLAY };
 static ASHES_BLAST: Action = Action {
-    label: "Forte - Returned from Ashes (S6 Blast)",
+    name: named("Forte - Returned from Ashes").note("S6 Blast"),
     node: Node::Forte,
     plays: &[ASHES_BLAST_PLAY.apart()],
     ..ACTION
@@ -336,9 +291,9 @@ static BRANT_RESONATOR: Resonator = Resonator {
         name: "Brant",
         at_start: &[Change { gives: &[own(&THEATRICAL_MOMENT)], ..CHANGE }],
         on_cast: Some(|f| {
-            let goes_on = f.runs_any(MIDAIR_ATTACKS) || f.runs_any(&[&PLUNGE, &RETURNED_FROM_ASHES]);
+            let goes_on = f.runs_any(MIDAIR_ATTACKS) || f.runs_any(&[&ANCHORS_AWEIGH_MID_AIR, &RETURNED_FROM_ASHES]);
             if f.me().position == Midair && !goes_on {
-                if [&MA1_FLIP, &MA2, &MA2_CHARGED].iter().any(|press| f.after(press)) {
+                if [&MA1_FLIP, &MA2, &MA2_CHARGED_ATTACK].iter().any(|press| f.after(press)) {
                     f.chain_as(MA1_FLIP.press());
                 } else if [&MA2_FLIP, &MA3].iter().any(|press| f.after(press)) {
                     f.chain_as(MA2_FLIP.press());
@@ -349,7 +304,7 @@ static BRANT_RESONATOR: Resonator = Resonator {
             if !f.is_held(&INTERLUDE_APPLAUSE) {
                 return;
             }
-            if f.runs_any(MIDAIR_ATTACKS) || f.runs(&PLUNGE) {
+            if f.runs_any(MIDAIR_ATTACKS) || f.runs(&ANCHORS_AWEIGH_MID_AIR) {
                 f.revoke(&INTERLUDE_APPLAUSE);
             } else {
                 f.chain_as(MA1_FLIP.press());
@@ -383,7 +338,7 @@ pub static BRANT: Loadout = Loadout {
         vec![rotation![
             APPLAUD_FOR_ME,
             TO_THE_HORIZON,
-            MA2_CHARGED,
+            MA2_CHARGED_ATTACK,
             MA2_FLIP,
             MA3,
             MA3_FLIP,
@@ -400,7 +355,7 @@ pub static BRANT_MDPS: Loadout = Loadout {
             APPLAUD_FOR_ME,
             MA2.insta(),
             TO_THE_HORIZON,
-            MA2_CHARGED,
+            MA2_CHARGED_ATTACK,
             MA2_FLIP,
             MA3,
             DRAGON_OF_DIRGE.insta().then(DODGE),
@@ -413,7 +368,7 @@ pub static BRANT_MDPS: Loadout = Loadout {
         ];
         let double_anchor = rotation![
             APPLAUD_FOR_ME.previsit(),
-            MA2_CHARGED,
+            MA2_CHARGED_ATTACK,
             MA2_FLIP,
             MA3.hit(1),
             DRAGON_OF_DIRGE.insta().then(DODGE),
@@ -428,7 +383,7 @@ pub static BRANT_MDPS: Loadout = Loadout {
             TO_THE_HORIZON,
             MA1,
             MA1_FLIP,
-            MA2_CHARGED,
+            MA2_CHARGED_ATTACK,
             MA2_FLIP,
             MA3,
             MA3_FLIP,

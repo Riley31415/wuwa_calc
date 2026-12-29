@@ -35,21 +35,21 @@ const READIES_AFTERTUNE: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&AFTERTUNE_READY)], ..CHANGE }], ..BULLET }];
 
 static BA1: Action = Action {
-    label: "Vibration Manifestation 1",
+    name: named("Vibration Manifestation").stage(1),
     plays: &[play(M1502, "1502001 AM_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
-    label: "Vibration Manifestation 2",
+    name: named("Vibration Manifestation").stage(2),
     plays: &[play(M1502, "1502002 AM_Attack02")],
     after: &[&BA1],
     ..BASIC_ATTACK
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
-    label: "Vibration Manifestation 3",
+    name: named("Vibration Manifestation").stage(3),
     plays: &[play(M1502, "1502003 AM_Attack03")],
     after: &[&BA2],
     effect: READIES_RESONANCE,
@@ -58,13 +58,13 @@ static BA3: Action = Action {
 static RESONANCE_HOLD: Action =
     Action { input_priority: 1, after: &[&BA3], holds: &[&RESONANCE_READY], ..on_input(&RESONANCE, Input::BasicHold) };
 static BA4: Action = Action {
-    label: "Vibration Manifestation 4",
+    name: named("Vibration Manifestation").stage(4),
     plays: &[play(M1502, "1502004 AM_Attack04")],
     after: &[&BA3],
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
-    label: "Vibration Manifestation Plunge",
+    name: named("Vibration Manifestation Plunge"),
     plays: &[play(M1502, "1502009 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -72,21 +72,21 @@ static MA: Action = Action {
     ..ACTION
 };
 static DC: Action = Action {
-    label: "Vibration Manifestation",
+    name: named("Vibration Manifestation"),
     plays: &[play(M1502, "1502007 AM_LimitAttack_01")],
     bullets: READIES_AFTERTUNE,
     ..ACTION
 };
 
 static HA: Action = Action {
-    label: "Vibration Manifestation",
+    name: named("Vibration Manifestation"),
     plays: &[play(M1502, "1502008 AM_Attack09")],
     effect: READIES_RESONANCE,
     cast_position: Grounded,
     ..ACTION
 };
 static RESONANCE: Action = Action {
-    label: "Resonance",
+    name: named("Resonance"),
     plays: &[play(M1502, "1502006 AM_Attack_EX01")],
     bullets: READIES_AFTERTUNE,
     after: &[&BA3, &HA],
@@ -95,7 +95,7 @@ static RESONANCE: Action = Action {
     ..BASIC_ATTACK
 };
 static AFTERTUNE: Action = Action {
-    label: "Aftertune",
+    name: named("Aftertune"),
     plays: &[play(M1502, "1502016 AM_Attack_EX02 Debuff")],
     after: &[&RESONANCE, &DC],
     holds: &[&AFTERTUNE_READY],
@@ -104,14 +104,14 @@ static AFTERTUNE: Action = Action {
 
 static SKILL_CD: Cooldown = K1502.cooldown(1502100);
 static RESONATING_SLASHES: Action = Action {
-    label: "Resonating Slashes",
+    name: named("Resonating Slashes"),
     plays: &[play(M1502, "1502100 AM_Skill01")],
     shared_cooldown: Some(&SKILL_CD),
     cast_position: Grounded,
     ..ACTION
 };
 static RESONATING_SPIN: Action = Action {
-    label: "Resonating Spin",
+    name: named("Resonating Spin"),
     node: Node::Forte,
     plays: &[play(M1502, "1502101 AM_Skill02")],
     bullets: &[Bullet {
@@ -128,7 +128,7 @@ static RESONATING_SPIN: Action = Action {
 };
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
 static RESONATING_ECHOES: Action = Action {
-    label: "Resonating Echoes",
+    name: named("Resonating Echoes"),
     node: Node::Forte,
     plays: &[play(M1502, "1502401 AM_Attack05")],
     after: &[&RESONATING_SPIN],
@@ -137,7 +137,7 @@ static RESONATING_ECHOES: Action = Action {
 };
 
 static ECHOING_ORCHESTRA: Action = Action {
-    label: "Echoing Orchestra",
+    name: named("Echoing Orchestra"),
     plays: &[play(M1502, "1502301 AM_Burst01")],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -148,9 +148,9 @@ static ECHOING_ORCHESTRA: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-static WAVESHOCK: Action = Action { label: "Waveshock", plays: &[play(M1502, "1502501 AM_SkillQte")], ..ACTION };
+static WAVESHOCK: Action = Action { name: named("Waveshock"), plays: &[play(M1502, "1502501 AM_SkillQte")], ..ACTION };
 static INSTANT: Action =
-    Action { label: "Instant", input: Input::SwapOut, cast: Cast::Outro, end_skill: Some(0), ..ACTION };
+    Action { name: named("Instant"), input: Input::SwapOut, cast: Cast::Outro, end_skill: Some(0), ..ACTION };
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Reticence",
@@ -189,7 +189,7 @@ pub static ROVER_SPECTRO_RESONATOR: Resonator =
     Resonator { tier: Rarity::FreeS6, body: Some(Body::FemaleM), ..resonator!(1501, "Spectro Rover") };
 
 static OUTRO_OR_SWAP: Action = Action {
-    label: "Outro Or Swap Resolver",
+    name: named("Outro Or Swap Resolver"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     resolve: Some(|f, view| f.pick(f.active, Input::SwapOut, view).map(|p| p.action)),

@@ -46,19 +46,13 @@ static BURNING_MATCHPOINT: Effect = Effect {
             f.gain(&[(Forte1, 5.0 * hit.gives[Forte1])]);
         }
     }),
-    lost_at_cast: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX]),
+    lost_at_cast: Trigger::Action(&[&CLIMAX]),
     ..BUFF
 };
 
-static BA1: Action = Action {
-    label: "Flaming Star 1",
-    plays: &[play(M1207, "1207101 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1207, "1207101 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
 static BA2: Action = Action {
-    label: "Flaming Star 2",
     plays: &[play(M1207, "1207102 AM_Attack02")],
     after: &[&BA1, &DC, &STARFALL, &SHEWOLFS_HUNT, &FERAL_FANG],
     in_window: true,
@@ -67,29 +61,21 @@ static BA2: Action = Action {
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
-    label: "Flaming Star 3",
     plays: &[play(M1207, "1207103 AM_Attack03")],
     after: &[&BA2],
     cast_position: Grounded,
     end_position: Midair,
     ..BASIC_ATTACK
 };
-static BA4: Action = Action {
-    label: "Flaming Star 4",
-    plays: &[play(M1207, "1207104 AM_Attack04")],
-    after: &[&BA3],
-    cast_position: Grounded,
-    ..BASIC_ATTACK
-};
+static BA4: Action =
+    Action { plays: &[play(M1207, "1207104 AM_Attack04")], after: &[&BA3], cast_position: Grounded, ..BASIC_ATTACK };
 static STARFALL: Action = Action {
-    label: "Flaming Star: Starfall",
     plays: &[play(M1207, "1207802 AM_DownAttack_End_Extra")],
     after: &[&PLUNGE],
     cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static PLUNGE: Action = Action {
-    label: "Flaming Star: Plunge",
     plays: &[play(M1207, "1207201 AM_DownAttack_Start"), play(M1207, "1207201 AM_DownAttack_End midair")],
     after: &[&MA3],
     cast_position: Midair,
@@ -97,39 +83,30 @@ static PLUNGE: Action = Action {
     input_priority: 1,
     ..BASIC_ATTACK
 };
-static DC: Action = Action { label: "Flaming Star", plays: &[play(M1207, "1207301 AM_LimitAttack")], ..ACTION };
+static DC: Action = Action { plays: &[play(M1207, "1207301 AM_LimitAttack")], ..ACTION };
 static MA1: Action = Action {
-    label: "Flaming Star 1",
     plays: &[play(M1207, "1207401 AM_AirAttack01")],
     cast_position: Midair,
     also: &[Input::SwapIn],
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA2: Action = Action {
-    label: "Flaming Star 2",
-    plays: &[play(M1207, "1207402 AM_AirAttack02")],
-    after: &[&MA1],
-    cast_position: Midair,
-    ..BASIC_ATTACK
-};
+static MA2: Action =
+    Action { plays: &[play(M1207, "1207402 AM_AirAttack02")], after: &[&MA1], cast_position: Midair, ..BASIC_ATTACK };
 static PLUNGE_HOLD: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::BasicHold) };
 static MA3: Action = Action {
-    label: "Flaming Star 3",
     plays: &[play(M1207, "1207403 AM_AirAttack03_Start"), play(M1207, "1207403 AM_AirAttack03_End midair")],
     after: &[&MA2, &TRY_FOCUSING_EH],
     cast_position: Midair,
     ..BASIC_ATTACK
 };
 
-static HA: Action =
-    Action { label: "Flaming Star", plays: &[play(M1207, "1207501 AM_Attack05")], cast_position: Grounded, ..ACTION };
+static HA: Action = Action { plays: &[play(M1207, "1207501 AM_Attack05")], cast_position: Grounded, ..ACTION };
 // Wolfaith marks 50 Wolflame as spent: the bar keeps it, and only the Dance empties both.
 const FOR_WOLFAITH: &[(Kind, f64)] = &[(Forte2, 1.0)];
 const FIRST_WOLFAITH: &[Need] = &[Need::Least(Forte1, 5000.0), Need::Most(Forte2, 0.0)];
 const SECOND_WOLFAITH: &[Need] = &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 1.0), Need::Most(Forte2, 1.0)];
 static FIRESTRIKE: Action = Action {
-    label: "Firestrike",
     plays: &[play(M1207, "1207404 AM_AirAttack03SP_Start"), play(M1207, "1207404 AM_AirAttack03SP_End midair")],
     input_priority: 2,
     after: &[&MA2, &TRY_FOCUSING_EH],
@@ -139,7 +116,7 @@ static FIRESTRIKE: Action = Action {
     casts: FOR_WOLFAITH,
     ..BASIC_ATTACK
 };
-static SECOND_FIRESTRIKE: Action = Action {
+static FIRESTRIKE_TAP: Action = Action {
     input_priority: 2,
     after: &[&MA2, &TRY_FOCUSING_EH],
     cast_position: Midair,
@@ -147,7 +124,6 @@ static SECOND_FIRESTRIKE: Action = Action {
     ..on_input(&FIRESTRIKE, Input::Basic)
 };
 static WOLFS_GNAWING: Action = Action {
-    label: "Wolf's Gnawing",
     plays: &[play(M1207, "1207511 AM_Attack06")],
     cast_position: Grounded,
     input_priority: 1,
@@ -156,7 +132,6 @@ static WOLFS_GNAWING: Action = Action {
     ..ACTION
 };
 static WOLFS_CLAW: Action = Action {
-    label: "Wolf's Claw",
     input: Input::BasicHold,
     plays: &[play(M1207, "1207512 AM_Attack07")],
     input_priority: 2,
@@ -167,7 +142,7 @@ static WOLFS_CLAW: Action = Action {
 };
 static WOLFS_CLAW_TAP: Action = Action {
     input_priority: 2,
-    after: &[&FIRESTRIKE, &SECOND_FIRESTRIKE, &WOLFS_GNAWING],
+    after: &[&FIRESTRIKE, &FIRESTRIKE_TAP, &WOLFS_GNAWING],
     cast_position: Grounded,
     needs: SECOND_WOLFAITH,
     ..on_input(&WOLFS_CLAW, Input::Basic)
@@ -175,7 +150,6 @@ static WOLFS_CLAW_TAP: Action = Action {
 
 const HUNT_SKILL: Action = Action { bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }], ..ACTION };
 static SHEWOLFS_HUNT: Action = Action {
-    label: "Shewolf's Hunt",
     plays: &[play(M1207, "1207601 AM_Skill01")],
     lacks: &[&BURNING_MATCHPOINT],
     effect: Effect {
@@ -186,7 +160,6 @@ static SHEWOLFS_HUNT: Action = Action {
     ..HUNT_SKILL
 };
 static FERAL_FANG: Action = Action {
-    label: "Feral Fang",
     plays: &[play(M1207, "1207602 AM_Skill02")],
     lacks: &[&BURNING_MATCHPOINT],
     input_priority: 1,
@@ -203,7 +176,6 @@ static LUPA_MARK: Effect = Effect {
 };
 
 static FIRE_KISSED_GLORY: Action = Action {
-    label: "Fire-Kissed Glory",
     plays: &[play(M1207, "1207901 AM_Burst01")],
     end_position: Grounded,
     casts: &[(Forte1, 15000.0)],
@@ -226,7 +198,6 @@ static FIRE_KISSED_GLORY: Action = Action {
     ..ACTION
 };
 static FOEBREAKER: Action = Action {
-    label: "Foebreaker",
     input: Input::Skill,
     node: Node::Liberation,
     plays: &[play(M1207, "1207610 AM_Skill01_Sp")],
@@ -245,21 +216,16 @@ const DANCE: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static DANCE_WITH_THE_WOLF: Action = Action {
-    label: "Dance With the Wolf",
-    plays: &[play(M1207, "1207513 AM_Skill02_Spts")],
-    input_priority: 2,
-    ..DANCE
-};
-static DANCE_WITH_THE_WOLF_CLIMAX: Action = Action {
-    label: "Dance With the Wolf: Climax",
+static DANCE_WITH_THE_WOLF: Action =
+    Action { plays: &[play(M1207, "1207513 AM_Skill02_Spts")], input_priority: 2, ..DANCE };
+static CLIMAX: Action = Action {
     plays: &[play(M1207, "1207612 AM_Skill02_Sp_Ultra")],
     input_priority: 11,
     holds: &[&BURNING_MATCHPOINT],
     ..DANCE
 };
 static SET_THE_ARENA_ABLAZE: Action = Action {
-    label: "Forte Skill - Set the Arena Ablaze",
+    name: named("Forte Skill - Set the Arena Ablaze"),
     cast: Cast::None,
     node: Node::Forte,
     plays: &[play(M1207, "1207902 AM_Skill02_Exit"), play(M1207, "1207902 AM_Skill02_Exit_End")],
@@ -280,15 +246,9 @@ static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     ..BUFF
 };
 
-static TRY_FOCUSING_EH: Action = Action {
-    label: "Try Focusing, Eh?",
-    plays: &[play(M1207, "1207800 AM_SkillQTE")],
-    lacks: &[&WILD_HUNT],
-    end_position: Midair,
-    ..ACTION
-};
+static TRY_FOCUSING_EH: Action =
+    Action { plays: &[play(M1207, "1207800 AM_SkillQTE")], lacks: &[&WILD_HUNT], end_position: Midair, ..ACTION };
 static NOWHERE_TO_RUN: Action = Action {
-    label: "Nowhere to Run!",
     plays: &[play(M1207, "1207801 AM_SkillQte_Sp")],
     holds: &[&WILD_HUNT],
     effect: Effect {
@@ -304,7 +264,7 @@ static NOWHERE_TO_RUN: Action = Action {
     ..ACTION
 };
 static STAND_BY_ME_WARRIOR: Action = Action {
-    label: "Stand by Me, Warrior",
+    name: named("Stand by Me, Warrior"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -434,7 +394,7 @@ static S4: Effect = Effect {
     name: "Lupa S4: High and Aflame Is Her Banner",
     rows: rows(&[sequence(4)]),
     stats: &[(MulMv, 125.0, ANY)],
-    when: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX]),
+    when: Trigger::Action(&[&CLIMAX]),
     ..PIECE
 };
 static THUNDEROUS_TRIUMPH: Effect = Effect {
@@ -459,7 +419,7 @@ static S6: Effect = Effect {
     name: "Lupa S6: To the Brightest Flaming Star",
     rows: rows(&[buff(12070006002), buff(12070006004)]),
     stats: &[B1207.line(12070006002)],
-    when: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX, &FIRE_KISSED_GLORY, &NOWHERE_TO_RUN]),
+    when: Trigger::Action(&[&CLIMAX, &FIRE_KISSED_GLORY, &NOWHERE_TO_RUN]),
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&FERAL_FANG]), Trigger::Not(&Trigger::Held(&S6_COOLDOWN))]),
         gives: &[own(&S6_COOLDOWN)],
@@ -506,7 +466,7 @@ pub static LUPA_RESONATOR: Resonator = Resonator {
                 &FIRESTRIKE,
                 &FIRE_KISSED_GLORY,
                 &DANCE_WITH_THE_WOLF,
-                &DANCE_WITH_THE_WOLF_CLIMAX,
+                &CLIMAX,
             ]),
             gives: &[own(&WILDFIRE_BANNER)],
             ..CHANGE
@@ -547,7 +507,7 @@ pub static LUPA: Loadout = Loadout {
             MA2,
             FIRESTRIKE,
             WOLFS_CLAW,
-            DANCE_WITH_THE_WOLF_CLIMAX,
+            CLIMAX,
             STAND_BY_ME_WARRIOR,
         ]]
     },

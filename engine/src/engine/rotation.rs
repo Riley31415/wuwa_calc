@@ -1,14 +1,15 @@
 use super::action::{ACTION, Action, FULL_CONCERTO, Need, P, Pace, Timing};
 use super::effect::E;
-use super::fight::{Fight, Wait};
+use super::fight::{Fight, Reason, Wait};
 use super::frames::Kind;
 use super::stats::*;
+use super::title::named;
 use super::valid::View;
 
 pub const DODGE: Step = STEP;
 pub const JUMP: Step = Step { does: Does::Jump, ..STEP };
 pub static SWAP: Action = Action {
-    label: "Swap",
+    name: named("Swap"),
     input: Input::SwapOut,
     input_priority: -1,
     needs: &[Need::Most(Kind::Concerto, FULL_CONCERTO - 1.0)],
@@ -29,6 +30,56 @@ pub const SWAP_IN: Word = Word::SwapIn;
 pub const SWAP_IN_OPENER: Word = Word::SwapInOpener;
 pub const START: Word = Word::Start;
 pub const START_LAST: Word = Word::StartLast;
+
+// What the player sees before they press.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Sight {
+    Bar(Need),
+    Full(Kind),
+    // By whoever presses it, the team or the enemy.
+    Held(E),
+    Gone(E),
+    // A charge of it is ready.
+    Back(&'static Action),
+}
+#[derive(Clone, Copy, PartialEq)]
+pub struct Until {
+    pub sight: Sight,
+    pub why: Reason,
+}
+impl Until {
+    pub fn named(self, what: &'static str) -> Until {
+        Until { why: Reason::Named(what), ..self }
+    }
+}
+pub fn full(bar: Kind) -> Until {
+    Until { sight: Sight::Full(bar), why: Reason::Named(bar_name(bar)) }
+}
+pub fn at_least(bar: Kind, n: f64) -> Until {
+    Until { sight: Sight::Bar(Need::Least(bar, n)), ..full(bar) }
+}
+pub fn at_most(bar: Kind, n: f64) -> Until {
+    Until { sight: Sight::Bar(Need::Most(bar, n)), ..full(bar) }
+}
+pub fn held(effect: E) -> Until {
+    Until { sight: Sight::Held(effect), why: Reason::Named(effect.name) }
+}
+pub fn gone(effect: E) -> Until {
+    Until { sight: Sight::Gone(effect), ..held(effect) }
+}
+pub fn back(action: &'static Action) -> Until {
+    Until { sight: Sight::Back(action), why: Reason::Cooldown(action.press()) }
+}
+fn bar_name(bar: Kind) -> &'static str {
+    match bar {
+        Kind::Concerto => "Concerto",
+        Kind::Forte1 => "Forte 1",
+        Kind::Forte2 => "Forte 2",
+        Kind::Forte3 => "Forte 3",
+        Kind::Offtune => "Off-Tune",
+        _ => panic!("a rotation can't wait for that bar: no fight knows how full it is"),
+    }
+}
 
 // Several stages of a move written as one: a cut goes on the last, a condition on the first.
 #[derive(Clone, Copy)]
@@ -60,6 +111,7 @@ written! {
     no_break() = |s| last(&mut s).no_break = true;
     no_skip() = |s| s[0].no_skip = true;
     every_other() = |s| s[0].every_other = true;
+    wait_for(until: Until) = |s| s[0].wait_for = Some(until);
     first_intro() = |s| s[0].visit = Visit::First;
     in_last_slot() = |s| s[0].visit = Visit::LastSlot;
     previsit() = |s| s[0].visit = Visit::Double;
@@ -244,6 +296,7 @@ impl Rotation {
                     Does::Press(a) if a.press().cast == Cast::Intro => {
                         after_intro = true;
                         if follows_intro {
+                            assert!(step.wait_for.is_none(), "Intros written together wait for what the first does");
                             built[open.unwrap()].opens.last_mut().unwrap().2.push(a.press());
                             continue;
                         }
@@ -370,7 +423,7 @@ impl Default for P {
         WAIT.press()
     }
 }
-pub static WAIT: Action = Action { label: "Wait", ..ACTION };
+pub static WAIT: Action = Action { name: named("Wait"), ..ACTION };
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Does {
@@ -403,6 +456,7 @@ pub struct Step {
     // Written on this press, and left out where that is.
     pub rides: Option<&'static Action>,
     pub every_other: bool,
+    pub wait_for: Option<Until>,
     // Stays where a fight from rest could open past it.
     pub no_skip: bool,
     // The visit an Intro opens.
@@ -419,6 +473,7 @@ pub const STEP: Step = Step {
     joined: false,
     rides: None,
     every_other: false,
+    wait_for: None,
     no_skip: false,
     visit: Visit::Every,
     who: None,
@@ -433,7 +488,10 @@ impl Step {
     }
     // Whether what it stands for can change while the press before it plays.
     pub fn varies(&self) -> bool {
-        !matches!(self.does, Does::Press(a) if a.resolve.is_none()) || self.every_other || self.rides.is_some()
+        !matches!(self.does, Does::Press(a) if a.resolve.is_none())
+            || self.every_other
+            || self.rides.is_some()
+            || self.wait_for.is_some()
     }
 }
 

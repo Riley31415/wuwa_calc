@@ -19,40 +19,22 @@ const NO_FORTE: &[Need] = &[Need::Most(Forte1, 0.0)];
 const A_FORTE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const SPEND_FORTE: &[(Kind, f64)] = &[(Forte1, -1.0)];
 
-static BA1: Action = Action {
-    label: "Cultivation 1",
-    plays: &[play(M1503, "1503001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { label: "Cultivation 2", plays: &[play(M1503, "1503002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action = Action {
-    label: "Cultivation 3",
-    plays: &[play(M1503, "1503003 AM_Attack03")],
-    after: &[&BA2],
-    cast_position: Grounded,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1503, "1503001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1503, "1503002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA3: Action =
+    Action { plays: &[play(M1503, "1503003 AM_Attack03")], after: &[&BA2], cast_position: Grounded, ..BASIC_ATTACK };
 static BA3_SWAP_IN: Action = Action {
-    label: "Cultivation 3 (Swap-In)",
+    name: noted("Swap-In"),
     plays: &[play(M1503, "1503008 AM_EnterSkill_Floor")],
     cast_position: Grounded,
     input: Input::SwapIn,
     form_of: Some(&BA3),
     ..BASIC_ATTACK
 };
-static BA4: Action = Action {
-    label: "Cultivation 4",
-    plays: &[play(M1503, "1503004 AM_Attack05")],
-    after: &[&BA3, &DC],
-    ..BASIC_ATTACK
-};
-static BA5: Action =
-    Action { label: "Cultivation 5", plays: &[play(M1503, "1503005 AM_Attack06")], after: &[&BA4], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1503, "1503004 AM_Attack05")], after: &[&BA3, &DC], ..BASIC_ATTACK };
+static BA5: Action = Action { plays: &[play(M1503, "1503005 AM_Attack06")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action {
-    label: "Cultivation",
     input: Input::BasicHold,
     plays: &[play(M1503, "1503608 AM_Skill03_End")],
     casts: &[(Stamina, -3000.0)],
@@ -75,7 +57,6 @@ const COUNTS_SECOND: Change = Change { takes: &[own(&MIDAIR_NEXT[0])], gives: &[
 const COUNTS_THIRD: Change = Change { takes: &[own(&MIDAIR_NEXT[1])], ..CHANGE };
 const FIRST_MIDAIR: Effect = Effect { at_cast: &[COUNTS_FIRST], ..BUFF };
 static MA1: Action = Action {
-    label: "Cultivation 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01")],
     cast_position: Midair,
     needs: NO_FORTE,
@@ -85,7 +66,6 @@ static MA1: Action = Action {
     ..BASIC_ATTACK
 };
 static MA1_SWAP_IN: Action = Action {
-    label: "Cultivation 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01")],
     cast_position: Midair,
     input: Input::SwapIn,
@@ -96,7 +76,6 @@ static MA1_SWAP_IN: Action = Action {
     ..BASIC_ATTACK
 };
 static MA2: Action = Action {
-    label: "Cultivation 2",
     plays: &[play(M1503, "1503012 AM_AirAttack02")],
     in_window: true,
     holds: &[&MIDAIR_NEXT[0]],
@@ -106,7 +85,6 @@ static MA2: Action = Action {
     ..BASIC_ATTACK
 };
 static MA3: Action = Action {
-    label: "Cultivation 3",
     plays: &[play(M1503, "1503013 AM_AirAttack03")],
     in_window: true,
     holds: &[&MIDAIR_NEXT[1]],
@@ -115,20 +93,16 @@ static MA3: Action = Action {
     effect: Effect { at_cast: &[COUNTS_THIRD], ..BUFF },
     ..BASIC_ATTACK
 };
-static MHA: Action = Action {
-    label: "Cultivation (Mid-Air)",
+static HA_MID_AIR: Action = Action {
+    name: noted("Mid-Air"),
     plays: &[play(M1503, "1503103 AM_AirSkill01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static DC: Action = Action { label: "Cultivation", plays: &[play(M1503, "1503007 AM_Attack03_Limitdodge")], ..ACTION };
-static BOTANY_EXPERIMENT: Action = Action {
-    label: "Botany Experiment",
-    plays: &[play(M1503, "1503021 AM_Skill02")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static DC: Action = Action { plays: &[play(M1503, "1503007 AM_Attack03_Limitdodge")], ..ACTION };
+static BOTANY_EXPERIMENT: Action =
+    Action { plays: &[play(M1503, "1503021 AM_Skill02")], cast_position: Grounded, ..ACTION };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
 const STARFLOWER_MIDAIR: Action = Action {
@@ -139,8 +113,7 @@ const STARFLOWER_MIDAIR: Action = Action {
     effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
     ..BASIC_ATTACK
 };
-static STARFLOWER_HEAVY: Action = Action {
-    label: "Starflower Blooms",
+static STARFLOWER_BLOOMS_HA: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
     plays: &[play(M1503, "1503609 AM_Skill03_End_Special")],
@@ -151,31 +124,28 @@ static STARFLOWER_HEAVY: Action = Action {
     needs: A_FORTE,
     ..ACTION
 };
-static STARFLOWER_HEAVY_TAP: Action = Action {
-    after: &[&VERDANT_GROWTH, &HA, &STARFLOWER_HEAVY],
+static STARFLOWER_BLOOMS_HA_TAP: Action = Action {
+    after: &[&VERDANT_GROWTH, &HA, &STARFLOWER_BLOOMS_HA],
     cast_position: Grounded,
     needs: A_FORTE,
     input_priority: 1,
-    ..on_input(&STARFLOWER_HEAVY, Input::Basic)
+    ..on_input(&STARFLOWER_BLOOMS_HA, Input::Basic)
 };
-static STARFLOWER_MIDAIR1: Action = Action {
-    label: "Starflower Blooms 1",
+static STARFLOWER_BLOOMS_MA1: Action = Action {
     plays: &[play(M1503, "1503011 AM_AirAttack01 强化空中攻击1")],
     input_priority: 0,
     lacks: &[&MIDAIR_BASICS],
     effect: Effect { at_cast: &[COUNTS_FIRST], ..STARFLOWER_MIDAIR.effect },
     ..STARFLOWER_MIDAIR
 };
-static STARFLOWER_MIDAIR2: Action = Action {
-    label: "Starflower Blooms 2",
+static STARFLOWER_BLOOMS2: Action = Action {
     plays: &[play(M1503, "1503012 AM_AirAttack02 强化空中攻击2")],
     in_window: true,
     holds: &[&MIDAIR_NEXT[0]],
     effect: Effect { at_cast: &[COUNTS_SECOND], ..STARFLOWER_MIDAIR.effect },
     ..STARFLOWER_MIDAIR
 };
-static STARFLOWER_MIDAIR3: Action = Action {
-    label: "Starflower Blooms 3",
+static STARFLOWER_BLOOMS3: Action = Action {
     plays: &[play(M1503, "1503013 AM_AirAttack03 强化空中攻击3")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
     in_window: true,
@@ -184,12 +154,11 @@ static STARFLOWER_MIDAIR3: Action = Action {
     ..STARFLOWER_MIDAIR
 };
 const STARFLOWERS: Trigger =
-    Trigger::Action(&[&STARFLOWER_HEAVY, &STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2, &STARFLOWER_MIDAIR3]);
+    Trigger::Action(&[&STARFLOWER_BLOOMS_HA, &STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]);
 const BLOSSOMS: Trigger = Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&ARBOREAL_FLOURISH, &BLOSSOM])]);
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 static ARBOREAL_FLOURISH: Action = Action {
-    label: "Arboreal Flourish",
     plays: &[play(M1503, "1503031 AM_Burst01")],
     bullets: &[
         Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK)], ..CHANGE }], ..BULLET },
@@ -211,7 +180,7 @@ static PHOTOSYNTHESIS_MARK: Effect = Effect {
 };
 const MARK_HIT: Hit = play(M1503, "bullet 1503031112").hits[0];
 static PHOTOSYNTHESIS_TICK: Action = Action {
-    label: "Liberation - Photosynthesis Mark",
+    name: named("Liberation - Photosynthesis Mark"),
     element: SPECTRO,
     scaling: Scaling::Atk,
     node: Node::Liberation,
@@ -227,7 +196,7 @@ static PHOTOSYNTHESIS_TICK: Action = Action {
     ..ACTION
 };
 static PHOTOSYNTHESIS_TICK_S6: Action = Action {
-    label: "Liberation - Photosynthesis Mark (S6)",
+    name: named("Liberation - Photosynthesis Mark").note("S6"),
     element: SPECTRO,
     scaling: Scaling::Atk,
     node: Node::Liberation,
@@ -243,13 +212,10 @@ static PHOTOSYNTHESIS_TICK_S6: Action = Action {
     ..ACTION
 };
 
-static VERDANT_GROWTH: Action = Action {
-    label: "Verdant Growth",
-    plays: &[play(M1503, "1503401 AM_SkillQte"), play(M1503, "1503402 AM_Skill03_End")],
-    ..ACTION
-};
+static VERDANT_GROWTH: Action =
+    Action { plays: &[play(M1503, "1503401 AM_SkillQte"), play(M1503, "1503402 AM_Skill03_End")], ..ACTION };
 static BLOSSOM: Action = Action {
-    label: "Blossom",
+    name: named("Blossom"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -306,18 +272,18 @@ static S6: Effect = Effect {
     rows: rows(&[buff(1503906001), buff(1503906002), buff(1503906004), buff(1503906008)]),
     at_hit: &[Change {
         when: Trigger::Any(&[
-            Trigger::Bullet(&STARFLOWER_HEAVY, 0),
-            Trigger::Bullet(&STARFLOWER_MIDAIR1, 0),
-            Trigger::Bullet(&STARFLOWER_MIDAIR2, 0),
-            Trigger::Bullet(&STARFLOWER_MIDAIR3, 0),
+            Trigger::Bullet(&STARFLOWER_BLOOMS_HA, 0),
+            Trigger::Bullet(&STARFLOWER_BLOOMS_MA1, 0),
+            Trigger::Bullet(&STARFLOWER_BLOOMS2, 0),
+            Trigger::Bullet(&STARFLOWER_BLOOMS3, 0),
         ]),
         plays: &[&PHOTOSYNTHESIS_TICK_S6],
         ..CHANGE
     }],
     pays: &[
-        Pay { when: Trigger::Action(&[&STARFLOWER_HEAVY]), stats: &[B1503.line(1503906004)], ..PAY },
+        Pay { when: Trigger::Action(&[&STARFLOWER_BLOOMS_HA]), stats: &[B1503.line(1503906004)], ..PAY },
         Pay {
-            when: Trigger::Action(&[&STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2, &STARFLOWER_MIDAIR3]),
+            when: Trigger::Action(&[&STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]),
             stats: &[B1503.line(1503906008)],
             ..PAY
         },
@@ -339,8 +305,8 @@ fn after_basics(basics: Vec<Word>) -> Vec<Word> {
     let visit = rotation![
         BOTANY_EXPERIMENT.commit(0),
         JUMP,
-        STARFLOWER_MIDAIR1,
-        STARFLOWER_MIDAIR2,
+        STARFLOWER_BLOOMS_MA1,
+        STARFLOWER_BLOOMS2,
         FALLACY,
         SPACETREK_EXPLORER,
         FORMRENDER,

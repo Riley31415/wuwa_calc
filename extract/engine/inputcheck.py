@@ -19,7 +19,7 @@ from look import calculator, game, rows  # noqa: E402
 from wuwa_extract import ROOT  # noqa: E402
 
 BUTTONS = {"Basic": "Basic", "BasicHold": "Basic", "Skill": "Skill", "SkillHold": "Skill", "Liberation": "Liberation",
-           "LiberationHold": "Liberation", "Dodge": "Dodge", "Jump": "Jump"}
+           "LiberationHold": "Liberation", "Dodge": "Dodge", "Jump": "Jump", "SwapIn": "Swap"}
 # the common rows' perfect dodges, which a dodge counter comes out of
 DODGES = {100005, 100006, 100007}
 PERFECT = "角色.Common.技能通用标识.极限闪避"

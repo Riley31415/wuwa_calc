@@ -227,24 +227,28 @@ an Outro has none: its tag lands once the character has left
   start-of-combat effect (`at_start`, `on_start`), fired once: never again on a loop or an intro; ignore the cooldown
 
 # naming
-- an action's `label` is the bare name: `Press::name()` puts the prefix on it from the press's `cast`, as in
-  `Basic - Umbra 1` or `Dodge Counter - Moonbow`, with `Forte` in front of any press in `Node::Forte`. a kit's own dodge
+- a press's name comes with its last play, from the game's text (`docs/extract/names.md`), in three parts: the move, its
+  stage and a note. a kit writes `name:` only where that isn't the one to show, or on a press with no play that has one:
+  `named("Twin Thunders")`, `named("Moonbow").stage(2).note("S6 Blast")`, or `noted("Hold")` for the data's name with
+  another note
+- the prefix is put on from the press's `cast`, as in `Basic - Umbra 1` or `Dodge Counter - Moonbow`, with `Forte` in front of any press in `Node::Forte`. a kit's own dodge
   or jump press is `Cast::GroundDodge`/`Cast::AirDodge`/`Cast::Jump`, whatever damage type it deals
-- the log joins the stages of one move played in a row by their labels: `Umbra 1` to `Umbra 3` read `Umbra 123`. a
-  bracketed note after the number takes no stage out of its run, and the joined line says each note of its stages
-  once: `Umbra 3 (After Skill)` and `Umbra 4` read `Umbra 34 (After Skill)`
+- the log joins the stages of one move played in a row: `Umbra 1` to `Umbra 3` read `Umbra 123`. so a stage is never written
+  into the name's text, and a note takes none out of its run: the line says each once (`Umbra 34 (After Skill)`)
+- the item of a press the data has is its `handle` there: `BA3`, `CLARITY_OF_MIND`, `UMBRA_PLUNGE` (`docs/extract/names.md` #
+  handles). another input's form of it adds the input: `BA3_HOLD`
 - mid-air presses are Basic Attacks: `Cast::Basic` with `cast_position: Midair` reads `Mid-air` (no "(Mid-Air)"
   suffix), so `Trigger::Cast(&[Cast::Basic])` already covers them; there is no mid-air cast type, so a "mid-air attack"
   clause names its presses with `Trigger::Action`; mid-air heavies/dodge counters keep their own cast and carry
   "(Mid-Air)" in the name
-- a plunging attack is a mid-air press too (`Plunging Attack` for a bare one), and a "mid-air attack" clause lists it
+- a plunging attack is a mid-air press too (its move's name and `Plunge`: `Frigid Light Plunge`), and a "mid-air attack" clause lists it
   alongside the aerial chain, unless its cast is not Basic (`Undying Sunlight: Plunge`, a Skill)
 - every dodge counter is `Cast::DodgeCounter` and takes its chain's name (a bare one the basic chain's:
   `Captain's Rhapsody`)
 - two presses that play different skills never show one name. the plain form keeps the bare one, and a variant says what
   sets it apart in brackets after the number, by the branch that gives it: `(After <move>)` where it follows one, by its
   cast where the kit has no other (`Umbra 3 (After Skill)`, `(After Heavy)`, `(After Intro)`, `(After Dodge)`), else by
-  its name (`(After Ruby Shades)`); the button or stand (`(Swap-In)`, `(Hold)`, `(Mid-Air)`); or the state it asks for
+  its name (`(After Standard Defense Protocol)`); the button or stand (`(Swap-In)`, `(Hold)`, `(Mid-Air)`); or the state it asks for
   (`(S5)`, `(Lunar Cycle)`, `(Painter's Delight)`). presses that play one skill in two states keep one name
 - extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon:
   `Thrum: Aero Plunge`. a press cut into a swap keeps its cast's name: its tag marks it

@@ -33,7 +33,7 @@ const MIDNIGHT_VEIL_FIVE: Effect = Effect {
     ..PIECE
 };
 static MIDNIGHT_VEIL_BURST: Action = Action {
-    label: "Outro - Midnight Veil",
+    name: named("Outro - Midnight Veil"),
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: OUTRO,
@@ -93,7 +93,7 @@ fn nm_kelpie(slot: &mut Mainslot, _: &mut Vec<Action>) {
         const { &[Change { when: Trigger::Cast(&[Cast::Outro]), plays: &[&NM_KELPIE_OUTRO], ..CHANGE }] };
 }
 static NM_KELPIE_OUTRO: Action = Action {
-    label: "Echo - Nightmare: Kelpie (Outro)",
+    name: named("Echo - Nightmare: Kelpie").note("Outro"),
     element: AERO,
     scaling: Scaling::Atk,
     kind: ECHO,

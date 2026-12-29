@@ -264,6 +264,7 @@ impl Reach {
         let id = name.trim_end_matches(".json");
         match (folder, id) {
             ("actions", _) => self.declare([format!("M{id}"), format!("K{id}")].into(), data(text.into())),
+            ("names", _) => self.declare([format!("M{id}")].into(), data(text.into())),
             ("buffs", _) => self.declare([format!("B{id}")].into(), data(text.into())),
             ("bullets", _) => self.declare([format!("F{id}")].into(), data(text.into())),
             ("passives", _) => self.declare([format!("P{id}")].into(), data(text.into())),
@@ -290,7 +291,7 @@ impl Reach {
         let is_resonator =
             matches!(&item, Item::Static(s) if matches!(&*s.ty, Type::Path(t) if t.path.is_ident("Resonator")));
         // Its kit names none of what `resonator!` lists.
-        let listed = LISTED.iter().filter(|(kit, _)| is_resonator && *kit == path).flat_map(|(_, names)| *names);
+        let listed = LISTED.iter().filter(|(kit, ..)| is_resonator && *kit == path).flat_map(|(.., names)| *names);
         let declared = |code: TokenStream| {
             let mut refs = Refs::of(code.clone());
             refs.names.extend(listed.clone().map(|name| name.to_string()));

@@ -35,7 +35,13 @@
     "Liberation press": [
       {"skill": 1402300, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
-    "holdAfter": {"Basic": 0.25}
+    "holdAfter": {"Basic": 0.25},
+    "Swap in": [
+      {"skill": 1402502, "when": [["ground"]]},
+      {"skill": 1402304, "when": [["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2], ["forte1", "==", 3]]},
+      {"command": "nothing", "when": [["forte1", "!=", 0], ["forte1", "!=", 1], ["forte1", "!=", 2]]},
+      {"skill": 1402006}
+    ]
   },
   "tags": {"-2135101104": "角色.R2T1YangyangMd10011.主线.473b9e11", "-2076507769": "角色.R2T1YangyangMd10011.技能ID.技能E", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1080569917": "角色.R2T1YangyangMd10011.技能ID.普攻1", "-1063792298": "角色.R2T1YangyangMd10011.技能ID.普攻2", "-1047014679": "角色.R2T1YangyangMd10011.技能ID.普攻3", "-694535828": "角色.R2T1YangyangMd10011.技能ID.闪避反击", "-447355154": "角色.R2T1YangyangMd10011.共鸣.共鸣3", "-77519963": "角色.R2T1YangyangMd10011.技能ID.极限闪避后闪", "42957609": "角色.R2T1YangyangMd10011.技能ID.蓄力普攻", "53819297": "角色.R2T1YangyangMd10011.技能ID.空中普攻", "498797146": "角色.R2T1YangyangMd10011.技能ID.极限闪避前闪", "1677971994": "角色.R2T1YangyangMd10011.主线.677639d4"}
 }

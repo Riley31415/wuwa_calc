@@ -1,0 +1,18 @@
+{
+  "1606001": {"group": "Pero, Easy", "stage": 1, "handle": "BA1"},
+  "1606002": {"group": "Pero, Easy", "stage": 2, "handle": "BA2"},
+  "1606003": {"group": "Pero, Easy", "stage": 3, "handle": "BA3"},
+  "1606004": {"group": "Pero, Easy", "stage": 4, "handle": "BA4"},
+  "1606005": {"group": "Pero, Easy", "handle": "HA"},
+  "1606007": {"group": "Real Fantasy", "stage": 1, "handle": "REAL_FANTASY1"},
+  "1606009": {"group": "Acrobatic Trick", "handle": "ACROBATIC_TRICK"},
+  "1606010": {"group": "Commedia Improvviso!", "handle": "COMMEDIA_IMPROVVISO"},
+  "1606013": {"group": "Pero, Easy", "handle": "PERO_EASY"},
+  "1606014": {"group": "Pero, Easy", "handle": "PERO_EASY_1606014"},
+  "1606015": {"group": "Pero, Easy Plunge", "handle": "PLUNGE"},
+  "1606020": {"group": "Real Fantasy", "stage": 2, "handle": "REAL_FANTASY2"},
+  "1606021": {"group": "Real Fantasy", "stage": 3, "handle": "REAL_FANTASY3"},
+  "1606022": {"group": "Pero, Easy", "handle": "DC"},
+  "1606024": {"group": "Pero, Help", "handle": "PERO_HELP"},
+  "1606027": {"group": "Reality Recreation", "handle": "REALITY_RECREATION"}
+}

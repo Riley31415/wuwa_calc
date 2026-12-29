@@ -34,8 +34,13 @@ edited by hand. Two ways in:
 - a play's hits bring their element, damage type, subtype and scaling, one each. a cast gives none: a hit the kit writes
   by hand (`At::Frame`, `At::BehindEach`) needs them on its bullet or on its action. an action's also stand over its
   plays', and a bullet's over its action's. a hit that deals damage and lacks one stops the program with the action's
-  label
+  name
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
+
+# names
+`extract/data/names/<resonator id>.json` (`docs/extract/names.md`) is read by `build.rs` into each row of `M<id>`: `Play.name` is a
+`Title` (`engine/title.rs`: a move, a stage, a note), of the play's own key where it has a row, else of its skill. `Action::name()` is
+what the action writes over the name of its last play that is not `.apart()`; `Press` has it with the prefix. No name is read in a fight.
 
 # buffs
 `extract/data/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which

@@ -36,20 +36,16 @@ static PERENNIAL_WINDOW: Effect = Effect {
 };
 
 static BA1: Action = Action {
-    label: "Burgeoning 1",
     plays: &[play(M1603, "1603001 AM_Attack01_1")],
     cast_position: Grounded,
     lacks: &[&BLOSSOM_MODE],
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA2: Action =
-    Action { label: "Burgeoning 2", plays: &[play(M1603, "1603002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1603, "1603002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action =
-    Action { label: "Burgeoning 3", plays: &[play(M1603, "1603003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1603, "1603003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action = Action {
-    label: "Burgeoning 4",
     plays: &[play(M1603, "1603004 AM_Attack04")],
     input: Input::BasicHold,
     after: &[&BA3, &DC, &PRUNING],
@@ -58,10 +54,8 @@ static BA4: Action = Action {
 };
 static BA4_TAP: Action =
     Action { after: &[&BA3, &DC, &PRUNING], lacks: &[&BLOSSOM_MODE], ..on_input(&BA4, Input::Basic) };
-static BA5: Action =
-    Action { label: "Burgeoning 5", plays: &[play(M1603, "1603005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static MA: Action = Action {
-    label: "Plunging Attack",
+static BA5: Action = Action { plays: &[play(M1603, "1603005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
+static PLUNGE: Action = Action {
     plays: &[play(M1603, "1603100 AM_AirAttack_Start"), play(M1603, "1603100 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -70,10 +64,9 @@ static MA: Action = Action {
     also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static DC: Action =
-    Action { label: "Burgeoning", plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")], ..KIT_ACTION };
+static DC: Action = Action { plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")], ..KIT_ACTION };
 static PRUNING: Action = Action {
-    label: "Pruning",
+    name: named("Pruning"),
     plays: &[play(M1603, "1603200 AM_Attack06 被动1")],
     lacks: &[&BLOSSOM_MODE],
     cast_position: Grounded,
@@ -82,7 +75,7 @@ static PRUNING: Action = Action {
 
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
-    label: "Blossom Mode",
+    name: named("Blossom Mode"),
     input: Input::Dodge,
     casts: &[(Stamina, -2000.0)],
     holds: &[&BLOSSOM_MODE],
@@ -98,49 +91,28 @@ static BLOSSOM_AIR_DODGE: Action =
     Action { cast: Cast::AirDodge, cast_position: Midair, form_of: Some(&AIR_DODGE), ..BLOSSOM_DODGE_DEF };
 
 static CRIMSON_BLOSSOM: Action = Action {
-    label: "Crimson Blossom",
     plays: &[play(M1603, "1603010 AM_Skill01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
-static VW1: Action = Action {
-    label: "Vining Waltz 1",
-    plays: &[play(M1603, "1603111 AM_Attack01_Ex")],
-    input_priority: 2,
-    also: &[Input::SwapIn],
-    ..WALTZ
-};
-static VW2: Action =
-    Action { label: "Vining Waltz 2", plays: &[play(M1603, "1603112 AM_Attack02_Ex")], after: &[&VW1], ..WALTZ };
-static VW3: Action = Action {
-    label: "Vining Waltz 3",
-    plays: &[play(M1603, "1603113 AM_Attack03_Ex")],
-    after: &[&VW2, &ATONEMENT],
-    ..WALTZ
-};
+static VINING_WALTZ1: Action =
+    Action { plays: &[play(M1603, "1603111 AM_Attack01_Ex")], input_priority: 2, also: &[Input::SwapIn], ..WALTZ };
+static VINING_WALTZ2: Action =
+    Action { plays: &[play(M1603, "1603112 AM_Attack02_Ex")], after: &[&VINING_WALTZ1], ..WALTZ };
+static VINING_WALTZ3: Action =
+    Action { plays: &[play(M1603, "1603113 AM_Attack03_Ex")], after: &[&VINING_WALTZ2, &ATONEMENT], ..WALTZ };
 static BLAZING_WALTZ: Action = Action {
-    label: "Blazing Waltz",
     plays: &[play(M1603, "1603114 AM_Attack03_Ex_Loop")],
     input_priority: 2,
-    after: &[&VW3],
+    after: &[&VINING_WALTZ3],
     ..WALTZ
 };
-static VW4: Action = Action {
-    label: "Vining Waltz 4",
-    plays: &[play(M1603, "1603115 AM_Attack04_Ex")],
-    after: &[&VW3, &BLAZING_WALTZ],
-    ..WALTZ
-};
-static VINING_RONDE: Action =
-    Action { label: "Vining Ronde", plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")], ..BLOSSOM };
-static ATONEMENT: Action = Action {
-    label: "Atonement",
-    plays: &[play(M1603, "1603500 AM_Attack02_Ex_LimitDodge")],
-    input_priority: 11,
-    ..BLOSSOM
-};
+static VINING_WALTZ4: Action =
+    Action { plays: &[play(M1603, "1603115 AM_Attack04_Ex")], after: &[&VINING_WALTZ3, &BLAZING_WALTZ], ..WALTZ };
+static VINING_RONDE: Action = Action { plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")], ..BLOSSOM };
+static ATONEMENT: Action =
+    Action { plays: &[play(M1603, "1603500 AM_Attack02_Ex_LimitDodge")], input_priority: 11, ..BLOSSOM };
 static FLORAL_RAVAGE: Action = Action {
-    label: "Floral Ravage",
     plays: &[play(M1603, "1603011 AM_Skill02"), play(M1603, "1603011 AM_Skill02_End")],
     input_priority: 1,
     holds: &[&BLOSSOM_MODE],
@@ -155,7 +127,6 @@ const EPHEMERAL_DEF: Action = Action {
     ..KIT_ACTION
 };
 static EPHEMERAL: Action = Action {
-    label: "Ephemeral",
     input_priority: 2,
     empties: &[Forte1],
     casts: &[(Forte1, 10000.0)],
@@ -172,7 +143,7 @@ static EPHEMERAL: Action = Action {
     ..EPHEMERAL_DEF
 };
 static PERENNIAL: Action = Action {
-    label: "Perennial (S6)",
+    name: named("Perennial"),
     input_priority: 3,
     holds: &[&PERENNIAL_WINDOW],
     casts: &[(Concerto, -5000.0), (Forte1, 5000.0)],
@@ -186,17 +157,15 @@ static PERENNIAL: Action = Action {
     },
     ..EPHEMERAL_DEF
 };
-static FERVOR_EFFLORESCENT: Action =
-    Action { label: "Fervor Efflorescent", plays: &[play(M1603, "1603300 AM_Burst01")], ..KIT_ACTION };
+static FERVOR_EFFLORESCENT: Action = Action { plays: &[play(M1603, "1603300 AM_Burst01")], ..KIT_ACTION };
 static EVERBLOOMING: Action = Action {
-    label: "Everblooming",
     plays: &[play(M1603, "1603600 AM_SkillQte")],
     empties: &[Forte1],
     casts: &[(Forte1, 10000.0)],
     ..KIT_ACTION
 };
 const OUTRO_DEF: Action = Action {
-    label: "Twining",
+    name: named("Twining"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1603, "bullet 1603602000").apart()],
@@ -204,7 +173,7 @@ const OUTRO_DEF: Action = Action {
 };
 static TWINING_OUTRO: Action = OUTRO_DEF;
 static TWINING_EPHEMERAL: Action = Action {
-    label: "Twining (Ephemeral)",
+    name: named("Twining").note("Ephemeral"),
     input_priority: 1,
     plays: &[play(M1603, "bullet 1603602001").apart()],
     needs: CONCERTO_FILLED,
@@ -339,21 +308,21 @@ fn always_outro(sequence: usize) -> Vec<Word> {
     let opening = rotation![EVERBLOOMING, CRIMSON_BLOSSOM];
     let echo = if s6 { rotation![NM_CROWNLESS] } else { rotation![NM_CROWNLESS.commit(0), DODGE] };
     let middle = rotation![
-        VW1,
-        VW2,
-        VW3,
+        VINING_WALTZ1,
+        VINING_WALTZ2,
+        VINING_WALTZ3,
         BLAZING_WALTZ,
-        VW4,
+        VINING_WALTZ4,
         FERVOR_EFFLORESCENT,
-        VW1,
+        VINING_WALTZ1,
         EPHEMERAL,
-        VW1,
-        VW2,
-        VW3,
+        VINING_WALTZ1,
+        VINING_WALTZ2,
+        VINING_WALTZ3,
         BLAZING_WALTZ,
-        VW4.commit(0),
+        VINING_WALTZ4.commit(0),
         DODGE,
-        VW1,
+        VINING_WALTZ1,
     ];
     let ending = if s6 {
         rotation![FLORAL_RAVAGE, PERENNIAL.insta(), SWAP]
@@ -372,7 +341,7 @@ fn double_opening() -> Vec<Word> {
 
         EVERBLOOMING,
         FERVOR_EFFLORESCENT, EPHEMERAL, CRIMSON_BLOSSOM,
-        VW1, VW2, VW3, BLAZING_WALTZ, VW4,
+        VINING_WALTZ1, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4,
     ]
 }
 fn double() -> Vec<Word> {
@@ -380,14 +349,14 @@ fn double() -> Vec<Word> {
 }
 fn double_fast_sup() -> Vec<Word> {
     let ending = rotation![
-        NM_CROWNLESS, DODGE, VW1, VW2, VW3, BLAZING_WALTZ, VW4, FLORAL_RAVAGE, NM_CROWNLESS,
+        NM_CROWNLESS, DODGE, VINING_WALTZ1, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4, FLORAL_RAVAGE, NM_CROWNLESS,
         TWINING_EPHEMERAL,
     ];
     [double_opening(), ending].concat()
 }
 fn double_s6() -> Vec<Word> {
     let ending = rotation![
-        NM_CROWNLESS, DODGE, VW1, PERENNIAL, VW1, VW2, VW3, BLAZING_WALTZ, VW4, FLORAL_RAVAGE,
+        NM_CROWNLESS, DODGE, VINING_WALTZ1, PERENNIAL, VINING_WALTZ1, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4, FLORAL_RAVAGE,
         TWINING_EPHEMERAL,
     ];
     [double_opening(), ending].concat()

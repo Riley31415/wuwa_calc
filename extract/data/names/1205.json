@@ -1,0 +1,22 @@
+{
+  "1205001": {"group": "Blazing Enlightenment", "stage": 1, "handle": "BA1"},
+  "1205002": {"group": "Blazing Enlightenment", "stage": 2, "handle": "BA2"},
+  "1205003": {"group": "Blazing Enlightenment", "stage": 3, "handle": "BA3"},
+  "1205004": {"group": "Blazing Enlightenment", "stage": 4, "handle": "BA4"},
+  "1205005": {"group": "True Sight: Conquest", "handle": "CONQUEST"},
+  "1205006": {"group": "Blazing Enlightenment", "handle": "HA"},
+  "1205013": {"group": "Blazing Enlightenment", "handle": "DC"},
+  "1205015": {"group": "True Sight: Conquest", "handle": "CONQUEST_DC"},
+  "1205101": {"group": "Blazing Enlightenment", "stage": 1, "handle": "BA1_1205101"},
+  "1205102": {"group": "Blazing Enlightenment", "stage": 2, "handle": "MA2"},
+  "1205103": {"group": "Blazing Enlightenment", "stage": 3, "handle": "MA3"},
+  "1205104": {"group": "Blazing Enlightenment", "stage": 4, "handle": "MA4"},
+  "1205104 AM_AirAttack04 QTE1": {"group": "Obedience of Rules", "handle": "OBEDIENCE_OF_RULES"},
+  "1205105": {"group": "Blazing Enlightenment", "note": "Mid-Air", "handle": "HA_MID_AIR"},
+  "1205106": {"group": "True Sight: Charge", "handle": "CHARGE"},
+  "1205116": {"group": "True Sight: Charge", "handle": "CHARGE_DC"},
+  "1205201": {"group": "True Sight: Capture", "handle": "CAPTURE"},
+  "1205301": {"group": "Obedience of Rules", "handle": "OBEDIENCE_OF_RULES_1205301"},
+  "1205401": {"group": "Radiance of Fealty", "handle": "RADIANCE_OF_FEALTY"},
+  "1205402": {"group": "Flaming Sacrifice", "handle": "FLAMING_SACRIFICE"}
+}

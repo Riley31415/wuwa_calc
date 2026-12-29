@@ -5,7 +5,7 @@ blueprints are run is wuwa_extract's `docs/game/skills.md` "Inputs".
 
 | what | made by |
 | --- | --- |
-| `inputs/<resonator id>.json`, `inputs/shared.json` | `python -I extract/engine/inputs.py [slug or id ...] [--to <folder>]` |
+| `inputs/<resonator id>.json`, `inputs/shared.json`, `tags/<resonator id>.json` | `python -I extract/engine/inputs.py [slug or id ...] [--to <folder>]` |
 | the conditions it has no words for | `python -I extract/engine/inputs.py --unread` |
 | the comparison with the kits | `python -I extract/engine/inputcheck.py [slug or id ...]`: it runs the `kits` command itself where the calculator is newer than its last answer |
 
@@ -52,12 +52,45 @@ What is the same in every fight is answered on the way and leaves no trace: `SET
 A tag is only dropped by `SETTLED` where nothing of the resonator's gives it. Two tags that only different main skills give are never
 taken to stand at once, as one main skill plays at a time (`BaseSkillComponent.DoCheckInterrupt`).
 
+### The arrival
+
+`Swap in` is an event beside the buttons', with branches read the same way: the skill a resonator casts on arriving without an Intro. It
+stands in the blueprint of the form it is of.
+
+- **C#** `RoleTeamComponent.OnChangeRole` calls the role's `GoBattle`, and that `FightCommand(isInAir)` of the resonator's own blueprint
+  (`BP_<role>`), which names the skill to `BeginSkill`. Only the blueprints a row of `DT_ModelConfig_Player` makes a model with are read
+- One that calls its parent's function begins two skills on one frame. The second comes out only where its priority is above the
+  first's (`BaseSkillComponent.DoCheckInterrupt`)
+- Not in the file, as no branch asks it: it is cast only with a lock-on target, and not by one still on the field in an old move
+- It is often a skill of its own (出场技), whose priority or window is not that of the stage it looks like: name its play, not the stage's
+- One that starts another skill (Baizhi's 1103801, a call without a hit, casts 1103803 on frame 13) has only the first here
+
+### Who gives a tag
+
+`tags/<resonator id>.json` has every tag their inputs and the shared ones ask, by the id `["tag", id]` has. Under each, whatever gives the
+tag or a child of it:
+
+| key | it is held |
+| --- | --- |
+| `skills` | from the skill's cast to its end (`SkillTag`) |
+| `plays` | by `"<skill> <montage>"`, from one frame to another, one span for each notify (`TsAnimNotifyStateAddTag`) |
+| `cooldowns` | while the skill has no charge left (`CooldownConfig.CdTags`) |
+| `buffs` | while the row stands and is awake (`GrantedTags`) |
+| `abilities`, `blueprints` | from a call of the resonator's ability, with the skills that run it, or of a blueprint of theirs, until it is taken: when is in the code (`look.py <kit> code <name>`) |
+| `code` | while the named class of the game says so |
+| `elsewhere` | where nothing of the resonator's gives it: the buff rows of the whole game that do, most of them a level's, an enemy's or another resonator's |
+
+One with a name alone is never held as far as the export sees: no buff row of the game, no skill, montage, ability or blueprint of the
+resonator and no class adds it, only an input asks. Most are a stage's that was renamed or dropped (Yangyang's 极限闪避前闪), or an event's
+name (Hsin's 可变身, Lumi's 休闲待机). Not read: a tag an ability picks out of a list as it runs (Calcharo's `GA_Kakaluo_Skill01_New`,
+Iuno's `GA_Skill03_Younuo`), and what one actor adds to another (`给对象添加标签`: Yinlin's puppet).
+
 ## Checking against the kits
 
 With no name it prints a line of counts a resonator, with names every press of theirs. A `differs` is something to read, not a
 fault: of 32 read by hand, 18 were faults of the kit (# what the reading found).
 
-Each press of a kit on a button is matched to the branches that give the skill of its plays:
+Each press of a kit on a button, and each on arriving, is matched to the branches that give the skill of its plays:
 
 - *same*: one branch, whose input, conditions and place agree. *merges*: several, that differ only in what the kit does not ask
 - *no branch*: no blueprint returns the skill. Something else starts it, or a play of it is the kit's stand-in for another
@@ -82,7 +115,7 @@ a buff it names that grants it, a play that holds it, a skill's own tag (what `a
 
 ### What the reading found
 
-After two readings: 458 same, 187 merges, 484 differs, 22 no branch (429, 177, 477 and 19 after the first, 335, 155, 577 and 19
+After two readings, without the arrivals: 458 same, 187 merges, 484 differs, 22 no branch (429, 177, 477 and 19 after the first, 335, 155, 577 and 19
 before it). The second gave the kits more presses, so a count alone does not say how much is wrong. What it left is in
 `docs/kits.md` # departures from the game and # skills with no press.
 

@@ -23,6 +23,7 @@ loop 3/4 fast path
 #
 clean up action fields
 clean up Effect fields
+test if we can use the full damage formula/type fields rather than simplifying amp keys
 
 # page optimizations
 Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together

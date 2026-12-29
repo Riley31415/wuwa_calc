@@ -25,27 +25,19 @@ static DRIZZLE_STANCE: Effect = Effect {
 };
 
 static BA1: Action = Action {
-    label: "Zephyr Stance 1",
     plays: &[play(M1110, "1110001 AM_Attack01_1")],
     cast_position: Grounded,
     lacks: &[&DRIZZLE_STANCE],
     input_priority: 0,
     ..ZEPHYR_BASIC
 };
-static BA2: Action =
-    Action { label: "Zephyr Stance 2", plays: &[play(M1110, "1110002 AM_Attack01_2")], after: &[&BA1], ..ZEPHYR_BASIC };
+static BA2: Action = Action { plays: &[play(M1110, "1110002 AM_Attack01_2")], after: &[&BA1], ..ZEPHYR_BASIC };
 static BA2_SWAP_IN: Action =
     Action { cast_position: Grounded, lacks: &[&DRIZZLE_STANCE], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action =
-    Action { label: "Zephyr Stance 3", plays: &[play(M1110, "1110003 AM_Attack01_3")], after: &[&BA2], ..ZEPHYR_BASIC };
-static BA4: Action = Action {
-    label: "Zephyr Stance 4",
-    plays: &[play(M1110, "1110004 AM_Attack01_4_Lower")],
-    after: &[&BA3, &DC],
-    ..ZEPHYR_BASIC
-};
-static MA: Action = Action {
-    label: "Zephyr Stance Plunge",
+static BA3: Action = Action { plays: &[play(M1110, "1110003 AM_Attack01_3")], after: &[&BA2], ..ZEPHYR_BASIC };
+static BA4: Action =
+    Action { plays: &[play(M1110, "1110004 AM_Attack01_4_Lower")], after: &[&BA3, &DC], ..ZEPHYR_BASIC };
+static PLUNGE: Action = Action {
     plays: &[play(M1110, "1110011 AM_Airattack_End midair")],
     cast_position: Midair,
     lacks: &[&DRIZZLE_STANCE],
@@ -53,16 +45,11 @@ static MA: Action = Action {
     input_priority: 0,
     ..ZEPHYR_BASIC
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&DRIZZLE_STANCE], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action {
-    label: "Zephyr Stance 3",
-    plays: &[play(M1110, "1110200 AM_SpDodge_2")],
-    lacks: &[&DRIZZLE_STANCE],
-    ..ACTION
-};
+static PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, lacks: &[&DRIZZLE_STANCE], ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action = Action { plays: &[play(M1110, "1110200 AM_SpDodge_2")], lacks: &[&DRIZZLE_STANCE], ..ACTION };
 static VERNAL_SCREEN_CD: Cooldown = K1110.cooldown(1110005);
-static VERNAL_SCREEN_ZEPHYR: Action = Action {
-    label: "Vernal Screen: Zephyr Stance",
+static ZEPHYR_STANCE_SKILL: Action = Action {
     plays: &[play(M1110, "1110005 AM_Skill01_Lower")],
     needs: &[Need::Most(Forte1, 119.0)],
     shared_cooldown: Some(&VERNAL_SCREEN_CD),
@@ -88,14 +75,10 @@ const ENTERS_DRIZZLE: Action = Action {
     ..ACTION
 };
 const SPRING: Action = Action { needs: &[Need::Least(Forte1, 120.0)], input_priority: 1, ..ENTERS_DRIZZLE };
-static AWAKENING_SPRING: Action = Action {
-    label: "Awakening Spring",
-    plays: &[play(M1110, "1110010 AM_Skill02")],
-    cast_position: Grounded,
-    ..SPRING
-};
-static AWAKENING_SPRING_SKY: Action = Action {
-    label: "Awakening Spring (Sky Over Water)",
+static AWAKENING_SPRING: Action =
+    Action { plays: &[play(M1110, "1110010 AM_Skill02")], cast_position: Grounded, ..SPRING };
+static AWAKENING_SPRING_SKY_OVER_WATER: Action = Action {
+    name: noted("Sky Over Water"),
     plays: &[play(M1110, "1110010 AM_Skill02 ceaf58f4")],
     input_priority: 2,
     shared_cooldown: Some(&SKY_OVER_WATER_CD),
@@ -103,61 +86,45 @@ static AWAKENING_SPRING_SKY: Action = Action {
     ..SPRING
 };
 
-static FBA1: Action = Action {
-    label: "Drizzle Stance 1",
+static DRIZZLE_STANCE1: Action = Action {
     plays: &[play(M1110, "1110006 Attack2_1_Montage")],
     cast_position: Grounded,
     input_priority: 1,
     ..DRIZZLE_BASIC
 };
-static FBA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&DRIZZLE_STANCE], ..on_input(&FBA1, Input::SwapIn) };
-static FBA2: Action = Action {
-    label: "Drizzle Stance 2",
-    plays: &[play(M1110, "1110007 Attack2_2_Montage")],
-    after: &[&FBA1],
-    ..DRIZZLE_BASIC
-};
-static FBA3: Action = Action {
-    label: "Drizzle Stance 3",
-    plays: &[play(M1110, "1110008 AM_Attack2_3")],
-    after: &[&FBA2],
-    ..DRIZZLE_BASIC
-};
-static FBA4: Action = Action {
-    label: "Drizzle Stance 4",
+static DRIZZLE_STANCE1_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&DRIZZLE_STANCE], ..on_input(&DRIZZLE_STANCE1, Input::SwapIn) };
+static DRIZZLE_STANCE2: Action =
+    Action { plays: &[play(M1110, "1110007 Attack2_2_Montage")], after: &[&DRIZZLE_STANCE1], ..DRIZZLE_BASIC };
+static DRIZZLE_STANCE3: Action =
+    Action { plays: &[play(M1110, "1110008 AM_Attack2_3")], after: &[&DRIZZLE_STANCE2], ..DRIZZLE_BASIC };
+static DRIZZLE_STANCE4: Action = Action {
     plays: &[play(M1110, "1110009 Attack2_4_Montage")],
-    after: &[&FBA3],
+    after: &[&DRIZZLE_STANCE3],
     effect: Effect { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BUFF },
     ..DRIZZLE_BASIC
 };
-const DRIZZLE_STRING: Trigger = Trigger::Action(&[&FBA1, &FBA2, &FBA3, &FBA4]);
+const DRIZZLE_STRING: Trigger =
+    Trigger::Action(&[&DRIZZLE_STANCE1, &DRIZZLE_STANCE2, &DRIZZLE_STANCE3, &DRIZZLE_STANCE4]);
 // The tag stands to the window of each stage, and the fourth has none.
 static HEAVY_SHUT: Effect = Effect {
     rows: rows(&[tag(20964148)]),
-    duration: Duration::By(|f, _| Time::frames(if f.runs(&FBA4) { 62 } else { f.press.chain_frame })),
+    duration: Duration::By(|f, _| Time::frames(if f.runs(&DRIZZLE_STANCE4) { 62 } else { f.press.chain_frame })),
     lost_at_cast: Trigger::If(|f| {
         f.press.cast.is_dodge() || matches!(f.press.cast, Cast::Skill | Cast::Liberation | Cast::TuneBreak)
     }),
     ..BUFF
 };
-static FHA: Action = Action {
-    label: "Drizzle Stance",
-    plays: &[play(M1110, "1110014 AM_HAttack2_3")],
-    lacks: &[&HEAVY_SHUT],
-    end_position: Midair,
-    ..DRIZZLE
-};
+static DRIZZLE_STANCE_HA: Action =
+    Action { plays: &[play(M1110, "1110014 AM_HAttack2_3")], lacks: &[&HEAVY_SHUT], end_position: Midair, ..DRIZZLE };
 static ILLUMINATING_DEW: Action = Action {
-    label: "Illuminating Dew",
     plays: &[play(M1110, "1110015 AM_Airattack_2_End")],
     input_priority: 1,
-    after: &[&FHA],
+    after: &[&DRIZZLE_STANCE_HA],
     end_position: Grounded,
     ..DRIZZLE_BASIC
 };
 static SWALLOWS_CUT: Action = Action {
-    label: "Swallow's Cut",
     plays: &[play(M1110, "1110111 AM_Airattack_2_End_Lower midair")],
     cast_position: Midair,
     input_priority: 1,
@@ -166,8 +133,7 @@ static SWALLOWS_CUT: Action = Action {
 };
 static SWALLOWS_CUT_SWAP_IN: Action =
     Action { cast_position: Midair, holds: &[&DRIZZLE_STANCE], ..on_input(&SWALLOWS_CUT, Input::SwapIn) };
-static VERNAL_SCREEN_DRIZZLE: Action = Action {
-    label: "Vernal Screen: Drizzle Stance",
+static DRIZZLE_STANCE_SKILL: Action = Action {
     plays: &[play(M1110, "1110105 AM_Skill01")],
     holds: &[&DRIZZLE_STANCE],
     end_position: Grounded,
@@ -177,16 +143,14 @@ static VERNAL_SCREEN_DRIZZLE: Action = Action {
 };
 
 static SONG_OF_THOROUGHFARE: Action = Action {
-    label: "Song of Thoroughfare",
     plays: &[play(M1110, "1110016 AM_Burst01")],
     end_position: Midair,
     effect: Effect { at_cast: &[Change { gives: &[team(&CEASELESS_LANDSCAPE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static TINKLING_JADE: Action =
-    Action { label: "Tinkling Jade", plays: &[play(M1110, "1110022 AM_QTE")], ..ENTERS_DRIZZLE };
-static TINKLING_JADE_SKY: Action = Action {
-    label: "Tinkling Jade (Sky Over Water)",
+static TINKLING_JADE: Action = Action { plays: &[play(M1110, "1110022 AM_QTE")], ..ENTERS_DRIZZLE };
+static TINKLING_JADE_SKY_OVER_WATER: Action = Action {
+    name: noted("Sky Over Water"),
     plays: &[play(M1110, "1110022 AM_QTE ceaf58f4")],
     input_priority: 1,
     shared_cooldown: Some(&SKY_OVER_WATER_CD),
@@ -216,7 +180,7 @@ static SPRINGS_BIRTH: Effect = Effect {
 };
 
 static RIPPLING_WATERS: Action = Action {
-    label: "Rippling Waters",
+    name: named("Rippling Waters"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -303,7 +267,7 @@ static ROAMING_TRANSCENDENT: Effect = Effect {
     ..BUFF
 };
 static PLUME_STEP: Action = Action {
-    label: "Outro - Plume Step",
+    name: named("Outro - Plume Step"),
     end_skill: Some(0),
     bullets: &[Bullet { at_hit: &[Change { gives: &[enemy(&CHAFE), own(&HEALS)], ..CHANGE }], ..BULLET }],
     ..ACTION
@@ -400,7 +364,7 @@ static KINGFISHER: Effect = Effect {
     rows: rows(&[buff(1110101001), buff(1110101002)]),
     lost_on_swap: true,
     at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&FBA4]), Trigger::Not(&Trigger::Held(&KINGFISHER_COOLDOWN))]),
+        when: Trigger::All(&[Trigger::Action(&[&DRIZZLE_STANCE4]), Trigger::Not(&Trigger::Held(&KINGFISHER_COOLDOWN))]),
         takes: &[own(&KINGFISHER)],
         gives: &[own(&KINGFISHER_COOLDOWN)],
         gains: &[(Concerto, 2000.0), (Forte2, 350.0)],
@@ -414,28 +378,34 @@ static S3: Effect = Effect {
     name: "Suisui S3: Sparse Curtains Invite Evening Glow",
     rows: rows(&[buff(1110101000)]),
     on_cast: Some(|f| {
-        if f.runs(&VERNAL_SCREEN_DRIZZLE) {
-            f.chain_as(FBA3.press());
+        if f.runs(&DRIZZLE_STANCE_SKILL) {
+            f.chain_as(DRIZZLE_STANCE3.press());
         }
     }),
-    at_cast: &[Change { when: Trigger::Action(&[&VERNAL_SCREEN_DRIZZLE]), gives: &[own(&KINGFISHER)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&DRIZZLE_STANCE_SKILL]), gives: &[own(&KINGFISHER)], ..CHANGE }],
     ..PIECE
 };
 static S4: Effect = Effect { name: "Suisui S4: Autumn Mountains in Choir Sing", ..PIECE };
 static S5: Effect = Effect {
     name: "Suisui S5: I Long To Ride The Eastern Wind",
-    when: Trigger::Action(&[&FBA1, &FBA2, &FBA3, &FBA4, &FHA]),
+    when: Trigger::Action(&[
+        &DRIZZLE_STANCE1,
+        &DRIZZLE_STANCE2,
+        &DRIZZLE_STANCE3,
+        &DRIZZLE_STANCE4,
+        &DRIZZLE_STANCE_HA,
+    ]),
     ..B1110.buff(sequence(5)).worn()
 };
 static S6: Effect = Effect {
     name: "Suisui S6: Staying True To This Splendid Realm",
-    when: Trigger::Action(&[&AWAKENING_SPRING_SKY, &TINKLING_JADE_SKY, &AWAKENING_SPRING]),
+    when: Trigger::Action(&[&AWAKENING_SPRING_SKY_OVER_WATER, &TINKLING_JADE_SKY_OVER_WATER, &AWAKENING_SPRING]),
     ..B1110.buff(1110101300).worn()
 };
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Sky Over Water",
-    when: Trigger::Action(&[&AWAKENING_SPRING_SKY, &TINKLING_JADE_SKY]),
+    when: Trigger::Action(&[&AWAKENING_SPRING_SKY_OVER_WATER, &TINKLING_JADE_SKY_OVER_WATER]),
     ..buffs!(B1110, 1110100402, 1110100403).worn()
 };
 static INHERENT_2: Effect = Effect { name: "Inherent: Glimmering Gold", ..PIECE };
@@ -472,19 +442,27 @@ pub static SUISUI: Loadout = Loadout {
         high_subs([Sub::CritDmg, Sub::CritRate, Sub::Er, Sub::Skill, Sub::HpPct, Sub::FlatHp, Sub::Basic])
     },
     rotations: |sequence| {
-        let opener = || rotation![SWAP_IN, BA2, BA3, BA4, AWAKENING_SPRING_SKY];
+        let opener = || rotation![SWAP_IN, BA2, BA3, BA4, AWAKENING_SPRING_SKY_OVER_WATER];
         let ending = || rotation![FORBIDDEN_BASTION, SONG_OF_THOROUGHFARE, RIPPLING_WATERS];
         if sequence < 3 {
-            let drizzle = || rotation![FHA.hit(1), VERNAL_SCREEN_DRIZZLE, FBA1, FBA2, FHA.hit(1)];
+            let drizzle = || {
+                rotation![
+                    DRIZZLE_STANCE_HA.hit(1),
+                    DRIZZLE_STANCE_SKILL,
+                    DRIZZLE_STANCE1,
+                    DRIZZLE_STANCE2,
+                    DRIZZLE_STANCE_HA.hit(1)
+                ]
+            };
             let finish = || rotation![SONG_OF_THOROUGHFARE, FORBIDDEN_BASTION, RIPPLING_WATERS];
             return vec![
                 [
                     opener(),
                     drizzle(),
                     finish(),
-                    // FHA.hit_cancel(), VERNAL_SCREEN_DRIZZLE, FBA1, FBA2.commit(), FHA.hit_cancel(),
+                    // DRIZZLE_STANCE_HA.hit_cancel(), DRIZZLE_STANCE_SKILL, DRIZZLE_STANCE1, DRIZZLE_STANCE2.commit(), DRIZZLE_STANCE_HA.hit_cancel(),
                     // needs r3 weapon, 4.33s loop
-                    rotation![TINKLING_JADE_SKY],
+                    rotation![TINKLING_JADE_SKY_OVER_WATER],
                     drizzle(),
                     rotation![SWALLOWS_CUT],
                     finish(),
@@ -492,11 +470,11 @@ pub static SUISUI: Loadout = Loadout {
                 .concat(),
             ];
         }
-        // VERNAL_SCREEN_DRIZZLE, FBA4.cancel(),
-        let kingfisher = || rotation![TINKLING_JADE_SKY, VERNAL_SCREEN_DRIZZLE, FBA4];
+        // DRIZZLE_STANCE_SKILL, DRIZZLE_STANCE4.cancel(),
+        let kingfisher = || rotation![TINKLING_JADE_SKY_OVER_WATER, DRIZZLE_STANCE_SKILL, DRIZZLE_STANCE4];
         vec![
-            [opener(), kingfisher(), rotation![FHA.hit(1)], ending()].concat(),
-            [opener(), kingfisher(), rotation![FBA1, FBA2, FBA3], ending()].concat(),
+            [opener(), kingfisher(), rotation![DRIZZLE_STANCE_HA.hit(1)], ending()].concat(),
+            [opener(), kingfisher(), rotation![DRIZZLE_STANCE1, DRIZZLE_STANCE2, DRIZZLE_STANCE3], ending()].concat(),
         ]
     },
     ..LOADOUT

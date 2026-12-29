@@ -1,0 +1,20 @@
+{
+  "1106001": {"group": "Frosty Punches", "stage": 1, "handle": "BA1"},
+  "1106002": {"group": "Frosty Punches", "stage": 2, "handle": "BA2"},
+  "1106003": {"group": "Frosty Punches", "stage": 3, "handle": "BA3"},
+  "1106004": {"group": "Frosty Punches", "stage": 4, "handle": "BA4"},
+  "1106010": {"group": "Frostfall", "handle": "FROSTFALL"},
+  "1106012": {"group": "Frostfall", "handle": "FROSTFALL_1106012"},
+  "1106020": {"group": "Frosty Punches Plunge", "handle": "PLUNGE"},
+  "1106030": {"group": "Frosty Punches", "handle": "DC"},
+  "1106041": {"group": "Frosty Punches", "stage": 1, "handle": "BA1_1106041"},
+  "1106042": {"group": "Frosty Punches Plunge", "handle": "PLUNGE_1106042"},
+  "1106103": {"group": "Scroll Divination", "handle": "SCROLL_DIVINATION"},
+  "1106120": {"group": "Chime", "handle": "CHIME"},
+  "1106130": {"group": "Ruyi", "handle": "RUYI"},
+  "1106140": {"group": "Ding", "handle": "DING"},
+  "1106150": {"group": "Mask", "handle": "MASK"},
+  "1106200": {"group": "Fortune's Favor", "handle": "FORTUNES_FAVOR"},
+  "1106302": {"group": "Scroll of Wonders", "handle": "SCROLL_OF_WONDERS"},
+  "1106500": {"group": "Poetic Essence", "handle": "POETIC_ESSENCE"}
+}

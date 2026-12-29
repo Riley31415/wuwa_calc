@@ -48,7 +48,7 @@ static DILIGENT_WINDOW: Effect = Effect {
     name: "Inherent: Diligent Practice (window)",
     rows: rows(&[buff(1104011002)]),
     duration: B1104.lasts(1104011002),
-    lost_at_cast: Trigger::Action(&[&ROAMER, &ROAMER_DILIGENT]),
+    lost_at_cast: Trigger::Action(&[&MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE, &MOUNTAIN_ROAMER_DILIGENT_PRACTICE]),
     ..BUFF
 };
 static FURIOUS_READY: Effect = Effect {
@@ -69,7 +69,6 @@ static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.bu
 const NOT_DRAINING: Trigger = Trigger::Not(&Trigger::Held(&LIONS_SPIRIT_DRAIN));
 
 static LION_AWAKENS: Action = Action {
-    label: "Lion Awakens",
     plays: &[play(M1104, "1104091 AM_SkillQTE")],
     effect: Effect {
         at_cast: &[
@@ -86,7 +85,7 @@ static LION_AWAKENS: Action = Action {
     ..LINGYANG_ACTION
 };
 static FROSTY_MARKS: Action = Action {
-    label: "Frosty Marks",
+    name: named("Frosty Marks"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -94,40 +93,30 @@ static FROSTY_MARKS: Action = Action {
     ..LINGYANG_ACTION
 };
 
-static BA1: Action = Action {
-    label: "Majestic Fists 1",
-    plays: &[play(M1104, "1104001 AM_AttAck01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1104, "1104001 AM_AttAck01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
 static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action =
-    Action { label: "Majestic Fists 2", plays: &[play(M1104, "1104002 AM_AttAck02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1104, "1104002 AM_AttAck02")], after: &[&BA1], ..BASIC_ATTACK };
 const READIES_FURIOUS: Bullet = Bullet { at_hit: &[Change { gives: &[own(&FURIOUS_READY)], ..CHANGE }], ..BULLET };
 static BA3: Action = Action {
-    label: "Majestic Fists 3",
     plays: &[play(M1104, "1104003 AM_AttAck03")],
     after: &[&BA2],
     bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
-    label: "Majestic Fists 4",
     plays: &[play(M1104, "1104004 AM_AttAck04")],
     after: &[&BA3, &DC],
     bullets: &[Bullet { at: At::Hit(6), ..READIES_FURIOUS }],
     ..BASIC_ATTACK
 };
 static BA5: Action = Action {
-    label: "Majestic Fists 5",
     plays: &[play(M1104, "1104005 AM_AttAck05")],
     after: &[&BA4],
     bullets: &[Bullet { at: At::Hit(1), ..READIES_FURIOUS }],
     ..BASIC_ATTACK
 };
 static FERAL_ROARS: Action = Action {
-    label: "Feral Roars",
     plays: &[play(M1104, "1104000 AM_AttAck05_Pro")],
     input_priority: 2,
     after: &[&BA4],
@@ -135,30 +124,22 @@ static FERAL_ROARS: Action = Action {
     bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Majestic Fists",
-    plays: &[play(M1104, "1104011 AM_AttAck11")],
-    cast_position: Grounded,
-    ..LINGYANG_ACTION
-};
-static MA: Action = Action {
-    label: "Majestic Fists Plunge",
+static HA: Action = Action { plays: &[play(M1104, "1104011 AM_AttAck11")], cast_position: Grounded, ..LINGYANG_ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1104, "1104015 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
 static DC: Action = Action {
-    label: "Majestic Fists",
     plays: &[play(M1104, "1104080 AM_LimitAtt")],
     bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
     ..LINGYANG_ACTION
 };
 
 const ANCIENT_ARTS_DEF: Action = Action {
-    label: "Ancient Arts",
     plays: &[play(M1104, "1104044 AM_Skill01")],
     cast_position: Grounded,
     effect: Effect {
@@ -173,7 +154,7 @@ const ANCIENT_ARTS_DEF: Action = Action {
 };
 static ANCIENT_ARTS: Action = ANCIENT_ARTS_DEF;
 static ANCIENT_ARTS_AFTER_BASIC: Action = Action {
-    label: "Ancient Arts (After Basic)",
+    name: noted("After Basic"),
     plays: &[play(M1104, "1104040 AM_Skill01")],
     input_priority: 1,
     after: &[&BA1, &BA2, &BA3, &BA4],
@@ -181,7 +162,6 @@ static ANCIENT_ARTS_AFTER_BASIC: Action = Action {
     ..ANCIENT_ARTS_DEF
 };
 static FURIOUS_PUNCHES: Action = Action {
-    label: "Furious Punches",
     plays: &[play(M1104, "1104045 AM_Skill01_Spec2")],
     input_priority: 2,
     cast_position: Grounded,
@@ -203,7 +183,6 @@ static FURIOUS_PUNCHES: Action = Action {
     ..LINGYANG_ACTION
 };
 static STRIVE: Action = Action {
-    label: "Strive: Lion's Vigor",
     plays: &[play(M1104, "1104060 AM_Burst01")],
     effect: Effect {
         on_cast: Some(|f| {
@@ -223,7 +202,7 @@ static STRIVE: Action = Action {
 const STRIVE_S5_PLAY: Play = play(M1104, "1104060 AM_Burst01 共鸣5");
 const STRIVE_S5_HIT: Play = Play { hits: &[STRIVE_S5_PLAY.hits[1]], ..STRIVE_S5_PLAY };
 static STRIVE_S5: Action = Action {
-    label: "Liberation - Strive: Lion's Vigor (S5)",
+    name: named("Liberation - Strive: Lion's Vigor").note("S5"),
     node: Node::Liberation,
     plays: &[STRIVE_S5_HIT.apart()],
     ..LINGYANG_ACTION
@@ -234,7 +213,7 @@ const OPENS_WINDOW: Effect = Effect {
     ..BUFF
 };
 static POLE_HOP: Action = Action {
-    label: "Pole Hop",
+    name: named("Pole Hop"),
     cast: Cast::Basic,
     node: Node::Forte,
     input: Input::None,
@@ -265,15 +244,9 @@ const POLE_ENTRY: Action = Action {
     ..LINGYANG_ACTION
 };
 // Opens no Diligent Practice window: wuwalab says it does, and is wrong.
-static GLORIOUS_PLUNGE: Action = Action {
-    label: "Glorious Plunge",
-    plays: &[play(M1104, "1104010 AM_AttAck10")],
-    input_priority: 1,
-    cast_position: Grounded,
-    ..POLE_ENTRY
-};
-static STRIDING_LION_ENTRY: Action = Action {
-    label: "Striding Lion",
+static GLORIOUS_PLUNGE: Action =
+    Action { plays: &[play(M1104, "1104010 AM_AttAck10")], input_priority: 1, cast_position: Grounded, ..POLE_ENTRY };
+static GLORIOUS_PLUNGE_AFTER_LIBERATION: Action = Action {
     plays: &[play(M1104, "1104007 AM_AttAck09")],
     input_priority: 2,
     after: &[&LION_AWAKENS, &STRIVE],
@@ -289,21 +262,15 @@ const FERAL_GYRATE: Action = Action {
     effect: OPENS_WINDOW,
     ..LINGYANG_ACTION
 };
-static FERAL_GYRATE1: Action = Action {
-    label: "Feral Gyrate 1",
-    plays: &[play(M1104, "1104021 AM_AirAttack01")],
-    input_priority: 2,
-    ..FERAL_GYRATE
-};
+static FERAL_GYRATE1: Action =
+    Action { plays: &[play(M1104, "1104021 AM_AirAttack01")], input_priority: 2, ..FERAL_GYRATE };
 static FERAL_GYRATE2: Action = Action {
-    label: "Feral Gyrate 2",
     plays: &[play(M1104, "1104022 AM_AirAttack02")],
     input_priority: 3,
     after: &[&FERAL_GYRATE1],
     ..FERAL_GYRATE
 };
 static STORMY_KICKS: Action = Action {
-    label: "Stormy Kicks",
     node: Node::Forte,
     plays: &[play(M1104, "1104026 AM_AirAttack03")],
     also: &[Input::Skill],
@@ -313,7 +280,7 @@ static STORMY_KICKS: Action = Action {
     ..BASIC_ATTACK
 };
 static DISMOUNT: Action = Action {
-    label: "Dismount",
+    name: named("Dismount"),
     input: Input::Jump,
     cast: Cast::Jump,
     node: Node::Forte,
@@ -325,7 +292,6 @@ static DISMOUNT: Action = Action {
     ..LINGYANG_ACTION
 };
 static TAIL_STRIKE: Action = Action {
-    label: "Tail Strike",
     node: Node::Forte,
     plays: &[play(M1104, "1104016 AM_AirAttck_End_Pro")],
     after: &[&HA, &STORMY_KICKS],
@@ -352,16 +318,15 @@ const MOUNTAIN_ROAMER: Action = Action {
     },
     ..LINGYANG_ACTION
 };
-static ROAMER: Action = Action {
-    label: "Mountain Roamer",
+static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE: Action = Action {
     plays: &[play(M1104, "1104033 AM_AirSkill05")],
     input_priority: 1,
     holds: &[&STRIDING_LION],
     bullets: &[ROAMER_HIT1, Bullet { at: At::Frame(56), ..HOP }],
     ..MOUNTAIN_ROAMER
 };
-static ROAMER_DILIGENT: Action = Action {
-    label: "Mountain Roamer (Diligent Practice)",
+static MOUNTAIN_ROAMER_DILIGENT_PRACTICE: Action = Action {
+    name: noted("Diligent Practice"),
     plays: &[play(M1104, "1104033 AM_AirSkill05 被动充能激活")],
     input_priority: 2,
     holds: &[&DILIGENT_WINDOW],
@@ -369,10 +334,16 @@ static ROAMER_DILIGENT: Action = Action {
     ..MOUNTAIN_ROAMER
 };
 static ANY_ROAMER: Action = Action {
-    label: "Mountain Roamer Resolver",
+    name: named("Mountain Roamer Resolver"),
     input: Input::Skill,
     cast: Cast::Skill,
-    resolve: Some(|f, _| Some(if f.is_held(&DILIGENT_WINDOW) { &ROAMER_DILIGENT } else { &ROAMER })),
+    resolve: Some(|f, _| {
+        Some(if f.is_held(&DILIGENT_WINDOW) {
+            &MOUNTAIN_ROAMER_DILIGENT_PRACTICE
+        } else {
+            &MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE
+        })
+    }),
     ..ACTION
 };
 
@@ -450,7 +421,7 @@ pub static LINGYANG: Loadout = Loadout {
             LAMPYLUMEN_MYRIAD_2,
             LAMPYLUMEN_MYRIAD_3.commit(0).then(DODGE),
             STRIVE,
-            STRIDING_LION_ENTRY,
+            GLORIOUS_PLUNGE_AFTER_LIBERATION,
             ANY_ROAMER,
             ANY_ROAMER,
             ANY_ROAMER,

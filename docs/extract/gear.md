@@ -86,9 +86,15 @@ and one or more of these in its place:
 | `besides` | plain stats beside those |
 | `unread` | nothing: why the row was not read. What it does is not known, so it is never `[]` |
 
-Three more say what a row changes that is none of the calculator's stats, in the game's units: `attributes` (`add`, `rate`,
+Four more say what a row changes that is none of the calculator's stats, in the game's units: `attributes` (`add`, `rate`,
 `times`, `set`, or `from` another), `squad` (a property of the team) and `binds` (a property of the team that is the stacks of
-some buffs). They stand beside `stats`.
+some buffs) and `recharges`. They stand beside `stats`.
+
+- `recharges` is what it does to its holder's skills for as long as it is held, by `skills` (ids) or `genres`: seconds
+  `add`ed to the cooldown, or the cooldown `times` this, (its own + every `add`) x every `times`, read as the cooldown
+  starts (**C#** `CharacterSkillCdComponent.CalcExtraEffectCd`), and `charges` more of them (**C#**
+  `ExtraEffectAddSkillLimitCount`). A row given for an instant that takes time off a cooldown that is running
+  (`CdReduceExecution`) is not in the file, as no instant row that pays no stat is
 
 - How the game works out a value from another is **C#** `BaseAttributeComponent.EvaluateModifiers` for a row's own policy
   and `ModifierCalculator.CalculateValue` for a snapshot. `most` is the row's own number: the client holds all of a row's

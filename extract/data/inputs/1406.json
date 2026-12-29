@@ -46,7 +46,11 @@
       {"command": "nothing", "when": [["air"], ["above", 1000]]},
       {"skill": 1406301, "when": [["energy", "of its most", ">=", 1], ["not", "tag", -800147974]]}
     ],
-    "holdAfter": {"Basic": 0.15, "Skill": 0.15}
+    "holdAfter": {"Basic": 0.15, "Skill": 0.15},
+    "Swap in": [
+      {"skill": 1406002, "when": [["ground"]]},
+      {"skill": 1406008}
+    ]
   },
   "tags": {"-1731459239": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻2", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1064586185": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻1", "-975766218": "角色.R2T1WindNanzhuMd10011.普攻组.冲刺斩", "-800147974": "功能.功能制作.隐藏按钮功能.隐藏大招按键", "-759322097": "角色.R2T1WindNanzhuMd10011.550c2403.83951277", "-547717357": "角色.R2T1WindNanzhuMd10011.普攻组.普攻派生下落攻击", "-234170969": "角色.R2T1WindNanzhuMd10011.普攻组.起飞", "-185351871": "角色.R2T1WindNanzhuMd10011.普攻组.空中普攻1", "419544133": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻4", "484704172": "角色.R2T1WindNanzhuMd10011.普攻组.特殊派生下落攻击", "617028448": "角色.R2T1WindNanzhuMd10011.技能组.空中E", "1150784263": "角色.R2T1WindNanzhuMd10011.普攻组.空中普攻2", "1496854684": "角色.R2T1WindNanzhuMd10011.技能组.强化E", "1675052919": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻3"}
 }

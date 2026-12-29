@@ -105,10 +105,11 @@ fn play(name: &str, m: &Value) -> String {
         format!("Rate {{ from: {}, to: {}, per_second: {:?}, midair: {midair} }}", r[0], r[1], r[2].as_f64().unwrap())
     }));
     format!(
-        "({name:?}, Play {{ key: {name:?}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
+        "({name:?}, Play {{ key: {name:?}, name: {}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
          stamina_rate: {rates}, slice: WHOLE }})",
+        self::name(&m["name"]),
         variant("Cast", &m["cast"], "Any"),
         variant("Input", &m["input"], "Any"),
         m["castPriority"].as_i64().unwrap_or(0),
@@ -126,6 +127,24 @@ fn play(name: &str, m: &Value) -> String {
         span(&m["timestop"]),
         span(&m["motionStop"]),
     )
+}
+
+// Each play with what `extract/data/names/` calls it, or its skill.
+fn with_names(mut plays: Tables) -> Tables {
+    let names: std::collections::HashMap<String, Value> = resonators("names").into_iter().collect();
+    for (id, plays) in &mut plays {
+        let Some(names) = names.get(id) else { continue };
+        for (key, play) in plays.as_object_mut().unwrap() {
+            let name = names.get(key).or_else(|| names.get(key.split(' ').next().unwrap()));
+            play["name"] = name.cloned().unwrap_or_default();
+        }
+    }
+    plays
+}
+fn name(v: &Value) -> String {
+    let text = |of: &str| v[of].as_str().unwrap_or("");
+    let stage = v["stage"].as_u64().unwrap_or(0);
+    format!("Title {{ group: {:?}, stage: {stage}, note: {:?} }}", text("group"), text("note"))
 }
 
 // Its own, or the one it has for each it answers: a kit counts it once either way.
@@ -264,7 +283,7 @@ fn declared(kit: &str) -> Vec<[String; 2]> {
 // `resonator!`, an arm a kit: its presses as they are declared, its inherents and sequences by their names.
 fn kits() {
     let mut arms = String::from("macro_rules! resonator {\n");
-    let mut listed = String::from("static LISTED: &[(&str, &[&str])] = &[\n");
+    let mut listed = String::from("pub(super) static LISTED: &[(&str, u32, &[&str])] = &[\n");
     let mut files = files_in(Path::new("src/resonators"));
     files.sort();
     for file in files {
@@ -288,7 +307,7 @@ fn kits() {
         )
         .unwrap();
         let path = file.to_str().unwrap().replace('\\', "/");
-        writeln!(listed, "({path:?}, &{:?}),", [inherents, sequences, actions].concat()).unwrap();
+        writeln!(listed, "({path:?}, {id}, &{:?}),", [inherents, sequences, actions].concat()).unwrap();
     }
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out.join("kits.rs"), arms + "}\n").unwrap();
@@ -298,7 +317,7 @@ fn kits() {
 fn main() {
     sources();
     kits();
-    tables(resonators("actions"), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
+    tables(with_names(resonators("actions")), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
     tables(resonators("actions"), "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
     tables([resonators("buffs"), gear("rows")].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
     tables(resonators("bullets"), "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);

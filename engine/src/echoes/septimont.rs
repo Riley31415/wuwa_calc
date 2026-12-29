@@ -34,7 +34,7 @@ fn false_sovereign(slot: &mut Mainslot, _: &mut Vec<Action>) {
         const { &[Change { when: Trigger::Cast(&[Cast::Intro]), plays: &[&FALSE_SOVEREIGN_INTRO], ..CHANGE }] };
 }
 static FALSE_SOVEREIGN_INTRO: Action = Action {
-    label: "Echo - False Sovereign (Intro)",
+    name: named("Echo - False Sovereign").note("Intro"),
     element: ELECTRO,
     scaling: Scaling::Atk,
     kind: ECHO,
@@ -149,7 +149,7 @@ static CORE_OF_COLLAPSE: Effect = Effect {
 static CORE_GAP: Effect =
     Effect { rows: rows(&[buff(280033001), buff(280033004)]), duration: B6000167.cooldown(280033001), ..BUFF };
 static COLLAPSE: Action = Action {
-    label: "Echo - Core of Collapse",
+    name: named("Echo - Core of Collapse"),
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: ECHO,

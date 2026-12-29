@@ -53,9 +53,9 @@ static WIND_UP: Effect = Effect {
             (&[&BA1], 24),
             (&[&CHAMUELS_STAR1], 22),
             (&[&BA2, &CHAMUELS_STAR2], 32),
-            (&[&BA3, &CHAMUELS_STAR3, &DC, &CHAMUELS_STAR_COUNTER], 40),
+            (&[&BA3, &CHAMUELS_STAR3, &DC, &CHAMUELS_STAR_DC], 40),
             (&[&HA], 60),
-            (&[&MA], 39 + 65),
+            (&[&PLUNGE], 39 + 65),
         ];
         Time::frames(lasts.iter().find(|(of, _)| f.runs_any(of)).map_or(0, |of| of.1))
     }),
@@ -70,13 +70,12 @@ const WINDS_UP: Trigger = Trigger::Action(&[
     &CHAMUELS_STAR2,
     &CHAMUELS_STAR3,
     &DC,
-    &CHAMUELS_STAR_COUNTER,
+    &CHAMUELS_STAR_DC,
     &HA,
-    &MA,
+    &PLUNGE,
 ]);
 
 static BA1: Action = Action {
-    label: "O Come Divine Light 1",
     plays: &[play(M1506, "1506001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&RING_OF_MIRRORS],
@@ -85,37 +84,21 @@ static BA1: Action = Action {
 };
 static BA1_SWAP_IN: Action =
     Action { cast_position: Grounded, lacks: &[&RING_OF_MIRRORS], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    label: "O Come Divine Light 2",
-    plays: &[play(M1506, "1506002 AM_Attack02")],
-    after: &[&BA1],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    label: "O Come Divine Light 3",
-    plays: &[play(M1506, "1506003 AM_Attack03")],
-    after: &[&BA2],
-    effect: READIES_STARFLASH,
-    ..BASIC_ATTACK
-};
-static DC: Action = Action {
-    label: "O Come Divine Light",
-    plays: &[play(M1506, "1506031 AM_Move_Attack")],
-    effect: READIES_STARFLASH,
-    ..PHOEBE_ACTION
-};
-static MA: Action = Action {
-    label: "O Come Divine Light",
+static BA2: Action = Action { plays: &[play(M1506, "1506002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA3: Action =
+    Action { plays: &[play(M1506, "1506003 AM_Attack03")], after: &[&BA2], effect: READIES_STARFLASH, ..BASIC_ATTACK };
+static DC: Action =
+    Action { plays: &[play(M1506, "1506031 AM_Move_Attack")], effect: READIES_STARFLASH, ..PHOEBE_ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1506, "1506020 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
 const HAS_PRAYER: &[Need] = &[Need::Least(Forte2, 1.0)];
 static HA: Action = Action {
-    label: "O Come Divine Light",
     plays: &[play(M1506, "1506011 AM_Attack_Hold")],
     needs: HAS_PRAYER,
     lacks: &[&WIND_UP, &STARFLASH_READY],
@@ -124,7 +107,7 @@ static HA: Action = Action {
 };
 
 static REFRACTED_HOLY_LIGHT: Action = Action {
-    label: "Ring of Mirrors: Refracted Holy Light",
+    name: named("Ring of Mirrors: Refracted Holy Light"),
     node: Node::Skill,
     plays: &[play(M1506, "1506600").apart()],
     ..PHOEBE_ACTION
@@ -143,7 +126,6 @@ const REFRACTS: Change = Change {
 
 const CHAMUELS_STAR: Action = Action { holds: &[&RING_OF_MIRRORS], ..BASIC_ATTACK };
 static CHAMUELS_STAR1: Action = Action {
-    label: "Chamuel's Star 1",
     plays: &[play(M1506, "1506004 AM_Attack01Ex")],
     cast_position: Grounded,
     input_priority: 0,
@@ -151,23 +133,16 @@ static CHAMUELS_STAR1: Action = Action {
 };
 static CHAMUELS_STAR1_SWAP_IN: Action =
     Action { cast_position: Grounded, holds: &[&RING_OF_MIRRORS], ..on_input(&CHAMUELS_STAR1, Input::SwapIn) };
-static CHAMUELS_STAR2: Action = Action {
-    label: "Chamuel's Star 2",
-    plays: &[play(M1506, "1506005 AM_Attack02Ex")],
-    after: &[&CHAMUELS_STAR1],
-    holds: &[],
-    ..CHAMUELS_STAR
-};
+static CHAMUELS_STAR2: Action =
+    Action { plays: &[play(M1506, "1506005 AM_Attack02Ex")], after: &[&CHAMUELS_STAR1], holds: &[], ..CHAMUELS_STAR };
 static CHAMUELS_STAR3: Action = Action {
-    label: "Chamuel's Star 3",
     plays: &[play(M1506, "1506006 AM_Attack03Ex")],
     after: &[&CHAMUELS_STAR2],
     holds: &[],
     effect: READIES_STARFLASH,
     ..CHAMUELS_STAR
 };
-static CHAMUELS_STAR_COUNTER: Action = Action {
-    label: "Chamuel's Star",
+static CHAMUELS_STAR_DC: Action = Action {
     plays: &[play(M1506, "1506032 AM_Move_AttackEx")],
     input_priority: 11,
     holds: &[&RING_OF_MIRRORS],
@@ -178,11 +153,10 @@ static CHAMUELS_STAR_COUNTER: Action = Action {
 static TELEPORT_OPEN: Effect = Effect {
     rows: rows(&[skill(1506101)]),
     duration: Duration::Frames(K1506.stays_open(1506101)),
-    lost_at_cast: Trigger::Action(&[&TELEPORT]),
+    lost_at_cast: Trigger::Action(&[&TO_WHERE_LIGHT_SHINES_TELEPORT]),
     ..BUFF
 };
 static TO_WHERE_LIGHT_SHINES: Action = Action {
-    label: "To Where Light Shines",
     plays: &[play(M1506, "1506101 AM_Skill01")],
     bullets: &[Bullet {
         at: At::Frame(K1506.opens(1506101)),
@@ -196,8 +170,8 @@ static TO_WHERE_LIGHT_SHINES: Action = Action {
     cast_position: Grounded,
     ..PHOEBE_ACTION
 };
-static TELEPORT: Action = Action {
-    label: "To Where Light Shines (Teleport)",
+static TO_WHERE_LIGHT_SHINES_TELEPORT: Action = Action {
+    name: noted("Teleport"),
     plays: &[play(M1506, "1506102 AM_Skill05")],
     input_priority: 1,
     holds: &[&TELEPORT_OPEN],
@@ -212,14 +186,12 @@ const ENTERS_MODE: Action = Action {
     ..PHOEBE_ACTION
 };
 static ABSOLUTION_LITANY: Action = Action {
-    label: "Absolution Litany",
     plays: &[play(M1506, "1506501 AM_Mode1")],
     effect: Effect { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ENTERS_MODE
 };
 static UTTER_CONFESSION: Action = Action {
-    label: "Utter Confession",
     plays: &[play(M1506, "1506502 AM_Mode2")],
     effect: Effect { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
@@ -227,7 +199,6 @@ static UTTER_CONFESSION: Action = Action {
 };
 
 const STARFLASH_DEF: Action = Action {
-    label: "Starflash",
     cast_position: Grounded,
     node: Node::Forte,
     plays: &[play(M1506, "1506012 AM_Attack_HoldEx1")],
@@ -240,7 +211,7 @@ const STARFLASH_DEF: Action = Action {
 static STARFLASH: Action = STARFLASH_DEF;
 const AGAINST_FRAZZLE: Effect = Effect { stats: &[B1506.line(1506200116)], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
 static STARFLASH_ABSOLUTION: Action = Action {
-    label: "Starflash (Absolution)",
+    name: noted("Absolution"),
     input_priority: 2,
     holds: &[&ABSOLUTION, &STARFLASH_READY],
     casts: &[(Forte2, -15.0)],
@@ -248,7 +219,7 @@ static STARFLASH_ABSOLUTION: Action = Action {
     ..STARFLASH_DEF
 };
 const STARFLASH_CONFESSION_DEF: Action = Action {
-    label: "Starflash (Confession)",
+    name: noted("Confession"),
     plays: &[play(M1506, "1506013 AM_Attack_HoldEx2")],
     input_priority: 1,
     holds: &[&CONFESSION, &STARFLASH_READY],
@@ -257,16 +228,16 @@ const STARFLASH_CONFESSION_DEF: Action = Action {
     ..STARFLASH_DEF
 };
 static STARFLASH_CONFESSION: Action = STARFLASH_CONFESSION_DEF;
-const STARFLASH_S3_DEF: Action = Action {
-    label: "Starflash (S3 Confession)",
+const STARFLASH_S3_CONFESSION_DEF: Action = Action {
+    name: noted("S3 Confession"),
     plays: &[play(M1506, "1506013 AM_Attack_HoldEx2 共鸣3")],
     holds: &[&CONFESSION, &S3, &STARFLASH_READY],
     lacks: &[&WIND_UP],
     ..STARFLASH_CONFESSION_DEF
 };
-static STARFLASH_S3: Action = STARFLASH_S3_DEF;
+static STARFLASH_S3: Action = STARFLASH_S3_CONFESSION_DEF;
 static STARFLASH_RESOLVER: Action = Action {
-    label: "Starflash Resolver",
+    name: named("Starflash Resolver"),
     resolve: Some(|f, _| {
         Some(if f.is_held(&ABSOLUTION) {
             &STARFLASH_ABSOLUTION
@@ -282,7 +253,7 @@ static STARFLASH_RESOLVER: Action = Action {
 };
 const FREE: &[(Kind, f64)] = &[(Forte2, 0.0)];
 static FREE_STARFLASH_ABSOLUTION: Action = Action {
-    label: "Forte Heavy - Starflash (Ring of Mirrors, Absolution)",
+    name: named("Forte Heavy - Starflash").note("Ring of Mirrors, Absolution"),
     input: Input::None,
     cast: Cast::None,
     casts: FREE,
@@ -290,7 +261,7 @@ static FREE_STARFLASH_ABSOLUTION: Action = Action {
     ..STARFLASH_DEF
 };
 static FREE_STARFLASH_CONFESSION: Action = Action {
-    label: "Forte Heavy - Starflash (Ring of Mirrors, Confession)",
+    name: named("Forte Heavy - Starflash").note("Ring of Mirrors, Confession"),
     input: Input::None,
     cast: Cast::None,
     casts: FREE,
@@ -298,12 +269,12 @@ static FREE_STARFLASH_CONFESSION: Action = Action {
     ..STARFLASH_CONFESSION_DEF
 };
 static FREE_STARFLASH_S3: Action = Action {
-    label: "Forte Heavy - Starflash (Ring of Mirrors, S3 Confession)",
+    name: named("Forte Heavy - Starflash").note("Ring of Mirrors, S3 Confession"),
     input: Input::None,
     cast: Cast::None,
     casts: FREE,
     effect: BUFF,
-    ..STARFLASH_S3_DEF
+    ..STARFLASH_S3_CONFESSION_DEF
 };
 
 const DAWN_HIT: Bullet = Bullet {
@@ -319,69 +290,67 @@ const DAWN_HIT: Bullet = Bullet {
 const DAWN_ABSOLUTION_S1_HIT: Hit = play(M1506, "bullet 1506202005").hits[0];
 const DAWN_CONFESSION_S1_HIT: Hit = play(M1506, "bullet 1506202006").hits[0];
 static DAWN_COOLDOWN: Cooldown = K1506.cooldown(1506200);
-const DAWN_DEF: Action = Action {
-    label: "Dawn of Enlightenment",
+const DAWN_OF_ENLIGHTENMENT_DEF: Action = Action {
     plays: &[play(M1506, "1506200 AM_Burst")],
     cast_position: Grounded,
     bullets: &[DAWN_HIT],
     shared_cooldown: Some(&DAWN_COOLDOWN),
     ..PHOEBE_ACTION
 };
-static DAWN: Action = DAWN_DEF;
-static DAWN_ABSOLUTION: Action = Action {
-    label: "Dawn of Enlightenment (Absolution)",
+static DAWN: Action = DAWN_OF_ENLIGHTENMENT_DEF;
+static DAWN_OF_ENLIGHTENMENT_ABSOLUTION: Action = Action {
+    name: noted("Absolution"),
     plays: &[play(M1506, "1506200 AM_Burst 65bec1d9")],
     input_priority: 2,
     holds: &[&ABSOLUTION],
     lacks: &[&S1],
-    ..DAWN_DEF
+    ..DAWN_OF_ENLIGHTENMENT_DEF
 };
-static DAWN_ABSOLUTION_S1: Action = Action {
-    label: "Dawn of Enlightenment (Absolution S1)",
+static DAWN_OF_ENLIGHTENMENT_ABSOLUTION_S1: Action = Action {
+    name: noted("Absolution S1"),
     plays: &[play(M1506, "1506200 AM_Burst 65bec1d9")],
     input_priority: 2,
     holds: &[&ABSOLUTION, &S1],
     bullets: &[Bullet { mv: Some(DAWN_ABSOLUTION_S1_HIT.mv), gives: DAWN_ABSOLUTION_S1_HIT.gives, ..DAWN_HIT }],
-    ..DAWN_DEF
+    ..DAWN_OF_ENLIGHTENMENT_DEF
 };
-static DAWN_CONFESSION: Action = Action {
-    label: "Dawn of Enlightenment (Confession)",
+static DAWN_OF_ENLIGHTENMENT_CONFESSION: Action = Action {
+    name: noted("Confession"),
     input_priority: 1,
     holds: &[&CONFESSION],
     lacks: &[&S1],
-    ..DAWN_DEF
+    ..DAWN_OF_ENLIGHTENMENT_DEF
 };
 static DAWN_CONFESSION_S1: Action = Action {
-    label: "Dawn of Enlightenment (Confession S1)",
+    name: noted("Confession S1"),
     input_priority: 1,
     holds: &[&CONFESSION, &S1],
     bullets: &[Bullet { mv: Some(DAWN_CONFESSION_S1_HIT.mv), gives: DAWN_CONFESSION_S1_HIT.gives, ..DAWN_HIT }],
-    ..DAWN_DEF
+    ..DAWN_OF_ENLIGHTENMENT_DEF
 };
 static DAWN_RESOLVER: Action = Action {
-    label: "Liberation Resolver",
+    name: named("Liberation Resolver"),
     input: Input::Liberation,
     cast_priority: 10,
     cast: Cast::Liberation,
     resolve: Some(|f, _| {
         let s1 = f.is_held(&S1);
         Some(if f.is_held(&ABSOLUTION) {
-            if s1 { &DAWN_ABSOLUTION_S1 } else { &DAWN_ABSOLUTION }
+            if s1 { &DAWN_OF_ENLIGHTENMENT_ABSOLUTION_S1 } else { &DAWN_OF_ENLIGHTENMENT_ABSOLUTION }
         } else if !f.is_held(&CONFESSION) {
             &DAWN
         } else if s1 {
             &DAWN_CONFESSION_S1
         } else {
-            &DAWN_CONFESSION
+            &DAWN_OF_ENLIGHTENMENT_CONFESSION
         })
     }),
     ..ACTION
 };
 
-static GOLDEN_GRACE: Action =
-    Action { label: "Golden Grace", plays: &[play(M1506, "1506300 AM_SkillQte")], ..PHOEBE_ACTION };
+static GOLDEN_GRACE: Action = Action { plays: &[play(M1506, "1506300 AM_SkillQte")], ..PHOEBE_ACTION };
 static ATTENTIVE_HEART: Action = Action {
-    label: "Attentive Heart",
+    name: named("Attentive Heart"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1506, "1506400 AM_ExitSkill")],
@@ -452,7 +421,7 @@ static S4: Effect = Effect {
             &CHAMUELS_STAR1,
             &CHAMUELS_STAR2,
             &CHAMUELS_STAR3,
-            &CHAMUELS_STAR_COUNTER,
+            &CHAMUELS_STAR_DC,
         ]),
         gives: &[enemy(&RINGING_BELLS)],
         ..CHANGE
@@ -503,7 +472,7 @@ static PHOEBE_RESONATOR: Resonator = Resonator {
 };
 
 static BASIC1_RESOLVER: Action = Action {
-    label: "Basic 1 Resolver",
+    name: named("Basic 1 Resolver"),
     input: Input::Basic,
     cast_priority: 2,
     cast: Cast::Basic,

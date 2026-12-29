@@ -1,6 +1,7 @@
 use super::stamina::Rate;
 use super::stats::*;
 use super::time::Time;
+use super::title::{Title, UNNAMED};
 
 // The bars of a member, then what fills others'.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,6 +36,8 @@ pub struct Hit {
 pub struct Play {
     // The skill's id and the montage, as the data names it.
     pub key: &'static str,
+    // What the game's text calls it, as `extract/engine/names.py` has it.
+    pub name: Title,
     // `Any` where the game names none: the kit does.
     pub cast: Cast,
     pub button: Input,
@@ -174,6 +177,7 @@ fn leak<T>(of: impl Iterator<Item = T>) -> &'static [T] {
 }
 const NO_PLAY: Play = Play {
     key: "",
+    name: UNNAMED,
     cast: Cast::Any,
     button: Input::Any,
     cast_priority: 0,

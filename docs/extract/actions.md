@@ -26,6 +26,16 @@ One line a play of the export:
   `Physical`, as the row has it. It carries the row's MV, Energy, Concerto (`ElementPower`), off-tune (`WeaknessLvl`)
   and Forte (`SpecialEnergy1` to `3`), after the row's `branches` are settled by the tags the play holds, without any
   Resonance Chain. One that deals no damage is left out
+- A hit's `damage` is the damage row it is dealt by, after the branches: what the kit's text names a value by
+- A skill can play several montages in one press. `then` is the frame a play hands on to the next and `starts` the frame a play begins
+  on, both from the press and as the export has them, so that the chain is the play without `starts`, then the one whose `starts`
+  is its `then`. A `then` past `endSkill` is not reached where another press follows. `otherwise` marks a montage the ability plays only
+  in another case (in the air, charged): no part of the plain chain
+- `air` is from which frame to which she is in the air when it was pressed on the ground, `lands` the frame she touches the ground when it
+  was pressed in the air, each only before `endSkill`: the game's own tag for it, worked out from what the montages, their notifies and the
+  ability do to her height (wuwa_extract's `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
+  air where an `air` span has the frame the next one comes on, and one that starts in the air ends on the ground from its `lands` on. A
+  play with `otherwise` or a tag at the end of its key has no `lands` where the plain route never plays it, as nothing says how high it begins
 - The level of a row is its skill's highest, up to 10 (**C#** `RoleSkillData.GetReferencedSkillLevel`), and 1 where the
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
@@ -38,10 +48,10 @@ One line a play of the export:
 - `nextSkill` is a skill's next stage, and `nextWindow` the frames of this one's it can be pressed on, from and until
   (**C#** `MultiSkillData.StartMultiSkill`). The export's own: the window is part of the action, so it has no seconds
 - What a Resonance Chain does to a cooldown or its charges is not in the file: it is in another skill's row or in a
-  buff's effect (`ModifyCd`, `AddSkillLimitCount`)
+  buff's `recharges` ([gear.md](gear.md) # Resonators)
 - The export's `gauge1` to `gauge5` are written `forte1` to `forte5`. A play that needs a tag or a test has it at the
   end of its key: a gauge named as the kits do, a tag by its last part. One whose row is the same as another's of that
-  montage is left out
+  montage, its order and damage rows too, is left out
 - The `holds` of a skill and the `blocks` of its play are merged. `swap`, `dodge`, `jump` and `echo` have a cutscene
   camera's last frame too, as the export writes it: `docs/engine/transitions.md` # blocks
 - An Outro gets no `clearsBreak`: **C#** `RoleQteComponent.UseExitSkill` casts it by an event as its resonator leaves.

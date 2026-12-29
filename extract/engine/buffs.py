@@ -48,6 +48,7 @@ WITHOUT = {"3", "4", "7", "8", "103", "104", "107", "108"}
 # ExtraEffectDefine: the effects that change a hit or a stat in a way that has no rule here, and those that have one
 CHANGES = {"9", "12", "27", "45", "46", "55", "63", "93", "123"}
 TOUGH, SQUAD, BINDS = "44", "96", "137"
+MODIFY_CD, ADD_LIMIT_COUNT = "49", "71"
 
 
 class Kit(Piece):
@@ -101,6 +102,8 @@ class Kit(Piece):
             out["squad"] = {"attribute": int(params[0]), "add": number(row["ExtraEffectParametersGrow1"][0])}
         elif effect == BINDS and params[0] == "0":
             out["binds"] = {"squad": int(params[1]), "buffs": [int(i) for i in params[2].split("#") if i]}
+        elif effect in (MODIFY_CD, ADD_LIMIT_COUNT):
+            out["recharges"], asks = recharges(effect, params, row), self.requirements(row, False)
         elif effect in CHANGES | {SQUAD, BINDS} or str(row.get("ExtraEffectID")).endswith("server-only"):
             raise Unread(f"effect {row['ExtraEffectID']}")
         related = [str(i) for field in ("RelatedExtraEffectBuffId", "RelatedAttributeBuffId") for i in row.get(field) or []]
@@ -234,6 +237,16 @@ def worth(name, value, rate):
 
 def pays(row):
     return row.get("GameAttributeID", "Energy") not in STATES or str(row.get("ExtraEffectID") or "").split(":")[0] in {"1", *AMPLIFIES}
+
+
+def recharges(effect, params, row):
+    """What it does to the cooldown of skills (ModifyCd, as CharacterSkillCdComponent.CalcExtraEffectCd reads it) or to how many
+    charges they have (ExtraEffectAddSkillLimitCount)."""
+    ids = [int(i) for i in params[0].split("#")]
+    if effect == ADD_LIMIT_COUNT:
+        return [{"skills": [skill], "charges": int(count)} for skill, count in zip(ids, params[1].split("#"))]
+    value, kind = row["ExtraEffectParametersGrow1"][0], params[2]
+    return [{"genres" if params[1] == "1" else "skills": ids} | ({"times": number(value / 10000)} if kind == "1" else {"add": number(value / 10000 if kind == "2" else value)})]
 
 
 def held(row):

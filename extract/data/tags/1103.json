@@ -1,0 +1,19 @@
+{
+  "-2037162610": {"name": "角色.R2T1BaiLianMd10011.魂兽.状态标识.离场中", "skills": [100701]},
+  "-995517649": {"name": "角色.R2T1BaiLianMd10011.技能ID.空中普攻", "skills": [1103100, 1103802], "plays": {"1103100 AM_AirAttack": [[0, 73]]}, "buffs": [1103100016]},
+  "-925267562": {"name": "角色.Common.禁止开伞", "elsewhere": [1212, 10131, 80035016, 80035077]},
+  "-286529548": {"name": "角色.R2T1BaiLianMd10011.状态标识.长按可打断", "plays": {"1103002 AM_Attack_Hold_Loop": [[64, 544]], "1103002 AM_Attack_Hold_Start": [[0, 64]]}},
+  "-69562997": {"name": "功能.功能制作.保持持续奔跑", "code": "InputContinuously.UpdateAutoMovingTag"},
+  "123096699": {"name": "功能.功能制作.禁止体力恢复.空体力惩罚", "elsewhere": [3023]},
+  "251393600": {"name": "角色.Common.技能通用标识.闪避.极限闪避后闪", "skills": [100005, 100007, 1103405, 110301405]},
+  "577906057": {"name": "角色.R2T1BaiLianMd10011.魂兽.技能ID.瞬移", "plays": {"1103001001 AM_Soul_Attack_Blink": [[0, 24]], "110301001 AM_Soul_Attack_Blink": [[0, 24]], "110301002 AM_Soul_Attack_Blink": [[0, 24]], "110301003 AM_Soul_Attack_Blink": [[0, 24]], "110301004 AM_Soul_Attack_Blink": [[0, 24]]}},
+  "1192548103": {"name": "角色.Common.技能通用标识.闪避.极限闪避前闪", "skills": [100006, 1103404, 110301404]},
+  "1491611589": {"name": "行为状态.逻辑状态.控物.控物中"},
+  "1740443888": {"name": "角色.R2T1BaiLianMd10011.技能ID.普攻2", "skills": [1103006, 11030014]},
+  "1748929007": {"name": "角色.Common.技能通用标识.闪避禁止", "plays": {"1103004 AM_Attack05": [[0, 47]], "1103803 AM_ChangeCharacterAttack02": [[13, 60]]}},
+  "1757221507": {"name": "角色.R2T1BaiLianMd10011.技能ID.普攻3", "skills": [1103007, 11030015]},
+  "1790776745": {"name": "角色.R2T1BaiLianMd10011.技能ID.普攻1", "skills": [1103005, 11030013]},
+  "1822866906": {"name": "角色.R2T1BaiLianMd10011.技能ID.蓄力攻击", "skills": [1103002, 11030010]},
+  "1841109602": {"name": "角色.R2T1BaiLianMd10011.技能ID.普攻4", "skills": [1103008, 11030016]},
+  "1996802261": {"name": "行为状态.逻辑状态.进入战斗", "code": "CharacterUnifiedStateComponent.TryAddInFightTags"}
+}

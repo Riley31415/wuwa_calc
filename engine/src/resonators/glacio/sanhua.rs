@@ -12,13 +12,12 @@ use crate::weapons::sword::BLAZING_BRILLIANCE;
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static FREEZING_THORNS: Action = Action {
-    label: "Freezing Thorns",
     plays: &[play(M1102, "1102040 AM_SkillQte")],
     effect: Effect { at_cast: &[Change { gives: &[own(&THORN)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static SILVERSNOW: Action = Action {
-    label: "Silversnow",
+    name: named("Silversnow"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -26,50 +25,34 @@ static SILVERSNOW: Action = Action {
     ..ACTION
 };
 static ETERNAL_FROST: Action = Action {
-    label: "Eternal Frost",
     plays: &[play(M1102, "1102020 AM_Skill02")],
     effect: Effect { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
 static GLACIAL_GAZE: Action = Action {
-    label: "Glacial Gaze",
     plays: &[play(M1102, "1102030 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
 
-static BA1: Action = Action {
-    label: "Frigid Light 1",
-    plays: &[play(M1102, "1102001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1102, "1102001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
 static BA2: Action = Action {
-    label: "Frigid Light 2",
     plays: &[play(M1102, "1102002 AM_Attack02")],
     after: &[&BA1],
     cast_position: Grounded,
     also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static BA3: Action = Action {
-    label: "Frigid Light 3",
-    plays: &[play(M1102, "1102003 AM_Attack03")],
-    after: &[&BA2, &DC, &FREEZING_THORNS],
-    ..BASIC_ATTACK
-};
-static BA4: Action =
-    Action { label: "Frigid Light 4", plays: &[play(M1102, "1102004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static BA5: Action =
-    Action { label: "Frigid Light 5", plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static DC: Action = Action { label: "Frigid Light", plays: &[play(M1102, "1102009 AM_Attack02_Limit")], ..ACTION };
-static HA: Action =
-    Action { label: "Frigid Light", plays: &[play(M1102, "1102010 AM_Skill01_2")], cast_position: Grounded, ..ACTION };
-static MA: Action = Action {
-    label: "Frigid Light Plunge",
+static BA3: Action =
+    Action { plays: &[play(M1102, "1102003 AM_Attack03")], after: &[&BA2, &DC, &FREEZING_THORNS], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1102, "1102004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static BA5: Action = Action { plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
+static DC: Action = Action { plays: &[play(M1102, "1102009 AM_Attack02_Limit")], ..ACTION };
+static HA: Action = Action { plays: &[play(M1102, "1102010 AM_Skill01_2")], cast_position: Grounded, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1102, "1102007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -78,7 +61,6 @@ static MA: Action = Action {
 };
 
 static DETONATE: Action = Action {
-    label: "Detonate",
     plays: &[play(M1102, "1102011 AM_Skill01_1")],
     input_priority: 1,
     after: &[&BA5, &ETERNAL_FROST, &FREEZING_THORNS, &GLACIAL_GAZE],
@@ -110,7 +92,7 @@ const PRISM_HIT: Hit = play(M1102, "bullet 1102020003").hits[0];
 const GLACIER_HIT: Hit = play(M1102, "bullet 1102030010").hits[0];
 const BURST_CONCERTO: (Kind, f64) = (Concerto, 1500.0);
 static BURST_THORN: Action = Action {
-    label: "Forte - Ice Burst (Thorn)",
+    name: named("Forte - Ice Burst").note("Thorn"),
     element: GLACIO,
     kind: SKILL,
     scaling: Scaling::Atk,
@@ -118,7 +100,7 @@ static BURST_THORN: Action = Action {
     ..ICE_BURST
 };
 static BURST_PRISM: Action = Action {
-    label: "Forte - Ice Burst (Prism)",
+    name: named("Forte - Ice Burst").note("Prism"),
     element: GLACIO,
     kind: SKILL,
     scaling: Scaling::Atk,
@@ -131,7 +113,7 @@ static BURST_PRISM: Action = Action {
     ..ICE_BURST
 };
 static BURST_GLACIER: Action = Action {
-    label: "Forte - Ice Burst (Glacier)",
+    name: named("Forte - Ice Burst").note("Glacier"),
     element: GLACIO,
     kind: SKILL,
     scaling: Scaling::Atk,

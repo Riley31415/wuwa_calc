@@ -57,12 +57,12 @@ static DARK_CORE: Effect = Effect {
         }
     }),
     apply: Some(|f, row| {
-        if f.runs(&BANISH2) {
+        if f.runs(&BANISH_BREAKDOWN_FORM2) {
             row.add(AddMv, 16801.5 * (f.stacks - 1) as f64, ANY);
         }
     }),
     after_hit: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&BANISH2]), LAST_HIT]),
+        when: Trigger::All(&[Trigger::Action(&[&BANISH_BREAKDOWN_FORM2]), LAST_HIT]),
         takes: &[own(&DARK_CORE)],
         ..CHANGE
     }],
@@ -115,7 +115,6 @@ const LAY_MIDAIR_3: Hook = |f| lay_every_2s(f, &MIDAIR_3_GAP, 1);
 const LAY_EROSION_FIELD: Hook = |f| lay_every_2s(f, &EROSION_FIELD_GAP, 2);
 
 static BA1: Action = Action {
-    label: "Stagecraft Form 1",
     plays: &[play(M1211, "1211001 AM_AttackI-01")],
     cast_position: Grounded,
     lacks: &[&BREAKDOWN_FORM],
@@ -123,34 +122,21 @@ static BA1: Action = Action {
     also: &[Input::SwapIn],
     ..STAGECRAFT_BASIC
 };
-static BA2: Action = Action {
-    label: "Stagecraft Form 2",
-    plays: &[play(M1211, "1211002 AM_AttackI-02")],
-    after: &[&BA1],
-    ..STAGECRAFT_BASIC
-};
+static BA2: Action = Action { plays: &[play(M1211, "1211002 AM_AttackI-02")], after: &[&BA1], ..STAGECRAFT_BASIC };
 static BA3: Action = Action {
-    label: "Stagecraft Form 3",
     plays: &[play(M1211, "1211003 AM_AttackI-03")],
     bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_3_GAP, 1))],
     after: &[&BA2],
     ..STAGECRAFT_BASIC
 };
 static BA4: Action = Action {
-    label: "Stagecraft Form 4",
     plays: &[play(M1211, "1211004 AM_AttackI-04")],
     bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_4_GAP, 1))],
     after: &[&BA3, &DC, &ITS_BEEN_A_WHILE],
     ..STAGECRAFT_BASIC
 };
-static HA: Action = Action {
-    label: "Stagecraft Form",
-    plays: &[play(M1211, "1211011 AM_Hold01")],
-    cast_position: Grounded,
-    ..IN_STAGECRAFT
-};
-static MA: Action = Action {
-    label: "Stagecraft Form Plunge",
+static HA: Action = Action { plays: &[play(M1211, "1211011 AM_Hold01")], cast_position: Grounded, ..IN_STAGECRAFT };
+static PLUNGE: Action = Action {
     plays: &[play(M1211, "1211021 AM_AirAttack_Start"), play(M1211, "1211021 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -158,15 +144,10 @@ static MA: Action = Action {
     also: &[Input::SwapIn],
     ..IN_STAGECRAFT
 };
-static DC: Action = Action {
-    label: "Stagecraft Form 3",
-    plays: &[play(M1211, "1211031 AM_AttackI-03_limit")],
-    cast_position: Grounded,
-    ..IN_STAGECRAFT
-};
+static DC: Action =
+    Action { plays: &[play(M1211, "1211031 AM_AttackI-03_limit")], cast_position: Grounded, ..IN_STAGECRAFT };
 
-static UBA1: Action = Action {
-    label: "Breakdown Form 1",
+static BREAKDOWN_FORM1: Action = Action {
     plays: &[play(M1211, "1211005 AM_AttackII_01")],
     casts: &[(Forte1, -18.0)],
     cast_position: Grounded,
@@ -174,81 +155,72 @@ static UBA1: Action = Action {
     also: &[Input::SwapIn],
     ..BREAKDOWN_BASIC
 };
-static UBA2: Action = Action {
-    label: "Breakdown Form 2",
+static BREAKDOWN_FORM2: Action = Action {
     plays: &[play(M1211, "1211006 AM_AttackII_02")],
     casts: &[(Forte1, -46.0)],
-    after: &[&UBA1],
+    after: &[&BREAKDOWN_FORM1],
     ..BREAKDOWN_BASIC
 };
-static UBA3: Action = Action {
-    label: "Breakdown Form 3",
+static BREAKDOWN_FORM3: Action = Action {
     plays: &[play(M1211, "1211007 AM_AttackII_03")],
     bullets: &[laid(LAY_BREAKDOWN_3)],
     casts: &[(Forte1, -30.0)],
-    after: &[&UBA2],
+    after: &[&BREAKDOWN_FORM2],
     ..BREAKDOWN_BASIC
 };
-static UBA4: Action = Action {
-    label: "Breakdown Form 4",
+static BREAKDOWN_FORM4: Action = Action {
     plays: &[play(M1211, "1211008 AM_AttackII_04")],
     bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))],
     casts: &[(Forte1, -58.0)],
-    after: &[&UBA3, &UDC],
+    after: &[&BREAKDOWN_FORM3, &BREAKDOWN_FORM_DC],
     cast_position: Grounded,
     ..BREAKDOWN_BASIC
 };
-static UBA4_HOLD: Action = Action {
+static BREAKDOWN_FORM4_HOLD: Action = Action {
     input_priority: 1,
-    after: &[&UBA3, &UDC],
+    after: &[&BREAKDOWN_FORM3, &BREAKDOWN_FORM_DC],
     cast_position: Grounded,
     holds: &[&BREAKDOWN_FORM],
-    ..on_input(&UBA4, Input::BasicHold)
+    ..on_input(&BREAKDOWN_FORM4, Input::BasicHold)
 };
-static UMBA1: Action = Action {
-    label: "Breakdown Form 1",
+static BREAKDOWN_FORM_MA1: Action = Action {
     plays: &[play(M1211, "1211025 AM_AirAttackII_01_Start")],
     casts: &[(Forte1, -18.0)],
     cast_position: Midair,
     input_priority: 0,
     ..BREAKDOWN_BASIC
 };
-static UMBA2: Action = Action {
-    label: "Breakdown Form 2",
+static BREAKDOWN_FORM_MA2: Action = Action {
     plays: &[play(M1211, "1211026 AM_AirAttackII_02_Start")],
     casts: &[(Forte1, -46.0)],
-    after: &[&UMBA1],
+    after: &[&BREAKDOWN_FORM_MA1],
     cast_position: Midair,
     ..BREAKDOWN_BASIC
 };
-static UMBA3: Action = Action {
-    label: "Breakdown Form 3",
+static BREAKDOWN_FORM_MA3: Action = Action {
     plays: &[play(M1211, "1211027 AM_AirAttackII_03_Start")],
     bullets: &[laid(LAY_MIDAIR_3)],
     casts: &[(Forte1, -30.0)],
-    after: &[&UMBA2],
+    after: &[&BREAKDOWN_FORM_MA2],
     cast_position: Midair,
     ..BREAKDOWN_BASIC
 };
-static UMBA4: Action = Action {
-    label: "Breakdown Form 4",
+static BREAKDOWN_FORM_MA4: Action = Action {
     plays: &[play(M1211, "1211028 AM_AirAttackII_04_Start")],
     bullets: &[laid(|f| lay_every_2s(f, &MIDAIR_4_GAP, 1))],
     casts: &[(Forte1, -58.0)],
-    after: &[&UMBA3, &UDC, &UMDC],
+    after: &[&BREAKDOWN_FORM_MA3, &BREAKDOWN_FORM_DC, &BREAKDOWN_FORM_DC_MID_AIR],
     in_window: true,
     cast_position: Midair,
     ..BREAKDOWN_BASIC
 };
-static UHA: Action = Action {
-    label: "Breakdown Form",
+static BREAKDOWN_FORM_HA: Action = Action {
     plays: &[play(M1211, "1211015 AM_Hold02")],
     casts: &[(Forte1, -66.0)],
     cast_position: Grounded,
     ..IN_BREAKDOWN
 };
-static UMHA: Action = Action {
-    label: "Breakdown Form",
+static BREAKDOWN_FORM_MA: Action = Action {
     plays: &[play(M1211, "1211022 AM_AirAttack_Start02"), play(M1211, "1211022 AM_AirAttack_End02 midair")],
     casts: &[(Forte1, -37.0)],
     cast_position: Midair,
@@ -257,55 +229,47 @@ static UMHA: Action = Action {
     ..IN_BREAKDOWN
 };
 const BREAKDOWN_COUNTER: Action = Action { casts: &[(Forte1, -52.0)], ..IN_BREAKDOWN };
-static UDC: Action = Action {
-    label: "Breakdown Form 3",
+static BREAKDOWN_FORM_DC: Action = Action {
     plays: &[play(M1211, "1211032 AM_AttackII_03")],
     cast_position: Grounded,
     bullets: &[laid(LAY_BREAKDOWN_3)],
     ..BREAKDOWN_COUNTER
 };
-static UMDC: Action = Action {
-    label: "Breakdown Form 3 (Mid-Air)",
+static BREAKDOWN_FORM_DC_MID_AIR: Action = Action {
     plays: &[play(M1211, "1211033 AM_AirAttackII_03_Start")],
     bullets: &[laid(LAY_MIDAIR_3)],
     cast_position: Midair,
     ..BREAKDOWN_COUNTER
 };
 
-static PHANTOM_BUBBLE: Action = Action {
-    label: "Phantom Bubble",
+static PHANTOM_BUBBLE_STAGECRAFT_FORM: Action = Action {
     plays: &[play(M1211, "1211041 AM_Skill_01")],
     input_priority: 2,
     cast_position: Grounded,
     ..IN_STAGECRAFT
 };
 static BECKON_CD: Cooldown = K1211.cooldown(1211045);
-static BECKON: Action = Action {
-    label: "Beckon",
-    plays: &[play(M1211, "1211045 AM_Skill_02_Start")],
-    shared_cooldown: Some(&BECKON_CD),
-    ..IN_BREAKDOWN
-};
-static BANISH1: Action = Action {
-    label: "Banish 1",
+static BECKON_BREAKDOWN_FORM: Action =
+    Action { plays: &[play(M1211, "1211045 AM_Skill_02_Start")], shared_cooldown: Some(&BECKON_CD), ..IN_BREAKDOWN };
+static BANISH_BREAKDOWN_FORM1: Action = Action {
+    name: named("Banish: Breakdown Form").stage(1),
     plays: &[play(M1211, "1211047 AM_Skill_02_Ex1_Start")],
     shared_cooldown: Some(&BECKON_CD),
     input_priority: 1,
     holds: &[&BREAKDOWN_FORM, &DARK_CORE],
     ..DENIA_ACTION
 };
-static BANISH2: Action = Action {
-    label: "Banish 2",
+static BANISH_BREAKDOWN_FORM2: Action = Action {
+    name: named("Banish: Breakdown Form").stage(2),
     plays: &[play(M1211, "1211048 AM_Skill_02_Ex2_Start forte2=1")],
     input: Input::Skill,
     also: &[Input::Basic],
     input_priority: 2,
-    after: &[&BANISH1],
+    after: &[&BANISH_BREAKDOWN_FORM1],
     ..IN_BREAKDOWN
 };
 
-static FINAL_ACT_STAGECRAFT: Action = Action {
-    label: "Final Act (Stagecraft)",
+static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     plays: &[play(M1211, "1211051 AM_Burst01")],
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
     effect: Effect {
@@ -319,8 +283,7 @@ static FINAL_ACT_STAGECRAFT: Action = Action {
     cast_position: Grounded,
     ..IN_STAGECRAFT
 };
-static FINAL_ACT_BREAKDOWN: Action = Action {
-    label: "Final Act (Breakdown)",
+static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     plays: &[play(M1211, "1211053 AM_Burst02").first_hits(4)],
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
     needs: &[Need::Least(Forte2, 100.0)],
@@ -352,7 +315,7 @@ const fn erosion_pulls<const BULLETS: usize>(field: u64) -> [Bullet; BULLETS] {
     out
 }
 const EROSION_FIELD_DEF: Action = Action {
-    label: "Forte - Erosion Field",
+    name: named("Forte - Erosion Field"),
     element: FUSION,
     scaling: Scaling::Atk,
     node: Node::Forte,
@@ -363,7 +326,7 @@ static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(1211990001)
 static EROSION_FIELD_S4: Action =
     Action { bullets: &erosion_pulls::<11>(1211990002), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
 static EROSION_BURST: Action = Action {
-    label: "Forte - Erosion Field: Fusion Burst",
+    name: named("Forte - Erosion Field: Fusion Burst"),
     element: FUSION,
     kind: STATUS,
     subtype: FUSION_BURST,
@@ -373,7 +336,6 @@ static EROSION_BURST: Action = Action {
 };
 
 static ITS_BEEN_A_WHILE: Action = Action {
-    label: "It's Been A While!",
     plays: &[play(M1211, "1211061 AM_SkillQTE_01")],
     bullets: &[laid(|f| lay_every_2s(f, &ITS_BEEN_A_WHILE_GAP, 2))],
     lacks: &[&BREAKDOWN_FORM],
@@ -381,7 +343,6 @@ static ITS_BEEN_A_WHILE: Action = Action {
     ..DENIA_ACTION
 };
 static KNOCK_KNOCK: Action = Action {
-    label: "Knock Knock",
     plays: &[play(M1211, "1211062 AM_SkillQTE_02")],
     bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))],
     effect: Effect {
@@ -395,7 +356,7 @@ static KNOCK_KNOCK: Action = Action {
     ..IN_BREAKDOWN
 };
 static UNFINISHED_LIES: Action = Action {
-    label: "Unfinished Lies",
+    name: named("Unfinished Lies"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -443,7 +404,7 @@ static ENTROPY_BREAKDOWN: Effect = Effect {
     duration: B1211.lasts(1211100011),
     stats: &[B1211.line(1211100011)],
     on_cast: Some(|f| {
-        let ends = f.runs(&FINAL_ACT_BREAKDOWN);
+        let ends = f.runs(&FINAL_ACT_BREAKDOWN_FORM);
         if f.is_held(&ENTROPY_STAGECRAFT) && !ends {
             f.revoke(&ENTROPY_BREAKDOWN);
         }
@@ -583,7 +544,7 @@ static S2: Effect = Effect {
         }
     }),
     stats: &[B1211.line(sequence(2))],
-    when: Trigger::Action(&[&BANISH1, &BANISH2]),
+    when: Trigger::Action(&[&BANISH_BREAKDOWN_FORM1, &BANISH_BREAKDOWN_FORM2]),
     ..PIECE
 };
 static TIDES_BURST: Effect =
@@ -599,8 +560,10 @@ static DEGENERATE_VOIDMATTER: Effect = Effect {
 };
 static TIDES_STRAIN: Effect =
     Effect { name: "Denia S2: Tossed in the Tides of Reality (strain)", ..B1211.buff(1211702205) };
-const SPENDS_FULL_CORE: Trigger =
-    Trigger::All(&[Trigger::Action(&[&BA4, &PHANTOM_BUBBLE]), Trigger::If(|f| f.stacks_of(&DARK_CORE) >= 5)]);
+const SPENDS_FULL_CORE: Trigger = Trigger::All(&[
+    Trigger::Action(&[&BA4, &PHANTOM_BUBBLE_STAGECRAFT_FORM]),
+    Trigger::If(|f| f.stacks_of(&DARK_CORE) >= 5),
+]);
 static S3: Effect = Effect {
     name: "Denia S3: Through Dark and Wind, the Erlking Follows",
     rows: rows(&[sequence(3), buff(1211702303), buff(1211702305), buff(1211702306)]),
@@ -608,11 +571,11 @@ static S3: Effect = Effect {
     at_start: &[Change { gives: &[own(&DARK_CORE).n(5)], ..CHANGE }],
     retypes: Some((SPENDS_FULL_CORE, LIBERATION)),
     pays: &[
-        Pay { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN]), stats: &[B1211.line(sequence(3))], ..PAY },
+        Pay { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN_FORM]), stats: &[B1211.line(sequence(3))], ..PAY },
         Pay {
             when: Trigger::All(&[
                 SPENDS_FULL_CORE,
-                Trigger::Any(&[Trigger::Bullet(&BA4, 0), Trigger::Bullet(&PHANTOM_BUBBLE, -1)]),
+                Trigger::Any(&[Trigger::Bullet(&BA4, 0), Trigger::Bullet(&PHANTOM_BUBBLE_STAGECRAFT_FORM, -1)]),
             ]),
             stats: &[(AddMv, 120000.0, ANY)],
             ..PAY
@@ -624,7 +587,7 @@ static S3: Effect = Effect {
 static S4: Effect = Effect { name: "Denia S4: From the Far Beyond, to the Far Beyond", ..PIECE };
 static S5: Effect = Effect {
     name: "Denia S5: If Lies Patch Up a Heart",
-    when: Trigger::Action(&[&FINAL_ACT_STAGECRAFT]),
+    when: Trigger::Action(&[&FINAL_ACT_STAGECRAFT_FORM]),
     ..B1211.buff(1211702501).worn()
 };
 static EROSION_BURST_SPENT: Effect = Effect { rows: rows(&[buff(1211702612)]), ..BUFF };
@@ -653,7 +616,7 @@ static S6: Effect = Effect {
             plays: &[&EROSION_BURST],
             ..CHANGE
         },
-        Change { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN]), takes: &[enemy(&EROSION_BURST_SPENT)], ..CHANGE },
+        Change { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN_FORM]), takes: &[enemy(&EROSION_BURST_SPENT)], ..CHANGE },
     ],
     ..PIECE
 };
@@ -687,11 +650,14 @@ pub static DENIA_RESONATOR: Resonator = Resonator {
 
 const WEAPONS: &[&Weapons] = &[&FORGED_DWARF_STAR, &COSMIC_RIPPLES, &BOSON_ASTROLABE, &STRINGMASTER, &AUGMENT];
 fn visit(basics: Vec<Word>, echoes: Vec<Word>) -> Vec<Word> {
-    let nuke = rotation![BANISH1, BANISH2, FINAL_ACT_BREAKDOWN];
-    [rotation![FINAL_ACT_STAGECRAFT], basics, nuke, echoes, rotation![UNFINISHED_LIES]].concat()
+    let nuke = rotation![BANISH_BREAKDOWN_FORM1, BANISH_BREAKDOWN_FORM2, FINAL_ACT_BREAKDOWN_FORM];
+    [rotation![FINAL_ACT_STAGECRAFT_FORM], basics, nuke, echoes, rotation![UNFINISHED_LIES]].concat()
 }
 fn two_visits(first: Vec<Word>, second: Vec<Word>) -> Vec<Word> {
-    let (swap_in, intro) = (rotation![SWAP_IN, BA1, PHANTOM_BUBBLE], rotation![ITS_BEEN_A_WHILE, BA4, PHANTOM_BUBBLE]);
+    let (swap_in, intro) = (
+        rotation![SWAP_IN, BA1, PHANTOM_BUBBLE_STAGECRAFT_FORM],
+        rotation![ITS_BEEN_A_WHILE, BA4, PHANTOM_BUBBLE_STAGECRAFT_FORM],
+    );
     [swap_in, first, intro, second].concat()
 }
 fn one_echo() -> Vec<Word> {
@@ -716,8 +682,16 @@ pub static DENIA_BURST: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Liberation, Sub::FlatAtk, Sub::Skill, Sub::Basic])
     },
     rotations: |sequence| {
-        let basics = || rotation![UBA1, UBA2, UBA3, UBA4];
-        let midair = rotation![UBA1, UBA2.commit(0), JUMP, UMBA1, UMBA2, UMBA3, UMBA4];
+        let basics = || rotation![BREAKDOWN_FORM1, BREAKDOWN_FORM2, BREAKDOWN_FORM3, BREAKDOWN_FORM4];
+        let midair = rotation![
+            BREAKDOWN_FORM1,
+            BREAKDOWN_FORM2.commit(0),
+            JUMP,
+            BREAKDOWN_FORM_MA1,
+            BREAKDOWN_FORM_MA2,
+            BREAKDOWN_FORM_MA3,
+            BREAKDOWN_FORM_MA4
+        ];
         let short = visit(basics(), any_echo());
         let long = visit([basics(), basics()].concat(), one_echo());
         if sequence < 3 {
@@ -744,10 +718,11 @@ pub static DENIA_STRAIN: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Liberation, Sub::AtkPct, Sub::FlatAtk, Sub::Skill, Sub::Basic])
     },
     rotations: |sequence| {
-        let midair = rotation![UBA1, UBA2.commit(0), JUMP, UMBA1, UMBA2];
+        let midair =
+            rotation![BREAKDOWN_FORM1, BREAKDOWN_FORM2.commit(0), JUMP, BREAKDOWN_FORM_MA1, BREAKDOWN_FORM_MA2];
         let main = visit(midair.clone(), any_echo());
         vec![if sequence < 3 {
-            let dodged = [rotation![UBA1, UBA2.commit(0), DODGE], midair].concat();
+            let dodged = [rotation![BREAKDOWN_FORM1, BREAKDOWN_FORM2.commit(0), DODGE], midair].concat();
             two_visits(visit(dodged, any_echo()), main)
         } else {
             [rotation![SWAP_IN, BA1, ITS_BEEN_A_WHILE], main].concat()

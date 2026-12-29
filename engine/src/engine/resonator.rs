@@ -6,6 +6,7 @@ use super::mechanics::class_break;
 use super::rotation::SWAP;
 use super::stamina::Rate;
 use super::stats::*;
+use super::title::{UNNAMED, named};
 use std::sync::OnceLock;
 
 pub struct Resonator {
@@ -199,7 +200,7 @@ static JUMP: Action = Action {
 pub const STAMINA_TO_GLIDE: f64 = 11.0;
 pub static CAN_GLIDE: Effect = Effect { duration: Duration::Frames(180), ..BUFF };
 pub static GLIDE: Action = Action {
-    label: "Glide",
+    name: named("Glide"),
     cast: Cast::Jump,
     input: Input::Jump,
     input_priority: -1,
@@ -298,8 +299,8 @@ fn dodges(body: Body, holds: &[E], form_lacks: &[E]) -> Vec<P> {
     let locked: &[E] = Vec::leak([LOCKED, form_lacks].concat());
     let mut out: Vec<P> = Vec::new();
     for way in 0..2 {
-        let (label, input_priority) = (["", "Forward"][way], -1 - way as i32);
-        let own = |of: Action| Action { label, input_priority, holds, lacks: locked, ..of };
+        let (name, input_priority) = ([UNNAMED, named("Forward")][way], -1 - way as i32);
+        let own = |of: Action| Action { name, input_priority, holds, lacks: locked, ..of };
         let window = f.air_end.unwrap_or((NEVER, f.air[way]));
         let falls = Action {
             chain_frame: Some(window.0),

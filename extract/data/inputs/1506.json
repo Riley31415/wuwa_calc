@@ -51,7 +51,12 @@
       {"skill": 100004, "when": [["not", "tag", 1748929007], ["not", "moving"], ["not", "tag", -69562997]]},
       {"skill": 100003, "when": [["not", "tag", 1748929007]]}
     ],
-    "holdAfter": {"Basic": 0.2, "Skill": 0.2}
+    "holdAfter": {"Basic": 0.2, "Skill": 0.2},
+    "Swap in": [
+      {"skill": 1506043, "when": [["air"]]},
+      {"skill": 1506042, "when": [["not", "unread", "GetDynamicEntity(GetCustomEntityId(EntityId, 1)): tag 行为状态.逻辑状态.隐身.不被子弹命中"], ["unread", "VSize(Conv_VectorDoubleToVector(D_Subtract_VectorVector(D_K2_GetActorLocation(), D_K2_GetActorLocation()))) < 600"]]},
+      {"skill": 1506041}
+    ]
   },
   "tags": {"-1970535311": "角色.R2T1FeibiMd10011.逻辑.延奏标识1", "-1876550146": "角色.R2T1FeibiMd10011.逻辑.可重击Ex", "-1812350413": "角色.R2T1FeibiMd10011.被动.被动1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-248004880": "角色.R2T1FeibiMd10011.逻辑.瞬移计数", "-104846425": "角色.R2T1FeibiMd10011.逻辑.可觉醒", "-69562997": "功能.功能制作.保持持续奔跑", "37344055": "角色.R2T1FeibiMd10011.逻辑.飞行计数", "623494092": "角色.R2T1FeibiMd10011.技能.圈内普攻2", "672724995": "角色.R2T1FeibiMd10011.逻辑.飞行计数2", "691571478": "角色.R2T1FeibiMd10011.逻辑.动作前摇", "1223823795": "角色.R2T1FeibiMd10011.技能.普攻1", "1240601414": "角色.R2T1FeibiMd10011.技能.普攻2", "1615892223": "角色.R2T1FeibiMd10011.逻辑.魔法阵内", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1940616802": "角色.R2T1FeibiMd10011.逻辑.隐藏闪避", "2004956933": "角色.R2T1FeibiMd10011.技能.圈内普攻1"}
 }

@@ -29,7 +29,6 @@ static ASCENDANT_READY: Effect = Effect {
 const READIES_ASCENDANT: Effect = Effect { at_cast: &[Change { gives: &[own(&ASCENDANT_READY)], ..CHANGE }], ..BUFF };
 
 static BA1: Action = Action {
-    label: "Stringblade 1",
     plays: &[play(M1413, "1413010 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&EPHEMERAL_TRANSCENDENCE],
@@ -37,29 +36,17 @@ static BA1: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA2: Action = Action {
-    label: "Stringblade 2",
-    plays: &[play(M1413, "1413020 AM_Attack02")],
-    after: &[&BA1],
-    effect: READIES_ASCENDANT,
-    ..BASIC_ATTACK
-};
+static BA2: Action =
+    Action { plays: &[play(M1413, "1413020 AM_Attack02")], after: &[&BA1], effect: READIES_ASCENDANT, ..BASIC_ATTACK };
 static MA1: Action = Action {
-    label: "Stringblade 1",
     plays: &[play(M1413, "14130111 AM_AirAttack01")],
     cast_position: Midair,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA2: Action = Action {
-    label: "Stringblade 2",
-    plays: &[play(M1413, "14130112 AM_AttackEX01")],
-    after: &[&MA1],
-    cast_position: Midair,
-    ..BASIC_ATTACK
-};
+static MA2: Action =
+    Action { plays: &[play(M1413, "14130112 AM_AttackEX01")], after: &[&MA1], cast_position: Midair, ..BASIC_ATTACK };
 static MA3: Action = Action {
-    label: "Stringblade 3",
     plays: &[play(M1413, "14130113 AM_AirAttack02_2"), play(M1413, "14130113 AM_AirAttack02_End midair")],
     after: &[&MA2],
     cast_position: Midair,
@@ -67,7 +54,7 @@ static MA3: Action = Action {
     ..BASIC_ATTACK
 };
 static MA3_SKILL: Action = Action {
-    label: "Stringblade 3 (Skill)",
+    name: noted("Skill"),
     plays: &[play(M1413, "14130114 AM_AirAttack02_2"), play(M1413, "14130114 AM_AirAttack02_End midair")],
     input_priority: 0,
     cast_position: Midair,
@@ -82,7 +69,6 @@ static SWORD_FLIGHT: Effect = Effect {
     ..BUFF
 };
 static PLUNGE: Action = Action {
-    label: "Plunging Attack",
     plays: &[play(M1413, "14130110 AM_AirAttack_End midair")],
     input_priority: 0,
     cast_position: Midair,
@@ -92,17 +78,14 @@ static PLUNGE: Action = Action {
 };
 static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
 static BA3: Action = Action {
-    label: "Stringblade 3",
     plays: &[play(M1413, "1413030 AM_Attack03")],
     after: &[&BA2, &MA3, &MA3_SKILL, &PLUNGE, &TUNE_BREAK],
     effect: READIES_ASCENDANT,
     ..BASIC_ATTACK
 };
-static DC: Action =
-    Action { label: "Stringblade", plays: &[play(M1413, "14130130 AM_Attack03")], effect: READIES_ASCENDANT, ..ACTION };
+static DC: Action = Action { plays: &[play(M1413, "14130130 AM_Attack03")], effect: READIES_ASCENDANT, ..ACTION };
 
-static STRINGBLADE_HEAVY: Action = Action {
-    label: "Stringblade",
+static HA: Action = Action {
     plays: &[play(M1413, "1413070 AM_Skill01")],
     end_position: Midair,
     needs: &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
@@ -130,7 +113,6 @@ static STRINGBLADE_HEAVY: Action = Action {
 };
 
 static JUDGEMENT: Action = Action {
-    label: "Severing Note: Judgement",
     plays: &[play(M1413, "1413060 AM_AttackSpecial02")],
     cast_position: Grounded,
     casts: &[(Forte1, 0.0)],
@@ -148,14 +130,9 @@ static JUDGEMENT: Action = Action {
     }],
     ..ACTION
 };
-static BA4: Action = Action {
-    label: "Stringblade 4",
-    plays: &[play(M1413, "1413040 AM_Attack04")],
-    after: &[&BA3, &DC, &JUDGEMENT],
-    ..BASIC_ATTACK
-};
+static BA4: Action =
+    Action { plays: &[play(M1413, "1413040 AM_Attack04")], after: &[&BA3, &DC, &JUDGEMENT], ..BASIC_ATTACK };
 static ASCENDANT: Action = Action {
-    label: "Severing Note: Ascendant",
     plays: &[play(M1413, "1413050 AM_AttackSpecial01")],
     input_priority: 1,
     after: &[&BA2, &BA3, &DC],
@@ -188,8 +165,7 @@ macro_rules! hits {
         }),*]
     };
 }
-static EPHEMERAL1: Action = Action {
-    label: "Ephemeral Transcendence 1",
+static EPHEMERAL_TRANSCENDENCE1: Action = Action {
     element: AERO,
     kind: BASIC,
     scaling: Scaling::Atk,
@@ -203,13 +179,12 @@ static EPHEMERAL1: Action = Action {
     ],
     ..EPHEMERAL
 };
-static EPHEMERAL2: Action = Action {
-    label: "Ephemeral Transcendence 2",
+static EPHEMERAL_TRANSCENDENCE2: Action = Action {
     element: AERO,
     kind: BASIC,
     scaling: Scaling::Atk,
     plays: &[play(M1413, "1413081 AM_AttackEX02")],
-    after: &[&EPHEMERAL1],
+    after: &[&EPHEMERAL_TRANSCENDENCE1],
     bullets: hits![
         (14, 2311.0, 42.0, 83.0, 1328.0, 527.0),
         (17, 2311.0, 42.0, 83.0, 1328.0, 527.0),
@@ -219,13 +194,12 @@ static EPHEMERAL2: Action = Action {
     ],
     ..EPHEMERAL
 };
-static EPHEMERAL3: Action = Action {
-    label: "Ephemeral Transcendence 3",
+static EPHEMERAL_TRANSCENDENCE3: Action = Action {
     element: AERO,
     kind: BASIC,
     scaling: Scaling::Atk,
     plays: &[play(M1413, "1413082 AM_AttackEX03")],
-    after: &[&EPHEMERAL2],
+    after: &[&EPHEMERAL_TRANSCENDENCE2],
     bullets: hits![
         (10, 2088.0, 38.0, 75.0, 1200.0, 476.0),
         (20, 3132.0, 57.0, 113.0, 1800.0, 714.0),
@@ -235,13 +209,12 @@ static EPHEMERAL3: Action = Action {
     ],
     ..EPHEMERAL
 };
-static EPHEMERAL4: Action = Action {
-    label: "Ephemeral Transcendence 4",
+static EPHEMERAL_TRANSCENDENCE4: Action = Action {
     element: AERO,
     kind: BASIC,
     scaling: Scaling::Atk,
     plays: &[play(M1413, "1413083 AM_AttackEX04")],
-    after: &[&EPHEMERAL3],
+    after: &[&EPHEMERAL_TRANSCENDENCE3],
     bullets: hits![
         (10, 1810.0, 33.0, 65.0, 1040.0, 412.0),
         (23, 1810.0, 33.0, 65.0, 1040.0, 412.0),
@@ -251,8 +224,7 @@ static EPHEMERAL4: Action = Action {
     ],
     ..EPHEMERAL
 };
-static EPHEMERAL_DODGE_COUNTER: Action = Action {
-    label: "Ephemeral Transcendence",
+static EPHEMERAL_TRANSCENDENCE_DC: Action = Action {
     element: AERO,
     kind: BASIC,
     scaling: Scaling::Atk,
@@ -267,8 +239,7 @@ static EPHEMERAL_DODGE_COUNTER: Action = Action {
     ],
     ..EPHEMERAL
 };
-static HEAVENS_RECKONING: Action = Action {
-    label: "Heaven's Reckoning",
+static HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE: Action = Action {
     node: Node::Forte,
     plays: &[play(M1413, "14130100 AM_Skill02")],
     input_priority: 1,
@@ -281,27 +252,25 @@ static HEAVENS_RECKONING: Action = Action {
 };
 
 static BILLOWS_BENEATH_HEAVEN: Action = Action {
-    label: "Billows Beneath Heaven",
     plays: &[play(M1413, "14130140 AM_Burst01")],
     end_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&HEAVENS_CLARITY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static TONALITY_SHIFT: Action = Action {
-    label: "Tonality Shift",
     plays: &[play(M1413, "14130150 AM_QTE")],
     end_position: Midair,
     effect: Effect { at_cast: &[Change { gives: &[own(&RESONANT_CHIME), own(&SWORD_FLIGHT)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static JUQUE_PERDITION: Action = Action {
-    label: "Basic - Juque Perdition (S1)",
+    name: named("Basic - Juque Perdition").note("S1"),
     node: Node::Normal,
     plays: &[play(M1413, "bullet 1413019001").apart()],
     ..ACTION
 };
 static LINGERING_SONG: Action = Action {
-    label: "Lingering Song",
+    name: named("Lingering Song"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -329,13 +298,13 @@ static MINDLOCK: Effect = Effect {
 };
 fn mindlock_bonus(f: &Fight) -> f64 {
     let pays = f.runs_any(&[
-        &STRINGBLADE_HEAVY,
-        &EPHEMERAL1,
-        &EPHEMERAL2,
-        &EPHEMERAL3,
-        &EPHEMERAL4,
-        &EPHEMERAL_DODGE_COUNTER,
-        &HEAVENS_RECKONING,
+        &HA,
+        &EPHEMERAL_TRANSCENDENCE1,
+        &EPHEMERAL_TRANSCENDENCE2,
+        &EPHEMERAL_TRANSCENDENCE3,
+        &EPHEMERAL_TRANSCENDENCE4,
+        &EPHEMERAL_TRANSCENDENCE_DC,
+        &HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE,
         &BILLOWS_BENEATH_HEAVEN,
     ]) || f.runs(&JUQUE_PERDITION) && f.is_held(&S6);
     let stacks = f.enemy_stacks(&MINDLOCK);
@@ -380,7 +349,7 @@ static HEAVENS_CLARITY: Effect = Effect {
     name: "Qingxiao: Heaven's Clarity",
     rows: rows(&[buff(1413700412)]),
     lost_at_end: RUNS_RECKONING,
-    at_cast: &[Change { when: Trigger::Action(&[&STRINGBLADE_HEAVY]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&HA]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
     on_hit: Some(|f| {
         if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &DC, &ASCENDANT])
             && let Some(hit) = f.hit()
@@ -390,7 +359,7 @@ static HEAVENS_CLARITY: Effect = Effect {
     }),
     ..BUFF
 };
-const RUNS_RECKONING: Trigger = Trigger::Action(&[&HEAVENS_RECKONING]);
+const RUNS_RECKONING: Trigger = Trigger::Action(&[&HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE]);
 static RECKONING_ENHANCED: Effect = Effect {
     name: "Qingxiao: Heaven's Reckoning Enhancement",
     rows: rows(&[buff(1413700413)]),
@@ -398,7 +367,7 @@ static RECKONING_ENHANCED: Effect = Effect {
     stats: &[(MulMv, 100.0, ANY)],
     when: RUNS_RECKONING,
     on_hit: Some(|f| {
-        if f.runs(&HEAVENS_RECKONING)
+        if f.runs(&HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE)
             && let Some(hit) = f.hit()
         {
             f.gain(&[(Offtune, 19.0 * hit.gives[Offtune])]);
@@ -422,8 +391,20 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-const SPENDS_SEALS: &[&Action] =
-    &[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &EPHEMERAL1, &EPHEMERAL2, &EPHEMERAL3, &EPHEMERAL4];
+const SPENDS_SEALS: &[&Action] = &[
+    &BA1,
+    &BA2,
+    &BA3,
+    &BA4,
+    &MA1,
+    &MA2,
+    &MA3,
+    &MA3_SKILL,
+    &EPHEMERAL_TRANSCENDENCE1,
+    &EPHEMERAL_TRANSCENDENCE2,
+    &EPHEMERAL_TRANSCENDENCE3,
+    &EPHEMERAL_TRANSCENDENCE4,
+];
 static S1: Effect = Effect {
     name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
     rows: rows(&[buff(1413701102), buff(1413701605), buff(1413701606), buff(1413701607), buff(1413701610)]),
@@ -454,7 +435,7 @@ static S2: Effect = Effect {
     name: "Qingxiao S2: Like Petals That Fall Without a Sound",
     rows: rows(&[sequence(2), buff(1413701202), buff(1413701303)]),
     on_start: Some(|f| f.raise_max(&MINDLOCK, 10)),
-    when: Trigger::Action(&[&STRINGBLADE_HEAVY]),
+    when: Trigger::Action(&[&HA]),
     ..B1413.buff(sequence(2)).worn()
 };
 static S3: Effect = Effect {
@@ -465,10 +446,10 @@ static S3: Effect = Effect {
 static WORLD_IN_CHORUS: Effect = Effect {
     name: "Qingxiao S3: World in Chorus",
     rows: rows(&[buff(1413701204)]),
-    lost_at_cast: Trigger::Action(&[&STRINGBLADE_HEAVY]),
+    lost_at_cast: Trigger::Action(&[&HA]),
     max_stacks: 25,
     apply: Some(|f, row| {
-        if f.runs(&HEAVENS_RECKONING)
+        if f.runs(&HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE)
             && let Some(hit) = f.hit()
         {
             row.add(AddMv, 0.03 * hit.mv * f.stacks as f64, ANY);
@@ -498,7 +479,12 @@ static S6: Effect = Effect {
     name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
     rows: rows(&[buff(1413701601), buff(1413701602)]),
     stats: &[B1413.line(1413701601)],
-    when: Trigger::Action(&[&STRINGBLADE_HEAVY, &HEAVENS_RECKONING, &BILLOWS_BENEATH_HEAVEN, &JUQUE_PERDITION]),
+    when: Trigger::Action(&[
+        &HA,
+        &HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE,
+        &BILLOWS_BENEATH_HEAVEN,
+        &JUQUE_PERDITION,
+    ]),
     converts: &[Convert { per: 0.2 * STRAIN_CONVERT.per, ..STRAIN_CONVERT }],
     ..PIECE
 };
@@ -523,8 +509,15 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
                 Trigger::If(|f| f.me().position == Midair),
                 Trigger::Any(&[
                     Trigger::Cast(&[Cast::AirDodge]),
-                    Trigger::Action(&[&MA1, &MA2, &EPHEMERAL1, &EPHEMERAL2, &EPHEMERAL3, &EPHEMERAL4]),
-                    Trigger::Action(&[&EPHEMERAL_DODGE_COUNTER, &STRINGBLADE_HEAVY, &HEAVENS_RECKONING]),
+                    Trigger::Action(&[
+                        &MA1,
+                        &MA2,
+                        &EPHEMERAL_TRANSCENDENCE1,
+                        &EPHEMERAL_TRANSCENDENCE2,
+                        &EPHEMERAL_TRANSCENDENCE3,
+                        &EPHEMERAL_TRANSCENDENCE4,
+                    ]),
+                    Trigger::Action(&[&EPHEMERAL_TRANSCENDENCE_DC, &HA, &HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE]),
                 ]),
             ]),
             gives: &[own(&SWORD_FLIGHT)],
@@ -567,14 +560,14 @@ pub static QINGXIAO: Loadout = Loadout {
                 MA1,
                 MA3_SKILL,
                 JUDGEMENT,
-                STRINGBLADE_HEAVY,
-                EPHEMERAL1,
-                EPHEMERAL2,
-                EPHEMERAL3,
-                EPHEMERAL4,
+                HA,
+                EPHEMERAL_TRANSCENDENCE1,
+                EPHEMERAL_TRANSCENDENCE2,
+                EPHEMERAL_TRANSCENDENCE3,
+                EPHEMERAL_TRANSCENDENCE4,
             ];
             let from_reckoning = rotation![
-                HEAVENS_RECKONING,
+                HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE,
                 BILLOWS_BENEATH_HEAVEN,
                 BA1,
                 BA2,
@@ -587,7 +580,7 @@ pub static QINGXIAO: Loadout = Loadout {
         };
         vec![
             extended_by(vec![]),
-            extended_by(rotation![EPHEMERAL1, EPHEMERAL2]),
+            extended_by(rotation![EPHEMERAL_TRANSCENDENCE1, EPHEMERAL_TRANSCENDENCE2]),
             // rotation![
             //     START_LAST,
             //     BA1,
@@ -601,14 +594,14 @@ pub static QINGXIAO: Loadout = Loadout {
             //     BA3,
             //     BA4,
             //     JUDGEMENT,
-            //     STRINGBLADE_HEAVY,
-            //     EPHEMERAL1,
-            //     EPHEMERAL2,
-            //     EPHEMERAL3,
-            //     EPHEMERAL4,
-            //     EPHEMERAL1,
-            //     EPHEMERAL2,
-            //     HEAVENS_RECKONING,
+            //     HA,
+            //     EPHEMERAL_TRANSCENDENCE1,
+            //     EPHEMERAL_TRANSCENDENCE2,
+            //     EPHEMERAL_TRANSCENDENCE3,
+            //     EPHEMERAL_TRANSCENDENCE4,
+            //     EPHEMERAL_TRANSCENDENCE1,
+            //     EPHEMERAL_TRANSCENDENCE2,
+            //     HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE,
             //     BILLOWS_BENEATH_HEAVEN,
             //     BA1,
             //     BA2,

@@ -20,7 +20,6 @@ const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 const ONE_CONCENTRATION: &[(Kind, f64)] = &[(Forte1, 1.0)];
 
 static BA1: Action = Action {
-    label: "Destined Promise 1",
     plays: &[play(M1103, "1103005 AM_Attack01")],
     bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
     cast_position: Grounded,
@@ -28,50 +27,40 @@ static BA1: Action = Action {
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
-    label: "Destined Promise 2",
     plays: &[play(M1103, "1103006 AM_Attack02")],
     bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
     after: &[&BA1],
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
-    label: "Destined Promise 3",
     plays: &[play(M1103, "1103007 AM_Attack03")],
     bullets: &[Bullet { at: At::Hit(7), gives: ONE_CONCENTRATION, ..BULLET }],
     after: &[&BA2],
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
-    label: "Destined Promise 4",
     plays: &[play(M1103, "1103008 AM_Attack04")],
     bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
     after: &[&BA3],
     ..BASIC_ATTACK
 };
 static BASIC_SWAP_IN: Action = Action {
-    label: "Destined Promise (Swap-In)",
     plays: &[play(M1103, "1103803 AM_ChangeCharacterAttack02")],
     input: Input::SwapIn,
     cast_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-const MA_DEF: Action = Action {
-    label: "Destined Promise",
+const PLUNGE_DEF: Action = Action {
     plays: &[play(M1103, "1103100 AM_AirAttack")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action {
-    label: "Destined Promise (Swap-In)",
-    plays: &[play(M1103, "1103802 AM_Skill01_End")],
-    input: Input::SwapIn,
-    form_of: Some(&MA),
-    ..MA_DEF
-};
+static MA: Action = PLUNGE_DEF;
+static BA: Action =
+    Action { plays: &[play(M1103, "1103802 AM_Skill01_End")], input: Input::SwapIn, form_of: Some(&MA), ..PLUNGE_DEF };
 const DODGE_BACK: Action = Action {
     input_priority: 0,
     end_skill: Some(15),
@@ -80,9 +69,14 @@ const DODGE_BACK: Action = Action {
     ..PERFECT
 };
 static SUCCESSFUL_DODGE: Action = Action { cast_priority: 9, ..DODGE_BACK };
-static SUCCESSFUL_DODGE_FORWARD: Action =
-    Action { label: "Forward", cast_priority: 9, end_skill: Some(13), form_of: Some(&SUCCESSFUL_DODGE), ..DODGE_BACK };
-static DC: Action = Action { label: "Destined Promise", plays: &[play(M1103, "1103004 AM_Attack05")], ..ACTION };
+static SUCCESSFUL_DODGE_FORWARD: Action = Action {
+    name: named("Forward"),
+    cast_priority: 9,
+    end_skill: Some(13),
+    form_of: Some(&SUCCESSFUL_DODGE),
+    ..DODGE_BACK
+};
+static DC: Action = Action { plays: &[play(M1103, "1103004 AM_Attack05")], ..ACTION };
 
 static CONCENTRATION_HEALS: Effect = Effect {
     rows: rows(&[buff(1103200014), buff(1103200015), buff(1103200016), buff(1103200017)]),
@@ -98,7 +92,6 @@ fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
     f.apply_on(f.team(), &CONCENTRATION_HEALS, n as i32);
 }
 static HA: Action = Action {
-    label: "Destined Promise",
     plays: &[
         play(M1103, "1103002 AM_Attack_Hold_Start"),
         play(M1103, "1103002 AM_Attack_Hold_Loop").during(0, 65),
@@ -111,7 +104,7 @@ static HA: Action = Action {
     ..ACTION
 };
 // static HA_LOOP: Action = Action {
-//     label: "Destined Promise (Loop)",
+//     name: named("Destined Promise").note("Loop"),
 //     cast: Cast::Heavy,
 //     node: Node::Normal,
 //     kind: HEAVY,
@@ -129,7 +122,7 @@ static HA: Action = Action {
 //     ..ACTION
 // };
 // static HA_END: Action = Action {
-//     label: "Destined Promise (End)",
+//     name: named("Destined Promise").note("End"),
 //     cast: Cast::Heavy,
 //     node: Node::Normal,
 //     input: Input::BasicHold,
@@ -139,7 +132,6 @@ static HA: Action = Action {
 //     ..ACTION
 // };
 static EMERGENCY_PLAN: Action = Action {
-    label: "Emergency Plan",
     plays: &[play(M1103, "1103101 AM_Skill02")],
     bullets: &[
         Bullet { at: At::Frame(18), element: NONE, kind: NONE, at_hit: HEALS_SELF, ..BULLET },
@@ -167,7 +159,7 @@ static EMERGENCY_PLAN: Action = Action {
 };
 
 static REMNANT: Action = Action {
-    label: "Liberation - Remnant Entities",
+    name: named("Liberation - Remnant Entities"),
     field: true,
     node: Node::Liberation,
     plays: &[play(M1103, "bullet 110360200").apart()],
@@ -194,7 +186,7 @@ static REMNANT_ENTITIES: Effect = Effect {
     ..BUFF
 };
 static MOMENTARY_UNION: Action = Action {
-    label: "Momentary Union",
+    name: named("Momentary Union"),
     plays: &[UNION],
     cast_position: Grounded,
     bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }],
@@ -209,7 +201,6 @@ static MOMENTARY_UNION: Action = Action {
 };
 
 static OVERFLOWING_FROST: Action = Action {
-    label: "Overflowing Frost",
     plays: &[play(M1103, "1103601 AM_SkillQte")],
     effect: Effect {
         at_cast: &[HEALS_SELF[0], Change { when: Trigger::Held(&S3), gives: &[own(&S3_VERITAS)], ..CHANGE }],
@@ -218,7 +209,7 @@ static OVERFLOWING_FROST: Action = Action {
     ..ACTION
 };
 static REJUVENATING_FLOW: Action = Action {
-    label: "Rejuvenating Flow",
+    name: named("Rejuvenating Flow"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),

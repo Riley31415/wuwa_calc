@@ -62,14 +62,9 @@ const ONE_STANDS: &[Change] = &[Change {
     ..CHANGE
 }];
 
-static BA1: Action = Action {
-    label: "Dimming Brush 1",
-    plays: &[play(M1105, "1105001 AM_Attack01")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static BA1: Action = Action { plays: &[play(M1105, "1105001 AM_Attack01")], cast_position: Grounded, ..ACTION };
 static BA1_SWAP_IN: Action = Action {
-    label: "Dimming Brush 1 (Swap-In)",
+    name: noted("Swap-In"),
     plays: &[play(M1105, "1105006 AM_Attack01_1")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -77,44 +72,31 @@ static BA1_SWAP_IN: Action = Action {
     ..ACTION
 };
 static BA2: Action = Action {
-    label: "Dimming Brush 2",
     plays: &[play(M1105, "1105002 AM_Attack02")],
     input_priority: 1,
     after: &[&BA1, &STROKE_OF_GENIUS, &CREATIONS_ZENITH],
     ..ACTION
 };
-static BA3: Action = Action {
-    label: "Dimming Brush 3",
-    plays: &[play(M1105, "1105003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&BA2, &DC],
-    ..ACTION
-};
+static BA3: Action =
+    Action { plays: &[play(M1105, "1105003 AM_Attack03")], input_priority: 1, after: &[&BA2, &DC], ..ACTION };
 
-static MA1: Action = Action {
-    label: "Dimming Brush 1",
+static MA: Action = Action {
+    name: named("Dimming Brush"),
     plays: &[play(M1105, "1105007 AM_Attack02_Air")],
     cast_position: Midair,
     also: &[Input::SwapIn],
     ..ACTION
 };
-static MA2: Action = Action {
-    label: "Dimming Brush 2",
+static PLUNGE: Action = Action {
     plays: &[play(M1105, "1105004 AM_Airattack_End midair")],
     input_priority: 1,
-    after: &[&MA1],
+    after: &[&MA],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static DC: Action = Action {
-    label: "Dimming Brush",
-    plays: &[play(M1105, "1105005 AM_LimmitAtt")],
-    casts: &[(Concerto, 1000.0)],
-    ..ACTION
-};
+static DC: Action = Action { plays: &[play(M1105, "1105005 AM_LimmitAtt")], casts: &[(Concerto, 1000.0)], ..ACTION };
 static HA: Action = Action {
-    label: "Dimming Brush",
     plays: &[play(M1105, "1105010 AM_Attack04")],
     cast_position: Grounded,
     effect: Effect {
@@ -129,14 +111,12 @@ static HA: Action = Action {
 };
 
 static MANIFESTATION: Action = Action {
-    label: "Manifestation",
     plays: &[play(M1105, "1105101 AM_Skill01")],
     bullets: &[calls_imprint(18, CALLS_TWO), imprint_stands(18, TWO_STAND)],
     cast_position: Grounded,
     ..ACTION
 };
-static MIDAIR_MANIFESTATION: Action = Action {
-    label: "Manifestation (Mid-Air)",
+static MANIFESTATION_MID_AIR: Action = Action {
     plays: &[play(M1105, "1105103 AM_Skill02_Air")],
     bullets: &[calls_imprint(24, CALLS_TWO), imprint_stands(24, TWO_STAND)],
     cast_position: Midair,
@@ -148,7 +128,7 @@ const DELIGHT_STACK: Effect = Effect { rows: rows(&[buff(1105120001)]), duration
 // Held at one stack or more, and at two.
 static PAINTERS_DELIGHT: [Effect; 2] = [DELIGHT_STACK, DELIGHT_STACK];
 const STROKE: Action = Action {
-    label: "Stroke of Genius",
+    name: named("Stroke of Genius"),
     end_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0])], ..CHANGE }], ..BUFF },
     input_priority: 1,
@@ -156,8 +136,8 @@ const STROKE: Action = Action {
 };
 static STROKE_OF_GENIUS: Action =
     Action { plays: &[play(M1105, "1105110 AM_Skill03")], cast_position: Grounded, ..STROKE };
-static MIDAIR_STROKE: Action = Action {
-    label: "Stroke of Genius (Mid-Air)",
+static STROKE_OF_GENIUS_MID_AIR: Action = Action {
+    name: named("Stroke of Genius").note("Mid-Air"),
     plays: &[play(M1105, "1105120 AM_Skill03_Air")],
     cast_position: Midair,
     form_of: Some(&STROKE_OF_GENIUS),
@@ -173,14 +153,14 @@ const SECOND_STROKE: Action = Action {
     form_of: Some(&STROKE_OF_GENIUS),
     ..STROKE
 };
-static STROKE_OF_GENIUS2: Action = Action {
-    label: "Stroke of Genius (Painter's Delight)",
+static STROKE_OF_GENIUS_PAINTERS_DELIGHT: Action = Action {
+    name: noted("Painter's Delight"),
     plays: &[play(M1105, "1105111 AM_Skill04")],
     cast_position: Grounded,
     ..SECOND_STROKE
 };
-static MIDAIR_STROKE2: Action = Action {
-    label: "Stroke of Genius (Mid-Air, Painter's Delight)",
+static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
+    name: noted("Mid-Air, Painter's Delight"),
     plays: &[play(M1105, "1105121 AM_Skill04_Air")],
     cast_position: Midair,
     ..SECOND_STROKE
@@ -198,26 +178,21 @@ const ZENITH: Action = Action {
     },
     ..IMPRINT_SKILL
 };
-static CREATIONS_ZENITH: Action = Action {
-    label: "Creation's Zenith",
-    plays: &[play(M1105, "1105112 AM_Skill05")],
-    cast_position: Grounded,
-    ..ZENITH
-};
-static MIDAIR_ZENITH: Action = Action {
-    label: "Creation's Zenith (Mid-Air)",
+static CREATIONS_ZENITH: Action =
+    Action { plays: &[play(M1105, "1105112 AM_Skill05")], cast_position: Grounded, ..ZENITH };
+static CREATIONS_ZENITH_MID_AIR: Action = Action {
+    name: noted("Mid-Air"),
     plays: &[play(M1105, "1105122 AM_Skill05_Air")],
     cast_position: Midair,
     form_of: Some(&CREATIONS_ZENITH),
     ..ZENITH
 };
 static CONJURATION: Action = Action {
-    label: "Conjuration",
     input: Input::BasicHold,
     plays: &[play(M1105, "1105015 AM_Attack05")],
     bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)],
     input_priority: 1,
-    after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA1, &MA2],
+    after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA, &PLUNGE],
     after_casts: &[Cast::PerfectDodge],
     cast_position: Grounded,
     node: Node::Forte,
@@ -229,8 +204,7 @@ static CONJURATION_TAP: Action = Action {
     in_window: true,
     ..on_input(&CONJURATION, Input::Basic)
 };
-static MIDAIR_CONJURATION: Action = Action {
-    label: "Conjuration (Mid-Air)",
+static CONJURATION_MID_AIR: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1105, "1105016 AM_Attack05_Air")],
     bullets: &[calls_imprint(30, CALLS_ONE), imprint_stands(30, ONE_STANDS)],
@@ -239,11 +213,11 @@ static MIDAIR_CONJURATION: Action = Action {
     form_of: Some(&CONJURATION),
     ..ACTION
 };
-static MIDAIR_CONJURATION_TAP: Action = Action {
-    after: &[&MIDAIR_MANIFESTATION],
+static CONJURATION_MID_AIR_TAP: Action = Action {
+    after: &[&MANIFESTATION_MID_AIR],
     input_priority: 2,
     cast_position: Midair,
-    ..on_input(&MIDAIR_CONJURATION, Input::Basic)
+    ..on_input(&CONJURATION_MID_AIR, Input::Basic)
 };
 
 const CANVAS: Action = Action {
@@ -257,27 +231,29 @@ const CANVAS: Action = Action {
     ..ACTION
 };
 static LIVING_CANVAS: Action =
-    Action { label: "Living Canvas", plays: &[play(M1105, "1105040 AM_Burst01")], cast_position: Grounded, ..CANVAS };
-static MIDAIR_CANVAS: Action = Action {
-    label: "Living Canvas (Mid-Air)",
+    Action { plays: &[play(M1105, "1105040 AM_Burst01")], cast_position: Grounded, ..CANVAS };
+static LIVING_CANVAS_MID_AIR: Action = Action {
     plays: &[play(M1105, "1105041 AM_Burst01_Air")],
     cast_position: Midair,
     form_of: Some(&LIVING_CANVAS),
     ..CANVAS
 };
 const COORDINATED_SPIRIT: Action = Action { node: Node::Liberation, field: true, ..ACTION };
-static INKLIT_SPIRIT: Action =
-    Action { label: "Liberation - Inklit Spirit", plays: &[play(M1105, "1105042").apart()], ..COORDINATED_SPIRIT };
+static INKLIT_SPIRIT: Action = Action {
+    name: named("Liberation - Inklit Spirit"),
+    plays: &[play(M1105, "1105042").apart()],
+    ..COORDINATED_SPIRIT
+};
 const SPIRIT_S5_PLAY: Play = play(M1105, "bullet 110504102");
 // Its hit counts from the damage bullet, which the summoning one (110504101) puts out half a second in.
 const SPIRIT_S5_HIT: Hit =
     Hit { at: SPIRIT_S5_PLAY.hits[0].at + F1105.after(110504101, 110504102), ..SPIRIT_S5_PLAY.hits[0] };
 static INKLIT_SPIRIT_S5: Action = Action {
-    label: "Liberation - Inklit Spirit (S5)",
+    name: named("Liberation - Inklit Spirit").note("S5"),
     plays: &[Play { hits: &[SPIRIT_S5_HIT], ..SPIRIT_S5_PLAY }.apart()],
     ..COORDINATED_SPIRIT
 };
-const IVORY_HERALD_S6: Action = Action { label: "Skill - Ivory Herald (S6)", node: Node::Forte, ..ACTION };
+const IVORY_HERALD_S6: Action = Action { name: named("Skill - Ivory Herald").note("S6"), node: Node::Forte, ..ACTION };
 const STROKE_S6_PLAY: Play = play(M1105, "1105110 AM_Skill03 共鸣6");
 const STROKE_HERALD_PLAY: Play = Play { hits: &[STROKE_S6_PLAY.hits[1]], ..STROKE_S6_PLAY };
 static STROKE_HERALD: Action = Action { plays: &[STROKE_HERALD_PLAY.apart()], ..IVORY_HERALD_S6 };
@@ -304,9 +280,9 @@ static SPIRIT_ANSWERS: Effect = Effect {
     })
 };
 
-static RADIANT_RUIN: Action = Action { label: "Radiant Ruin", plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ACTION };
+static RADIANT_RUIN: Action = Action { plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ACTION };
 static CARVE_AND_DRAW: Action = Action {
-    label: "Carve and Draw",
+    name: named("Carve and Draw"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -438,9 +414,9 @@ pub static ZHEZHI: Loadout = Loadout {
             CONJURATION,
             STROKE_OF_GENIUS.commit(0),
             JUMP,
-            MIDAIR_STROKE2.commit(0),
+            STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT.commit(0),
             JUMP,
-            MIDAIR_ZENITH.insta(),
+            CREATIONS_ZENITH_MID_AIR.insta(),
             CARVE_AND_DRAW,
         ]]
     },

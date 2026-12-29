@@ -456,7 +456,12 @@ impl Fight {
             Part::Hit(n) => format!("hit{n}"),
             _ => "cast".to_string(),
         };
-        let name = wait.map_or(self.press.name.clone(), |w| format!("Wait {} {}", w.why, w.frames));
+        let is_open = self.awaited.is_some_and(|a| a.row == Some(self.row));
+        let name = match wait {
+            Some(w) if is_open => format!("Wait {}", w.why),
+            Some(w) => format!("Wait {} {}", w.why, w.frames),
+            None => self.press.name.clone(),
+        };
         let short = |n: f64| (n * 1e6).round() / 1e6 + 0.0;
         let m = self.me();
         let b = m.bars.0;

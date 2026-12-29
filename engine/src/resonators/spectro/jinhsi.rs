@@ -35,42 +35,20 @@ static ORDINATION_GLOW: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    label: "Slash of Breaking Dawn 1",
-    plays: &[play(M1304, "1304001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action {
-    label: "Slash of Breaking Dawn 2",
-    plays: &[play(M1304, "1304002 AM_Attack02")],
-    after: &[&BA1],
-    cast_position: Grounded,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1304, "1304001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action =
+    Action { plays: &[play(M1304, "1304002 AM_Attack02")], after: &[&BA1], cast_position: Grounded, ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    label: "Slash of Breaking Dawn 3",
-    plays: &[play(M1304, "1304003 AM_Attack03")],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
+static BA3: Action = Action { plays: &[play(M1304, "1304003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action = Action {
-    label: "Slash of Breaking Dawn 4",
     plays: &[play(M1304, "1304004 AM_Attack04")],
     after: &[&BA3, &DC],
     effect: Effect { at_cast: &[Change { gives: &[own(&RADIANCE_WINDOW)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
-static HA: Action = Action {
-    label: "Slash of Breaking Dawn",
-    plays: &[play(M1304, "1304100 AM_Attack06")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static MA: Action = Action {
-    label: "Slash of Breaking Dawn Plunge",
+static HA: Action = Action { plays: &[play(M1304, "1304100 AM_Attack06")], cast_position: Grounded, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1304, "1304006 AM_AirAttack_Start"), play(M1304, "1304006 AM_AirAttack_End midair")],
     cast_position: Midair,
     lacks: &[&ORDINATION_GLOW],
@@ -79,23 +57,16 @@ static MA: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static DC: Action = Action {
-    label: "Slash of Breaking Dawn",
-    plays: &[play(M1304, "1304600 AM_Attack03_LimitDodge")],
-    input_priority: 11,
-    ..ACTION
-};
+static DC: Action = Action { plays: &[play(M1304, "1304600 AM_Attack03_LimitDodge")], input_priority: 11, ..ACTION };
 
 static SKILL_CD: Cooldown = K1304.cooldown(1304200);
 static TRAILING_LIGHTS_OF_EONS: Action = Action {
-    label: "Trailing Lights of Eons",
     plays: &[play(M1304, "1304200 AM_Skill01_1")],
     shared_cooldown: Some(&SKILL_CD),
     cast_position: Grounded,
     ..ACTION
 };
 static OVERFLOWING_RADIANCE: Action = Action {
-    label: "Overflowing Radiance",
     plays: &[play(M1304, "1304210 AM_Skill01_2")],
     input_priority: 1,
     cooldown: Some(K1304.cooldown(1304210).time),
@@ -106,71 +77,59 @@ static OVERFLOWING_RADIANCE: Action = Action {
 };
 
 const IN_INCARNATION: Action = Action { node: Node::Forte, input_priority: 3, holds: &[&INCARNATION], ..ACTION };
-static INCARNATION1: Action = Action {
-    label: "Incarnation 1",
+static INCARNATION_MA1: Action = Action {
     plays: &[play(M1304, "1304101 AM_Skill_Attack01")],
     input_priority: 2,
     lacks: &[&ORDINATION_GLOW],
     also: &[Input::SwapIn],
     ..IN_INCARNATION
 };
-static INCARNATION2: Action = Action {
-    label: "Incarnation 2",
-    plays: &[play(M1304, "1304102 AM_Skill_Attack02")],
-    after: &[&INCARNATION1],
-    ..IN_INCARNATION
-};
-static INCARNATION3: Action = Action {
-    label: "Incarnation 3",
-    plays: &[play(M1304, "1304103 AM_Skill_Attack03")],
-    after: &[&INCARNATION2],
-    ..IN_INCARNATION
-};
-static INCARNATION4: Action = Action {
-    label: "Incarnation 4",
+static INCARNATION_MA2: Action =
+    Action { plays: &[play(M1304, "1304102 AM_Skill_Attack02")], after: &[&INCARNATION_MA1], ..IN_INCARNATION };
+static INCARNATION_MA3: Action =
+    Action { plays: &[play(M1304, "1304103 AM_Skill_Attack03")], after: &[&INCARNATION_MA2], ..IN_INCARNATION };
+static INCARNATION_MA4: Action = Action {
     plays: &[play(M1304, "1304104 AM_Skill_Attack04")],
-    after: &[&INCARNATION3],
+    after: &[&INCARNATION_MA3],
     effect: Effect {
         at_cast: &[Change { takes: &[own(&INCARNATION)], gives: &[own(&ORDINATION_GLOW)], ..CHANGE }],
         ..BUFF
     },
     ..IN_INCARNATION
 };
-static INCARNATION_STAGES: [&Action; 4] = [&INCARNATION1, &INCARNATION2, &INCARNATION3, &INCARNATION4];
+static INCARNATION_STAGES: [&Action; 4] = [&INCARNATION_MA1, &INCARNATION_MA2, &INCARNATION_MA3, &INCARNATION_MA4];
 static INCARNATION_NEXT: [Effect; 3] = [
     Effect { rows: rows(&[buff(1304001008)]), ..BUFF },
     Effect { rows: rows(&[buff(1304001009)]), ..BUFF },
     Effect { rows: rows(&[buff(1304001010)]), ..BUFF },
 ];
-static INCARNATION2_SWAP_IN: Action = Action {
+static INCARNATION_MA2_SWAP_IN: Action = Action {
     holds: &[&INCARNATION, &INCARNATION_NEXT[0]],
     lacks: &[&ORDINATION_GLOW],
-    ..on_input(&INCARNATION2, Input::SwapIn)
+    ..on_input(&INCARNATION_MA2, Input::SwapIn)
 };
-static INCARNATION3_SWAP_IN: Action = Action {
+static INCARNATION_MA3_SWAP_IN: Action = Action {
     holds: &[&INCARNATION, &INCARNATION_NEXT[1]],
     lacks: &[&ORDINATION_GLOW],
-    ..on_input(&INCARNATION3, Input::SwapIn)
+    ..on_input(&INCARNATION_MA3, Input::SwapIn)
 };
-static INCARNATION4_SWAP_IN: Action = Action {
+static INCARNATION_MA4_SWAP_IN: Action = Action {
     holds: &[&INCARNATION, &INCARNATION_NEXT[2]],
     lacks: &[&ORDINATION_GLOW],
-    ..on_input(&INCARNATION4, Input::SwapIn)
+    ..on_input(&INCARNATION_MA4, Input::SwapIn)
 };
-static INCARNATION_HEAVY: Action = Action {
-    label: "Incarnation",
+static INCARNATION_MA: Action = Action {
     node: Node::Forte,
     plays: &[play(M1304, "1304106 AM_SkillAirAttack_Start"), play(M1304, "1304106 AM_SkillAirAttack_End")],
     cast_position: Midair,
     holds: &[&ORDINATION_GLOW],
     ..ACTION
 };
-static INCARNATION_HEAVY_SWAP_IN: Action =
-    Action { cast_position: Midair, holds: &[&ORDINATION_GLOW], ..on_input(&INCARNATION_HEAVY, Input::SwapIn) };
-static INCARNATION_HEAVY_HOLD: Action =
-    Action { cast_position: Midair, holds: &[&INCARNATION], ..on_input(&INCARNATION_HEAVY, Input::BasicHold) };
-static INCARNATION_COUNTER: Action = Action {
-    label: "Incarnation",
+static INCARNATION_MA_SWAP_IN: Action =
+    Action { cast_position: Midair, holds: &[&ORDINATION_GLOW], ..on_input(&INCARNATION_MA, Input::SwapIn) };
+static INCARNATION_MA_HOLD: Action =
+    Action { cast_position: Midair, holds: &[&INCARNATION], ..on_input(&INCARNATION_MA, Input::BasicHold) };
+static INCARNATION_DC: Action = Action {
     node: Node::Forte,
     plays: &[play(M1304, "1304601 AM_Skill03_LimitDodge")],
     input_priority: 14,
@@ -178,7 +137,6 @@ static INCARNATION_COUNTER: Action = Action {
     ..ACTION
 };
 static CRESCENT_DIVINITY: Action = Action {
-    label: "Crescent Divinity",
     node: Node::Forte,
     plays: &[play(M1304, "1304110 AM_Skill03")],
     input_priority: 2,
@@ -187,7 +145,6 @@ static CRESCENT_DIVINITY: Action = Action {
 };
 
 const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
-    label: "Illuminous Epiphany",
     node: Node::Forte,
     plays: &[play(M1304, "1304310 AM_Skill02")],
     input_priority: 3,
@@ -208,14 +165,9 @@ static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
 };
 const EPIPHANY: Trigger = Trigger::Action(&[&ILLUMINOUS_EPIPHANY, &ILLUMINOUS_EPIPHANY_UNISON]);
 
-static PURGE_OF_LIGHT: Action = Action {
-    label: "Purge of Light",
-    plays: &[play(M1304, "1304300 AM_Burst01")],
-    casts: &[(Energy, -15000.0)],
-    ..ACTION
-};
+static PURGE_OF_LIGHT: Action =
+    Action { plays: &[play(M1304, "1304300 AM_Burst01")], casts: &[(Energy, -15000.0)], ..ACTION };
 static LOONGS_HALO: Action = Action {
-    label: "Loong's Halo",
     plays: &[play(M1304, "1304402 AM_SkillQte")],
     effect: Effect {
         at_cast: &[Change {
@@ -228,7 +180,7 @@ static LOONGS_HALO: Action = Action {
     ..ACTION
 };
 const OUTRO_DEF: Action = Action {
-    label: "Temporal Bender",
+    name: named("Temporal Bender"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -237,7 +189,7 @@ const OUTRO_DEF: Action = Action {
 };
 static TEMPORAL_BENDER_CAST: Action = OUTRO_DEF;
 static TEMPORAL_BENDER_UNISON: Action = Action {
-    label: "Temporal Bender (Unison)",
+    name: named("Temporal Bender").note("Unison"),
     form_of: Some(&TEMPORAL_BENDER_CAST),
     casts: &[(Concerto, 0.0)],
     holds: &[&UNISON],
@@ -379,7 +331,13 @@ static S1: Effect = Effect {
     name: "Jinhsi S1: Abyssal Ascension",
     rows: rows(&[buff(1304900100)]),
     at_cast: &[Change {
-        when: Trigger::Action(&[&INCARNATION1, &INCARNATION2, &INCARNATION3, &INCARNATION4, &CRESCENT_DIVINITY]),
+        when: Trigger::Action(&[
+            &INCARNATION_MA1,
+            &INCARNATION_MA2,
+            &INCARNATION_MA3,
+            &INCARNATION_MA4,
+            &CRESCENT_DIVINITY,
+        ]),
         gives: &[own(&HERALD_OF_REVIVAL)],
         ..CHANGE
     }],
@@ -443,7 +401,7 @@ pub static JINHSI_RESONATOR: Resonator = Resonator {
 };
 
 fn incarnation() -> Vec<Word> {
-    rotation![INCARNATION1, INCARNATION2, CRESCENT_DIVINITY, INCARNATION3, INCARNATION4]
+    rotation![INCARNATION_MA1, INCARNATION_MA2, CRESCENT_DIVINITY, INCARNATION_MA3, INCARNATION_MA4]
 }
 fn swap_in_opening() -> Vec<Word> {
     rotation![
@@ -460,12 +418,12 @@ fn swap_in_opening() -> Vec<Word> {
         JUE,
         SUHSIN,
         PURGE_OF_LIGHT.every_other(),
-        INCARNATION1,
-        INCARNATION2.insta(),
+        INCARNATION_MA1,
+        INCARNATION_MA2.insta(),
         JUMP,
-        INCARNATION3.insta(),
+        INCARNATION_MA3.insta(),
         JUMP,
-        INCARNATION4,
+        INCARNATION_MA4,
         ILLUMINOUS_EPIPHANY_UNISON,
         TEMPORAL_BENDER_UNISON,
     ]

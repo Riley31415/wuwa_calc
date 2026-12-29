@@ -18,66 +18,45 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 const JIYAN_ACTION: Action = Action { renames: &[(Forte1, Kind::None), (Forte2, Forte1)], ..ACTION };
 const NEXT_BASIC: Action = Action { input_priority: 1, ..JIYAN_ACTION };
 
-static HA: Action = Action {
-    label: "Lone Lance",
-    plays: &[play(M1404, "1404100 AM_attack6")],
-    cast_position: Grounded,
-    ..JIYAN_ACTION
-};
-static ABYSSAL_SLASH: Action = Action {
-    label: "Abyssal Slash",
-    plays: &[play(M1404, "1404100 AM_attack6_1").alone()],
-    input: Input::Auto,
-    after: &[&HA],
-    ..JIYAN_ACTION
-};
+static HA: Action = Action { plays: &[play(M1404, "1404100 AM_attack6")], cast_position: Grounded, ..JIYAN_ACTION };
+static ABYSSAL_SLASH: Action =
+    Action { plays: &[play(M1404, "1404100 AM_attack6_1").alone()], input: Input::Auto, after: &[&HA], ..JIYAN_ACTION };
 static WINDBORNE_STRIKE: Action = Action {
-    label: "Windborne Strike",
     plays: &[play(M1404, "1404100 AM_attack6_2").alone()],
     input_priority: 1,
     after: &[&HA],
     end_position: Midair,
     ..JIYAN_ACTION
 };
-static MA: Action = Action {
-    label: "Lone Lance Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1404, "1404007 AM_AirAttack02_End01 midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..JIYAN_ACTION
 };
 static BA1: Action = Action {
-    label: "Lone Lance 1",
     plays: &[play(M1404, "1404001 AM_attack1")],
     cast_position: Grounded,
     lacks: &[&QINGLOONG_MODE],
     ..JIYAN_ACTION
 };
-static MA2: Action = Action {
-    label: "Lone Lance Plunge (Follow-Up)",
+static PLUNGE_FOLLOW_UP: Action = Action {
+    name: named("Lone Lance Plunge").note("Follow-Up"),
     plays: &[play(M1404, "1404008 AM_AirAttack02_End02")],
-    after: &[&MA],
+    after: &[&PLUNGE],
     cast_position: Grounded,
     lacks: &[&QINGLOONG_MODE],
     ..NEXT_BASIC
 };
-static DC: Action = Action {
-    label: "Lone Lance",
-    plays: &[play(M1404, "1404407 AM_attack4_LimitDodge")],
-    cast_position: Grounded,
-    ..JIYAN_ACTION
-};
+static DC: Action =
+    Action { plays: &[play(M1404, "1404407 AM_attack4_LimitDodge")], cast_position: Grounded, ..JIYAN_ACTION };
 
 static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: B1404.lasts(1404300001), ..BUFF };
 
-static BA2: Action = Action {
-    label: "Lone Lance 2",
-    plays: &[play(M1404, "1404002 AM_attack2")],
-    after: &[&BA1, &ABYSSAL_SLASH],
-    ..NEXT_BASIC
-};
+static BA2: Action =
+    Action { plays: &[play(M1404, "1404002 AM_attack2")], after: &[&BA1, &ABYSSAL_SLASH], ..NEXT_BASIC };
 static BA2_SWAP_IN: Action = Action {
-    label: "Lone Lance 2 (Swap-In)",
+    name: noted("Swap-In"),
     plays: &[play(M1404, "1404901 AM_SwitchSkill")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -85,13 +64,11 @@ static BA2_SWAP_IN: Action = Action {
     ..JIYAN_ACTION
 };
 static BA3: Action =
-    Action { label: "Lone Lance 3", plays: &[play(M1404, "1404003 AM_attack3")], after: &[&BA2, &MA2], ..NEXT_BASIC };
-static BA4: Action =
-    Action { label: "Lone Lance 4", plays: &[play(M1404, "1404004 AM_attack4")], after: &[&BA3], ..NEXT_BASIC };
+    Action { plays: &[play(M1404, "1404003 AM_attack3")], after: &[&BA2, &PLUNGE_FOLLOW_UP], ..NEXT_BASIC };
+static BA4: Action = Action { plays: &[play(M1404, "1404004 AM_attack4")], after: &[&BA3], ..NEXT_BASIC };
 static BA5: Action = Action {
-    label: "Lone Lance 5",
     plays: &[play(M1404, "1404005 AM_attack5")],
-    after: &[&BA4, &DC, &LANCE1, &LANCE2, &LANCE3],
+    after: &[&BA4, &DC, &LANCE_OF_QINGLOONG1, &LANCE_OF_QINGLOONG2, &LANCE_OF_QINGLOONG3],
     ..NEXT_BASIC
 };
 
@@ -103,7 +80,6 @@ static WINDQUELLER_BONUS: Effect = Effect {
 };
 static WINDQUELLER_CD: Cooldown = Cooldown { upgrade: K1404.upgrade(&S1, 1404201), ..K1404.cooldown(1404200) };
 static WINDQUELLER: Action = Action {
-    label: "Windqueller",
     plays: &[play(M1404, "1404200 AM_Skill01")],
     shared_cooldown: Some(&WINDQUELLER_CD),
     effect: Effect {
@@ -121,19 +97,18 @@ static WINDQUELLER: Action = Action {
     },
     ..JIYAN_ACTION
 };
-static BANNER_OF_TRIUMPH: Action = Action {
-    label: "Banner of Triumph",
+static BANNER_OF_TRIUMPH_MA: Action = Action {
     plays: &[play(M1404, "1404006 AM_AirAttack01_Start")],
     after: &[&WINDBORNE_STRIKE, &WINDQUELLER],
     cast_position: Midair,
     ..NEXT_BASIC
 };
-static BANNER_OF_TRIUMPH_SWAP_IN: Action = Action {
-    label: "Banner of Triumph (Swap-In)",
+static BANNER_OF_TRIUMPH_MA_SWAP_IN: Action = Action {
+    name: noted("Swap-In"),
     plays: &[play(M1404, "1404902 AM_AirAttack01_Start")],
     cast_position: Midair,
     input: Input::SwapIn,
-    form_of: Some(&BANNER_OF_TRIUMPH),
+    form_of: Some(&BANNER_OF_TRIUMPH_MA),
     ..JIYAN_ACTION
 };
 
@@ -143,14 +118,9 @@ const EMERALD_STORM: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
     ..JIYAN_ACTION
 };
-static PRELUDE: Action = Action {
-    label: "Emerald Storm: Prelude",
-    plays: &[play(M1404, "1404300 AM_BurstStart")],
-    cast_position: Grounded,
-    ..EMERALD_STORM
-};
+static PRELUDE: Action =
+    Action { plays: &[play(M1404, "1404300 AM_BurstStart")], cast_position: Grounded, ..EMERALD_STORM };
 static FINALE: Action = Action {
-    label: "Emerald Storm: Finale",
     plays: &[play(M1404, "1404304 AM_Burst_Attack04")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 30.0)],
@@ -160,17 +130,15 @@ static FINALE: Action = Action {
 
 const LANCE_OF_QINGLOONG: Action =
     Action { node: Node::Liberation, input_priority: 3, holds: &[&QINGLOONG_MODE], ..JIYAN_ACTION };
-static LANCE1: Action = Action {
-    label: "Lance of Qingloong 1",
+static LANCE_OF_QINGLOONG1: Action = Action {
     plays: &[play(M1404, "1404301 AM_Burst_NewAttack03")],
     input_priority: 2,
     cast_position: Grounded,
     ..LANCE_OF_QINGLOONG
 };
-static LANCE1_HOLD: Action =
-    Action { cast_position: Grounded, holds: &[&QINGLOONG_MODE], ..on_input(&LANCE1, Input::BasicHold) };
-static LANCE_DC: Action = Action {
-    label: "Lance of Qingloong",
+static LANCE_OF_QINGLOONG1_HOLD: Action =
+    Action { cast_position: Grounded, holds: &[&QINGLOONG_MODE], ..on_input(&LANCE_OF_QINGLOONG1, Input::BasicHold) };
+static LANCE_OF_QINGLOONG1_AFTER_DODGE: Action = Action {
     cast: Cast::DodgeCounter,
     subcast: Cast::Heavy,
     plays: &[play(M1404, "1404408 AM_Burst_NewAttack03_LimitDodge")],
@@ -178,32 +146,29 @@ static LANCE_DC: Action = Action {
     cast_position: Grounded,
     ..LANCE_OF_QINGLOONG
 };
-static LANCE2: Action = Action {
-    label: "Lance of Qingloong 2",
+static LANCE_OF_QINGLOONG2: Action = Action {
     also: &[Input::BasicHold],
     plays: &[play(M1404, "1404302 AM_Burst_NewAttack01")],
-    after: &[&LANCE1, &LANCE_DC],
+    after: &[&LANCE_OF_QINGLOONG1, &LANCE_OF_QINGLOONG1_AFTER_DODGE],
     ..LANCE_OF_QINGLOONG
 };
-static LANCE3: Action = Action {
-    label: "Lance of Qingloong 3",
+static LANCE_OF_QINGLOONG3: Action = Action {
     also: &[Input::BasicHold],
     plays: &[play(M1404, "1404303 AM_Burst_NewAttack02")],
-    after: &[&LANCE2],
+    after: &[&LANCE_OF_QINGLOONG2],
     ..LANCE_OF_QINGLOONG
 };
 
-static TACTICAL_STRIKE: Action =
-    Action { label: "Tactical Strike", plays: &[play(M1404, "1404601 AM_SkillQTE")], ..JIYAN_ACTION };
+static TACTICAL_STRIKE: Action = Action { plays: &[play(M1404, "1404601 AM_SkillQTE")], ..JIYAN_ACTION };
 static DISCIPLINE: Action = Action {
-    label: "Discipline",
+    name: named("Discipline"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[qte(&JIYAN_OUTRO).n(2)], ..CHANGE }], ..BUFF },
     ..JIYAN_ACTION
 };
 const COORDINATED_LANCE: Action =
-    Action { label: "Outro - Discipline (Coordinated Lance)", field: true, ..JIYAN_ACTION };
+    Action { name: named("Outro - Discipline").note("Coordinated Lance"), field: true, ..JIYAN_ACTION };
 static DISCIPLINE_LANCE: Action = Action { plays: &[play(M1404, "bullet 1404009014").apart()], ..COORDINATED_LANCE };
 static DISCIPLINE_LANCE_S5: Action = Action { plays: &[play(M1404, "bullet 1404009015").apart()], ..COORDINATED_LANCE };
 static LANCE_GAP: Effect = Effect { rows: rows(&[buff(2002201211)]), duration: B1404.cooldown(2002201211), ..BUFF };
@@ -325,10 +290,10 @@ pub static JIYAN: Loadout = Loadout {
         vec![
             [
                 rotation![START_LAST, BA1.insta(), WINDQUELLER.insta(), SWAP],
-                rotation![TACTICAL_STRIKE, NM_FEILIAN_BERINGAL, FINALE, LANCE1_HOLD, WINDQUELLER],
-                rotation![LANCE1_HOLD.commit(0), DODGE],
-                vec![rotation![LANCE1.commit(0), DODGE]; 4].concat(),
-                rotation![LANCE1, WINDQUELLER.insta(), DISCIPLINE],
+                rotation![TACTICAL_STRIKE, NM_FEILIAN_BERINGAL, FINALE, LANCE_OF_QINGLOONG1_HOLD, WINDQUELLER],
+                rotation![LANCE_OF_QINGLOONG1_HOLD.commit(0), DODGE],
+                vec![rotation![LANCE_OF_QINGLOONG1.commit(0), DODGE]; 4].concat(),
+                rotation![LANCE_OF_QINGLOONG1, WINDQUELLER.insta(), DISCIPLINE],
             ]
             .concat(),
         ]

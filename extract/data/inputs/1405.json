@@ -25,7 +25,11 @@
     "Liberation press": [
       {"skill": 1405015, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
-    "holdAfter": {"Basic": 0.2}
+    "holdAfter": {"Basic": 0.2},
+    "Swap in": [
+      {"skill": 1405021, "when": [["ground"]]},
+      {"skill": 1405014}
+    ]
   },
   "tags": {"-1424278746": "角色.R2T1JianxinMd10011.共鸣.共鸣2", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-828137227": "角色.R2T1JianxinMd10011.技能标识.满能量", "-488074998": "角色.Common.技能通用标识.蓄力", "-234276717": "角色.R2T1JianxinMd10011.技能ID.重击.守1", "-200748784": "角色.R2T1JianxinMd10011.技能ID.普攻1", "-167193546": "角色.R2T1JianxinMd10011.技能ID.普攻3", "-150415927": "角色.R2T1JianxinMd10011.技能ID.普攻2", "883919101": "角色.R2T1JianxinMd10011.技能ID.重击.搓盾", "2140200099": "角色.R2T1JianxinMd10011.共鸣.共鸣6.强化E"}
 }

@@ -9,17 +9,11 @@ use crate::weapons::standard::MARCATO_R5;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static BA1: Action = Action {
-    label: "Fengyiquan 1",
-    plays: &[play(M1405, "1405001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { label: "Fengyiquan 2", plays: &[play(M1405, "1405002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA1: Action =
+    Action { plays: &[play(M1405, "1405001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1405, "1405002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action {
-    label: "Fengyiquan 2 (Swap-In)",
+    name: noted("Swap-In"),
     plays: &[play(M1405, "1405021 AM_Switch_Skill")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -27,26 +21,21 @@ static BA2_SWAP_IN: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA3: Action =
-    Action { label: "Fengyiquan 3", plays: &[play(M1405, "1405003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { label: "Fengyiquan 4", plays: &[play(M1405, "1405004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static HA: Action =
-    Action { label: "Fengyiquan", plays: &[play(M1405, "1405005 AM_Attack06")], cast_position: Grounded, ..ACTION };
-static MA: Action = Action {
-    label: "Fengyiquan Plunge",
+static BA3: Action = Action { plays: &[play(M1405, "1405003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1405, "1405004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static HA: Action = Action { plays: &[play(M1405, "1405005 AM_Attack06")], cast_position: Grounded, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1405, "1405014 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     also: &[Input::SwapIn],
     ..ACTION
 };
-static DC: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405017 AM_Limit_Attack")], ..ACTION };
+static DC: Action = Action { plays: &[play(M1405, "1405017 AM_Limit_Attack")], ..ACTION };
 
 static CALMING_AIR_CD: Cooldown = Cooldown { upgrade: K1405.upgrade(&S2, 1405022), ..K1405.cooldown(1405011) };
 const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Concerto), ..BULLET }];
-static CHI_PARRY: Action = Action {
-    label: "Calming Air: Chi Parry",
+static CALMING_AIR_CHI_COUNTER: Action = Action {
     plays: &[play(M1405, "1405011 AM_Skill01_4")],
     bullets: ON_CONCERTO,
     shared_cooldown: Some(&CALMING_AIR_CD),
@@ -54,7 +43,7 @@ static CHI_PARRY: Action = Action {
     ..ACTION
 };
 // static CHI_COUNTER: Action = Action {
-//     label: "Calming Air: Chi Counter",
+//     name: named("Calming Air: Chi Counter"),
 //     cast: Cast::Skill,
 //     node: Node::Skill,
 //     kind: SKILL,
@@ -70,7 +59,7 @@ static CHI_PARRY: Action = Action {
 //     ..ACTION
 // };
 static SPECIAL_CHI_COUNTER: Action = Action {
-    label: "Special Chi Counter",
+    name: named("Special Chi Counter"),
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
     bullets: &[shield(36)],
@@ -85,12 +74,8 @@ static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&SPECIAL_CHI_COUNTER]),
     ..BUFF
 };
-static PURIFICATION_FORCE_FIELD: Action = Action {
-    label: "Purification Force Field",
-    plays: &[play(M1405, "1405015 AM_Burst01")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static PURIFICATION_FORCE_FIELD: Action =
+    Action { plays: &[play(M1405, "1405015 AM_Burst01")], cast_position: Grounded, ..ACTION };
 
 // One hold, split where each ring closes; the kit takes its Forte at once.
 const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
@@ -126,7 +111,7 @@ static ZHOUTIAN_PROGRESS: Effect = Effect {
     ..BUFF
 };
 static PRIMORDIAL_CHI_SPIRAL: Action = Action {
-    label: "Primordial Chi Spiral",
+    name: named("Primordial Chi Spiral"),
     plays: &[SPIRAL.during(0, 99)],
     cast_position: Grounded,
     input_priority: 1,
@@ -141,7 +126,7 @@ static PRIMORDIAL_CHI_SPIRAL: Action = Action {
 };
 // The release before Minor Zhoutian, on its own as Yielding Pull is; no rotation plays it.
 // static PUSHING_PUNCH: Action = Action {
-//     label: "Pushing Punch",
+//     name: named("Pushing Punch"),
 //     input: Input::Auto,
 //     after: &[&PRIMORDIAL_CHI_SPIRAL],
 //     holds: &[&ZHOUTIAN_PROGRESS],
@@ -165,7 +150,7 @@ static PRIMORDIAL_CHI_SPIRAL: Action = Action {
 //     ..FORTE_HEAVY
 // };
 static MINOR_SHOCK: Action = Action {
-    label: "Minor Zhoutian: Shock",
+    name: named("Minor Zhoutian: Shock"),
     plays: &[SPIRAL.during(99, 113)],
     bullets: &[ON_CONCERTO[0], shield(12)],
     input_priority: 2,
@@ -174,7 +159,7 @@ static MINOR_SHOCK: Action = Action {
     ..RING
 };
 static INNER_SHOCK: Action = Action {
-    label: "Major Zhoutian (Inner): Shock",
+    name: named("Major Zhoutian (Inner): Shock"),
     plays: &[SPIRAL.during(113, 241)],
     bullets: &[ON_CONCERTO[0], shield(127)],
     input_priority: 4,
@@ -183,7 +168,7 @@ static INNER_SHOCK: Action = Action {
     ..RING
 };
 static OUTER_SHOCK: Action = Action {
-    label: "Major Zhoutian (Outer): Shock",
+    name: named("Major Zhoutian (Outer): Shock"),
     plays: &[SPIRAL.from(241)],
     bullets: &[ON_CONCERTO[0], shield(61)],
     chain_frame: Some(62),
@@ -193,7 +178,6 @@ static OUTER_SHOCK: Action = Action {
     ..RING
 };
 static YIELDING_PULL: Action = Action {
-    label: "Yielding Pull",
     plays: &[play(M1405, "1405009 AM_Attack08_2")],
     input: Input::Auto,
     after: &[&MINOR_SHOCK, &INNER_SHOCK, &OUTER_SHOCK],
@@ -201,10 +185,9 @@ static YIELDING_PULL: Action = Action {
     ..FORTE_HEAVY
 };
 
-static ESSENCE_OF_TAO: Action =
-    Action { label: "Essence of Tao", plays: &[play(M1405, "1405018 AM_SkillQTE")], ..ACTION };
+static ESSENCE_OF_TAO: Action = Action { plays: &[play(M1405, "1405018 AM_SkillQTE")], ..ACTION };
 static TRANSCENDENCE: Action = Action {
-    label: "Transcendence",
+    name: named("Transcendence"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[qte(&JIANXIN_OUTRO)], ..CHANGE }], ..BUFF },
@@ -279,8 +262,8 @@ pub static JIANXIN: Loadout = Loadout {
         }
         vec![rotation![
             ESSENCE_OF_TAO,
-            CHI_PARRY,
-            CHI_PARRY,
+            CALMING_AIR_CHI_COUNTER,
+            CALMING_AIR_CHI_COUNTER,
             PURIFICATION_FORCE_FIELD,
             PRIMORDIAL_CHI_SPIRAL,
             MINOR_SHOCK,

@@ -14,41 +14,28 @@ static DEEP_MIND: Effect = Effect { name: "Suoming: Deep Mind", rows: rows(&[buf
 static AWAKENED_MIND: Effect = Effect { name: "Suoming: Awakened Mind", rows: rows(&[buff(1312900001)]), ..BUFF };
 
 const FURLED: Action = Action { holds: &[&AWAKENED_MIND], ..ACTION };
-static BA1: Action = Action {
-    label: "Furled Canopy 1",
-    plays: &[play(M1312, "1312001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&DEEP_MIND],
-    ..FURLED
-};
+static BA1: Action =
+    Action { plays: &[play(M1312, "1312001 AM_Attack01")], cast_position: Grounded, lacks: &[&DEEP_MIND], ..FURLED };
 static BA1_SWAP_IN: Action =
     Action { cast_position: Grounded, holds: &[&AWAKENED_MIND], lacks: &[&DEEP_MIND], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    label: "Furled Canopy 2",
-    plays: &[play(M1312, "1312002 AM_Attack02")],
-    input_priority: 1,
-    after: &[&BA1, &RIFT_CLEAVER],
-    ..FURLED
-};
+static BA2: Action =
+    Action { plays: &[play(M1312, "1312002 AM_Attack02")], input_priority: 1, after: &[&BA1, &RIFT_CLEAVER], ..FURLED };
 static BA3: Action = Action {
-    label: "Furled Canopy 3",
     plays: &[play(M1312, "1312003 AM_Attack03")],
     input_priority: 1,
-    after: &[&BA2, &DC, &CRIMSON_GLEAM_PARRY],
+    after: &[&BA2, &DC, &CRIMSON_GLEAM],
     ..FURLED
 };
-static MA: Action = Action {
-    label: "Furled Canopy Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1312, "1312007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action { label: "Furled Canopy", plays: &[play(M1312, "1312004 AM_Attack02")], ..FURLED };
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action = Action { plays: &[play(M1312, "1312004 AM_Attack02")], ..FURLED };
 
 static RIFT_CLEAVER: Action = Action {
-    label: "Furled Canopy: Rift Cleaver",
     plays: &[play(M1312, "1312005 AM_Skill_02")],
     effect: Effect {
         on_cast: Some(|f| {
@@ -71,71 +58,55 @@ static RIFT_CLEAVER: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-static CRIMSON_GLEAM_PARRY: Action = Action {
-    label: "Unfurled Canopy: Crimson Gleam",
-    input: Input::Auto,
-    plays: &[play(M1312, "1312053 AM_AttackGP")],
-    after: &[&RIFT_CLEAVER],
-    ..ACTION
-};
+static CRIMSON_GLEAM: Action =
+    Action { input: Input::Auto, plays: &[play(M1312, "1312053 AM_AttackGP")], after: &[&RIFT_CLEAVER], ..ACTION };
 
 const UNFURLED: Action = Action { input_priority: 1, holds: &[&DEEP_MIND], ..ACTION };
-static UBA1: Action = Action {
-    label: "Unfurled Canopy 1",
-    plays: &[play(M1312, "1312011 AM_Attack_II_01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..UNFURLED
-};
-static UBA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&DEEP_MIND], ..on_input(&UBA1, Input::SwapIn) };
-static UBA2: Action = Action {
-    label: "Unfurled Canopy 2",
-    plays: &[play(M1312, "1312012 AM_Attack_II_02")],
-    after: &[&UBA1],
-    ..UNFURLED
-};
-static UBA3: Action = Action {
-    label: "Unfurled Canopy 3",
+static UNFURLED_CANOPY1: Action =
+    Action { plays: &[play(M1312, "1312011 AM_Attack_II_01")], cast_position: Grounded, input_priority: 0, ..UNFURLED };
+static UNFURLED_CANOPY1_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&DEEP_MIND], ..on_input(&UNFURLED_CANOPY1, Input::SwapIn) };
+static UNFURLED_CANOPY2: Action =
+    Action { plays: &[play(M1312, "1312012 AM_Attack_II_02")], after: &[&UNFURLED_CANOPY1], ..UNFURLED };
+static UNFURLED_CANOPY3: Action = Action {
     plays: &[play(M1312, "1312013 AM_Attack_II_03")],
-    after: &[&UBA2, &RIFT_CLEAVER, &UDC],
+    after: &[&UNFURLED_CANOPY2, &RIFT_CLEAVER, &UNFURLED_CANOPY_DC],
     ..UNFURLED
 };
-static UBA4: Action = Action {
-    label: "Unfurled Canopy 4",
+static UNFURLED_CANOPY4: Action = Action {
     plays: &[play(M1312, "1312014 AM_Attack_II_04")],
-    after: &[&UBA3, &CRIMSON_GLEAM_PARRY],
+    after: &[&UNFURLED_CANOPY3, &CRIMSON_GLEAM],
     ..UNFURLED
 };
-static UHA1: Action = Action {
-    label: "Unfurled Canopy: Whirling Thunder 1",
+static WHIRLING_THUNDER1: Action = Action {
     plays: &[play(M1312, "1312021 AM_Attack_III_01")],
-    after: &[&UBA2, &UDC],
+    after: &[&UNFURLED_CANOPY2, &UNFURLED_CANOPY_DC],
     ..UNFURLED
 };
-static UHA2: Action = Action {
-    label: "Unfurled Canopy: Whirling Thunder 2",
+static WHIRLING_THUNDER2: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1312, "1312022 AM_Attack_III_02")],
-    after: &[&UHA1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
+    after: &[&WHIRLING_THUNDER1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
     ..UNFURLED
 };
-static UHA2_TAP: Action = Action {
+static WHIRLING_THUNDER2_TAP: Action = Action {
     input_priority: 1,
-    after: &[&UHA1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
+    after: &[&WHIRLING_THUNDER1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
     holds: &[&DEEP_MIND],
-    ..on_input(&UHA2, Input::Basic)
+    ..on_input(&WHIRLING_THUNDER2, Input::Basic)
 };
-static UDC: Action = Action {
-    label: "Unfurled Canopy",
-    plays: &[play(M1312, "1312015 AM_Attack_II_02")],
-    input_priority: 0,
-    ..UNFURLED
-};
-const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[&UBA1, &UBA2, &UBA3, &UBA4, &UHA1, &UHA2]);
+static UNFURLED_CANOPY_DC: Action =
+    Action { plays: &[play(M1312, "1312015 AM_Attack_II_02")], input_priority: 0, ..UNFURLED };
+const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[
+    &UNFURLED_CANOPY1,
+    &UNFURLED_CANOPY2,
+    &UNFURLED_CANOPY3,
+    &UNFURLED_CANOPY4,
+    &WHIRLING_THUNDER1,
+    &WHIRLING_THUNDER2,
+]);
 
-static LIBERATION_CAST: Action = Action {
-    label: "Umbral Canopy: Miasma Lock",
+static MIASMA_LOCK: Action = Action {
     plays: &[play(M1312, "1312050 AM_Burst01")],
     holds: &[&DEEP_MIND],
     effect: Effect { at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
@@ -143,7 +114,7 @@ static LIBERATION_CAST: Action = Action {
 };
 // Not COORDINATED: the game data does not mark it as coordinated damage.
 static THUNDER_CREST: Action = Action {
-    label: "Liberation - Blight Rain, Miasmic Thunder",
+    name: named("Liberation - Blight Rain, Miasmic Thunder"),
     plays: &[play(M1312, "1312073").apart()],
     field: true,
     ..ACTION
@@ -167,7 +138,7 @@ fn enter_deep_mind(f: &mut Fight) {
     f.revoke(&AWAKENED_MIND);
     f.reset_cooldown(&RIFT_CLEAVER, i32::MAX / 2);
 }
-const FURLED_INTRO: Action = Action {
+const FLASH_RIFT_DEF: Action = Action {
     plays: &[play(M1312, "1312040 AM_Skill_01_QTE")],
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
     empties: &[Forte1],
@@ -175,13 +146,10 @@ const FURLED_INTRO: Action = Action {
     end_position: Grounded,
     ..ACTION
 };
-static INTRO_FLASH_RIFT: Action = Action {
-    label: "Furled Canopy: Flash Rift",
-    effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF },
-    ..FURLED_INTRO
-};
+static INTRO_FLASH_RIFT: Action =
+    Action { effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF }, ..FLASH_RIFT_DEF };
 static INTRO_SEALED_DELUSION: Action = Action {
-    label: "Furled Canopy: Sealed Delusion (Unison)",
+    name: named("Furled Canopy: Sealed Delusion").note("Unison"),
     input_priority: 1,
     holds: &[&UNISON_INTRO],
     effect: Effect {
@@ -191,18 +159,17 @@ static INTRO_SEALED_DELUSION: Action = Action {
         }),
         ..BUFF
     },
-    ..FURLED_INTRO
+    ..FLASH_RIFT_DEF
 };
-const UNFURLED_INTRO: Action =
+const THUNDER_RENDING_DEF: Action =
     Action { plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")], casts: &[(Concerto, 1000.0)], ..ACTION };
-static INTRO_THUNDER_RENDING: Action =
-    Action { label: "Unfurled Canopy: Thunder Rending", holds: &[&DEEP_MIND], ..UNFURLED_INTRO };
+static INTRO_THUNDER_RENDING: Action = Action { holds: &[&DEEP_MIND], ..THUNDER_RENDING_DEF };
 static INTRO_WHIRLING_THUNDER: Action = Action {
-    label: "Unfurled Canopy: Whirling Thunder (Unison)",
+    name: named("Unfurled Canopy: Whirling Thunder").note("Unison"),
     input_priority: 1,
     holds: &[&DEEP_MIND, &UNISON_INTRO],
     effect: Effect { on_cast: Some(respond_to_unison), ..BUFF },
-    ..UNFURLED_INTRO
+    ..THUNDER_RENDING_DEF
 };
 const INTROS: Trigger =
     Trigger::Action(&[&INTRO_FLASH_RIFT, &INTRO_THUNDER_RENDING, &INTRO_SEALED_DELUSION, &INTRO_WHIRLING_THUNDER]);
@@ -210,7 +177,6 @@ const INTROS: Trigger =
 const FULL_FORTE: Action =
     Action { node: Node::Forte, input_priority: 1, needs: &[Need::Least(Forte1, 800.0)], ..ACTION };
 static SEALED_DELUSION: Action = Action {
-    label: "Furled Canopy: Sealed Delusion",
     plays: &[play(M1312, "1312010 AM_Skill_01")],
     holds: &[&AWAKENED_MIND],
     effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF },
@@ -218,14 +184,12 @@ static SEALED_DELUSION: Action = Action {
     ..FULL_FORTE
 };
 static UNFORSAKEN_MIND: Action = Action {
-    label: "Unfurled Canopy: Unforsaken Mind",
     plays: &[play(M1312, "1312030 AM_Skill_01_SP")],
     holds: &[&DEEP_MIND],
     cast_position: Grounded,
     ..FULL_FORTE
 };
-static ENGRAVED_HEART: Action = Action {
-    label: "Umbral Canopy: Engraved Heart",
+static ENGRAVED_HEART_HOLD: Action = Action {
     node: Node::Forte,
     in_window: true,
     plays: &[
@@ -246,7 +210,7 @@ static ENGRAVED_HEART: Action = Action {
 };
 
 const OUTRO_DEF: Action = Action {
-    label: "Canopy Rumble",
+    name: named("Canopy Rumble"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -271,7 +235,7 @@ const OUTRO_DEF: Action = Action {
 };
 static CANOPY_RUMBLE_CAST: Action = OUTRO_DEF;
 static CANOPY_RUMBLE_UNISON: Action = Action {
-    label: "Canopy Rumble (Unison)",
+    name: named("Canopy Rumble").note("Unison"),
     form_of: Some(&CANOPY_RUMBLE_CAST),
     casts: &[(Concerto, 0.0)],
     holds: &[&UNISON],
@@ -299,12 +263,12 @@ static SEAL_MASTER: Effect = Effect {
         if SEAL_MASTER_STAGES.met(f) {
             f.gain(&[(Concerto, 500.0)]);
         }
-        if f.runs(&UBA4) {
-            f.chain_as(UBA1.press());
+        if f.runs(&UNFURLED_CANOPY4) {
+            f.chain_as(UNFURLED_CANOPY1.press());
         }
     }),
     pays: &[Pay { when: SEAL_MASTER_STAGES, stats: &[(MulMv, 100.0, ANY), (OfftuneMult, 40.0, ANY)], ..PAY }],
-    lost_at_cast: Trigger::Action(&[&LIBERATION_CAST]),
+    lost_at_cast: Trigger::Action(&[&MIASMA_LOCK]),
     ..B1312.buff(1312010033)
 };
 
@@ -319,7 +283,7 @@ static INHERENT_2: Effect = Effect {
     name: "Inherent: Sunken Seal, Forged Lock",
     rows: rows(&[buff(1312010022), buff(1312010027)]),
     at_cast: &[Change {
-        when: Trigger::Action(&[&LIBERATION_CAST, &ENGRAVED_HEART]),
+        when: Trigger::Action(&[&MIASMA_LOCK, &ENGRAVED_HEART_HOLD]),
         gives: &[own(&SEAL_LOCK)],
         ..CHANGE
     }],
@@ -376,7 +340,7 @@ static S5: Effect = Effect {
     name: "Suoming S5: Seal Deep, Never Forgotten",
     rows: rows(&[sequence(5)]),
     stats: &[B1312.line(sequence(5))],
-    when: Trigger::Action(&[&LIBERATION_CAST]),
+    when: Trigger::Action(&[&MIASMA_LOCK]),
     ..PIECE
 };
 static NINE_SHADOWS: Effect = Effect {
@@ -390,7 +354,7 @@ static S6: Effect = Effect {
     rows: rows(&[sequence(6), buff(1312010090), buff(1312010093)]),
     at_start: &[Change { gives: &[team(&NINE_SHADOWS)], ..CHANGE }],
     pays: &[
-        Pay { when: Trigger::Action(&[&ENGRAVED_HEART]), stats: &[B1312.line(sequence(6))], ..PAY },
+        Pay { when: Trigger::Action(&[&ENGRAVED_HEART_HOLD]), stats: &[B1312.line(sequence(6))], ..PAY },
         Pay { when: Trigger::Held(&SEAL_MASTER), stats: &[B1312.line(1312010093)], ..PAY },
     ],
     ..PIECE
@@ -449,18 +413,18 @@ pub static SUOMING: Loadout = Loadout {
             INTRO_SEALED_DELUSION.previsit(),
             INTRO_THUNDER_RENDING.previsit(),
             INTRO_WHIRLING_THUNDER.previsit(),
-            LIBERATION_CAST,
+            MIASMA_LOCK,
             CANOPY_RUMBLE_UNISON,
             INTRO_FLASH_RIFT,
             INTRO_SEALED_DELUSION,
             INTRO_THUNDER_RENDING,
             INTRO_WHIRLING_THUNDER,
-            UHA2.commit(0),
+            WHIRLING_THUNDER2.commit(0),
             DODGE,
-            UBA1,
-            UBA2,
+            UNFURLED_CANOPY1,
+            UNFURLED_CANOPY2,
             UNFORSAKEN_MIND,
-            ENGRAVED_HEART,
+            ENGRAVED_HEART_HOLD,
             HERON.insta(),
             SUHSIN,
             SOULFRAYER,
@@ -479,51 +443,51 @@ pub static SUOMING_MDPS: Loadout = Loadout {
                 // INTRO_THUNDER_RENDING.insta(), INTRO_WHIRLING_THUNDER.insta(),
                 INTRO_FLASH_RIFT,
                 INTRO_SEALED_DELUSION,
-                LIBERATION_CAST,
+                MIASMA_LOCK,
                 RIFT_CLEAVER.commit(0),
                 DODGE,
-                UBA1,
-                UBA2,
-                UHA1,
-                UHA2.commit(0),
+                UNFURLED_CANOPY1,
+                UNFURLED_CANOPY2,
+                WHIRLING_THUNDER1,
+                WHIRLING_THUNDER2.commit(0),
                 DODGE,
-                // UBA1, UBA2, UHA1, UHA2,
-                UBA1,
-                UBA2,
-                UHA1.hit(4),
+                // UNFURLED_CANOPY1, UNFURLED_CANOPY2, WHIRLING_THUNDER1, WHIRLING_THUNDER2,
+                UNFURLED_CANOPY1,
+                UNFURLED_CANOPY2,
+                WHIRLING_THUNDER1.hit(4),
                 DODGE,
-                UBA1,
+                UNFURLED_CANOPY1,
                 UNFORSAKEN_MIND,
-                ENGRAVED_HEART,
+                ENGRAVED_HEART_HOLD,
                 SUHSIN,
                 CANOPY_RUMBLE_CAST,
             ],
             rotation![
                 INTRO_FLASH_RIFT.previsit(),
                 INTRO_SEALED_DELUSION.previsit(),
-                UBA1,
-                UBA2.insta(),
+                UNFURLED_CANOPY1,
+                UNFURLED_CANOPY2.insta(),
                 SWAP,
                 INTRO_THUNDER_RENDING.previsit(),
                 INTRO_WHIRLING_THUNDER.previsit(),
-                UHA2.insta(),
+                WHIRLING_THUNDER2.insta(),
                 SWAP,
                 INTRO_THUNDER_RENDING,
                 INTRO_WHIRLING_THUNDER,
-                LIBERATION_CAST,
+                MIASMA_LOCK,
                 RIFT_CLEAVER.commit(0),
                 DODGE,
-                UBA1,
-                UBA2,
-                UHA1,
-                UHA2.commit(0),
+                UNFURLED_CANOPY1,
+                UNFURLED_CANOPY2,
+                WHIRLING_THUNDER1,
+                WHIRLING_THUNDER2.commit(0),
                 DODGE,
-                UBA1,
-                UBA2,
-                UHA1,
-                UHA2,
+                UNFURLED_CANOPY1,
+                UNFURLED_CANOPY2,
+                WHIRLING_THUNDER1,
+                WHIRLING_THUNDER2,
                 UNFORSAKEN_MIND,
-                ENGRAVED_HEART,
+                ENGRAVED_HEART_HOLD,
                 BA1,
                 CANOPY_RUMBLE_CAST,
             ],

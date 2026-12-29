@@ -12,7 +12,7 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver |
 | `extract/` | what reads the game through wuwa_extract: `engine/` writes `data/` and checks the kits against it, `banners/` makes the resonators' art, `look.py` looks one thing up |
-| `extract/data/` | game data written by `extract/engine/`, never by hand: `resonators.json`, and by resonator id their `actions/`, `buffs/`, `passives/`, `bullets/` and `inputs/`; echoes, sonatas and weapons in `gear/` |
+| `extract/data/` | game data written by `extract/engine/`, never by hand: `resonators.json`, and by resonator id their `actions/`, `buffs/`, `passives/`, `bullets/`, `inputs/`, `tags/` and `names/`; echoes, sonatas and weapons in `gear/` |
 | `web/src/` | the pages and the UI they share |
 | `web/build/` | source checks, the line wrapper, and what makes and checks `web/dist/` |
 | `web/kept/` | each team's solves from the last precompute, to use again: not in git |
@@ -43,7 +43,8 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | [assets.md](docs/assets.md) | adding or changing an icon, a gif or a font |
 | [banners.md](docs/banners.md) | adding or changing a resonator's art |
 | [extract/actions.md](docs/extract/actions.md) | writing `extract/data/actions/` again, or reading what `check.py` says of a kit's frames |
-| [extract/inputs.md](docs/extract/inputs.md) | writing `extract/data/inputs/`, or reading what `inputcheck.py` says of a kit's inputs and conditions |
+| [extract/inputs.md](docs/extract/inputs.md) | writing `extract/data/inputs/` or `tags/`, or reading what `inputcheck.py` says of a kit's inputs and conditions |
+| [extract/names.md](docs/extract/names.md) | writing `extract/data/names/`, or asking where a press's name or handle is from |
 | [extract/gear.md](docs/extract/gear.md) | writing `extract/data/gear/` or `buffs/` again, or having a row read a new way |
 | [agents.md](docs/agents.md) | briefing an agent or working as one: looking the game up, measuring what a change moves, scratch and load |
 

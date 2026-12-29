@@ -1,0 +1,21 @@
+{
+  "1209001": {"group": "Ground State Calibration", "stage": 1, "handle": "BA1"},
+  "1209002": {"group": "Ground State Calibration", "stage": 2, "handle": "BA2"},
+  "1209003": {"group": "Ground State Calibration", "stage": 3, "handle": "BA3"},
+  "1209004": {"group": "Ground State Calibration", "stage": 4, "handle": "BA4"},
+  "1209005": {"group": "Syntony Field", "handle": "SYNTONY_FIELD"},
+  "1209006": {"group": "Inversion", "handle": "INVERSION"},
+  "1209007": {"group": "Wide Field Observation Mode", "stage": 1, "handle": "WIDE_FIELD_OBSERVATION_MODE_MA1"},
+  "1209008": {"group": "Wide Field Observation Mode", "stage": 2, "handle": "WIDE_FIELD_OBSERVATION_MODE_MA2"},
+  "1209009": {"group": "Wide Field Observation Mode", "stage": 3, "handle": "WIDE_FIELD_OBSERVATION_MODE_MA3"},
+  "1209014": {"group": "Ground State Calibration", "handle": "DC"},
+  "1209015": {"group": "Wide Field Observation Mode", "handle": "WIDE_FIELD_OBSERVATION_MODE_DC"},
+  "1209021": {"group": "Resolution", "handle": "RESOLUTION"},
+  "1209022": {"group": "Optimal Solution", "handle": "OPTIMAL_SOLUTION"},
+  "1209023": {"group": "Distributed Array", "handle": "DISTRIBUTED_ARRAY"},
+  "1209024": {"group": "Ground State Calibration", "handle": "HA"},
+  "1209025": {"group": "Ground State Calibration Plunge", "handle": "PLUNGE"},
+  "1209200": {"group": "Critical Protocol", "handle": "CRITICAL_PROTOCOL"},
+  "1209400": {"group": "Convergence", "handle": "CONVERGENCE"},
+  "1209501": {"group": "Ground State Calibration", "handle": "BA"}
+}

@@ -22,7 +22,7 @@ static CHROMATIC_SPLENDOR_READY: Effect = Effect {
 static CUSTOMARY_GREETINGS_READY: Effect = Effect {
     name: "Carlotta: Customary Greetings Ready",
     rows: rows(&[tag(-730755823)]),
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&MA1])),
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&PLUNGE])),
     ..BUFF
 };
 static TWILIGHT_TANGO: Effect = Effect {
@@ -62,7 +62,6 @@ const GAIN_CRYSTALS: Change =
 const CRYSTALS_ON_CAST: Bullet = Bullet { at_hit: &[GAIN_CRYSTALS], ..NO_HIT };
 
 static BA1: Action = Action {
-    label: "Silent Execution 1",
     plays: &[play(M1107, "1107001 AM_Attack01")],
     cast_position: Grounded,
     needs: &[Need::Most(Forte1, 0.0)],
@@ -70,23 +69,21 @@ static BA1: Action = Action {
     ..CARLOTTA_ACTION
 };
 static BA2: Action = Action {
-    label: "Silent Execution 2",
     plays: &[play(M1107, "1107002 AM_Attack02")],
     input_priority: 1,
-    after: &[&BA1, &SWAP_IN_BASIC],
+    after: &[&BA1, &BA1_SWAP_IN],
     lacks: &[&TWILIGHT_TANGO],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[GAIN_CRYSTALS], ..BULLET }],
     ..CARLOTTA_ACTION
 };
-static SWAP_IN_BASIC: Action = Action {
-    label: "Silent Execution (Swap-In)",
+static BA1_SWAP_IN: Action = Action {
+    name: noted("Swap-In"),
     plays: &[play(M1107, "1107000 AM_Attack03_Sp")],
     input: Input::SwapIn,
     cast_position: Grounded,
     ..CARLOTTA_ACTION
 };
-static MA1: Action = Action {
-    label: "Silent Execution Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1107, "1107021 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -97,18 +94,16 @@ static MA1: Action = Action {
     }],
     ..CARLOTTA_ACTION
 };
-static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, Input::SwapIn) };
-static MA2: Action = Action {
-    label: "Silent Execution: Customary Greetings",
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
+static CUSTOMARY_GREETINGS: Action = Action {
     plays: &[play(M1107, "1107003 AM_Attack03")],
     input_priority: 1,
-    after: &[&MA1],
+    after: &[&PLUNGE],
     holds: &[&CUSTOMARY_GREETINGS_READY],
     effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static DC: Action = Action {
-    label: "Silent Execution",
     plays: &[play(M1107, "1107004 AM_LimitAttack")],
     cast_position: Grounded,
     bullets: &[SPEND_CRYSTAL],
@@ -122,23 +117,20 @@ const NECESSARY_MEASURES: Action = Action {
     bullets: &[SPEND_CRYSTAL],
     ..CARLOTTA_ACTION
 };
-static NM1: Action = Action {
-    label: "Silent Execution: Necessary Measures 1",
+static NECESSARY_MEASURES1: Action = Action {
     plays: &[play(M1107, "1107011 AM_Attack01_Pro")],
     input_priority: 2,
     cast_position: Grounded,
     ..NECESSARY_MEASURES
 };
-static NM2: Action = Action {
-    label: "Silent Execution: Necessary Measures 2",
+static NECESSARY_MEASURES2: Action = Action {
     plays: &[play(M1107, "1107012 AM_Attack02_Pro")],
-    after: &[&NM1, &DC],
+    after: &[&NECESSARY_MEASURES1, &DC],
     ..NECESSARY_MEASURES
 };
-static NM3: Action = Action {
-    label: "Silent Execution: Necessary Measures 3",
+static NECESSARY_MEASURES3: Action = Action {
     plays: &[play(M1107, "1107013 AM_Attack03_Pro")],
-    after: &[&NM2],
+    after: &[&NECESSARY_MEASURES2],
     bullets: &[
         Bullet { at: At::Frame(46), gives: &[(Forte1, -1.0)], ..NO_HIT },
         Bullet { at: At::Effect(Forte1), ..BULLET },
@@ -149,7 +141,6 @@ static NM3: Action = Action {
 const SHORTEN_ART_OF_VIOLENCE: Effect =
     Effect { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, Time::frames(60 * 6))), ..BUFF };
 static HA: Action = Action {
-    label: "Silent Execution",
     plays: &[play(M1107, "1107060 AM_Attack09_B")],
     lacks: &[&TWILIGHT_TANGO],
     effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
@@ -157,7 +148,6 @@ static HA: Action = Action {
     ..CARLOTTA_ACTION
 };
 static CONTAINMENT_TACTICS: Action = Action {
-    label: "Silent Execution: Containment Tactics",
     plays: &[play(M1107, "1107061 AM_Attack09_SP")],
     lacks: &[&TWILIGHT_TANGO],
     input_priority: 1,
@@ -167,7 +157,6 @@ static CONTAINMENT_TACTICS: Action = Action {
     ..CARLOTTA_ACTION
 };
 static IMMINENT_OBLIVION: Action = Action {
-    label: "Imminent Oblivion",
     node: Node::Forte,
     plays: &[play(M1107, "1107061 AM_Attack10")],
     lacks: &[&TWILIGHT_TANGO],
@@ -181,7 +170,6 @@ static IMMINENT_OBLIVION: Action = Action {
 };
 
 static ART_OF_VIOLENCE: Action = Action {
-    label: "Art of Violence",
     plays: &[play(M1107, "1107051 AM_Skill01")],
     bullets: &[DISPERSE, Bullet { at: At::Hit(2), ..DISPERSE }],
     effect: Effect { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
@@ -189,7 +177,6 @@ static ART_OF_VIOLENCE: Action = Action {
     ..CARLOTTA_ACTION
 };
 static CHROMATIC_SPLENDOR: Action = Action {
-    label: "Chromatic Splendor",
     plays: &[play(M1107, "1107052 AM_Attack07")],
     input_priority: 1,
     holds: &[&CHROMATIC_SPLENDOR_READY],
@@ -210,7 +197,6 @@ static CHROMATIC_SPLENDOR: Action = Action {
 };
 
 static ERA_OF_NEW_WAVE: Action = Action {
-    label: "Era of New Wave",
     plays: &[play(M1107, "1107091 AM_Burst01")],
     empties: &[Forte3],
     bullets: &[DECONSTRUCT],
@@ -218,7 +204,6 @@ static ERA_OF_NEW_WAVE: Action = Action {
     ..CARLOTTA_ACTION
 };
 const DEATH_KNELL_DEF: Action = Action {
-    label: "Death Knell",
     input: Input::Liberation,
     plays: &[play(M1107, "1107031 AM_AttackBurst_01_B 大招普攻记层")],
     also: &[Input::Basic, Input::BasicHold],
@@ -232,19 +217,18 @@ const DEATH_KNELL_DEF: Action = Action {
 };
 static DEATH_KNELL: Action = DEATH_KNELL_DEF;
 static DEATH_KNELL_S6: Action = Action {
-    label: "Death Knell (S6)",
+    name: noted("S6"),
     plays: &[play(M1107, "1107031 AM_AttackBurst_01_B 共鸣6")],
     holds: &[&TWILIGHT_TANGO, &S6],
     lacks: &[],
     ..DEATH_KNELL_DEF
 };
 static DEATH_KNELL_RESOLVER: Action = Action {
-    label: "Death Knell Resolver",
+    name: named("Death Knell Resolver"),
     resolve: Some(|f, _| Some(if f.is_held(&S6) { &DEATH_KNELL_S6 } else { &DEATH_KNELL })),
     ..ACTION
 };
 const FATAL_FINALE_DEF: Action = Action {
-    label: "Fatal Finale",
     input: Input::Liberation,
     plays: &[play(M1107, "1107092 AM_Burst02")],
     also: &[Input::Basic, Input::BasicHold],
@@ -260,20 +244,19 @@ const FATAL_FINALE_DEF: Action = Action {
 };
 static FATAL_FINALE: Action = FATAL_FINALE_DEF;
 static FATAL_FINALE_S2: Action = Action {
-    label: "Fatal Finale (S2)",
+    name: noted("S2"),
     plays: &[play(M1107, "1107092 AM_Burst02 共鸣2")],
     holds: &[&TWILIGHT_TANGO, &S2],
     lacks: &[],
     ..FATAL_FINALE_DEF
 };
 static FATAL_FINALE_RESOLVER: Action = Action {
-    label: "Fatal Finale Resolver",
+    name: named("Fatal Finale Resolver"),
     resolve: Some(|f, _| Some(if f.is_held(&S2) { &FATAL_FINALE_S2 } else { &FATAL_FINALE })),
     ..ACTION
 };
 
 static WINTERTIME_ARIA: Action = Action {
-    label: "Wintertime Aria",
     plays: &[play(M1107, "1107081 AM_SkillQTE")],
     bullets: &[
         DECONSTRUCT,
@@ -294,7 +277,7 @@ static DODGED: Action = Action {
     ..PERFECT
 };
 static DODGED_FORWARD: Action = Action {
-    label: "Forward",
+    name: named("Forward"),
     form_of: Some(&DODGED),
     input_priority: 0,
     chain_frame: Some(31),
@@ -306,7 +289,7 @@ static DODGED_FORWARD: Action = Action {
     ..PERFECT
 };
 static CLOSING_REMARK: Action = Action {
-    label: "Closing Remark",
+    name: named("Closing Remark"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1107, "bullet 110708501").apart()],
@@ -320,7 +303,7 @@ static CLOSING_REMARK: Action = Action {
     ..CARLOTTA_ACTION
 };
 static KALEIDOSCOPE_SPARKS: Action = Action {
-    label: "Outro - Kaleidoscope Sparks",
+    name: named("Outro - Kaleidoscope Sparks"),
     end_skill: Some(0),
     plays: &[play(M1107, "bullet 110708502").apart()],
     ..CARLOTTA_ACTION
@@ -416,7 +399,7 @@ pub static CARLOTTA: Loadout = Loadout {
             WINTERTIME_ARIA,
             ART_OF_VIOLENCE,
             CHROMATIC_SPLENDOR,
-            MA1,
+            PLUNGE,
             IMMINENT_OBLIVION,
             ERA_OF_NEW_WAVE,
             DEATH_KNELL_RESOLVER,

@@ -15,47 +15,22 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static BA1: Action = Action {
-    label: "Zapstring's Dance 1",
-    plays: &[play(M1302, "1302001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action {
-    label: "Zapstring's Dance 2",
-    plays: &[play(M1302, "1302002 AM_Attack02")],
-    after: &[&BA1],
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1302, "1302001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1302, "1302002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    label: "Zapstring's Dance 3",
-    plays: &[play(M1302, "1302003 AM_Attack03")],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    label: "Zapstring's Dance 4",
-    plays: &[play(M1302, "1302004 AM_Attack04")],
-    after: &[&BA3, &RAGING_STORM, &DC],
-    ..BASIC_ATTACK
-};
-static HA: Action = Action {
-    label: "Zapstring's Dance",
-    plays: &[play(M1302, "1302010 AM_XuliAttack01")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static MA: Action = Action {
-    label: "Zapstring's Dance Plunge",
+static BA3: Action = Action { plays: &[play(M1302, "1302003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA4: Action =
+    Action { plays: &[play(M1302, "1302004 AM_Attack04")], after: &[&BA3, &RAGING_STORM, &DC], ..BASIC_ATTACK };
+static HA: Action = Action { plays: &[play(M1302, "1302010 AM_XuliAttack01")], cast_position: Grounded, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1302, "1302060 AM_Airattack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action { label: "Zapstring's Dance", plays: &[play(M1302, "1302070 AM_LimitAttack")], ..ACTION };
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action = Action { plays: &[play(M1302, "1302070 AM_LimitAttack")], ..ACTION };
 
 static LIGHTNING_EXECUTION_READY: Effect = Effect {
     name: "Yinlin: Lightning Execution Ready",
@@ -66,7 +41,6 @@ static LIGHTNING_EXECUTION_READY: Effect = Effect {
     ..BUFF
 };
 static MAGNETIC_ROAR: Action = Action {
-    label: "Magnetic Roar",
     plays: &[play(M1302, "1302020 AM_Skill01")],
     effect: Effect {
         on_cast: Some(|f| f.hold(&EXECUTION_MODE, 4)),
@@ -77,7 +51,6 @@ static MAGNETIC_ROAR: Action = Action {
     ..ACTION
 };
 static LIGHTNING_EXECUTION: Action = Action {
-    label: "Lightning Execution",
     plays: &[play(M1302, "1302021 AM_Skill02")],
     input_priority: 1,
     holds: &[&LIGHTNING_EXECUTION_READY],
@@ -85,22 +58,17 @@ static LIGHTNING_EXECUTION: Action = Action {
     ..ACTION
 };
 static ELECTROMAGNETIC_BLAST: Action = Action {
-    label: "Skill - Electromagnetic Blast",
+    name: named("Skill - Electromagnetic Blast"),
     node: Node::Skill,
     plays: &[play(M1302, "bullet 1302020030").apart()],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
     ..ACTION
 };
-static THUNDERING_WRATH: Action = Action {
-    label: "Thundering Wrath",
-    plays: &[play(M1302, "1302040 AM_Burst01")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static THUNDERING_WRATH: Action =
+    Action { plays: &[play(M1302, "1302040 AM_Burst01")], cast_position: Grounded, ..ACTION };
 
 const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
 static CHAMELEON_CIPHER: Action = Action {
-    label: "Chameleon Cipher",
     node: Node::Forte,
     plays: &[play(M1302, "1302013 AM_Attack06")],
     input_priority: 1,
@@ -115,14 +83,14 @@ static CHAMELEON_CIPHER: Action = Action {
     ..ACTION
 };
 static JUDGMENT_STRIKE: Action = Action {
-    label: "Forte - Judgment Strike",
+    name: named("Forte - Judgment Strike"),
     node: Node::Forte,
     plays: &[play(M1302, "bullet 1302020041").apart()],
     field: true,
     ..ACTION
 };
 static FURIOUS_THUNDER: Action = Action {
-    label: "Skill - Furious Thunder (S6)",
+    name: named("Skill - Furious Thunder").note("S6"),
     node: Node::Skill,
     plays: &[play(M1302, "bullet 1302020032").apart()],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
@@ -130,9 +98,9 @@ static FURIOUS_THUNDER: Action = Action {
 };
 
 static RAGING_STORM: Action =
-    Action { label: "Raging Storm", plays: &[play(M1302, "1302050 AM_SkillQte")], casts: &[(Energy, 800.0)], ..ACTION };
+    Action { plays: &[play(M1302, "1302050 AM_SkillQte")], casts: &[(Energy, 800.0)], ..ACTION };
 static STRATEGIST: Action = Action {
-    label: "Strategist",
+    name: named("Strategist"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[qte(&YINLIN_OUTRO)], ..CHANGE }], ..BUFF },

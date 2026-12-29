@@ -94,7 +94,7 @@
   "1209800008": {"stats": [], "seconds": 2},
   "1209800014": {"stats": [], "seconds": 10, "period": 1, "ticksAtOnce": true},
   "1209800017": {"stats": []},
-  "1209800027": {"stats": []},
+  "1209800027": {"stats": [], "recharges": [{"skills": [1209021, 1209023], "add": -10}]},
   "1209800028": {"amps": [[1, 60]]},
   "1209800029": {"stats": [], "period": 1, "ticksAtOnce": true},
   "1209900001": {"stats": []},

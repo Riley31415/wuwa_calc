@@ -12,7 +12,19 @@ How a page asks the engine and what it gets back: `engine/src/site/` but for the
 | `pack.rs` | a solve in few characters |
 | `json.rs` | JSON straight to bytes |
 | `catalog.rs` | all there is to pick from |
-| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, and every press with what it asks for, for `extract/engine/check.py` and `inputcheck.py` to hold against the game. not in the WASM |
+| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, and every press with all it is made of, for `extract/engine/check.py` and `inputcheck.py` to hold against the game. not in the WASM |
+
+# the `kits` command
+a kit's `presses` are what an input can give, `played` its other actions: what a press or a buff plays, and what stands in for
+another press. each has what lets it out (`input`, `priority`, `after`, `holds`, ...), `item`, its static in the kit's file or the
+one it is another form of (none for what the engine gives everybody), and `made`, all else a `Press` is worked out to:
+
+- its frames, blocks and stops, `shots` with element, type, scaling and what each gives, what the cast `gives` and `empties`,
+  stamina, `renames`, node, pace, and the cooldown with its charges and the presses it is shared `with`
+- `hooks` are the fields its action, its effect and each shot have written, by name: that a press has `on_cast`, not what that does
+
+so a press made another way is the same press where its entry in two `kits` files is the same, with no solve, as long as the
+code of its hooks is not touched
 
 # what a page asks
 one JSON request, one JSON answer, `{"error": why}` where it can't be met. picks have to be one a member, each a place
@@ -66,8 +78,9 @@ from a fight that is kept if there is one, then played once more with a trace.
 | `members`, `texts` | the members' names; every name said, once each. all else has places in it |
 | `gameRows` | beside each of `texts`, the game's rows of the effect it names (`Effect::rows`) as text (`row_text`: a buff's number, `passive 1511710007`, `tag -648310348`, `S3`), none for a press or an effect that names none. the page shows them where a held buff is hovered |
 
-- a line is a press by itself, the stages of one move pressed in a row (`Move 1` to `Move 3` read `Move 123`), or one
-  summon over and over (`x5`). all a field dealt is summed once more under the press that laid it
+- a line is a press by itself, the stages of one move pressed in a row (`Move 1` to `Move 3` read `Move 123`,
+  a note any of them has said once behind it), or one summon over and over (`x5`). all a field dealt is summed once more
+  under the press that laid it
 - the bars before and after a press are as if every press landed whole, in the order they were cast, whenever its hits
   came (`Report::bars`)
 - a press past the fight's end has a row and no line

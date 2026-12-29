@@ -74,7 +74,7 @@ static HERON_OUTRO: Effect = Effect {
 
 fn stonewall_bracer(_: &mut Mainslot, casts: &mut Vec<Action>) {
     *casts = vec![Action {
-        label: "Stonewall Bracer 1",
+        name: named("Stonewall Bracer").stage(1),
         cast_position: Grounded,
         cooldown: casts[0].cooldown,
         element: PHYSICAL,
@@ -161,7 +161,7 @@ fn jue(_: &mut Mainslot, casts: &mut Vec<Action>) {
     gives_at(&mut casts[0], 44, const { &[Change { gives: &[own(&JUE_BLESSING)], ..CHANGE }] });
 }
 static JUE_TICK: Action = Action {
-    label: "Echo - Jué: Blessing of Time",
+    name: named("Echo - Jué: Blessing of Time"),
     element: SPECTRO,
     scaling: Scaling::Atk,
     kind: SKILL,
@@ -193,7 +193,7 @@ fn mech_abomination(_: &mut Mainslot, casts: &mut Vec<Action>) {
     casts[0].effect.at_hit = const { &[Change { plays: &[&MECH_WASTE], ..CHANGE }] };
 }
 static MECH_WASTE: Action = Action {
-    label: "Mech Abomination: Mech Waste",
+    name: named("Mech Abomination: Mech Waste"),
     cast: Cast::Echo,
     input: Input::None,
     element: ELECTRO,

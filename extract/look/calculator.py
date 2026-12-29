@@ -78,7 +78,7 @@ def source(page, kit, asked, calc):
     page.add(path.relative_to(Path(calc or ROOT)).as_posix())
     for name in asked:
         same = [item for item in every if re.fullmatch(name, item[0], re.I)]
-        same = same or [item for item in every if any(re.search(name, said, re.I) for said in re.findall(r'\b(?:label|name): "([^"]*)"', "\n".join(item[2])))]
+        same = same or [item for item in every if any(re.search(name, said, re.I) for said in re.findall(r'\b(?:label|name): (?:(?:named|noted)\()?"([^"]*)"', "\n".join(item[2])))]
         if not same:
             page.add(f"no item or label {name}; it has: {' '.join(item[0] for item in every)}")
         for _, number, body in same:

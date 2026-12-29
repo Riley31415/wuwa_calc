@@ -1,11 +1,51 @@
+use std::ptr;
+
 use serde_json::{Map, Value, json};
 
-use crate::engine::action::{NEVER, Need, P};
-use crate::engine::effect::{E, row_text};
-use crate::engine::resonator::{Mainslot, Moves};
-use crate::engine::stats::{Cast, INPUTS, Input, Position};
+use super::reach::LISTED;
+use crate::engine::action::{Action, NEVER, Need, P, Recharge, Shot};
+use crate::engine::effect::{Duration, E, Effect, Shows, Trigger, row_text};
+use crate::engine::frames::Kind;
+use crate::engine::gauges::Bars;
+use crate::engine::resonator::{Mainslot, Moves, Resonator};
+use crate::engine::stamina::Rate;
+use crate::engine::stats::*;
+use crate::engine::time::Time;
 use crate::gear::echo_id;
 use crate::resonators::LOADOUTS;
+
+const KINDS: [Kind; 10] = [
+    Kind::Energy,
+    Kind::Concerto,
+    Kind::Forte1,
+    Kind::Forte2,
+    Kind::Forte3,
+    Kind::Offtune,
+    Kind::DirectOfftune,
+    Kind::Forte4,
+    Kind::Stamina,
+    Kind::Heal,
+];
+// As `extract/data/` has them.
+const ELEMENTS: [&str; 8] = ["", "Aero", "Electro", "Fusion", "Glacio", "Spectro", "Havoc", "Physical"];
+const TYPES: [&str; 14] = [
+    "",
+    "Basic",
+    "Heavy",
+    "Skill",
+    "Liberation",
+    "Intro",
+    "Outro",
+    "Echo",
+    "Status",
+    "Break",
+    "Rupture",
+    "Concord",
+    "Hack",
+    "Utility",
+];
+const SUBTYPES: [&str; 7] =
+    ["", "Coordinated", "SpectroFrazzle", "AeroErosion", "FusionBurst", "GlacioChafe", "ElectroFlare"];
 
 fn number(n: f64) -> Value {
     if n.fract() == 0.0 && n.abs() < 1e15 { json!(n as i64) } else { json!(n) }
@@ -35,11 +75,140 @@ fn action(p: P) -> Value {
             .collect::<Value>(),
     })
 }
+fn bars(of: &Bars) -> Value {
+    let some = KINDS.iter().filter(|&&kind| of[kind] != 0.0);
+    Value::Object(some.map(|&kind| (format!("{kind:?}"), number(of[kind]))).collect())
+}
+fn word<'a>(names: &[&'a str], word: u32, band: u32) -> &'a str {
+    names[(word >> band & 0x3f) as usize]
+}
+fn set(slots: &[(&str, bool)]) -> Vec<String> {
+    slots.iter().filter(|(_, is_set)| *is_set).map(|(name, _)| name.to_string()).collect()
+}
+fn shot(s: &Shot) -> Value {
+    json!({
+        "at": s.at,
+        "commit": s.commit,
+        "mv": number(s.mv),
+        "element": word(&ELEMENTS, s.word, 0),
+        "type": word(&TYPES, s.word, 6),
+        "subtype": word(&SUBTYPES, s.word, 12),
+        "scaling": format!("{:?}", s.scaling),
+        "gives": bars(&s.gives),
+        "hooks": set(&[
+            ("at_hit", !s.at_hit.is_empty()),
+            ("on_hit", s.on_hit.is_some()),
+            ("every_hit", s.every_hit.is_some()),
+        ]),
+    })
+}
+// What an effect has written, by its fields' names.
+fn slots(e: &Effect) -> Vec<String> {
+    let never = |t: &Trigger| matches!(t, Trigger::Never);
+    set(&[
+        ("shows", !matches!(e.shows, Shows::Count)),
+        ("max_stacks", e.max_stacks != 1),
+        ("duration", !matches!(e.duration, Duration::Frames(0))),
+        ("expires_by", e.expires_by != 0),
+        ("pauses", e.pauses),
+        ("stats", !e.stats.is_empty()),
+        ("when", !matches!(e.when, Trigger::Always)),
+        ("per_stack", e.per_stack),
+        ("worn", e.worn),
+        ("pays", !e.pays.is_empty()),
+        ("retypes", e.retypes.is_some()),
+        ("at_start", !e.at_start.is_empty()),
+        ("at_cast", !e.at_cast.is_empty()),
+        ("grants", !e.grants.is_empty()),
+        ("at_hit", !e.at_hit.is_empty()),
+        ("after_hit", !e.after_hit.is_empty()),
+        ("at_end", !e.at_end.is_empty()),
+        ("on_start", e.on_start.is_some()),
+        ("on_cast", e.on_cast.is_some()),
+        ("on_hit", e.on_hit.is_some()),
+        ("on_after_hit", e.on_after_hit.is_some()),
+        ("on_end", e.on_end.is_some()),
+        ("every_cast", e.every_cast.is_some()),
+        ("every_hit", e.every_hit.is_some()),
+        ("apply", e.apply.is_some()),
+        ("converts", !e.converts.is_empty()),
+        ("lost_at_cast", !never(&e.lost_at_cast)),
+        ("lost_at_end", !never(&e.lost_at_end)),
+        ("lost_on_swap", e.lost_on_swap),
+        ("lost_with_it", !e.lost_with_it.is_empty()),
+        ("barred_by", e.barred_by.is_some()),
+        ("tick", e.tick.is_some()),
+    ])
+}
+fn recharge(of: &Recharge, p: P, all: &[P]) -> Value {
+    let seconds = |time: Time| number(f64::from(time.in_units()) / 6000.0);
+    let same = |other: &&P| !ptr::eq(**other, p) && other.cooldown.is_some_and(|its| its.key == of.key);
+    json!({
+        "seconds": seconds(of.time),
+        "charges": of.charges,
+        "upgrade": of.upgrade.map(|(held, time, charges)| json!([held.name, seconds(time), charges])),
+        "with": all.iter().filter(same).map(|other| json!(other.name)).collect::<Value>(),
+    })
+}
+// The static of the kit that it is, or is another form of.
+fn item(p: P, r: &Resonator) -> Option<&'static str> {
+    let (.., names) = LISTED.iter().find(|(_, id, _)| *id == r.id)?;
+    let names = &names[names.len() - r.actions.len()..];
+    let mut of: Option<&'static Action> = Some(p.action);
+    while let Some(a) = of {
+        if let Some(at) = r.actions.iter().position(|listed| ptr::eq(*listed, a)) {
+            return Some(names[at]);
+        }
+        of = a.form_of;
+    }
+    None
+}
+// All else a press is made of: two of the same `asked` and `made` play alike, but for the code of the hooks named.
+fn made(p: P, all: &[P]) -> Value {
+    let a = p.action;
+    let rate = |r: &Rate| json!([r.from, known(r.to), number(r.per_second), r.midair]);
+    let mut hooks = set(&[("resolve", a.resolve.is_some()), ("waits", a.waits.is_some())]);
+    hooks.extend(slots(&a.effect));
+    let mut out = json!({
+        "subcast": format!("{:?}", a.subcast),
+        "node": format!("{:?}", a.node()),
+        "chainFrame": known(p.chain_frame),
+        "breakPoint": known(p.break_point),
+        "endSkill": p.end_skill,
+        "fieldFrames": p.field_frames,
+        "qteFrames": p.qte_frames,
+        "castPriority": p.cast_priority,
+        "animPriority": p.anim_priority,
+        "clearsBreak": p.clears_break,
+        "blocks": {
+            "swap": p.swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
+            "morph": p.morph, "arrival": p.arrival, "tuneBreak": p.tune_break,
+        },
+        "timestop": span(p.timestop),
+        "motionStop": span(p.motion_stop),
+    });
+    let more = json!({
+        "shots": p.shots.iter().map(shot).collect::<Value>(),
+        "gives": bars(&p.gives),
+        "empties": p.empties.iter().map(|kind| format!("{kind:?}")).collect::<Value>(),
+        "renames": a.renames.iter().map(|(from, to)| json!([format!("{from:?}"), format!("{to:?}")])).collect::<Value>(),
+        "stamina": p.stamina_gains.iter().map(|&(at, n)| json!([at, number(n)])).collect::<Value>(),
+        "staminaRate": p.stamina_rate.iter().map(rate).collect::<Value>(),
+        "cooldown": p.cooldown.as_ref().map(|of| recharge(of, p, all)),
+        "pace": format!("{:?}", p.pace),
+        "mainslot": a.mainslot.map(|echo| echo.name),
+        "effect": a.effect.name,
+        "is": set(&[("field", a.field), ("keeps_chain", a.keeps_chain)]),
+        "hooks": hooks,
+    });
+    out.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    out
+}
 fn played(p: P) -> Value {
     json!({ "name": p.name, "plays": p.action.plays.iter().map(|m| m.key).collect::<Value>() })
 }
 // What lets an input give this press, and its place among those of that input.
-fn asked(p: P) -> Value {
+fn asked(p: P, r: &Resonator, all: &[P]) -> Value {
     let effects = |of: &[E]| -> Value {
         let rows = |e: &E| e.rows.iter().map(|&row| row_text(row)).collect::<Value>();
         of.iter().map(|e| json!({ "name": e.name, "rows": rows(e) })).collect()
@@ -64,11 +233,13 @@ fn asked(p: P) -> Value {
         "needs": p.needs.iter().map(need).collect::<Value>(),
         "cooldown": p.cooldown.is_some(),
         "root": a.root().press().name,
+        "item": item(p, r),
+        "made": made(p, all),
     });
     out.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
     out
 }
-fn presses(moves: &Moves) -> Value {
+fn presses(moves: &Moves) -> Vec<P> {
     const ALL: [Input; INPUTS] = [
         Input::Basic,
         Input::BasicHold,
@@ -87,7 +258,10 @@ fn presses(moves: &Moves) -> Value {
         Input::Auto,
         Input::None,
     ];
-    ALL.iter().filter(|&&on| on != Input::Echo).flat_map(|&on| moves.on(on)).map(|&p| asked(p)).collect()
+    ALL.iter().filter(|&&on| on != Input::Echo).flat_map(|&on| moves.on(on)).copied().collect()
+}
+fn pressed(of: &[P], r: &Resonator, all: &[P]) -> Value {
+    of.iter().map(|&p| asked(p, r, all)).collect()
 }
 fn dodges(moves: &Moves) -> Value {
     let named = |p: &P| {
@@ -114,12 +288,18 @@ pub fn kits() -> Value {
         let slots = || of.sets.iter().map(|set| -> &'static Mainslot { set.mainslot });
         kits.entry(r.id.to_string()).or_insert_with(|| {
             let moves = Moves::new(r, slots().next().unwrap());
+            let all = presses(&moves);
+            // What comes of a press or a buff, and what stands in for another press.
+            let told: Vec<_> = r.presses().map(ptr::from_ref).collect();
+            let unlisted: Vec<P> =
+                r.actions.iter().filter(|a| !told.contains(&ptr::from_ref(**a))).map(|a| a.press()).collect();
             let hits = r.presses().map(|a| a.press()).filter(|p| p.end_skill > 0);
             json!({
                 "name": r.name,
                 "actions": hits.filter(|p| p.shots.iter().any(|s| s.mv > 0.0)).map(action).collect::<Value>(),
                 "moves": dodges(&moves),
-                "presses": presses(&moves),
+                "presses": pressed(&all, r, &all),
+                "played": pressed(&unlisted, r, &all),
                 "maxForte": r.max_forte(),
                 "tuneBreaks": moves.on(Input::TuneBreak).iter().map(|&p| action(p)).collect::<Value>(),
             })

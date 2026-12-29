@@ -21,56 +21,36 @@ static INTUITION: Effect = Effect {
 };
 
 static BA1: Action = Action {
-    label: "Probe 1",
     plays: &[play(M1305, "1305001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&INTUITION],
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA2: Action = Action {
-    label: "Probe 2",
-    plays: &[play(M1305, "1305002 AM_Attack02")],
-    after: &[&BA1, &HA, &PRINCIPLE],
-    ..BASIC_ATTACK
-};
+static BA2: Action =
+    Action { plays: &[play(M1305, "1305002 AM_Attack02")], after: &[&BA1, &HA, &PRINCIPLE], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&INTUITION], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action =
-    Action { label: "Probe 3", plays: &[play(M1305, "1305003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action = Action {
-    label: "Probe 4",
-    plays: &[play(M1305, "1305004 AM_Attack04")],
-    after: &[&BA3],
-    in_window: true,
-    ..BASIC_ATTACK
-};
-static BA5: Action =
-    Action { label: "Probe 5", plays: &[play(M1305, "1305005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static HA: Action = Action {
-    label: "Probe",
-    plays: &[play(M1305, "1305021 AM_Attack11")],
-    cast_position: Grounded,
-    lacks: &[&INTUITION],
-    ..ACTION
-};
-static MA: Action = Action {
-    label: "Probe Plunge",
+static BA3: Action = Action { plays: &[play(M1305, "1305003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA4: Action =
+    Action { plays: &[play(M1305, "1305004 AM_Attack04")], after: &[&BA3], in_window: true, ..BASIC_ATTACK };
+static BA5: Action = Action { plays: &[play(M1305, "1305005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
+static HA: Action =
+    Action { plays: &[play(M1305, "1305021 AM_Attack11")], cast_position: Grounded, lacks: &[&INTUITION], ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1305, "1305043 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     also: &[Input::SwapIn],
     ..ACTION
 };
-static DC: Action = Action { label: "Probe", plays: &[play(M1305, "1305020 AM_Attack05_LimitDodge")], ..ACTION };
+static DC: Action = Action { plays: &[play(M1305, "1305020 AM_Attack05_LimitDodge")], ..ACTION };
 static DEDUCTION: Action = Action {
-    label: "Deduction",
     plays: &[play(M1305, "1305051 AM_Skill01_Ground")],
     lacks: &[&INTUITION],
     cast_position: Grounded,
     ..ACTION
 };
 static DECIPHER: Action = Action {
-    label: "Decipher",
     node: Node::Forte,
     plays: &[play(M1305, "1305052 AM_Skill02_Air")],
     input_priority: 1,
@@ -82,15 +62,13 @@ static DECIPHER: Action = Action {
 };
 
 static COGITATION_MODEL: Action = Action {
-    label: "Cogitation Model",
     plays: &[play(M1305, "1305061 AM_Burst01")],
     effect: Effect { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
 const PIVOT: Action = Action { node: Node::Liberation, holds: &[&INTUITION], ..BASIC_ATTACK };
-static PIVOT1: Action = Action {
-    label: "Pivot: Impale 1",
+static IMPALE1: Action = Action {
     plays: &[play(M1305, "1305011 AM_Attack03_Pro")],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
     cast_position: Grounded,
@@ -98,28 +76,17 @@ static PIVOT1: Action = Action {
     also: &[Input::SwapIn],
     ..PIVOT
 };
-static PIVOT2: Action = Action {
-    label: "Pivot: Impale 2",
-    plays: &[play(M1305, "1305012 AM_Attack04_Pro")],
-    after: &[&PIVOT1, &UNFATHOMED],
-    ..PIVOT
-};
-static PIVOT3: Action = Action {
-    label: "Pivot: Impale 3",
+static IMPALE2: Action =
+    Action { plays: &[play(M1305, "1305012 AM_Attack04_Pro")], after: &[&IMPALE1, &UNFATHOMED], ..PIVOT };
+static IMPALE3: Action = Action {
     plays: &[play(M1305, "1305013 AM_Attack05_Pro")],
     bullets: &[Bullet { at: At::Hit(2), gives: &[(Forte2, 2.0)], ..BULLET }],
-    after: &[&PIVOT2],
+    after: &[&IMPALE2],
     ..PIVOT
 };
-static DIVERGENCE: Action = Action {
-    label: "Divergence",
-    plays: &[play(M1305, "1305031 AM_Attack12")],
-    end_position: Midair,
-    cast_position: Grounded,
-    ..PIVOT
-};
+static DIVERGENCE: Action =
+    Action { plays: &[play(M1305, "1305031 AM_Attack12")], end_position: Midair, cast_position: Grounded, ..PIVOT };
 static UNFATHOMED: Action = Action {
-    label: "Unfathomed",
     node: Node::Liberation,
     plays: &[play(M1305, "1305020 AM_Attack12_LimitDodge")],
     bullets: &[Bullet { at: At::Hit(3), gives: &[(Forte2, 2.0)], ..BULLET }],
@@ -128,7 +95,6 @@ static UNFATHOMED: Action = Action {
     ..ACTION
 };
 static LAW_OF_REIGNS: Action = Action {
-    label: "Law of Reigns",
     node: Node::Forte,
     plays: &[play(M1305, "1305053 AM_Skill02_Ground_Spec")],
     input_priority: 2,
@@ -138,7 +104,6 @@ static LAW_OF_REIGNS: Action = Action {
     ..ACTION
 };
 static REVAMP: Action = Action {
-    label: "Revamp",
     node: Node::Forte,
     plays: &[play(M1305, "1305044 AM_AirAttack_Start_Pro"), play(M1305, "1305044 AM_AirAttack_End_Pro midair")],
     bullets: &[Bullet { at: At::Hit(6), gives: &[(Forte2, 3.0)], ..BULLET }],
@@ -154,21 +119,21 @@ const MATRICES_PLAY: Play = Play {
     ..LAW_S1_PLAY
 };
 static CONVOLUTION_MATRICES: Action = Action {
-    label: "Forte Skill - Convolution Matrices (S1)",
+    name: named("Forte Skill - Convolution Matrices").note("S1"),
     node: Node::Forte,
     plays: &[MATRICES_PLAY.apart()],
     ..ACTION
 };
 
-static PRINCIPLE: Action = Action { label: "Principle", plays: &[play(M1305, "1305081 AM_SkillQTE")], ..ACTION };
+static PRINCIPLE: Action = Action { plays: &[play(M1305, "1305081 AM_SkillQTE")], ..ACTION };
 static CHAIN_RULE: Action = Action {
-    label: "Chain Rule",
+    name: named("Chain Rule"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[qte(&XLY_OUTRO).n(3)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-const LASER: Action = Action { label: "Outro - Chain Rule (Laser)", field: true, ..ACTION };
+const LASER: Action = Action { name: named("Outro - Chain Rule").note("Laser"), field: true, ..ACTION };
 static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
 static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
 static LASER_GAP: Effect = Effect { rows: rows(&[buff(2002202211)]), duration: B1305.cooldown(2002202211), ..BUFF };
@@ -280,9 +245,9 @@ pub static XIANGLI_YAO: Loadout = Loadout {
             DIVERGENCE,
             REVAMP,
             LAW_OF_REIGNS,
-            PIVOT1,
-            PIVOT2,
-            PIVOT3,
+            IMPALE1,
+            IMPALE2,
+            IMPALE3,
             LAW_OF_REIGNS,
             DIVERGENCE,
             REVAMP,

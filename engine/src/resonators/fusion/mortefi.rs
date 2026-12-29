@@ -12,47 +12,36 @@ use crate::weapons::standard::{CADENZA, PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static BA1: Action = Action {
-    label: "Impromptu Show 1",
-    plays: &[play(M1204, "1204001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { label: "Impromptu Show 2", plays: &[play(M1204, "1204002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action =
-    Action { label: "Impromptu Show 3", plays: &[play(M1204, "1204003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { label: "Impromptu Show 4", plays: &[play(M1204, "1204004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static BA1: Action =
+    Action { plays: &[play(M1204, "1204001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1204, "1204002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1204, "1204003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1204, "1204004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
 static BA4_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA4, Input::SwapIn) };
 static HA: Action = Action {
-    label: "Impromptu Show",
     plays: &[play(M1204, "1204040 AimShot_Attack_Montage 瞄准蓄力完成").later(47)],
     end_skill: Some(49),
     cast_position: Grounded,
     ..ACTION
 };
-const MIDAIR_ATTACK: Action = Action {
+const MA1_DEF: Action = Action {
     plays: &[play(M1204, "1204050 AM_AirAttack01_FR")],
     cast_position: Midair,
     end_skill: Some(18),
     ..BASIC_ATTACK
 };
-static MA1: Action = Action { label: "Impromptu Show 1", input_priority: 0, ..MIDAIR_ATTACK };
+static MA1: Action = Action { input_priority: 0, ..MA1_DEF };
 static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, Input::SwapIn) };
-static MA2: Action = Action { label: "Impromptu Show 2", after: &[&MA1], ..MIDAIR_ATTACK };
-static DC: Action = Action { label: "Impromptu Show", plays: &[play(M1204, "1204006 AM_Limit_Attack")], ..ACTION };
+static MA2: Action = Action { name: named("Impromptu Show").stage(2), after: &[&MA1], ..MA1_DEF };
+static DC: Action = Action { plays: &[play(M1204, "1204006 AM_Limit_Attack")], ..ACTION };
 
 static PASSIONATE_VARIATION: Action = Action {
-    label: "Passionate Variation",
     plays: &[play(M1204, "1204011 AM_Skill01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
     ..ACTION
 };
 static FURY_FUGUE: Action = Action {
-    label: "Fury Fugue",
     input: Input::Skill,
     node: Node::Forte,
     plays: &[play(M1204, "1204021 AM_Skill02")],
@@ -62,7 +51,6 @@ static FURY_FUGUE: Action = Action {
     ..ACTION
 };
 static VIOLENT_FINALE: Action = Action {
-    label: "Violent Finale",
     plays: &[play(M1204, "1204070 AM_Burst01")],
     casts: &[(Energy, -12500.0)],
     effect: Effect { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
@@ -73,7 +61,7 @@ const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, ..ACTION };
 const GIVES_VIBRATO: &[Change] =
     &[Change { when: Trigger::Team(&BURNING_RHAPSODY), gives: &[own(&VIBRATO)], ..CHANGE }];
 const MARCATO_DEF: Action = Action {
-    label: "Liberation - Marcato",
+    name: named("Liberation - Marcato"),
     end_skill: Some(0),
     field: true,
     effect: Effect { at_hit: GIVES_VIBRATO, ..BUFF },
@@ -85,7 +73,7 @@ static HEAVY_MARCATO_LEFT: Action = Action { plays: &[play(M1204, "bullet 120403
 static S1_MARCATO_RIGHT: Action = Action { plays: &[play(M1204, "bullet 1204022004").apart()], ..MARCATO_DEF };
 static S1_MARCATO_LEFT: Action = Action { plays: &[play(M1204, "bullet 1204020004").apart()], ..MARCATO_DEF };
 static FUNERARY_MARCATO: Action = Action {
-    label: "Liberation - Marcato (S5 Funerary Quartet)",
+    name: named("Liberation - Marcato").note("S5 Funerary Quartet"),
     plays: &[play(M1204, "bullet 1204030008").apart()],
     effect: Effect { at_hit: GIVES_VIBRATO, ..BUFF },
     ..COORDINATED_ATTACK
@@ -98,9 +86,9 @@ const MARCATOS: Trigger = Trigger::Action(&[
     &S1_MARCATO_LEFT,
     &FUNERARY_MARCATO,
 ]);
-static DISSONANCE: Action = Action { label: "Dissonance", plays: &[play(M1204, "1204060 AM_SkillQte")], ..ACTION };
+static DISSONANCE: Action = Action { plays: &[play(M1204, "1204060 AM_SkillQte")], ..ACTION };
 static RAGE_TRANSPOSITION: Action = Action {
-    label: "Rage Transposition",
+    name: named("Rage Transposition"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),

@@ -5,6 +5,7 @@ use super::gauges::Bars;
 use super::stamina::Rate;
 use super::stats::*;
 use super::time::Time;
+use super::title::{Title, UNNAMED};
 use super::valid::View;
 use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -129,7 +130,8 @@ pub struct Recharge {
 // Everything unset (`None`, `Any`, empty) is as the game's data in `plays` has it: what is written is the exception.
 #[derive(Clone)]
 pub struct Action {
-    pub label: &'static str,
+    // The game's for what it plays last, where the kit gives none or a note alone.
+    pub name: Title,
     pub cast: Cast,
     pub subcast: Cast,
     pub element: Tag,
@@ -192,7 +194,7 @@ pub struct Action {
     pub press: Made<Press>,
 }
 pub const ACTION: Action = Action {
-    label: "",
+    name: UNNAMED,
     cast: Cast::Any,
     subcast: Cast::None,
     element: ANY,
@@ -271,6 +273,9 @@ impl Action {
     pub fn press(&'static self) -> P {
         self.press.get_or(|| Press::new(self.settled()))
     }
+    pub fn name(&self) -> Title {
+        self.name.or(self.plays.iter().rfind(|p| !p.is_apart()).map_or(UNNAMED, |p| p.name))
+    }
     fn renamed(&self, kind: Kind) -> Kind {
         self.renames.iter().find(|(from, _)| *from == kind).map_or(kind, |(_, to)| *to)
     }
@@ -335,7 +340,10 @@ impl PartialEq for Press {
 // An action worked out for the fight: the data, and the kit's words over it.
 pub struct Press {
     pub action: &'static Action,
+    // Its title after its cast.
     pub name: String,
+    pub title: Title,
+    pub prefix: String,
     // Those its own effects have something to run in.
     pub phases: u32,
     pub cast: Cast,
@@ -401,12 +409,13 @@ impl Press {
         let (first, last) = (plays.first(), plays.last());
         let cast = a.cast.or(first.map_or(Cast::Any, |p| p.cast)).or(Cast::None);
         let input = a.input.or(first.map_or(Input::Any, |p| p.button));
-        assert!(input != Input::Any || cast == Cast::None, "{}: neither the data nor its kit has its input", a.label);
+        assert!(input != Input::Any || cast == Cast::None, "{}: neither the data nor its kit has its input", a.name());
         let input = input.or(Input::None);
         let end_skill = a.end_skill.or(last.map(|p| p.end_skill)).unwrap_or(0);
         let anim_priority = if a.anim_priority.is_empty() { Self::levels(&plays) } else { a.anim_priority.to_vec() };
         let shots = Self::shots(a, &all);
-        let midair_basic = cast == Cast::Basic && a.cast_position == Position::Midair;
+        let title = a.name();
+        let prefix = Self::prefix(a, cast, title);
 
         let mut casts = Bars::NONE;
         let mut empties = a.empties.to_vec();
@@ -467,7 +476,9 @@ impl Press {
         Press {
             action: a,
             phases: a.effect.phases_used(),
-            name: Self::name(a, cast, midair_basic),
+            name: format!("{prefix}{title}"),
+            title,
+            prefix,
             cast,
             cut_frame: shots.iter().map(|s| s.commit).fold(0, i32::max),
             commits: sorted(shots.iter().map(|s| s.commit)),
@@ -514,11 +525,12 @@ impl Press {
             plain_swap: swap_out && cast != Cast::Outro,
         }
     }
-    fn name(a: &Action, cast: Cast, midair_basic: bool) -> String {
+    fn prefix(a: &Action, cast: Cast, title: Title) -> String {
+        let midair_basic = cast == Cast::Basic && a.cast_position == Position::Midair;
         let kind = if midair_basic { "Mid-air" } else { cast.name() };
         let forte = if a.node == Node::Forte && !kind.is_empty() { "Forte " } else { "" };
-        let dash = if kind.is_empty() || a.label.is_empty() { "" } else { " - " };
-        format!("{forte}{kind}{dash}{}", a.label)
+        let dash = if kind.is_empty() || title == UNNAMED { "" } else { " - " };
+        format!("{forte}{kind}{dash}")
     }
     // A later part's levels stand over the earlier ones' from its first frame on.
     fn levels(plays: &[Play]) -> Vec<(i32, i32)> {
@@ -598,7 +610,7 @@ impl Press {
         assert!(
             shots.iter().all(|s| if Tag::is_whole(s.word) { s.scaling != Scaling::None } else { s.mv == 0.0 }),
             "{}: neither the data nor its kit has a hit's element, type and scaling",
-            a.label
+            a.name()
         );
         for b in a.bullets {
             let At::BehindEach(frames) = b.at else { continue };

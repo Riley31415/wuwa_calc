@@ -25,7 +25,7 @@ static SERAPHIC_DUO: Effect = Effect {
     name: "Aemeath: Seraphic Duo",
     rows: rows(&[buff(1210024001), passive(1210024003), buff(1210024009)]),
     duration: B1210.lasts(1210024001),
-    lost_at_cast: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE, &FINALE]),
+    lost_at_cast: Trigger::Action(&[&OVERTURE, &ENCORE, &FINALE]),
     ..BUFF
 };
 const GIVES_DUO: Effect = Effect { at_cast: &[Change { gives: &[own(&SERAPHIC_DUO)], ..CHANGE }], ..BUFF };
@@ -42,10 +42,10 @@ const fn lay_cooldown(rows: Rows) -> Effect {
     Effect { name: "Aemeath: lay cooldown", rows, duration: P1210.cooldown_of(rows), ..BUFF }
 }
 static LAY_COOLDOWNS: [(&Action, Effect); 8] = [
-    (&ABA3, lay_cooldown(rows(&[passive(1210073001), passive(1210073101)]))),
-    (&ABA4, lay_cooldown(rows(&[passive(1210073002), passive(1210073102)]))),
-    (&MBA3, lay_cooldown(rows(&[passive(1210073003), passive(1210073103)]))),
-    (&MBA4, lay_cooldown(rows(&[passive(1210073004), passive(1210073104)]))),
+    (&BA3, lay_cooldown(rows(&[passive(1210073001), passive(1210073101)]))),
+    (&BA4, lay_cooldown(rows(&[passive(1210073002), passive(1210073102)]))),
+    (&MECH3, lay_cooldown(rows(&[passive(1210073003), passive(1210073103)]))),
+    (&MECH4, lay_cooldown(rows(&[passive(1210073004), passive(1210073104)]))),
     (&ARMAMENT_MERGE, lay_cooldown(rows(&[passive(1210073007), passive(1210073107)]))),
     (&CALL_OF_DAWN, lay_cooldown(rows(&[passive(1210073006), passive(1210073106)]))),
     (&SONGS_ACROSS_THE_UNIVERSE, lay_cooldown(rows(&[passive(1210073005), passive(1210073105)]))),
@@ -72,34 +72,30 @@ const LAYS_IN_S3: &[Bullet] = &[Bullet {
     ..BULLET
 }];
 
-static ABA1: Action = Action {
-    label: "Aemeath 1",
+static BA1: Action = Action {
     plays: &[play(M1210, "12101001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&MECH_FORM, &FINALE_ENDING],
     input_priority: 0,
     ..AEMEATH_BASIC
 };
-static ABA2: Action = Action {
-    label: "Aemeath 2",
+static BA2: Action = Action {
     plays: &[play(M1210, "12101002 AM_Attack02")],
-    after: &[&ABA1, &AHA1, &AMA, &CALL_OF_DAWN, &DUET_ENCORE],
+    after: &[&BA1, &AEMEATH_CHARGED_I, &PLUNGE, &CALL_OF_DAWN, &ENCORE],
     ..AEMEATH_BASIC
 };
-static ABA2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&AEMEATH_FORM], ..on_input(&ABA2, Input::SwapIn) };
-static ABA3: Action = Action {
-    label: "Aemeath 3",
+static BA2_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&AEMEATH_FORM], ..on_input(&BA2, Input::SwapIn) };
+static BA3: Action = Action {
     plays: &[play(M1210, "12101003 AM_Attack03")],
     bullets: LAYS,
-    after: &[&ABA2, &AHA2, &SONGS_ACROSS_THE_UNIVERSE, &TUNE_BREAK],
+    after: &[&BA2, &AEMEATH_CHARGED_II, &SONGS_ACROSS_THE_UNIVERSE, &TUNE_BREAK],
     ..AEMEATH_BASIC
 };
-static ABA4: Action = Action {
-    label: "Aemeath 4",
+static BA4: Action = Action {
     plays: &[play(M1210, "12101004 AM_Attack04")],
     bullets: LAYS,
-    after: &[&ABA3, &ADC],
+    after: &[&BA3, &DC],
     effect: GIVES_DUO,
     ..AEMEATH_BASIC
 };
@@ -114,8 +110,7 @@ const CHARGED: Action = Action {
 const CHARGE: i32 = 40;
 const FULL_CHARGE: i32 = 94;
 const FULL_CHARGE_MECH: i32 = 100;
-static AHA1: Action = Action {
-    label: "Aemeath: Charged I",
+static AEMEATH_CHARGED_I: Action = Action {
     plays: &[
         play(M1210, "12101005 AM_AttackL01").during(0, CHARGE),
         play(M1210, "12101009 AM_AttackL01_End1").later(CHARGE),
@@ -124,16 +119,15 @@ static AHA1: Action = Action {
     holds: &[&AEMEATH_FORM],
     ..CHARGED
 };
-static AHA2: Action = Action {
-    label: "Aemeath: Charged II",
+static AEMEATH_CHARGED_II: Action = Action {
     plays: &[play(M1210, "12101011 AM_AttackL01_End2")],
     casts: &[(Stamina, -2000.0)],
     input_priority: 1,
     holds: &[&AEMEATH_FORM, &INSTANT_RESPONSE],
     ..CHARGED
 };
-static AHA2_FULL: Action = Action {
-    label: "Aemeath: Charged II (Full Charge)",
+static AEMEATH_CHARGED_II_FULL_CHARGE: Action = Action {
+    name: noted("Full Charge"),
     plays: &[
         play(M1210, "12101005 AM_AttackL01").during(0, FULL_CHARGE),
         play(M1210, "12101011 AM_AttackL01_End2").later(FULL_CHARGE - CHARGE),
@@ -141,11 +135,10 @@ static AHA2_FULL: Action = Action {
     casts: &[(Stamina, -2000.0)],
     input_priority: -1,
     holds: &[&AEMEATH_FORM],
-    form_of: Some(&AHA2),
+    form_of: Some(&AEMEATH_CHARGED_II),
     ..CHARGED
 };
-static AMA: Action = Action {
-    label: "Aemeath Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1210, "12101007 AM_AirAttack_End midair")],
     cast_position: Midair,
     lacks: &[&MECH_FORM],
@@ -154,40 +147,35 @@ static AMA: Action = Action {
     also: &[Input::SwapIn],
     ..AEMEATH_BASIC
 };
-static ADC: Action = Action { label: "Aemeath", plays: &[play(M1210, "12101006 AM_LmitDodge_A3_New")], ..AEMEATH };
+static DC: Action = Action { plays: &[play(M1210, "12101006 AM_LmitDodge_A3_New")], ..AEMEATH };
 
-static MBA1: Action = Action {
-    label: "Mech 1",
+static MECH1: Action = Action {
     plays: &[play(M1210, "12102001 AM_Attack01_GD")],
     cast_position: Grounded,
     input_priority: 0,
     ..MECH_BASIC
 };
-static MBA2: Action = Action {
-    label: "Mech 2",
+static MECH2: Action = Action {
     plays: &[play(M1210, "12102002 AM_Attack02_GD")],
-    after: &[&MBA1, &MMA, &MHA1, &ARMAMENT_MERGE, &OVERDRIVE, &DUET_OVERTURE],
+    after: &[&MECH1, &MECH_PLUNGE, &MECH_CHARGED_I, &ARMAMENT_MERGE, &OVERDRIVE, &OVERTURE],
     ..MECH_BASIC
 };
-static MBA2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&MECH_FORM], ..on_input(&MBA2, Input::SwapIn) };
-static MBA3: Action = Action {
-    label: "Mech 3",
+static MECH2_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&MECH_FORM], ..on_input(&MECH2, Input::SwapIn) };
+static MECH3: Action = Action {
     plays: &[play(M1210, "12102003 AM_Attack03_GD")],
     bullets: LAYS,
-    after: &[&MBA2, &MHA2, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
+    after: &[&MECH2, &MECH_CHARGED_II, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
     ..MECH_BASIC
 };
-static MBA4: Action = Action {
-    label: "Mech 4",
+static MECH4: Action = Action {
     plays: &[play(M1210, "12102004 AM_Attack04_GD")],
     bullets: LAYS,
-    after: &[&MBA3, &MDC],
+    after: &[&MECH3, &MECH_DC],
     effect: GIVES_DUO,
     ..MECH_BASIC
 };
-static MHA1: Action = Action {
-    label: "Mech: Charged I",
+static MECH_CHARGED_I: Action = Action {
     plays: &[
         play(M1210, "12102006 AM_AttackL01_GD").during(0, CHARGE),
         play(M1210, "12102007 AM_AttackL01_End_GD_Child").later(CHARGE),
@@ -195,27 +183,25 @@ static MHA1: Action = Action {
     holds: &[&MECH_FORM],
     ..CHARGED
 };
-static MHA2: Action = Action {
-    label: "Mech: Charged II",
+static MECH_CHARGED_II: Action = Action {
     plays: &[play(M1210, "12102009 AM_AttackL01_End_Ex_GD")],
     casts: &[(Stamina, -2000.0)],
     input_priority: 1,
     holds: &[&MECH_FORM, &INSTANT_RESPONSE],
     ..CHARGED
 };
-static MHA2_FULL: Action = Action {
-    label: "Mech: Charged II (Full Charge)",
+static MECH_CHARGED_II_FULL_CHARGE: Action = Action {
+    name: noted("Full Charge"),
     plays: &[
         play(M1210, "12102006 AM_AttackL01_GD").during(0, FULL_CHARGE_MECH),
         play(M1210, "12102009 AM_AttackL01_End_Ex_GD").later(FULL_CHARGE_MECH - CHARGE),
     ],
     input_priority: -1,
     holds: &[&MECH_FORM],
-    form_of: Some(&MHA2),
+    form_of: Some(&MECH_CHARGED_II),
     ..CHARGED
 };
-static MMA: Action = Action {
-    label: "Mech Plunge",
+static MECH_PLUNGE: Action = Action {
     plays: &[play(M1210, "12102008 AM_AirAttack_GD_End")],
     cast_position: Midair,
     end_position: Grounded,
@@ -223,7 +209,7 @@ static MMA: Action = Action {
     also: &[Input::SwapIn],
     ..MECH_BASIC
 };
-static MDC: Action = Action { label: "Mech", plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
+static MECH_DC: Action = Action { plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
 
 static FORM_SWITCH_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60), ..COOLDOWN };
 // Her skill changes the form and hands over to an attack of the other one, which is what plays.
@@ -237,77 +223,75 @@ const SWITCH_TO_MECH: Action =
     Action { holds: &[&AEMEATH_FORM], effect: Effect { at_cast: &[TO_MECH], ..BUFF }, ..FORM_SWITCH };
 const SWITCH_TO_AEMEATH: Action =
     Action { holds: &[&MECH_FORM], effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF }, ..FORM_SWITCH };
-static MBA1_FORM_SWITCH: Action = Action {
-    label: "Mech 1 (Form Switch)",
-    plays: MBA1.plays,
+static MECH1_FORM_SWITCH: Action = Action {
+    name: named("Mech").stage(1).note("Form Switch"),
+    plays: MECH1.plays,
     input_priority: -1,
     cast_position: Grounded,
-    form_of: Some(&MBA1),
+    form_of: Some(&MECH1),
     ..SWITCH_TO_MECH
 };
-static MMA_FORM_SWITCH: Action = Action {
-    label: "Mech Plunge (Form Switch)",
-    plays: MMA.plays,
+static MECH_PLUNGE_FORM_SWITCH: Action = Action {
+    name: named("Mech Plunge").note("Form Switch"),
+    plays: MECH_PLUNGE.plays,
     input_priority: -1,
     cast_position: Midair,
     end_position: Grounded,
-    form_of: Some(&MMA),
+    form_of: Some(&MECH_PLUNGE),
     ..SWITCH_TO_MECH
 };
-static MBA3_FORM_SWITCH: Action = Action {
-    label: "Mech 3 (Form Switch)",
-    plays: MBA3.plays,
+static MECH3_FORM_SWITCH: Action = Action {
+    name: named("Mech").stage(3).note("Form Switch"),
+    plays: MECH3.plays,
     bullets: LAYS,
     after: &[&SONGS_ACROSS_THE_UNIVERSE],
-    form_of: Some(&MBA3),
+    form_of: Some(&MECH3),
     ..SWITCH_TO_MECH
 };
-static ABA1_FORM_SWITCH: Action = Action {
-    label: "Aemeath 1 (Form Switch)",
-    plays: ABA1.plays,
+static BA1_FORM_SWITCH: Action = Action {
+    name: named("Aemeath").stage(1).note("Form Switch"),
+    plays: BA1.plays,
     input_priority: -1,
     cast_position: Grounded,
-    form_of: Some(&ABA1),
+    form_of: Some(&BA1),
     ..SWITCH_TO_AEMEATH
 };
-static AMA_FORM_SWITCH: Action = Action {
-    label: "Aemeath Plunge (Form Switch)",
-    plays: AMA.plays,
+static PLUNGE_FORM_SWITCH: Action = Action {
+    name: named("Aemeath Plunge").note("Form Switch"),
+    plays: PLUNGE.plays,
     input_priority: -1,
     cast_position: Midair,
     end_position: Grounded,
-    form_of: Some(&AMA),
+    form_of: Some(&PLUNGE),
     ..SWITCH_TO_AEMEATH
 };
-static ABA2_FORM_SWITCH: Action = Action {
-    label: "Aemeath 2 (Form Switch)",
-    plays: ABA2.plays,
+static BA2_FORM_SWITCH: Action = Action {
+    name: named("Aemeath").stage(2).note("Form Switch"),
+    plays: BA2.plays,
     after: &[&OVERDRIVE],
-    form_of: Some(&ABA2),
+    form_of: Some(&BA2),
     ..SWITCH_TO_AEMEATH
 };
-static ABA3_FORM_SWITCH: Action = Action {
-    label: "Aemeath 3 (Form Switch)",
-    plays: ABA3.plays,
+static BA3_FORM_SWITCH: Action = Action {
+    name: named("Aemeath").stage(3).note("Form Switch"),
+    plays: BA3.plays,
     bullets: LAYS,
     after: &[&DEBUT_OF_METEORIC_RADIANCE],
-    form_of: Some(&ABA3),
+    form_of: Some(&BA3),
     ..SWITCH_TO_AEMEATH
 };
 
 static ARMAMENT_MERGE: Action = Action {
-    label: "Sync Strike: Armament Merge",
     plays: &[play(M1210, "12101102 AM_Skill02_GD")],
     bullets: LAYS,
-    after: &[&ABA2, &ABA3, &ABA4, &AHA1, &AHA2, &ADC],
+    after: &[&BA2, &BA3, &BA4, &AEMEATH_CHARGED_I, &AEMEATH_CHARGED_II, &DC],
     effect: Effect { at_cast: &[TO_MECH], ..BUFF },
     ..AEMEATH
 };
 static CALL_OF_DAWN: Action = Action {
-    label: "Sync Strike: Call of Dawn",
     plays: &[play(M1210, "12102102 AM_Skill01")],
     bullets: LAYS,
-    after: &[&MBA2, &MBA3, &MBA4, &MHA1, &MHA2, &MDC],
+    after: &[&MECH2, &MECH3, &MECH4, &MECH_CHARGED_I, &MECH_CHARGED_II, &MECH_DC],
     effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF },
     ..MECH
 };
@@ -353,8 +337,7 @@ const DUET: Action = Action {
     casts: &[(Forte2, -10000.0), (Forte3, 1.0)],
     ..AEMEATH_ACTION
 };
-static DUET_OVERTURE: Action = Action {
-    label: "Seraphic Duet: Overture",
+static OVERTURE: Action = Action {
     plays: &[play(M1210, "12101103 AM_Skill04_GD")],
     bullets: &[
         Bullet { at: At::Frame(160), on_hit: Some(duet_lands), ..EVENT },
@@ -365,8 +348,7 @@ static DUET_OVERTURE: Action = Action {
     effect: Effect { at_cast: &[TO_MECH, FILLS_RATE], ..BUFF },
     ..DUET
 };
-static DUET_ENCORE: Action = Action {
-    label: "Seraphic Duet: Encore",
+static ENCORE: Action = Action {
     plays: &[play(M1210, "12102103 AM_Skill03")],
     bullets: &[
         Bullet { at: At::Frame(135), on_hit: Some(duet_lands), ..EVENT },
@@ -378,10 +360,10 @@ static DUET_ENCORE: Action = Action {
     ..DUET
 };
 static SERAPHIC_DUET: Action = Action {
-    label: "Seraphic Duet Resolver",
+    name: named("Seraphic Duet Resolver"),
     input: Input::Skill,
     cast: Cast::Skill,
-    resolve: Some(|f, _| Some(if f.is_held(&MECH_FORM) { &DUET_ENCORE } else { &DUET_OVERTURE })),
+    resolve: Some(|f, _| Some(if f.is_held(&MECH_FORM) { &ENCORE } else { &OVERTURE })),
     ..ACTION
 };
 const fn from_launch<const N: usize>(play: Play, picks: [usize; N]) -> [Hit; N] {
@@ -401,7 +383,7 @@ const RUPTURE_PLAY: Play = Play { hits: &from_launch(ENCORE_RUPTURE, [8, 12, 14,
 const STARDUST_PLAY: Play =
     Play { hits: &from_launch(ENCORE_STARDUST, [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]), ..ENCORE_STARDUST };
 const DUET_RUPTURE_DEF: Action = Action {
-    label: "Forte - Seraphic Duet: Tune Rupture",
+    name: named("Forte - Seraphic Duet: Tune Rupture"),
     node: Node::Forte,
     scaling: Scaling::Tune,
     plays: &[RUPTURE_PLAY.apart()],
@@ -411,7 +393,7 @@ static DUET_RUPTURE: Action = DUET_RUPTURE_DEF;
 static DUET_RUPTURE_STARDUST: Action =
     Action { plays: &[STARDUST_PLAY.apart()], form_of: Some(&DUET_RUPTURE), ..DUET_RUPTURE_DEF };
 static DUET_BURST: Action = Action {
-    label: "Forte - Seraphic Duet: Fusion Burst",
+    name: named("Forte - Seraphic Duet: Fusion Burst"),
     element: FUSION,
     kind: STATUS,
     subtype: FUSION_BURST,
@@ -420,7 +402,7 @@ static DUET_BURST: Action = Action {
     ..ACTION
 };
 static STARBURST: Action = Action {
-    label: "Starburst",
+    name: named("Starburst"),
     input: Input::None,
     cast: Cast::RuptureResponse,
     node: Node::Forte,
@@ -431,7 +413,6 @@ static STARBURST: Action = Action {
 };
 
 static OVERDRIVE: Action = Action {
-    label: "Heavenfall Edict: Overdrive",
     plays: &[play(M1210, "12101201 AM_Burst01")],
     lacks: &[&UNBOUND],
     casts: &[(Forte3, 1.0)],
@@ -450,7 +431,6 @@ static OVERDRIVE: Action = Action {
     ..AEMEATH_ACTION
 };
 static FINALE: Action = Action {
-    label: "Heavenfall Edict: Finale",
     input: Input::Liberation,
     plays: &[play(M1210, "12101202 AM_Burst02")],
     also: &[Input::Skill],
@@ -486,13 +466,13 @@ static STARDUST_RESONANCE: Effect = Effect {
         Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 200.0, ANY)], by: Some(&S2), ..PAY },
     ],
     at_end: &[Change {
-        when: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE]),
+        when: Trigger::Action(&[&OVERTURE, &ENCORE]),
         takes: &[own(&STARDUST_RESONANCE).n(1)],
         ..CHANGE
     }],
     ..BUFF
 };
-const SECOND_CHARGES: Trigger = Trigger::Action(&[&AHA2, &MHA2]);
+const SECOND_CHARGES: Trigger = Trigger::Action(&[&AEMEATH_CHARGED_II, &MECH_CHARGED_II]);
 static INSTANT_RESPONSE: Effect = Effect {
     name: "Aemeath: Instant Response",
     rows: rows(&[buff(1210021011), buff(1210021024)]),
@@ -508,7 +488,6 @@ static INSTANT_RESPONSE: Effect = Effect {
 
 const GIVES_STARLUME: Effect = Effect { at_cast: &[Change { gives: &[own(&STARLUME)], ..CHANGE }], ..BUFF };
 static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
-    label: "Songs Across the Universe",
     plays: &[play(M1210, "12101008 AM_SkillQTE_New")],
     bullets: LAYS,
     casts: &[(Concerto, 1000.0)],
@@ -517,7 +496,6 @@ static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
     ..AEMEATH_ACTION
 };
 static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
-    label: "Debut of Meteoric Radiance",
     plays: &[play(M1210, "12101008 AM_SkillQTE_GD")],
     bullets: LAYS,
     casts: &[(Concerto, 1000.0)],
@@ -533,7 +511,7 @@ static STARLUME: Effect = Effect {
     ..BUFF
 };
 static SILENT_PROTECTION: Action = Action {
-    label: "Silent Protection",
+    name: named("Silent Protection"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -756,7 +734,7 @@ static S2: Effect = Effect {
     name: "Aemeath S2: Downy Notes of Snowfluff",
     rows: rows(&[sequence(2), buff(1210062003)]),
     pays: &[
-        Pay { when: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE]), stats: &[B1210.line(sequence(2))], ..PAY },
+        Pay { when: Trigger::Action(&[&OVERTURE, &ENCORE]), stats: &[B1210.line(sequence(2))], ..PAY },
         Pay { when: Trigger::Action(&[&DUET_RUPTURE]), stats: &[(MulMv, 40.0, ANY)], ..PAY },
         Pay { when: Trigger::Action(&[&DUET_RUPTURE_STARDUST]), stats: &[(MulMv, 30.0, ANY)], ..PAY },
     ],
@@ -780,8 +758,8 @@ static S4: Effect = Effect {
             &DEBUT_OF_METEORIC_RADIANCE,
             &ARMAMENT_MERGE,
             &CALL_OF_DAWN,
-            &DUET_OVERTURE,
-            &DUET_ENCORE,
+            &OVERTURE,
+            &ENCORE,
         ]),
         gives: &[team(&ETHEREAL_WALTZ)],
         ..CHANGE
@@ -824,22 +802,22 @@ pub static AEMEATH_RESONATOR: Resonator = Resonator {
 };
 
 fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
-    let start = if sequence < 1 { vec![] } else { rotation![START, ABA1.insta(), AHA2.insta(), SWAP] };
+    let start = if sequence < 1 { vec![] } else { rotation![START, BA1.insta(), AEMEATH_CHARGED_II.insta(), SWAP] };
     let body = rotation![
         SONGS_ACROSS_THE_UNIVERSE,
         SIGILLUM,
-        ABA3,
-        ABA4,
+        BA3,
+        BA4,
         OVERDRIVE,
-        MBA2,
-        MBA3,
-        MBA4,
+        MECH2,
+        MECH3,
+        MECH4,
         SERAPHIC_DUET,
-        ABA2,
-        ABA3,
-        ABA4,
+        BA2,
+        BA3,
+        BA4,
         SERAPHIC_DUET,
-        MHA2,
+        MECH_CHARGED_II,
         FINALE,
     ];
     vec![[start, body, after_finale, rotation![SILENT_PROTECTION]].concat()]
@@ -857,7 +835,7 @@ pub static AEMEATH_RUPTURE: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Liberation, Sub::FlatAtk, Sub::Basic, Sub::Skill])
     },
-    rotations: |sequence| visit(sequence, rotation![ABA1, ABA2, ABA3.insta()]),
+    rotations: |sequence| visit(sequence, rotation![BA1, BA2, BA3.insta()]),
     mode: Some(&MODE_RUPTURE),
     ..AEMEATH_LOADOUT
 };

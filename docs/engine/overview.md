@@ -29,7 +29,7 @@ in `engine/`:
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and what a fight scores: the table after |
-| `build.rs` | turns `actions/`, `buffs/`, `passives/` and `bullets/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
+| `build.rs` | turns `actions/`, `names/`, `buffs/`, `passives/` and `bullets/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
 | `src/buffs.rs` | what a kit takes from `extract/data/buffs/`, and a piece of gear from its entry's `rows` |
 | `src/bullets.rs` | what it takes from `extract/data/bullets/`: how long a bullet lives, when it hits and fires others |
 | `src/cooldowns.rs` | what they take from `extract/data/passives/` and an entry's `passives`, and of a skill from `actions/`: cooldowns, charges, the next stage's window |
@@ -45,6 +45,7 @@ in `src/engine/`:
 | files | subject |
 | --- | --- |
 | `action.rs`, `effect.rs`, `resonator.rs`, `rotation.rs` | what a kit declares |
+| `title.rs` | what a press is called: a move, its stage, a note |
 | `frames.rs` | a press as the game's data has it (`Play`), and the tables `build.rs` makes of them |
 | `mechanics.rs` | the game's own rules |
 | `fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs` | the fight and its clock |

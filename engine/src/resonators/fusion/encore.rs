@@ -11,30 +11,19 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static HA: Action = Action {
-    label: "Wooly Attack",
-    plays: &[play(M1203, "1203100 AM_Attack10")],
-    cast_position: Grounded,
-    in_window: true,
-    ..ACTION
-};
-static MA: Action = Action {
-    label: "Wooly Attack Plunge",
+static HA: Action =
+    Action { plays: &[play(M1203, "1203100 AM_Attack10")], cast_position: Grounded, in_window: true, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1203, "1203007 AM_AirSkill01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     also: &[Input::SwapIn],
     ..ACTION
 };
-static DC: Action = Action { label: "Wooly Attack", plays: &[play(M1203, "1203407 AM_Attack03_LimitDodge")], ..ACTION };
-static FLAMING_WOOLIES: Action = Action {
-    label: "Flaming Woolies",
-    plays: &[play(M1203, "1203200 AM_Skill03_1")],
-    cast_position: Grounded,
-    ..ACTION
-};
+static DC: Action = Action { plays: &[play(M1203, "1203407 AM_Attack03_LimitDodge")], ..ACTION };
+static FLAMING_WOOLIES: Action =
+    Action { plays: &[play(M1203, "1203200 AM_Skill03_1")], cast_position: Grounded, ..ACTION };
 static ENERGETIC_WELCOME: Action = Action {
-    label: "Energetic Welcome",
     input: Input::Skill,
     also: &[Input::Basic],
     plays: &[play(M1203, "1203201 AM_Skill04")],
@@ -46,7 +35,6 @@ static ENERGETIC_WELCOME: Action = Action {
 const FULL_MAYHEM: &[Need] = &[Need::Least(Forte1, 100.0)];
 const SPEND_MAYHEM: &[(Kind, f64)] = &[(Forte1, -100.0)];
 static CLOUDY_FRENZY: Action = Action {
-    label: "Cloudy Frenzy",
     node: Node::Forte,
     plays: &[play(M1203, "1203312 AM_Skill02_1")],
     in_window: true,
@@ -65,19 +53,16 @@ static COSMOS_RAVE: Effect = Effect {
     ..BUFF
 };
 static BA1: Action = Action {
-    label: "Wooly Attack 1",
     plays: &[play(M1203, "1203001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&COSMOS_RAVE],
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static BA2: Action =
-    Action { label: "Wooly Attack 2", plays: &[play(M1203, "1203002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action =
-    Action { label: "Wooly Attack 3", plays: &[play(M1203, "1203003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1203, "1203002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1203, "1203003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA3_SWAP_IN: Action = Action {
-    label: "Wooly Attack 3 (Swap-In)",
+    name: noted("Swap-In"),
     plays: &[play(M1203, "1203800 AM_SwitchSkill")],
     cast_position: Grounded,
     lacks: &[&COSMOS_RAVE],
@@ -85,14 +70,9 @@ static BA3_SWAP_IN: Action = Action {
     form_of: Some(&BA3),
     ..BASIC_ATTACK
 };
-static BA4: Action = Action {
-    label: "Wooly Attack 4",
-    plays: &[play(M1203, "1203013 AM_Attack04")],
-    after: &[&BA3, &DC],
-    ..BASIC_ATTACK
-};
+static BA4: Action = Action { plays: &[play(M1203, "1203013 AM_Attack04")], after: &[&BA3, &DC], ..BASIC_ATTACK };
 static WOOLY_STRIKE: Action = Action {
-    label: "Wooly Strike",
+    name: named("Wooly Strike"),
     plays: &[play(M1203, "1203901 AM_Skill01_New")],
     after: &[&BA4],
     in_window: true,
@@ -100,7 +80,6 @@ static WOOLY_STRIKE: Action = Action {
 };
 
 static COSMOS_RAVE_CAST: Action = Action {
-    label: "Cosmos Rave",
     plays: &[play(M1203, "1203300 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&COSMOS_RAVE)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
@@ -108,60 +87,36 @@ static COSMOS_RAVE_CAST: Action = Action {
 };
 const IN_RAVE: Action = Action { node: Node::Liberation, holds: &[&COSMOS_RAVE], input_priority: 1, ..ACTION };
 static FROLICKING1: Action = Action {
-    label: "Cosmos: Frolicking 1",
     plays: &[play(M1203, "1203301 AM_Burst_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
     ..IN_RAVE
 };
-static FROLICKING2: Action = Action {
-    label: "Cosmos: Frolicking 2",
-    plays: &[play(M1203, "1203302 AM_Burst_Attack02")],
-    after: &[&FROLICKING1],
-    ..IN_RAVE
-};
+static FROLICKING2: Action =
+    Action { plays: &[play(M1203, "1203302 AM_Burst_Attack02")], after: &[&FROLICKING1], ..IN_RAVE };
 static FROLICKING2_SWAP_IN: Action = Action {
-    label: "Cosmos: Frolicking 2",
     plays: &[play(M1203, "1203302 AM_Burst_Attack02")],
     cast_position: Grounded,
     input: Input::SwapIn,
     form_of: Some(&FROLICKING2),
     ..IN_RAVE
 };
-static FROLICKING3: Action = Action {
-    label: "Cosmos: Frolicking 3",
-    plays: &[play(M1203, "1203304 AM_Burst_Attack04")],
-    after: &[&FROLICKING2],
-    ..IN_RAVE
-};
-static FROLICKING4: Action = Action {
-    label: "Cosmos: Frolicking 4",
-    plays: &[play(M1203, "1203305 AM_Burst_Attack05")],
-    after: &[&FROLICKING3, &COSMOS_DODGE_COUNTER],
-    ..IN_RAVE
-};
-static COSMOS_HEAVY: Action = Action {
-    label: "Cosmos: Heavy Attack",
+static FROLICKING3: Action =
+    Action { plays: &[play(M1203, "1203304 AM_Burst_Attack04")], after: &[&FROLICKING2], ..IN_RAVE };
+static FROLICKING4: Action =
+    Action { plays: &[play(M1203, "1203305 AM_Burst_Attack05")], after: &[&FROLICKING3, &COSMOS_DC], ..IN_RAVE };
+static COSMOS_HA: Action = Action {
     plays: &[play(M1203, "1203101 AM_Burst_Attack10")],
     in_window: true,
     cast_position: Grounded,
     input_priority: 2,
     ..IN_RAVE
 };
-static RAMPAGE: Action = Action {
-    label: "Cosmos: Rampage",
-    plays: &[play(M1203, "1203202 AM_Burst_Attack03")],
-    cast_position: Grounded,
-    ..IN_RAVE
-};
-static COSMOS_DODGE_COUNTER: Action = Action {
-    label: "Cosmos",
-    plays: &[play(M1203, "1203408 AM_Burst_Attack_LimitDodge")],
-    input_priority: 11,
-    ..IN_RAVE
-};
+static RAMPAGE: Action =
+    Action { plays: &[play(M1203, "1203202 AM_Burst_Attack03")], cast_position: Grounded, ..IN_RAVE };
+static COSMOS_DC: Action =
+    Action { plays: &[play(M1203, "1203408 AM_Burst_Attack_LimitDodge")], input_priority: 11, ..IN_RAVE };
 static COSMOS_RUPTURE: Action = Action {
-    label: "Cosmos Rupture",
     node: Node::Forte,
     plays: &[play(M1203, "1203311 AM_Skill02")],
     in_window: true,
@@ -172,12 +127,11 @@ static COSMOS_RUPTURE: Action = Action {
     ..IN_RAVE
 };
 
-static WOOLIES_HELPERS: Action =
-    Action { label: "Woolies Helpers", plays: &[play(M1203, "1203601 AM_SkillQte")], ..ACTION };
+static WOOLIES_HELPERS: Action = Action { plays: &[play(M1203, "1203601 AM_SkillQte")], ..ACTION };
 const FIELD_TICK: Bullet = Bullet { mv: Some(play(M1203, "bullet 1203601006").hits[0].mv), ..BULLET };
 const FIELD_TICKS_APART: i32 = F1203.every(1203601005, 1203601006);
 static THERMAL_FIELD: Action = Action {
-    label: "Thermal Field",
+    name: named("Thermal Field"),
     input: Input::SwapOut,
     element: FUSION,
     scaling: Scaling::Atk,

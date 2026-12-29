@@ -77,7 +77,7 @@ static BLADE_GAP: Effect = Effect {
     ..BUFF
 };
 static BLADE_OF_THOUSAND_MEMORIES: Action = Action {
-    label: "Echo - Blade of Thousand Memories",
+    name: named("Echo - Blade of Thousand Memories"),
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: ECHO,
@@ -112,7 +112,7 @@ fn suhsin(slot: &mut Mainslot, casts: &mut Vec<Action>) {
     slot.effect.name = "Reminiscence: Suhsin";
     slot.effect.grants = const { &[Change { when: FLARE_OR_UNISON, gives: &[own(&SUHSIN_BUFF)], ..CHANGE }] };
     let (cooldown, last) = (casts[0].cooldown, casts.pop().unwrap());
-    *casts = vec![Action { label: "Reminiscence: Suhsin", cooldown, ..last }];
+    *casts = vec![Action { name: named("Reminiscence: Suhsin"), cooldown, ..last }];
 }
 static SUHSIN_BUFF: Effect = Effect {
     name: "Reminiscence: Suhsin (flare/unison)",

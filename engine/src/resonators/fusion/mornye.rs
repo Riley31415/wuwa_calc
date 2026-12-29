@@ -29,40 +29,15 @@ static PARRY: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    label: "Ground State Calibration 1",
-    plays: &[play(M1209, "1209001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { plays: &[play(M1209, "1209001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
 static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    label: "Ground State Calibration 2",
-    plays: &[play(M1209, "1209002 AM_Attack02")],
-    after: &[&BA1, &DC, &EXPECTATION_ERROR],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    label: "Ground State Calibration 3",
-    plays: &[play(M1209, "1209003 AM_Attack03")],
-    after: &[&BA2, &MA],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    label: "Ground State Calibration 4",
-    plays: &[play(M1209, "1209004 AM_Attack04")],
-    after: &[&BA3],
-    ..BASIC_ATTACK
-};
-static HA: Action = Action {
-    label: "Ground State Calibration",
-    plays: &[play(M1209, "1209024 AM_H_Attack")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static MA: Action = Action {
-    label: "Ground State Calibration Plunge",
+static BA2: Action =
+    Action { plays: &[play(M1209, "1209002 AM_Attack02")], after: &[&BA1, &DC, &EXPECTATION_ERROR], ..BASIC_ATTACK };
+static BA3: Action = Action { plays: &[play(M1209, "1209003 AM_Attack03")], after: &[&BA2, &PLUNGE], ..BASIC_ATTACK };
+static BA4: Action = Action { plays: &[play(M1209, "1209004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static HA: Action = Action { plays: &[play(M1209, "1209024 AM_H_Attack")], cast_position: Grounded, ..ACTION };
+static PLUNGE: Action = Action {
     plays: &[play(M1209, "1209025 AM_AirAttack_End midair")],
     cast_position: Midair,
     lacks: &[&WIDE_FIELD],
@@ -70,12 +45,12 @@ static MA: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action = Action { cast_position: Midair, lacks: &[&WIDE_FIELD], ..on_input(&MA, Input::SwapIn) };
-static DC: Action =
-    Action { label: "Ground State Calibration", plays: &[play(M1209, "1209014 AM_Move_Limit_Attack01")], ..ACTION };
+static PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, lacks: &[&WIDE_FIELD], ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action = Action { plays: &[play(M1209, "1209014 AM_Move_Limit_Attack01")], ..ACTION };
 static DODGE_BACK: Action = Action { input_priority: 0, end_skill: Some(20), anim_priority: &[(0, 6)], ..GROUND };
 static DODGE_FORWARD: Action = Action {
-    label: "Forward",
+    name: named("Forward"),
     form_of: Some(&DODGE_BACK),
     input_priority: 0,
     chain_frame: Some(10),
@@ -90,8 +65,7 @@ const fn gives_forte2(hit: i32, gives: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Hit(hit), gives, ..BULLET }
 }
 const WBA1_MASS: &[(Kind, f64)] = &[(Forte1, 0.0), (Forte2, 250.0)];
-static WBA1: Action = Action {
-    label: "Wide Field Observation 1",
+static WIDE_FIELD_OBSERVATION_MODE_MA1: Action = Action {
     plays: &[play(M1209, "1209007 AM_AirAttack01")],
     input_priority: 0,
     bullets: &[
@@ -103,10 +77,9 @@ static WBA1: Action = Action {
     ..IN_WIDE_FIELD
 };
 const WBA2_MASS: &[(Kind, f64)] = &[(Forte1, 0.0), (Forte2, 300.0)];
-static WBA2: Action = Action {
-    label: "Wide Field Observation 2",
+static WIDE_FIELD_OBSERVATION_MODE_MA2: Action = Action {
     plays: &[play(M1209, "1209008 AM_AirAttack02")],
-    after: &[&WBA1],
+    after: &[&WIDE_FIELD_OBSERVATION_MODE_MA1],
     after_casts: &[Cast::AirDodge],
     bullets: &[
         gives_forte2(1, WBA2_MASS),
@@ -116,10 +89,9 @@ static WBA2: Action = Action {
     ],
     ..IN_WIDE_FIELD
 };
-static WBA3: Action = Action {
-    label: "Wide Field Observation 3",
+static WIDE_FIELD_OBSERVATION_MODE_MA3: Action = Action {
     plays: &[play(M1209, "1209009 AM_AirAttack03")],
-    after: &[&WBA2, &WDC],
+    after: &[&WIDE_FIELD_OBSERVATION_MODE_MA2, &WIDE_FIELD_OBSERVATION_MODE_DC],
     bullets: &[
         gives_forte2(1, &[(Forte1, 0.0), (Forte2, 900.0)]),
         gives_forte2(2, &[(Forte2, 450.0)]),
@@ -127,15 +99,14 @@ static WBA3: Action = Action {
     ],
     ..IN_WIDE_FIELD
 };
-static WDC: Action = Action {
-    label: "Wide Field Observation",
+static WIDE_FIELD_OBSERVATION_MODE_DC: Action = Action {
     plays: &[play(M1209, "1209015 AM_Move_Limit_AirAttack")],
     input_priority: 11,
     bullets: &[gives_forte2(4, &[(Forte2, 1200.0)])],
     ..IN_WIDE_FIELD
 };
 static GEOPOTENTIAL_SHIFT: Action = Action {
-    label: "Geopotential Shift",
+    name: named("Geopotential Shift"),
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
     cast_position: Grounded,
     end_position: Midair,
@@ -147,7 +118,6 @@ static GEOPOTENTIAL_SHIFT: Action = Action {
     ..ACTION
 };
 static INVERSION: Action = Action {
-    label: "Inversion",
     plays: &[play(M1209, "1209006 AM_AttackL_ex")],
     renames: &[(Forte1, Kind::None)],
     needs: &[Need::Least(Forte2, 10000.0)],
@@ -160,7 +130,7 @@ static INVERSION: Action = Action {
 const FIELD_BLAST: Bullet = Bullet { commit: Some(0), mv: Some(SHIFT_PLAY.hits[1].mv), ..BULLET };
 const BLASTS_APART: i32 = F1209.interval(120900503);
 static SYNTONY_FIELD_HIT: Action = Action {
-    label: "Forte - Syntony Field",
+    name: named("Forte - Syntony Field"),
     element: FUSION,
     scaling: Scaling::Atk,
     end_skill: Some(0),
@@ -204,14 +174,13 @@ static SYNTONY_HEALS: Effect = Effect {
 const SHIFT_PLAY: Play = play(M1209, "1209005 AM_AttackL");
 
 static EXPECTATION_ERROR: Action = Action {
-    label: "Expectation Error",
+    name: named("Expectation Error"),
     plays: &[play(M1209, "1209021 AM_Skill01")],
     cast_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&PARRY), own(&HEALS)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static OPTIMAL_SOLUTION: Action = Action {
-    label: "Optimal Solution",
     input: Input::Auto,
     plays: &[play(M1209, "1209022 AM_Skill01_1")],
     holds: &[&PARRY],
@@ -219,7 +188,6 @@ static OPTIMAL_SOLUTION: Action = Action {
     ..ACTION
 };
 static DISTRIBUTED_ARRAY: Action = Action {
-    label: "Distributed Array",
     plays: &[play(M1209, "1209023 AM_Skill02")],
     bullets: &[
         gives_forte2(1, &[(Forte1, 0.0), (Forte2, 1500.0)]),
@@ -232,7 +200,6 @@ static DISTRIBUTED_ARRAY: Action = Action {
 };
 const IN_FIELD: Trigger = Trigger::Any(&[Trigger::Team(&SYNTONY_FIELD), Trigger::Team(&HIGH_SYNTONY_FIELD)]);
 static CRITICAL_PROTOCOL: Action = Action {
-    label: "Critical Protocol",
     plays: &[play(M1209, "1209200 AM_Burst")],
     effect: Effect {
         at_cast: &[Change {
@@ -246,7 +213,6 @@ static CRITICAL_PROTOCOL: Action = Action {
     ..ACTION
 };
 static CONVERGENCE: Action = Action {
-    label: "Convergence",
     plays: &[play(M1209, "1209400 AM_SkillQTE").first_hits(1)],
     end_position: Midair,
     bullets: &[Bullet { at: At::Frame(70), commit: Some(38), ..RAISES_FIELD }],
@@ -255,7 +221,7 @@ static CONVERGENCE: Action = Action {
     ..ACTION
 };
 static RECURSION: Action = Action {
-    label: "Recursion",
+    name: named("Recursion"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -263,7 +229,7 @@ static RECURSION: Action = Action {
     ..ACTION
 };
 static PARTICLE_JET: Action = Action {
-    label: "Particle Jet",
+    name: named("Particle Jet"),
     input: Input::None,
     end_skill: Some(0),
     node: Node::Forte,
@@ -335,7 +301,10 @@ static INHERENT_1: Effect = Effect {
     stats: &[B1209.line(1209600010)],
     at_cast: &[
         Change {
-            when: Trigger::All(&[Trigger::Action(&[&WBA3]), Trigger::Not(&Trigger::Held(&ANALYSIS_COOLDOWN))]),
+            when: Trigger::All(&[
+                Trigger::Action(&[&WIDE_FIELD_OBSERVATION_MODE_MA3]),
+                Trigger::Not(&Trigger::Held(&ANALYSIS_COOLDOWN)),
+            ]),
             gives: &[own(&ANALYSIS_COOLDOWN)],
             gains: &[(Concerto, 2000.0)],
             ..CHANGE
@@ -436,12 +405,38 @@ pub static MORNYE: Loadout = Loadout {
     },
     rotations: |sequence| {
         if sequence < 3 {
-            return vec![visits(rotation![CRITICAL_PROTOCOL, DISTRIBUTED_ARRAY, WBA1, WBA2, WBA3, INVERSION])];
+            return vec![visits(rotation![
+                CRITICAL_PROTOCOL,
+                DISTRIBUTED_ARRAY,
+                WIDE_FIELD_OBSERVATION_MODE_MA1,
+                WIDE_FIELD_OBSERVATION_MODE_MA2,
+                WIDE_FIELD_OBSERVATION_MODE_MA3,
+                INVERSION
+            ])];
         }
         vec![
-            visits(rotation![CRITICAL_PROTOCOL, WBA1, WBA2, DISTRIBUTED_ARRAY, INVERSION]),
-            visits(rotation![DISTRIBUTED_ARRAY, INVERSION, WBA1, WBA2, CRITICAL_PROTOCOL]),
-            visits(rotation![WBA1, WBA2, WBA3, DISTRIBUTED_ARRAY, INVERSION, CRITICAL_PROTOCOL]),
+            visits(rotation![
+                CRITICAL_PROTOCOL,
+                WIDE_FIELD_OBSERVATION_MODE_MA1,
+                WIDE_FIELD_OBSERVATION_MODE_MA2,
+                DISTRIBUTED_ARRAY,
+                INVERSION
+            ]),
+            visits(rotation![
+                DISTRIBUTED_ARRAY,
+                INVERSION,
+                WIDE_FIELD_OBSERVATION_MODE_MA1,
+                WIDE_FIELD_OBSERVATION_MODE_MA2,
+                CRITICAL_PROTOCOL
+            ]),
+            visits(rotation![
+                WIDE_FIELD_OBSERVATION_MODE_MA1,
+                WIDE_FIELD_OBSERVATION_MODE_MA2,
+                WIDE_FIELD_OBSERVATION_MODE_MA3,
+                DISTRIBUTED_ARRAY,
+                INVERSION,
+                CRITICAL_PROTOCOL
+            ]),
         ]
     },
     min_er: 260.0,

@@ -8,7 +8,7 @@ use super::layers::{FIGHT, Layers};
 use super::mechanics::Placed;
 use super::resonator::{Moves, Resonator};
 use super::room::{Room, emptied, keeps_room};
-use super::rotation::{Chain, Step, Steps, WAIT};
+use super::rotation::{Chain, Chains, Step, Steps, Until, WAIT};
 use super::rules;
 use super::run::Watch;
 use super::schedule::Course;
@@ -56,13 +56,25 @@ impl Wait {
         Wait { game: true, ..Wait::real(frames, why) }
     }
 }
+// A wait for something to be seen, which ends where it is.
+#[derive(Clone, Copy)]
+pub struct Awaited {
+    pub until: Until,
+    // Who presses once it is, and on what.
+    pub who: usize,
+    pub input: Input,
+    // Pressed before that, the input would have given a press.
+    pub takes_early: bool,
+    // The wait's own, once it has started.
+    pub row: Option<usize>,
+}
 impl fmt::Display for Reason {
     fn fmt(&self, to: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Reason::NoSwap => write!(to, "No-swap frames"),
             Reason::SwapCooldown => write!(to, "Swap cooldown"),
             Reason::Input => write!(to, "Input"),
-            Reason::Cooldown(p) => write!(to, "{}'s cooldown", p.action.label),
+            Reason::Cooldown(p) => write!(to, "{}'s cooldown", p.title),
             Reason::Before(p) => write!(to, "{}", p.name),
             Reason::Hit(p) => write!(to, "{} to hit", p.name),
             Reason::Named(what) => write!(to, "{what}"),
@@ -251,10 +263,13 @@ pub struct Fight {
     pub break_cut: bool,
     pub(super) watch: Option<Box<Watch>>,
     pub wait_cut: Option<Wait>,
+    pub awaited: Option<Awaited>,
     pub neutral: bool,
     pub no_swap_until: i32,
     // Who comes in once whoever is active leaves.
     pub next: usize,
+    // The chains they may open on where that is by an Outro.
+    pub(super) next_chains: [Option<&'static Chains>; 3],
     // In the presses before the first visit.
     pub in_start: bool,
     pub placed: Placed,

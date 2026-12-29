@@ -36,6 +36,7 @@ WEAPONS = [None, "Broadblade", "Sword", "Pistols", "Gauntlets", "Rectifier"]
 SKILL_TABLE = re.compile(r"/([^/]+)/Data/(DT_SkillInfo[^/]*)$|/Data/Fight/(DT_Common_Role_SkillInfo)$")
 NAMED = re.compile(r'"((?:bullet|damage) \d+)"')
 GAUGES = "forte1", "forte2", "forte3"
+ORDER = "starts", "then", "otherwise"
 NAMES = {"Physical": "Physical", "Ice": "Glacio", "Fire": "Fusion", "Thunder": "Electro", "Wind": "Aero", "Light": "Spectro", "Dark": "Havoc"}
 SCALINGS = {"Atk": "Atk", "LifeMax": "Hp", "Def": "Def"}
 SUBTYPES = {0: "Coordinated", 1001: "AeroErosion", 1002: "ElectroFlare", 1003: "GlacioChafe", 1004: "FusionBurst", 1005: "SpectroFrazzle", 1006: "HavocBane"}
@@ -120,7 +121,7 @@ def fits(when, held):
 def leveled(kit):
     """The damage rows, each with the level it is dealt at (RoleSkillData.GetReferencedSkillLevel)."""
     levels = {str(damage): min(LEVEL, skill["maxLevel"]) for skill in kit["kitText"]["skills"] for damage in skill["damage"]}
-    return {damage: row | {"level": levels.get(damage, 1)} for damage, row in kit["damage"].items()}
+    return {damage: row | {"id": int(damage), "level": levels.get(damage, 1)} for damage, row in kit["damage"].items()}
 
 
 def dealt(rates, damage, held):
@@ -148,6 +149,7 @@ def hit(row, h):
     out["type"] = TYPES[row["type"]]
     out["element"], out["scaling"] = NAMES.get(row["element"]), SCALINGS.get(row["scaling"])
     out["subtype"] = next((SUBTYPES[of] for of in row.get("subType") or [] if of in SUBTYPES), None)
+    out["damage"] = row["id"]
     return {k: v for k, v in out.items() if v or k in ("hitFrame", "mv") or k == "commitFrame" and v is not None}
 
 
@@ -177,6 +179,19 @@ def next_stage(skill, config):
     if config["SectionCount"] < 2 or "nextSkill" not in skill:
         return {}
     return {"nextSkill": skill["nextSkill"], "nextWindow": skill["nextWindow"][0]}
+
+
+def order(play):
+    """Where its montage stands among those of the press: the frame it begins on and the one it hands on to the next, as the export
+    has them, so that one's `then` is another's `starts`."""
+    return {k: play[k] for k in ORDER if play.get(k)}
+
+
+def aloft(play, held, total):
+    """While she is in the air when it was pressed on the ground, and when she touches it when it was pressed in the air."""
+    air = [[held(start), min(held(end), total)] for start, end in play.get("air", []) if held(start) < total]
+    lands = held(play["lands"]) if "lands" in play else total
+    return {"air": air or None, "lands": lands if lands < total else None}
 
 
 def timed(skills, tables):
@@ -214,10 +229,10 @@ def move(play, skill, rates, gauges, inputs, seconds):
             blocks[HOLDS[tag]] = max(blocks.get(HOLDS[tag], 0), min(total, total if end < 0 else end))
     stay = held(play["stay"]) if "stay" in play else total
     hits = landed(play, rates)
-    out = {**pressed(skill, inputs), "castPriority": skill["castPriority"] or None, **seconds, "chainFrame": window if window is not None and window < total else None,
+    out = {**pressed(skill, inputs), **order(play), "castPriority": skill["castPriority"] or None, **seconds, "chainFrame": window if window is not None and window < total else None,
            "breakPoint": retry if retry is not None and retry < total else None, "endSkill": total, "fieldFrames": stay if stay != total else None, "qteFrames": buff, "blocks": blocks or None,
            "animPriority": levels, "timestop": play.get("timestop", [None])[0], "motionStop": play.get("motionStop", [None])[0],
-           "clearsBreak": clears_break(play, skill, total),
+           "clearsBreak": clears_break(play, skill, total), **aloft(play, held, total),
            "stamina": stamina or None, "staminaRate": rates_on or None,
            "hits": [hit(row, h) for row, h in hits] or None, "onCast": cast or None, "effects": effects or None}
     return {k: v for k, v in out.items() if v is not None}

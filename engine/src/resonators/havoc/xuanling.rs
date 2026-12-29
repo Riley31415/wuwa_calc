@@ -30,19 +30,24 @@ static STRING_STAGE: Effect = Effect { rows: rows(&[buff(1610001001)]), max_stac
 // The stage handed over is no Basic to switch out of.
 static SWITCHED: Effect =
     Effect { rows: rows(&[tag(670610243), tag(689632629)]), lost_at_cast: Trigger::Not(&SWITCHES), ..BUFF };
-const SWITCHES: Trigger = Trigger::Action(&[&SWITCH_AZURE, &SWITCH_FEATHER, &FLOW_AZURE, &FLOW_FEATHER]);
+const SWITCHES: Trigger = Trigger::Action(&[
+    &SWORD_STANCE_SWITCH_AZURE,
+    &SWORD_STANCE_SWITCH_FEATHER,
+    &SWORD_STANCE_FLOW_AZURE,
+    &SWORD_STANCE_FLOW_FEATHER,
+]);
 fn count_string(f: &mut Fight) {
-    let azure = [&BA_A1, &BA_A2, &BA_A3, &BA_A4];
-    let feather = [&BA_F1, &BA_F2, &BA_F3, &BA_F4];
+    let azure = [&BA1, &BA2, &BA3, &BA4];
+    let feather = [&FEATHER_SWORD_STANCE1, &FEATHER_SWORD_STANCE2, &FEATHER_SWORD_STANCE3, &FEATHER_SWORD_STANCE4];
     let counted = (0..4).find(|&n| f.runs_any(&[azure[n], feather[n]]));
-    if let Some(n) = counted.or_else(|| f.runs_any(&[&DC_A, &DC_F]).then_some(1)) {
+    if let Some(n) = counted.or_else(|| f.runs_any(&[&DC, &FEATHER_SWORD_STANCE_DC]).then_some(1)) {
         f.revoke(&STRING_STAGE);
         f.apply(&STRING_STAGE, n as i32 + 1);
         return;
     }
-    let stance = if f.runs_any(&[&SWITCH_AZURE, &FLOW_AZURE]) {
+    let stance = if f.runs_any(&[&SWORD_STANCE_SWITCH_AZURE, &SWORD_STANCE_FLOW_AZURE]) {
         azure
-    } else if f.runs_any(&[&SWITCH_FEATHER, &FLOW_FEATHER]) {
+    } else if f.runs_any(&[&SWORD_STANCE_SWITCH_FEATHER, &SWORD_STANCE_FLOW_FEATHER]) {
         feather
     } else {
         return;
@@ -63,65 +68,49 @@ const LAST_STAGE_BANE: Bullet = Bullet {
 };
 const AZURE: Action = Action { holds: &[&AZURE_STANCE], ..XUANLING_ACTION };
 const AZURE_BASIC: Action = Action { input_priority: 1, ..AZURE };
-static BA_A1: Action = Action {
-    label: "Azure Sword Stance 1",
+static BA1: Action = Action {
     plays: &[play(M1610, "1610001 AM_Attack01_01")],
     cast_position: Grounded,
     input_priority: 0,
     ..AZURE_BASIC
 };
-static BA_A1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&AZURE_STANCE], ..on_input(&BA_A1, Input::SwapIn) };
-static MA_A: Action = Action {
-    label: "Azure Sword Stance Plunge",
+static BA1_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&AZURE_STANCE], ..on_input(&BA1, Input::SwapIn) };
+static PLUNGE: Action = Action {
     plays: &[play(M1610, "1610031 AM_AirAttack_End01 midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
     ..AZURE_BASIC
 };
-static MA_A_SWAP_IN: Action =
-    Action { cast_position: Midair, holds: &[&AZURE_STANCE], ..on_input(&MA_A, Input::SwapIn) };
-static BA_A2: Action = Action {
-    label: "Azure Sword Stance 2",
-    plays: &[play(M1610, "1610002 AM_Attack01_02")],
-    after: &[&BA_A1, &MA_A],
-    ..AZURE_BASIC
-};
-static DC_A: Action =
-    Action { label: "Azure Sword Stance 2", plays: &[play(M1610, "1610041 AM_Attack01_02_LimitDodge")], ..AZURE };
-static BA_A3: Action = Action {
-    label: "Azure Sword Stance 3",
-    plays: &[play(M1610, "1610003 AM_Attack01_03")],
-    after: &[&BA_A2, &DC_A],
-    ..AZURE_BASIC
-};
-static BA_A4: Action = Action {
-    label: "Azure Sword Stance 4",
+static PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, holds: &[&AZURE_STANCE], ..on_input(&PLUNGE, Input::SwapIn) };
+static BA2: Action = Action { plays: &[play(M1610, "1610002 AM_Attack01_02")], after: &[&BA1, &PLUNGE], ..AZURE_BASIC };
+static DC: Action = Action { plays: &[play(M1610, "1610041 AM_Attack01_02_LimitDodge")], ..AZURE };
+static BA3: Action = Action { plays: &[play(M1610, "1610003 AM_Attack01_03")], after: &[&BA2, &DC], ..AZURE_BASIC };
+static BA4: Action = Action {
     plays: &[play(M1610, "1610004 AM_Attack01_04")],
-    after: &[&BA_A3],
+    after: &[&BA3],
     bullets: &[LAST_STAGE_BANE],
     ..AZURE_BASIC
 };
 
 const FEATHER: Action = Action { holds: &[&FEATHER_STANCE], ..XUANLING_ACTION };
 const FEATHER_BASIC: Action = Action { input_priority: 1, ..FEATHER };
-static BA_F1: Action = Action {
-    label: "Feather Sword Stance 1",
+static FEATHER_SWORD_STANCE1: Action = Action {
     plays: &[play(M1610, "1610101 AM_Attack02_01")],
     cast_position: Grounded,
     lacks: &[&AZURE_STANCE, &HARK_THE_WIND],
     input_priority: 0,
     ..FEATHER_BASIC
 };
-static BA_F1_SWAP_IN: Action = Action {
+static FEATHER_SWORD_STANCE1_SWAP_IN: Action = Action {
     cast_position: Grounded,
     holds: &[&FEATHER_STANCE],
     lacks: &[&AZURE_STANCE],
-    ..on_input(&BA_F1, Input::SwapIn)
+    ..on_input(&FEATHER_SWORD_STANCE1, Input::SwapIn)
 };
-static MA_F: Action = Action {
-    label: "Feather Sword Stance Plunge",
+static FEATHER_SWORD_STANCE_PLUNGE: Action = Action {
     plays: &[play(M1610, "1610131 AM_AirAttack_End02 midair")],
     cast_position: Midair,
     lacks: &[&AZURE_STANCE],
@@ -129,53 +118,50 @@ static MA_F: Action = Action {
     input_priority: 0,
     ..FEATHER_BASIC
 };
-static MA_F_SWAP_IN: Action = Action {
+static FEATHER_SWORD_STANCE_PLUNGE_SWAP_IN: Action = Action {
     cast_position: Midair,
     holds: &[&FEATHER_STANCE],
     lacks: &[&AZURE_STANCE],
-    ..on_input(&MA_F, Input::SwapIn)
+    ..on_input(&FEATHER_SWORD_STANCE_PLUNGE, Input::SwapIn)
 };
-static BA_F2: Action = Action {
-    label: "Feather Sword Stance 2",
+static FEATHER_SWORD_STANCE2: Action = Action {
     plays: &[play(M1610, "1610102 AM_Attack02_02")],
-    after: &[&BA_F1, &MA_F],
+    after: &[&FEATHER_SWORD_STANCE1, &FEATHER_SWORD_STANCE_PLUNGE],
     ..FEATHER_BASIC
 };
-static DC_F: Action = Action {
-    label: "Feather Sword Stance 2",
-    plays: &[play(M1610, "1610141 AM_Attack02_02_LimitDodge")],
-    lacks: &[&HARK_THE_WIND],
-    ..FEATHER
-};
-static BA_F3: Action = Action {
-    label: "Feather Sword Stance 3",
+static FEATHER_SWORD_STANCE_DC: Action =
+    Action { plays: &[play(M1610, "1610141 AM_Attack02_02_LimitDodge")], lacks: &[&HARK_THE_WIND], ..FEATHER };
+static FEATHER_SWORD_STANCE3: Action = Action {
     plays: &[play(M1610, "1610103 AM_Attack02_03")],
-    after: &[&BA_F2, &DC_F],
+    after: &[&FEATHER_SWORD_STANCE2, &FEATHER_SWORD_STANCE_DC],
     ..FEATHER_BASIC
 };
-static BA_F4: Action = Action {
-    label: "Feather Sword Stance 4",
+static FEATHER_SWORD_STANCE4: Action = Action {
     plays: &[play(M1610, "1610104 AM_Attack02_04")],
-    after: &[&BA_F3],
+    after: &[&FEATHER_SWORD_STANCE3],
     bullets: &[LAST_STAGE_BANE],
     ..FEATHER_BASIC
 };
 
 const TO_AZURE: Change = Change { takes: &[own(&FEATHER_STANCE)], gives: &[own(&AZURE_STANCE)], ..CHANGE };
 const TO_FEATHER: Change = Change { takes: &[own(&AZURE_STANCE)], gives: &[own(&FEATHER_STANCE)], ..CHANGE };
-static SWITCH_AZURE: Action = Action {
-    label: "Sword Stance Switch: Azure",
+static SWORD_STANCE_SWITCH_AZURE: Action = Action {
     plays: &[play(M1610, "1610151 AM_Skill01")],
-    after: &[&BA_F1, &BA_F2, &BA_F3, &BA_F4, &DC_F],
+    after: &[
+        &FEATHER_SWORD_STANCE1,
+        &FEATHER_SWORD_STANCE2,
+        &FEATHER_SWORD_STANCE3,
+        &FEATHER_SWORD_STANCE4,
+        &FEATHER_SWORD_STANCE_DC,
+    ],
     lacks: &[&SWITCHED],
     needs: &[Need::Least(Forte1, 1.0)],
     effect: Effect { at_cast: &[TO_AZURE], ..BUFF },
     ..FEATHER
 };
-static SWITCH_FEATHER: Action = Action {
-    label: "Sword Stance Switch: Feather",
+static SWORD_STANCE_SWITCH_FEATHER: Action = Action {
     plays: &[play(M1610, "1610051 AM_Skill02")],
-    after: &[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &DC_A],
+    after: &[&BA1, &BA2, &BA3, &BA4, &DC],
     lacks: &[&SWITCHED],
     needs: &[Need::Least(Forte1, 1.0)],
     effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
@@ -205,16 +191,14 @@ const FLOW: Action = Action {
     ],
     ..XUANLING_ACTION
 };
-static FLOW_AZURE: Action = Action {
-    label: "Sword Stance Flow: Azure",
+static SWORD_STANCE_FLOW_AZURE: Action = Action {
     plays: &[play(M1610, "1610152 AM_Skill01_Sp")],
     holds: &[&FEATHER_STANCE],
     effect: Effect { at_cast: &[TO_AZURE], ..BUFF },
     cast_position: Grounded,
     ..FLOW
 };
-static FLOW_FEATHER: Action = Action {
-    label: "Sword Stance Flow: Feather",
+static SWORD_STANCE_FLOW_FEATHER: Action = Action {
     plays: &[play(M1610, "1610052 AM_Skill02_Sp")],
     holds: &[&AZURE_STANCE],
     effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
@@ -233,8 +217,7 @@ const HEAVY_BANE: Bullet = Bullet {
     }),
     ..BULLET
 };
-static HEAVY_AZURE: Action = Action {
-    label: "Azure Sword Stance",
+static HA: Action = Action {
     node: Node::Forte,
     plays: &[play(M1610, "1610021 AM_Hold01_Sp")],
     cast_position: Grounded,
@@ -257,8 +240,7 @@ static FEATHER_RISE: Effect = Effect {
     lost_at_cast: Trigger::If(|f| f.press.cast.is_dodge() || f.casting(Cast::TuneBreak)),
     ..BUFF
 };
-static HEAVY_FEATHER: Action = Action {
-    label: "Feather Sword Stance",
+static FEATHER_SWORD_STANCE_HA: Action = Action {
     node: Node::Forte,
     plays: &[play(M1610, "1610121 AM_Hold02_Sp")],
     lacks: &[&HARK_THE_WIND],
@@ -278,7 +260,6 @@ static HEAVY_FEATHER: Action = Action {
     ..FEATHER
 };
 static FEATHER_FALL: Action = Action {
-    label: "Feather Fall",
     node: Node::Forte,
     plays: &[play(M1610, "1610132 AM_AirAttack_Start_Sp"), play(M1610, "1610132 AM_AirAttack_End_Sp midair")],
     cast_position: Midair,
@@ -304,7 +285,6 @@ const COUNTS_TWO: Effect =
 const HAVOC_IN_BLOOM: Action =
     Action { node: Node::Forte, input_priority: 2, holds: &[&HARK_THE_WIND], ..XUANLING_ACTION };
 static HAVOC_IN_BLOOM1: Action = Action {
-    label: "Havoc in Bloom 1",
     plays: &[play(M1610, "1610133 AM_Attack02_Sp01")],
     cast_position: Grounded,
     lacks: &[&AZURE_STANCE, &BLOOM_NEXT[0], &BLOOM_NEXT[1]],
@@ -312,8 +292,7 @@ static HAVOC_IN_BLOOM1: Action = Action {
     effect: COUNTS_ONE,
     ..HAVOC_IN_BLOOM
 };
-static HAVOC_IN_BLOOM1_COUNTER: Action = Action {
-    label: "Havoc in Bloom 1",
+static HAVOC_IN_BLOOM_DC1: Action = Action {
     plays: &[play(M1610, "1610142 AM_Attack02_Sp01")],
     lacks: &[&BLOOM_NEXT[0], &BLOOM_NEXT[1]],
     form_of: Some(&HAVOC_IN_BLOOM1),
@@ -322,14 +301,12 @@ static HAVOC_IN_BLOOM1_COUNTER: Action = Action {
     ..HAVOC_IN_BLOOM
 };
 static HAVOC_IN_BLOOM2: Action = Action {
-    label: "Havoc in Bloom 2",
     plays: &[play(M1610, "1610134 AM_Attack02_Sp02")],
     holds: &[&HARK_THE_WIND, &BLOOM_NEXT[0]],
     effect: COUNTS_TWO,
     ..HAVOC_IN_BLOOM
 };
-static HAVOC_IN_BLOOM2_COUNTER: Action = Action {
-    label: "Havoc in Bloom 2",
+static HAVOC_IN_BLOOM_DC2: Action = Action {
     plays: &[play(M1610, "1610143 AM_Attack02_Sp02")],
     holds: &[&HARK_THE_WIND, &BLOOM_NEXT[0]],
     form_of: Some(&HAVOC_IN_BLOOM2),
@@ -338,13 +315,11 @@ static HAVOC_IN_BLOOM2_COUNTER: Action = Action {
     ..HAVOC_IN_BLOOM
 };
 static HAVOC_IN_BLOOM3: Action = Action {
-    label: "Havoc in Bloom 3",
     plays: &[play(M1610, "1610135 AM_Attack02_Sp03")],
     holds: &[&HARK_THE_WIND, &BLOOM_NEXT[1]],
     ..HAVOC_IN_BLOOM
 };
-static HAVOC_IN_BLOOM3_COUNTER: Action = Action {
-    label: "Havoc in Bloom 3",
+static HAVOC_IN_BLOOM_DC3: Action = Action {
     plays: &[play(M1610, "1610144 AM_Attack02_Sp03")],
     holds: &[&HARK_THE_WIND, &BLOOM_NEXT[1]],
     form_of: Some(&HAVOC_IN_BLOOM3),
@@ -353,7 +328,6 @@ static HAVOC_IN_BLOOM3_COUNTER: Action = Action {
 };
 
 static HUSH_OF_A_THOUSAND_VOICES: Action = Action {
-    label: "Hush of a Thousand Voices",
     plays: &[play(M1610, "1610299 AM_Burst01")],
     casts: &[(Forte2, 1.0)],
     bullets: &[Bullet {
@@ -366,40 +340,38 @@ static HUSH_OF_A_THOUSAND_VOICES: Action = Action {
     ..XUANLING_ACTION
 };
 static SHADOW_OF_XUANLING: Action = Action {
-    label: "Liberation - Shadow of Xuanling",
+    name: named("Liberation - Shadow of Xuanling"),
     node: Node::Liberation,
     plays: &[play(M1610, "bullet 161040001").apart()],
     end_skill: Some(3),
     ..XUANLING_ACTION
 };
 static SHADOW_UNFALTERING: Action = Action {
-    label: "Liberation - Shadow of Xuanling: Unfaltering (S1)",
+    name: named("Liberation - Shadow of Xuanling: Unfaltering").note("S1"),
     plays: &[play(M1610, "bullet 161040101").apart()],
     ..XUANLING_ACTION
 };
 static SHADOW_STRUNG_NOTES: Action = Action {
-    label: "Liberation - Shadow of Xuanling: Strung Notes (S2)",
+    name: named("Liberation - Shadow of Xuanling: Strung Notes").note("S2"),
     plays: &[play(M1610, "bullet 161040201").apart()],
     ..XUANLING_ACTION
 };
 static SHADOW_WITHERED_WOOD: Action = Action {
-    label: "Liberation - Shadow of Xuanling: Still as Withered Wood (S6)",
+    name: named("Liberation - Shadow of Xuanling: Still as Withered Wood").note("S6"),
     plays: &[play(M1610, "bullet 161040602").apart()],
     ..XUANLING_ACTION
 };
 
-const SKYBOUND_FEATHER: Action = Action {
+const SKYBOUND_FEATHER_DEF: Action = Action {
     plays: &[play(M1610, "1610201 AM_SkillQte01")],
     casts: &[(Forte2, 1.0)],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&HAVOC_BANE)], ..CHANGE }], ..BULLET }],
     ..XUANLING_ACTION
 };
-static INTRO_AZURE: Action =
-    Action { label: "Skybound Feather (Azure)", lacks: &[&FEATHER_STANCE], ..SKYBOUND_FEATHER };
-static INTRO_FEATHER: Action =
-    Action { label: "Skybound Feather (Feather)", holds: &[&FEATHER_STANCE], ..SKYBOUND_FEATHER };
+static INTRO_AZURE: Action = Action { name: noted("Azure"), lacks: &[&FEATHER_STANCE], ..SKYBOUND_FEATHER_DEF };
+static INTRO_FEATHER: Action = Action { name: noted("Feather"), holds: &[&FEATHER_STANCE], ..SKYBOUND_FEATHER_DEF };
 static AS_THE_WIND_WILLS: Action = Action {
-    label: "As the Wind Wills",
+    name: named("As the Wind Wills"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1610, "bullet 161020401").apart()],
@@ -409,14 +381,14 @@ static AS_THE_WIND_WILLS: Action = Action {
 static BREAK: Action = tune_break(90, 70, SWORD_BREAK);
 
 const OATH_ACTIONS: Trigger = Trigger::Action(&[
-    &HEAVY_AZURE,
-    &HEAVY_FEATHER,
+    &HA,
+    &FEATHER_SWORD_STANCE_HA,
     &FEATHER_FALL,
     &HAVOC_IN_BLOOM1,
     &HAVOC_IN_BLOOM2,
     &HAVOC_IN_BLOOM3,
 ]);
-const FLOWS: Trigger = Trigger::Action(&[&FLOW_AZURE, &FLOW_FEATHER]);
+const FLOWS: Trigger = Trigger::Action(&[&SWORD_STANCE_FLOW_AZURE, &SWORD_STANCE_FLOW_FEATHER]);
 
 static FEATHERED_OATH: Effect = Effect {
     name: "Xuanling: Feathered Oath",
@@ -428,14 +400,20 @@ static STREAMING_STORM_CD: Effect =
     Effect { rows: rows(&[buff(1610006026)]), duration: B1610.lasts(1610006026), ..BUFF };
 static BATED_BREATH: Effect = Effect {
     name: "Xuanling: Bated Breath",
-    when: Trigger::All(&[Trigger::Action(&[&HEAVY_AZURE]), Trigger::Active]),
-    lost_at_end: Trigger::Action(&[&HEAVY_AZURE]),
+    when: Trigger::All(&[Trigger::Action(&[&HA]), Trigger::Active]),
+    lost_at_end: Trigger::Action(&[&HA]),
     ..B1610.buff(1610006021)
 };
 static STREAMING_STORM: Effect = Effect {
     name: "Xuanling: Streaming Storm",
     when: Trigger::All(&[
-        Trigger::Action(&[&HEAVY_FEATHER, &FEATHER_FALL, &HAVOC_IN_BLOOM1, &HAVOC_IN_BLOOM2, &HAVOC_IN_BLOOM3]),
+        Trigger::Action(&[
+            &FEATHER_SWORD_STANCE_HA,
+            &FEATHER_FALL,
+            &HAVOC_IN_BLOOM1,
+            &HAVOC_IN_BLOOM2,
+            &HAVOC_IN_BLOOM3,
+        ]),
         Trigger::Active,
     ]),
     lost_at_end: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
@@ -526,7 +504,16 @@ static STRUNG_NOTES: Effect = Effect {
     name: "Xuanling S2: Strung Notes",
     rows: rows(&[buff(1610007205)]),
     at_cast: &[Change {
-        when: Trigger::Action(&[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &BA_F1, &BA_F2, &BA_F3, &BA_F4]),
+        when: Trigger::Action(&[
+            &BA1,
+            &BA2,
+            &BA3,
+            &BA4,
+            &FEATHER_SWORD_STANCE1,
+            &FEATHER_SWORD_STANCE2,
+            &FEATHER_SWORD_STANCE3,
+            &FEATHER_SWORD_STANCE4,
+        ]),
         takes: &[own(&STRUNG_NOTES)],
         plays: &[&SHADOW_STRUNG_NOTES],
         ..CHANGE
@@ -546,7 +533,7 @@ static S2: Effect = Effect {
 static S3: Effect = Effect {
     name: "Xuanling S3: My Grief Follows You into the Clouds",
     on_hit: Some(|f| {
-        if f.runs_any(&[&INTRO_AZURE, &INTRO_FEATHER, &FLOW_AZURE, &FLOW_FEATHER]) {
+        if f.runs_any(&[&INTRO_AZURE, &INTRO_FEATHER, &SWORD_STANCE_FLOW_AZURE, &SWORD_STANCE_FLOW_FEATHER]) {
             f.raise_max(&HAVOC_BANE, 3);
         }
     }),
@@ -563,10 +550,10 @@ static S4: Effect = Effect {
         when: Trigger::Action(&[
             &INTRO_AZURE,
             &INTRO_FEATHER,
-            &SWITCH_AZURE,
-            &SWITCH_FEATHER,
-            &FLOW_AZURE,
-            &FLOW_FEATHER,
+            &SWORD_STANCE_SWITCH_AZURE,
+            &SWORD_STANCE_SWITCH_FEATHER,
+            &SWORD_STANCE_FLOW_AZURE,
+            &SWORD_STANCE_FLOW_FEATHER,
         ]),
         gives: &[team(&A_LETTER_AND_MY_LONGING)],
         ..CHANGE
@@ -621,7 +608,16 @@ static S6: Effect = Effect {
     ..B1610.buff(1610007608).worn()
 };
 
-const STANCE_BASICS: Trigger = Trigger::Action(&[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &BA_F1, &BA_F2, &BA_F3, &BA_F4]);
+const STANCE_BASICS: Trigger = Trigger::Action(&[
+    &BA1,
+    &BA2,
+    &BA3,
+    &BA4,
+    &FEATHER_SWORD_STANCE1,
+    &FEATHER_SWORD_STANCE2,
+    &FEATHER_SWORD_STANCE3,
+    &FEATHER_SWORD_STANCE4,
+]);
 pub static XUANLING_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Xuanling",
@@ -659,34 +655,29 @@ pub static XUANLING: Loadout = Loadout {
     },
     rotations: |sequence| {
         let start = if sequence < 2 {
-            rotation![START, BA_A1.insta(), SWITCH_FEATHER.insta(), SWAP]
+            rotation![START, BA1.insta(), SWORD_STANCE_SWITCH_FEATHER.insta(), SWAP]
         } else {
-            rotation![START, BA_A1.insta(), HEAVY_AZURE, BA_A1.insta(), SWITCH_FEATHER.insta(), SWAP]
+            rotation![START, BA1.insta(), HA, BA1.insta(), SWORD_STANCE_SWITCH_FEATHER.insta(), SWAP]
         };
-        let play = |v: usize| {
-        let mut visit = rotation![
+        let visit = rotation![
             INTRO_FEATHER,
-            BA_F1,
-            BA_F2,
-            BA_F3,
-            BA_F4,
-            FLOW_AZURE,
-            HEAVY_AZURE,
+            FEATHER_SWORD_STANCE1,
+            FEATHER_SWORD_STANCE2,
+            FEATHER_SWORD_STANCE3,
+            FEATHER_SWORD_STANCE4,
+            SWORD_STANCE_FLOW_AZURE,
+            HA,
             HUSH_OF_A_THOUSAND_VOICES,
-            FLOW_FEATHER,
+            SWORD_STANCE_FLOW_FEATHER,
             THOUSAND_PUPPET_PAVILION,
-            HEAVY_FEATHER,
+            FEATHER_SWORD_STANCE_HA,
             FEATHER_FALL,
             HAVOC_IN_BLOOM1,
             HAVOC_IN_BLOOM2,
             HAVOC_IN_BLOOM3,
             AS_THE_WIND_WILLS,
         ];
-        if v == 1 { visit.splice(10..11, rotation![JUMP]); }
-        if v == 2 { visit.splice(10..11, rotation![HEAVY_FEATHER.commit(0), DODGE]); }
-        [start.clone(), visit].concat()
-        };
-        vec![play(0), play(1), play(2)]
+        vec![[start, visit].concat()]
     },
     ..LOADOUT
 };

@@ -155,6 +155,7 @@ impl<'a> Schedule<'a> {
         }
         self.f.members[who].visit = Some(chain);
         self.f.course.entered_at_row = self.f.rows.len();
+        self.f.next_chains = self.lists(self.turn(1), false);
         self.take_steps(who, &chain.steps, next);
         Ok(())
     }
@@ -215,18 +216,23 @@ impl<'a> Schedule<'a> {
         Ok(())
     }
 
-    fn chain(&mut self, Turn { who, early, .. }: Turn) -> Going<&'static Chain> {
+    // Where the chain of a visit is looked for, the first of them first.
+    fn lists(&self, Turn { who, early, .. }: Turn, swapped: bool) -> [Option<&'static Chains>; 3] {
         let r = self.rotations[who];
-        let first = !std::mem::replace(&mut self.f.course.visited[who], true);
-        let last = slot(self.rotations, who) == Seat::Last;
-        let lists = |lists: &[(bool, &'static Chains)]| lists.iter().filter(|(on, _)| *on).map(|l| l.1).collect();
+        let first = |list| (!self.f.course.visited[who]).then_some(list);
+        let last = |list| (slot(self.rotations, who) == Seat::Last).then_some(list);
         let openers = if r.openers.is_empty() { &r.first_openers } else { &r.openers };
-        let of: Vec<&'static Chains> = match (self.f.course.swapped, early) {
-            (true, true) if !r.early_openers.is_empty() => vec![&r.early_openers],
-            (true, _) => lists(&[(first, &r.first_openers), (true, openers)]),
-            (_, true) => lists(&[(first, &r.first_doubles), (true, &r.doubles)]),
-            _ => lists(&[(first, &r.first_intros), (last, &r.last_intros), (true, &r.mains)]),
-        };
+        match (swapped, early) {
+            (true, true) if !r.early_openers.is_empty() => [Some(&r.early_openers), None, None],
+            (true, _) => [first(&r.first_openers), Some(openers), None],
+            (_, true) => [first(&r.first_doubles), Some(&r.doubles), None],
+            _ => [first(&r.first_intros), last(&r.last_intros), Some(&r.mains)],
+        }
+    }
+    fn chain(&mut self, turn: Turn) -> Going<&'static Chain> {
+        let who = turn.who;
+        let of: Vec<&'static Chains> = self.lists(turn, self.f.course.swapped).into_iter().flatten().collect();
+        self.f.course.visited[who] = true;
         if self.f.course.swapped { self.opening_on(who, &of) } else { self.opening_intro(who, &of) }
     }
     // The first of them that opens there, or the only one they could play.

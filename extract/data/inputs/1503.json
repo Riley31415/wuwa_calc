@@ -40,7 +40,11 @@
     "Liberation press": [
       {"skill": 1503031, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
-    "holdAfter": {"Basic": 0.3}
+    "holdAfter": {"Basic": 0.3},
+    "Swap in": [
+      {"skill": 1503008, "when": [["ground"]]},
+      {"skill": 1503014}
+    ]
   },
   "tags": {"-2121351139": "角色.R2T1JueyuanMd10011.过程标识.蓄力攻击后摇", "-1960858576": "角色.R2T1JueyuanMd10011.技能ID.普攻5", "-1944080957": "角色.R2T1JueyuanMd10011.技能ID.普攻4", "-1910525719": "角色.R2T1JueyuanMd10011.技能ID.普攻6", "-1893748100": "角色.R2T1JueyuanMd10011.技能ID.普攻1", "-1860192862": "角色.R2T1JueyuanMd10011.技能ID.普攻3", "-1843415243": "角色.R2T1JueyuanMd10011.技能ID.普攻2", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-357208447": "角色.R2T1JueyuanMd10011.技能ID.蓄力地面", "-318233597": "角色.R2T1JueyuanMd10011.技能ID.空中普攻1", "203429368": "角色.R2T1JueyuanMd10011.技能ID.特殊普攻2", "253762225": "角色.R2T1JueyuanMd10011.技能ID.特殊普攻1", "1056837266": "角色.R2T1JueyuanMd10011.过程标识.空中普攻次数", "1151552626": "角色.R2T1JueyuanMd10011.技能ID.蓄力空中", "1769729390": "角色.R2T1JueyuanMd10011.技能ID.冲刺命中后撤"}
 }

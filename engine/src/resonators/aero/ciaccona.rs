@@ -15,7 +15,6 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..CIACCONA_ACTION };
 const ERODES: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET };
 
 static BA1: Action = Action {
-    label: "Quadruple Time Steps 1",
     plays: &[play(M1407, "1407001 AM_Attack01 2"), play(M1407, "1407001 AM_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
@@ -23,13 +22,11 @@ static BA1: Action = Action {
     ..BASIC_ATTACK
 };
 static BA2: Action = Action {
-    label: "Quadruple Time Steps 2",
     plays: &[play(M1407, "1407002 AM_Attack02 2"), play(M1407, "1407002 AM_Attack02")],
     after: &[&BA1, &HARMONIC_ALLEGRO],
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
-    label: "Quadruple Time Steps 3",
     plays: &[play(M1407, "1407003 AM_Attack03 2"), play(M1407, "1407003 AM_Attack03")],
     after: &[&BA2, &ROAMING_WITH_THE_WIND],
     ..BASIC_ATTACK
@@ -37,7 +34,6 @@ static BA3: Action = Action {
 static BA3_HOLD_AFTER_INTRO: Action =
     Action { input_priority: 2, after: &[&ROAMING_WITH_THE_WIND], in_window: true, ..on_input(&BA3, Input::BasicHold) };
 static BA4: Action = Action {
-    label: "Quadruple Time Steps 4",
     plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 2").apart()],
     after: &[&BA3, &MA2, &DC],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
@@ -58,13 +54,12 @@ static BA4: Action = Action {
 const BA4_S6_PLAY: Play = play(M1407, "1407004 AM_Attack04_Qin 151c8a9a");
 const SOLO_CONCERT_PLAY: Play = Play { hits: &[BA4_S6_PLAY.hits[4]], ..BA4_S6_PLAY };
 static SOLO_CONCERT_S6: Action = Action {
-    label: "Basic - Solo Concert (S6)",
+    name: named("Basic - Solo Concert").note("S6"),
     node: Node::Normal,
     plays: &[SOLO_CONCERT_PLAY.apart()],
     ..CIACCONA_ACTION
 };
 static HA: Action = Action {
-    label: "Attack",
     plays: &[play(M1407, "1407010 AM_Attack_Hold 2")],
     end_position: Midair,
     cast_position: Grounded,
@@ -76,7 +71,7 @@ static HA: Action = Action {
 //     ..CIACCONA_ACTION
 // };
 // static AIMED_SHOT: Action = Action {
-//     label: "Heavy - Aimed Shot",
+//     name: named("Heavy - Aimed Shot"),
 //     bullets: &[Bullet {
 //         mv: Some(3261.0),
 //         gives: &[(Energy, 50.0), (Concerto, 160.0), (Offtune, 1600.0)],
@@ -85,7 +80,7 @@ static HA: Action = Action {
 //     ..AIMED
 // };
 // static CHARGED_SHOT: Action = Action {
-//     label: "Heavy - Fully Charged Aimed Shot",
+//     name: named("Heavy - Fully Charged Aimed Shot"),
 //     bullets: &[Bullet {
 //         mv: Some(7337.0),
 //         gives: &[(Energy, 113.0), (Concerto, 360.0), (Offtune, 3600.0)],
@@ -94,14 +89,12 @@ static HA: Action = Action {
 //     ..AIMED
 // };
 static MA1: Action = Action {
-    label: "Attack 1",
     plays: &[play(M1407, "1407021 AM_AirAttack01 2"), play(M1407, "1407021 AM_AirAttack01")],
     cast_position: Midair,
     input_priority: 0,
     ..BASIC_ATTACK
 };
 const MA2_DEF: Action = Action {
-    label: "Attack 2",
     plays: &[
         play(M1407, "1407022 AM_AirAttack_Start"),
         play(M1407, "1407022 AM_AirAttack_End 2"),
@@ -114,14 +107,12 @@ const MA2_DEF: Action = Action {
 static MA2: Action = Action { after: &[&MA1], ..MA2_DEF };
 static MA2_SWAP_IN: Action = Action { casts: &[(Stamina, 0.0)], input: Input::SwapIn, form_of: Some(&MA2), ..MA2_DEF };
 static DC: Action = Action {
-    label: "Quadruple Time Steps",
     plays: &[play(M1407, "1407030 AM_Move_Attack 2"), play(M1407, "1407030 AM_Move_Attack")],
     ..CIACCONA_ACTION
 };
 
 static SKILL_COOLDOWN: Cooldown = Cooldown { upgrade: K1407.upgrade(&S3, 1407104), ..K1407.cooldown(1407101) };
 static HARMONIC_ALLEGRO: Action = Action {
-    label: "Harmonic Allegro",
     plays: &[play(M1407, "1407101 AM_Skill01")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
@@ -129,7 +120,6 @@ static HARMONIC_ALLEGRO: Action = Action {
     ..CIACCONA_ACTION
 };
 static QUADRUPLE_DOWNBEAT: Action = Action {
-    label: "Quadruple Downbeat",
     node: Node::Forte,
     plays: &[play(M1407, "1407111 AM_Skill03")],
     in_window: true,
@@ -158,7 +148,7 @@ const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
     out
 }
 // Priority 10 for the time stop only: held longer it would bar a swap for all 2240 frames
-const TRIPLE_CADENZA: Action = Action {
+const SINGERS_TRIPLE_CADENZA_DEF: Action = Action {
     cast_position: Grounded,
     element: AERO,
     scaling: Scaling::Atk,
@@ -170,7 +160,6 @@ const TRIPLE_CADENZA: Action = Action {
     ..CIACCONA_ACTION
 };
 static CADENZA: Action = Action {
-    label: "Singer's Triple Cadenza",
     bullets: &cadenza(
         |f| f.apply_on(f.enemy(), &EROSION, 1),
         |f| {
@@ -178,11 +167,11 @@ static CADENZA: Action = Action {
             f.revoke_on(f.team(), &RECITAL);
         },
     ),
-    ..TRIPLE_CADENZA
+    ..SINGERS_TRIPLE_CADENZA_DEF
 };
 // The yellow Tonic is an on-screen button in the game: the hold input stands in for it
 static CADENZA_YELLOW: Action = Action {
-    label: "Singer's Triple Cadenza (Yellow Tonic)",
+    name: noted("Yellow Tonic"),
     input: Input::LiberationHold,
     bullets: &cadenza(
         |f| f.apply_on(f.enemy(), &FRAZZLE, 1),
@@ -191,7 +180,7 @@ static CADENZA_YELLOW: Action = Action {
             f.revoke_on(f.team(), &RECITAL);
         },
     ),
-    ..TRIPLE_CADENZA
+    ..SINGERS_TRIPLE_CADENZA_DEF
 };
 const CADENZAS: &[&Action] = &[&CADENZA, &CADENZA_YELLOW];
 fn end_recital(f: &mut Fight) {
@@ -199,14 +188,13 @@ fn end_recital(f: &mut Fight) {
     f.revoke_on(f.team(), &RECITAL);
 }
 static ROAMING_WITH_THE_WIND: Action = Action {
-    label: "Roaming with the Wind",
     plays: &[play(M1407, "1407300 AM_SkillQte")],
     casts: &[(Forte1, 1.0)],
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
     ..CIACCONA_ACTION
 };
 static WINDCALLING_TUNE_CAST: Action = Action {
-    label: "Windcalling Tune",
+    name: named("Windcalling Tune"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),

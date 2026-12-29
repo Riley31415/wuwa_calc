@@ -21,7 +21,11 @@
     "Liberation press": [
       {"skill": 1302040, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
-    "holdAfter": {"Basic": 0.3}
+    "holdAfter": {"Basic": 0.3},
+    "Swap in": [
+      {"skill": 1302002, "when": [["ground"]]},
+      {"skill": 1302060}
+    ]
   },
   "tags": {"-2112501141": "角色.R2T1YinlinMd10011.技能.QTE", "-1563964640": "角色.R2T1YinlinMd10011.技能.普攻2", "-1547187021": "角色.R2T1YinlinMd10011.技能.普攻3", "-1513631783": "角色.R2T1YinlinMd10011.技能.普攻1", "-1221493771": "角色.Common.技能通用标识.极限闪避", "645608518": "角色.R2T1YinlinMd10011.状态.空中攻击次数记录"}
 }

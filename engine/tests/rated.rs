@@ -304,7 +304,7 @@ fn rewrite_words(words: &mut [Word], rewrite: &Rewrite) {
 // What it stands for may then change as it waits, though it never does. A fight from rest may leave out a chain's first
 // step, and what rides on it.
 fn vary(into_chain: usize, step: &mut Step) {
-    if into_chain > 1 {
+    if into_chain > 2 {
         step.rides = step.rides.or(Some(&WAIT));
     }
 }

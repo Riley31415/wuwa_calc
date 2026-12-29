@@ -23,26 +23,14 @@ static BEYOND_IMAGINATION: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    label: "Pero, Easy 1",
-    plays: &[play(M1606, "1606001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { label: "Pero, Easy 2", plays: &[play(M1606, "1606002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
+static BA1: Action =
+    Action { plays: &[play(M1606, "1606001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
+static BA2: Action = Action { plays: &[play(M1606, "1606002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action =
-    Action { label: "Pero, Easy 3", plays: &[play(M1606, "1606003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action = Action {
-    label: "Pero, Easy 4",
-    plays: &[play(M1606, "1606004 AM_Attack04_NoWeapon")],
-    after: &[&BA3, &PERO_HELP],
-    ..BASIC_ATTACK
-};
-static MA: Action = Action {
-    label: "Pero, Easy Plunge",
+static BA3: Action = Action { plays: &[play(M1606, "1606003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
+static BA4: Action =
+    Action { plays: &[play(M1606, "1606004 AM_Attack04_NoWeapon")], after: &[&BA3, &PERO_HELP], ..BASIC_ATTACK };
+static PLUNGE: Action = Action {
     plays: &[play(M1606, "1606015 AM_AirAttack01_End midair")],
     cast_position: Midair,
     lacks: &[&BEYOND_IMAGINATION],
@@ -50,12 +38,12 @@ static MA: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static MA_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&BEYOND_IMAGINATION], ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action { label: "Pero, Easy", plays: &[play(M1606, "1606022 AM_Attack02_LimitDodge")], ..ACTION };
+static PLUNGE_SWAP_IN: Action =
+    Action { cast_position: Midair, lacks: &[&BEYOND_IMAGINATION], ..on_input(&PLUNGE, Input::SwapIn) };
+static DC: Action = Action { plays: &[play(M1606, "1606022 AM_Attack02_LimitDodge")], ..ACTION };
 
 static HA: Action = Action {
-    label: "Pero, Easy",
+    name: named("Pero, Easy"),
     input: Input::BasicHold,
     cast: Cast::Heavy,
     casts: &[(Stamina, -1000.0)],
@@ -65,7 +53,7 @@ static HA: Action = Action {
     ..ACTION
 };
 static HA_LOOP: Action = Action {
-    label: "Pero, Easy (Loop)",
+    name: named("Pero, Easy").note("Loop"),
     input: Input::BasicHold,
     cast: Cast::Heavy,
     stamina_rate: &[Rate { from: 0, to: NEVER, per_second: -1500.0, midair: false }],
@@ -76,7 +64,7 @@ static HA_LOOP: Action = Action {
     ..ACTION
 };
 static HA_END: Action = Action {
-    label: "Pero, Easy (End)",
+    name: noted("End"),
     input: Input::BasicHold,
     cast: Cast::Heavy,
     plays: &[play(M1606, "1606014 AM_Attack05_01_End_02")],
@@ -85,7 +73,7 @@ static HA_END: Action = Action {
     ..ACTION
 };
 static HA_END_UP: Action = Action {
-    label: "Pero, Easy (End, Up)",
+    name: noted("End, Up"),
     input: Input::BasicHold,
     cast: Cast::Heavy,
     plays: &[play(M1606, "1606013 AM_Attack05_01_End_01")],
@@ -101,7 +89,6 @@ static HA_END_UP: Action = Action {
 };
 
 static ACROBATIC_TRICK: Action = Action {
-    label: "Acrobatic Trick",
     plays: &[play(M1606, "1606009 AM_Skill01")],
     end_position: Midair,
     casts: &[(Forte1, 100.0)],
@@ -124,7 +111,6 @@ const FANTASY: Action = Action {
 const LANDS: i32 = 31;
 const BOUNCES: &[Need] = &[Need::Least(Forte1, 200.0)];
 static REAL_FANTASY1: Action = Action {
-    label: "Real Fantasy 1",
     plays: &[
         play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair").during(0, LANDS),
         play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1").later(LANDS),
@@ -135,7 +121,6 @@ static REAL_FANTASY1: Action = Action {
     ..FANTASY
 };
 static REAL_FANTASY2: Action = Action {
-    label: "Real Fantasy 2",
     plays: &[
         play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair").during(0, LANDS),
         play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2").later(LANDS),
@@ -147,7 +132,6 @@ static REAL_FANTASY2: Action = Action {
     ..FANTASY
 };
 static REAL_FANTASY3: Action = Action {
-    label: "Real Fantasy 3",
     plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair")],
     after: &[&REAL_FANTASY2],
     end_position: Grounded,
@@ -156,7 +140,7 @@ static REAL_FANTASY3: Action = Action {
     ..FANTASY
 };
 static REAL_FANTASY3_DIVE: Action = Action {
-    label: "Real Fantasy 3 (Dive)",
+    name: noted("Dive"),
     plays: &[
         play(M1606, "1606021 AM_AirAttack01Pro_Start_LV3"),
         play(M1606, "1606021 AM_AirAttack01Pro_Loop_LV3 midair"),
@@ -169,7 +153,7 @@ static REAL_FANTASY3_DIVE: Action = Action {
 const TOUCHDOWN: Action =
     Action { cast: Cast::None, node: Node::Forte, input: Input::Auto, cast_position: Midair, ..ACTION };
 static REAL_FANTASY3_BOUNCE: Action = Action {
-    label: "Forte Mid-air - Real Fantasy 3 (Bounce)",
+    name: named("Forte Mid-air - Real Fantasy").stage(3).note("Bounce"),
     plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_02_LV3")],
     after: &[&REAL_FANTASY3_DIVE],
     holds: &[&GOLDEN_WINGS],
@@ -177,7 +161,7 @@ static REAL_FANTASY3_BOUNCE: Action = Action {
     ..TOUCHDOWN
 };
 static REAL_FANTASY1_FAIL: Action = Action {
-    label: "Real Fantasy 1 (Fail)",
+    name: noted("Fail"),
     plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
     input_priority: 2,
     end_position: Grounded,
@@ -185,7 +169,7 @@ static REAL_FANTASY1_FAIL: Action = Action {
     ..FANTASY
 };
 static REAL_FANTASY2_FAIL: Action = Action {
-    label: "Real Fantasy 2 (Fail)",
+    name: noted("Fail"),
     plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
     after: &[&REAL_FANTASY1],
     end_position: Grounded,
@@ -194,7 +178,6 @@ static REAL_FANTASY2_FAIL: Action = Action {
     ..FANTASY
 };
 static REALITY_RECREATION: Action = Action {
-    label: "Reality Recreation (S6)",
     node: Node::Forte,
     plays: &[
         play(M1606, "1606027 AM_AirAttack01Pro_Start_GM6"),
@@ -206,7 +189,7 @@ static REALITY_RECREATION: Action = Action {
     ..BASIC_ATTACK
 };
 static RECREATION_BOUNCE: Action = Action {
-    label: "Forte Mid-air - Reality Recreation (S6 Bounce)",
+    name: named("Forte Mid-air - Reality Recreation").note("S6 Bounce"),
     plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_02_GM6")],
     after: &[&REALITY_RECREATION],
     holds: &[&GOLDEN_WINGS],
@@ -214,7 +197,7 @@ static RECREATION_BOUNCE: Action = Action {
     ..TOUCHDOWN
 };
 static RECREATION_LANDING: Action = Action {
-    label: "Forte Mid-air - Reality Recreation (S6 Landing)",
+    name: named("Forte Mid-air - Reality Recreation").note("S6 Landing"),
     plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair").alone()],
     after: &[&REALITY_RECREATION],
     lacks: &[&GOLDEN_WINGS],
@@ -233,7 +216,6 @@ const ANY_REAL_FANTASY: Trigger = Trigger::Action(&[
 ]);
 
 static COMMEDIA_IMPROVVISO: Action = Action {
-    label: "Commedia Improvviso!",
     plays: &[play(M1606, "1606010 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
     cast_position: Grounded,
@@ -246,9 +228,9 @@ static COMMEDIA_ATK: Effect = Effect {
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
 };
-static PERO_HELP: Action = Action { label: "Pero, Help", plays: &[play(M1606, "1606024 AM_SkillQte")], ..ACTION };
+static PERO_HELP: Action = Action { plays: &[play(M1606, "1606024 AM_SkillQte")], ..ACTION };
 static APPLAUSE_PLEASE: Action = Action {
-    label: "Applause, Please!",
+    name: named("Applause, Please!"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     effect: Effect { at_cast: &[Change { gives: &[qte(&APPLAUSE_HANDOFF)], ..CHANGE }], ..BUFF },
@@ -269,7 +251,7 @@ static INHERENT_1: Effect = Effect {
     ..PIECE
 };
 static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
-    label: "Super Attractive Magic Box",
+    name: named("Super Attractive Magic Box"),
     input: Input::None,
     element: HAVOC,
     cast: Cast::Echo,
@@ -447,17 +429,10 @@ pub static ROCCIA_MDPS: Loadout = Loadout {
         if sequence < 6 {
             return vec![];
         }
-        let openers = [
-            rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), DODGE, JUMP],
-            rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), JUMP],
-            rotation![PERO_HELP, BA4, ACROBATIC_TRICK.insta(), COMMEDIA_IMPROVVISO, JUMP],
-            rotation![PERO_HELP, BA4, ACROBATIC_TRICK.insta(), COMMEDIA_IMPROVVISO, DODGE, JUMP],
-            rotation![PERO_HELP, ACROBATIC_TRICK.insta(), COMMEDIA_IMPROVVISO, JUMP],
-        ];
+        let opener = rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), DODGE, JUMP];
         let fantasy = rotation![REAL_FANTASY1, REAL_FANTASY2, REAL_FANTASY3_DIVE, REAL_FANTASY3_BOUNCE];
         let bounces = (0..7).flat_map(|_| rotation![REALITY_RECREATION, RECREATION_BOUNCE]).collect();
-        let bounces: Vec<Word> = bounces;
-        openers.map(|o| [o, fantasy.clone(), bounces.clone(), rotation![REALITY_RECREATION, RECREATION_LANDING, APPLAUSE_PLEASE]].concat()).to_vec()
+        vec![[opener, fantasy, bounces, rotation![REALITY_RECREATION, RECREATION_LANDING, APPLAUSE_PLEASE]].concat()]
     },
     ..ROCCIA_LOADOUT
 };

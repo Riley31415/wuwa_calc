@@ -24,14 +24,14 @@ const HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 static STORM: Effect = Effect {
     name: "Lucielle: Simulated Storm Season",
     rows: rows(&[buff(1513401101)]),
-    lost_at_cast: Trigger::Action(&[&REEL_IN]),
+    lost_at_cast: Trigger::Action(&[&REEL_IN_THE_BIG_ONE]),
     lost_with_it: &[&WAVE_FORM],
     ..BUFF
 };
 static WAVE_FORM: Effect = Effect {
     name: "Lucielle: Wave Chaser",
     rows: rows(&[buff(1513403001)]),
-    lost_at_cast: Trigger::Action(&[&WC3, &MOBY_JRS_SHOCK, &HIGH_NOON]),
+    lost_at_cast: Trigger::Action(&[&WAVE_CHASER3, &MOBY_JR_S_SHOCK, &HIGH_NOON]),
     ..BUFF
 };
 static EVERBRIGHT: Effect = Effect {
@@ -51,7 +51,7 @@ static WATCH: Effect = Effect {
 static WATCH_AT_STORMS_END: Effect = Effect {
     name: "Lucielle S3: A Watch at Storm's End",
     rows: rows(&[buff(1513820003)]),
-    lost_at_cast: Trigger::Action(&[&REEL_IN]),
+    lost_at_cast: Trigger::Action(&[&REEL_IN_THE_BIG_ONE]),
     ..BUFF
 };
 
@@ -87,36 +87,23 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
     }
 }
 
-static DC: Action = Action {
-    label: "Rod Technique",
-    plays: &[play(M1513, "1513012 AM_LinitAttack")],
-    lacks: &[&WAVE_FORM],
-    ..LUCIELLE_ACTION
-};
+static DC: Action = Action { plays: &[play(M1513, "1513012 AM_LinitAttack")], lacks: &[&WAVE_FORM], ..LUCIELLE_ACTION };
 static BA1: Action = Action {
-    label: "Rod Technique 1",
     plays: &[play(M1513, "1513001 AM_Attack01")],
     cast_position: Grounded,
     also: &[Input::SwapIn],
     ..LUCIELLE_ACTION
 };
-static BA2: Action = Action {
-    label: "Rod Technique 2",
-    plays: &[play(M1513, "1513002 AM_Attack02_2")],
-    input_priority: 1,
-    after: &[&BA1],
-    ..LUCIELLE_ACTION
-};
+static BA2: Action =
+    Action { plays: &[play(M1513, "1513002 AM_Attack02_2")], input_priority: 1, after: &[&BA1], ..LUCIELLE_ACTION };
 static BA3: Action = Action {
-    label: "Rod Technique 3",
     plays: &[play(M1513, "1513003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2, &DC],
     effect: Effect { at_cast: HEAL, ..BUFF },
     ..LUCIELLE_ACTION
 };
-static MA: Action = Action {
-    label: "Rod Technique Plunge",
+static PLUNGE: Action = Action {
     plays: &[play(M1513, "1513601 AM_DownAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
@@ -124,14 +111,9 @@ static MA: Action = Action {
     ..LUCIELLE_ACTION
 };
 
-static QUICK_DRAW_FLASH: Action = Action {
-    label: "Quick Draw: Flash",
-    plays: &[play(M1513, "1513201 AM_Attack_Hold01_End")],
-    input: Input::None,
-    ..LUCIELLE_ACTION
-};
-static QUICK_DRAW_PERFECT: Action = Action {
-    label: "Quick Draw: Perfect",
+static FLASH: Action =
+    Action { plays: &[play(M1513, "1513201 AM_Attack_Hold01_End")], input: Input::None, ..LUCIELLE_ACTION };
+static PERFECT: Action = Action {
     plays: &[play(M1513, "1513201 AM_Attack_Hold01_End03")],
     cast_position: Grounded,
     bullets: &[Bullet {
@@ -141,15 +123,10 @@ static QUICK_DRAW_PERFECT: Action = Action {
     }],
     ..LUCIELLE_ACTION
 };
-static QUICK_DRAW_OVERCHARGE: Action = Action {
-    label: "Quick Draw: Overcharge",
-    plays: &[play(M1513, "1513201 AM_Attack_Hold01_End02")],
-    input: Input::None,
-    ..LUCIELLE_ACTION
-};
+static OVERCHARGE: Action =
+    Action { plays: &[play(M1513, "1513201 AM_Attack_Hold01_End02")], input: Input::None, ..LUCIELLE_ACTION };
 
-static ROD_SKILL: Action = Action {
-    label: "Rod Technique",
+static ROD_TECHNIQUE_SKILL: Action = Action {
     plays: &[play(M1513, "1513301 AM_Skill01")],
     lacks: &[&STORM],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }; 7],
@@ -161,8 +138,7 @@ static ROD_SKILL: Action = Action {
 const RESTORES_FOR_HP: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| restore_heartforge(f, true)), ..BULLET };
 const WAVE_CHASER: Action = Action { node: Node::Forte, ..LUCIELLE_ACTION };
 const ENTERS_FORM: Effect = Effect { at_cast: &[Change { gives: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
-const WC1_DEF: Action = Action {
-    label: "Wave Chaser 1",
+const WAVE_CHASER1_DEF: Action = Action {
     plays: &[play(M1513, "1513103 AM_Attack03_Sp")],
     also: &[Input::SkillHold],
     input_priority: 2,
@@ -171,35 +147,34 @@ const WC1_DEF: Action = Action {
     effect: ENTERS_FORM,
     ..WAVE_CHASER
 };
-static WC1: Action = Action { input: Input::Skill, ..WC1_DEF };
-static WC1_SWAP_IN: Action = Action { input: Input::SwapIn, also: &[], form_of: Some(&WC1), ..WC1_DEF };
-static WC1_IN_FORM: Action =
-    Action { also: &[Input::BasicHold], holds: &[&STORM, &WAVE_FORM], ..on_input(&WC1, Input::Basic) };
-static WC1_CHAINED: Action = Action {
+static WAVE_CHASER1: Action = Action { input: Input::Skill, ..WAVE_CHASER1_DEF };
+static WAVE_CHASER1_SWAP_IN: Action =
+    Action { input: Input::SwapIn, also: &[], form_of: Some(&WAVE_CHASER1), ..WAVE_CHASER1_DEF };
+static WAVE_CHASER1_IN_FORM: Action =
+    Action { also: &[Input::BasicHold], holds: &[&STORM, &WAVE_FORM], ..on_input(&WAVE_CHASER1, Input::Basic) };
+static WAVE_CHASER1_CHAINED: Action = Action {
     also: &[Input::BasicHold],
-    after: &[&ROD_SKILL, &WC3],
+    after: &[&ROD_TECHNIQUE_SKILL, &WAVE_CHASER3],
     holds: &[&STORM],
     lacks: &[&WAVE_FORM],
-    ..on_input(&WC1, Input::Basic)
+    ..on_input(&WAVE_CHASER1, Input::Basic)
 };
 const NEXT_WAVE: Action =
     Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 3, ..WAVE_CHASER };
-static WC2: Action = Action {
-    label: "Wave Chaser 2",
+static WAVE_CHASER2: Action = Action {
     input: Input::Skill,
     plays: &[play(M1513, "1513104 AM_Attack04")],
-    after: &[&WC1],
+    after: &[&WAVE_CHASER1],
     after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge],
     holds: &[&WAVE_FORM],
     bullets: &[RESTORES_FOR_HP],
     effect: ENTERS_FORM,
     ..NEXT_WAVE
 };
-static WC3: Action = Action {
-    label: "Wave Chaser 3",
+static WAVE_CHASER3: Action = Action {
     input: Input::Skill,
     plays: &[play(M1513, "1513105 AM_Attack05")],
-    after: &[&WC2],
+    after: &[&WAVE_CHASER2],
     holds: &[&STORM],
     bullets: &[
         Bullet { at: At::Effect(Forte2), on_hit: Some(|f| restore_heartforge(f, false)), ..RESTORES_FOR_HP },
@@ -207,8 +182,7 @@ static WC3: Action = Action {
     ],
     ..NEXT_WAVE
 };
-static MOBY_JRS_SHOCK: Action = Action {
-    label: "Moby Jr.'s Shock",
+static MOBY_JR_S_SHOCK: Action = Action {
     plays: &[play(M1513, "1513304 AM_Skill03_Start"), play(M1513, "1513304 AM_Skill03_End")],
     input: Input::Jump,
     holds: &[&WAVE_FORM],
@@ -219,8 +193,7 @@ static MOBY_JRS_SHOCK: Action = Action {
 const fn per_er(per: f64, most: f64, to: (Stat, Tag)) -> Convert {
     Convert { over: 100.0, per, most, to, ..CONVERT }
 }
-static REEL_IN: Action = Action {
-    label: "Reel in the Big One",
+static REEL_IN_THE_BIG_ONE: Action = Action {
     plays: &[play(M1513, "1513401 AM_Burst01 3930f229")],
     needs: &[Need::Least(Forte2, 4.0)],
     empties: &[Forte1],
@@ -261,17 +234,16 @@ static REEL_IN: Action = Action {
     },
     ..LUCIELLE_ACTION
 };
-static REEL_IN_WATCH: Action =
-    Action { holds: &[&WATCH_AT_STORMS_END], input_priority: 1, ..on_input(&REEL_IN, Input::Liberation) };
+static REEL_IN_THE_BIG_ONE_WATCH: Action =
+    Action { holds: &[&WATCH_AT_STORMS_END], input_priority: 1, ..on_input(&REEL_IN_THE_BIG_ONE, Input::Liberation) };
 
 static HIGH_NOON: Action = Action {
-    label: "High Noon",
     plays: &[play(M1513, "1513501 AM_Skill_QTE")],
     effect: Effect { at_cast: HEAL, ..BUFF },
     ..LUCIELLE_ACTION
 };
 static JUSTICE_CALLS: Action = Action {
-    label: "Justice Calls",
+    name: named("Justice Calls"),
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
@@ -286,7 +258,7 @@ static JUSTICE_CALLS: Action = Action {
     ..LUCIELLE_ACTION
 };
 static MOBY_AID_SHOT: Action = Action {
-    label: "Outro - Moby Jr.'s Aid",
+    name: named("Outro - Moby Jr.'s Aid"),
     field: true,
     end_skill: Some(0),
     plays: &[play(M1513, "bullet 1513901002").later(F1513.after(1513901001, 1513901002))],
@@ -303,7 +275,7 @@ static MOBY_AID_SHOT: Action = Action {
 };
 
 const CHAMBERED_ROUND: Action = Action {
-    label: "Chambered Round",
+    name: named("Chambered Round"),
     input: Input::None,
     element: SPECTRO,
     end_skill: Some(0),
@@ -352,7 +324,7 @@ static FORGE_CLOCK: Effect = Effect {
         ..B1513.ticks(1513111005)
     }),
     at_cast: &[Change {
-        when: Trigger::Action(&[&BA1, &BA2, &BA3, &DC, &ROD_SKILL, &HIGH_NOON]),
+        when: Trigger::Action(&[&BA1, &BA2, &BA3, &DC, &ROD_TECHNIQUE_SKILL, &HIGH_NOON]),
         gives: &[own(&FORGE_HOLD)],
         ..CHANGE
     }],
@@ -460,11 +432,11 @@ static MOBY_ANSWERS: Effect = Effect {
 static QUICK_DRAW_DUEL: Effect = Effect {
     name: "Lucielle S1: Quick-Draw Duel",
     rows: rows(&[buff(1513817003)]),
-    lost_at_end: Trigger::Action(&[&QUICK_DRAW_FLASH, &QUICK_DRAW_PERFECT, &QUICK_DRAW_OVERCHARGE]),
+    lost_at_end: Trigger::Action(&[&FLASH, &PERFECT, &OVERCHARGE]),
     ..BUFF
 };
 static QUICK_DRAW_DUEL_SHOT: Action = Action {
-    label: "Heavy - Quick Draw: Perfect (S1)",
+    name: named("Heavy - Quick Draw: Perfect").note("S1"),
     scaling: Scaling::Tune,
     end_skill: Some(0),
     plays: &[play(M1513, "damage 15132010240").apart()],
@@ -475,7 +447,7 @@ static S1: Effect = Effect {
     rows: rows(&[buff(1513816001), buff(1513817001)]),
     at_start: &[Change { gives: &[own(&QUICK_DRAW_DUEL)], ..CHANGE }],
     on_cast: Some(|f| {
-        if f.runs(&REEL_IN) {
+        if f.runs(&REEL_IN_THE_BIG_ONE) {
             for member in 0..f.team() {
                 f.apply_on(member, &SYNCHRONY, 1);
                 f.apply_on(member, &PURSUIT, 1);
@@ -509,7 +481,7 @@ static S2: Effect = Effect {
     name: "Lucielle S2: Mind and Heart",
     rows: rows(&[buff(1513818011)]),
     at_start: &[Change { gives: &[team(&MIND_AND_HEART_CAP)], ..CHANGE }],
-    at_cast: &[Change { when: Trigger::Action(&[&HIGH_NOON, &REEL_IN]), gives: &[own(&AMBUSH)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&HIGH_NOON, &REEL_IN_THE_BIG_ONE]), gives: &[own(&AMBUSH)], ..CHANGE }],
     ..PIECE
 };
 static WATCH_DRAIN: Effect = Effect {
@@ -536,7 +508,7 @@ static S4: Effect = Effect {
     when: Trigger::Action(&[&QUICK_DRAW_DUEL_SHOT]),
     ..B1513.buff(sequence(4)).worn()
 };
-const WAVE_CRASHERS: Trigger = Trigger::Action(&[&WC1, &WC2, &WC3]);
+const WAVE_CRASHERS: Trigger = Trigger::Action(&[&WAVE_CHASER1, &WAVE_CHASER2, &WAVE_CHASER3]);
 static S5: Effect = Effect {
     name: "Lucielle S5: Unspoken Understanding",
     rows: rows(&[buff(1513822001), buff(1513822002)]),
@@ -549,7 +521,7 @@ static S5: Effect = Effect {
 static S6: Effect = Effect {
     name: "Lucielle S6: What I Believe In",
     rows: rows(&[sequence(6), buff(1513823001)]),
-    when: Trigger::Action(&[&REEL_IN]),
+    when: Trigger::Action(&[&REEL_IN_THE_BIG_ONE]),
     ..B1513.buff(sequence(6)).worn()
 };
 
@@ -593,9 +565,16 @@ pub static LUCIELLE: Loadout = Loadout {
     rotations: |sequence| {
         let echoes = || rotation![VOW_FOR_TOMORROW_ECHO, FALLACY, FORMRENDER, SPACETREK_EXPLORER];
         let waves = [
-            rotation![ROD_SKILL, WC1, WC2.commit(0), DODGE, WC2, WC3.hit(1)],
+            rotation![
+                ROD_TECHNIQUE_SKILL,
+                WAVE_CHASER1,
+                WAVE_CHASER2.commit(0),
+                DODGE,
+                WAVE_CHASER2,
+                WAVE_CHASER3.hit(1)
+            ],
             echoes(),
-            rotation![REEL_IN, BA1.insta(), JUSTICE_CALLS],
+            rotation![REEL_IN_THE_BIG_ONE, BA1.insta(), JUSTICE_CALLS],
         ]
         .concat();
         let visit = [rotation![HIGH_NOON], waves.clone()].concat();
@@ -603,7 +582,11 @@ pub static LUCIELLE: Loadout = Loadout {
         if sequence < 3 {
             return vec![base];
         }
-        let opener = [rotation![SWAP_IN, BA1, REEL_IN_WATCH, ROD_SKILL], echoes(), rotation![JUSTICE_CALLS]];
+        let opener = [
+            rotation![SWAP_IN, BA1, REEL_IN_THE_BIG_ONE_WATCH, ROD_TECHNIQUE_SKILL],
+            echoes(),
+            rotation![JUSTICE_CALLS],
+        ];
         vec![[opener.concat(), visit].concat(), base]
     },
     min_er: 260.0,
