@@ -1,4 +1,4 @@
-use crate::buffs::{B1505, buff, line};
+use crate::buffs::B1505;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -15,22 +15,22 @@ use crate::weapons::standard::VARIATION;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static REALM_LIFE: Gear = Gear { rows: rows(&["1505402004"]), duration: Duration::Frames(60 * 30), ..BUFF };
-static REALM_LIFE_S1: Gear = Gear { rows: rows(&["1505402044"]), duration: Duration::Frames(60 * 40), ..BUFF };
-static OUTER_REALM: Gear = Gear { name: "Shorekeeper: Outer Stellarealm", rows: rows(&["1505401001"]), ..BUFF };
-static INNER_REALM: Gear = Gear {
+static REALM_LIFE: Effect = Effect { rows: rows(&[buff(1505402004)]), duration: Duration::Frames(60 * 30), ..BUFF };
+static REALM_LIFE_S1: Effect = Effect { rows: rows(&[buff(1505402044)]), duration: Duration::Frames(60 * 40), ..BUFF };
+static OUTER_REALM: Effect = Effect { name: "Shorekeeper: Outer Stellarealm", rows: rows(&[buff(1505401001)]), ..BUFF };
+static INNER_REALM: Effect = Effect {
     name: "Shorekeeper: Inner Stellarealm",
-    rows: rows(&["1505401002", "1505402120"]),
+    rows: rows(&[buff(1505401002), buff(1505402120)]),
     stats: &[(CritRate, 12.5, ANY)],
     ..BUFF
 };
-static SUPERNAL_REALM: Gear = Gear {
+static SUPERNAL_REALM: Effect = Effect {
     name: "Shorekeeper: Supernal Stellarealm",
-    rows: rows(&["1505401003", "1505402120", "1505402130"]),
+    rows: rows(&[buff(1505401003), buff(1505402120), buff(1505402130)]),
     stats: &[(CritRate, 12.5, ANY), (CritDmg, 25.0, ANY)],
     ..BUFF
 };
-const REALMS: [G; 3] = [&OUTER_REALM, &INNER_REALM, &SUPERNAL_REALM];
+const REALMS: [E; 3] = [&OUTER_REALM, &INNER_REALM, &SUPERNAL_REALM];
 fn realm_stage(f: &Fight) -> usize {
     REALMS.iter().position(|realm| f.team_stacks(realm) > 0).map_or(0, |i| i + 1)
 }
@@ -39,9 +39,9 @@ fn end_realm(f: &mut Fight) {
         f.revoke_on(f.team(), buff);
     }
 }
-static REALM_HEALS: Gear = Gear {
+static REALM_HEALS: Effect = Effect {
     name: "Shorekeeper: Stellarealm (heals)",
-    rows: rows(&["1505009005"]),
+    rows: rows(&[buff(1505009005)]),
     tick: Some(Tick {
         every: Every::Frames(60 * 3),
         first: Some(1.2),
@@ -72,18 +72,18 @@ static CONSUMED_STARS: [Action; 5] = [
     butterfly("Forte - Flare Star Butterfly 5", &[Bullet { at: At::Frame(56), ..FLARE_STAR }]),
 ];
 
-const COLLAPSED_CORE: Gear = Gear {
-    rows: rows(&["bullet 1505099001"]),
+const COLLAPSED_CORE: Effect = Effect {
+    rows: rows(&[bullet(1505099001)]),
     duration: Duration::Frames(60 * 6),
     tick: Some(Tick { every: Every::Frames(60 * 6), fire: Fire::Play(&BUTTERFLY), ..TICK }),
     ..BUFF
 };
-static CORES: [Gear; 5] = [
-    Gear { name: "Collapsed Core 1", ..COLLAPSED_CORE },
-    Gear { name: "Collapsed Core 2", ..COLLAPSED_CORE },
-    Gear { name: "Collapsed Core 3", ..COLLAPSED_CORE },
-    Gear { name: "Collapsed Core 4", ..COLLAPSED_CORE },
-    Gear { name: "Collapsed Core 5", ..COLLAPSED_CORE },
+static CORES: [Effect; 5] = [
+    Effect { name: "Collapsed Core 1", ..COLLAPSED_CORE },
+    Effect { name: "Collapsed Core 2", ..COLLAPSED_CORE },
+    Effect { name: "Collapsed Core 3", ..COLLAPSED_CORE },
+    Effect { name: "Collapsed Core 4", ..COLLAPSED_CORE },
+    Effect { name: "Collapsed Core 5", ..COLLAPSED_CORE },
 ];
 fn collapse_core(f: &mut Fight) {
     match CORES.iter().find(|core| !f.is_held(core)) {
@@ -91,7 +91,7 @@ fn collapse_core(f: &mut Fight) {
         None => f.queue(&BUTTERFLY),
     }
 }
-const TURNS_CORES: Gear = Gear {
+const TURNS_CORES: Effect = Effect {
     on_cast: Some(|f| {
         let mut stars = CONSUMED_STARS.iter();
         for core in &CORES {
@@ -164,7 +164,7 @@ static ILLATION: Action = Action {
     plays: &[play(M1505, "1505211 AM_AttackL02")],
     needs: FULL_SEGMENTS,
     node: Node::Forte,
-    gear: TURNS_CORES,
+    effect: TURNS_CORES,
     ..ACTION
 };
 static TRANSMUTATION: Action = Action {
@@ -172,7 +172,7 @@ static TRANSMUTATION: Action = Action {
     plays: &[play(M1505, "1505212 AM_AirAttack_End midair")],
     needs: FULL_SEGMENTS,
     node: Node::Forte,
-    gear: TURNS_CORES,
+    effect: TURNS_CORES,
     also: &[Input::SwapIn],
     ..PLUNGE
 };
@@ -184,7 +184,7 @@ static CHAOS_THEORY: Action =
 static END_LOOP: Action = Action {
     label: "End Loop",
     plays: &[play(M1505, "1505401 AM_Burst01")],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let team = f.team();
             end_realm(f);
@@ -212,8 +212,8 @@ static DISCERNMENT: Action = Action {
     input_priority: 1,
     holds: &[&SUPERNAL_REALM],
     bullets: HEALING,
-    gear: Gear {
-        stats: &[line(B1505, "1505402141")],
+    effect: Effect {
+        stats: &[B1505.line(1505402141)],
         on_cast: Some(|f| {
             if f.is_held(&S1) {
                 return;
@@ -232,21 +232,21 @@ static BINARY_BUTTERFLY: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[team(&SHOREKEEPER_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&SHOREKEEPER_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static SHOREKEEPER_OUTRO: Gear = Gear { name: "Shorekeeper: Outro", ..buff(B1505, "2002202312") };
+static SHOREKEEPER_OUTRO: Effect = Effect { name: "Shorekeeper: Outro", ..B1505.buff(2002202312) };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Life Entwined", ..PIECE };
+static INHERENT_1: Effect = Effect { name: "Inherent: Life Entwined", ..PIECE };
 
 const IN_REALM: Trigger = Trigger::If(|f| realm_stage(f) > 0);
-static ROVER_GRAVITATION: Gear = Gear {
+static ROVER_GRAVITATION: Effect = Effect {
     name: "Inherent: Self Gravitation",
     duration: Duration::Frames(0),
     when: IN_REALM,
-    ..buff(B1505, "1505701003")
+    ..B1505.buff(1505701003)
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Self Gravitation",
     duration: Duration::Frames(0),
     when: IN_REALM,
@@ -257,35 +257,35 @@ static INHERENT_2: Gear = Gear {
             f.apply_on(rover, &ROVER_GRAVITATION, 1);
         }
     }),
-    ..buff(B1505, "1505701002").worn()
+    ..B1505.buff(1505701002).worn()
 };
 
-static S1: Gear = Gear { name: "Shorekeeper S1: Unspoken Conjecture", ..PIECE };
-static S2: Gear = Gear { name: "Shorekeeper S2: Night's Gift and Refusal", ..PIECE };
-static S2_TEAM: Gear = Gear { name: "Shorekeeper S2: Night's Gift and Refusal", ..buff(B1505, "1505402140") };
-static S3: Gear = Gear {
+static S1: Effect = Effect { name: "Shorekeeper S1: Unspoken Conjecture", ..PIECE };
+static S2: Effect = Effect { name: "Shorekeeper S2: Night's Gift and Refusal", ..PIECE };
+static S2_TEAM: Effect = Effect { name: "Shorekeeper S2: Night's Gift and Refusal", ..B1505.buff(1505402140) };
+static S3: Effect = Effect {
     name: "Shorekeeper S3: Infinity Awaits Me",
-    rows: rows(&["1505702004"]),
+    rows: rows(&[buff(1505702004)]),
     at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), gains: &[(Concerto, 2000.0)], ..CHANGE }],
     ..PIECE
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Shorekeeper S4: Overflowing Quietude",
     duration: Duration::Frames(0),
     when: Trigger::Action(&[&CHAOS_THEORY]),
-    ..buff(B1505, "1505402143").worn()
+    ..B1505.buff(1505402143).worn()
 };
-static S5: Gear = Gear { name: "Shorekeeper S5: Echoes in Silence", ..PIECE };
-static S6: Gear = Gear {
+static S5: Effect = Effect { name: "Shorekeeper S5: Echoes in Silence", ..PIECE };
+static S6: Effect = Effect {
     name: "Shorekeeper S6: To the New World",
-    rows: rows(&["S6", "1505402142"]),
-    stats: &[line(B1505, "S6"), line(B1505, "1505402142")],
+    rows: rows(&[sequence(6), buff(1505402142)]),
+    stats: &[B1505.line(sequence(6)), B1505.line(1505402142)],
     when: Trigger::Action(&[&DISCERNMENT]),
     ..PIECE
 };
 
 pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Shorekeeper",
         at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), ..HEALS_SELF }],
         every_cast: Some(|f| {

@@ -9,10 +9,10 @@ use phrololab::solve::loadout::Loadout;
 fn worn(of: &'static Loadout) -> Vec<String> {
     let r = of.resonator;
     let weapons = of.weapons.iter().flat_map(|ranks| ranks.iter()).map(|weapon| weapon.id.to_string());
-    let echoes = of.sets.iter().filter_map(|set| echo_id(set.mainslot.gear.name));
+    let echoes = of.sets.iter().filter_map(|set| echo_id(set.mainslot.effect.name));
     let pieces = of.sets.iter().flat_map(|set| set.pieces());
     let sonatas = pieces.filter_map(|piece| sonata_id(piece.name.rsplit_once(' ')?.0));
-    let named = r.sequences.iter().chain(&r.inherents).chain(&r.matrix).map(|gear| gear.name);
+    let named = r.sequences.iter().chain(&r.inherents).chain(&r.matrix).map(|effect| effect.name);
     weapons
         .chain([format!("resonators.json {} ", r.id)])
         .chain(echoes.map(|id| format!("gear/echoes.json {id} ")))

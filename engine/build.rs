@@ -119,8 +119,20 @@ fn buff(v: &Value) -> String {
     )
 }
 
+// A buff's row as a kit writes it: its number, or the `sequence` it is the rates of.
+fn row_id(name: &str) -> String {
+    let Some(of) = name.strip_prefix('S') else { return name.into() };
+    match of.split(' ').collect::<Vec<_>>()[..] {
+        [nth] => format!("sequence({nth})"),
+        [nth, skill] => format!("sequence_skill({nth}, {skill})"),
+        [nth, "bullet", bullet] => format!("sequence_bullet({nth}, {bullet})"),
+        _ => panic!("{name} is no row"),
+    }
+}
+
 // A table for each resonator's file in `from`, named by its id.
-fn tables(from: &str, to: &str, prefix: &str, of: &str, write: fn(&Value) -> String) {
+type Wrap = (&'static str, &'static str, &'static str);
+fn tables(from: &str, to: &str, prefix: &str, of: Wrap, key: fn(&str) -> String, write: fn(&Value) -> String) {
     let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import").join(from);
     let mut out = String::new();
     let mut files: Vec<_> = fs::read_dir(&import).unwrap().map(|f| f.unwrap().path()).collect();
@@ -128,11 +140,11 @@ fn tables(from: &str, to: &str, prefix: &str, of: &str, write: fn(&Value) -> Str
     for file in &files {
         let id = file.file_stem().unwrap().to_str().unwrap();
         let data: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
-        writeln!(out, "pub const {prefix}{id}: &[(&str, {of})] = &[").unwrap();
+        writeln!(out, "pub const {prefix}{id}: {} = {}[", of.0, of.1).unwrap();
         for (name, v) in pairs(&data) {
-            writeln!(out, "({name:?}, {}),", write(v)).unwrap();
+            writeln!(out, "({}, {}),", key(name), write(v)).unwrap();
         }
-        writeln!(out, "];").unwrap();
+        writeln!(out, "]{};", of.2).unwrap();
     }
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join(to), out).unwrap();
 }
@@ -184,16 +196,16 @@ fn kits() {
             declared.iter().filter(|[of, name]| of == kind && named(name)).map(|[_, name]| name).collect()
         };
         let actions = of("Action", |_| true);
-        let inherents = of("Gear", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
-        let mut sequences = of("Gear", |name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
+        let inherents = of("Effect", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
+        let mut sequences = of("Effect", |name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
         sequences.sort();
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
         let refs = |of: &[&String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
-        let (gear, presses) = (refs(&sequences), refs(&actions));
+        let (pieces, presses) = (refs(&sequences), refs(&actions));
         writeln!(
             arms,
-            "({id}, $name:literal) => {{ Resonator {{ id: {id}, name: $name, gear: Gear {{ name: $name, ..PIECE }}, \
-             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{gear}], actions: &[{presses}], ..RESONATOR }} }};"
+            "({id}, $name:literal) => {{ Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
+             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{pieces}], actions: &[{presses}], ..RESONATOR }} }};"
         )
         .unwrap();
         let path = file.to_str().unwrap().replace('\\', "/");
@@ -207,6 +219,6 @@ fn kits() {
 fn main() {
     sources();
     kits();
-    tables("actions", "frames.rs", "M", "Play", play);
-    tables("buffs", "buffs.rs", "B", "Row", buff);
+    tables("actions", "frames.rs", "M", ("&[(&str, Play)]", "&", ""), |name| format!("{name:?}"), play);
+    tables("buffs", "buffs.rs", "B", ("Table", "Table(&", ")"), row_id, buff);
 }

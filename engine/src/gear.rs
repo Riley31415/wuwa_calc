@@ -118,11 +118,11 @@ fn stats(v: &Value, rank: usize) -> Vec<StatLine> {
     let tagged = |line: &Value| line.get(2).map_or(ANY, |t| tag(text(t)));
     rows(v).map(|line| (stat(text(&line[0])), number(&line[1], rank), tagged(line))).collect()
 }
-fn piece(v: &Value, name: String, rank: usize) -> Gear {
-    Gear { name: keep(name), stats: list(stats(&v["stats"], rank)), ..PIECE }
+fn piece(v: &Value, name: String, rank: usize) -> Effect {
+    Effect { name: keep(name), stats: list(stats(&v["stats"], rank)), ..PIECE }
 }
 // Written by hand, with the name and stats it is worn with.
-fn dressed(mut hand: Gear, plain: Gear) -> Gear {
+fn dressed(mut hand: Effect, plain: Effect) -> Effect {
     hand.name = plain.name;
     hand.stats = list([plain.stats, hand.stats].concat());
     hand
@@ -150,7 +150,7 @@ struct Own {
     max_forte: [f64; 3],
     stats: &'static [StatLine],
     talents: &'static [StatLine],
-    gear: OnceLock<Gear>,
+    effect: OnceLock<Effect>,
 }
 static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
     let own = |v: &Value| Own {
@@ -161,7 +161,7 @@ static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
         max_forte: [0, 1, 2].map(|i| number(&v["forte"], i)),
         stats: list(stats(&v["stats"], 0)),
         talents: list(stats(&v["talents"], 0)),
-        gear: OnceLock::new(),
+        effect: OnceLock::new(),
     };
     RESONATORS.iter().map(|(&id, v)| (id, own(v))).collect()
 });
@@ -187,26 +187,26 @@ impl Resonator {
     pub fn stats(&self) -> &'static [StatLine] {
         self.own().stats
     }
-    pub fn talents(&self) -> G {
+    pub fn talents(&self) -> E {
         let own = self.own();
         let name = || if own.talents.is_empty() { "" } else { keep(format!("{}: Talents", self.name)) };
-        own.gear.get_or_init(|| Gear { name: name(), stats: own.talents, ..PIECE })
+        own.effect.get_or_init(|| Effect { name: name(), stats: own.talents, ..PIECE })
     }
 }
 
 // `hand`: what it does past its stat, at each refinement.
-pub fn weapon(tier: Rarity, id: u32, hand: [Gear; 5]) -> &'static [Weapon] {
+pub fn weapon(tier: Rarity, id: u32, hand: [Effect; 5]) -> &'static [Weapon] {
     let (v, name) = entry(&WEAPONS, id);
     list(hand.into_iter().enumerate().map(|(rank, hand)| {
-        let gear = dressed(hand, piece(v, name.to_string(), rank));
-        Weapon { rank: rank + 1, id, kind: weapon_type(&v["kind"]), tier, gear }
+        let effect = dressed(hand, piece(v, name.to_string(), rank));
+        Weapon { rank: rank + 1, id, kind: weapon_type(&v["kind"]), tier, effect }
     }))
 }
 
 // Which echoes a sonata has tells how many 4-costs it can be worn with: these are only that, a name and a cost.
 static CARRIERS: LazyLock<BTreeMap<u32, &Mainslot>> = LazyLock::new(|| {
     let carrier = |v: &'static Value| Mainslot {
-        gear: Gear { name: text(&v["name"]), ..PIECE },
+        effect: Effect { name: text(&v["name"]), ..PIECE },
         cost: whole(&v["cost"]).unwrap(),
         stats: &[],
         actions: &[],
@@ -214,10 +214,10 @@ static CARRIERS: LazyLock<BTreeMap<u32, &Mainslot>> = LazyLock::new(|| {
     ECHOES.iter().map(|(&id, v)| (id, keep(carrier(v)) as &Mainslot)).collect()
 });
 // `hand`: what its last piece does past its stats.
-pub fn sonata(id: u32, hand: Gear) -> &'static Sonata {
+pub fn sonata(id: u32, hand: Effect) -> &'static Sonata {
     let (v, name) = entry(&SONATAS, id);
     let mut hand = Some(hand);
-    let mut at = |pieces: &str, none: Gear| match v.get(pieces) {
+    let mut at = |pieces: &str, none: Effect| match v.get(pieces) {
         Some(v) => dressed(hand.take().unwrap_or(PIECE), piece(v, format!("{name} {pieces}pc"), 0)),
         None => none,
     };
@@ -243,18 +243,18 @@ fn echo_of(id: u32, by_hand: bool, edit: fn(&mut Mainslot, &mut Vec<Action>)) ->
     let stages = rows(&v["casts"]).count();
     let label = |i: usize| if stages > 1 { format!("{name} {}", i + 1) } else { name.to_string() };
     let mut casts: Vec<_> = rows(&v["casts"]).enumerate().map(|(i, cast)| echo_cast(cast, label(i))).collect();
-    let mut gear = piece(v, name.to_string(), 0);
-    let stats = std::mem::take(&mut gear.stats);
-    let mut slot = Mainslot { gear, cost: whole(&v["cost"]).unwrap(), stats, actions: &[] };
+    let mut effect = piece(v, name.to_string(), 0);
+    let stats = std::mem::take(&mut effect.stats);
+    let mut slot = Mainslot { effect, cost: whole(&v["cost"]).unwrap(), stats, actions: &[] };
     edit(&mut slot, &mut casts);
-    ECHO_IDS.lock().unwrap().insert(slot.gear.name, id);
-    // Its casts name its gear, and it names its casts: they are filled in once it has a place.
+    ECHO_IDS.lock().unwrap().insert(slot.effect.name, id);
+    // Its casts name its effect, and it names its casts: they are filled in once it has a place.
     let slot = Box::into_raw(Box::new(slot));
-    let gear: G = unsafe { &(*slot).gear };
+    let effect: E = unsafe { &(*slot).effect };
     let mut actions: Vec<&'static Action> = Vec::new();
     for cast in casts {
         let after = list(actions.last().copied());
-        actions.push(keep(Action { mainslot: Some(gear), after, ..cast }));
+        actions.push(keep(Action { mainslot: Some(effect), after, ..cast }));
     }
     unsafe {
         (*slot).actions = list(actions);

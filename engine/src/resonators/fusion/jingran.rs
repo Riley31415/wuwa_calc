@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1212, buff, line};
+use crate::buffs::B1212;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{LAMP, MYRIAD_SNARE, MYRIAD_SNARE_MAINSLOT};
 use crate::echoes::septimont::COV;
@@ -15,27 +15,27 @@ const YIN: Action = Action { holds: &[&YIN_VESSEL], ..ACTION };
 const YANG_BASIC: Action = Action { input_priority: 1, ..YANG };
 const YIN_BASIC: Action = Action { input_priority: 2, ..YIN };
 
-static YANG_FONT: Gear =
-    Gear { name: "Jingran: Yang Font", rows: rows(&["1212000001"]), lost_with_it: &[&YANG_CLEANSE], ..BUFF };
-static YIN_VESSEL: Gear = Gear {
+static YANG_FONT: Effect =
+    Effect { name: "Jingran: Yang Font", rows: rows(&[buff(1212000001)]), lost_with_it: &[&YANG_CLEANSE], ..BUFF };
+static YIN_VESSEL: Effect = Effect {
     name: "Jingran: Yin Vessel",
-    rows: rows(&["1212000002", "1212000003"]),
+    rows: rows(&[buff(1212000002), buff(1212000003)]),
     lost_with_it: &[&YIN_CLEANSE],
     ..BUFF
 };
-static YANG_CLEANSE: Gear = Gear {
+static YANG_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yang)",
-    rows: rows(&["1212000005", "1212000009"]),
+    rows: rows(&[buff(1212000005), buff(1212000009)]),
     duration: Duration::Frames(60 * 4),
-    lost_on: Trigger::Action(&[&AFTERLIFES_GUIDE]),
+    lost_at_cast: Trigger::Action(&[&AFTERLIFES_GUIDE]),
     lost_on_swap: true,
     ..BUFF
 };
-static YIN_CLEANSE: Gear = Gear {
+static YIN_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yin)",
-    rows: rows(&["1212000006", "1212000010"]),
+    rows: rows(&[buff(1212000006), buff(1212000010)]),
     duration: Duration::Frames(60 * 4),
-    lost_on: Trigger::Action(&[&NETHERWORLD_TRAVERSE]),
+    lost_at_cast: Trigger::Action(&[&NETHERWORLD_TRAVERSE]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -122,7 +122,7 @@ static SHADOW_STEP: Action = Action {
     ],
     cast_position: Grounded,
     lacks: GROUND.lacks,
-    gear: GROUND.gear,
+    effect: GROUND.effect,
     ..ACTION
 };
 
@@ -132,7 +132,7 @@ const FALLING_SKILL: Action = Action { input_priority: 1, cast_position: Midair,
 static SCORCHING_YANG: Action = Action {
     label: "Scorching Yang",
     holds: &[&YANG_FONT],
-    gear: Gear { at_cast: &[Change { gives: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
     ..RISING_SKILL
 };
 static AFTERLIFES_GUIDE: Action = Action {
@@ -144,7 +144,7 @@ static AFTERLIFES_GUIDE: Action = Action {
 static ENCROACHING_YIN: Action = Action {
     label: "Encroaching Yin",
     holds: &[&YIN_VESSEL],
-    gear: Gear { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
     ..RISING_SKILL
 };
 static NETHERWORLD_TRAVERSE: Action = Action {
@@ -173,7 +173,7 @@ static PARADE_CHIMEI_WANGLIANG: Action = Action { field: true, ..CHIMEI_DEF };
 static QUESTION_THE_TOMBS: Action = Action {
     label: "Question the Tombs",
     plays: &[play(M1212, "12121001 AM_Skill_Qte_G")],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let shroud = f.team_stacks(&GHOST_SHROUD);
             if shroud > 0 {
@@ -217,7 +217,7 @@ static STARDOME_MEANDER: Action = Action {
     label: "Stardome Meander",
     plays: &[play(M1212, "12120601 AM_Skill_G_SP")],
     holds: &[&YANG_FONT],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(burn_life),
         at_end: &[Change { takes: &[own(&YANG_FONT)], gives: &[own(&YIN_VESSEL)], ..CHANGE }],
         ..BUFF
@@ -228,7 +228,7 @@ static SOUL_RAID: Action = Action {
     label: "Soul Raid",
     plays: &[play(M1212, "12120701 AM_Skill_N_SP")],
     holds: &[&YIN_VESSEL],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(burn_life),
         at_end: &[Change { takes: &[own(&YIN_VESSEL)], gives: &[own(&YANG_FONT)], ..CHANGE }],
         ..BUFF
@@ -241,9 +241,9 @@ const FORTE_HEAVIES: Trigger = Trigger::Action(&[&STARDOME_MEANDER, &SOUL_RAID])
 const fn per_hp(per: f64, to: (Stat, Tag)) -> Convert {
     Convert { from: BaseHp, step: 1000.0, per, most: 50.0 * per, to, ..CONVERT }
 }
-static NETHER_TO_LIGHT: Gear = Gear {
+static NETHER_TO_LIGHT: Effect = Effect {
     name: "Jingran: Nether to Light",
-    rows: rows(&["1212900750", "1212900752", "1212900754"]),
+    rows: rows(&[buff(1212900750), buff(1212900752), buff(1212900754)]),
     converts: &[
         Convert { from: BaseDef, per: -1.0, to: (FlatDef, ANY), ..CONVERT },
         per_hp(6.2, (HealingReceived, ANY)),
@@ -251,9 +251,9 @@ static NETHER_TO_LIGHT: Gear = Gear {
     ],
     ..BUFF
 };
-static YANG_CHANGES_YIN_UNITES: Gear = Gear {
+static YANG_CHANGES_YIN_UNITES: Effect = Effect {
     name: "Jingran: Yang Changes, Yin Unites",
-    rows: rows(&["1212900751", "1212900707"]),
+    rows: rows(&[buff(1212900751), buff(1212900707)]),
     converts: &[
         per_hp(36.0, (FlatAtk, ANY)),
         Convert { when: Trigger::Held(&YIN_YANG_EVERFLOW), by: Some(&S3), ..per_hp(14.0, (FlatAtk, ANY)) },
@@ -265,9 +265,9 @@ const fn fire(heavy: &'static Action, hit: i32, per: f64) -> Convert {
     let when = Trigger::Bullet(heavy, hit);
     Convert { when, from: BaseHp, over: 25000.0, step: 1000.0, per, most: 25.0 * per, to: (AddMv, ANY), ..CONVERT }
 }
-static FIRE_OF_LIFE: Gear = Gear {
+static FIRE_OF_LIFE: Effect = Effect {
     name: "Jingran: Fire of Life",
-    rows: rows(&["1212200021"]),
+    rows: rows(&[buff(1212200021)]),
     converts: &[
         fire(&STARDOME_MEANDER, 0, 217.0),
         fire(&STARDOME_MEANDER, 1, 217.0),
@@ -280,16 +280,21 @@ static FIRE_OF_LIFE: Gear = Gear {
         fire(&SOUL_RAID, 4, 190.0),
         fire(&SOUL_RAID, 5, 1244.0),
     ],
-    lost_after: FORTE_HEAVIES,
+    lost_at_end: FORTE_HEAVIES,
     ..BUFF
 };
 
-static GHOST_SHROUD: Gear = Gear { name: "Jingran: Ghost Shroud", rows: rows(&["1212900800"]), max_stacks: 50, ..BUFF };
-static EARTH_CHARM: Gear =
-    Gear { name: "Jingran: Earth Charm", rows: rows(&["1212900702"]), duration: Duration::Frames(60 * 15), ..BUFF };
-static INHERENT_1: Gear = Gear {
+static GHOST_SHROUD: Effect =
+    Effect { name: "Jingran: Ghost Shroud", rows: rows(&[buff(1212900800)]), max_stacks: 50, ..BUFF };
+static EARTH_CHARM: Effect = Effect {
+    name: "Jingran: Earth Charm",
+    rows: rows(&[buff(1212900702)]),
+    duration: Duration::Frames(60 * 15),
+    ..BUFF
+};
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Hark the Dust",
-    rows: rows(&["1212900701"]),
+    rows: rows(&[buff(1212900701)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&QUESTION_THE_TOMBS, &SCORCHING_YANG, &ENCROACHING_YIN]),
         gives: &[own(&EARTH_CHARM)],
@@ -297,19 +302,20 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static FORTUNE_IN_DISGUISE: Gear = Gear {
+static FORTUNE_IN_DISGUISE: Effect = Effect {
     name: "Jingran: Fortune in Disguise",
-    rows: rows(&["1212900806"]),
+    rows: rows(&[buff(1212900806)]),
     max_stacks: 50,
     duration: Duration::Frames(60 * 15),
     lost_on_swap: true,
     converts: &[Convert { each: Some(&FORTUNE_IN_DISGUISE), ..per_hp(0.05, (DmgBonus, FUSION)) }],
     ..BUFF
 };
-static FIXATION: Gear = Gear { name: "Jingran: Fixation", rows: rows(&["1212900803", "1212900801"]), ..BUFF };
-static VESTIGE_COOLDOWN: Gear = Gear { rows: rows(&["passive 1212900820"]), duration: Duration::Frames(30), ..BUFF };
-static VESTIGE: Gear = Gear {
-    rows: rows(&["1212900820", "1212900821"]),
+static FIXATION: Effect =
+    Effect { name: "Jingran: Fixation", rows: rows(&[buff(1212900803), buff(1212900801)]), ..BUFF };
+static VESTIGE_COOLDOWN: Effect = Effect { rows: rows(&[passive(1212900820)]), duration: Duration::Frames(30), ..BUFF };
+static VESTIGE: Effect = Effect {
+    rows: rows(&[buff(1212900820), buff(1212900821)]),
     on_cast: Some(leave_vestige),
     every_hit: Some(leave_vestige),
     ..BUFF
@@ -326,60 +332,60 @@ fn leave_vestige(f: &mut Fight) {
         f.apply_on(team, &GHOST_SHROUD, 15);
     }
 }
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Trace the Vestige",
-    rows: rows(&["1212900102", "1212900104", "1212900814"]),
+    rows: rows(&[buff(1212900102), buff(1212900104), buff(1212900814)]),
     at_start: &[Change { gives: &[team(&VESTIGE), team(&FIXATION), team(&GHOST_SHROUD).n(25)], ..CHANGE }],
     at_cast: &[Change { when: Trigger::Action(&[&RISING_FORTUNE]), gives: &[team(&FIXATION)], ..CHANGE }],
     ..PIECE
 };
 
 const ON_LIBERATION: Trigger = Trigger::Action(&[&BURIAL_OF_THOUSAND_SOULS]);
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Jingran S1: Yin and Yang in Harmony, the Ultimate Law of Being",
-    rows: rows(&["S1"]),
-    stats: &[line(B1212, "S1")],
+    rows: rows(&[sequence(1)]),
+    stats: &[B1212.line(sequence(1))],
     when: Trigger::Action(&[&SCORCHING_YANG, &AFTERLIFES_GUIDE, &ENCROACHING_YIN, &NETHERWORLD_TRAVERSE]),
     ..PIECE
 };
-static NETHERWORLDS_BOON: Gear = Gear {
+static NETHERWORLDS_BOON: Effect = Effect {
     name: "Jingran S2: Netherworld's Boon",
-    rows: rows(&["1212900207", "1212900208", "1212900209"]),
+    rows: rows(&[buff(1212900207), buff(1212900208), buff(1212900209)]),
     at_cast: &[Change { when: FORTE_HEAVIES, gains: &[(Energy, 3125.0)], ..CHANGE }],
     when: FORTE_HEAVIES,
-    ..buff(B1212, "1212900207")
+    ..B1212.buff(1212900207)
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Jingran S2: A Solitary Lantern, Across Lands Shade-Trodden",
-    rows: rows(&["S2", "1212900204", "1212900206"]),
+    rows: rows(&[sequence(2), buff(1212900204), buff(1212900206)]),
     on_start: Some(|f| f.set_forte(1, f.forte(1) + 300.0)),
     at_start: &[Change { gives: &[own(&NETHERWORLDS_BOON)], ..CHANGE }],
-    stats: &[line(B1212, "S2")],
+    stats: &[B1212.line(sequence(2))],
     when: FORTE_HEAVIES,
     ..PIECE
 };
-static YIN_YANG_EVERFLOW: Gear = Gear {
+static YIN_YANG_EVERFLOW: Effect = Effect {
     name: "Jingran S3: Yin-Yang Everflow",
-    rows: rows(&["1212900707"]),
+    rows: rows(&[buff(1212900707)]),
     duration: Duration::Frames(60 * 15),
     ..BUFF
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Jingran S3: World's Course Shifts, Each to Their Rightful Paths",
-    rows: rows(&["1212900302", "1212900303", "1212900706"]),
+    rows: rows(&[buff(1212900302), buff(1212900303), buff(1212900706)]),
     at_cast: &[
         Change { when: FORTE_HEAVIES, gives: &[team(&GHOST_SHROUD).n(5)], ..CHANGE },
         Change { when: ON_LIBERATION, gives: &[own(&YIN_YANG_EVERFLOW)], ..CHANGE },
     ],
     ..PIECE
 };
-static WHERE_REALITY_MEETS: Gear = Gear {
+static WHERE_REALITY_MEETS: Effect = Effect {
     name: "Jingran S4: Where Reality Meets Illusion, Where Living Meet Dead",
-    ..buffs!(B1212, "1212900403", "1212900404", "1212900405", "1212900406", "1212900407", "1212900408")
+    ..buffs!(B1212, 1212900403, 1212900404, 1212900405, 1212900406, 1212900407, 1212900408)
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Jingran S4: Where Reality Meets Illusion, Where Living Meet Dead",
-    rows: rows(&["1212900402"]),
+    rows: rows(&[buff(1212900402)]),
     every_hit: Some(|f| {
         if f.applied(&SHIELD) > 0 {
             f.apply_on(f.team(), &WHERE_REALITY_MEETS, 1);
@@ -387,14 +393,14 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static S5: Gear = Gear { name: "Jingran S5: Ends Return to Beginnings, Truth of Life Laid Bare", ..PIECE };
-static PARADE_GAP: Gear = Gear { rows: rows(&["passive 1212000023"]), duration: Duration::Frames(60), ..BUFF };
-static PARADE_OF_THOUSAND_SOULS: Gear = Gear {
+static S5: Effect = Effect { name: "Jingran S5: Ends Return to Beginnings, Truth of Life Laid Bare", ..PIECE };
+static PARADE_GAP: Effect = Effect { rows: rows(&[passive(1212000023)]), duration: Duration::Frames(60), ..BUFF };
+static PARADE_OF_THOUSAND_SOULS: Effect = Effect {
     name: "Jingran S6: Parade of Thousand Souls",
-    rows: rows(&["1212000021", "1212000023", "1212000030"]),
+    rows: rows(&[buff(1212000021), buff(1212000023), buff(1212000030)]),
     max_stacks: 8,
     duration: Duration::Frames(60 * 15),
-    on_dealt: Some(|f| {
+    on_after_hit: Some(|f| {
         let ghost = f.runs_any(&[&BURIAL_OF_THOUSAND_SOULS, &CHIMEI_WANGLIANG, &PARADE_CHIMEI_WANGLIANG]);
         if ghost || !f.is_active() || f.is_held(&PARADE_GAP) {
             return;
@@ -405,15 +411,15 @@ static PARADE_OF_THOUSAND_SOULS: Gear = Gear {
     }),
     ..BUFF
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Jingran S6: As Favors and Feuds Fade, New Stories Await",
-    rows: rows(&["S6", "1212000024", "1212900602"]),
+    rows: rows(&[sequence(6), buff(1212000024), buff(1212900602)]),
     at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&PARADE_OF_THOUSAND_SOULS).n(8)], ..CHANGE }],
     pays: &[
-        Pay { stats: &[line(B1212, "1212900602")], ..PAY },
+        Pay { stats: &[B1212.line(1212900602)], ..PAY },
         Pay {
             when: Trigger::Action(&[&CHIMEI_WANGLIANG, &PARADE_CHIMEI_WANGLIANG]),
-            stats: &[line(B1212, "S6")],
+            stats: &[B1212.line(sequence(6))],
             ..PAY
         },
     ],
@@ -423,7 +429,7 @@ static S6: Gear = Gear {
 static JINGRAN_BREAK: Action =
     tune_break(94, 64, &[break_hit(4, 4, 17334.0), break_hit(26, 26, 22666.0), break_hit(80, 80, 120000.0)]);
 pub static JINGRAN_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Jingran",
         at_start: &[Change {
             gives: &[own(&NETHER_TO_LIGHT), own(&YANG_CHANGES_YIN_UNITES), own(&YANG_FONT)],

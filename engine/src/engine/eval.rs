@@ -1,16 +1,16 @@
 use super::action::{Press, split_stop};
+use super::effect::{BUFF, Convert, Duration, Effect, Held, NOTHING, phase};
 use super::fight::{Due, Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
-use super::gear::{BUFF, Convert, Duration, Gear, Held, NOTHING, phase};
 use super::layers::{FIGHT, Payer};
 use super::mechanics::MAX_OFFTUNE;
 use super::stats::*;
 
 // What everybody's cast gives by itself, and how long before it does again.
-static INTRO_PAID: Gear = Gear { duration: Duration::Frames(90), ..BUFF };
-static LIBERATION_PAID: Gear = Gear { duration: Duration::Frames(300), ..BUFF };
-static DODGE_PAID: Gear = Gear { duration: Duration::Frames(18), ..BUFF };
+static INTRO_PAID: Effect = Effect { duration: Duration::Frames(90), ..BUFF };
+static LIBERATION_PAID: Effect = Effect { duration: Duration::Frames(300), ..BUFF };
+static DODGE_PAID: Effect = Effect { duration: Duration::Frames(18), ..BUFF };
 
 #[derive(Clone, Copy, Default)]
 pub struct Outcome {
@@ -60,16 +60,16 @@ impl Fight {
         [self.who, self.team(), self.enemy()]
     }
     pub(super) fn take_up(&mut self, h: &Held) {
-        (self.gear, self.stacks, self.layer) = (h.gear, h.stacks, h.layer);
+        (self.effect, self.stacks, self.layer) = (h.effect, h.stacks, h.layer);
     }
     fn run_from(&mut self, from: usize, at: u32) {
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
             self.take_up(&h);
-            h.gear.run(self, at);
+            h.effect.run(self, at);
         }
         self.hooks.truncate(from);
-        (self.gear, self.layer) = (&NOTHING, FIGHT);
+        (self.effect, self.layer) = (&NOTHING, FIGHT);
     }
     // The press's own, then what was held before those ran.
     fn run_phase(&mut self, at: u32) {
@@ -89,7 +89,7 @@ impl Fight {
                 last = h.nth;
                 if !self.layers.is_out(h.layer) {
                     self.take_up(&h);
-                    h.gear.run(self, at);
+                    h.effect.run(self, at);
                 }
             }
         }
@@ -98,8 +98,8 @@ impl Fight {
         self.run_from(from, at);
     }
     fn run_own(&mut self, at: u32) {
-        let own = &self.press.action.gear;
-        (self.gear, self.stacks) = (own, 1);
+        let own = &self.press.action.effect;
+        (self.effect, self.stacks) = (own, 1);
         if self.press.phases & at != 0 {
             own.run(self, at);
         }
@@ -123,9 +123,9 @@ impl Fight {
             _ => return,
         };
         if !self.is_held(paid) {
-            self.gear = &self.press.action.gear;
+            self.effect = &self.press.action.effect;
             self.gain(&[(Kind::Concerto, concerto)]);
-            self.gear = &NOTHING;
+            self.effect = &NOTHING;
             self.apply(paid, 1);
         }
     }
@@ -152,7 +152,7 @@ impl Fight {
         let from = self.collect(&self.reached(), phase::TYPE);
         for i in from..self.hooks.len() {
             self.layer = self.hooks[i].layer;
-            if let Some((when, tag)) = &self.hooks[i].gear.retypes
+            if let Some((when, tag)) = &self.hooks[i].effect.retypes
                 && when.met(self)
                 && !self.is_beside()
             {
@@ -162,7 +162,7 @@ impl Fight {
         self.hooks.truncate(from);
         self.layer = FIGHT;
     }
-    // What its gear pays the running hit, what turns one stat into another left for when it has them all.
+    // What its effects pay the running hit, what turns one stat into another left for when it has them all.
     fn stats(&mut self) -> Row {
         self.converts.clear();
         let (mut row, pays) = if self.trace.is_some() {
@@ -172,7 +172,7 @@ impl Fight {
         };
         self.trace_worn_lines(&mut row);
         let from = self.hooks.len();
-        self.hooks.push(Held { phases: phase::APPLY, ..Held::new(&self.press.action.gear, 1) });
+        self.hooks.push(Held { phases: phase::APPLY, ..Held::new(&self.press.action.effect, 1) });
         self.collect(&self.reached(), pays | phase::CONVERT);
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
@@ -192,7 +192,7 @@ impl Fight {
             for i in from..self.hooks.len() {
                 let h = self.hooks[i];
                 self.take_up(&h);
-                for convert in h.gear.converts.iter().filter(|c| c.late == late) {
+                for convert in h.effect.converts.iter().filter(|c| c.late == late) {
                     let stacks =
                         if h.layer == FIGHT { self.converts_fight(convert) } else { self.convert_stacks(convert) };
                     if stacks == 0.0 {
@@ -211,7 +211,7 @@ impl Fight {
             }
         }
         self.hooks.truncate(from);
-        (self.gear, self.layer) = (&NOTHING, FIGHT);
+        (self.effect, self.layer) = (&NOTHING, FIGHT);
         row
     }
     // How many times over it pays the running hit.
@@ -219,8 +219,8 @@ impl Fight {
         if !convert.when.met(self) {
             return 0.0;
         }
-        let held = |gear| self.reached().iter().map(|&on| self.stacks_on(on, gear)).sum::<i32>();
-        convert.each.map_or(1.0, |gear| held(gear) as f64)
+        let held = |effect| self.reached().iter().map(|&on| self.stacks_on(on, effect)).sum::<i32>();
+        convert.each.map_or(1.0, |effect| held(effect) as f64)
     }
     fn steady(&mut self) -> Row {
         let (who, word, changes) = (self.who, self.word, self.reached().map(|on| self.pools[on].steady_as_of()));
@@ -233,7 +233,7 @@ impl Fight {
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
             self.take_up(&h);
-            if h.layer == FIGHT { h.gear.pay(self, &mut row) } else { self.pay_beside() }
+            if h.layer == FIGHT { h.effect.pay(self, &mut row) } else { self.pay_beside() }
         }
         self.hooks.truncate(from);
         self.layer = FIGHT;
@@ -249,7 +249,7 @@ impl Fight {
         }
         let mut row = Row::paid(word, &self.me().stats);
         for h in self.worn() {
-            row.pay(h.gear.stats, 1.0);
+            row.pay(h.effect.stats, 1.0);
         }
         AsOf::note(&mut self.members[who].constants, word, changes, row.clone());
         row
@@ -336,7 +336,7 @@ impl Fight {
     fn begin(&mut self, part: Part) {
         self.who = self.active;
         self.part = part;
-        self.gear = &NOTHING;
+        self.effect = &NOTHING;
         self.stacks = 1;
         self.dropped = Cast::None;
         self.next_moment();

@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1104, buff, line};
+use crate::buffs::B1104;
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
@@ -12,9 +12,9 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 const LINGYANG_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..LINGYANG_ACTION };
 
-static LIONS_SPIRIT_DRAIN: Gear = Gear {
+static LIONS_SPIRIT_DRAIN: Effect = Effect {
     name: "Lingyang: Lion's Spirit (drain)",
-    rows: rows(&["1104101040", "1104101041", "1104101042", "1104101043"]),
+    rows: rows(&[buff(1104101040), buff(1104101041), buff(1104101042), buff(1104101043)]),
     tick: Some(Tick {
         every: Every::Frames(6),
         fire: Fire::Now(|f| {
@@ -31,36 +31,40 @@ static LIONS_SPIRIT_DRAIN: Gear = Gear {
     lost_with_it: &[&STRIDING_LION],
     ..BUFF
 };
-static STRIDING_LION: Gear = Gear {
+static STRIDING_LION: Effect = Effect {
     name: "Lingyang: Striding Lion",
-    rows: rows(&["1104101001"]),
-    lost_on: Trigger::Action(&[&STORMY_KICKS, &DISMOUNT, &TAIL_STRIKE, &LINGYANG_BREAK]),
+    rows: rows(&[buff(1104101001)]),
+    lost_at_cast: Trigger::Action(&[&STORMY_KICKS, &DISMOUNT, &TAIL_STRIKE, &LINGYANG_BREAK]),
     lost_with_it: &[&DILIGENT_WINDOW],
     ..BUFF
 };
-static DILIGENT_WINDOW: Gear = Gear {
+static DILIGENT_WINDOW: Effect = Effect {
     name: "Inherent: Diligent Practice (window)",
-    rows: rows(&["1104011002"]),
+    rows: rows(&[buff(1104011002)]),
     duration: Duration::Frames(60 * 3),
-    lost_on: Trigger::Action(&[&ROAMER, &ROAMER_DILIGENT]),
+    lost_at_cast: Trigger::Action(&[&ROAMER, &ROAMER_DILIGENT]),
     ..BUFF
 };
-static FURIOUS_READY: Gear = Gear {
+static FURIOUS_READY: Effect = Effect {
     name: "Lingyang: Furious Punches Ready",
-    rows: rows(&["1104044001"]),
+    rows: rows(&[buff(1104044001)]),
     duration: Duration::Frames(60 * 10),
-    lost_on: Trigger::Action(&[&FURIOUS_PUNCHES]),
+    lost_at_cast: Trigger::Action(&[&FURIOUS_PUNCHES]),
     ..BUFF
 };
-static ROARS_READY: Gear =
-    Gear { name: "Lingyang: Feral Roars Ready", rows: rows(&[]), lost_on: Trigger::Action(&[&FERAL_ROARS]), ..BUFF };
-static LIONS_VIGOR: Gear = Gear { name: "Lingyang: Lion's Vigor", ..buff(B1104, "1104101050") };
+static ROARS_READY: Effect = Effect {
+    name: "Lingyang: Feral Roars Ready",
+    rows: rows(&[tag(-1862737472)]),
+    lost_at_cast: Trigger::Action(&[&FERAL_ROARS]),
+    ..BUFF
+};
+static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.buff(1104101050) };
 const NOT_DRAINING: Trigger = Trigger::Not(&Trigger::Held(&LIONS_SPIRIT_DRAIN));
 
 static LION_AWAKENS: Action = Action {
     label: "Lion Awakens",
     plays: &[play(M1104, "1104091 AM_SkillQTE")],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change { when: NOT_DRAINING, gains: &[(Forte1, 40.0)], ..CHANGE },
             Change {
@@ -139,7 +143,7 @@ static DC: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104
 static ANCIENT_ARTS: Action = Action {
     label: "Ancient Arts",
     plays: &[play(M1104, "1104040 AM_Skill01")],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if let Some(last) = f.me().last_press {
                 f.chain_as(last);
@@ -159,7 +163,7 @@ static FURIOUS_PUNCHES: Action = Action {
         at_hit: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 20.0)], ..CHANGE }],
         ..BULLET
     }],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if let Some(last) = f.me().last_press {
                 f.chain_as(if f.after(&FERAL_ROARS) { BA2.press() } else { last });
@@ -173,7 +177,7 @@ static FURIOUS_PUNCHES: Action = Action {
 static STRIVE: Action = Action {
     label: "Strive: Lion's Vigor",
     plays: &[play(M1104, "1104060 AM_Burst01")],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if f.is_held(&S5) {
                 f.queue(&STRIVE_S5);
@@ -196,15 +200,17 @@ static STRIVE_S5: Action = Action {
     ..LINGYANG_ACTION
 };
 
-const OPENS_WINDOW: Gear =
-    Gear { at_cast: &[Change { when: Trigger::Held(&INHERENT_2), gives: &[own(&DILIGENT_WINDOW)], ..CHANGE }], ..BUFF };
+const OPENS_WINDOW: Effect = Effect {
+    at_cast: &[Change { when: Trigger::Held(&INHERENT_2), gives: &[own(&DILIGENT_WINDOW)], ..CHANGE }],
+    ..BUFF
+};
 static POLE_HOP: Action = Action {
     label: "Pole Hop",
     cast: Cast::Basic,
     node: Node::Forte,
     input: Input::None,
     end_skill: Some(0),
-    gear: OPENS_WINDOW,
+    effect: OPENS_WINDOW,
     ..LINGYANG_ACTION
 };
 // A direction held hops him to the next pole, whatever the priority, unless a press cut the move before.
@@ -222,7 +228,7 @@ const POLE_ENTRY: Action = Action {
         },
         Bullet { at: At::Frame(57), ..HOP },
     ],
-    gear: Gear { at_cast: &[Change { gives: &[own(&STRIDING_LION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&STRIDING_LION)], ..CHANGE }], ..BUFF },
     ..LINGYANG_ACTION
 };
 // Opens no Diligent Practice window: wuwalab says it does, and is wrong.
@@ -242,7 +248,7 @@ const FERAL_GYRATE: Action = Action {
     cast_position: Midair,
     needs: SPIRIT_LEFT,
     holds: &[&STRIDING_LION],
-    gear: OPENS_WINDOW,
+    effect: OPENS_WINDOW,
     ..LINGYANG_ACTION
 };
 static FERAL_GYRATE1: Action = Action {
@@ -297,7 +303,7 @@ const MOUNTAIN_ROAMER: Action = Action {
     node: Node::Forte,
     cast_position: Midair,
     needs: SPIRIT_LEFT,
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if f.after(&FERAL_GYRATE1) {
                 f.chain_as(FERAL_GYRATE1.press());
@@ -331,31 +337,39 @@ static ANY_ROAMER: Action = Action {
     ..ACTION
 };
 
-static INHERENT_1: Gear =
-    Gear { name: "Inherent: Lion's Pride", rows: rows(&["1104010001"]), stats: &[line(B1104, "1104010001")], ..PIECE };
-static INHERENT_2: Gear = Gear { name: "Inherent: Diligent Practice", ..PIECE };
+static INHERENT_1: Effect = Effect {
+    name: "Inherent: Lion's Pride",
+    rows: rows(&[buff(1104010001)]),
+    stats: &[B1104.line(1104010001)],
+    ..PIECE
+};
+static INHERENT_2: Effect = Effect { name: "Inherent: Diligent Practice", ..PIECE };
 
-static S1: Gear = Gear { name: "Lingyang S1: Lion of Light, Blessings Abound", ..PIECE };
-static S2_COOLDOWN: Gear =
-    Gear { name: "Lingyang S2: cooldown", rows: rows(&["1104002001"]), duration: Duration::Frames(60 * 20), ..BUFF };
-static S2: Gear = Gear { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };
-static S3: Gear = Gear {
+static S1: Effect = Effect { name: "Lingyang S1: Lion of Light, Blessings Abound", ..PIECE };
+static S2_COOLDOWN: Effect = Effect {
+    name: "Lingyang S2: cooldown",
+    rows: rows(&[buff(1104002001)]),
+    duration: Duration::Frames(60 * 20),
+    ..BUFF
+};
+static S2: Effect = Effect { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };
+static S3: Effect = Effect {
     name: "Lingyang S3: Jaw-Dropping Feats, Loud and Wide",
     when: Trigger::Held(&LIONS_VIGOR),
-    ..buffs!(B1104, "1104003001", "1104003002").worn()
+    ..buffs!(B1104, 1104003001, 1104003002).worn()
 };
-static IMMORTALS_BOW: Gear =
-    Gear { name: "Lingyang S4: Immortals Bow, in Reverence Flawed", ..buff(B1104, "1104004002") };
-static S4: Gear = Gear {
+static IMMORTALS_BOW: Effect =
+    Effect { name: "Lingyang S4: Immortals Bow, in Reverence Flawed", ..B1104.buff(1104004002) };
+static S4: Effect = Effect {
     name: "Lingyang S4: Immortals Bow, in Reverence Flawed",
-    rows: rows(&["1104004001"]),
+    rows: rows(&[buff(1104004001)]),
     at_cast: &[Change { when: Trigger::Action(&[&FROSTY_MARKS]), gives: &[team(&IMMORTALS_BOW)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear = Gear { name: "Lingyang S5: Seven Stars Shine, Stepped upon High", ..PIECE };
-static DEMONS_TREMBLE: Gear = Gear {
+static S5: Effect = Effect { name: "Lingyang S5: Seven Stars Shine, Stepped upon High", ..PIECE };
+static DEMONS_TREMBLE: Effect = Effect {
     name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
-    lost_after: Trigger::Action(&[
+    lost_at_end: Trigger::Action(&[
         &BA1,
         &BA2,
         &BA3,
@@ -366,9 +380,9 @@ static DEMONS_TREMBLE: Gear = Gear {
         &FERAL_GYRATE2,
         &STORMY_KICKS,
     ]),
-    ..buff(B1104, "1104006012")
+    ..B1104.buff(1104006012)
 };
-static S6: Gear = Gear { name: "Lingyang S6: Demons Tremble, Divine Power Nigh", ..PIECE };
+static S6: Effect = Effect { name: "Lingyang S6: Demons Tremble, Divine Power Nigh", ..PIECE };
 
 static LINGYANG_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static LINGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1104, "Lingyang") };

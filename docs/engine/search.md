@@ -200,7 +200,7 @@ and in another profile, and compare. where the crate has either, and why no answ
 | `differing` in `fought.rs` | goes through a `HashSet` | sorted by value right after |
 | `Fought::played_fights` | goes through a `HashMap` | a sum of counts |
 | `Classes` in `every.rs` | goes through a `HashMap` | whether any has it, or sorted after |
-| `Id` in `gear.rs` | numbers in order of first use, so threads change them | only a place in a table |
+| `Id` in `effect.rs` | numbers in order of first use, so threads change them | only a place in a table |
 | `PLANS` | shared by all threads | a plan comes from what its key holds |
 | `reach.rs` | goes through a `HashSet` | gathered into a `BTreeSet` |
 | `precompute.rs` | threads finish in any order | sorted by state and team |
@@ -233,7 +233,7 @@ forecast.
 ## tried, and not taken
 | what | why not |
 | --- | --- |
-| a bound on a build's DPS that proves a fight needless | none found: a fight's length, Energy and buffs all move with the gear, and the ratio the skip goes by is off by -12.5% to +20% at the extremes |
+| a bound on a build's DPS that proves a fight needless | none found: a fight's length, Energy and buffs all move with the effect, and the ratio the skip goes by is off by -12.5% to +20% at the extremes |
 | `ROTATION_MARGIN` at 0.03 | about 7% of the fights other rotations ask for, but 2 searches changed, one by 4.6% (simulated) |
 | the `Forecast` in place of `Search::best` | not a bound, and about 180 fights a team against 47. it pays for 90,000 prices, not for 18 solves |
 | holding a break off fewer presses (`MOST_HELD`) | 1,083 of 12,223 trials changed their plan, on holds all the way to 12 |

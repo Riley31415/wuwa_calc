@@ -1,7 +1,7 @@
 use super::action::{ACTION, Action, At, BLOCKS, BULLET, Blocks, Bullet, Need, P};
+use super::effect::*;
 use super::fight::Fight;
 use super::frames::Kind;
-use super::gear::*;
 use super::resonator::is_plain_dodge;
 use super::rotation::{Does, STEP, Step};
 use super::run::Watch;
@@ -11,10 +11,10 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 
 // How many heals, HP losses and shields its holder has given: a kit asks whether one was, by `Applied`.
-pub static HEALS: Gear = Gear { name: "Healed", max_stacks: 9999, ..BUFF };
-pub static HP_LOSS: Gear = Gear { name: "Lost HP", max_stacks: 9999, ..BUFF };
-pub static SHIELD: Gear = Gear { name: "Shield", max_stacks: 9999, ..BUFF };
-static SHIELD_PAID: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
+pub static HEALS: Effect = Effect { name: "Healed", max_stacks: 9999, ..BUFF };
+pub static HP_LOSS: Effect = Effect { name: "Lost HP", max_stacks: 9999, ..BUFF };
+pub static SHIELD: Effect = Effect { name: "Shield", max_stacks: 9999, ..BUFF };
+static SHIELD_PAID: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
 static HEAL: Action = Action { label: "Heal", ..ACTION };
 static LOSE_HP: Action = Action { label: "Lose HP", ..ACTION };
 pub fn heal(f: &mut Fight) {
@@ -49,12 +49,12 @@ pub fn mv_of(action: &'static Action) -> f64 {
     action.press().shots[0].mv
 }
 impl Fight {
-    pub fn queue_on_applier(&mut self, status: G, rung: &'static Action) {
+    pub fn queue_on_applier(&mut self, status: E, rung: &'static Action) {
         self.queue_on(self.source_of(status).unwrap_or(self.who), rung);
     }
 }
 
-pub static HAVOC_BANE: Gear = Gear {
+pub static HAVOC_BANE: Effect = Effect {
     name: "Havoc Bane",
     max_stacks: 3,
     duration: Duration::Frames(60 * 25),
@@ -70,9 +70,9 @@ pub static CHAFE_RUNGS: Rungs = LazyLock::new(|| {
     ];
     rungs("Glacio Chafe", GLACIO, GLACIO_CHAFE, &mvs)
 });
-static FROZEN: Gear =
-    Gear { name: "Frozen", duration: Duration::By(|f, _| 240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3)), ..BUFF };
-pub static CHAFE: Gear = Gear {
+static FROZEN: Effect =
+    Effect { name: "Frozen", duration: Duration::By(|f, _| 240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3)), ..BUFF };
+pub static CHAFE: Effect = Effect {
     name: "Glacio Chafe",
     max_stacks: 10,
     duration: Duration::Frames(60 * 15),
@@ -104,7 +104,7 @@ pub static BURST_RUNGS: Rungs = LazyLock::new(|| {
 fn worth_a_rung(f: &Fight, status: Tag) -> bool {
     f.is_type(status) && f.hit().is_some_and(|hit| hit.mv == 0.0)
 }
-pub static BURST: Gear = Gear {
+pub static BURST: Effect = Effect {
     name: "Fusion Burst",
     max_stacks: 10,
     duration: Duration::Frames(60 * 15),
@@ -131,7 +131,7 @@ pub static EROSION_RUNGS: Rungs = LazyLock::new(|| {
     ];
     rungs("Aero Erosion", AERO, AERO_EROSION, &mvs)
 });
-pub static EROSION: Gear = Gear {
+pub static EROSION: Effect = Effect {
     name: "Aero Erosion",
     max_stacks: 3,
     duration: Duration::Frames(888),
@@ -147,16 +147,16 @@ pub static EROSION: Gear = Gear {
     }),
     ..BUFF
 };
-pub static EROSION_HASTE: Gear = BUFF;
+pub static EROSION_HASTE: Effect = BUFF;
 
 const FRAZZLE_MVS: [f64; 16] = [
     3000.0, 5439.0, 7878.0, 10317.0, 12756.0, 15195.0, 17634.0, 20073.0, 22512.0, 24951.0, 33268.0, 41585.0, 49902.0,
     58219.0, 66536.0, 74853.0,
 ];
 pub static FRAZZLE_RUNGS: Rungs = LazyLock::new(|| rungs("Spectro Frazzle", SPECTRO, SPECTRO_FRAZZLE, &FRAZZLE_MVS));
-pub static FRAZZLE_SLOWED: Gear = BUFF;
-pub static SHIMMER: Gear = Gear { name: "Shimmer", duration: Duration::Frames(60 * 9), ..BUFF };
-pub static FRAZZLE: Gear = Gear {
+pub static FRAZZLE_SLOWED: Effect = BUFF;
+pub static SHIMMER: Effect = Effect { name: "Shimmer", duration: Duration::Frames(60 * 9), ..BUFF };
+pub static FRAZZLE: Effect = Effect {
     name: "Spectro Frazzle",
     max_stacks: 10,
     tick: Some(Tick {
@@ -174,7 +174,7 @@ pub static FRAZZLE: Gear = Gear {
     ..BUFF
 };
 // What a Spectro Frazzle turned into, no Negative Status itself.
-pub static EMBER: Gear = Gear {
+pub static EMBER: Effect = Effect {
     name: "Heliacal Ember",
     max_stacks: 60,
     tick: Some(Tick { every: Every::Frames(360), fire: Fire::Now(|f| f.remove_on(f.enemy(), &EMBER, 1)), ..TICK }),
@@ -196,9 +196,9 @@ const FLARE_MVS: [f64; 16] = [
 ];
 pub static FLARE_RUNGS: Rungs = LazyLock::new(|| rungs("Electro Flare", ELECTRO, ELECTRO_FLARE, &FLARE_MVS));
 pub static RAGE_RUNGS: Rungs = LazyLock::new(|| rungs("Electro Rage", ELECTRO, ELECTRO_FLARE, &FLARE_MVS));
-pub static RAGE: Gear = Gear { name: "Electro Rage", max_stacks: 10, ..BUFF };
-pub static FLARE_RETAINED: Gear = BUFF;
-pub static FLARE: Gear = Gear {
+pub static RAGE: Effect = Effect { name: "Electro Rage", max_stacks: 10, ..BUFF };
+pub static FLARE_RETAINED: Effect = BUFF;
+pub static FLARE: Effect = Effect {
     name: "Electro Flare",
     max_stacks: 10,
     duration: Duration::Frames(60 * 15),
@@ -237,7 +237,7 @@ pub fn inflict_flare(f: &mut Fight, n: i32) {
     }
 }
 
-pub const NEGATIVE_STATUSES: [G; 6] = [&HAVOC_BANE, &CHAFE, &FLARE, &BURST, &EROSION, &FRAZZLE];
+pub const NEGATIVE_STATUSES: [E; 6] = [&HAVOC_BANE, &CHAFE, &FLARE, &BURST, &EROSION, &FRAZZLE];
 impl Fight {
     pub fn has_negative_status(&self) -> bool {
         NEGATIVE_STATUSES.iter().any(|g| self.enemy_stacks(g) > 0)
@@ -247,7 +247,7 @@ impl Fight {
 pub const MAX_OFFTUNE: f64 = 392_000.0;
 const RES: f64 = -20.0;
 
-pub static BASE_RESISTANCE: Gear = Gear {
+pub static BASE_RESISTANCE: Effect = Effect {
     name: "Base Resistance",
     stats: &[
         (Stat::ResReduce, RES, AERO),
@@ -260,7 +260,7 @@ pub static BASE_RESISTANCE: Gear = Gear {
     ],
     ..PIECE
 };
-static BREAK_COOLDOWN: Gear = Gear {
+static BREAK_COOLDOWN: Effect = Effect {
     name: "Tune Break Cooldown",
     duration: Duration::Frames(180),
     // Last of the stats, to cancel every Buildup Rate; direct off-tune still lands.
@@ -273,9 +273,9 @@ static BREAK_COOLDOWN: Gear = Gear {
     }],
     ..BUFF
 };
-static BREAK_QUEUED: Gear = BUFF;
+static BREAK_QUEUED: Effect = BUFF;
 // Where a kit can lay a Shifting, no break goes ahead of one.
-pub static TUNE_SHIFTABLE: Gear = BUFF;
+pub static TUNE_SHIFTABLE: Effect = BUFF;
 // A plan for the fight's breaks: how many presses that could have cut into one to let pass before each.
 #[derive(Clone, Default)]
 pub struct Placed {
@@ -324,10 +324,10 @@ impl Placed {
         (self.could_cut, self.last_it_could_cut) = (0, None);
     }
 }
-static BREAK_BUTTON: Gear = Gear { duration: Duration::Frames(300), ..BUFF };
+static BREAK_BUTTON: Effect = Effect { duration: Duration::Frames(300), ..BUFF };
 
-// The enemy's own gear.
-pub static TUNE_BREAK_ENEMY: Gear = Gear {
+// The enemy's own effect.
+pub static TUNE_BREAK_ENEMY: Effect = Effect {
     name: "Tune Break",
     on_cast: Some(|f| {
         let (enemy, press) = (f.enemy(), f.press);
@@ -366,7 +366,7 @@ pub const ANY_BREAK: Action = Action {
     cast_priority: 11,
     casts: &[(Kind::Offtune, -MAX_OFFTUNE)],
     end_position: Position::Grounded,
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let press = f.press;
             f.members[f.who].chain_kept = Some(press);
@@ -493,50 +493,50 @@ impl Fight {
     }
     // Plays it ahead of a written step; a plain dodge written there is what it stood in for.
     pub(super) fn take_break(&mut self, step: Step, p: P) {
-        (self.who, self.gear) = (self.active, &NOTHING);
+        (self.who, self.effect) = (self.active, &NOTHING);
         self.apply_on(self.enemy(), &BREAK_QUEUED, 1);
         if matches!(step.does, Does::Dodge) && is_plain_dodge(p) {
             self.members[self.active].last_press = Some(p);
         } else {
             self.steps.put_back(step);
         }
-        self.steps.put_back(Step { does: Does::Break, gear: Some(&TUNE_BREAK_ENEMY), ..STEP });
+        self.steps.put_back(Step { does: Does::Break, effect: Some(&TUNE_BREAK_ENEMY), ..STEP });
     }
 }
 
-const INTERFERED: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
-pub static RUPTURE_INTERFERED: Gear = Gear { name: "Tune Rupture - Interfered", ..INTERFERED };
-pub static STRAIN_INTERFERED: Gear =
-    Gear { name: "Tune Strain - Interfered", duration: Duration::Frames(60 * 30), ..BUFF };
-pub static HACK_INTERFERED: Gear = Gear { name: "Tune Hack - Interfered", ..INTERFERED };
-pub static CONCORD_INTERFERED: Gear =
-    Gear { name: "Tune Concord - Interfered", max_stacks: 5, duration: Duration::Frames(60 * 30), ..BUFF };
-const INTERFEREDS: [G; 4] = [&RUPTURE_INTERFERED, &STRAIN_INTERFERED, &HACK_INTERFERED, &CONCORD_INTERFERED];
-static CONCORD_MARKER: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
+const INTERFERED: Effect = Effect { duration: Duration::Frames(60 * 8), ..BUFF };
+pub static RUPTURE_INTERFERED: Effect = Effect { name: "Tune Rupture - Interfered", ..INTERFERED };
+pub static STRAIN_INTERFERED: Effect =
+    Effect { name: "Tune Strain - Interfered", duration: Duration::Frames(60 * 30), ..BUFF };
+pub static HACK_INTERFERED: Effect = Effect { name: "Tune Hack - Interfered", ..INTERFERED };
+pub static CONCORD_INTERFERED: Effect =
+    Effect { name: "Tune Concord - Interfered", max_stacks: 5, duration: Duration::Frames(60 * 30), ..BUFF };
+const INTERFEREDS: [E; 4] = [&RUPTURE_INTERFERED, &STRAIN_INTERFERED, &HACK_INTERFERED, &CONCORD_INTERFERED];
+static CONCORD_MARKER: Effect = Effect { duration: Duration::Frames(60), ..BUFF };
 
-pub static RUPTURE_SHIFTING: Gear = shifting("Tune Rupture - Shifting", |f| shift(f, &RUPTURE_INTERFERED, 1));
-pub static STRAIN_SHIFTING: Gear = shifting("Tune Strain - Shifting", |f| shift(f, &STRAIN_INTERFERED, 1));
-pub static HACK_SHIFTING: Gear = shifting("Tune Hack - Shifting", |f| shift(f, &HACK_INTERFERED, 1));
-pub static CONCORD_SHIFTING: Gear =
+pub static RUPTURE_SHIFTING: Effect = shifting("Tune Rupture - Shifting", |f| shift(f, &RUPTURE_INTERFERED, 1));
+pub static STRAIN_SHIFTING: Effect = shifting("Tune Strain - Shifting", |f| shift(f, &STRAIN_INTERFERED, 1));
+pub static HACK_SHIFTING: Effect = shifting("Tune Hack - Shifting", |f| shift(f, &HACK_INTERFERED, 1));
+pub static CONCORD_SHIFTING: Effect =
     shifting("Tune Concord - Shifting", |f| shift(f, &CONCORD_INTERFERED, f.enemy_max(&CONCORD_INTERFERED)));
-const SHIFTINGS: [G; 4] = [&RUPTURE_SHIFTING, &STRAIN_SHIFTING, &HACK_SHIFTING, &CONCORD_SHIFTING];
-const fn shifting(name: &'static str, on_hit: Hook) -> Gear {
-    Gear { name, duration: Duration::Frames(60 * 25), on_hit: Some(on_hit), ..BUFF }
+const SHIFTINGS: [E; 4] = [&RUPTURE_SHIFTING, &STRAIN_SHIFTING, &HACK_SHIFTING, &CONCORD_SHIFTING];
+const fn shifting(name: &'static str, on_hit: Hook) -> Effect {
+    Effect { name, duration: Duration::Frames(60 * 25), on_hit: Some(on_hit), ..BUFF }
 }
 // On the break's last hit alone: a Shifting its own hits lay waits for the next break.
-fn shift(f: &mut Fight, interfered: G, stacks: i32) {
+fn shift(f: &mut Fight, interfered: E, stacks: i32) {
     if !f.runs(&TUNE_BREAK) || !f.last_hit() {
         return;
     }
     let enemy = f.enemy();
-    f.revoke_on(enemy, f.gear);
+    f.revoke_on(enemy, f.effect);
     INTERFEREDS.iter().filter(|g| !std::ptr::eq(**g, interfered)).for_each(|g| f.revoke_on(enemy, g));
     f.apply_on(enemy, interfered, stacks);
     // The break's time stop holds the game timer, so an older marker would outlast it.
     f.revoke_on(enemy, &CONCORD_MARKER);
 }
 // Lays one of the Shiftings in place of any other.
-pub fn lay_shifting(f: &mut Fight, shifting: G) {
+pub fn lay_shifting(f: &mut Fight, shifting: E) {
     let enemy = f.enemy();
     SHIFTINGS.iter().filter(|g| !std::ptr::eq(**g, shifting)).for_each(|g| f.revoke_on(enemy, g));
     f.apply_on(enemy, shifting, 1);
@@ -544,7 +544,7 @@ pub fn lay_shifting(f: &mut Fight, shifting: G) {
 }
 
 // Asked on every hit: whether a break just laid this Interfered.
-pub fn broke_into(f: &Fight, interfered: G) -> bool {
+pub fn broke_into(f: &Fight, interfered: E) -> bool {
     f.runs(&TUNE_BREAK) && f.applied(interfered) > 0
 }
 // Everybody's payout while the enemy is in Tune Strain - Interfered.
@@ -557,8 +557,8 @@ pub const STRAIN_CONVERT: Convert = Convert {
     late: true,
     ..CONVERT
 };
-pub const STRAIN_PAYOUT: Gear = Gear { converts: &[STRAIN_CONVERT], ..BUFF };
-pub static CONCORD_RESPONDER: Gear = BUFF;
+pub const STRAIN_PAYOUT: Effect = Effect { converts: &[STRAIN_CONVERT], ..BUFF };
+pub static CONCORD_RESPONDER: Effect = BUFF;
 // Asked on every hit: the first to land in a marker's second spends a stack, and everybody responds to it.
 pub fn concord_response(f: &mut Fight, response: &'static Action) {
     if f.applied(&CONCORD_MARKER) == 0 {
@@ -577,7 +577,7 @@ pub fn concord_response(f: &mut Fight, response: &'static Action) {
 }
 
 // Spent by its holder's Outro, for the next resonator's Intro to pay out.
-pub static UNISON: Gear = Gear {
+pub static UNISON: Effect = Effect {
     name: "Unison",
     on_cast: Some(|f| {
         if f.casting(Cast::Outro) {
@@ -587,17 +587,17 @@ pub static UNISON: Gear = Gear {
     }),
     ..BUFF
 };
-pub static UNISON_INTRO: Gear = UNTIL_INTRO;
-pub static UNISON_RESPONSE: Gear = UNTIL_INTRO;
-const UNTIL_INTRO: Gear = Gear {
-    on_dealt: Some(|f| {
+pub static UNISON_INTRO: Effect = UNTIL_INTRO;
+pub static UNISON_RESPONSE: Effect = UNTIL_INTRO;
+const UNTIL_INTRO: Effect = Effect {
+    on_after_hit: Some(|f| {
         if f.casting(Cast::Intro) && f.last_hit() {
-            f.revoke(f.gear);
+            f.revoke(f.effect);
         }
     }),
     on_end: Some(|f| {
         if f.casting(Cast::Intro) && f.press.shots.is_empty() {
-            f.revoke(f.gear);
+            f.revoke(f.effect);
         }
     }),
     ..BUFF
@@ -615,8 +615,8 @@ pub fn consumed_concerto(f: &Fight) -> bool {
 }
 
 // Whoever wears this takes part in Unison Boon.
-pub static BOON_REACTOR: Gear = BUFF;
-pub static UNISON_BOON: Gear = Gear {
+pub static BOON_REACTOR: Effect = BUFF;
+pub static UNISON_BOON: Effect = Effect {
     name: "Unison Boon",
     max_stacks: 4,
     duration: Duration::Frames(60 * 30),
@@ -628,7 +628,7 @@ fn reactors(f: &Fight) -> Vec<usize> {
     (0..f.team()).filter(|&who| f.stacks_on(who, &BOON_REACTOR) > 0).collect()
 }
 // A stack for everybody the first time under each marker, and a fresh timer after.
-pub fn grant_boon(f: &mut Fight, marker: G) {
+pub fn grant_boon(f: &mut Fight, marker: E) {
     let standing = (0..f.team()).any(|who| f.stacks_on(who, &UNISON_BOON) > 0);
     let known = standing && f.is_held(marker);
     let hook: Hook = if known { |f| f.apply(&UNISON_BOON, 0) } else { |f| f.apply(&UNISON_BOON, 1) };

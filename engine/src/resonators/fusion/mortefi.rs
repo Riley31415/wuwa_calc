@@ -1,4 +1,4 @@
-use crate::buffs::{B1204, buff, line};
+use crate::buffs::B1204;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{EMPYREAN_ANTHEM, HECATE, HECATE_MAINSLOT};
@@ -46,7 +46,7 @@ static DC: Action = Action { label: "Impromptu Show", plays: &[play(M1204, "1204
 static PASSIONATE_VARIATION: Action = Action {
     label: "Passionate Variation",
     plays: &[play(M1204, "1204011 AM_Skill01")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static FURY_FUGUE: Action = Action {
@@ -62,7 +62,7 @@ static VIOLENT_FINALE: Action = Action {
     label: "Violent Finale",
     plays: &[play(M1204, "1204070 AM_Burst01")],
     casts: &[(Energy, -12500.0)],
-    gear: Gear { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, ..ACTION };
@@ -72,7 +72,7 @@ const MARCATO_DEF: Action = Action {
     label: "Liberation - Marcato",
     end_skill: Some(0),
     field: true,
-    gear: Gear { at_hit: GIVES_VIBRATO, ..BUFF },
+    effect: Effect { at_hit: GIVES_VIBRATO, ..BUFF },
     ..COORDINATED_ATTACK
 };
 static MARCATO: Action = Action { plays: &[play(M1204, "bullet 1204022002").apart()], ..MARCATO_DEF };
@@ -83,7 +83,7 @@ static S1_MARCATO_LEFT: Action = Action { plays: &[play(M1204, "bullet 120402000
 static FUNERARY_MARCATO: Action = Action {
     label: "Liberation - Marcato (S5 Funerary Quartet)",
     plays: &[play(M1204, "bullet 1204030008").apart()],
-    gear: Gear { at_hit: GIVES_VIBRATO, ..BUFF },
+    effect: Effect { at_hit: GIVES_VIBRATO, ..BUFF },
     ..COORDINATED_ATTACK
 };
 const MARCATOS: Trigger = Trigger::Action(&[
@@ -100,27 +100,27 @@ static RAGE_TRANSPOSITION: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&MORTEFI_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&MORTEFI_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
-static PASSIONATE_TAIL: Gear = Gear {
+static PASSIONATE_TAIL: Effect = Effect {
     name: "Mortefi: Passionate Variation",
-    rows: rows(&["1204100003", "1204100004", "1204100005"]),
+    rows: rows(&[buff(1204100003), buff(1204100004), buff(1204100005)]),
     duration: Duration::Frames(60 * 5),
     after_hit: &[Change { when: Trigger::Cast(&[Cast::Basic]), gains: &[(Forte1, 7.0)], ..CHANGE }],
     ..BUFF
 };
-static MARCATO_GAP: Gear = Gear {
-    rows: rows(&["1204070011", "1204070012", "1204070013", "1204070006"]),
+static MARCATO_GAP: Effect = Effect {
+    rows: rows(&[buff(1204070011), buff(1204070012), buff(1204070013), buff(1204070006)]),
     duration: Duration::Frames(24),
     ..BUFF
 };
-static BURNING_RHAPSODY: Gear = Gear {
+static BURNING_RHAPSODY: Effect = Effect {
     name: "Mortefi: Burning Rhapsody",
-    rows: rows(&["1204070000", "1204040002"]),
+    rows: rows(&[buff(1204070000), buff(1204040002)]),
     duration: Duration::By(|f, _| 60 * if f.holds(f.member_of(&MORTEFI_RESONATOR), &S4) { 17 } else { 10 }),
-    on_dealt: Some(|f| {
+    on_after_hit: Some(|f| {
         let shots: &[&'static Action] = if f.is_type(HEAVY) {
             &[&HEAVY_MARCATO_RIGHT, &HEAVY_MARCATO_LEFT]
         } else if f.is_type(BASIC) {
@@ -140,27 +140,27 @@ static BURNING_RHAPSODY: Gear = Gear {
     ..BUFF
 };
 
-static HARMONIC_CONTROL: Gear =
-    Gear { name: "Inherent: Harmonic Control", when: Trigger::Action(&[&FURY_FUGUE]), ..buff(B1204, "1204080003") };
-static INHERENT_1: Gear = Gear {
+static HARMONIC_CONTROL: Effect =
+    Effect { name: "Inherent: Harmonic Control", when: Trigger::Action(&[&FURY_FUGUE]), ..B1204.buff(1204080003) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Harmonic Control",
-    rows: rows(&["1204080001"]),
+    rows: rows(&[buff(1204080001)]),
     at_cast: &[Change { when: Trigger::Action(&[&PASSIONATE_VARIATION]), gives: &[own(&HARMONIC_CONTROL)], ..CHANGE }],
     ..PIECE
 };
-static VIBRATO: Gear = Gear {
+static VIBRATO: Effect = Effect {
     name: "Inherent: Rhythmic Vibrato",
     duration: Duration::By(|f, _| f.left(f.team(), &BURNING_RHAPSODY)),
     when: MARCATOS,
-    ..buff(B1204, "1204090002")
+    ..B1204.buff(1204090002)
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Rhythmic Vibrato", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Rhythmic Vibrato", ..PIECE };
 
-static MORTEFI_OUTRO: Gear = Gear { name: "Mortefi: Outro", ..buff(B1204, "2002200811") };
+static MORTEFI_OUTRO: Effect = Effect { name: "Mortefi: Outro", ..B1204.buff(2002200811) };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Mortefi S1: Solitary Etude",
-    rows: rows(&["1204010001", "1204010002", "1204010004"]),
+    rows: rows(&[buff(1204010001), buff(1204010002), buff(1204010004)]),
     every_cast: Some(|f| {
         if f.casting(Cast::Skill) && f.team_stacks(&BURNING_RHAPSODY) > 0 {
             f.queue(&S1_MARCATO_RIGHT);
@@ -169,15 +169,15 @@ static S1: Gear = Gear {
     }),
     ..PIECE
 };
-static S2_GAP: Gear = Gear {
+static S2_GAP: Effect = Effect {
     name: "Mortefi S2: Hypocritical Hymn (cooldown)",
-    rows: rows(&["1204020001"]),
+    rows: rows(&[buff(1204020001)]),
     duration: Duration::Frames(60 * 20),
     ..BUFF
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Mortefi S2: Hypocritical Hymn",
-    rows: rows(&["1204020001", "1204020002"]),
+    rows: rows(&[buff(1204020001), buff(1204020002)]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Echo]), Trigger::Not(&Trigger::Held(&S2_GAP))]),
         gives: &[own(&S2_GAP)],
@@ -186,33 +186,33 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Mortefi S3: Flaming Recitativo",
-    rows: rows(&["1204030002", "1204030003"]),
-    stats: &[line(B1204, "1204030003")],
+    rows: rows(&[buff(1204030002), buff(1204030003)]),
+    stats: &[B1204.line(1204030003)],
     when: Trigger::All(&[MARCATOS, Trigger::Team(&BURNING_RHAPSODY)]),
     ..PIECE
 };
-static S4: Gear = Gear { name: "Mortefi S4: Cathartic Waltz", ..PIECE };
-static S5: Gear = Gear {
+static S4: Effect = Effect { name: "Mortefi S4: Cathartic Waltz", ..PIECE };
+static S5: Effect = Effect {
     name: "Mortefi S5: Funerary Quartet",
-    rows: rows(&["1204050001", "1204050002"]),
+    rows: rows(&[buff(1204050001), buff(1204050002)]),
     at_hit: &[Change {
         when: Trigger::Action(&[&PASSIONATE_VARIATION, &FURY_FUGUE]),
         plays: &[&FUNERARY_MARCATO],
         ..CHANGE
     }],
-    stats: &[line(B1204, "1204050002")],
+    stats: &[B1204.line(1204050002)],
     when: Trigger::Action(&[&FUNERARY_MARCATO]),
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Mortefi S6: Apoplectic Instrumental",
-    rows: rows(&["1204060001"]),
+    rows: rows(&[buff(1204060001)]),
     at_cast: &[Change { when: Trigger::Action(&[&VIOLENT_FINALE]), gives: &[team(&S6_TEAM_ATK)], ..CHANGE }],
     ..PIECE
 };
-static S6_TEAM_ATK: Gear = Gear { name: "Mortefi S6: Apoplectic Instrumental", ..buff(B1204, "1204060002") };
+static S6_TEAM_ATK: Effect = Effect { name: "Mortefi S6: Apoplectic Instrumental", ..B1204.buff(1204060002) };
 
 pub static MORTEFI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1204, "Mortefi") };
 

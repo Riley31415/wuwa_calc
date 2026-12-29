@@ -1,4 +1,4 @@
-use crate::buffs::{B1107, buff, line};
+use crate::buffs::B1107;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -11,19 +11,23 @@ use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const CARLOTTA_ACTION: Action = Action { renames: &[(Forte1, Forte2)], ..ACTION };
 
-static CHROMATIC_SPLENDOR_READY: Gear = Gear {
+static CHROMATIC_SPLENDOR_READY: Effect = Effect {
     name: "Carlotta: Chromatic Splendor Ready",
-    rows: rows(&["11070510001"]),
+    rows: rows(&[buff(11070510001)]),
     duration: Duration::Frames(60 * 7),
-    lost_on: Trigger::Action(&[&CHROMATIC_SPLENDOR]),
+    lost_at_cast: Trigger::Action(&[&CHROMATIC_SPLENDOR]),
     lost_on_swap: true,
     ..BUFF
 };
-static CUSTOMARY_GREETINGS_READY: Gear =
-    Gear { name: "Carlotta: Customary Greetings Ready", lost_on: Trigger::Not(&Trigger::Action(&[&MA1])), ..MARKER };
-static TWILIGHT_TANGO: Gear = Gear {
+static CUSTOMARY_GREETINGS_READY: Effect = Effect {
+    name: "Carlotta: Customary Greetings Ready",
+    rows: rows(&[tag(-730755823)]),
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&MA1])),
+    ..BUFF
+};
+static TWILIGHT_TANGO: Effect = Effect {
     name: "Carlotta: Twilight Tango",
-    rows: rows(&["11070910004", "11070910003"]),
+    rows: rows(&[buff(11070910004), buff(11070910003)]),
     duration: Duration::Frames(60 * 10),
     lost_with_it: &[&FINAL_BOW],
     at_cast: &[Change {
@@ -33,16 +37,16 @@ static TWILIGHT_TANGO: Gear = Gear {
     }],
     ..BUFF
 };
-static DECONSTRUCTION: Gear = Gear {
+static DECONSTRUCTION: Effect = Effect {
     name: "Carlotta: Deconstruction",
-    rows: rows(&["11071000000", "11071000001"]),
+    rows: rows(&[buff(11071000000), buff(11071000001)]),
     duration: Duration::Frames(60 * 4),
-    stats: &[line(B1107, "11071000000")],
-    when: Trigger::Held(&CARLOTTA_RESONATOR.gear),
+    stats: &[B1107.line(11071000000)],
+    when: Trigger::Held(&CARLOTTA_RESONATOR.effect),
     ..BUFF
 };
-static DISPERSION: Gear =
-    Gear { name: "Carlotta: Dispersion", rows: rows(&["11070510003"]), duration: Duration::Frames(90), ..BUFF };
+static DISPERSION: Effect =
+    Effect { name: "Carlotta: Dispersion", rows: rows(&[buff(11070510003)]), duration: Duration::Frames(90), ..BUFF };
 const DECONSTRUCT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }], ..BULLET };
 const DISPERSE: Bullet =
@@ -96,7 +100,7 @@ static MA2: Action = Action {
     input_priority: 1,
     after: &[&MA1],
     holds: &[&CUSTOMARY_GREETINGS_READY],
-    gear: Gear { at_cast: &[GAIN_CRYSTALS], ..BUFF },
+    effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static DC: Action = Action {
@@ -138,11 +142,12 @@ static NM3: Action = Action {
     ..NECESSARY_MEASURES
 };
 
-const SHORTEN_ART_OF_VIOLENCE: Gear = Gear { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, 60 * 6)), ..BUFF };
+const SHORTEN_ART_OF_VIOLENCE: Effect =
+    Effect { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, 60 * 6)), ..BUFF };
 static HA: Action = Action {
     label: "Silent Execution",
     plays: &[play(M1107, "1107060 AM_Attack09_B")],
-    gear: Gear { at_cast: &[GAIN_CRYSTALS], ..BUFF },
+    effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static CONTAINMENT_TACTICS: Action = Action {
@@ -150,7 +155,7 @@ static CONTAINMENT_TACTICS: Action = Action {
     plays: &[play(M1107, "1107061 AM_Attack09_SP")],
     input_priority: 1,
     needs: &[Need::Least(Forte2, 120.0)],
-    gear: SHORTEN_ART_OF_VIOLENCE,
+    effect: SHORTEN_ART_OF_VIOLENCE,
     ..CARLOTTA_ACTION
 };
 static IMMINENT_OBLIVION: Action = Action {
@@ -161,7 +166,7 @@ static IMMINENT_OBLIVION: Action = Action {
     needs: &[Need::Least(Forte2, 120.0)],
     cooldown: Some(60 * 22),
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
-    gear: SHORTEN_ART_OF_VIOLENCE,
+    effect: SHORTEN_ART_OF_VIOLENCE,
     ..CARLOTTA_ACTION
 };
 
@@ -169,7 +174,7 @@ static ART_OF_VIOLENCE: Action = Action {
     label: "Art of Violence",
     plays: &[play(M1107, "1107051 AM_Skill01")],
     bullets: &[DISPERSE, Bullet { at: At::Hit(2), ..DISPERSE }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static CHROMATIC_SPLENDOR: Action = Action {
@@ -198,7 +203,7 @@ static ERA_OF_NEW_WAVE: Action = Action {
     plays: &[play(M1107, "1107091 AM_Burst01")],
     empties: &[Forte3],
     bullets: &[DECONSTRUCT],
-    gear: Gear { at_cast: &[Change { gives: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BUFF },
     ..CARLOTTA_ACTION
 };
 const DEATH_KNELL_DEF: Action = Action {
@@ -306,21 +311,21 @@ static KALEIDOSCOPE_SPARKS: Action = Action {
     ..CARLOTTA_ACTION
 };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Flawless Purity", ..PIECE };
-static INHERENT_2: Gear = Gear { name: "Inherent: Ars Gratia Artis", ..PIECE };
-static FINAL_BOW: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Flawless Purity", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Ars Gratia Artis", ..PIECE };
+static FINAL_BOW: Effect = Effect {
     name: "Carlotta: Final Bow",
-    rows: rows(&["11070620020"]),
+    rows: rows(&[buff(11070620020)]),
     stats: &[(MulMv, 80.0, ANY)],
     when: Trigger::Action(&[&ERA_OF_NEW_WAVE, &DEATH_KNELL, &DEATH_KNELL_S6, &FATAL_FINALE, &FATAL_FINALE_S2]),
-    lost_on: Trigger::All(&[Trigger::Held(&TWILIGHT_TANGO), Trigger::SwapOut]),
+    lost_at_cast: Trigger::All(&[Trigger::Held(&TWILIGHT_TANGO), Trigger::SwapOut]),
     ..BUFF
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Carlotta S1: Beauty Blazes Brightest Before It Fades",
-    rows: rows(&["11072000001", "11072000002"]),
-    stats: &[line(B1107, "11072000001")],
+    rows: rows(&[buff(11072000001), buff(11072000002)]),
+    stats: &[B1107.line(11072000001)],
     when: Trigger::Enemy(&DECONSTRUCTION),
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Bullet(&CHROMATIC_SPLENDOR, 0), Trigger::Enemy(&DISPERSION)]),
@@ -329,22 +334,22 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static S2: Gear = Gear { name: "Carlotta S2: Fallen Petals Give Life to New Blooms", ..PIECE };
-static S3: Gear = Gear {
+static S2: Effect = Effect { name: "Carlotta S2: Fallen Petals Give Life to New Blooms", ..PIECE };
+static S3: Effect = Effect {
     name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",
     when: Trigger::Action(&[&ART_OF_VIOLENCE, &CHROMATIC_SPLENDOR]),
-    ..buff(B1107, "S3").worn()
+    ..B1107.buff(sequence(3)).worn()
 };
-static FINEST_WINE: Gear = Gear {
+static FINEST_WINE: Effect = Effect {
     name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
-    rows: rows(&["11072000301"]),
+    rows: rows(&[buff(11072000301)]),
     duration: Duration::Frames(60 * 30),
-    stats: &[line(B1107, "11072000301")],
+    stats: &[B1107.line(11072000301)],
     ..BUFF
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
-    rows: rows(&["11072000300"]),
+    rows: rows(&[buff(11072000300)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&HA, &CONTAINMENT_TACTICS, &IMMINENT_OBLIVION]),
         gives: &[team(&FINEST_WINE)],
@@ -352,16 +357,17 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Carlotta S5: Toast to Past, Today, and Every Day to Come",
     when: Trigger::Action(&[&IMMINENT_OBLIVION]),
-    ..buff(B1107, "S5").worn()
+    ..B1107.buff(sequence(5)).worn()
 };
-static S6: Gear = Gear { name: "Carlotta S6: As the Curtain Falls, I Remain What I Am", ..PIECE };
+static S6: Effect = Effect { name: "Carlotta S6: As the Curtain Falls, I Remain What I Am", ..PIECE };
 
-static MATRIX: Gear = Gear { name: "Carlotta: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect =
+    Effect { name: "Carlotta: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
 pub static CARLOTTA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Carlotta",
         on_cast: Some(|f| {
             if f.forte(2) >= 120.0 {

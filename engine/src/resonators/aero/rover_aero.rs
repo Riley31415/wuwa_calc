@@ -1,4 +1,4 @@
-use crate::buffs::{B1406, buff};
+use crate::buffs::B1406;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW,
@@ -52,6 +52,7 @@ static RAZOR_WIND: Action = Action {
     label: "Razor Wind",
     plays: &[play(M1408, "1408103 AM_W_Attack04_1")],
     after: &[&BA3, &DC, &HA],
+    in_window: true,
     end_position: Midair,
     ..ACTION
 };
@@ -141,30 +142,30 @@ static STORMS_ECHO: Action = Action {
     label: "Storm's Echo",
     input: Input::SwapOut,
     cast: Cast::Outro,
-    gear: Gear { at_cast: &[Change { gives: &[team(&AEOLIAN_REALM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&AEOLIAN_REALM)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 
-static SAND_IN_THE_STORM: Gear = Gear { name: "Inherent: Sand in the Storm", ..buff(B1406, "1406107002") };
-static INHERENT_1: Gear = Gear {
+static SAND_IN_THE_STORM: Effect = Effect { name: "Inherent: Sand in the Storm", ..B1406.buff(1406107002) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Sand in the Storm",
-    rows: rows(&["1406107001"]),
+    rows: rows(&[buff(1406107001)]),
     at_cast: &[Change { when: Trigger::Action(&[&RELENTLESS_SQUALL]), gives: &[own(&SAND_IN_THE_STORM)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Boundless Winds", ..PIECE };
-static AEOLIAN_REALM: Gear = Gear {
+static INHERENT_2: Effect = Effect { name: "Inherent: Boundless Winds", ..PIECE };
+static AEOLIAN_REALM: Effect = Effect {
     name: "Aero Rover: Aeolian Realm",
-    rows: rows(&["2002203011", "2002203010"]),
+    rows: rows(&[buff(2002203011), buff(2002203010)]),
     duration: Duration::Frames(60 * 30),
-    on_dealt: Some(|f| f.raise_max(&EROSION, 3)),
+    on_after_hit: Some(|f| f.raise_max(&EROSION, 3)),
     ..BUFF
 };
 
-static S1: Gear = Gear { name: "Aero Rover S1: Storm Subsides in the Void", ..PIECE };
-static S2_HEALS: Gear = Gear {
-    rows: rows(&["1406102002"]),
+static S1: Effect = Effect { name: "Aero Rover S1: Storm Subsides in the Void", ..PIECE };
+static S2_HEALS: Effect = Effect {
+    rows: rows(&[buff(1406102002)]),
     ..coordinated(
         "Aero Rover S2: Glimmers Fade into the Dark (heals)",
         10,
@@ -173,9 +174,9 @@ static S2_HEALS: Gear = Gear {
         Fire::Do(heal),
     )
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Aero Rover S2: Glimmers Fade into the Dark",
-    rows: rows(&["1406102001"]),
+    rows: rows(&[buff(1406102001)]),
     at_cast: &[Change {
         when: Trigger::Action(UNBOUND_FLOW),
         takes: &[team(&S2_HEALS)],
@@ -184,10 +185,10 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear { name: "Aero Rover S3: Illusions Collapse in a Grip", ..buff(B1406, "1406103001").worn() };
-static S4: Gear = Gear {
+static S3: Effect = Effect { name: "Aero Rover S3: Illusions Collapse in a Grip", ..B1406.buff(1406103001).worn() };
+static S4: Effect = Effect {
     name: "Aero Rover S4: Boundaries Shatter in an Instant",
-    rows: rows(&["1406104001"]),
+    rows: rows(&[buff(1406104001)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&CLOUDBURST_DANCE1, &CLOUDBURST_DANCE2]),
         gives: &[own(&S4_SKILL_BONUS)],
@@ -195,18 +196,18 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static S4_SKILL_BONUS: Gear =
-    Gear { name: "Aero Rover S4: Boundaries Shatter in an Instant", ..buff(B1406, "1406104002") };
-static S5: Gear = Gear {
+static S4_SKILL_BONUS: Effect =
+    Effect { name: "Aero Rover S4: Boundaries Shatter in an Instant", ..B1406.buff(1406104002) };
+static S5: Effect = Effect {
     name: "Aero Rover S5: Life and Death Intertwine",
-    rows: rows(&["S5"]),
+    rows: rows(&[sequence(5)]),
     stats: &[(MulMv, 20.0, ANY)],
     when: Trigger::Action(&[&OMEGA_STORM]),
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Aero Rover S6: All Crumble in the Wind",
-    rows: rows(&["S6"]),
+    rows: rows(&[sequence(6)]),
     stats: &[(MulMv, 30.0, ANY)],
     when: Trigger::Action(UNBOUND_FLOW),
     ..PIECE
@@ -215,15 +216,15 @@ const UNBOUND_FLOW: &[&Action] = &[&UNBOUND_FLOW1, &UNBOUND_FLOW2];
 
 pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS6,
-    gear: Gear {
+    effect: Effect {
         name: "Aero Rover",
         on_cast: Some(|f| {
             if !f.runs_any(UNBOUND_FLOW) {
                 return;
             }
-            if let Some(rank) = BLOODPACTS_PLEDGE.iter().position(|w| f.is_held(&w.gear)) {
+            if let Some(rank) = BLOODPACTS_PLEDGE.iter().position(|w| f.is_held(&w.effect)) {
                 let amp = &BLOODPACT_AERO_AMP[rank];
-                f.as_gear(&BLOODPACTS_PLEDGE[rank].gear, |f| f.apply_on(f.team(), amp, 1));
+                f.as_gear(&BLOODPACTS_PLEDGE[rank].effect, |f| f.apply_on(f.team(), amp, 1));
             }
         }),
         ..PIECE

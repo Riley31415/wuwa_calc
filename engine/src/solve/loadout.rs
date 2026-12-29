@@ -38,7 +38,7 @@ impl EchoSet {
             || mains.iter().any(|m| m.cost() == self.mainslot.cost)
                 && mains.iter().filter(|m| m.cost() == 4).count() <= fours.len()
     }
-    pub fn pieces(&self) -> impl Iterator<Item = G> {
+    pub fn pieces(&self) -> impl Iterator<Item = E> {
         self.worn.iter().flat_map(|&(sonata, n)| sonata.at(n).into_iter().chain((n == 5).then_some(&sonata.two)))
     }
 }
@@ -54,7 +54,7 @@ pub struct Loadout {
     pub high_substats: fn() -> Spread,
     // Every rotation there is to pick from at a sequence, none where it can't be played there.
     pub rotations: fn(usize) -> Vec<Vec<Word>>,
-    pub mode: Option<G>,
+    pub mode: Option<E>,
     pub min_er: f64,
     pub min_crit_rate: f64,
     // Below this sequence, where the Tune Breaks land is worth a search.
@@ -121,7 +121,7 @@ impl Loadout {
     }
     pub fn weapon_name(&self, weapon: usize, refinement: usize) -> String {
         let weapon = &self.weapons[weapon][refinement];
-        format!("{} R{}", weapon.gear.name, weapon.rank)
+        format!("{} R{}", weapon.effect.name, weapon.rank)
     }
     // Its sonatas, and its main echo where another set differs in nothing else.
     pub fn set_name(&self, set: usize) -> String {
@@ -131,7 +131,7 @@ impl Loadout {
                 && other.worn[0].1 == own.worn[0].1
                 && !std::ptr::eq(other.mainslot, own.mainslot)
         };
-        let mainslot = self.sets.iter().any(twin).then_some(own.mainslot.gear.name);
+        let mainslot = self.sets.iter().any(twin).then_some(own.mainslot.effect.name);
         own.worn
             .iter()
             .filter_map(|&(sonata, n)| sonata.at(n))
@@ -157,7 +157,7 @@ impl Loadout {
     }
     fn set_kit(&self, set: &EchoSet, mainstats: &[Vec<Main>]) -> SetKit {
         let mainslot = set.mainslot;
-        let compiled = |words: Vec<Vec<Word>>| words.iter().map(|w| Rotation::new(w, &mainslot.gear)).collect();
+        let compiled = |words: Vec<Vec<Word>>| words.iter().map(|w| Rotation::new(w, &mainslot.effect)).collect();
         SetKit {
             moves: Moves::new(self.resonator, mainslot),
             rotations: (0..=6).map(|sequence| compiled((self.rotations)(sequence))).collect(),
@@ -195,9 +195,9 @@ impl Worn {
             Worn::Matrix(_) => Slot::Matrix,
         }
     }
-    pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = G> {
-        let (one, set): (Option<G>, Option<usize>) = match self {
-            Worn::Weapon(weapon, refinement) => (Some(&of.weapons[weapon][refinement].gear), None),
+    pub fn effect(self, of: &'static Loadout) -> impl Iterator<Item = E> {
+        let (one, set): (Option<E>, Option<usize>) = match self {
+            Worn::Weapon(weapon, refinement) => (Some(&of.weapons[weapon][refinement].effect), None),
             Worn::Sonatas(set) => (None, Some(set)),
             Worn::Node(n, true) => (Some(of.resonator.sequences[n]), None),
             Worn::Matrix(true) => (of.resonator.matrix, None),
@@ -238,11 +238,11 @@ impl Pick {
         of.resonator.matrix.map(|_| Worn::Matrix(self.matrix))
     }
     // In the order it is put on, all of each slot together: a slot with nothing in it is there too.
-    pub fn slots(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, impl Iterator<Item = G>)> {
-        let (r, echo) = (of.resonator, &of.sets[self.set].mainslot.gear);
-        let own = [&r.gear, r.talents(), r.inherents[0], r.inherents[1]].map(Some);
+    pub fn slots(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, impl Iterator<Item = E>)> {
+        let (r, echo) = (of.resonator, &of.sets[self.set].mainslot.effect);
+        let own = [&r.effect, r.talents(), r.inherents[0], r.inherents[1]].map(Some);
         let worn = |worn: Worn| (worn.slot(), [None; 4], Some(worn));
-        let kit = |gear: [Option<G>; 4]| (Slot::Kit, gear, None);
+        let kit = |effect: [Option<E>; 4]| (Slot::Kit, effect, None);
         let nodes = (0..of.resonator.sequences.len()).map(move |n| worn(self.node(n)));
         [kit(own), worn(self.weapon()), kit([Some(echo), None, None, None]), worn(Worn::Sonatas(self.set))]
             .into_iter()
@@ -250,11 +250,11 @@ impl Pick {
             .chain([kit([of.mode, None, None, None])])
             .chain(self.of_matrix(of).map(worn))
             .map(move |(slot, kit, worn)| {
-                (slot, kit.into_iter().flatten().chain(worn.into_iter().flat_map(move |worn| worn.gear(of))))
+                (slot, kit.into_iter().flatten().chain(worn.into_iter().flat_map(move |worn| worn.effect(of))))
             })
     }
-    pub fn gear(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, G)> {
-        self.slots(of).flat_map(|(slot, gear)| gear.map(move |gear| (slot, gear)))
+    pub fn effect(self, of: &'static Loadout) -> impl Iterator<Item = (Slot, E)> {
+        self.slots(of).flat_map(|(slot, effect)| effect.map(move |effect| (slot, effect)))
     }
     // What it always has but for its main stats and substats, outside its gear.
     pub fn base(self, of: &'static Loadout) -> impl Iterator<Item = &'static StatLine> {
@@ -272,7 +272,7 @@ impl Pick {
             .iter()
             .map(|m| (format!("{}C {}", m.cost(), m.name()).into(), m.lines().to_vec()));
         std::iter::once((of.resonator.name.into(), [of.resonator.stats(), INNATE].concat()))
-            .chain([(set.mainslot.gear.name.into(), set.mainslot.stats.to_vec())])
+            .chain([(set.mainslot.effect.name.into(), set.mainslot.stats.to_vec())])
             .chain(mains)
             .chain([(subs.into(), self.spread(of).tiers[tier].lines.clone())])
             .collect()
@@ -283,9 +283,9 @@ impl Pick {
     }
     // The same without its main stats and substats, and of these slots alone.
     pub fn bare(self, of: &'static Loadout, stat: Stat, slots: impl Fn(Slot) -> bool) -> f64 {
-        let worn = self.gear(of).filter(|(slot, g)| g.constant() && slots(*slot));
-        let gear = worn.map(|(_, g)| total(g.stats.iter().copied(), stat));
-        total(self.base(of).copied(), stat) + gear.sum::<f64>()
+        let worn = self.effect(of).filter(|(slot, g)| g.constant() && slots(*slot));
+        let effect = worn.map(|(_, g)| total(g.stats.iter().copied(), stat));
+        total(self.base(of).copied(), stat) + effect.sum::<f64>()
     }
     // How many ER substats it takes to have that much ER, and what the loadout asks for.
     pub fn er_rolls(self, of: &'static Loadout, need: f64) -> i32 {

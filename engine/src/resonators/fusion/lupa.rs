@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1207, line};
+use crate::buffs::B1207;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, LIONESS_OF_GLORY, LIONESS_OF_GLORY_MAINSLOT};
@@ -13,29 +13,29 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static FERAL_FANG_READY: Gear = Gear {
+static FERAL_FANG_READY: Effect = Effect {
     name: "Lupa: Feral Fang Ready",
-    rows: rows(&["skill 1207601"]),
+    rows: rows(&[skill(1207601)]),
     duration: Duration::Frames(60 * 8),
-    lost_on: Trigger::Action(&[&FERAL_FANG]),
+    lost_at_cast: Trigger::Action(&[&FERAL_FANG]),
     lost_on_swap: true,
     ..BUFF
 };
-static FOEBREAKER_READY: Gear = Gear {
+static FOEBREAKER_READY: Effect = Effect {
     name: "Lupa: Foebreaker Ready",
-    rows: rows(&["12070100201"]),
-    lost_on: Trigger::Action(&[&FOEBREAKER]),
+    rows: rows(&[buff(12070100201)]),
+    lost_at_cast: Trigger::Action(&[&FOEBREAKER]),
     ..BUFF
 };
-static WILD_HUNT: Gear = Gear {
+static WILD_HUNT: Effect = Effect {
     name: "Lupa: Wild Hunt",
-    rows: rows(&["12079010131"]),
+    rows: rows(&[buff(12079010131)]),
     duration: Duration::By(|f, _| f.left(f.team(), &PACK_HUNT_FUSION).max(1)),
     ..BUFF
 };
-static BURNING_MATCHPOINT: Gear = Gear {
+static BURNING_MATCHPOINT: Effect = Effect {
     name: "Lupa: Burning Matchpoint",
-    rows: rows(&["12070100101"]),
+    rows: rows(&[buff(12070100101)]),
     duration: Duration::Frames(60 * 12),
     on_hit: Some(|f| {
         if let Some(hit) = f.hit()
@@ -44,7 +44,7 @@ static BURNING_MATCHPOINT: Gear = Gear {
             f.gain(&[(Forte1, 5.0 * hit.gives[Forte1])]);
         }
     }),
-    lost_on: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX]),
+    lost_at_cast: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX]),
     ..BUFF
 };
 
@@ -59,6 +59,7 @@ static BA2: Action = Action {
     label: "Flaming Star 2",
     plays: &[play(M1207, "1207102 AM_Attack02")],
     after: &[&BA1, &DC, &STARFALL, &SHEWOLFS_HUNT, &FERAL_FANG],
+    in_window: true,
     cast_position: Grounded,
     also: &[Input::SwapIn],
     ..BASIC_ATTACK
@@ -154,7 +155,7 @@ const HUNT_SKILL: Action = Action { bullets: &[Bullet { at: At::Effect(Forte1), 
 static SHEWOLFS_HUNT: Action = Action {
     label: "Shewolf's Hunt",
     plays: &[play(M1207, "1207601 AM_Skill01")],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[own(&FERAL_FANG_READY)], ..CHANGE }],
         at_hit: &[Change { gives: &[enemy(&LUPA_MARK)], ..CHANGE }],
         ..BUFF
@@ -168,9 +169,9 @@ static FERAL_FANG: Action = Action {
     holds: &[&FERAL_FANG_READY],
     ..HUNT_SKILL
 };
-static LUPA_MARK: Gear = Gear {
+static LUPA_MARK: Effect = Effect {
     name: "Lupa: Mark",
-    rows: rows(&["12070600101"]),
+    rows: rows(&[buff(12070600101)]),
     duration: Duration::Frames(60 * 8),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&FERAL_FANG]),
@@ -183,7 +184,7 @@ static FIRE_KISSED_GLORY: Action = Action {
     end_position: Grounded,
     casts: &[(Forte1, 15000.0)],
     empties: &[Forte1, Forte2],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change {
             takes: &[team(&PACK_HUNT)],
             gives: &[team(&PACK_HUNT), team(&PACK_HUNT_FUSION), own(&FOEBREAKER_READY)],
@@ -203,7 +204,7 @@ static FOEBREAKER: Action = Action {
     input_priority: 10,
     after: &[&FIRE_KISSED_GLORY],
     holds: &[&FOEBREAKER_READY],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BURNING_MATCHPOINT)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BURNING_MATCHPOINT)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -213,7 +214,7 @@ const DANCE: Action = Action {
     casts: &[(Forte2, -2.0)],
     // The data's cast empties Wolflame, which it keeps.
     renames: &[(Forte1, Kind::None)],
-    gear: Gear { at_cast: &[Change { gives: &[team(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static DANCE_WITH_THE_WOLF: Action = Action {
@@ -237,9 +238,9 @@ static SET_THE_ARENA_ABLAZE: Action = Action {
     input: Input::Auto,
     ..ACTION
 };
-static SET_THE_ARENA_ABLAZE_READY: Gear = Gear {
+static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     name: "Lupa: Set the Arena Ablaze",
-    rows: rows(&["12076120001", "passive 12076120001"]),
+    rows: rows(&[buff(12076120001), passive(12076120001)]),
     duration: Duration::Frames(60 * 8),
     on_cast: Some(|f| {
         let lupa = f.member_of(&LUPA_RESONATOR);
@@ -262,7 +263,7 @@ static NOWHERE_TO_RUN: Action = Action {
     label: "Nowhere to Run!",
     plays: &[play(M1207, "1207801 AM_SkillQte_Sp")],
     holds: &[&WILD_HUNT],
-    gear: Gear {
+    effect: Effect {
         every_cast: Some(|f| {
             f.revoke_on(f.team(), &WILD_HUNT);
             if !f.is_held(&S6) {
@@ -279,7 +280,7 @@ static STAND_BY_ME_WARRIOR: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&LUPA_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&LUPA_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -288,27 +289,30 @@ fn fusion_count(f: &Fight) -> i32 {
 }
 const ALL_FUSION: Trigger = Trigger::If(|f| fusion_count(f) >= 3);
 const LUPA_HAS_S3: Trigger = Trigger::If(|f| f.holds(f.member_of(&LUPA_RESONATOR), &S3));
-static PACK_HUNT: Gear = Gear {
+static PACK_HUNT: Effect = Effect {
     name: "Lupa: Pack Hunt",
-    rows: rows(&["12079000111", "12079000121", "12079000131", "passive 12079000101", "passive 12079000102"]),
+    rows: rows(&[buff(12079000111), buff(12079000121), buff(12079000131), passive(12079000101), passive(12079000102)]),
     max_stacks: 3,
     duration: Duration::Frames(60 * 35),
-    stats: &[(BonusAtk, 6.0, ANY)],
-    per_stack: true,
+    pays: &[
+        Pay { when: Trigger::If(|f| f.stacks == 1), stats: &[B1207.line(12079000111)], ..PAY },
+        Pay { when: Trigger::If(|f| f.stacks == 2), stats: &[B1207.line(12079000121)], ..PAY },
+        Pay { when: Trigger::If(|f| f.stacks == 3), stats: &[B1207.line(12079000131)], ..PAY },
+    ],
     at_cast: &[Change { when: Trigger::If(|f| f.press.input == Input::Intro), gives: &[team(&PACK_HUNT)], ..CHANGE }],
     lost_with_it: &[&PACK_HUNT_FUSION],
     ..BUFF
 };
-static PACK_HUNT_FUSION: Gear = Gear {
+static PACK_HUNT_FUSION: Effect = Effect {
     name: "Lupa: Pack Hunt (Fusion DMG)",
-    rows: rows(&["12079000140", "12079000142", "12079000143"]),
+    rows: rows(&[buff(12079000140), buff(12079000142), buff(12079000143)]),
     duration: Duration::Frames(60 * 35),
     pays: &[
-        Pay { stats: &[line(B1207, "12079000140")], ..PAY },
-        Pay { when: ALL_FUSION, stats: &[line(B1207, "12079000142")], ..PAY },
+        Pay { stats: &[B1207.line(12079000140)], ..PAY },
+        Pay { when: ALL_FUSION, stats: &[B1207.line(12079000142)], ..PAY },
         Pay {
             when: Trigger::All(&[Trigger::Not(&ALL_FUSION), LUPA_HAS_S3]),
-            stats: &[line(B1207, "12079000143")],
+            stats: &[B1207.line(12079000143)],
             by: Some(&S3),
             ..PAY
         },
@@ -316,34 +320,35 @@ static PACK_HUNT_FUSION: Gear = Gear {
     lost_with_it: &[&WILD_HUNT],
     ..BUFF
 };
-static GLORY: Gear = Gear {
+static GLORY: Effect = Effect {
     name: "Lupa: Glory",
-    rows: rows(&["12079000021", "12079000022", "12079000023", "12079000024"]),
+    rows: rows(&[buff(12079000021), buff(12079000022), buff(12079000023), buff(12079000024)]),
     shows: Shows::By(|_, fusion| format!("Lupa: Glory ({fusion} Fusion)")),
     max_stacks: 3,
     duration: Duration::Frames(60 * 35),
     apply: Some(|f, row| {
+        const BY_FUSION: [StatLine; 3] = [B1207.line(12079000021), B1207.line(12079000022), B1207.line(12079000024)];
         if LUPA_HAS_S3.met(f) {
-            row.credit(&S3, |row| row.addline(B1207, "12079000023"));
-        } else {
-            row.add(ResIgnore, if f.stacks >= 3 { 15.0 } else { 3.0 * f.stacks as f64 }, FUSION);
+            row.credit(&S3, |row| row.pay(const { &[B1207.line(12079000023)] }, 1.0));
+        } else if f.stacks > 0 {
+            row.pay(&BY_FUSION[f.stacks.min(3) as usize - 1..][..1], 1.0);
         }
     }),
     ..BUFF
 };
-static LUPA_OUTRO: Gear = Gear { name: "Lupa: Outro", ..buffs!(B1207, "2002203111", "2002203112") };
-static WILDFIRE_BANNER: Gear = Gear {
+static LUPA_OUTRO: Effect = Effect { name: "Lupa: Outro", ..buffs!(B1207, 2002203111, 2002203112) };
+static WILDFIRE_BANNER: Effect = Effect {
     name: "Lupa: Wildfire Banner",
-    rows: rows(&["12071200102", "12071200103"]),
+    rows: rows(&[buff(12071200102), buff(12071200103)]),
     duration: Duration::Frames(60 * 8),
-    stats: &[line(B1207, "12071200102")],
+    stats: &[B1207.line(12071200102)],
     ..BUFF
 };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Remember My Name", ..PIECE };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Remember My Name", ..PIECE };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Applause of Victory",
-    rows: rows(&["passive 12079000011", "passive 12079000012", "passive 12079000013", "passive 12079000014"]),
+    rows: rows(&[passive(12079000011), passive(12079000012), passive(12079000013), passive(12079000014)]),
     on_cast: Some(|f| {
         if f.runs(&FIRE_KISSED_GLORY) {
             f.revoke_on(f.team(), &GLORY);
@@ -353,16 +358,16 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static NAMELESS_ONE: Gear = Gear {
+static NAMELESS_ONE: Effect = Effect {
     name: "Lupa S1: Behold the Nameless One",
-    rows: rows(&["12070001003"]),
+    rows: rows(&[buff(12070001003)]),
     duration: Duration::Frames(60 * 10),
-    stats: &[line(B1207, "12070001003")],
+    stats: &[B1207.line(12070001003)],
     ..BUFF
 };
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Lupa S1: Behold the Nameless One",
-    rows: rows(&["12070001002", "12070001008"]),
+    rows: rows(&[buff(12070001002), buff(12070001008)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&FIRE_KISSED_GLORY]),
         gives: &[own(&NAMELESS_ONE)],
@@ -371,18 +376,18 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static HER_HUNTING_FIELD: Gear = Gear {
+static HER_HUNTING_FIELD: Effect = Effect {
     name: "Lupa S2: Every Ground, Her Hunting Field",
-    rows: rows(&["12070002003"]),
+    rows: rows(&[buff(12070002003)]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 30),
-    stats: &[line(B1207, "12070002003")],
+    stats: &[B1207.line(12070002003)],
     per_stack: true,
     ..BUFF
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Lupa S2: Every Ground, Her Hunting Field",
-    rows: rows(&["12070002002"]),
+    rows: rows(&[buff(12070002002)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&FIRE_KISSED_GLORY, &WOLFS_GNAWING, &WOLFS_CLAW, &FIRESTRIKE]),
         gives: &[team(&HER_HUNTING_FIELD)],
@@ -390,30 +395,30 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Lupa S3: Wolflame Howls in Her Wake",
-    rows: rows(&["S3"]),
+    rows: rows(&[sequence(3)]),
     stats: &[(MulMv, 100.0, ANY)],
     when: Trigger::Action(&[&NOWHERE_TO_RUN]),
     ..PIECE
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Lupa S4: High and Aflame Is Her Banner",
-    rows: rows(&["S4"]),
+    rows: rows(&[sequence(4)]),
     stats: &[(MulMv, 125.0, ANY)],
     when: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX]),
     ..PIECE
 };
-static THUNDEROUS_TRIUMPH: Gear = Gear {
+static THUNDEROUS_TRIUMPH: Effect = Effect {
     name: "Lupa S5: Embrace the Thunderous Triumph",
-    rows: rows(&["12070005002"]),
+    rows: rows(&[buff(12070005002)]),
     duration: Duration::Frames(60 * 10),
-    stats: &[line(B1207, "12070005002")],
+    stats: &[B1207.line(12070005002)],
     ..BUFF
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Lupa S5: Embrace the Thunderous Triumph",
-    rows: rows(&["12070005001"]),
+    rows: rows(&[buff(12070005001)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&TRY_FOCUSING_EH, &NOWHERE_TO_RUN]),
         gives: &[own(&THUNDEROUS_TRIUMPH)],
@@ -421,11 +426,11 @@ static S5: Gear = Gear {
     }],
     ..PIECE
 };
-static S6_COOLDOWN: Gear = Gear { rows: rows(&["12070006003"]), duration: Duration::Frames(60 * 20), ..BUFF };
-static S6: Gear = Gear {
+static S6_COOLDOWN: Effect = Effect { rows: rows(&[buff(12070006003)]), duration: Duration::Frames(60 * 20), ..BUFF };
+static S6: Effect = Effect {
     name: "Lupa S6: To the Brightest Flaming Star",
-    rows: rows(&["12070006002", "12070006004"]),
-    stats: &[line(B1207, "12070006002")],
+    rows: rows(&[buff(12070006002), buff(12070006004)]),
+    stats: &[B1207.line(12070006002)],
     when: Trigger::Action(&[&DANCE_WITH_THE_WOLF_CLIMAX, &FIRE_KISSED_GLORY, &NOWHERE_TO_RUN]),
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&FERAL_FANG]), Trigger::Not(&Trigger::Held(&S6_COOLDOWN))]),
@@ -436,13 +441,13 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-// static MATRIX_TEAM: Gear = Gear {
+// static MATRIX_TEAM: Effect = Effect {
 //     name: "Lupa: Matrix Buff",
 //     duration: Duration::Frames(60 * 30),
 //     stats: &[(DmgBonus, 20.0, FUSION)],
 //     ..BUFF
 // };
-// static MATRIX: Gear = Gear {
+// static MATRIX: Effect = Effect {
 //     name: "Lupa: Matrix Buff",
 //     stats: matrix_stats!(20.0),
 //     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
@@ -450,7 +455,7 @@ static S6: Gear = Gear {
 // };
 pub static LUPA_RESONATOR: Resonator = Resonator {
     // matrix: Some(&MATRIX),
-    gear: Gear {
+    effect: Effect {
         name: "Lupa",
         every_cast: Some(|f| {
             if f.press.input == Input::Intro && f.team_stacks(&PACK_HUNT) == 2 {

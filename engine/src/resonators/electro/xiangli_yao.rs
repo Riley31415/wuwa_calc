@@ -1,4 +1,4 @@
-use crate::buffs::{B1305, buff, line};
+use crate::buffs::B1305;
 use crate::echoes::jinzhou::{NM_MEPHIS, NM_MEPHIS_MAINSLOT, VOID_THUNDER};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -11,9 +11,9 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static INTUITION: Gear = Gear {
+static INTUITION: Effect = Effect {
     name: "Xiangli Yao: Intuition",
-    rows: rows(&["1305003001", "1305061100", "1305061200"]),
+    rows: rows(&[buff(1305003001), buff(1305061100), buff(1305061200)]),
     max_stacks: 3,
     duration: Duration::Frames(60 * 24),
     at_cast: &[Change { when: Trigger::Action(&[&LAW_OF_REIGNS]), takes: &[own(&INTUITION).n(1)], ..CHANGE }],
@@ -33,8 +33,13 @@ static BA2: Action =
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&INTUITION], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Probe 3", plays: &[play(M1305, "1305003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { label: "Probe 4", plays: &[play(M1305, "1305004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
+static BA4: Action = Action {
+    label: "Probe 4",
+    plays: &[play(M1305, "1305004 AM_Attack04")],
+    after: &[&BA3],
+    in_window: true,
+    ..BASIC_ATTACK
+};
 static BA5: Action =
     Action { label: "Probe 5", plays: &[play(M1305, "1305005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action { label: "Probe", plays: &[play(M1305, "1305021 AM_Attack11")], ..ACTION };
@@ -60,7 +65,7 @@ static DECIPHER: Action = Action {
 static COGITATION_MODEL: Action = Action {
     label: "Cogitation Model",
     plays: &[play(M1305, "1305061 AM_Burst01")],
-    gear: Gear { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF },
     ..ACTION
 };
 const PIVOT: Action = Action { node: Node::Liberation, holds: &[&INTUITION], ..BASIC_ATTACK };
@@ -130,19 +135,19 @@ static CHAIN_RULE: Action = Action {
     label: "Chain Rule",
     input: Input::SwapOut,
     cast: Cast::Outro,
-    gear: Gear { at_cast: &[Change { gives: &[qte(&XLY_OUTRO).n(3)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&XLY_OUTRO).n(3)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const LASER: Action = Action { label: "Outro - Chain Rule (Laser)", field: true, ..ACTION };
 static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
 static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
-static LASER_GAP: Gear = Gear { rows: rows(&["2002202211"]), duration: Duration::Frames(60 * 2), ..BUFF };
-static XLY_OUTRO: Gear = Gear {
+static LASER_GAP: Effect = Effect { rows: rows(&[buff(2002202211)]), duration: Duration::Frames(60 * 2), ..BUFF };
+static XLY_OUTRO: Effect = Effect {
     name: "Xiangli Yao: Outro",
-    rows: rows(&["2002202211"]),
+    rows: rows(&[buff(2002202211)]),
     max_stacks: 3,
     duration: Duration::Frames(60 * 8),
-    on_dealt: Some(|f| {
+    on_after_hit: Some(|f| {
         if f.is_type(BASIC) && !f.is_held(&LASER_GAP) {
             let xiangli_yao = f.member_of(&XIANGLI_YAO_RESONATOR);
             f.queue_on(xiangli_yao, if f.holds(xiangli_yao, &S5) { &CHAIN_RULE_LASER_S5 } else { &CHAIN_RULE_LASER });
@@ -153,24 +158,24 @@ static XLY_OUTRO: Gear = Gear {
     ..BUFF
 };
 
-static KNOWING: Gear = Gear { name: "Inherent: Knowing", expires_by: 0, ..buff(B1305, "1305070003") };
-static INHERENT_1: Gear = Gear {
+static KNOWING: Effect = Effect { name: "Inherent: Knowing", ..B1305.buff(1305070003) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Knowing",
-    rows: rows(&["1305070001"]),
+    rows: rows(&[buff(1305070001)]),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&KNOWING)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Focus", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Focus", ..PIECE };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Xiangli Yao S1: Prodigy of Protégés",
-    rows: rows(&["1305071001"]),
+    rows: rows(&[buff(1305071001)]),
     at_cast: &[Change { when: Trigger::Action(&[&LAW_OF_REIGNS]), plays: &[&CONVOLUTION_MATRICES], ..CHANGE }],
     ..PIECE
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Xiangli Yao S2: Traces of Predecessors",
-    rows: rows(&["1305072001"]),
+    rows: rows(&[buff(1305072001)]),
     at_cast: &[Change {
         when: Trigger::Any(&[Trigger::Cast(&[Cast::Skill]), Trigger::Action(&[&COGITATION_MODEL])]),
         gives: &[own(&TRACES_OF_PREDECESSORS)],
@@ -178,18 +183,18 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static TRACES_OF_PREDECESSORS: Gear =
-    Gear { name: "Xiangli Yao S2: Traces of Predecessors", ..buff(B1305, "1305072003") };
-static S3: Gear = Gear {
+static TRACES_OF_PREDECESSORS: Effect =
+    Effect { name: "Xiangli Yao S2: Traces of Predecessors", ..B1305.buff(1305072003) };
+static S3: Effect = Effect {
     name: "Xiangli Yao S3: Ruins of Ancient",
-    rows: rows(&["1305073001"]),
+    rows: rows(&[buff(1305073001)]),
     at_cast: &[Change { when: Trigger::Action(&[&COGITATION_MODEL]), gives: &[own(&RUINS_OF_ANCIENT).n(5)], ..CHANGE }],
     ..PIECE
 };
 const RUINS_PAYS: Trigger = Trigger::Action(&[&DECIPHER, &DEDUCTION, &DIVERGENCE, &LAW_OF_REIGNS]);
-static RUINS_OF_ANCIENT: Gear = Gear {
+static RUINS_OF_ANCIENT: Effect = Effect {
     name: "Xiangli Yao S3: Ruins of Ancient",
-    rows: rows(&["1305073003"]),
+    rows: rows(&[buff(1305073003)]),
     max_stacks: 5,
     duration: Duration::Frames(60 * 24),
     at_cast: &[Change {
@@ -200,32 +205,32 @@ static RUINS_OF_ANCIENT: Gear = Gear {
     }],
     ..BUFF
 };
-static RUINS_SPENT: Gear =
-    Gear { name: "Xiangli Yao S3: Ruins of Ancient", pauses: true, when: RUINS_PAYS, ..buff(B1305, "1305073002") };
-static S4: Gear = Gear {
+static RUINS_SPENT: Effect =
+    Effect { name: "Xiangli Yao S3: Ruins of Ancient", pauses: true, when: RUINS_PAYS, ..B1305.buff(1305073002) };
+static S4: Effect = Effect {
     name: "Xiangli Yao S4: Vessel of Rebirth",
-    rows: rows(&["1305074001"]),
+    rows: rows(&[buff(1305074001)]),
     at_cast: &[Change { when: Trigger::Action(&[&COGITATION_MODEL]), gives: &[team(&VESSEL_OF_REBIRTH)], ..CHANGE }],
     ..PIECE
 };
-static VESSEL_OF_REBIRTH: Gear = Gear { name: "Xiangli Yao S4: Vessel of Rebirth", ..buff(B1305, "1305074002") };
-static S5: Gear = Gear {
+static VESSEL_OF_REBIRTH: Effect = Effect { name: "Xiangli Yao S4: Vessel of Rebirth", ..B1305.buff(1305074002) };
+static S5: Effect = Effect {
     name: "Xiangli Yao S5: End of Stars",
-    rows: rows(&["S5", "1305075001"]),
-    stats: &[line(B1305, "S5")],
+    rows: rows(&[sequence(5), buff(1305075001)]),
+    stats: &[B1305.line(sequence(5))],
     when: Trigger::Action(&[&COGITATION_MODEL]),
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Xiangli Yao S6: Solace of the Ordinary",
-    rows: rows(&["S6"]),
+    rows: rows(&[sequence(6)]),
     stats: &[(MulMv, 76.0, ANY)],
     when: Trigger::Action(&[&LAW_OF_REIGNS, &CONVOLUTION_MATRICES]),
     ..PIECE
 };
 
-static MATRIX: Gear =
-    Gear { name: "Xiangli Yao: Matrix Buff", rows: rows(&["9102000101"]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect =
+    Effect { name: "Xiangli Yao: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
 pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1305, "Xiangli Yao") };
 
 pub static XIANGLI_YAO: Loadout = Loadout {

@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1304, buff};
+use crate::buffs::B1304;
 use crate::echoes::jinzhou::{CELESTIAL_LIGHT, JUE, JUE_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN, SUHSIN_MAINSLOT, SWORN_VIGIL};
@@ -12,25 +12,25 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static RADIANCE_WINDOW: Gear = Gear {
+static RADIANCE_WINDOW: Effect = Effect {
     name: "Jinhsi: Overflowing Radiance",
-    rows: rows(&["1304001001"]),
+    rows: rows(&[buff(1304001001)]),
     duration: Duration::Frames(60 * 5),
-    lost_on: Trigger::Action(&[&OVERFLOWING_RADIANCE]),
+    lost_at_cast: Trigger::Action(&[&OVERFLOWING_RADIANCE]),
     ..BUFF
 };
-static INCARNATION: Gear = Gear {
+static INCARNATION: Effect = Effect {
     name: "Jinhsi: Incarnation",
-    rows: rows(&["1304001002", "1304110001"]),
+    rows: rows(&[buff(1304001002), buff(1304110001)]),
     duration: Duration::Frames(60 * 10),
     lost_with_it: &[&INCARNATION_NEXT[0], &INCARNATION_NEXT[1], &INCARNATION_NEXT[2]],
     ..BUFF
 };
-static ORDINATION_GLOW: Gear = Gear {
+static ORDINATION_GLOW: Effect = Effect {
     name: "Jinhsi: Ordination Glow",
-    rows: rows(&["1304001004"]),
+    rows: rows(&[buff(1304001004)]),
     duration: Duration::Frames(60 * 5),
-    lost_on: EPIPHANY,
+    lost_at_cast: EPIPHANY,
     ..BUFF
 };
 
@@ -61,7 +61,7 @@ static BA4: Action = Action {
     label: "Slash of Breaking Dawn 4",
     plays: &[play(M1304, "1304004 AM_Attack04")],
     after: &[&BA3],
-    gear: Gear { at_cast: &[Change { gives: &[own(&RADIANCE_WINDOW)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&RADIANCE_WINDOW)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
 static HA: Action = Action { label: "Slash of Breaking Dawn", plays: &[play(M1304, "1304100 AM_Attack06")], ..ACTION };
@@ -94,7 +94,7 @@ static OVERFLOWING_RADIANCE: Action = Action {
     plays: &[play(M1304, "1304210 AM_Skill01_2")],
     input_priority: 1,
     holds: &[&RADIANCE_WINDOW],
-    gear: Gear { at_cast: &[Change { gives: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -123,17 +123,17 @@ static INCARNATION4: Action = Action {
     label: "Incarnation 4",
     plays: &[play(M1304, "1304104 AM_Skill_Attack04")],
     after: &[&INCARNATION3],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { takes: &[own(&INCARNATION)], gives: &[own(&ORDINATION_GLOW)], ..CHANGE }],
         ..BUFF
     },
     ..IN_INCARNATION
 };
 static INCARNATION_STAGES: [&Action; 4] = [&INCARNATION1, &INCARNATION2, &INCARNATION3, &INCARNATION4];
-static INCARNATION_NEXT: [Gear; 3] = [
-    Gear { rows: rows(&["1304001008"]), ..BUFF },
-    Gear { rows: rows(&["1304001009"]), ..BUFF },
-    Gear { rows: rows(&["1304001010"]), ..BUFF },
+static INCARNATION_NEXT: [Effect; 3] = [
+    Effect { rows: rows(&[buff(1304001008)]), ..BUFF },
+    Effect { rows: rows(&[buff(1304001009)]), ..BUFF },
+    Effect { rows: rows(&[buff(1304001010)]), ..BUFF },
 ];
 static INCARNATION2_SWAP_IN: Action = Action {
     holds: &[&INCARNATION, &INCARNATION_NEXT[0]],
@@ -184,14 +184,14 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     plays: &[play(M1304, "1304310 AM_Skill02")],
     input_priority: 1,
     holds: &[&ORDINATION_GLOW],
-    gear: Gear { on_cast: Some(release_incandescence), ..BUFF },
+    effect: Effect { on_cast: Some(release_incandescence), ..BUFF },
     ..ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
     input_priority: 2,
     cooldown: Some(60 * 25),
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(release_incandescence),
         at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }],
         ..BUFF
@@ -209,7 +209,7 @@ static PURGE_OF_LIGHT: Action = Action {
 static LOONGS_HALO: Action = Action {
     label: "Loong's Halo",
     plays: &[play(M1304, "1304402 AM_SkillQte")],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&INCARNATION)),
             gives: &[own(&RADIANCE_WINDOW)],
@@ -224,7 +224,7 @@ const OUTRO_DEF: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[own(&TEMPORAL_BENDER)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&TEMPORAL_BENDER)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static TEMPORAL_BENDER_CAST: Action = OUTRO_DEF;
@@ -236,41 +236,74 @@ static TEMPORAL_BENDER_UNISON: Action = Action {
     input_priority: 1,
     ..OUTRO_DEF
 };
-static TEMPORAL_BENDER: Gear =
-    Gear { name: "Jinhsi: Temporal Bender", rows: rows(&["1304710003"]), duration: Duration::Frames(60 * 20), ..BUFF };
+static TEMPORAL_BENDER: Effect = Effect {
+    name: "Jinhsi: Temporal Bender",
+    rows: rows(&[buff(1304710003)]),
+    duration: Duration::Frames(60 * 20),
+    ..BUFF
+};
 
 const ERAS_ELEMENTS: [Tag; 6] = [AERO, ELECTRO, FUSION, GLACIO, SPECTRO, HAVOC];
 // By element; a stack count is the fight frame it reopens at.
-const ERAS_CHANNEL: Gear = Gear { max_stacks: 1_000_000_000, ..MARKER };
-static ERAS_ANY: [Gear; 6] = [ERAS_CHANNEL; 6];
-static ERAS_COORDINATED: [Gear; 6] = [ERAS_CHANNEL; 6];
-static ERAS_IN_UNITY: Gear = Gear {
+const ERAS_CHANNEL: Effect = Effect {
+    rows: rows(&[
+        passive(1304701001),
+        passive(1304701002),
+        passive(1304701003),
+        passive(1304701004),
+        passive(1304702001),
+        passive(1304702002),
+        passive(1304702003),
+        passive(1304702004),
+        passive(1304703001),
+        passive(1304703002),
+        passive(1304703003),
+        passive(1304703004),
+        passive(1304704001),
+        passive(1304704002),
+        passive(1304704003),
+        passive(1304704004),
+        passive(1304705001),
+        passive(1304705002),
+        passive(1304705003),
+        passive(1304705004),
+        passive(1304706001),
+        passive(1304706002),
+        passive(1304706003),
+        passive(1304706004),
+    ]),
+    max_stacks: 1_000_000_000,
+    ..BUFF
+};
+static ERAS_ANY: [Effect; 6] = [ERAS_CHANNEL; 6];
+static ERAS_COORDINATED: [Effect; 6] = [ERAS_CHANNEL; 6];
+static ERAS_IN_UNITY: Effect = Effect {
     name: "Jinhsi: Eras in Unity",
     rows: rows(&[
-        "1304701001",
-        "1304701002",
-        "1304701003",
-        "1304701004",
-        "1304702001",
-        "1304702002",
-        "1304702003",
-        "1304702004",
-        "1304703001",
-        "1304703002",
-        "1304703003",
-        "1304703004",
-        "1304704001",
-        "1304704002",
-        "1304704003",
-        "1304704004",
-        "1304705001",
-        "1304705002",
-        "1304705003",
-        "1304705004",
-        "1304706001",
-        "1304706002",
-        "1304706003",
-        "1304706004",
+        buff(1304701001),
+        buff(1304701002),
+        buff(1304701003),
+        buff(1304701004),
+        buff(1304702001),
+        buff(1304702002),
+        buff(1304702003),
+        buff(1304702004),
+        buff(1304703001),
+        buff(1304703002),
+        buff(1304703003),
+        buff(1304703004),
+        buff(1304704001),
+        buff(1304704002),
+        buff(1304704003),
+        buff(1304704004),
+        buff(1304705001),
+        buff(1304705002),
+        buff(1304705003),
+        buff(1304705004),
+        buff(1304706001),
+        buff(1304706002),
+        buff(1304706003),
+        buff(1304706004),
     ]),
     every_hit: Some(|f| {
         let element = ERAS_ELEMENTS.iter().position(|&element| f.is_type(element));
@@ -290,20 +323,20 @@ static ERAS_IN_UNITY: Gear = Gear {
     }),
     ..BUFF
 };
-static INCANDESCENCE: Gear = Gear {
+static INCANDESCENCE: Effect = Effect {
     name: "Jinhsi: Incandescence",
-    rows: rows(&["1304700001", "1304700002", "1304001006"]),
+    rows: rows(&[buff(1304700001), buff(1304700002), buff(1304001006)]),
     max_stacks: 50,
     ..BUFF
 };
-static RELEASED_INCANDESCENCE: Gear = Gear {
+static RELEASED_INCANDESCENCE: Effect = Effect {
     name: "Jinhsi: Incandescence (Released)",
-    rows: rows(&["1304720001", "1304720002", "1304720003"]),
+    rows: rows(&[buff(1304720001), buff(1304720002), buff(1304720003)]),
     max_stacks: 50,
     stats: &[(AddMv, 4454.0, ANY)],
     per_stack: true,
     when: Trigger::Any(&[Trigger::Bullet(&ILLUMINOUS_EPIPHANY, -1), Trigger::Bullet(&ILLUMINOUS_EPIPHANY_UNISON, -1)]),
-    lost_after: EPIPHANY,
+    lost_at_end: EPIPHANY,
     ..BUFF
 };
 fn release_incandescence(f: &mut Fight) {
@@ -314,26 +347,26 @@ fn release_incandescence(f: &mut Fight) {
     }
 }
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Radiant Surge", ..buff(B1304, "1304800100").worn() };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Radiant Surge", ..B1304.buff(1304800100).worn() };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Converged Flash",
-    rows: rows(&["1304800200"]),
+    rows: rows(&[buff(1304800200)]),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&LOONGS_HALO]),
     ..PIECE
 };
 
-static HERALD_OF_REVIVAL: Gear = Gear {
+static HERALD_OF_REVIVAL: Effect = Effect {
     name: "Jinhsi S1: Herald of Revival",
-    rows: rows(&["1304900101", "1304900102"]),
+    rows: rows(&[buff(1304900101), buff(1304900102)]),
     duration: Duration::Frames(60 * 6),
     when: EPIPHANY,
-    lost_after: EPIPHANY,
-    ..buff(B1304, "1304900102")
+    lost_at_end: EPIPHANY,
+    ..B1304.buff(1304900102)
 };
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Jinhsi S1: Abyssal Ascension",
-    rows: rows(&["1304900100"]),
+    rows: rows(&[buff(1304900100)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&INCARNATION1, &INCARNATION2, &INCARNATION3, &INCARNATION4, &CRESCENT_DIVINITY]),
         gives: &[own(&HERALD_OF_REVIVAL)],
@@ -341,27 +374,26 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Jinhsi S2: Chronofrost Repose",
-    rows: rows(&["1304900200", "1304900201", "1304900202"]),
+    rows: rows(&[buff(1304900200), buff(1304900201), buff(1304900202)]),
     at_start: &[Change { gives: &[team(&INCANDESCENCE).n(50)], ..CHANGE }],
     ..PIECE
 };
-static IMMORTALS_DESCENDANCY: Gear =
-    Gear { name: "Jinhsi S3: Immortal's Descendancy", expires_by: 0, ..buff(B1304, "1304900302") };
-static S3: Gear = Gear {
+static IMMORTALS_DESCENDANCY: Effect = Effect { name: "Jinhsi S3: Immortal's Descendancy", ..B1304.buff(1304900302) };
+static S3: Effect = Effect {
     name: "Jinhsi S3: Celestial Incarnate",
-    rows: rows(&["1304900300"]),
+    rows: rows(&[buff(1304900300)]),
     at_cast: &[Change { when: Trigger::Action(&[&LOONGS_HALO]), gives: &[own(&IMMORTALS_DESCENDANCY)], ..CHANGE }],
     ..PIECE
 };
-static S4_TEAM: Gear = Gear {
+static S4_TEAM: Effect = Effect {
     name: "Jinhsi S4: Benevolent Grace",
-    ..buffs!(B1304, "1304900401", "1304900402", "1304900403", "1304900404", "1304900405", "1304900406")
+    ..buffs!(B1304, 1304900401, 1304900402, 1304900403, 1304900404, 1304900405, 1304900406)
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Jinhsi S4: Benevolent Grace",
-    rows: rows(&["1304900400", "1304900410"]),
+    rows: rows(&[buff(1304900400), buff(1304900410)]),
     at_cast: &[Change {
         when: Trigger::Any(&[Trigger::Action(&[&PURGE_OF_LIGHT]), EPIPHANY]),
         gives: &[team(&S4_TEAM)],
@@ -369,17 +401,17 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Jinhsi S5: Frostfire Illumination",
     when: Trigger::Action(&[&PURGE_OF_LIGHT]),
-    ..buff(B1304, "S5").worn()
+    ..B1304.buff(sequence(5)).worn()
 };
-static S6: Gear = Gear { name: "Jinhsi S6: Thawing Triumph", when: EPIPHANY, ..buff(B1304, "S6").worn() };
+static S6: Effect = Effect { name: "Jinhsi S6: Thawing Triumph", when: EPIPHANY, ..B1304.buff(sequence(6)).worn() };
 
-static MATRIX: Gear =
-    Gear { name: "Jinhsi: Matrix Buff", rows: rows(&["9102000101"]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect =
+    Effect { name: "Jinhsi: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
 pub static JINHSI_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Jinhsi",
         at_start: &[Change { gives: &[own(&ERAS_IN_UNITY)], ..CHANGE }],
         on_cast: Some(|f| {

@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1404, buff, line};
+use crate::buffs::B1404;
 use crate::echoes::jinzhou::{NM_FEILIAN_BERINGAL, NM_FEILIAN_BERINGAL_MAINSLOT, SIERRA_GALE};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{NM_KELPIE_MAINSLOT, WINDWARD};
@@ -63,7 +63,7 @@ static MA2: Action = Action {
 static DC: Action =
     Action { label: "Lone Lance", plays: &[play(M1404, "1404407 AM_attack4_LimitDodge")], ..JIYAN_ACTION };
 
-static QINGLOONG_MODE: Gear = Gear { rows: rows(&["1404300001"]), duration: Duration::Frames(60 * 10), ..BUFF };
+static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: Duration::Frames(60 * 10), ..BUFF };
 
 static BA2: Action =
     Action { label: "Lone Lance 2", plays: &[play(M1404, "1404002 AM_attack2")], after: &[&BA1], ..NEXT_BASIC };
@@ -82,18 +82,18 @@ static BA4: Action =
 static BA5: Action =
     Action { label: "Lone Lance 5", plays: &[play(M1404, "1404005 AM_attack5")], after: &[&BA4, &DC], ..NEXT_BASIC };
 
-static WINDQUELLER_BONUS: Gear = Gear {
+static WINDQUELLER_BONUS: Effect = Effect {
     name: "Jiyan: Windqueller",
-    rows: rows(&["1404900062", "1404900065"]),
-    stats: &[line(B1404, "1404900065")],
-    ..buff(B1404, "1404900062")
+    rows: rows(&[buff(1404900062), buff(1404900065)]),
+    stats: &[B1404.line(1404900065)],
+    ..B1404.buff(1404900062)
 };
 static WINDQUELLER_CD: Cooldown = Cooldown { frames: 60 * 7, charges: 1, upgrade: Some((&S1, 60 * 7, 2)) };
 static WINDQUELLER: Action = Action {
     label: "Windqueller",
     plays: &[play(M1404, "1404200 AM_Skill01")],
     shared_cooldown: Some(&WINDQUELLER_CD),
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let cost = if f.is_held(&S1) { 15.0 } else { 30.0 };
             if !f.is_held(&QINGLOONG_MODE) {
@@ -127,7 +127,7 @@ static BANNER_OF_TRIUMPH_SWAP_IN: Action = Action {
 static EMERALD_STORM_CD: Cooldown = Cooldown { frames: 60 * 16, ..COOLDOWN };
 const EMERALD_STORM: Action = Action {
     shared_cooldown: Some(&EMERALD_STORM_CD),
-    gear: Gear { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
     ..JIYAN_ACTION
 };
 static PRELUDE: Action =
@@ -172,20 +172,20 @@ static DISCIPLINE: Action = Action {
     label: "Discipline",
     input: Input::SwapOut,
     cast: Cast::Outro,
-    gear: Gear { at_cast: &[Change { gives: &[qte(&JIYAN_OUTRO).n(2)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&JIYAN_OUTRO).n(2)], ..CHANGE }], ..BUFF },
     ..JIYAN_ACTION
 };
 const COORDINATED_LANCE: Action =
     Action { label: "Outro - Discipline (Coordinated Lance)", field: true, ..JIYAN_ACTION };
 static DISCIPLINE_LANCE: Action = Action { plays: &[play(M1404, "bullet 1404009014").apart()], ..COORDINATED_LANCE };
 static DISCIPLINE_LANCE_S5: Action = Action { plays: &[play(M1404, "bullet 1404009015").apart()], ..COORDINATED_LANCE };
-static LANCE_GAP: Gear = Gear { rows: rows(&["2002201211"]), duration: Duration::Frames(60), ..BUFF };
-static JIYAN_OUTRO: Gear = Gear {
+static LANCE_GAP: Effect = Effect { rows: rows(&[buff(2002201211)]), duration: Duration::Frames(60), ..BUFF };
+static JIYAN_OUTRO: Effect = Effect {
     name: "Jiyan: Outro",
-    rows: rows(&["2002201211"]),
+    rows: rows(&[buff(2002201211)]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 8),
-    on_dealt: Some(|f| {
+    on_after_hit: Some(|f| {
         if f.is_type(HEAVY) && !f.is_held(&LANCE_GAP) {
             let jiyan = f.member_of(&JIYAN_RESONATOR);
             f.queue_on(jiyan, if f.holds(jiyan, &S5) { &DISCIPLINE_LANCE_S5 } else { &DISCIPLINE_LANCE });
@@ -196,26 +196,26 @@ static JIYAN_OUTRO: Gear = Gear {
     ..BUFF
 };
 
-static HEAVENLY_BALANCE: Gear = Gear { name: "Inherent: Heavenly Balance", ..buff(B1404, "1404801002") };
-static INHERENT_1: Gear = Gear {
+static HEAVENLY_BALANCE: Effect = Effect { name: "Inherent: Heavenly Balance", ..B1404.buff(1404801002) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Heavenly Balance",
-    rows: rows(&["1404801001"]),
+    rows: rows(&[buff(1404801001)]),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&HEAVENLY_BALANCE)], ..CHANGE }],
     ..PIECE
 };
-static TEMPEST_TAMING: Gear = Gear { name: "Inherent: Tempest Taming", ..buff(B1404, "1404802002") };
-static INHERENT_2: Gear = Gear {
+static TEMPEST_TAMING: Effect = Effect { name: "Inherent: Tempest Taming", ..B1404.buff(1404802002) };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Tempest Taming",
-    rows: rows(&["1404802001"]),
+    rows: rows(&[buff(1404802001)]),
     after_hit: &[Change { gives: &[own(&TEMPEST_TAMING)], ..CHANGE }],
     ..PIECE
 };
 
-static S1: Gear = Gear { name: "Jiyan S1: Benevolence", ..PIECE };
+static S1: Effect = Effect { name: "Jiyan S1: Benevolence", ..PIECE };
 const ON_INTRO: Trigger = Trigger::Action(&[&TACTICAL_STRIKE]);
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Jiyan S2: Versatility",
-    rows: rows(&["1404902001"]),
+    rows: rows(&[buff(1404902001)]),
     at_cast: &[Change {
         when: Trigger::All(&[ON_INTRO, Trigger::Not(&Trigger::Held(&VERSATILITY))]),
         gives: &[own(&VERSATILITY)],
@@ -224,10 +224,10 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static VERSATILITY: Gear = Gear { name: "Jiyan S2: Versatility", ..buff(B1404, "1404902003") };
-static S3: Gear = Gear {
+static VERSATILITY: Effect = Effect { name: "Jiyan S2: Versatility", ..B1404.buff(1404902003) };
+static S3: Effect = Effect {
     name: "Jiyan S3: Spectation",
-    rows: rows(&["1404903002"]),
+    rows: rows(&[buff(1404903002)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&WINDQUELLER, &PRELUDE, &FINALE, &TACTICAL_STRIKE]),
         gives: &[own(&SPECTATION)],
@@ -235,25 +235,25 @@ static S3: Gear = Gear {
     }],
     ..PIECE
 };
-static SPECTATION: Gear = Gear { name: "Jiyan S3: Spectation", ..buffs!(B1404, "1404903003", "1404903004") };
-static S4: Gear = Gear {
+static SPECTATION: Effect = Effect { name: "Jiyan S3: Spectation", ..buffs!(B1404, 1404903003, 1404903004) };
+static S4: Effect = Effect {
     name: "Jiyan S4: Prudence",
-    rows: rows(&["1404904001"]),
+    rows: rows(&[buff(1404904001)]),
     at_cast: &[Change { when: Trigger::Action(&[&PRELUDE, &FINALE]), gives: &[team(&PRUDENCE)], ..CHANGE }],
     ..PIECE
 };
-static PRUDENCE: Gear = Gear { name: "Jiyan S4: Prudence", ..buff(B1404, "1404904002") };
-static S5: Gear = Gear {
+static PRUDENCE: Effect = Effect { name: "Jiyan S4: Prudence", ..B1404.buff(1404904002) };
+static S5: Effect = Effect {
     name: "Jiyan S5: Resolution",
-    rows: rows(&["1404905001", "1404905002"]),
+    rows: rows(&[buff(1404905001), buff(1404905002)]),
     at_cast: &[Change { when: ON_INTRO, gives: &[own(&RESOLUTION).n(15)], ..CHANGE }],
     after_hit: &[Change { gives: &[own(&RESOLUTION)], ..CHANGE }],
     ..PIECE
 };
-static RESOLUTION: Gear = Gear { name: "Jiyan S5: Resolution", expires_by: 0, ..buff(B1404, "1404905003") };
-static S6: Gear = Gear {
+static RESOLUTION: Effect = Effect { name: "Jiyan S5: Resolution", ..B1404.buff(1404905003) };
+static S6: Effect = Effect {
     name: "Jiyan S6: Fortitude",
-    rows: rows(&["1404906001"]),
+    rows: rows(&[buff(1404906001)]),
     at_cast: &[Change {
         when: Trigger::Any(&[Trigger::Cast(&[Cast::Heavy]), ON_INTRO, Trigger::Action(&[&WINDQUELLER])]),
         gives: &[own(&MOMENTUM)],
@@ -261,18 +261,19 @@ static S6: Gear = Gear {
     }],
     ..PIECE
 };
-static MOMENTUM: Gear = Gear {
+static MOMENTUM: Effect = Effect {
     name: "Jiyan S6: Momentum",
-    rows: rows(&["1404906002", "1404906003"]),
+    rows: rows(&[buff(1404906002), buff(1404906003)]),
     max_stacks: 2,
     stats: &[(MulMv, 120.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&FINALE]),
-    lost_after: Trigger::Action(&[&FINALE]),
+    lost_at_end: Trigger::Action(&[&FINALE]),
     ..BUFF
 };
 
-static MATRIX: Gear = Gear { name: "Jiyan: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect =
+    Effect { name: "Jiyan: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
 pub static JIYAN_RESONATOR: Resonator =
     Resonator { matrix: Some(&MATRIX), max_forte: Some([60.0, 0.0, 0.0]), ..resonator!(1404, "Jiyan") };
 

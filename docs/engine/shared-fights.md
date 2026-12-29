@@ -5,7 +5,7 @@ doc is how a fight is shared, how its hits are kept, and how builds are scored f
 
 | file | what it holds |
 | --- | --- |
-| `engine/layers.rs` | the gear a fight is played beside: `Layers`, `Layer`, `Check` |
+| `engine/layers.rs` | the effects a fight is played beside: `Layers`, `Layer`, `Check` |
 | `engine/room.rs` | what a fight takes from the last one: `keeps_room!` |
 | `solve/fought.rs` | every fight of one team, and which of them a build gets: `Fought`, `settle` |
 | `solve/team.rs` | setting a fight up and playing it (`Fights`), and a build's score (`Scored`, `Run`) |
@@ -26,7 +26,7 @@ doc is how a fight is shared, how its hits are kept, and how builds are scored f
 
 # layers
 Where the builds to come differ in a weapon, a set's sonatas, a node or the Matrix (`Fought::expect`), each choice there
-is a layer. its gear runs beside the fight, reading it, and what it pays a hit, its Concerto and its Energy are kept
+is a layer. its effects run beside the fight, reading it, and what they pay a hit, its Concerto and its Energy are kept
 apart. a build is then the fight plus its own layers.
 - layer 0 is the fight itself (`FIGHT`). `Fight::layer` is whose hook is running, and a `Held` has the layer it is held
   in
@@ -34,8 +34,8 @@ apart. a build is then the fight plus its own layers.
   slot (`Fights::set_up`)
 - a layer's buffs are in the same `Pool` as the fight's. the fight sees its own, a layer the fight's and its own
   (`Pool::find`)
-- `Layer` keeps who put up its gear, the Concerto it adds to each member, the Energy it adds to each stretch between two
-  spends (`Extra`), and everything it ever paid a hit, each once (`Added`). `Layers::hits` says for each hit which
+- `Layer` keeps who put up its effects, the Concerto it adds to each member, the Energy it adds to each stretch between
+  two spends (`Extra`), and everything it ever paid a hit, each once (`Added`). `Layers::hits` says for each hit which
   layers paid it, and what
 - a layer's ER is on top of what the hits give (`Paying::er`), but for what its wearer always has: that is rated after
   the fight
@@ -44,7 +44,7 @@ apart. a build is then the fight plus its own layers.
 A layer that would change the fight is marked as out (`Layers::meet` with `FIGHT`, asked by `Layers::is_out`). its hooks
 and ticks stop running, and no build that wears it is scored from that fight.
 
-| what its gear does | where that is noticed |
+| what its effects do | where that is noticed |
 | --- | --- |
 | queues or cancels a press, changes a cooldown, a Forte bar, a chain or a maximum, sends others off | `Fight::is_beside` |
 | gives a hit another type | `Fight::retype` |
@@ -52,7 +52,7 @@ and ticks stop running, and no build that wears it is scored from that fight.
 | gives anything but Concerto and Energy, or less than 0 of them | `Fight::gain_beside` |
 | pays a stat a fight goes by: off-tune, or the Energy of hits | `Stat::steers` |
 | adds a motion value to a hit that deals nothing in the fight | `Fight::meet_makers` |
-| with it, what the fight's own gear did would not have happened, or would have paid less | # the fight's own gear |
+| with it, what the fight's own effects did would not have happened, or would have paid less | # the fight's own effects |
 | its Concerto or Energy would turn a spend into a gain | `Fight::bank_beside`, `Fight::fill_beside` |
 
 - taking a layer for out where it is not costs a fight, never a wrong number. the other way round is a wrong number
@@ -65,14 +65,14 @@ same buff, or one asks what the other put up, spent, gave or handed over (`seen`
 - no build that wears both is scored from that fight. of the two, the one with fewer others for its slot goes into the
   fight (`Play::gives_way`): a node, say, so that every rank of a weapon stays beside it
 
-## the fight's own gear
-Where the fight's own gear reads a node (`is_held`, a `Change`'s or a `Convert`'s `when`), it is asked again with that
-node in it, and what it does otherwise goes to the node's layer (`Fight::apart`).
+## the fight's own effects
+Where one of the fight's own effects reads a node (`is_held`, a `Change`'s or a `Convert`'s `when`), it is asked again
+with that node in it, and what it does otherwise goes to the node's layer (`Fight::apart`).
 - `Fight::asked_with` asks with some layers taken as worn, and notes the others the answer looked at. every one of those
   is then asked with by itself, and every two together
 - two that come to what each does alone go on side by side. otherwise they meet, and three or more looked at in one
   question always do
-- this is for what gear pays (`pay_fight`), whether a `Change` happens (`layers_where`) and a `Convert`'s stacks
+- this is for what an effect pays (`pay_fight`), whether a `Change` happens (`layers_where`) and a `Convert`'s stacks
   (`converts_fight`). a hook that asks `is_held` in its own code marks the node as out, as nothing can tell what else
   the hook would do
 
@@ -147,7 +147,7 @@ ER they need and the sections.
 
 ## every way to dress at once
 `every` (`docs/engine/search.md` # every price) has thousands of builds a fight, and scores them together:
-- in a fight, a member's damage is worked out once for each way they are dressed and each way the others' gear reaches
+- in a fight, a member's damage is worked out once for each way they are dressed and each way the others' effects reach
   them (`Dealt`). a team's is then a sum of three numbers
 - hits on the same stats are one sum (`Together`), worked out on every main stat in one loop (`engine/totals.rs`). what
   is worn is either light, a number to add to the stat, the bonus or the Crits, or heavy: where the hits stand
@@ -158,10 +158,10 @@ ER they need and the sections.
 
 # adding to the fight
 - anything new on `Fight` that changes how it goes has to ask `is_beside()` first, and return where it says yes
-- anything that reads what gear put up has to go through `seen` (`stacks_on`, `is_held`, `held`), `counted`, `gained_of`
-  or `bar_meets`
-- a hook of worn gear never writes a field of `Fight` or a `Member` itself, as a layer's would go past all of this. a
-  press's own hook may: only the fight presses
+- anything that reads what an effect put up has to go through `seen` (`stacks_on`, `is_held`, `held`), `counted`,
+  `gained_of` or `bar_meets`
+- a hook of a worn effect never writes a field of `Fight` or a `Member` itself, as a layer's would go past all of this.
+  a press's own hook may: only the fight presses
 - a new stat that a fight goes by, not its damage alone, goes into `Stat::steers`
 - a question that may turn on Concerto and picks what happens next goes through `hedged`, with an `alike` that is only
   true where the fight goes on the same
@@ -200,8 +200,8 @@ no heap for each thread.
 
 ## why there are still so many fights
 Counted before those steps, over the whole precompute: 43.8% of the 64,213 fights were the first on their timeline and
-holds, and 56.1% were there because gear that was out had to go into the fight. Of those 36,005, sequence nodes alone
-were behind 34,194. Concerto checks caused 26.
+holds, and 56.1% were there because effects that were out had to go into the fight. Of those 36,005, sequence nodes
+alone were behind 34,194. Concerto checks caused 26.
 
 What puts a node out comes in pairs, so taking one kind away gains little. fights that would go at most, simulated:
 
@@ -214,7 +214,7 @@ What puts a node out comes in pairs, so taking one kind away gains little. fight
 ## tried, and not taken
 | what | why not |
 | --- | --- |
-| what the fight's gear answers for each layer put into one kept buffer, and the lists of a stride kept | 1 to 2% of the wall for 106 lines. was in, and taken back |
+| what the fight's effects answer for each layer put into one kept buffer, and the lists of a stride kept | 1 to 2% of the wall for 106 lines. was in, and taken back |
 | rotations that differ only in an opener nobody plays share their fights | about -0.5% over all, and the catalog took 4 ms longer. it said a second time who can come in by a swap, beside `Schedule::chain`. was in, and taken back |
 | numbering rotations by what they compile to, not how they are written | no fight saved |
 | leaving layers that gained nothing out of the sweep over them | no gain |

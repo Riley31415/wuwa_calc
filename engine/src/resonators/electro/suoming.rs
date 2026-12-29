@@ -1,4 +1,4 @@
-use crate::buffs::{B1312, buff, line};
+use crate::buffs::B1312;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SOULFRAYER, SOULFRAYER_MAINSLOT, SUHSIN, SUHSIN_MAINSLOT, SWORN_VIGIL};
@@ -10,8 +10,8 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{RED_SPRING, UNSPOKEN_RUE};
 
-static DEEP_MIND: Gear = Gear { name: "Suoming: Deep Mind", rows: rows(&["1312000001"]), ..BUFF };
-static AWAKENED_MIND: Gear = Gear { name: "Suoming: Awakened Mind", rows: rows(&["1312900001"]), ..BUFF };
+static DEEP_MIND: Effect = Effect { name: "Suoming: Deep Mind", rows: rows(&[buff(1312000001)]), ..BUFF };
+static AWAKENED_MIND: Effect = Effect { name: "Suoming: Awakened Mind", rows: rows(&[buff(1312900001)]), ..BUFF };
 
 const FURLED: Action = Action { holds: &[&AWAKENED_MIND], ..ACTION };
 static BA1: Action = Action {
@@ -50,7 +50,7 @@ static DC: Action = Action { label: "Furled Canopy", plays: &[play(M1312, "13120
 static RIFT_CLEAVER: Action = Action {
     label: "Furled Canopy: Rift Cleaver",
     plays: &[play(M1312, "1312005 AM_Skill_02")],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if !f.is_held(&UNISON) {
                 return;
@@ -131,7 +131,7 @@ static LIBERATION_CAST: Action = Action {
     label: "Umbral Canopy: Miasma Lock",
     plays: &[play(M1312, "1312050 AM_Burst01")],
     holds: &[&DEEP_MIND],
-    gear: Gear { at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 // Not COORDINATED: the game data does not mark it as coordinated damage.
@@ -141,17 +141,17 @@ static THUNDER_CREST: Action = Action {
     field: true,
     ..ACTION
 };
-static BLIGHT_RAIN: Gear = Gear {
+static BLIGHT_RAIN: Effect = Effect {
     name: "Suoming: Blight Rain, Miasmic Thunder",
-    rows: rows(&["1312006011"]),
+    rows: rows(&[buff(1312006011)]),
     max_stacks: 6,
     duration: Duration::Frames(60 * 8),
     every_hit: Some(|f| answer_field(f, &RAIN_ANSWERS, &[&THUNDER_CREST])),
     lost_with_it: &[&RAIN_ANSWERS],
     ..BUFF
 };
-static RAIN_ANSWERS: Gear = Gear {
-    rows: rows(&["1312006013"]),
+static RAIN_ANSWERS: Effect = Effect {
+    rows: rows(&[buff(1312006013)]),
     ..answering(&SUOMING_RESONATOR, &THUNDER_CREST, |f| f.remove_on(f.team(), &BLIGHT_RAIN, 1))
 };
 
@@ -170,14 +170,14 @@ const FURLED_INTRO: Action = Action {
 };
 static INTRO_FLASH_RIFT: Action = Action {
     label: "Furled Canopy: Flash Rift",
-    gear: Gear { on_cast: Some(enter_deep_mind), ..BUFF },
+    effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF },
     ..FURLED_INTRO
 };
 static INTRO_SEALED_DELUSION: Action = Action {
     label: "Furled Canopy: Sealed Delusion (Unison)",
     input_priority: 1,
     holds: &[&UNISON_INTRO],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             respond_to_unison(f);
             enter_deep_mind(f);
@@ -194,7 +194,7 @@ static INTRO_WHIRLING_THUNDER: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder (Unison)",
     input_priority: 1,
     holds: &[&DEEP_MIND, &UNISON_INTRO],
-    gear: Gear { on_cast: Some(respond_to_unison), ..BUFF },
+    effect: Effect { on_cast: Some(respond_to_unison), ..BUFF },
     ..UNFURLED_INTRO
 };
 const INTROS: Trigger =
@@ -206,7 +206,7 @@ static SEALED_DELUSION: Action = Action {
     label: "Furled Canopy: Sealed Delusion",
     plays: &[play(M1312, "1312010 AM_Skill_01")],
     holds: &[&AWAKENED_MIND],
-    gear: Gear { on_cast: Some(enter_deep_mind), ..BUFF },
+    effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF },
     ..FULL_FORTE
 };
 static UNFORSAKEN_MIND: Action = Action {
@@ -218,6 +218,7 @@ static UNFORSAKEN_MIND: Action = Action {
 static ENGRAVED_HEART: Action = Action {
     label: "Umbral Canopy: Engraved Heart",
     node: Node::Forte,
+    in_window: true,
     plays: &[
         play(M1312, "1312031 AM_Attack_01_SP_Start"),
         play(M1312, "1312031 AM_Attack_01_SP_Loop_L"),
@@ -227,7 +228,7 @@ static ENGRAVED_HEART: Action = Action {
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
     input_priority: 2,
     after: &[&UNFORSAKEN_MIND],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { takes: &[own(&DEEP_MIND)], ..CHANGE }],
         at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }],
         ..BUFF
@@ -240,7 +241,7 @@ const OUTRO_DEF: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change { gives: &[qte(&CANOPY_RUMBLE), qte(&CANOPY_RUMBLE_SKILL)], ..CHANGE },
             Change {
@@ -269,10 +270,10 @@ static CANOPY_RUMBLE_UNISON: Action = Action {
     ..OUTRO_DEF
 };
 
-static RAIN_SOAKED_COVENANT: Gear = Gear { name: "Suoming: Rain-Soaked Covenant", ..buff(B1312, "1312010013") };
-static INHERENT_1: Gear = Gear {
+static RAIN_SOAKED_COVENANT: Effect = Effect { name: "Suoming: Rain-Soaked Covenant", ..B1312.buff(1312010013) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Rain-Soaked Covenant",
-    rows: rows(&["1312010011", "1312010012"]),
+    rows: rows(&[buff(1312010011), buff(1312010012)]),
     at_cast: &[
         Change { when: INTROS, gives: &[own(&RAIN_SOAKED_COVENANT)], ..CHANGE },
         Change {
@@ -283,7 +284,7 @@ static INHERENT_1: Gear = Gear {
     ],
     ..PIECE
 };
-static SEAL_MASTER: Gear = Gear {
+static SEAL_MASTER: Effect = Effect {
     name: "Suoming: Seal Master",
     on_cast: Some(|f| {
         if SEAL_MASTER_STAGES.met(f) {
@@ -294,16 +295,20 @@ static SEAL_MASTER: Gear = Gear {
         }
     }),
     pays: &[Pay { when: SEAL_MASTER_STAGES, stats: &[(MulMv, 100.0, ANY), (OfftuneMult, 40.0, ANY)], ..PAY }],
-    lost_on: Trigger::Action(&[&LIBERATION_CAST]),
-    ..buff(B1312, "1312010033")
+    lost_at_cast: Trigger::Action(&[&LIBERATION_CAST]),
+    ..B1312.buff(1312010033)
 };
 
-static ALIGNED_SEALS: Gear =
-    Gear { name: "Suoming: Aligned Seals", rows: rows(&["1312010022"]), duration: Duration::Frames(60 * 30), ..BUFF };
-static SEAL_LOCK: Gear = Gear { rows: rows(&["1312010027"]), duration: Duration::Frames(60 * 8), ..BUFF };
-static INHERENT_2: Gear = Gear {
+static ALIGNED_SEALS: Effect = Effect {
+    name: "Suoming: Aligned Seals",
+    rows: rows(&[buff(1312010022)]),
+    duration: Duration::Frames(60 * 30),
+    ..BUFF
+};
+static SEAL_LOCK: Effect = Effect { rows: rows(&[buff(1312010027)]), duration: Duration::Frames(60 * 8), ..BUFF };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Sunken Seal, Forged Lock",
-    rows: rows(&["1312010022", "1312010027"]),
+    rows: rows(&[buff(1312010022), buff(1312010027)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&LIBERATION_CAST, &ENGRAVED_HEART]),
         gives: &[own(&SEAL_LOCK)],
@@ -312,43 +317,43 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static CANOPY_RUMBLE: Gear = Gear { name: "Suoming: Outro", ..buff(B1312, "2002205402") };
-static CANOPY_RUMBLE_SKILL: Gear =
-    Gear { name: "Suoming: Outro (skill)", when: Trigger::Held(&UNISON_BOON), ..buff(B1312, "2002205403") };
-static ALIGNED_SEALS_HANDOFF: Gear = Gear {
+static CANOPY_RUMBLE: Effect = Effect { name: "Suoming: Outro", ..B1312.buff(2002205402) };
+static CANOPY_RUMBLE_SKILL: Effect =
+    Effect { name: "Suoming: Outro (skill)", when: Trigger::Held(&UNISON_BOON), ..B1312.buff(2002205403) };
+static ALIGNED_SEALS_HANDOFF: Effect = Effect {
     name: "Suoming: Outro (aligned)",
     apply: Some(|f, row| {
-        let (stat, each, of) = const { line(B1312, "1312010026") };
+        let (stat, each, of) = const { B1312.line(1312010026) };
         row.add(stat, each * f.stacks_of(&UNISON_BOON).min(2) as f64, of);
     }),
-    ..buff(B1312, "1312010024")
+    ..B1312.buff(1312010024)
 };
-static BOON_RESPONSE: Gear = Gear { rows: rows(&["1312010001"]), ..BUFF };
+static BOON_RESPONSE: Effect = Effect { rows: rows(&[buff(1312010001)]), ..BUFF };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Suoming S1: Into the Blight Rain",
-    rows: rows(&["S1"]),
-    stats: &[line(B1312, "S1")],
+    rows: rows(&[sequence(1)]),
+    stats: &[B1312.line(sequence(1))],
     when: INTROS,
     ..PIECE
 };
-static BREAKING_THUNDER_HANDOFF: Gear = Gear {
+static BREAKING_THUNDER_HANDOFF: Effect = Effect {
     name: "Suoming S2: Outro",
     apply: Some(|f, row| {
-        let (stat, each, of) = const { line(B1312, "1312010055") };
+        let (stat, each, of) = const { B1312.line(1312010055) };
         row.add(stat, each * f.stacks_of(&UNISON_BOON).min(4) as f64, of);
     }),
-    ..buff(B1312, "1312010053")
+    ..B1312.buff(1312010053)
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Suoming S2: Breaking Thunder, Slaying Evil",
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[qte(&BREAKING_THUNDER_HANDOFF)], ..CHANGE }],
-    ..buff(B1312, "1312010051").worn()
+    ..B1312.buff(1312010051).worn()
 };
-static LONE_CANOPY: Gear = Gear { name: "Suoming S3: Lone Canopy, Solitary Road", ..buff(B1312, "1312010063") };
-static S3: Gear = Gear {
+static LONE_CANOPY: Effect = Effect { name: "Suoming S3: Lone Canopy, Solitary Road", ..B1312.buff(1312010063) };
+static S3: Effect = Effect {
     name: "Suoming S3: Lone Canopy, Solitary Road",
-    rows: rows(&["1312010061", "1312010062"]),
+    rows: rows(&[buff(1312010061), buff(1312010062)]),
     on_cast: Some(|f| {
         if f.runs_any(&[&INTRO_FLASH_RIFT, &INTRO_THUNDER_RENDING]) {
             grant_boon(f, &BOON_RESPONSE);
@@ -357,27 +362,27 @@ static S3: Gear = Gear {
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[own(&LONE_CANOPY)], ..CHANGE }],
     ..PIECE
 };
-static S4: Gear = Gear { name: "Suoming S4: Covenant Borne Upon the Heart", ..buff(B1312, "1312010104").worn() };
-static S5: Gear = Gear {
+static S4: Effect = Effect { name: "Suoming S4: Covenant Borne Upon the Heart", ..B1312.buff(1312010104).worn() };
+static S5: Effect = Effect {
     name: "Suoming S5: Seal Deep, Never Forgotten",
-    rows: rows(&["S5"]),
-    stats: &[line(B1312, "S5")],
+    rows: rows(&[sequence(5)]),
+    stats: &[B1312.line(sequence(5))],
     when: Trigger::Action(&[&LIBERATION_CAST]),
     ..PIECE
 };
-static NINE_SHADOWS: Gear = Gear {
+static NINE_SHADOWS: Effect = Effect {
     name: "Suoming S6: Nine Shadows at Her Side",
-    rows: rows(&["1312010091", "1312010092"]),
+    rows: rows(&[buff(1312010091), buff(1312010092)]),
     apply: Some(|f, row| row.add(UniqueAmp2, 1.5 * f.stacks_of(&UNISON_BOON) as f64, ANY)),
     ..BUFF
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Suoming S6: Nine Shadows at Her Side",
-    rows: rows(&["S6", "1312010090", "1312010093"]),
+    rows: rows(&[sequence(6), buff(1312010090), buff(1312010093)]),
     at_start: &[Change { gives: &[team(&NINE_SHADOWS)], ..CHANGE }],
     pays: &[
-        Pay { when: Trigger::Action(&[&ENGRAVED_HEART]), stats: &[line(B1312, "S6")], ..PAY },
-        Pay { when: Trigger::Held(&SEAL_MASTER), stats: &[line(B1312, "1312010093")], ..PAY },
+        Pay { when: Trigger::Action(&[&ENGRAVED_HEART]), stats: &[B1312.line(sequence(6))], ..PAY },
+        Pay { when: Trigger::Held(&SEAL_MASTER), stats: &[B1312.line(1312010093)], ..PAY },
     ],
     ..PIECE
 };
@@ -385,7 +390,7 @@ static S6: Gear = Gear {
 static FREQUENCY_BREAK: Action =
     Action { blocks: Blocks { swap: Some(92), ..BLOCKS }, timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 pub static SUOMING_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Suoming",
         at_start: &[Change { gives: &[own(&BOON_REACTOR), own(&AWAKENED_MIND)], ..CHANGE }],
         on_cast: Some(|f| {

@@ -39,9 +39,9 @@ loaded! { Sonata:
 }
 
 fn bell_borne_geochelone(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_cast = const { &[Change { gives: &[team(&BELL_BORNE_SHIELD)], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[team(&BELL_BORNE_SHIELD)], ..CHANGE }] };
 }
-static BELL_BORNE_SHIELD: Gear = Gear {
+static BELL_BORNE_SHIELD: Effect = Effect {
     name: "Bell-Borne Geochelone: Bell-Borne Shield",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 10.0, ANY)],
@@ -49,16 +49,16 @@ static BELL_BORNE_SHIELD: Gear = Gear {
 };
 
 fn heron(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_cast = const { &[Change { gives: &[own(&HERON_READY)], ..CHANGE }] };
-    casts[0].gear.after_hit = const { &[Change { gains: &[(Energy, 1000.0)], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[own(&HERON_READY)], ..CHANGE }] };
+    casts[0].effect.after_hit = const { &[Change { gains: &[(Energy, 1000.0)], ..CHANGE }] };
 }
-static HERON_READY: Gear = Gear {
+static HERON_READY: Effect = Effect {
     name: "Impermanence Heron",
     duration: Duration::Frames(60 * 15),
     grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[next(&HERON_OUTRO)], ..CHANGE }],
     ..BUFF
 };
-static HERON_OUTRO: Gear = Gear {
+static HERON_OUTRO: Effect = Effect {
     name: "Impermanence Heron (outro)",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, ANY)],
@@ -73,14 +73,14 @@ fn stonewall_bracer(_: &mut Mainslot, casts: &mut Vec<Action>) {
         element: PHYSICAL,
         scaling: Scaling::Atk,
         bullets: const { &[blow(0, 0, 11264.0, &[(Energy, 176.0)]), blow(34, 15, 16896.0, &[(Energy, 264.0)])] },
-        gear: Gear { on_cast: Some(gain_shield), ..BUFF },
+        effect: Effect { on_cast: Some(gain_shield), ..BUFF },
         ..transform(64, Some(54))
     }];
 }
 
 const ROVER_HAVOC: u32 = 1604;
 fn dreamless(slot: &mut Mainslot, casts: &mut Vec<Action>) {
-    slot.gear.grants = const {
+    slot.effect.grants = const {
         &[Change {
             when: Trigger::All(&[
                 Trigger::Cast(&[Cast::Liberation]),
@@ -90,13 +90,14 @@ fn dreamless(slot: &mut Mainslot, casts: &mut Vec<Action>) {
             ..CHANGE
         }]
     };
-    casts[0].gear = Gear { stats: &[(DmgBonus, 50.0, ANY)], when: Trigger::Held(&DREAMLESS_ABYSS), ..BUFF };
+    casts[0].effect = Effect { stats: &[(DmgBonus, 50.0, ANY)], when: Trigger::Held(&DREAMLESS_ABYSS), ..BUFF };
 }
-static DREAMLESS_ABYSS: Gear = Gear { name: "Dreamless (Deadening Abyss)", duration: Duration::Frames(60 * 5), ..BUFF };
+static DREAMLESS_ABYSS: Effect =
+    Effect { name: "Dreamless (Deadening Abyss)", duration: Duration::Frames(60 * 5), ..BUFF };
 
 fn nm_crownless(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear = const {
-        Gear {
+    casts[0].effect = const {
+        Effect {
             stats: &[(DmgBonus, 20.0, ANY)],
             when: Trigger::Held(&NM_CROWNLESS_FOLLOW_UP),
             after_hit: &[Change { gives: &[own(&NM_CROWNLESS_FOLLOW_UP)], ..CHANGE }],
@@ -104,7 +105,8 @@ fn nm_crownless(_: &mut Mainslot, casts: &mut Vec<Action>) {
         }
     };
 }
-static NM_CROWNLESS_FOLLOW_UP: Gear = Gear { name: "Nightmare: Crownless", duration: Duration::Frames(60 * 2), ..BUFF };
+static NM_CROWNLESS_FOLLOW_UP: Effect =
+    Effect { name: "Nightmare: Crownless", duration: Duration::Frames(60 * 2), ..BUFF };
 
 fn nm_feilian_beringal(_: &mut Mainslot, casts: &mut Vec<Action>) {
     casts[0].bullets = const {
@@ -129,9 +131,9 @@ fn feilian_beringal(_: &mut Mainslot, casts: &mut Vec<Action>) {
     second.end_skill = Some(136);
     second.field_frames = Some(136);
     second.blocks = transform(136, Some(126)).blocks;
-    casts[1].gear.after_hit = const { &[Change { gives: &[own(&FEILIAN_BERINGAL_BUFF)], ..CHANGE }] };
+    casts[1].effect.after_hit = const { &[Change { gives: &[own(&FEILIAN_BERINGAL_BUFF)], ..CHANGE }] };
 }
-static FEILIAN_BERINGAL_BUFF: Gear = Gear {
+static FEILIAN_BERINGAL_BUFF: Effect = Effect {
     name: "Feilian Beringal",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, AERO), (DmgBonus, 12.0, HEAVY)],
@@ -139,7 +141,7 @@ static FEILIAN_BERINGAL_BUFF: Gear = Gear {
 };
 
 fn jue(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_cast = const { &[Change { gives: &[own(&CAN_GLIDE)], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[own(&CAN_GLIDE)], ..CHANGE }] };
     gives_at(&mut casts[0], 44, const { &[Change { gives: &[own(&JUE_BLESSING)], ..CHANGE }] });
 }
 static JUE_TICK: Action = Action {
@@ -150,12 +152,12 @@ static JUE_TICK: Action = Action {
     bullets: &[blow(0, 0, 1600.0, &[])],
     ..ACTION
 };
-static JUE_THUNDER: Gear = Gear {
+static JUE_THUNDER: Effect = Effect {
     duration: Duration::Frames(60 * 15),
     tick: Some(Tick { every: Every::Frames(60), fire: Fire::Play(&JUE_TICK), ..TICK }),
     ..BUFF
 };
-static JUE_BLESSING: Gear = Gear {
+static JUE_BLESSING: Effect = Effect {
     name: "Jué: Blessing of Time",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 16.0, SKILL)],
@@ -169,8 +171,8 @@ static JUE_BLESSING: Gear = Gear {
 };
 
 fn mech_abomination(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_cast = const { &[Change { gives: &[own(&MECH_ABOMINATION_ATK)], ..CHANGE }] };
-    casts[0].gear.at_hit = const { &[Change { plays: &[&MECH_WASTE], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[own(&MECH_ABOMINATION_ATK)], ..CHANGE }] };
+    casts[0].effect.at_hit = const { &[Change { plays: &[&MECH_WASTE], ..CHANGE }] };
 }
 static MECH_WASTE: Action = Action {
     label: "Mech Abomination: Mech Waste",
@@ -182,17 +184,17 @@ static MECH_WASTE: Action = Action {
     bullets: &[blow(53, 53, 32000.0, &[(Energy, 152.0)]), blow(121, 121, 16000.0, &[])],
     ..ACTION
 };
-static MECH_ABOMINATION_ATK: Gear =
-    Gear { name: "Mech Abomination", duration: Duration::Frames(60 * 15), stats: &[(BonusAtk, 12.0, ANY)], ..BUFF };
+static MECH_ABOMINATION_ATK: Effect =
+    Effect { name: "Mech Abomination", duration: Duration::Frames(60 * 15), stats: &[(BonusAtk, 12.0, ANY)], ..BUFF };
 
-const LINGERING_TUNES_FIVE: Gear =
-    Gear { grants: &[Change { when: Trigger::Active, gives: &[own(&LINGERING_TUNES_CLOCK)], ..CHANGE }], ..PIECE };
-static LINGERING_TUNES_CLOCK: Gear = Gear {
+const LINGERING_TUNES_FIVE: Effect =
+    Effect { grants: &[Change { when: Trigger::Active, gives: &[own(&LINGERING_TUNES_CLOCK)], ..CHANGE }], ..PIECE };
+static LINGERING_TUNES_CLOCK: Effect = Effect {
     tick: Some(Tick { every: Every::Frames(90), fire: Fire::Now(|f| f.apply(&LINGERING_TUNES_STACKS, 1)), ..TICK }),
     lost_on_swap: true,
     ..BUFF
 };
-static LINGERING_TUNES_STACKS: Gear = Gear {
+static LINGERING_TUNES_STACKS: Effect = Effect {
     name: "Lingering Tunes 5pc",
     shows: Shows::By(|_, stacks| format!("Lingering Tunes x{stacks}")),
     max_stacks: 4,
@@ -203,9 +205,9 @@ static LINGERING_TUNES_STACKS: Gear = Gear {
 };
 
 fn tempest_mephis(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[1].gear.after_hit = const { &[Change { gives: &[own(&TEMPEST_MEPHIS_BUFF)], ..CHANGE }] };
+    casts[1].effect.after_hit = const { &[Change { gives: &[own(&TEMPEST_MEPHIS_BUFF)], ..CHANGE }] };
 }
-static TEMPEST_MEPHIS_BUFF: Gear = Gear {
+static TEMPEST_MEPHIS_BUFF: Effect = Effect {
     name: "Tempest Mephis",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, ELECTRO), (DmgBonus, 12.0, HEAVY)],
@@ -213,11 +215,11 @@ static TEMPEST_MEPHIS_BUFF: Gear = Gear {
 };
 
 fn thundering_mephis(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[5].gear.after_hit = const {
+    casts[5].effect.after_hit = const {
         &[Change { when: Trigger::If(|f| f.bullet == Some(0)), gives: &[own(&THUNDERING_MEPHIS_WINDOW)], ..CHANGE }]
     };
 }
-static THUNDERING_MEPHIS_WINDOW: Gear = Gear {
+static THUNDERING_MEPHIS_WINDOW: Effect = Effect {
     name: "Thundering Mephis",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, ELECTRO), (DmgBonus, 12.0, LIBERATION)],
@@ -225,15 +227,19 @@ static THUNDERING_MEPHIS_WINDOW: Gear = Gear {
 };
 
 fn fallacy(slot: &mut Mainslot, casts: &mut Vec<Action>) {
-    slot.gear = const {
-        Gear { name: "Fallacy of No Return", stats: &[(ER, 10.0, ANY)], when: Trigger::Team(&FALLACY_TEAM), ..PIECE }
+    slot.effect = const {
+        Effect { name: "Fallacy of No Return", stats: &[(ER, 10.0, ANY)], when: Trigger::Team(&FALLACY_TEAM), ..PIECE }
     };
-    casts[0].gear.at_cast = const { &[Change { gives: &[team(&FALLACY_TEAM)], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[team(&FALLACY_TEAM)], ..CHANGE }] };
 }
-static FALLACY_TEAM: Gear =
-    Gear { name: "Fallacy of No Return", duration: Duration::Frames(60 * 20), stats: &[(BonusAtk, 10.0, ANY)], ..BUFF };
+static FALLACY_TEAM: Effect = Effect {
+    name: "Fallacy of No Return",
+    duration: Duration::Frames(60 * 20),
+    stats: &[(BonusAtk, 10.0, ANY)],
+    ..BUFF
+};
 
-const FREEZING_FROST_FIVE: Gear = Gear {
+const FREEZING_FROST_FIVE: Effect = Effect {
     grants: &[Change {
         when: Trigger::Cast(&[Cast::Basic, Cast::Heavy]),
         gives: &[own(&FREEZING_FROST_BUFF)],
@@ -241,7 +247,7 @@ const FREEZING_FROST_FIVE: Gear = Gear {
     }],
     ..PIECE
 };
-static FREEZING_FROST_BUFF: Gear = Gear {
+static FREEZING_FROST_BUFF: Effect = Effect {
     name: "Freezing Frost 5pc",
     max_stacks: 3,
     duration: Duration::Frames(60 * 15),
@@ -250,52 +256,52 @@ static FREEZING_FROST_BUFF: Gear = Gear {
     ..BUFF
 };
 
-const MOLTEN_RIFT_FIVE: Gear = Gear {
+const MOLTEN_RIFT_FIVE: Effect = Effect {
     grants: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&MOLTEN_RIFT_BUFF)], ..CHANGE }],
     ..PIECE
 };
-static MOLTEN_RIFT_BUFF: Gear =
-    Gear { name: "Molten Rift 5pc", duration: Duration::Frames(60 * 15), stats: &[(DmgBonus, 30.0, FUSION)], ..BUFF };
+static MOLTEN_RIFT_BUFF: Effect =
+    Effect { name: "Molten Rift 5pc", duration: Duration::Frames(60 * 15), stats: &[(DmgBonus, 30.0, FUSION)], ..BUFF };
 
-const VOID_THUNDER_FIVE: Gear = Gear {
+const VOID_THUNDER_FIVE: Effect = Effect {
     grants: &[
         Change { when: Trigger::Cast(&[Cast::Heavy]), gives: &[own(&VOID_THUNDER_HEAVY)], ..CHANGE },
         Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&VOID_THUNDER_SKILL)], ..CHANGE },
     ],
     ..PIECE
 };
-static VOID_THUNDER_HEAVY: Gear = Gear {
+static VOID_THUNDER_HEAVY: Effect = Effect {
     name: "Void Thunder 5pc (heavy)",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 15.0, ELECTRO)],
     ..BUFF
 };
-static VOID_THUNDER_SKILL: Gear = Gear {
+static VOID_THUNDER_SKILL: Effect = Effect {
     name: "Void Thunder 5pc (skill)",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 15.0, ELECTRO)],
     ..BUFF
 };
 
-const SIERRA_GALE_FIVE: Gear = Gear {
+const SIERRA_GALE_FIVE: Effect = Effect {
     grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&SIERRA_GALE_BUFF)], ..CHANGE }],
     ..PIECE
 };
-static SIERRA_GALE_BUFF: Gear =
-    Gear { name: "Sierra Gale 5pc", duration: Duration::Frames(60 * 15), stats: &[(DmgBonus, 30.0, AERO)], ..BUFF };
+static SIERRA_GALE_BUFF: Effect =
+    Effect { name: "Sierra Gale 5pc", duration: Duration::Frames(60 * 15), stats: &[(DmgBonus, 30.0, AERO)], ..BUFF };
 
-const CELESTIAL_LIGHT_FIVE: Gear = Gear {
+const CELESTIAL_LIGHT_FIVE: Effect = Effect {
     grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&CELESTIAL_LIGHT_BUFF)], ..CHANGE }],
     ..PIECE
 };
-static CELESTIAL_LIGHT_BUFF: Gear = Gear {
+static CELESTIAL_LIGHT_BUFF: Effect = Effect {
     name: "Celestial Light 5pc",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 30.0, SPECTRO)],
     ..BUFF
 };
 
-const HAVOC_ECLIPSE_FIVE: Gear = Gear {
+const HAVOC_ECLIPSE_FIVE: Effect = Effect {
     grants: &[Change {
         when: Trigger::Cast(&[Cast::Basic, Cast::Heavy]),
         gives: &[own(&HAVOC_ECLIPSE_BUFF)],
@@ -303,7 +309,7 @@ const HAVOC_ECLIPSE_FIVE: Gear = Gear {
     }],
     ..PIECE
 };
-static HAVOC_ECLIPSE_BUFF: Gear = Gear {
+static HAVOC_ECLIPSE_BUFF: Effect = Effect {
     name: "Havoc Eclipse 5pc",
     max_stacks: 4,
     duration: Duration::Frames(60 * 15),
@@ -312,22 +318,22 @@ static HAVOC_ECLIPSE_BUFF: Gear = Gear {
     ..BUFF
 };
 
-const REJUVENATING_GLOW_FIVE: Gear = Gear {
+const REJUVENATING_GLOW_FIVE: Effect = Effect {
     grants: &[Change { when: Trigger::Applied(&[&HEALS]), gives: &[team(&REJUVENATING_GLOW_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static REJUVENATING_GLOW_TEAM: Gear = Gear {
+static REJUVENATING_GLOW_TEAM: Effect = Effect {
     name: "Rejuvenating Glow 5pc (team)",
     duration: Duration::Frames(60 * 30),
     stats: &[(BonusAtk, 15.0, ANY)],
     ..BUFF
 };
 
-const MOONLIT_CLOUDS_FIVE: Gear = Gear {
+const MOONLIT_CLOUDS_FIVE: Effect = Effect {
     grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[next(&MOONLIT_CLOUDS_OUTRO)], ..CHANGE }],
     ..PIECE
 };
-static MOONLIT_CLOUDS_OUTRO: Gear = Gear {
+static MOONLIT_CLOUDS_OUTRO: Effect = Effect {
     name: "Moonlit Clouds 5pc (outro)",
     duration: Duration::Frames(60 * 15),
     stats: &[(BonusAtk, 22.5, ANY)],
@@ -335,9 +341,9 @@ static MOONLIT_CLOUDS_OUTRO: Gear = Gear {
 };
 
 fn crownless(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_cast = const { &[Change { gives: &[own(&CROWNLESS_BUFF)], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[own(&CROWNLESS_BUFF)], ..CHANGE }] };
 }
-static CROWNLESS_BUFF: Gear = Gear {
+static CROWNLESS_BUFF: Effect = Effect {
     name: "Crownless",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, HAVOC), (DmgBonus, 12.0, SKILL)],
@@ -346,10 +352,10 @@ static CROWNLESS_BUFF: Gear = Gear {
 
 fn lampylumen_myriad(_: &mut Mainslot, casts: &mut Vec<Action>) {
     for cast in casts {
-        cast.gear.after_hit = const { &[Change { gives: &[own(&LAMPYLUMEN_MYRIAD_BUFF)], ..CHANGE }] };
+        cast.effect.after_hit = const { &[Change { gives: &[own(&LAMPYLUMEN_MYRIAD_BUFF)], ..CHANGE }] };
     }
 }
-static LAMPYLUMEN_MYRIAD_BUFF: Gear = Gear {
+static LAMPYLUMEN_MYRIAD_BUFF: Effect = Effect {
     name: "Lampylumen Myriad",
     max_stacks: 3,
     duration: Duration::Frames(60 * 15),
@@ -359,9 +365,9 @@ static LAMPYLUMEN_MYRIAD_BUFF: Gear = Gear {
 };
 
 fn mourning_aix(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[0].gear.at_cast = const { &[Change { gives: &[own(&MOURNING_AIX_BUFF)], ..CHANGE }] };
+    casts[0].effect.at_cast = const { &[Change { gives: &[own(&MOURNING_AIX_BUFF)], ..CHANGE }] };
 }
-static MOURNING_AIX_BUFF: Gear = Gear {
+static MOURNING_AIX_BUFF: Effect = Effect {
     name: "Mourning Aix",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, SPECTRO), (DmgBonus, 12.0, LIBERATION)],
@@ -369,9 +375,9 @@ static MOURNING_AIX_BUFF: Gear = Gear {
 };
 
 fn inferno_rider(_: &mut Mainslot, casts: &mut Vec<Action>) {
-    casts[2].gear.after_hit = const { &[Change { gives: &[own(&INFERNO_RIDER_BUFF)], ..CHANGE }] };
+    casts[2].effect.after_hit = const { &[Change { gives: &[own(&INFERNO_RIDER_BUFF)], ..CHANGE }] };
 }
-static INFERNO_RIDER_BUFF: Gear = Gear {
+static INFERNO_RIDER_BUFF: Effect = Effect {
     name: "Inferno Rider",
     duration: Duration::Frames(60 * 15),
     stats: &[(DmgBonus, 12.0, FUSION), (DmgBonus, 12.0, BASIC)],

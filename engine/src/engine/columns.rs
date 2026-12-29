@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::gear::Convert;
+use super::effect::Convert;
 use super::stats::{Adds, Factors, Row, STATS, Scaling, Stat, floored, fold, on_average, raised, split};
 
 // What an outfit adds to a hit: a column holds a stat on each of its mainstats.
@@ -69,10 +69,10 @@ pub fn each_bit(mut bits: u64) -> impl Iterator<Item = usize> {
 }
 impl Columns {
     // What each of those hits in turn deals on average on everything. `alone`: their factors on nothing but `row`.
-    pub fn averages<'a, E: Iterator<Item = Extra<'a>>>(
+    pub fn averages<'a, I: Iterator<Item = Extra<'a>>>(
         &mut self,
         (row, converts, alone): (&Row, &[(&'static Convert, f64)], &Factors),
-        extras: impl Fn(usize) -> E,
+        extras: impl Fn(usize) -> I,
         echoes: &[Rc<Added>],
         mvs: impl Iterator<Item = f64>,
         out: &mut Vec<f64>,

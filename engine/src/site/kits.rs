@@ -69,9 +69,9 @@ pub fn kits() -> Value {
             })
         });
         for slot in slots() {
-            let Some(id) = echo_id(slot.gear.name) else { continue };
+            let Some(id) = echo_id(slot.effect.name) else { continue };
             let casts = || slot.actions.iter().map(|a| action(a.press())).collect::<Value>();
-            echoes.entry(id.to_string()).or_insert_with(|| json!({ "name": slot.gear.name, "actions": casts() }));
+            echoes.entry(id.to_string()).or_insert_with(|| json!({ "name": slot.effect.name, "actions": casts() }));
         }
     }
     json!({ "kits": kits, "echoes": echoes })

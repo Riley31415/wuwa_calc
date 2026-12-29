@@ -17,15 +17,15 @@ loaded! { [Weapon]:
     NIGHTMARES_DESIRE = weapon(Rarity::Limited, 21050126, NIGHTMARES_DESIRE_GEAR);
 }
 
-const RIME_DRAPED_SPROUTS_GEAR: [Gear; 5] = ranks!(R => {
-    static OFF_FIELD: Gear = Gear {
+const RIME_DRAPED_SPROUTS_GEAR: [Effect; 5] = ranks!(R => {
+    static OFF_FIELD: Effect = Effect {
         name: "Rime-Draped Sprouts: Panorama (outro)",
         duration: Duration::Frames(60 * 27),
         stats: &[(DmgBonus, [52.0, 65.0, 78.0, 91.0, 104.0][R], BASIC)],
         when: Trigger::Not(&Trigger::Active),
         ..BUFF
     };
-    static PANORAMA: Gear = Gear {
+    static PANORAMA: Effect = Effect {
         name: "Rime-Draped Sprouts: Panorama (skill)",
         max_stacks: 3,
         duration: Duration::Frames(60 * 6),
@@ -40,15 +40,15 @@ const RIME_DRAPED_SPROUTS_GEAR: [Gear; 5] = ranks!(R => {
         }],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&PANORAMA)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const STRINGMASTER_GEAR: [Gear; 5] = ranks!(R => {
+const STRINGMASTER_GEAR: [Effect; 5] = ranks!(R => {
     const ATK: f64 = [12.0, 15.0, 18.0, 21.0, 24.0][R];
-    static ELECTRIC_AMPLIFICATION: Gear = Gear {
+    static ELECTRIC_AMPLIFICATION: Effect = Effect {
         name: "Stringmaster: Electric Amplification",
         max_stacks: 2,
         duration: Duration::Frames(60 * 5),
@@ -58,18 +58,18 @@ const STRINGMASTER_GEAR: [Gear; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Gear {
+    Effect {
         after_hit: &[Change { when: Trigger::Type(&[SKILL]), gives: &[own(&ELECTRIC_AMPLIFICATION)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const WHISPERS_OF_SIRENS_GEAR: [Gear; 5] = ranks!(R => {
-    static GENTLE_DREAM: Gear = Gear {
+const WHISPERS_OF_SIRENS_GEAR: [Effect; 5] = ranks!(R => {
+    static GENTLE_DREAM: Effect = Effect {
         name: "Whispers of Sirens: Gentle Dream",
         max_stacks: 2,
         duration: Duration::Frames(60 * 10),
-        lost_on: Trigger::SwapOut,
+        lost_at_cast: Trigger::SwapOut,
         pays: &[
             Pay { stats: &[(DmgBonus, [40.0, 50.0, 60.0, 70.0, 80.0][R], BASIC)], ..PAY },
             Pay {
@@ -80,20 +80,20 @@ const WHISPERS_OF_SIRENS_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    Gear {
+    Effect {
         on_cast: Some(|f| stack_per_echo(f, &GENTLE_DREAM)),
         ..PIECE
     }
 });
 
-const STELLAR_SYMPHONY_GEAR: [Gear; 5] = ranks!(R => {
-    static ASTRAL_EVOLVEMENT: Gear = Gear {
+const STELLAR_SYMPHONY_GEAR: [Effect; 5] = ranks!(R => {
+    static ASTRAL_EVOLVEMENT: Effect = Effect {
         name: "Stellar Symphony: Astral Evolvement (team)",
         duration: Duration::Frames(60 * 30),
         stats: &[(BonusAtk, [14.0, 17.5, 21.0, 24.5, 28.0][R], ANY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
         grants: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Applied(&[&HEALS])]),
@@ -104,8 +104,8 @@ const STELLAR_SYMPHONY_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const LUMINOUS_HYMN_GEAR: [Gear; 5] = ranks!(R => {
-    static HOMEBUILDERS_ANTHEM: Gear = Gear {
+const LUMINOUS_HYMN_GEAR: [Effect; 5] = ranks!(R => {
+    static HOMEBUILDERS_ANTHEM: Effect = Effect {
         name: "Luminous Hymn: Homebuilder's Anthem",
         max_stacks: 3,
         duration: Duration::Frames(60 * 6),
@@ -116,27 +116,27 @@ const LUMINOUS_HYMN_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static HOMEBUILDERS_FRAZZLE: Gear = Gear {
+    static HOMEBUILDERS_FRAZZLE: Effect = Effect {
         name: "Luminous Hymn: Homebuilder's Anthem (frazzle)",
         duration: Duration::Frames(60 * 30),
         stats: &[(Amp, [30.0, 37.5, 45.0, 52.5, 60.0][R], SPECTRO_FRAZZLE)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[enemy(&HOMEBUILDERS_FRAZZLE)], ..CHANGE }],
         after_hit: &[Change { when: Trigger::Enemy(&FRAZZLE), gives: &[own(&HOMEBUILDERS_ANTHEM)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const FORGED_DWARF_STAR_GEAR: [Gear; 5] = ranks!(R => {
-    static DISSOLUTION_TEAM: Gear = Gear {
+const FORGED_DWARF_STAR_GEAR: [Effect; 5] = ranks!(R => {
+    static DISSOLUTION_TEAM: Effect = Effect {
         name: "Forged Dwarf Star: Dissolution (team)",
         duration: Duration::Frames(60 * 15),
         stats: &[(BonusAtk, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
         ..BUFF
     };
-    static DISSOLUTION: Gear = Gear {
+    static DISSOLUTION: Effect = Effect {
         name: "Forged Dwarf Star: Dissolution",
         duration: Duration::Frames(60 * 5),
         stats: &[(DmgBonus, [36.0, 45.0, 54.0, 63.0, 72.0][R], LIBERATION)],
@@ -149,7 +149,7 @@ const FORGED_DWARF_STAR_GEAR: [Gear; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Inflicts(&[&BURST, &STRAIN_SHIFTING]),
             gives: &[own(&DISSOLUTION)],
@@ -159,18 +159,18 @@ const FORGED_DWARF_STAR_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const FIRSTLIGHTS_HERALD_GEAR: [Gear; 5] = ranks!(R => {
-    static SNOW_TAINT: Gear =
-        Gear { name: "Firstlight's Herald: Snow Taint", duration: Duration::Frames(60 * 6), ..BUFF };
-    static RIPPLES: Gear = Gear { name: "Firstlight's Herald: Ripples", duration: Duration::Frames(60 * 6), ..BUFF };
-    static SPRING_WREATH: Gear = Gear {
+const FIRSTLIGHTS_HERALD_GEAR: [Effect; 5] = ranks!(R => {
+    static SNOW_TAINT: Effect =
+        Effect { name: "Firstlight's Herald: Snow Taint", duration: Duration::Frames(60 * 6), ..BUFF };
+    static RIPPLES: Effect = Effect { name: "Firstlight's Herald: Ripples", duration: Duration::Frames(60 * 6), ..BUFF };
+    static SPRING_WREATH: Effect = Effect {
         name: "Firstlight's Herald: Spring Wreath (team)",
         duration: Duration::Frames(60 * 6),
         stats: &[(BonusAtk, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)],
         ..BUFF
     };
     const BOTH_MARKS: Trigger = Trigger::All(&[Trigger::Held(&SNOW_TAINT), Trigger::Held(&RIPPLES)]);
-    Gear {
+    Effect {
         on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
         grants: &[
             Change { when: Trigger::Inflicts(&[&CHAFE]), gives: &[own(&SNOW_TAINT)], ..CHANGE },
@@ -190,8 +190,8 @@ const FIRSTLIGHTS_HERALD_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const BLOOMING_JADEHAVEN_GEAR: [Gear; 5] = ranks!(R => {
-    static HUNDREDFOLD_ARTIFICE: Gear = Gear {
+const BLOOMING_JADEHAVEN_GEAR: [Effect; 5] = ranks!(R => {
+    static HUNDREDFOLD_ARTIFICE: Effect = Effect {
         name: "Blooming Jadehaven: Hundredfold Artifice",
         duration: Duration::Frames(60 * 30),
         stats: &[(Amp, [36.0, 45.0, 54.0, 63.0, 72.0][R], SKILL)],
@@ -202,14 +202,14 @@ const BLOOMING_JADEHAVEN_GEAR: [Gear; 5] = ranks!(R => {
         }],
         ..BUFF
     };
-    static HUNDREDFOLD_ARTIFICE_FLARE: Gear = Gear {
+    static HUNDREDFOLD_ARTIFICE_FLARE: Effect = Effect {
         name: "Blooming Jadehaven: Hundredfold Artifice (flare)",
         duration: Duration::Frames(60 * 30),
         stats: &[(Amp, [30.0, 37.5, 45.0, 52.5, 60.0][R], ELECTRO_FLARE)],
         when: Trigger::Active,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Any(&[Trigger::Inflicts(&[&FLARE]), UNISON_RESPONDED]),
             gives: &[own(&HUNDREDFOLD_ARTIFICE), own(&HUNDREDFOLD_ARTIFICE_FLARE)],
@@ -219,8 +219,8 @@ const BLOOMING_JADEHAVEN_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const LETHEAN_ELEGY_GEAR: [Gear; 5] = ranks!(R => {
-    static UNDERWORLD_REQUIEM: Gear = Gear {
+const LETHEAN_ELEGY_GEAR: [Effect; 5] = ranks!(R => {
+    static UNDERWORLD_REQUIEM: Effect = Effect {
         name: "Lethean Elegy: Underworld Requiem",
         duration: Duration::Frames(60 * 12),
         stats: &[
@@ -230,26 +230,26 @@ const LETHEAN_ELEGY_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    Gear {
+    Effect {
         after_hit: &[Change { when: Trigger::Type(&[ECHO]), gives: &[own(&UNDERWORLD_REQUIEM)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const FREEZE_FRAME_GEAR: [Gear; 5] = ranks!(R => {
-    static LIGHTS_OFFERING: Gear = Gear {
+const FREEZE_FRAME_GEAR: [Effect; 5] = ranks!(R => {
+    static LIGHTS_OFFERING: Effect = Effect {
         name: "Freeze Frame: Light's Offering",
         duration: Duration::Frames(60 * 12),
         stats: &[(DmgBonus, [30.0, 37.5, 45.0, 52.5, 60.0][R], GLACIO)],
         ..BUFF
     };
-    static LIGHTS_OFFERING_TEAM: Gear = Gear {
+    static LIGHTS_OFFERING_TEAM: Effect = Effect {
         name: "Freeze Frame: Light's Offering (team)",
         duration: Duration::Frames(60 * 30),
         stats: &[(BonusAtk, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Inflicts(&[&CHAFE]), gives: &[own(&LIGHTS_OFFERING)], ..CHANGE },
             Change { when: Trigger::Inflicts(&[&CHAFE]), gives: &[team(&LIGHTS_OFFERING_TEAM)], ..CHANGE },
@@ -258,26 +258,26 @@ const FREEZE_FRAME_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const NIGHTMARES_DESIRE_GEAR: [Gear; 5] = ranks!(R => {
-    static BLOOMING_DESIRES_SKILL: Gear = Gear {
+const NIGHTMARES_DESIRE_GEAR: [Effect; 5] = ranks!(R => {
+    static BLOOMING_DESIRES_SKILL: Effect = Effect {
         name: "Nightmare's Desire: Blooming Desires (skill)",
         duration: Duration::Frames(60 * 8),
         stats: &[(DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], BASIC)],
         ..BUFF
     };
-    static BLOOMING_DESIRES_CONCORD_SHIFTING: Gear = Gear {
+    static BLOOMING_DESIRES_CONCORD_SHIFTING: Effect = Effect {
         name: "Nightmare's Desire: Blooming Desires (concord shifting)",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], FUSION)],
         ..BUFF
     };
-    static BLOOMING_DESIRES_TEAM: Gear = Gear {
+    static BLOOMING_DESIRES_TEAM: Effect = Effect {
         name: "Nightmare's Desire: Blooming Desires (team)",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&BLOOMING_DESIRES_SKILL)], ..CHANGE },
             Change {

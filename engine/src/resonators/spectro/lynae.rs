@@ -1,4 +1,4 @@
-use crate::buffs::{B1509, buff, line};
+use crate::buffs::B1509;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
 use crate::echoes::lahairoi::{HYVATIA, HYVATIA_MAINSLOT, NEONLIGHT_LEAP, REEL, VOIDWING_MOTH, VOIDWING_MOTH_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -15,19 +15,19 @@ use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 const LYNAE_ACTION: Action = Action { renames: &[(Forte1, Forte2), (Forte2, Forte1), (Forte3, Kind::None)], ..ACTION };
 const OVERFLOW: &[Bullet] = &[Bullet { at: At::Effect(Forte2), ..BULLET }];
 
-static KALEIDOSCOPIC_PARADE: Gear = Gear {
+static KALEIDOSCOPIC_PARADE: Effect = Effect {
     name: "Lynae: Kaleidoscopic Parade",
-    rows: rows(&["15090000111"]),
-    lost_on: Trigger::Any(&[
+    rows: rows(&[buff(15090000111)]),
+    lost_at_cast: Trigger::Any(&[
         Trigger::Action(&[&LYNAE_STYLE_PALETTES_HOLD]),
         Trigger::All(&[Trigger::Action(&[&LETS_HIT_THE_ROAD]), Trigger::Not(&Trigger::Held(&S6))]),
     ]),
     ..BUFF
 };
-static VIVID_TOMORROW_READY: Gear = Gear {
+static VIVID_TOMORROW_READY: Effect = Effect {
     name: "Lynae: To a Vivid Tomorrow! Ready",
-    rows: rows(&["skill 1509005"]),
-    lost_on: Trigger::Action(&[&VIVID_TOMORROW]),
+    rows: rows(&[skill(1509005)]),
+    lost_at_cast: Trigger::Action(&[&VIVID_TOMORROW]),
     ..BUFF
 };
 
@@ -85,7 +85,7 @@ static SPARK_COLLISION: Action = Action {
     anim_priority: &[(0, 4), (84, 5), (156, 1)],
     blocks: Blocks { swap: Some(84), ..BLOCKS },
     bullets: &[Bullet { at: At::Hit(1), ..SPARK_LV3 }, Bullet { at: At::Hit(2), ..SPARK_LV3 }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&KALEIDOSCOPIC_PARADE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&KALEIDOSCOPIC_PARADE)], ..CHANGE }], ..BUFF },
     ..LYNAE_ACTION
 };
 
@@ -166,7 +166,7 @@ static VISUAL_IMPACT: Action = Action {
     label: "Visual Impact",
     plays: &[play(M1509, "1509037 AM_Skill06_End midair")],
     input_priority: 2,
-    gear: Gear { at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB)], ..CHANGE }], ..BUFF },
     ..TRUE_COLOR
 };
 const LEAPS: &[&Action] = &[&POLYCHROME_LEAP1, &POLYCHROME_LEAP2, &POLYCHROME_LEAP3];
@@ -199,7 +199,7 @@ static ADDITIVE_COLOR: Action = Action {
 static PRISMATIC_OVERBLAST_CAST: Action = Action {
     label: "Prismatic Overblast",
     plays: &[play(M1509, "1509005 AM_Burst01")],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST), own(&VIVID_TOMORROW_READY)], ..CHANGE }],
         ..BUFF
     },
@@ -220,7 +220,7 @@ static LETS_HIT_THE_ROAD: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1509, "1509038 AM_SkillQte02")],
-    gear: Gear { at_cast: &[Change { gives: &[qte(&LYNAE_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&LYNAE_OUTRO)], ..CHANGE }], ..BUFF },
     ..LYNAE_ACTION
 };
 static SPECTRAL_ANALYSIS: Action = Action {
@@ -242,9 +242,9 @@ const LAYS_FLUX: &[&Action] = &[
     &VISUAL_IMPACT,
     &TIME_TO_SHOW_SOME_COLORS,
 ];
-static MODE_RUPTURE: Gear = Gear {
+static MODE_RUPTURE: Effect = Effect {
     name: "Resonance Mode - Tune Rupture",
-    rows: rows(&["1001009001", "1509002301"]),
+    rows: rows(&[buff(1001009001), buff(1509002301)]),
     at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     on_hit: Some(|f| {
         if f.runs_any(LAYS_FLUX) {
@@ -258,10 +258,10 @@ static MODE_RUPTURE: Gear = Gear {
     }),
     ..PIECE
 };
-static LYNAE_STRAIN_PAYOUT: Gear = Gear { rows: rows(&["1509002501"]), ..STRAIN_PAYOUT };
-static MODE_STRAIN: Gear = Gear {
+static LYNAE_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1509002501)]), ..STRAIN_PAYOUT };
+static MODE_STRAIN: Effect = Effect {
     name: "Resonance Mode - Tune Strain",
-    rows: rows(&["1001009002"]),
+    rows: rows(&[buff(1001009002)]),
     on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
     at_start: &[Change { gives: &[own(&LYNAE_STRAIN_PAYOUT), enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     on_hit: Some(|f| {
@@ -272,26 +272,26 @@ static MODE_STRAIN: Gear = Gear {
     ..PIECE
 };
 
-static PRISMATIC_OVERBLAST: Gear = Gear { name: "Lynae: Prismatic Overblast", ..buff(B1509, "1509002103") };
-static LYNAE_OUTRO: Gear = Gear {
+static PRISMATIC_OVERBLAST: Effect = Effect { name: "Lynae: Prismatic Overblast", ..B1509.buff(1509002103) };
+static LYNAE_OUTRO: Effect = Effect {
     name: "Lynae: Let's Hit the Road!",
-    rows: rows(&["2002203811", "2002203812", "2002203813"]),
-    stats: &[line(B1509, "2002203811"), line(B1509, "2002203812")],
+    rows: rows(&[buff(2002203811), buff(2002203812), buff(2002203813)]),
+    stats: &[B1509.line(2002203811), B1509.line(2002203812)],
     apply: Some(|f, row| {
         if f.stacks_on(f.member_of(&LYNAE_RESONATOR), &S2) > 0 {
-            let (stat, amount, to) = const { line(B1509, "2002203813") };
+            let (stat, amount, to) = const { B1509.line(2002203813) };
             row.credit(&S2, |row| row.add(stat, amount, to));
         }
     }),
-    ..buff(B1509, "2002203811")
+    ..B1509.buff(2002203811)
 };
-static SPECTRAL_ANALYSIS_TBB: Gear = Gear { name: "Lynae: Visual Impact", ..buff(B1509, "1509002003") };
+static SPECTRAL_ANALYSIS_TBB: Effect = Effect { name: "Lynae: Visual Impact", ..B1509.buff(1509002003) };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Colors Never Fade!", ..PIECE };
-static ADAPTIVE_OPTICS: Gear = Gear { name: "Inherent: Adaptive Optics", ..buff(B1509, "1509002401") };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Colors Never Fade!", ..PIECE };
+static ADAPTIVE_OPTICS: Effect = Effect { name: "Inherent: Adaptive Optics", ..B1509.buff(1509002401) };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: \"Adaptive Optics: Everyday Applications\"",
-    rows: rows(&["1509002402"]),
+    rows: rows(&[buff(1509002402)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&TIME_TO_SHOW_SOME_COLORS]),
         gives: &[own(&ADAPTIVE_OPTICS)],
@@ -300,32 +300,33 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Lynae S1: Days to be Painted Like a Canvas",
     when: Trigger::Action(LEAPS),
-    ..buff(B1509, "S1").worn()
+    ..B1509.buff(sequence(1)).worn()
 };
-static S2: Gear = Gear { name: "Lynae S2: Into Lights' Vanishing Point", ..buff(B1509, "1509001201").worn() };
-static S3: Gear = Gear { name: "Lynae S3: For One Brilliant Moment", when: TRUE_COLORS, ..buff(B1509, "S3").worn() };
-static S4: Gear = Gear { name: "Lynae S4: Shadows of a Wind Racer", ..buff(B1509, "1509001401").worn() };
-static S5: Gear = Gear {
+static S2: Effect = Effect { name: "Lynae S2: Into Lights' Vanishing Point", ..B1509.buff(1509001201).worn() };
+static S3: Effect =
+    Effect { name: "Lynae S3: For One Brilliant Moment", when: TRUE_COLORS, ..B1509.buff(sequence(3)).worn() };
+static S4: Effect = Effect { name: "Lynae S4: Shadows of a Wind Racer", ..B1509.buff(1509001401).worn() };
+static S5: Effect = Effect {
     name: "Lynae S5: Visions of a Future Unbound",
     when: Trigger::Action(&[&PRISMATIC_OVERBLAST_CAST]),
-    ..buff(B1509, "S5").worn()
+    ..B1509.buff(sequence(5)).worn()
 };
-static COLOR_OF_SOUL: Gear = Gear {
+static COLOR_OF_SOUL: Effect = Effect {
     name: "Lynae S6: Color of Soul",
-    rows: rows(&["1509001604"]),
+    rows: rows(&[buff(1509001604)]),
     max_stacks: 3,
-    stats: &[line(B1509, "1509001604")],
+    stats: &[B1509.line(1509001604)],
     per_stack: true,
     when: TRUE_COLORS,
-    lost_after: TRUE_COLORS,
+    lost_at_end: TRUE_COLORS,
     ..BUFF
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Lynae S6: Painted in My True Color",
-    rows: rows(&["1509001606", "1509001610"]),
+    rows: rows(&[buff(1509001606), buff(1509001610)]),
     at_cast: &[
         Change { when: Trigger::Action(&[&KHA]), gives: &[own(&COLOR_OF_SOUL)], ..CHANGE },
         Change {

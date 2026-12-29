@@ -1,7 +1,7 @@
+use super::effect::{BUFF, Change, E, Effect, Hook};
 use super::fight::{Fight, Wait};
 use super::frames::{Hit, Kind, Play};
 use super::gauges::Bars;
-use super::gear::{BUFF, Change, G, Gear, Hook};
 use super::stamina::Rate;
 use super::stats::*;
 use super::valid::View;
@@ -110,7 +110,7 @@ impl Need {
 pub struct Cooldown {
     pub frames: i32,
     pub charges: i32,
-    pub upgrade: Option<(G, i32, i32)>,
+    pub upgrade: Option<(E, i32, i32)>,
 }
 pub const COOLDOWN: Cooldown = Cooldown { frames: 0, charges: 1, upgrade: None };
 // A press's, by what it is shared by.
@@ -119,7 +119,7 @@ pub struct Recharge {
     pub key: usize,
     pub frames: i32,
     pub charges: i32,
-    pub upgrade: Option<(G, i32, i32)>,
+    pub upgrade: Option<(E, i32, i32)>,
 }
 
 // Everything unset (`None`, `Any`, empty) is as the game's data in `plays` has it: what is written is the exception.
@@ -166,8 +166,8 @@ pub struct Action {
     // Any press of one of these casts does for `after`.
     pub after_casts: &'static [Cast],
     pub cast_position: Position,
-    pub holds: &'static [G],
-    pub lacks: &'static [G],
+    pub holds: &'static [E],
+    pub lacks: &'static [E],
     pub needs: &'static [Need],
     // Taken only in the chaining window of the press it comes out of, whatever their priorities.
     pub in_window: bool,
@@ -175,7 +175,7 @@ pub struct Action {
     pub keeps_chain: bool,
     pub pace: Pace,
     // The echo this is the cast of: skipped where another is worn.
-    pub mainslot: Option<G>,
+    pub mainslot: Option<E>,
     // The press this is the same move as, on another input or frames.
     pub form_of: Option<&'static Action>,
     // A form that is its original in all but its input and conditions.
@@ -184,7 +184,7 @@ pub struct Action {
     pub resolve: Option<fn(&Fight, View) -> Option<&'static Action>>,
     // Holds the clock this long, asked as it is cast.
     pub waits: Option<fn(&Fight) -> Wait>,
-    pub gear: Gear,
+    pub effect: Effect,
     pub press: Made<Press>,
 }
 pub const ACTION: Action = Action {
@@ -233,7 +233,7 @@ pub const ACTION: Action = Action {
     inherits: false,
     resolve: None,
     waits: None,
-    gear: BUFF,
+    effect: BUFF,
     press: Made::new(),
 };
 // The same press on another input, its conditions written anew.
@@ -332,7 +332,7 @@ impl PartialEq for Press {
 pub struct Press {
     pub action: &'static Action,
     pub name: String,
-    // Those its own gear has something to run in.
+    // Those its own effects have something to run in.
     pub phases: u32,
     pub cast: Cast,
     pub shots: Vec<Shot>,
@@ -464,7 +464,7 @@ impl Press {
             || input == Input::None && (cast != Cast::None || !shots.is_empty());
         Press {
             action: a,
-            phases: a.gear.phases_used(),
+            phases: a.effect.phases_used(),
             name: Self::name(a, cast, midair_basic),
             cast,
             cut_frame: shots.iter().map(|s| s.commit).fold(0, i32::max),
@@ -724,7 +724,7 @@ impl Press {
         frames.get(at as usize).copied().unwrap_or(self.cut_frame)
     }
     pub fn splits(&self) -> bool {
-        let takes_time = self.action.waits.is_some() || !self.casts_instantly() && self.free_length() > 0;
+        let takes_time = self.action.waits.is_some() || self.pace != Pace::Background && self.free_length() > 0;
         match self.shots.len() {
             0 => takes_time,
             1 => self.cast == Cast::Outro || self.shots[0].at > 0 || takes_time,

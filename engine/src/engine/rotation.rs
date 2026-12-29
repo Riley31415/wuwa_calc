@@ -1,7 +1,7 @@
 use super::action::{ACTION, Action, FULL_CONCERTO, Need, P, Pace, Timing};
+use super::effect::E;
 use super::fight::{Fight, Wait};
 use super::frames::Kind;
-use super::gear::G;
 use super::stats::*;
 use super::valid::View;
 
@@ -196,7 +196,7 @@ fn leak(intros: Vec<P>, opens: Option<&'static Action>, early: bool, steps: Vec<
 
 impl Rotation {
     // Steps written for an echo nobody wears are left out.
-    pub fn new(words: &[Word], mainslot: G) -> Rotation {
+    pub fn new(words: &[Word], mainslot: E) -> Rotation {
         let mut out = Rotation::default();
         let mut built: Vec<Building> = Vec::new();
         let mut open: Option<usize> = None;
@@ -409,8 +409,8 @@ pub struct Step {
     pub visit: Visit,
     // Not the active member's.
     pub who: Option<usize>,
-    // The gear whose hook asked for it, in the active member's place.
-    pub gear: Option<G>,
+    // The effect whose hook asked for it, in the active member's place.
+    pub effect: Option<E>,
 }
 pub const STEP: Step = Step {
     does: Does::Dodge,
@@ -422,14 +422,14 @@ pub const STEP: Step = Step {
     no_skip: false,
     visit: Visit::Every,
     who: None,
-    gear: None,
+    effect: None,
 };
 impl Step {
     pub fn wait(wait: Wait) -> Step {
         Step { does: Does::Wait(wait), ..STEP }
     }
     pub fn written(&self) -> bool {
-        self.gear.is_none() && self.who.is_none()
+        self.effect.is_none() && self.who.is_none()
     }
     // Whether what it stands for can change while the press before it plays.
     pub fn varies(&self) -> bool {

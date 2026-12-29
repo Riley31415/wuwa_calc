@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use super::json::{self, Each, IfAny, Json, Number, Say, json};
 use super::scored::substat_values;
 use crate::engine::action::{NEVER, P, Shot, Timing};
+use crate::engine::effect::{Duration, E, Rows, row_text};
 use crate::engine::fight::{Fight, Part, Played, Wait};
 use crate::engine::frames::Kind;
 use crate::engine::gauges::Bars;
-use crate::engine::gear::{Duration, G, Rows};
 use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
 use crate::engine::trace::{Moment, Moved, Name, Pressed, Rosters, Shown, Source, Trace, When};
@@ -238,10 +238,10 @@ impl<'a> Report<'a> {
     fn is_field(&self, row: usize) -> bool {
         self.f.rows[row].press.action.field
     }
-    fn field(&self, line: &Line) -> Option<G> {
-        let of = |row: usize| self.press(row).by.as_ref().filter(|_| self.is_field(row)).map(|(_, gear)| *gear);
+    fn field(&self, line: &Line) -> Option<E> {
+        let of = |row: usize| self.press(row).by.as_ref().filter(|_| self.is_field(row)).map(|(_, effect)| *effect);
         let first = of(line.shown)?;
-        line.rows.iter().all(|&row| of(row).is_some_and(|gear| std::ptr::eq(gear, first))).then_some(first)
+        line.rows.iter().all(|&row| of(row).is_some_and(|effect| std::ptr::eq(effect, first))).then_some(first)
     }
     // All of a field's hits in one line.
     fn sum(&self, field: usize, rows: &[usize]) -> Line {
@@ -261,7 +261,7 @@ impl<'a> Report<'a> {
     // What a field dealt goes under the press that laid it as well, added up.
     fn with_fields(&self, mut sections: Vec<Vec<Line>>) -> Vec<Vec<Line>> {
         struct Field {
-            gear: G,
+            effect: E,
             press: P,
             // The line that laid it, or else its section.
             laid_at: Result<usize, usize>,
@@ -269,27 +269,28 @@ impl<'a> Report<'a> {
             rows: Vec<usize>,
         }
         let mut fields: Vec<Field> = Vec::new();
-        let mut put_up: Vec<(G, usize)> = Vec::new();
+        let mut put_up: Vec<(E, usize)> = Vec::new();
         for (at, line) in sections.iter_mut().flatten().enumerate() {
-            if let Some(gear) = self.field(line) {
+            if let Some(effect) = self.field(line) {
                 let Played { press, section, .. } = self.f.rows[line.shown];
-                let laid = put_up.iter().rev().find(|(of, _)| std::ptr::eq(*of, gear));
+                let laid = put_up.iter().rev().find(|(of, _)| std::ptr::eq(*of, effect));
                 let laid_at = laid.map(|&(_, at)| at).ok_or(section);
-                let same =
-                    |f: &Field| f.laid_at == laid_at && (std::ptr::eq(f.gear, gear) || std::ptr::eq(f.press, press));
+                let same = |f: &Field| {
+                    f.laid_at == laid_at && (std::ptr::eq(f.effect, effect) || std::ptr::eq(f.press, press))
+                };
                 let known = fields.iter().position(same).unwrap_or_else(|| {
-                    fields.push(Field { gear, press, laid_at, under: laid_at.unwrap_or(at), rows: Vec::new() });
+                    fields.push(Field { effect, press, laid_at, under: laid_at.unwrap_or(at), rows: Vec::new() });
                     fields.len() - 1
                 });
                 line.field = Some(known);
                 fields[known].rows.extend(&line.rows);
             }
-            // A press lays what its own gear plays.
-            put_up.extend(line.rows.iter().map(|&row| (&self.f.rows[row].press.action.gear, at)));
+            // A press lays what its own effect plays.
+            put_up.extend(line.rows.iter().map(|&row| (&self.f.rows[row].press.action.effect, at)));
             let moments = line.rows.iter().flat_map(|&row| self.of(row));
             // One that stands for good is nobody's to lay again.
-            let passing = |gear: &&G| gear.tick.is_some() || !matches!(gear.duration, Duration::Frames(0));
-            put_up.extend(moments.flat_map(|m| &m.put_up).filter(passing).map(|&gear| (gear, at)));
+            let passing = |effect: &&E| effect.tick.is_some() || !matches!(effect.duration, Duration::Frames(0));
+            put_up.extend(moments.flat_map(|m| &m.put_up).filter(passing).map(|&effect| (effect, at)));
         }
         let mut at = 0;
         let mut placed = |line: Line| {
@@ -465,7 +466,7 @@ pub fn report(run: &Run, team: &[Build], score: Json) -> Json {
     json!({
         "energy": Each(run.er.iter().enumerate().map(|(who, &er)| energy(f, trace, who, er))),
         "erRolls": Each(team.iter().zip(&run.er).map(rolls)),
-        "gameRows": Each(said.game_rows.iter().map(|rows| Each(rows.iter()))),
+        "gameRows": Each(said.game_rows.iter().map(|rows| Each(rows.iter().map(|&row| row_text(row))))),
         "members": Each(f.members.iter().map(|m| m.resonator.name)),
         "presses": Each(said.presses.iter().map(|p| pressed(p))),
         "rows": rows,

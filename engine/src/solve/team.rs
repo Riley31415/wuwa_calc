@@ -233,14 +233,14 @@ impl Fights<'_> {
             f.trace = Some(Box::new(Trace::new(worn.collect())));
         }
         for (who, &(of, pick)) in team.iter().enumerate() {
-            for (slot, gear) in pick.slots(of) {
+            for (slot, effect) in pick.slots(of) {
                 if !is_beside(who, slot) {
-                    gear.for_each(|gear| f.equip(who, gear));
+                    effect.for_each(|effect| f.equip(who, effect));
                     continue;
                 }
                 let here = |(_, (on, worn)): &(usize, &Choice)| *on == who && worn.slot() == slot;
                 for (at, (_, worn)) in beside.iter().enumerate().filter(here) {
-                    worn.gear(of).for_each(|gear| f.equip_beside(at + 1, who, gear));
+                    worn.effect(of).for_each(|effect| f.equip_beside(at + 1, who, effect));
                 }
             }
         }

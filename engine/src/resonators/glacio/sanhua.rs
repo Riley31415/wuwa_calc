@@ -1,4 +1,4 @@
-use crate::buffs::{B1102, buff};
+use crate::buffs::B1102;
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -13,7 +13,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 static FREEZING_THORNS: Action = Action {
     label: "Freezing Thorns",
     plays: &[play(M1102, "1102040 AM_SkillQte")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&THORN)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&THORN)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static SILVERSNOW: Action = Action {
@@ -21,19 +21,19 @@ static SILVERSNOW: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&SANHUA_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&SANHUA_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static ETERNAL_FROST: Action = Action {
     label: "Eternal Frost",
     plays: &[play(M1102, "1102020 AM_Skill02")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static GLACIAL_GAZE: Action = Action {
     label: "Glacial Gaze",
     plays: &[play(M1102, "1102030 AM_Burst01")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -85,7 +85,7 @@ static DETONATE: Action = Action {
         }),
         ..BULLET
     }],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if f.is_held(&S2) {
                 f.add_stamina(1000.0);
@@ -135,46 +135,46 @@ static BURST_GLACIER: Action = Action {
     ..ICE_BURST
 };
 const BURSTS: Trigger = Trigger::Action(&[&BURST_THORN, &BURST_PRISM, &BURST_GLACIER]);
-static THORN: Gear = Gear { name: "Sanhua: Ice Thorn", rows: rows(&["bullet 1102040001"]), ..BUFF };
-static PRISM: Gear = Gear { name: "Sanhua: Ice Prism", rows: rows(&["bullet 1102020002"]), ..BUFF };
-static GLACIER: Gear = Gear {
+static THORN: Effect = Effect { name: "Sanhua: Ice Thorn", rows: rows(&[bullet(1102040001)]), ..BUFF };
+static PRISM: Effect = Effect { name: "Sanhua: Ice Prism", rows: rows(&[bullet(1102020002)]), ..BUFF };
+static GLACIER: Effect = Effect {
     name: "Sanhua: Glacier",
-    rows: rows(&["bullet 1102030001"]),
+    rows: rows(&[bullet(1102030001)]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 5),
     ..BUFF
 };
 
-static SANHUA_OUTRO: Gear = Gear { name: "Sanhua: Outro", ..buff(B1102, "2002200611") };
+static SANHUA_OUTRO: Effect = Effect { name: "Sanhua: Outro", ..B1102.buff(2002200611) };
 
-static CONDENSATION: Gear = Gear { name: "Inherent: Condensation", ..buff(B1102, "1102951002") };
-static INHERENT_1: Gear = Gear {
+static CONDENSATION: Effect = Effect { name: "Inherent: Condensation", ..B1102.buff(1102951002) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Condensation",
-    rows: rows(&["1102951001"]),
+    rows: rows(&[buff(1102951001)]),
     at_cast: &[Change { when: Trigger::Action(&[&FREEZING_THORNS]), gives: &[own(&CONDENSATION)], ..CHANGE }],
     ..PIECE
 };
-static AVALANCHE: Gear = Gear { name: "Inherent: Avalanche", when: BURSTS, ..buff(B1102, "1102952002") };
-static INHERENT_2: Gear = Gear {
+static AVALANCHE: Effect = Effect { name: "Inherent: Avalanche", when: BURSTS, ..B1102.buff(1102952002) };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Avalanche",
-    rows: rows(&["1102952001"]),
+    rows: rows(&[buff(1102952001)]),
     at_cast: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&AVALANCHE)], ..CHANGE }],
     ..PIECE
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Sanhua S1: Solitude's Embrace",
-    rows: rows(&["1102901001"]),
+    rows: rows(&[buff(1102901001)]),
     at_cast: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&S1_CRIT)], ..CHANGE }],
     ..PIECE
 };
-static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
-static S2: Gear = Gear { name: "Sanhua S2: Snowy Clarity", ..PIECE };
-static S3: Gear =
-    Gear { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..buff(B1102, "1102903001").worn() };
-static S4: Gear = Gear {
+static S1_CRIT: Effect = Effect { name: "Sanhua S1: Solitude's Embrace", ..B1102.buff(1102901002) };
+static S2: Effect = Effect { name: "Sanhua S2: Snowy Clarity", ..PIECE };
+static S3: Effect =
+    Effect { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..B1102.buff(1102903001).worn() };
+static S4: Effect = Effect {
     name: "Sanhua S4: Blade Mastery",
-    rows: rows(&["1102904001"]),
+    rows: rows(&[buff(1102904001)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&GLACIAL_GAZE]),
         gives: &[own(&S4_WINDOW).n(2)],
@@ -183,9 +183,9 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static S4_WINDOW: Gear = Gear {
+static S4_WINDOW: Effect = Effect {
     name: "Sanhua S4: Blade Mastery",
-    rows: rows(&["1102904003"]),
+    rows: rows(&[buff(1102904003)]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 5),
     stats: &[(DmgBonus, 120.0, ANY)],
@@ -193,20 +193,20 @@ static S4_WINDOW: Gear = Gear {
     after_hit: &[Change { when: Trigger::Action(&[&DETONATE]), takes: &[own(&S4_WINDOW).n(1)], ..CHANGE }],
     ..BUFF
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Sanhua S5: Unraveling Fate",
     when: BURSTS,
     at_cast: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&GLACIER)], ..CHANGE }],
-    ..buff(B1102, "1102905001").worn()
+    ..B1102.buff(1102905001).worn()
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Sanhua S6: Daybreak Radiance",
-    rows: rows(&["1102906001"]),
+    rows: rows(&[buff(1102906001)]),
     at_cast: &[Change { when: Trigger::Action(&[&BURST_PRISM, &BURST_GLACIER]), gives: &[team(&S6_ATK)], ..CHANGE }],
     ..PIECE
 };
-const HERSELF: Trigger = Trigger::Held(&SANHUA_RESONATOR.gear);
-static S6_ATK: Gear = Gear {
+const HERSELF: Trigger = Trigger::Held(&SANHUA_RESONATOR.effect);
+static S6_ATK: Effect = Effect {
     name: "Sanhua S6: Daybreak Radiance",
     when: Trigger::Not(&HERSELF),
     at_cast: &[Change {
@@ -214,7 +214,7 @@ static S6_ATK: Gear = Gear {
         takes: &[team(&S6_ATK)],
         ..CHANGE
     }],
-    ..buff(B1102, "1102906002")
+    ..B1102.buff(1102906002)
 };
 
 static SANHUA_BREAK: Action = tune_break(92, 70, SWORD_BREAK);

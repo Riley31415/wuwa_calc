@@ -7,7 +7,7 @@ use super::room::keeps_room;
 use super::stats::*;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
-pub type G = &'static Gear;
+pub type E = &'static Effect;
 pub type Hook = fn(&mut Fight);
 pub type StatHook = fn(&Fight, &mut Payment);
 
@@ -21,11 +21,11 @@ pub enum Trigger {
     Bullet(&'static Action, i32),
     Type(&'static [Tag]),
     // Its own holder put one of these on somebody in this action, or anybody did.
-    Inflicts(&'static [G]),
-    Applied(&'static [G]),
-    Held(G),
-    Team(G),
-    Enemy(G),
+    Inflicts(&'static [E]),
+    Applied(&'static [E]),
+    Held(E),
+    Team(E),
+    Enemy(E),
     // Its own stacks as the phase started: one that revoked itself still pays its full count.
     Stacks(i32),
     Active,
@@ -71,8 +71,8 @@ impl Trigger {
             Trigger::Action(actions) => actions.iter().any(|a| f.runs(a)),
             Trigger::Bullet(action, n) => f.runs(action) && f.on_bullet(n),
             Trigger::Type(tags) => tags.iter().any(|&t| f.is_type(t)),
-            Trigger::Inflicts(gears) => gears.iter().any(|g| f.applied_by(g, f.who) > 0),
-            Trigger::Applied(gears) => gears.iter().any(|g| f.applied(g) > 0),
+            Trigger::Inflicts(effects) => effects.iter().any(|g| f.applied_by(g, f.who) > 0),
+            Trigger::Applied(effects) => effects.iter().any(|g| f.applied(g) > 0),
             Trigger::Held(g) => f.is_held(g),
             Trigger::Team(g) => f.stacks_on(f.team(), g) > 0,
             Trigger::Enemy(g) => f.stacks_on(f.enemy(), g) > 0,
@@ -101,7 +101,7 @@ const EACH: i32 = -1;
 // `n` stacks; 0 is one to give, all to take.
 #[derive(Clone, Copy)]
 pub struct Stacks {
-    pub gear: G,
+    pub effect: E,
     pub n: i32,
     pub on: Holder,
 }
@@ -115,14 +115,14 @@ impl Stacks {
     }
     pub(super) fn given(&self, when: &Trigger, f: &Fight) -> i32 {
         match *when {
-            Trigger::Applied(gears) if self.n == EACH => gears.iter().map(|g| f.applied(g)).sum(),
+            Trigger::Applied(effects) if self.n == EACH => effects.iter().map(|g| f.applied(g)).sum(),
             _ => self.n.max(1),
         }
     }
 }
 macro_rules! holders {
     ($($name:ident = $holder:ident),*) => {
-        $(pub const fn $name(gear: G) -> Stacks { Stacks { gear, n: 0, on: Holder::$holder } })*
+        $(pub const fn $name(effect: E) -> Stacks { Stacks { effect, n: 0, on: Holder::$holder } })*
     };
 }
 holders! { own = Own, team = Team, enemy = Enemy, next = Next, qte = Qte, qte_team = QteTeam }
@@ -143,8 +143,8 @@ pub struct Pay {
     pub when: Trigger,
     pub stats: &'static [StatLine],
     pub per_stack: bool,
-    // Whose doing it is, where not the gear's own.
-    pub by: Option<G>,
+    // Whose doing it is, where not the effect's own.
+    pub by: Option<E>,
 }
 pub const PAY: Pay = Pay { when: Trigger::Always, stats: &[], per_stack: false, by: None };
 
@@ -159,10 +159,10 @@ pub struct Convert {
     pub most: f64,
     pub to: (Stat, Tag),
     // For each stack of this they, the team and the enemy hold.
-    pub each: Option<G>,
+    pub each: Option<E>,
     // Reads what the others gave.
     pub late: bool,
-    pub by: Option<G>,
+    pub by: Option<E>,
 }
 pub const CONVERT: Convert = Convert {
     when: Trigger::Always,
@@ -253,14 +253,60 @@ pub enum Shows {
     By(fn(&Fight, i32) -> String),
 }
 
-// The game's rows a gear stands for, by id. No fight reads them: `tests/rows.rs` and whoever shows the gear do.
-pub type Rows = &'static [&'static str];
+// The game's rows an effect stands for, each by its kind and id, packed into one number. No fight reads them:
+// `tests/rows.rs` and whoever shows the effect do.
+pub type Rows = &'static [u64];
 pub const fn rows(of: Rows) -> Rows {
     of
 }
+const KIND_AT: u32 = 60;
+const NTH_AT: u32 = 56;
+const fn row_of(kind: u64, nth: u8, id: u64) -> u64 {
+    assert!(id >> NTH_AT == 0 && nth < 16);
+    kind << KIND_AT | (nth as u64) << NTH_AT | id
+}
+pub const fn buff(id: u64) -> u64 {
+    row_of(0, 0, id)
+}
+pub const fn passive(id: u64) -> u64 {
+    row_of(1, 0, id)
+}
+pub const fn skill(id: u64) -> u64 {
+    row_of(2, 0, id)
+}
+pub const fn bullet(id: u64) -> u64 {
+    row_of(3, 0, id)
+}
+// A state no buff row holds, by the game's id of its tag: the hash of its name, signed as the game's code has it.
+pub const fn tag(id: i32) -> u64 {
+    row_of(4, 0, id as u32 as u64)
+}
+// What a sequence multiplies the rates of its moves by: every move's, one skill's, one bullet's.
+pub const fn sequence(nth: u8) -> u64 {
+    row_of(5, nth, 0)
+}
+pub const fn sequence_skill(nth: u8, id: u64) -> u64 {
+    row_of(6, nth, id)
+}
+pub const fn sequence_bullet(nth: u8, id: u64) -> u64 {
+    row_of(7, nth, id)
+}
+pub fn row_text(row: u64) -> String {
+    let (nth, id) = (row >> NTH_AT & 15, row & ((1 << NTH_AT) - 1));
+    match row >> KIND_AT {
+        0 => id.to_string(),
+        1 => format!("passive {id}"),
+        2 => format!("skill {id}"),
+        3 => format!("bullet {id}"),
+        4 => format!("tag {}", id as u32 as i32),
+        5 => format!("S{nth}"),
+        6 => format!("S{nth} {id}"),
+        _ => format!("S{nth} bullet {id}"),
+    }
+}
 
 #[derive(Clone)]
-pub struct Gear {
+pub struct Effect {
     pub name: &'static str,
     pub rows: Rows,
     pub shows: Shows,
@@ -270,7 +316,7 @@ pub struct Gear {
     pub expires_by: i32,
     // Its time stands still while a motion stop holds its holder, as the row's `BDurationAffectedByBulletTime` says.
     pub pauses: bool,
-    // Read on every hit; worn gear's are constant unless `when` or `per_stack` says otherwise.
+    // Read on every hit; a worn one's are constant unless `when` or `per_stack` says otherwise.
     pub stats: &'static [StatLine],
     pub when: Trigger,
     pub per_stack: bool,
@@ -289,32 +335,32 @@ pub struct Gear {
     pub on_start: Option<Hook>,
     pub on_cast: Option<Hook>,
     pub on_hit: Option<Hook>,
-    pub on_dealt: Option<Hook>,
+    pub on_after_hit: Option<Hook>,
     pub on_end: Option<Hook>,
     pub every_cast: Option<Hook>,
     pub every_hit: Option<Hook>,
     pub apply: Option<StatHook>,
     pub converts: &'static [Convert],
-    pub lost_on: Trigger,
-    pub lost_after: Trigger,
+    pub lost_at_cast: Trigger,
+    pub lost_at_end: Trigger,
     pub lost_on_swap: bool,
-    pub lost_with_it: &'static [G],
-    pub barred_by: Option<G>,
+    pub lost_with_it: &'static [E],
+    pub barred_by: Option<E>,
     pub tick: Option<Tick>,
     pub id: Id,
 }
-impl Eq for Gear {}
-impl std::hash::Hash for Gear {
+impl Eq for Effect {}
+impl std::hash::Hash for Effect {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         std::ptr::hash(self, state);
     }
 }
-impl PartialEq for Gear {
-    fn eq(&self, other: &Gear) -> bool {
+impl PartialEq for Effect {
+    fn eq(&self, other: &Effect) -> bool {
         std::ptr::eq(self, other)
     }
 }
-pub const BUFF: Gear = Gear {
+pub const BUFF: Effect = Effect {
     name: "",
     rows: rows(&[]),
     shows: Shows::Count,
@@ -337,14 +383,14 @@ pub const BUFF: Gear = Gear {
     on_start: None,
     on_cast: None,
     on_hit: None,
-    on_dealt: None,
+    on_after_hit: None,
     on_end: None,
     every_cast: None,
     every_hit: None,
     apply: None,
     converts: &[],
-    lost_on: Trigger::Never,
-    lost_after: Trigger::Never,
+    lost_at_cast: Trigger::Never,
+    lost_at_end: Trigger::Never,
     lost_on_swap: false,
     lost_with_it: &[],
     barred_by: None,
@@ -352,39 +398,37 @@ pub const BUFF: Gear = Gear {
     id: Id(AtomicU32::new(0)),
 };
 // Stands for a number of seconds, one stack each, playing `fire` as each runs out.
-pub const fn coordinated(name: &'static str, stacks: i32, every: i32, owner: &'static Resonator, fire: Fire) -> Gear {
+pub const fn coordinated(name: &'static str, stacks: i32, every: i32, owner: &'static Resonator, fire: Fire) -> Effect {
     let tick = Tick { every: Every::Frames(every), fire, owner: Some(owner), spends: true, ..TICK };
-    Gear { name, max_stacks: stacks, tick: Some(tick), ..BUFF }
+    Effect { name, max_stacks: stacks, tick: Some(tick), ..BUFF }
 }
 // Held through its holder's visit, then on until the next one's first press past their Intro.
-pub const HANDOFF: Gear = Gear {
+pub const HANDOFF: Effect = Effect {
     shows: Shows::Name,
     max_stacks: 2,
     duration: Duration::Frames(60 * 15),
     every_cast: Some(|f| {
         let mine = f.active == f.who;
-        if f.stacks_of(f.gear) < 2 {
+        if f.stacks_of(f.effect) < 2 {
             if mine && f.casting(Cast::Outro) {
-                f.apply(f.gear, 1);
+                f.apply(f.effect, 1);
             }
         } else if !mine && !f.casting(Cast::Intro) {
-            f.revoke(f.gear);
+            f.revoke(f.effect);
         }
     }),
     ..BUFF
 };
-pub const PIECE: Gear = BUFF.worn();
-// Something a kit keeps count of that no row of the game's holds.
-pub const MARKER: Gear = BUFF;
+pub const PIECE: Effect = BUFF.worn();
 // What a cast part or a bullet's own hooks run as.
-pub static NOTHING: Gear = BUFF;
-impl Default for G {
-    fn default() -> G {
+pub static NOTHING: Effect = BUFF;
+impl Default for E {
+    fn default() -> E {
         &NOTHING
     }
 }
 
-// The phases gear has something to run in, one bit each.
+// The phases an effect has something to run in, one bit each.
 pub mod phase {
     pub const EVERY_CAST: u32 = 1 << 0;
     pub const CAST: u32 = 1 << 1;
@@ -403,7 +447,7 @@ pub mod phase {
     pub const PAUSES: u32 = 1 << 14;
 }
 
-// A dense number given on first use, for O(1) lookups; 0 is gear nobody ever held. Phases sit in its high bits.
+// A dense number given on first use, for O(1) lookups; 0 is one nobody ever held. Phases sit in its high bits.
 pub struct Id(AtomicU32);
 impl Clone for Id {
     fn clone(&self) -> Id {
@@ -413,14 +457,14 @@ impl Clone for Id {
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 const ID_BITS: u32 = 16;
 
-impl Gear {
-    pub const fn worn(self) -> Gear {
-        Gear { worn: true, ..self }
+impl Effect {
+    pub const fn worn(self) -> Effect {
+        Effect { worn: true, ..self }
     }
     // Ticks off a field its owner has down, which a motion stop holds with them.
-    pub const fn in_field(self) -> Gear {
+    pub const fn in_field(self) -> Effect {
         let Some(tick) = self.tick else { panic!("it doesn't tick") };
-        Gear { tick: Some(Tick { field: true, ..tick }), ..self }
+        Effect { tick: Some(Tick { field: true, ..tick }), ..self }
     }
     pub fn index(&self) -> usize {
         (self.id.0.load(Relaxed) & ((1 << ID_BITS) - 1)) as usize
@@ -433,7 +477,7 @@ impl Gear {
             return;
         }
         let id = NEXT_ID.fetch_add(1, Relaxed);
-        assert!(id < 1 << ID_BITS, "{}: more gear than an id can number", self.name);
+        assert!(id < 1 << ID_BITS, "{}: more effects than an id can number", self.name);
         let _ = self.id.0.compare_exchange(0, id | self.phases_used() << ID_BITS, Relaxed, Relaxed);
     }
     pub fn constant(&self) -> bool {
@@ -450,7 +494,7 @@ impl Gear {
             (
                 phase::CAST,
                 self.on_cast.is_some()
-                    || !matches!(self.lost_on, Trigger::Never)
+                    || !matches!(self.lost_at_cast, Trigger::Never)
                     || self.lost_on_swap
                     || !self.at_cast.is_empty()
                     || !self.grants.is_empty(),
@@ -462,10 +506,10 @@ impl Gear {
             (phase::APPLY, pays && !is_steady),
             (phase::STEADY, pays && is_steady),
             (phase::CONVERT, !self.converts.is_empty()),
-            (phase::DEALT, self.on_dealt.is_some() || !self.after_hit.is_empty()),
+            (phase::DEALT, self.on_after_hit.is_some() || !self.after_hit.is_empty()),
             (
                 phase::END,
-                self.on_end.is_some() || !matches!(self.lost_after, Trigger::Never) || !self.at_end.is_empty(),
+                self.on_end.is_some() || !matches!(self.lost_at_end, Trigger::Never) || !self.at_end.is_empty(),
             ),
             (phase::TICK, self.tick.is_some()),
             (phase::UNEVEN, self.tick.is_some_and(|tick| !matches!(tick.every, Every::Frames(1..)))),
@@ -507,11 +551,11 @@ impl Gear {
             phase::CAST => (self.on_cast, self.at_cast),
             phase::HIT => (self.on_hit, self.at_hit),
             phase::EVERY_HIT => (self.every_hit, &[][..]),
-            phase::DEALT => (self.on_dealt, self.after_hit),
+            phase::DEALT => (self.on_after_hit, self.after_hit),
             phase::END => (self.on_end, self.at_end),
             _ => (None, &[][..]),
         };
-        if at == phase::CAST && (self.lost_on_swap && f.press.swap_out || self.lost_on.met(f)) {
+        if at == phase::CAST && (self.lost_on_swap && f.press.swap_out || self.lost_at_cast.met(f)) {
             f.revoke(self);
         }
         if let Some(hook) = hook {
@@ -527,7 +571,7 @@ impl Gear {
         if at == phase::INFLICT {
             self.grant(f, true);
         }
-        if at == phase::END && self.lost_after.met(f) {
+        if at == phase::END && self.lost_at_end.met(f) {
             f.revoke(self);
         }
     }
@@ -542,7 +586,7 @@ impl Gear {
 
 #[derive(Clone, Copy)]
 pub struct Held {
-    pub gear: G,
+    pub effect: E,
     pub stacks: i32,
     pub expires: i32,
     pub(super) clock_from: f64,
@@ -554,8 +598,17 @@ pub struct Held {
 }
 
 impl Held {
-    pub fn new(gear: G, stacks: i32) -> Held {
-        Held { gear, stacks, expires: NEVER, clock_from: 0.0, ticks: 0, phases: gear.phases(), nth: 0, layer: FIGHT }
+    pub fn new(effect: E, stacks: i32) -> Held {
+        Held {
+            effect,
+            stacks,
+            expires: NEVER,
+            clock_from: 0.0,
+            ticks: 0,
+            phases: effect.phases(),
+            nth: 0,
+            layer: FIGHT,
+        }
     }
 }
 
@@ -563,7 +616,7 @@ impl Held {
 #[derive(Clone, Default)]
 pub struct Pool {
     held: Vec<Held>,
-    // Position in `held` plus one, by gear index; 0 where the fight itself doesn't hold it.
+    // Position in `held` plus one, by the effect's index; 0 where the fight itself doesn't hold it.
     at: Vec<u16>,
     // How many other layers do.
     beside: Vec<u16>,
@@ -607,32 +660,32 @@ impl Pool {
     pub(super) fn set_clock(&mut self, at: usize, Held { clock_from, ticks, .. }: Held) {
         (self.held[at].clock_from, self.held[at].ticks) = (clock_from, ticks);
     }
-    fn place(&self, gear: G, layer: usize) -> Option<usize> {
+    fn place(&self, effect: E, layer: usize) -> Option<usize> {
         if layer == FIGHT {
-            return self.at.get(gear.index()).filter(|&&at| at > 0).map(|&at| at as usize - 1);
+            return self.at.get(effect.index()).filter(|&&at| at > 0).map(|&at| at as usize - 1);
         }
-        let here = |h: &Held| h.layer == layer && std::ptr::eq(h.gear, gear);
-        if self.is_beside(gear) { self.held.iter().position(here) } else { None }
+        let here = |h: &Held| h.layer == layer && std::ptr::eq(h.effect, effect);
+        if self.is_beside(effect) { self.held.iter().position(here) } else { None }
     }
     // As a layer sees it: the fight's, or its own.
-    pub fn find(&self, gear: G, layer: usize) -> Option<&Held> {
-        let own = || if layer == FIGHT { None } else { self.place(gear, layer) };
-        self.place(gear, FIGHT).or_else(own).map(|at| &self.held[at])
+    pub fn find(&self, effect: E, layer: usize) -> Option<&Held> {
+        let own = || if layer == FIGHT { None } else { self.place(effect, layer) };
+        self.place(effect, FIGHT).or_else(own).map(|at| &self.held[at])
     }
     // As it would be with all of these layers in the fight.
-    pub fn find_with(&self, gear: G, layers: &[usize]) -> Option<&Held> {
-        let own = || layers.iter().find_map(|&l| self.place(gear, l));
-        self.place(gear, FIGHT).or_else(own).map(|at| &self.held[at])
+    pub fn find_with(&self, effect: E, layers: &[usize]) -> Option<&Held> {
+        let own = || layers.iter().find_map(|&l| self.place(effect, l));
+        self.place(effect, FIGHT).or_else(own).map(|at| &self.held[at])
     }
-    pub fn has(&self, gear: G) -> bool {
-        self.place(gear, FIGHT).is_some()
+    pub fn has(&self, effect: E) -> bool {
+        self.place(effect, FIGHT).is_some()
     }
-    pub fn is_beside(&self, gear: G) -> bool {
-        self.beside.get(gear.index()).is_some_and(|&n| n > 0)
+    pub fn is_beside(&self, effect: E) -> bool {
+        self.beside.get(effect.index()).is_some_and(|&n| n > 0)
     }
     // The layers past the fight's own that hold it.
-    pub fn beside(&self, gear: G) -> impl Iterator<Item = usize> {
-        self.held.iter().filter(move |h| h.layer != FIGHT && std::ptr::eq(h.gear, gear)).map(|h| h.layer)
+    pub fn beside(&self, effect: E) -> impl Iterator<Item = usize> {
+        self.held.iter().filter(move |h| h.layer != FIGHT && std::ptr::eq(h.effect, effect)).map(|h| h.layer)
     }
     // The first put up after the `nth` that runs in one of these phases.
     pub fn next_in(&self, nth: u32, phases: u32) -> Option<Held> {
@@ -644,18 +697,18 @@ impl Pool {
     }
 
     // `expires`: none leaves its time as it was.
-    pub(super) fn set(&mut self, gear: G, stacks: i32, expires: Option<i32>, clock_from: i32, layer: usize) {
-        gear.register();
-        let known = self.place(gear, layer);
+    pub(super) fn set(&mut self, effect: E, stacks: i32, expires: Option<i32>, clock_from: i32, layer: usize) {
+        effect.register();
+        let known = self.place(effect, layer);
         let at = known.unwrap_or_else(|| {
-            let k = gear.index();
+            let k = effect.index();
             let list = if layer == FIGHT { &mut self.at } else { &mut self.beside };
             if k >= list.len() {
                 list.resize(k + 128, 0);
             }
             list[k] = if layer == FIGHT { self.held.len() as u16 + 1 } else { list[k] + 1 };
             self.puts += 1;
-            let mut held = Held { nth: self.puts, layer, clock_from: clock_from.into(), ..Held::new(gear, stacks) };
+            let mut held = Held { nth: self.puts, layer, clock_from: clock_from.into(), ..Held::new(effect, stacks) };
             // The constants a member has worked out are the fight's alone.
             if layer != FIGHT && held.phases & phase::CONSTANT != 0 {
                 let pays = if held.phases & phase::APPLY != 0 { phase::APPLY } else { phase::STEADY };
@@ -674,8 +727,8 @@ impl Pool {
             self.changes(phases);
         }
     }
-    pub fn extend(&mut self, gear: G, frames: i32, layer: usize) {
-        if let Some(at) = self.place(gear, layer).filter(|&at| self.held[at].expires < NEVER) {
+    pub fn extend(&mut self, effect: E, frames: i32, layer: usize) {
+        if let Some(at) = self.place(effect, layer).filter(|&at| self.held[at].expires < NEVER) {
             self.held[at].expires += frames;
         }
     }
@@ -687,9 +740,9 @@ impl Pool {
             h.expires += frames;
         }
     }
-    pub(super) fn remove(&mut self, gear: G, layer: usize) {
-        let Some(at) = self.place(gear, layer) else { return };
-        let k = gear.index();
+    pub(super) fn remove(&mut self, effect: E, layer: usize) {
+        let Some(at) = self.place(effect, layer) else { return };
+        let k = effect.index();
         if layer == FIGHT {
             self.at[k] = 0;
         } else {
@@ -698,7 +751,7 @@ impl Pool {
         let gone = self.held.remove(at);
         self.changes(gone.phases);
         for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {
-            self.at[h.gear.index()] -= 1;
+            self.at[h.effect.index()] -= 1;
         }
         self.phases = self.held.iter().fold(0, |all, h| all | h.phases);
     }

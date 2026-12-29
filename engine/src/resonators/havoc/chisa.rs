@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1508, buff, line};
+use crate::buffs::B1508;
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{THREAD_OF_SEVERED_FATE, THRENODIAN_LEVIATHAN, THRENODIAN_LEVIATHAN_MAINSLOT};
@@ -13,20 +13,20 @@ use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 const CHISA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..CHISA_ACTION };
 
-static CHAINSAW_MODE: Gear = Gear {
+static CHAINSAW_MODE: Effect = Effect {
     name: "Chisa: Chainsaw Mode",
-    rows: rows(&["1508100000"]),
-    lost_on: Trigger::Action(&[&ERADICATION]),
+    rows: rows(&[buff(1508100000)]),
+    lost_at_cast: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };
-static RENDING_LUNGE_READY: Gear = Gear {
+static RENDING_LUNGE_READY: Effect = Effect {
     name: "Chisa: Rending Lunge Ready",
-    rows: rows(&["1508007001"]),
-    lost_on: Trigger::Action(&[&RENDING_LUNGE]),
+    rows: rows(&[buff(1508007001)]),
+    lost_at_cast: Trigger::Action(&[&RENDING_LUNGE]),
     ..BUFF
 };
-const READY_LUNGE: Gear = Gear { at_cast: &[Change { gives: &[own(&RENDING_LUNGE_READY)], ..CHANGE }], ..BUFF };
-const MARK_SNARE: Gear = Gear { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
+const READY_LUNGE: Effect = Effect { at_cast: &[Change { gives: &[own(&RENDING_LUNGE_READY)], ..CHANGE }], ..BUFF };
+const MARK_SNARE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
 const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
 static INTRO_CAST: Action =
@@ -36,7 +36,7 @@ static LAW_ZERO: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[team(&RESONANT_THREAD_OF_CLOSURE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&RESONANT_THREAD_OF_CLOSURE)], ..CHANGE }], ..BUFF },
     ..CHISA_ACTION
 };
 
@@ -54,13 +54,13 @@ static BA2: Action = Action {
     label: "Reign of Silence 2",
     plays: &[play(M1508, "1508002 AM_Attack02")],
     after: &[&BA1, &MA, &MOMENT_OF_NIHILITY, &INTRO_CAST],
-    gear: READY_LUNGE,
+    effect: READY_LUNGE,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
     label: "Reign of Silence 2",
     plays: &[play(M1508, "1508011 AM_Attack02_LimitDodge")],
-    gear: READY_LUNGE,
+    effect: READY_LUNGE,
     ..CHISA_ACTION
 };
 static MA: Action = Action {
@@ -89,7 +89,7 @@ static SEVERED_FACET: Action = Action {
 static EYE_OF_UNRAVELING: Action = Action {
     label: "Eye of Unraveling",
     plays: &[play(M1508, "1508200 AM_Skill01")],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&CHAINSAW_MODE)),
             gives: &[own(&RENDING_LUNGE_READY)],
@@ -102,7 +102,7 @@ static EYE_OF_UNRAVELING: Action = Action {
 const CHAINSAW_ENTRY: Action = Action {
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 100.0)],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], gives: &[own(&CHAINSAW_MODE)], ..CHANGE }],
         ..MARK_SNARE
     },
@@ -127,7 +127,7 @@ static MOMENT_OF_NIHILITY: Action = Action {
     label: "Moment of Nihility",
     plays: &[play(M1508, "1508500 AM_Burst01")],
     bullets: &[Bullet { at: At::Frame(170), element: NONE, kind: NONE, subtype: NONE, at_hit: GIVE_HEAL, ..BULLET }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
     ..CHISA_ACTION
 };
 static RENDING_LUNGE: Action = Action {
@@ -188,7 +188,7 @@ static THREAD_WITHDRAWN: Action = Action {
 const BLITZ: Action = Action {
     node: Node::Forte,
     holds: &[&CHAINSAW_MODE],
-    gear: Gear {
+    effect: Effect {
         on_hit: Some(|f| {
             let spent = f.hit().map_or(0.0, |hit| -hit.gives[Forte1]).min(f.forte(1));
             if spent > 0.0 {
@@ -301,7 +301,7 @@ static ERADICATION: Action = Action {
     input_priority: 1,
     after: &[&BLITZ3, &BLITZ3_FALLTONE, &BLITZ3_HOLD],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }],
-    gear: BUFF,
+    effect: BUFF,
     ..BLITZ
 };
 
@@ -319,34 +319,34 @@ const BLITZ_CHAIN: Trigger = Trigger::Action(&[
     &BLITZ3_HOLD,
     &ERADICATION,
 ]);
-static WOVEN_MYRIAD_CONVERGENCE: Gear = Gear {
+static WOVEN_MYRIAD_CONVERGENCE: Effect = Effect {
     name: "Chisa: Woven Myriad - Convergence",
-    rows: rows(&["1508970001"]),
+    rows: rows(&[buff(1508970001)]),
     duration: Duration::Frames(60 * 15),
     stats: &[(MulMv, 120.0, ANY)],
     when: BLITZ_CHAIN,
-    lost_after: Trigger::Action(&[&ERADICATION]),
+    lost_at_end: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };
-static RING_CONSUMED: Gear = Gear {
+static RING_CONSUMED: Effect = Effect {
     name: "Chisa: Ring of Chainsaw Consumed",
-    rows: rows(&["1508970020", "1508970022"]),
+    rows: rows(&[buff(1508970020), buff(1508970022)]),
     max_stacks: 100,
     pays: &[
         Pay { when: Trigger::Bullet(&ERADICATION, 0), stats: &[(AddMv, 52.0, ANY)], per_stack: true, ..PAY },
         Pay { when: Trigger::Bullet(&ERADICATION, -1), stats: &[(AddMv, 207.0, ANY)], per_stack: true, ..PAY },
     ],
-    lost_after: Trigger::Action(&[&ERADICATION]),
+    lost_at_end: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };
 
 // Its stack count is the fight frame the Snare can next inflict at.
-static SNARE_READY: Gear =
-    Gear { rows: rows(&["1508300100", "1508300102", "1508300103"]), max_stacks: 1_000_000_000, ..BUFF };
-static SNARE_HASTE: Gear = Gear { rows: rows(&["1508300102"]), ..BUFF };
-static UNSEEN_SNARE: Gear = Gear {
+static SNARE_READY: Effect =
+    Effect { rows: rows(&[buff(1508300100), buff(1508300102), buff(1508300103)]), max_stacks: 1_000_000_000, ..BUFF };
+static SNARE_HASTE: Effect = Effect { rows: rows(&[buff(1508300102)]), ..BUFF };
+static UNSEEN_SNARE: Effect = Effect {
     name: "Chisa: Unseen Snare",
-    rows: rows(&["1508300100", "1508300102", "1508300103"]),
+    rows: rows(&[buff(1508300100), buff(1508300102), buff(1508300103)]),
     shows: Shows::By(|f, _| {
         let finality = if f.enemy_stacks(&SNARE_FINALITY) > 0 { " - Finality" } else { "" };
         format!("Chisa: Unseen Snare{finality}")
@@ -368,9 +368,9 @@ static UNSEEN_SNARE: Gear = Gear {
     ..BUFF
 };
 
-static RESONANT_THREAD_OF_CLOSURE: Gear = Gear {
+static RESONANT_THREAD_OF_CLOSURE: Effect = Effect {
     name: "Chisa: Outro",
-    rows: rows(&["2002203612", "2002203613", "2002203614"]),
+    rows: rows(&[buff(2002203612), buff(2002203613), buff(2002203614)]),
     duration: Duration::Frames(60 * 20),
     every_hit: Some(|f| {
         for member in 0..f.team() {
@@ -384,36 +384,36 @@ static RESONANT_THREAD_OF_CLOSURE: Gear = Gear {
     }),
     ..BUFF
 };
-static CLOSURE_CAPS: Gear = Gear {
+static CLOSURE_CAPS: Effect = Effect {
     name: "Chisa: Outro (Negative Status caps)",
-    rows: rows(&["2002203611"]),
+    rows: rows(&[buff(2002203611)]),
     duration: Duration::Frames(60 * 15),
     ..BUFF
 };
 const WEB_BONUS: &[StatLine] = &[
-    line(B1508, "1508952003"),
-    line(B1508, "1508952004"),
-    line(B1508, "1508952005"),
-    line(B1508, "1508952006"),
-    line(B1508, "1508952007"),
-    line(B1508, "1508952008"),
+    B1508.line(1508952003),
+    B1508.line(1508952004),
+    B1508.line(1508952005),
+    B1508.line(1508952006),
+    B1508.line(1508952007),
+    B1508.line(1508952008),
 ];
-static THREAD_OF_BANE: Gear = Gear {
+static THREAD_OF_BANE: Effect = Effect {
     name: "Chisa: Thread of Bane",
-    rows: rows(&["1508970004"]),
+    rows: rows(&[buff(1508970004)]),
     duration: Duration::Frames(60 * 15),
     pays: &[
-        Pay { when: Trigger::Enemy(&UNSEEN_SNARE), stats: &[line(B1508, "1508970005")], ..PAY },
+        Pay { when: Trigger::Enemy(&UNSEEN_SNARE), stats: &[B1508.line(1508970005)], ..PAY },
         Pay { when: Trigger::Team(&WEB_OF_BONDS), stats: WEB_BONUS, ..PAY },
     ],
     ..BUFF
 };
 
-static ALL_ENDS_HERE: Gear = Gear { name: "Inherent: All Ends Here", ..buffs!(B1508, "1508982003", "1508982004") };
-static INHERENT_1: Gear = Gear { name: "Inherent: Inescapable Fate", ..PIECE };
-static INHERENT_2: Gear = Gear {
+static ALL_ENDS_HERE: Effect = Effect { name: "Inherent: All Ends Here", ..buffs!(B1508, 1508982003, 1508982004) };
+static INHERENT_1: Effect = Effect { name: "Inherent: Inescapable Fate", ..PIECE };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: All Ends Here",
-    rows: rows(&["1508982001"]),
+    rows: rows(&[buff(1508982001)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&INTRO_CAST, &MOMENT_OF_NIHILITY]),
         gives: &[own(&ALL_ENDS_HERE)],
@@ -422,8 +422,8 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static DESOLATE_CORRIDORS: Gear =
-    Gear { name: "Chisa S1: Wandering Through the Desolate Corridors", ..buff(B1508, "1508951007") };
+static DESOLATE_CORRIDORS: Effect =
+    Effect { name: "Chisa S1: Wandering Through the Desolate Corridors", ..B1508.buff(1508951007) };
 static SNARE_STRIKE: Action = Action {
     label: "Basic - Unseen Snare (S1)",
     element: HAVOC,
@@ -432,11 +432,11 @@ static SNARE_STRIKE: Action = Action {
     bullets: &[Bullet { mv: Some(6180300.0), ..BULLET }],
     ..CHISA_ACTION
 };
-static SNARE_STRUCK: Gear = Gear { rows: rows(&["1508956012"]), ..BUFF };
+static SNARE_STRUCK: Effect = Effect { rows: rows(&[buff(1508956012)]), ..BUFF };
 const SNARES: Trigger = Trigger::Inflicts(&[&UNSEEN_SNARE]);
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Chisa S1: Wandering Through the Desolate Corridors",
-    rows: rows(&["1508951003", "1508956010"]),
+    rows: rows(&[buff(1508951003), buff(1508956010)]),
     grants: &[
         Change { when: SNARES, gives: &[own(&DESOLATE_CORRIDORS)], ..CHANGE },
         Change {
@@ -448,51 +448,55 @@ static S1: Gear = Gear {
     ],
     ..PIECE
 };
-static WEB_OF_BONDS: Gear =
-    Gear { name: "Chisa S2: Into the Web of Endless Bonds", rows: rows(&["1508952009"]), ..BUFF };
-static S2: Gear = Gear {
+static WEB_OF_BONDS: Effect =
+    Effect { name: "Chisa S2: Into the Web of Endless Bonds", rows: rows(&[buff(1508952009)]), ..BUFF };
+static S2: Effect = Effect {
     name: "Chisa S2: Into the Web of Endless Bonds",
-    rows: rows(&["1508952002", "1508952009"]),
+    rows: rows(&[buff(1508952002), buff(1508952009)]),
     at_start: &[Change { gives: &[team(&WEB_OF_BONDS)], ..CHANGE }],
-    stats: &[line(B1508, "1508952002")],
+    stats: &[B1508.line(1508952002)],
     ..PIECE
 };
-static S3: Gear =
-    Gear { name: "Chisa S3: Across the Confusion of the Long Night", when: BLITZ_CHAIN, ..buff(B1508, "S3").worn() };
-static S4: Gear = Gear {
+static S3: Effect = Effect {
+    name: "Chisa S3: Across the Confusion of the Long Night",
+    when: BLITZ_CHAIN,
+    ..B1508.buff(sequence(3)).worn()
+};
+static S4: Effect = Effect {
     name: "Chisa S4: Severing the Endless Cycle of Tragic Fate",
-    rows: rows(&["1508954001"]),
+    rows: rows(&[buff(1508954001)]),
     at_start: &[Change { gives: &[enemy(&SNARE_HASTE)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Chisa S5: Thousands of Lights to Guide the Way Home",
     when: Trigger::Action(&[&MOMENT_OF_NIHILITY]),
-    ..buff(B1508, "1508955002").worn()
+    ..B1508.buff(1508955002).worn()
 };
-static SNARE_FINALITY: Gear = Gear {
+const FINALITY_AMP: f64 = B1508.line(1508956003).1;
+static SNARE_FINALITY: Effect = Effect {
     name: "Chisa S6: Unseen Snare - Finality",
-    rows: rows(&["1508300103", "1508956003", "1508956002"]),
+    rows: rows(&[buff(1508300103), buff(1508956003), buff(1508956002)]),
     duration: Duration::Frames(60 * 30),
     stats: &[
-        (Amp, 30.0, SPECTRO_FRAZZLE),
-        (Amp, 30.0, FUSION_BURST),
-        (Amp, 30.0, GLACIO_CHAFE),
-        (Amp, 30.0, AERO_EROSION),
-        (Amp, 30.0, ELECTRO_FLARE),
+        (Amp, FINALITY_AMP, SPECTRO_FRAZZLE),
+        (Amp, FINALITY_AMP, FUSION_BURST),
+        (Amp, FINALITY_AMP, GLACIO_CHAFE),
+        (Amp, FINALITY_AMP, AERO_EROSION),
+        (Amp, FINALITY_AMP, ELECTRO_FLARE),
     ],
-    pays: &[Pay { when: Trigger::Held(&CHISA_RESONATOR.gear), stats: &[line(B1508, "1508956002")], ..PAY }],
+    pays: &[Pay { when: Trigger::Held(&CHISA_RESONATOR.effect), stats: &[B1508.line(1508956002)], ..PAY }],
     ..BUFF
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Chisa S6: Thus, Hope is Rekindled with the Rising Dawn",
-    rows: rows(&["1508956001"]),
+    rows: rows(&[buff(1508956001)]),
     grants: &[Change { when: SNARES, gives: &[enemy(&SNARE_FINALITY)], ..CHANGE }],
     ..PIECE
 };
 
 pub static CHISA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Chisa",
         every_hit: Some(|f| {
             if f.team_stacks(&RESONANT_THREAD_OF_CLOSURE) > 0 {

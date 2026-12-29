@@ -1,4 +1,4 @@
-use crate::buffs::{B1507, buff, line};
+use crate::buffs::B1507;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{CAPITANEUS, CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -10,20 +10,20 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 const ZANI_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ZANI_ACTION };
 
-static INFERNO_MODE: Gear = Gear {
+static INFERNO_MODE: Effect = Effect {
     name: "Zani: Inferno Mode",
-    rows: rows(&["1507501005"]),
+    rows: rows(&[buff(1507501005)]),
     duration: Duration::Frames(60 * 20),
     stats: &[(MulMv, 25.0, ANY)],
     when: Trigger::Action(&[&BA1, &BA2, &BA3, &BA3_FOLLOW_UP, &BREAKTHROUGH, &BA4]),
-    lost_after: Trigger::Action(&[&THE_LAST_STAND]),
+    lost_at_end: Trigger::Action(&[&THE_LAST_STAND]),
     lost_with_it: &[&CLOCK_OUT_REFILL],
     ..BUFF
 };
-static BLOCK_STANCE: Gear = Gear {
+static BLOCK_STANCE: Effect = Effect {
     name: "Zani: Block Stance",
-    rows: rows(&["skill 1507701"]),
-    lost_on: Trigger::Action(&[&BA3_FOLLOW_UP]),
+    rows: rows(&[skill(1507701)]),
+    lost_at_cast: Trigger::Action(&[&BA3_FOLLOW_UP]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -43,7 +43,7 @@ static DC: Action =
 static STANDARD_DEFENSE_PROTOCOL: Action = Action {
     label: "Standard Defense Protocol",
     plays: &[play(M1507, "1507701 AM_SkillE_1")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BLOCK_STANCE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BLOCK_STANCE)], ..CHANGE }], ..BUFF },
     ..ZANI_ACTION
 };
 static TARGETED_ACTION: Action = Action {
@@ -58,7 +58,7 @@ static TARGETED_ACTION: Action = Action {
     needs: &[Need::Least(Forte1, 100.0)],
     empties: &[Forte1],
     blocks: Blocks { swap: Some(29), ..BLOCKS },
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[own(&SUNBURST)], ..CHANGE }],
         on_cast: Some(|f| {
             let room = 100 - f.team_stacks(&BLAZE);
@@ -198,14 +198,14 @@ static REKINDLE: Action = Action {
     label: "Rekindle",
     plays: &[play(M1507, "1507501 AM_Burst01")],
     casts: &[(Forte2, 50.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
     ..ZANI_ACTION
 };
 static THE_LAST_STAND: Action = Action {
     label: "The Last Stand",
     plays: &[play(M1507, "1507502 AM_Burst02_1")],
     holds: &[&INFERNO_MODE],
-    gear: Gear {
+    effect: Effect {
         on_end: Some(|f| {
             let over = (f.team_stacks(&BLAZE) - 100).max(0);
             f.remove_on(f.team(), &BLAZE, over);
@@ -225,7 +225,7 @@ static BEACON_FOR_THE_FUTURE: Action = Action {
     end_skill: Some(0),
     plays: &[play(M1507, "bullet 150790103").apart()],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
-    gear: Gear {
+    effect: Effect {
         apply: Some(|f, row| row.add(DamageReduce, -10.0 * f.enemy_stacks(&EMBER) as f64, ANY)),
         at_cast: &[Change { gives: &[team(&BEACON)], ..CHANGE }],
         ..BUFF
@@ -233,38 +233,39 @@ static BEACON_FOR_THE_FUTURE: Action = Action {
     ..ZANI_ACTION
 };
 
-static SUNBURST: Gear = Gear {
+static SUNBURST: Effect = Effect {
     name: "Zani: Sunburst",
-    rows: rows(&["150721030"]),
+    rows: rows(&[buff(150721030)]),
     duration: Duration::Frames(60 * 14),
-    stats: &[line(B1507, "150721030")],
+    stats: &[B1507.line(150721030)],
     ..BUFF
 };
-static QUICK_RESPONSE: Gear = Gear {
+static QUICK_RESPONSE: Effect = Effect {
     name: "Inherent: Quick Response",
-    rows: rows(&["150722012"]),
+    rows: rows(&[buff(150722012)]),
     duration: Duration::Frames(60 * 14),
-    stats: &[line(B1507, "150722012")],
+    stats: &[B1507.line(150722012)],
     ..BUFF
 };
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Quick Response",
-    rows: rows(&["150722011"]),
+    rows: rows(&[buff(150722011)]),
     at_cast: &[Change { when: Trigger::Action(&[&IMMEDIATE_EXECUTION]), gives: &[own(&QUICK_RESPONSE)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Fear No Pain", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Fear No Pain", ..PIECE };
 
 // The real count: Forte 2 only mirrors it, so every gain and spend writes both.
-static BLAZE: Gear = Gear {
+static BLAZE: Effect = Effect {
     name: "Zani: Blaze",
+    rows: rows(&[buff(1507001016), buff(1507001021), buff(1507001025), buff(150723612)]),
     max_stacks: 150,
     apply: Some(|f, row| {
         if f.runs(&NIGHTFALL) {
             row.add(AddMv, 995.0 * slash_spend(f).min(f.stacks) as f64, ANY);
         }
     }),
-    on_dealt: Some(|f| {
+    on_after_hit: Some(|f| {
         let spend = slash_spend(f).min(f.team_stacks(&BLAZE));
         if spend == 0 {
             return;
@@ -275,70 +276,70 @@ static BLAZE: Gear = Gear {
         }
         refill_low_blaze(f);
     }),
-    ..MARKER
+    ..BUFF
 };
-static BEACON: Gear = Gear {
+static BEACON: Effect = Effect {
     name: "Zani: Outro",
-    when: Trigger::All(&[Trigger::Not(&Trigger::Held(&ZANI_RESONATOR.gear)), Trigger::Enemy(&EMBER)]),
-    ..buff(B1507, "2002203220")
+    when: Trigger::All(&[Trigger::Not(&Trigger::Held(&ZANI_RESONATOR.effect)), Trigger::Enemy(&EMBER)]),
+    ..B1507.buff(2002203220)
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Zani S1: When the Alarm Clock Rings",
-    rows: rows(&["150723101"]),
+    rows: rows(&[buff(150723101)]),
     at_cast: &[Change { when: Trigger::Action(&[&TARGETED_ACTION]), gives: &[own(&S1_SPECTRO)], ..CHANGE }],
     ..PIECE
 };
-static S1_SPECTRO: Gear = Gear {
+static S1_SPECTRO: Effect = Effect {
     name: "Zani S1: When the Alarm Clock Rings",
-    rows: rows(&["150723102"]),
+    rows: rows(&[buff(150723102)]),
     duration: Duration::Frames(60 * 14),
-    stats: &[line(B1507, "150723102")],
+    stats: &[B1507.line(150723102)],
     ..BUFF
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Zani S2: Stale Bread With Energy Drink",
-    rows: rows(&["150723201", "150723211"]),
-    stats: &[line(B1507, "150723201")],
+    rows: rows(&[buff(150723201), buff(150723211)]),
+    stats: &[B1507.line(150723201)],
     pays: &[Pay { when: Trigger::Action(&[&TARGETED_ACTION]), stats: &[(UniqueAmp1, 80.0, ANY)], ..PAY }],
     ..PIECE
 };
-static S3: Gear = Gear { name: "Zani S3: Each Day A New Commute", ..PIECE };
-static BLAZE_SPENT: Gear = Gear {
+static S3: Effect = Effect { name: "Zani S3: Each Day A New Commute", ..PIECE };
+static BLAZE_SPENT: Effect = Effect {
     name: "Zani S3: Each Day A New Commute",
-    rows: rows(&["150723301", "150723302"]),
+    rows: rows(&[buff(150723301), buff(150723302)]),
     shows: Shows::By(|_, blaze| format!("Zani S3: Each Day A New Commute ({blaze} Blaze)")),
     max_stacks: 150,
     stats: &[(AddMv, 800.0, ANY)],
     when: Trigger::Bullet(&THE_LAST_STAND, -1),
     per_stack: true,
-    lost_on: Trigger::Action(&[&REKINDLE]),
+    lost_at_cast: Trigger::Action(&[&REKINDLE]),
     ..BUFF
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Zani S4: More Efficiency, Less Drama",
-    rows: rows(&["150723401"]),
+    rows: rows(&[buff(150723401)]),
     at_cast: &[Change { when: Trigger::Action(&[&IMMEDIATE_EXECUTION]), gives: &[team(&S4_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static S4_TEAM: Gear = Gear {
+static S4_TEAM: Effect = Effect {
     name: "Zani S4: More Efficiency, Less Drama",
-    rows: rows(&["150723402"]),
+    rows: rows(&[buff(150723402)]),
     duration: Duration::Frames(60 * 30),
-    stats: &[line(B1507, "150723402")],
+    stats: &[B1507.line(150723402)],
     ..BUFF
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Zani S5: Delivered In Full On Time",
-    rows: rows(&["150723511"]),
+    rows: rows(&[buff(150723511)]),
     stats: &[(UniqueAmp1, 120.0, ANY)],
     when: Trigger::Action(&[&REKINDLE]),
     ..PIECE
 };
-static CLOCK_OUT_REFILL: Gear = Gear { rows: rows(&["150723611"]), ..BUFF };
-static S6: Gear = Gear {
+static CLOCK_OUT_REFILL: Effect = Effect { rows: rows(&[buff(150723611)]), ..BUFF };
+static S6: Effect = Effect {
     name: "Zani S6: First Things First? Clock Out!",
-    rows: rows(&["150723601", "150723614"]),
+    rows: rows(&[buff(150723601), buff(150723614)]),
     stats: &[(UniqueAmp1, 40.0, ANY)],
     when: Trigger::Action(SLASHES),
     at_end: &[Change { when: Trigger::Action(&[&REKINDLE]), gives: &[own(&CLOCK_OUT_REFILL)], ..CHANGE }],
@@ -347,7 +348,7 @@ static S6: Gear = Gear {
 
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static ZANI_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Zani",
         on_cast: Some(|f| {
             if f.press.cast.is_dodge() {

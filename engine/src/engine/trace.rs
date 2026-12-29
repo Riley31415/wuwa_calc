@@ -1,8 +1,8 @@
 use super::action::{NEVER, Timing};
+use super::effect::{E, Held, Rows, Shows};
 use super::fight::{Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::Bars;
-use super::gear::{G, Held, Rows, Shows};
 use super::stats::*;
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter, Result};
@@ -10,27 +10,27 @@ use std::rc::Rc;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub enum Name {
-    Stacked(G, i32),
+    Stacked(E, i32),
     Plain(&'static str),
     Worded(Rc<str>),
 }
 impl Display for Name {
     fn fmt(&self, to: &mut Formatter) -> Result {
-        let (gear, stacks) = match self {
-            Name::Stacked(gear, stacks) => (gear, *stacks),
+        let (effect, stacks) = match self {
+            Name::Stacked(effect, stacks) => (effect, *stacks),
             Name::Plain(name) => return to.write_str(name),
             Name::Worded(name) => return to.write_str(name),
         };
-        match gear.shows {
-            Shows::Count if !gear.name.is_empty() && (gear.max_stacks > 1 || stacks > 1) => {
-                write!(to, "{} x{stacks}", gear.name)
+        match effect.shows {
+            Shows::Count if !effect.name.is_empty() && (effect.max_stacks > 1 || stacks > 1) => {
+                write!(to, "{} x{stacks}", effect.name)
             }
-            Shows::Bits(most) => write!(to, "{} x{}", gear.name, stacks.count_ones().min(most)),
+            Shows::Bits(most) => write!(to, "{} x{}", effect.name, stacks.count_ones().min(most)),
             Shows::Slots(letters, n) => {
                 let slot = |k: i32| letters.as_bytes()[(stacks >> (2 * k) & 3) as usize] as char;
-                write!(to, "{} [{}]", gear.name, (0..n).map(slot).collect::<String>())
+                write!(to, "{} [{}]", effect.name, (0..n).map(slot).collect::<String>())
             }
-            _ => to.write_str(gear.name),
+            _ => to.write_str(effect.name),
         }
     }
 }
@@ -86,15 +86,15 @@ pub struct Moment {
     pub mv: f64,
     pub dealt: Option<Dealt>,
     pub held: Rosters,
-    pub put_up: Vec<G>,
+    pub put_up: Vec<E>,
     // What of the bars is left to show on the next press they make.
     behind: Bars,
 }
 // What `Played` leaves out of a press.
 #[derive(Clone)]
 pub struct Pressed {
-    // What asked for it, and the gear that is.
-    pub by: Option<(Source, G)>,
+    // What asked for it, and the effect that is.
+    pub by: Option<(Source, E)>,
     pub wait: Option<Wait>,
     pub triggered: bool,
     pub opens: bool,
@@ -136,13 +136,13 @@ pub struct Trace {
     pub moments: Vec<Moment>,
     // Each member's, a spend at a time; the last is still open.
     pub supplied: Vec<Vec<Supplied>>,
-    equipped: Vec<(usize, G)>,
+    equipped: Vec<(usize, E)>,
     between: Vec<Vec<Moved>>,
     now: Option<Moment>,
     // The last written press, until the next one takes its place.
     ending: Option<usize>,
     pools: Vec<(i32, Rosters)>,
-    last_press_with: HashMap<G, &'static str>,
+    last_press_with: HashMap<E, &'static str>,
 }
 impl Trace {
     pub fn new(worn: Vec<Vec<Worn>>) -> Trace {
@@ -153,15 +153,15 @@ impl Trace {
 }
 
 impl Fight {
-    fn called(&self, gear: G, stacks: i32) -> Name {
-        match gear.shows {
+    fn called(&self, effect: E, stacks: i32) -> Name {
+        match effect.shows {
             Shows::By(text) => Name::Worded(text(self, stacks).into()),
-            _ => Name::Stacked(gear, stacks),
+            _ => Name::Stacked(effect, stacks),
         }
     }
     // None where it is the enemy's.
-    fn owner(&self, gear: G) -> Option<usize> {
-        Some(self.source_of(gear).unwrap_or(self.who)).filter(|&who| who < self.team())
+    fn owner(&self, effect: E) -> Option<usize> {
+        Some(self.source_of(effect).unwrap_or(self.who)).filter(|&who| who < self.team())
     }
     pub(super) fn bars(&self, who: usize) -> Bars {
         let m = &self.members[who];
@@ -169,43 +169,46 @@ impl Fight {
         bars[Kind::Offtune] = self.offtune;
         bars
     }
-    // The gear running, or the press where it is one of its own hooks.
+    // The effect running, or the press where it is one of its own hooks.
     fn source(&self) -> Source {
-        let pressed = self.trace.as_ref().and_then(|t| t.last_press_with.get(self.gear).copied());
-        let runs = || std::ptr::eq(&self.press.action.gear, self.gear).then_some(&*self.press.name);
-        let name = pressed.or_else(runs).map_or_else(|| self.called(self.gear, self.stacks), Name::Plain);
-        Source { name, owner: self.owner(self.gear), rows: self.gear.rows }
+        let pressed = self.trace.as_ref().and_then(|t| t.last_press_with.get(self.effect).copied());
+        let runs = || std::ptr::eq(&self.press.action.effect, self.effect).then_some(&*self.press.name);
+        let name = pressed.or_else(runs).map_or_else(|| self.called(self.effect, self.stacks), Name::Plain);
+        Source { name, owner: self.owner(self.effect), rows: self.effect.rows }
     }
     fn rosters(&self, who: usize) -> Rosters {
         let trace = self.trace.as_ref().unwrap();
         [who, self.team(), self.enemy()].map(|on| {
-            let worn = |g: G| trace.equipped.iter().any(|(by, w)| *by == on && std::ptr::eq(*w, g));
+            let worn = |g: E| trace.equipped.iter().any(|(by, w)| *by == on && std::ptr::eq(*w, g));
             let left = |h: &Held| if h.expires < NEVER { h.expires - self.clock.game } else { 0 };
-            let held = self.pools[on].held().iter().filter(|h| !h.gear.name.is_empty() && !worn(h.gear));
-            let by =
-                |h: &Held| Source { name: self.called(h.gear, h.stacks), owner: self.owner(h.gear), rows: h.gear.rows };
+            let held = self.pools[on].held().iter().filter(|h| !h.effect.name.is_empty() && !worn(h.effect));
+            let by = |h: &Held| Source {
+                name: self.called(h.effect, h.stacks),
+                owner: self.owner(h.effect),
+                rows: h.effect.rows,
+            };
             held.map(|h| Shown { by: by(h), left: left(h), tick: self.next_tick(h) }).collect()
         })
     }
 
-    pub(super) fn trace_worn(&mut self, on: usize, gear: G) {
+    pub(super) fn trace_worn(&mut self, on: usize, effect: E) {
         if let Some(t) = &mut self.trace {
-            t.equipped.push((on, gear));
+            t.equipped.push((on, effect));
         }
     }
-    pub(super) fn trace_press(&mut self, wait: Option<Wait>, by: Option<G>, opens: bool) {
+    pub(super) fn trace_press(&mut self, wait: Option<Wait>, by: Option<E>, opens: bool) {
         let Some(trace) = &mut self.trace else { return };
-        trace.last_press_with.insert(&self.press.action.gear, &self.press.name);
+        trace.last_press_with.insert(&self.press.action.effect, &self.press.name);
         let triggered = self.triggered || by.is_some();
-        let by = by.filter(|gear| !gear.name.is_empty() || trace.last_press_with.contains_key(gear));
-        let by = by.map(|gear| {
-            let was = std::mem::replace(&mut self.gear, gear);
+        let by = by.filter(|effect| !effect.name.is_empty() || trace.last_press_with.contains_key(effect));
+        let by = by.map(|effect| {
+            let was = std::mem::replace(&mut self.effect, effect);
             let mut source = self.source();
-            if !gear.name.is_empty() {
-                source.name = Name::Plain(gear.name);
+            if !effect.name.is_empty() {
+                source.name = Name::Plain(effect.name);
             }
-            self.gear = was;
-            (source, gear)
+            self.effect = was;
+            (source, effect)
         });
         let (active, game) = (self.is_active(), self.clock.game);
         let press = Pressed { by, wait, triggered, opens, active, game, frames: 0, cut: None, held: None };
@@ -276,20 +279,20 @@ impl Fight {
         }
         self.trace.as_mut().unwrap().now.as_mut().unwrap().paid = paid;
         for h in self.worn().copied().collect::<Vec<_>>() {
-            (self.gear, self.stacks) = (h.gear, h.stacks);
-            worn.pay(h.gear.stats, 1.0);
+            (self.effect, self.stacks) = (h.effect, h.stacks);
+            worn.pay(h.effect.stats, 1.0);
             self.trace_lines(&mut worn, None);
         }
     }
-    // What the running gear just paid, `by` another where it says so.
-    pub(super) fn trace_lines(&mut self, row: &mut Row, by: Option<G>) {
+    // What the running effect just paid, `by` another where it says so.
+    pub(super) fn trace_lines(&mut self, row: &mut Row, by: Option<E>) {
         let Some(log) = &mut row.log else { return };
         let own = self.source();
         let paid = log.drain(..).filter(|(_, line)| line.1 != 0.0).map(|(credit, line)| {
-            let credited = credit.or(by).map(|gear| Source {
-                name: Name::Plain(gear.name),
-                owner: self.owner(gear),
-                rows: gear.rows,
+            let credited = credit.or(by).map(|effect| Source {
+                name: Name::Plain(effect.name),
+                owner: self.owner(effect),
+                rows: effect.rows,
             });
             Paid { by: credited.unwrap_or_else(|| own.clone()), line }
         });

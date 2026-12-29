@@ -1,4 +1,4 @@
-use crate::buffs::{B1306, buff, line};
+use crate::buffs::B1306;
 use crate::echoes::jinzhou::VOID_THUNDER;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{COV, FALSE_SOVEREIGN, FALSE_SOVEREIGN_MAINSLOT};
@@ -12,18 +12,21 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static SPINSLASH_WINDOW: Gear = Gear {
+static SPINSLASH_WINDOW: Effect = Effect {
     name: "Augusta: Thunderoar: Spinslash Window",
-    rows: rows(&["1306006100", "1306006101"]),
-    lost_on: Trigger::Action(&[&SPINSLASH]),
+    rows: rows(&[buff(1306006100), buff(1306006101)]),
+    lost_at_cast: Trigger::Action(&[&SPINSLASH]),
     ..BUFF
 };
-static LEAP_WINDOW: Gear =
-    Gear { name: "Augusta: Undying Sunlight: Leap Window", rows: rows(&["1306006300", "1306006310"]), ..BUFF };
-static PLUNGE_WINDOW: Gear = Gear {
+static LEAP_WINDOW: Effect = Effect {
+    name: "Augusta: Undying Sunlight: Leap Window",
+    rows: rows(&[buff(1306006300), buff(1306006310)]),
+    ..BUFF
+};
+static PLUNGE_WINDOW: Effect = Effect {
     name: "Augusta: Undying Sunlight: Plunge Window",
-    rows: rows(&["1306006400", "1306006410"]),
-    lost_on: Trigger::Action(&[&PLUNGE]),
+    rows: rows(&[buff(1306006400), buff(1306006410)]),
+    lost_at_cast: Trigger::Action(&[&PLUNGE]),
     ..BUFF
 };
 
@@ -75,7 +78,7 @@ static BACKSTEP: Action = Action {
     plays: &[play(M1306, "1306210 AM_Attack_Pull")],
     input_priority: 1,
     needs: &[FULL_PROWESS],
-    gear: Gear { at_cast: &[Change { gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const SPINSLASH_DEF: Action = Action {
@@ -170,7 +173,7 @@ static STRIKE: Action = Action {
     end_position: Midair,
     input_priority: 1,
     needs: &[Need::Least(Forte2, 5000.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&LEAP_WINDOW)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&LEAP_WINDOW)], ..CHANGE }], ..BUFF },
     ..UNDYING_SUNLIGHT
 };
 static LEAP: Action = Action {
@@ -180,7 +183,10 @@ static LEAP: Action = Action {
     after: &[&STRIKE],
     cast_position: Midair,
     holds: &[&LEAP_WINDOW],
-    gear: Gear { at_cast: &[Change { takes: &[own(&LEAP_WINDOW)], gives: &[own(&PLUNGE_WINDOW)], ..CHANGE }], ..BUFF },
+    effect: Effect {
+        at_cast: &[Change { takes: &[own(&LEAP_WINDOW)], gives: &[own(&PLUNGE_WINDOW)], ..CHANGE }],
+        ..BUFF
+    },
     ..UNDYING_SUNLIGHT
 };
 static PLUNGE: Action = Action {
@@ -237,7 +243,7 @@ static SUBLIME_IS_THE_SUN: Action = Action {
     motion_stop: Some((0, SUN_END)),
     casts: &[(Forte3, -2.0)],
     bullets: &[Bullet { at: At::Hit(10), on_hit: Some(Fight::send_others_off), ..BULLET }],
-    gear: Gear { at_cast: &[Change { gives: &[team(&RULERS_REALM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&RULERS_REALM)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const THUNDER_RAGE: Action = Action { label: "Heavy - Thunder Rage (S6)", node: Node::Forte, ..ACTION };
@@ -253,21 +259,21 @@ static BATTLESONG: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&AUGUSTA_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&AUGUSTA_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
-static CROWN_OF_WILLS: Gear = Gear {
+static CROWN_OF_WILLS: Effect = Effect {
     name: "Augusta: Crown of Wills",
-    rows: rows(&["1306008001", "1306008002", "1306008003"]),
+    rows: rows(&[buff(1306008001), buff(1306008002), buff(1306008003)]),
     max_stacks: 4,
-    stats: &[line(B1306, "1306008001")],
+    stats: &[B1306.line(1306008001)],
     per_stack: true,
     pays: &[
-        Pay { when: Trigger::Held(&S1), stats: &[line(B1306, "1306008002")], per_stack: true, by: Some(&S1) },
-        Pay { when: Trigger::Held(&S2), stats: &[line(B1306, "1306008003")], per_stack: true, by: Some(&S2) },
+        Pay { when: Trigger::Held(&S1), stats: &[B1306.line(1306008002)], per_stack: true, by: Some(&S1) },
+        Pay { when: Trigger::Held(&S2), stats: &[B1306.line(1306008003)], per_stack: true, by: Some(&S2) },
     ],
-    lost_after: Trigger::Action(&[&SUBLIME_IS_THE_SUN]),
+    lost_at_end: Trigger::Action(&[&SUBLIME_IS_THE_SUN]),
     ..BUFF
 };
 fn gain_crown(f: &mut Fight, n: i32) {
@@ -283,9 +289,9 @@ fn gain_crown(f: &mut Fight, n: i32) {
         f.apply(&CROWN_OF_WILLS, n.min(room));
     }
 }
-static RULERS_REALM: Gear = Gear {
+static RULERS_REALM: Effect = Effect {
     name: "Augusta: Ruler's Realm",
-    rows: rows(&["1306000113", "1306003034", "passive 1306003034"]),
+    rows: rows(&[buff(1306000113), buff(1306003034), passive(1306003034)]),
     duration: Duration::Frames(60 * 30),
     on_cast: Some(|f| {
         if f.press.input == Input::Intro {
@@ -294,11 +300,11 @@ static RULERS_REALM: Gear = Gear {
     }),
     ..BUFF
 };
-static AUGUSTA_OUTRO: Gear = Gear { name: "Augusta: Outro", ..buff(B1306, "1306004030") };
+static AUGUSTA_OUTRO: Effect = Effect { name: "Augusta: Outro", ..B1306.buff(1306004030) };
 
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Glory's Favor",
-    rows: rows(&["1306003020"]),
+    rows: rows(&[buff(1306003020)]),
     on_hit: Some(|f| {
         if deals(f) {
             gain_shield(f);
@@ -306,9 +312,9 @@ static INHERENT_1: Gear = Gear {
     }),
     ..PIECE
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Blazing Valor",
-    rows: rows(&["1306003024", "1306003025"]),
+    rows: rows(&[buff(1306003024), buff(1306003025)]),
     on_start: Some(|f| {
         f.set_forte(3, f.forte(3) + 1.0);
         gain_crown(f, 4);
@@ -316,9 +322,9 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Augusta S1: Stained in Scorched Earth",
-    rows: rows(&["1306008010", "1306008012"]),
+    rows: rows(&[buff(1306008010), buff(1306008012)]),
     on_cast: Some(|f| {
         if f.runs(&STRIDE_OF_GOLDENFLARE) {
             gain_crown(f, 1);
@@ -328,31 +334,31 @@ static S1: Gear = Gear {
 };
 const CRIT_PAST_100: Convert =
     Convert { from: CritRate, over: 100.0, per: 2.0, to: (CritDmg, ANY), late: true, ..CONVERT };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Augusta S2: Cleansed in Crimson War",
-    rows: rows(&["1306008020"]),
+    rows: rows(&[buff(1306008020)]),
     converts: &[Convert { most: 100.0, ..CRIT_PAST_100 }],
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Augusta S3: Forged in Rot and Ruin",
-    rows: rows(&["S3"]),
-    stats: &[line(B1306, "S3")],
+    rows: rows(&[sequence(3)]),
+    stats: &[B1306.line(sequence(3))],
     when: Trigger::Action(&[&BACKSTEP, &SPINSLASH, &UPPERCUT, &PLUNGE, &SUBLIME_IS_THE_SUN]),
     ..PIECE
 };
-static ASCENT: Gear = Gear { name: "Augusta S4: Ascent in Sun and Glory", ..buff(B1306, "1306008041") };
-static S4: Gear = Gear {
+static ASCENT: Effect = Effect { name: "Augusta S4: Ascent in Sun and Glory", ..B1306.buff(1306008041) };
+static S4: Effect = Effect {
     name: "Augusta S4: Ascent in Sun and Glory",
-    rows: rows(&["1306008040"]),
+    rows: rows(&[buff(1306008040)]),
     at_cast: &[Change { when: Trigger::Action(&[&STRIDE_OF_GOLDENFLARE]), gives: &[team(&ASCENT)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear = Gear { name: "Augusta S5: Unshaken in Wrathful Tides", ..PIECE };
-static S6_CROWN_COOLDOWN: Gear = Gear { rows: rows(&["1306008061"]), duration: Duration::Frames(60), ..BUFF };
-static S6: Gear = Gear {
+static S5: Effect = Effect { name: "Augusta S5: Unshaken in Wrathful Tides", ..PIECE };
+static S6_CROWN_COOLDOWN: Effect = Effect { rows: rows(&[buff(1306008061)]), duration: Duration::Frames(60), ..BUFF };
+static S6: Effect = Effect {
     name: "Augusta S6: Engraved in Radiant Light",
-    rows: rows(&["1306008060", "1306008061"]),
+    rows: rows(&[buff(1306008060), buff(1306008061)]),
     on_cast: Some(|f| {
         if f.runs_any(&[&SPINSLASH, &UPPERCUT]) {
             if !f.is_held(&S6_CROWN_COOLDOWN) {
@@ -367,7 +373,7 @@ static S6: Gear = Gear {
 };
 
 pub static AUGUSTA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Augusta",
         every_cast: Some(|f| {
             if f.casting(Cast::Outro) && f.stacks_on(f.active, &AUGUSTA_OUTRO) > 0 {

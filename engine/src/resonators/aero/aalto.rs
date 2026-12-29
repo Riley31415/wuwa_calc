@@ -1,4 +1,4 @@
-use crate::buffs::{B1403, buff, line};
+use crate::buffs::B1403;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -55,8 +55,8 @@ static HAZEY_DC: Action = Action {
     ..HAZEY_TRANSITION
 };
 
-static MIST: Gear =
-    Gear { name: "Aalto: Mist", rows: rows(&["bullet 1403004003"]), duration: Duration::Frames(174), ..BUFF };
+static MIST: Effect =
+    Effect { name: "Aalto: Mist", rows: rows(&[bullet(1403004003)]), duration: Duration::Frames(174), ..BUFF };
 const SPREADS_MIST: Bullet =
     Bullet { element: NONE, kind: NONE, subtype: NONE, at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }], ..BULLET };
 
@@ -130,12 +130,12 @@ static SHIFT_TRICK: Action = Action {
     plays: &[play(M1403, "1403010 AM_Skill01_Self")],
     bullets: &[Bullet { at: At::Frame(14), commit: Some(8), ..SPREADS_MIST }],
     shared_cooldown: Some(&SHIFT_TRICK_COOLDOWN),
-    gear: Gear { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static MIST_AVATAR: Gear = Gear {
+static MIST_AVATAR: Effect = Effect {
     name: "Aalto: Mist Avatar",
-    rows: rows(&["1403020020", "1403020060"]),
+    rows: rows(&[buff(1403020020), buff(1403020060)]),
     duration: Duration::Frames(60 * 8),
     ..BUFF
 };
@@ -143,11 +143,11 @@ static FLOWER_IN_THE_MIST: Action = Action {
     label: "Flower in the Mist",
     plays: &[play(M1403, "1403080 AM_Burst01")],
     casts: &[(Concerto, 0.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const PAST_THE_CAST: Trigger = Trigger::Not(&Trigger::Action(&[&FLOWER_IN_THE_MIST]));
-static GATE: Gear = Gear { name: "Aalto: Gate of Quandary", when: PAST_THE_CAST, ..buff(B1403, "1403080001") };
+static GATE: Effect = Effect { name: "Aalto: Gate of Quandary", when: PAST_THE_CAST, ..B1403.buff(1403080001) };
 
 static MIST_BULLET: Action = Action {
     label: "Forte - Mist Bullet",
@@ -165,10 +165,10 @@ const MISTCLOAK_DEF: Action = Action {
     empties: &[Forte1],
     cast_position: Position::Any,
     form_of: None,
-    gear: Gear {
+    effect: Effect {
         // The mist drains one every 12 frames
         on_cast: Some(|f| (0..f.forte(1) as i32).for_each(|n| f.queue_after(&MIST_BULLET, 12 * n))),
-        ..GROUND.gear
+        ..GROUND.effect
     },
     ..GROUND
 };
@@ -182,50 +182,47 @@ static DISSOLVING_MIST: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&AALTO_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&AALTO_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static AALTO_OUTRO: Gear = Gear { name: "Aalto: Outro", ..buff(B1403, "2002200911") };
+static AALTO_OUTRO: Effect = Effect { name: "Aalto: Outro", ..B1403.buff(2002200911) };
 
-static PERFECT_PERFORMANCE_CD: Gear = Gear {
+static PERFECT_PERFORMANCE_CD: Effect = Effect {
     name: "Inherent: Perfect Performance (cooldown)",
     duration: Duration::Frames(60 * 30),
     stats: &[],
-    ..buff(B1403, "1403907001")
+    ..B1403.buff(1403907001)
 };
 const PERFECT_SHOT: Trigger =
     Trigger::All(&[Trigger::Action(&[&HA]), Trigger::Not(&Trigger::Held(&PERFECT_PERFORMANCE_CD))]);
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Perfect Performance",
     when: PERFECT_SHOT,
     after_hit: &[Change { when: PERFECT_SHOT, gives: &[own(&PERFECT_PERFORMANCE_CD)], ..CHANGE }],
-    ..buff(B1403, "1403907001").worn()
+    ..B1403.buff(1403907001).worn()
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Mid-game Break", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Mid-game Break", ..PIECE };
 
-static S1: Gear = Gear { name: "Aalto S1: Trickster's Opening Show", ..PIECE };
-static S2: Gear = Gear {
-    name: "Aalto S2: Mistweaver's Debut",
-    when: Trigger::Held(&MIST_AVATAR),
-    ..buff(B1403, "1403901011").worn()
-};
-static S3: Gear = Gear { name: "Aalto S3: Hazey Transition", ..PIECE };
-static S4: Gear = Gear {
+static S1: Effect = Effect { name: "Aalto S1: Trickster's Opening Show", ..PIECE };
+static S2: Effect =
+    Effect { name: "Aalto S2: Mistweaver's Debut", when: Trigger::Held(&MIST_AVATAR), ..B1403.buff(1403901011).worn() };
+static S3: Effect = Effect { name: "Aalto S3: Hazey Transition", ..PIECE };
+static S4: Effect = Effect {
     name: "Aalto S4: Blake Bloom for Finale",
     when: Trigger::Action(&[&SHIFT_TRICK, &MIST_BULLET]),
-    ..buff(B1403, "1403904020").worn()
+    ..B1403.buff(1403904020).worn()
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Aalto S5: Applause of the Lost",
-    rows: rows(&["1403905001"]),
+    rows: rows(&[buff(1403905001)]),
     at_cast: &[Change { when: Trigger::Action(&[&MISTCLOAK_DASH]), gives: &[own(&S5_AERO)], ..CHANGE }],
     ..PIECE
 };
-static S5_AERO: Gear = Gear { name: "Aalto S5: Applause of the Lost", ..buff(B1403, "1403905002") };
-static S6: Gear = Gear {
+static S5_AERO: Effect = Effect { name: "Aalto S5: Applause of the Lost", ..B1403.buff(1403905002) };
+static S6: Effect = Effect {
     name: "Aalto S6: Broker's Secrets",
-    rows: rows(&["1403906001", "1403906011", "1403906010"]),
-    stats: &[line(B1403, "1403906011"), line(B1403, "1403906010")],
+    rows: rows(&[buff(1403906001), buff(1403906011), buff(1403906010)]),
+    stats: &[B1403.line(1403906011), B1403.line(1403906010)],
     when: Trigger::All(&[Trigger::Held(&GATE), PAST_THE_CAST]),
     ..PIECE
 };

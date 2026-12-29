@@ -95,7 +95,7 @@ fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks
     let Some((i, short)) = short else { return Ok(Some(best)) };
     let (of, pick) = (search.team[i].of, best[i]);
     let built = search.team.iter().zip(&best).map(|(m, p)| {
-        let weapon = m.of.weapons[p.weapon][p.refinement].gear.name;
+        let weapon = m.of.weapons[p.weapon][p.refinement].effect.name;
         format!("{} s{}r{} {weapon}", m.of.resonator.name, p.sequence, p.refinement + 1)
     });
     let built = built.collect::<Vec<_>>().join(", ");

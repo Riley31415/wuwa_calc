@@ -1,4 +1,4 @@
-use crate::buffs::{B1411, buff, line};
+use crate::buffs::B1411;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW, SIERRA_GALE,
@@ -12,11 +12,11 @@ use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::EMERALD_SENTENCE;
 
-static INKSPLASH_OF_MIND: Gear = Gear {
+static INKSPLASH_OF_MIND: Effect = Effect {
     name: "Qiuyuan: Inksplash of Mind",
-    rows: rows(&["1411800001"]),
+    rows: rows(&[buff(1411800001)]),
     duration: Duration::Frames(60 * 8),
-    lost_on: Trigger::Action(&[&TO_SACRIFICE]),
+    lost_at_cast: Trigger::Action(&[&TO_SACRIFICE]),
     ..BUFF
 };
 
@@ -106,7 +106,7 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     needs: &[Need::Least(Concerto, 10000.0)],
     holds: &[&S3],
     lacks: &[&INKSPLASH_OF_MIND],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| f.chain_as(EBA2.press())),
         at_cast: &[Change {
             takes: &[own(&QUIETUDE_WITHIN)],
@@ -120,7 +120,7 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
 static SUNDERING_STRIKE_CAST: Action = Action {
     label: "Sundering Strike",
     plays: &[play(M1411, "1411300 AM_Burst01")],
-    gear: Gear { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static ATTACK_THE_MUST_DEFEND: Action =
@@ -130,7 +130,7 @@ static STRIKE_BEFORE_READY: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte")],
-    gear: Gear { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static SHEATH_FALLEN: Action = Action {
@@ -140,7 +140,7 @@ static SHEATH_FALLEN: Action = Action {
     plays: &[play(M1411, "1411601 AM_EX_SkillQte 0502f6de")],
     input_priority: 1,
     holds: &[&SHEATH_READY],
-    gear: Gear { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static INKSPLASH_EXIT: Action = Action {
@@ -175,40 +175,40 @@ static TO_SACRIFICE: Action = Action {
 };
 const BLADES: &[&Action] = &[&TO_TEACH, &TO_SAVE, &TO_SACRIFICE];
 
-static FULL_FLASK: Gear =
-    Gear { name: "Qiuyuan: Flowing Panacea Ready", rows: rows(&["1411400007", "passive 1411000001"]), ..BUFF };
-static FLOWING_PANACEA: Gear = Gear { name: "Qiuyuan: Flowing Panacea", ..buff(B1411, "1411910002") };
-static BAMBOOS_SHADE: Gear = Gear {
+static FULL_FLASK: Effect =
+    Effect { name: "Qiuyuan: Flowing Panacea Ready", rows: rows(&[buff(1411400007), passive(1411000001)]), ..BUFF };
+static FLOWING_PANACEA: Effect = Effect { name: "Qiuyuan: Flowing Panacea", ..B1411.buff(1411910002) };
+static BAMBOOS_SHADE: Effect = Effect {
     name: "Qiuyuan: Bamboo's Shade",
-    rows: rows(&["1411600005", "1411931002"]),
+    rows: rows(&[buff(1411600005), buff(1411931002)]),
     when: Trigger::Active,
     pays: &[Pay {
         when: Trigger::If(|f| f.stacks_on(f.member_of(&QIUYUAN_RESONATOR), &S2) > 0),
-        stats: &[line(B1411, "1411931002")],
+        stats: &[B1411.line(1411931002)],
         by: Some(&S2),
         ..PAY
     }],
-    ..buff(B1411, "1411600005")
+    ..B1411.buff(1411600005)
 };
-static QUIETUDE_WITHIN: Gear = Gear {
+static QUIETUDE_WITHIN: Effect = Effect {
     name: "Inherent: Quietude Within",
-    rows: rows(&["1411800102", "1411800100", "1411800101"]),
+    rows: rows(&[buff(1411800102), buff(1411800100), buff(1411800101)]),
     duration: Duration::Frames(60 * 10),
-    stats: &[line(B1411, "1411800100")],
+    stats: &[B1411.line(1411800100)],
     when: Trigger::Action(BLADES),
     at_hit: &[Change { when: Trigger::Action(&[&TO_SACRIFICE]), gains: &[(Concerto, 3000.0)], ..CHANGE }],
     lost_on_swap: true,
     ..BUFF
 };
-static SUNDERING_STRIKE: Gear = Gear {
+static SUNDERING_STRIKE: Effect = Effect {
     name: "Qiuyuan: Sundering Strike",
-    rows: rows(&["1411500003"]),
+    rows: rows(&[buff(1411500003)]),
     duration: Duration::Frames(60 * 30),
     stats: &[(CritDmg, 30.0, ANY)],
     when: Trigger::Active,
     ..BUFF
 };
-static QIUYUAN_OUTRO: Gear = Gear { name: "Qiuyuan: Outro", ..buff(B1411, "2002203411") };
+static QIUYUAN_OUTRO: Effect = Effect { name: "Qiuyuan: Outro", ..B1411.buff(2002203411) };
 
 fn soliloquy_after(f: &Fight) -> f64 {
     f.forte(1) + f.press.gives[Forte1]
@@ -216,9 +216,9 @@ fn soliloquy_after(f: &Fight) -> f64 {
 fn fills_soliloquy(f: &Fight) -> bool {
     f.forte(1) < 600.0 && soliloquy_after(f) >= 600.0
 }
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Quietude Within",
-    rows: rows(&["1411000010"]),
+    rows: rows(&[buff(1411000010)]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::If(fills_soliloquy), Trigger::Not(&Trigger::Held(&STRAW_CAPE))]),
         gives: &[own(&QUIETUDE_WITHIN)],
@@ -226,9 +226,9 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Drink Away Woes Age-Old",
-    rows: rows(&["1411000011", "passive 1411000003"]),
+    rows: rows(&[buff(1411000011), passive(1411000003)]),
     at_cast: &[
         Change {
             when: Trigger::All(&[
@@ -244,20 +244,20 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static S1: Gear = Gear { name: "Qiuyuan S1: Sword Sheathed, Mind Unclouded", ..buff(B1411, "1411930003").worn() };
-static S2: Gear = Gear { name: "Qiuyuan S2: O Blade, I, Who Teach No More", ..PIECE };
-static S3: Gear = Gear {
+static S1: Effect = Effect { name: "Qiuyuan S1: Sword Sheathed, Mind Unclouded", ..B1411.buff(1411930003).worn() };
+static S2: Effect = Effect { name: "Qiuyuan S2: O Blade, I, Who Teach No More", ..PIECE };
+static S3: Effect = Effect {
     name: "Qiuyuan S3: O Blade, I, Who Save No More",
-    rows: rows(&["S3"]),
+    rows: rows(&[sequence(3)]),
     stats: &[(AddMv, 50000.0, ANY)],
     when: Trigger::Action(&[&SUNDERING_STRIKE_CAST]),
     ..PIECE
 };
-static STRAW_CAPE: Gear = Gear {
+static STRAW_CAPE: Effect = Effect {
     name: "Qiuyuan S3: Straw Cape in Drizzly Rain",
-    rows: rows(&["1411932003", "1411932005", "1411932015"]),
+    rows: rows(&[buff(1411932003), buff(1411932005), buff(1411932015)]),
     at_hit: &[Change { when: Trigger::Action(&[&TO_SACRIFICE]), gains: &[(Concerto, 3000.0)], ..CHANGE }],
-    lost_after: Trigger::Action(&[&TO_SACRIFICE]),
+    lost_at_end: Trigger::Action(&[&TO_SACRIFICE]),
     stats: &[(AddMv, 60000.0, ANY)],
     when: Trigger::Any(&[
         Trigger::Bullet(&TO_TEACH, -1),
@@ -266,17 +266,17 @@ static STRAW_CAPE: Gear = Gear {
     ]),
     ..BUFF
 };
-static SHEATH_READY: Gear = Gear {
+static SHEATH_READY: Effect = Effect {
     name: "Qiuyuan S3: Sheath Fallen, New Shoots Revealed Ready",
-    rows: rows(&["1411932011"]),
-    lost_on: Trigger::Action(&[&SHEATH_FALLEN]),
+    rows: rows(&[buff(1411932011)]),
+    lost_at_cast: Trigger::Action(&[&SHEATH_FALLEN]),
     ..BUFF
 };
-static S4: Gear = Gear { name: "Qiuyuan S4: O Blade, I, Who Sacrifice No More", ..buff(B1411, "1411000004").worn() };
-static S5: Gear = Gear { name: "Qiuyuan S5: O Blade, I, Who Await to be Wielded", ..buff(B1411, "1411000005").worn() };
-static S6: Gear = Gear {
+static S4: Effect = Effect { name: "Qiuyuan S4: O Blade, I, Who Sacrifice No More", ..B1411.buff(1411000004).worn() };
+static S5: Effect = Effect { name: "Qiuyuan S5: O Blade, I, Who Await to be Wielded", ..B1411.buff(1411000005).worn() };
+static S6: Effect = Effect {
     name: "Qiuyuan S6: Thus I Heard, Thus I Saw, Thus I Spoke",
-    rows: rows(&["1411000006", "passive 1411000002"]),
+    rows: rows(&[buff(1411000006), passive(1411000002)]),
     at_cast: &[
         Change {
             when: Trigger::All(&[Trigger::Action(&[&TO_SACRIFICE]), Trigger::Active]),
@@ -287,14 +287,11 @@ static S6: Gear = Gear {
     ],
     ..PIECE
 };
-static THUS_I_SPOKE: Gear = Gear {
-    name: "Qiuyuan S6: Thus I Heard, Thus I Saw, Thus I Spoke",
-    lost_on_swap: true,
-    ..buff(B1411, "1411930009")
-};
+static THUS_I_SPOKE: Effect =
+    Effect { name: "Qiuyuan S6: Thus I Heard, Thus I Saw, Thus I Spoke", ..B1411.buff(1411930009) };
 
 pub static QIUYUAN_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Qiuyuan",
         at_cast: &[
             Change { when: Trigger::If(|f| soliloquy_after(f) >= 400.0), gives: &[team(&BAMBOOS_SHADE)], ..CHANGE },

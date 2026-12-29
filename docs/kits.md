@@ -50,8 +50,11 @@ multipliers the kit writes itself though they aren't fixed damage:
 | Phrolova | Hecate's moves | Hecate is an entity of its own, whose skills the exporter doesn't follow |
 | Roccia | Super Attractive Magic Box, 10000 | only in the text: # open |
 
-lengths alone: Electro Rover (Parry Stance), Hiyuki (Iai Stance), Roccia (Pero, Easy and its loop, Real Fantasy 3 (Success),
-Reality Recreation (S6 Fail)); dodges of their own: Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
+lengths alone: Electro Rover (Parry Stance), Hiyuki (Iai Stance), Roccia (Pero, Easy and its loop); dodges of their own: Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
+
+Lucy's rotation waits before Deadlock so that Old Net Deep Dive: Override comes as its cooldown ends. it goes by 315 game
+frames between the two, measured in the trace (305 with an auto Tune Break between them): the game keeps the cooldown and
+nothing of the wait.
 
 ## Tune Breaks
 written in the engine by weapon class (`engine/src/engine/mechanics.rs`), within 3 frames of the import. one number stands
@@ -108,22 +111,17 @@ taken as given about the fight or the player:
 | Lupa | Wildfire Banner's 8s run from the cast: the game's start 6 to 38 frames into it, by a montage notify |
 | Jingran | S2's Netherworld's Boon runs its 4s from the fight's first frame: the game's start on entering combat (1212900204) |
 | Aemeath | Instant Response's and Brilliance's Synchronization comes in the game as the released heavy starts (20000, 10000): the kit pays it at the press's cast, when the charge starts |
-| every kit | `import/buffs` has `expiresBy` 1 on 48 rows that store 0 (`StackExpirationRemoveNumber`): wuwa_extract's `configkit.json` predates a fix in `kitbuild/Kit.cs`. a kit that reads one writes `expires_by: 0` over it until the import is written again. Jingran's 1212900819 is not read: only 1212900818 gives it, and nothing exported gives that one |
 | Suisui | Roaming Transcendent's 12% is paid for 30s. in the game it asks for Reflecting Shadows (1110100730), 6s from the Outro and again from each Plume Step (12s from the third with S1), so without S1 it can end about 6s sooner. when a Plume Step's touch lands was not traced |
 | Suisui | Enrichment is 2 stacks the team shares: in the game each teammate holds one (1110100101) |
-| Lingyang | what readies Feral Roars was not found: 1104044002 looks like it, but nothing names it and it goes as Furious Punches' state does. his rows, skills, bullets, passives, montages and abilities were searched |
-| Zhezhi | Phantasmic Imprint's 3 stacks and 15s are from the text: the imprint is a summoned body, and no buff row holds it |
 | Sanhua | the Glacier lasts 5s and the Thorn and Prism until detonated: their bullets last 6.5s (1102030001), 8.1s (1102040001) and 5.7s (1102020002) |
-| Camellya, Cantarella, Carlotta, Jiyan, Roccia, Zhezhi | the Matrix buffs name no row yet. a spectro check found them in wuwa_extract's `db_NewTower.db`, table `newtowerrole`, by resonator id (Camellya, Cantarella, Carlotta 9102000101; Roccia 9102000102 and 9102000303; Zhezhi 9102000102 and 9102000301): not yet read against each kit, and Jiyan's was not looked for there |
 | Yinlin | Electromagnetic Blast is given at the Basic's cast: in the game her ability listens for a hit |
 | Augusta | what her stance windows give lasts, in the game, until a dodge or leaving the stand, then 2s: the kit has no such 2s |
-| Buling | Five Thunders' array state (1307600003) is 24s and the kit ends it at the last pull: what gives it is not in the exports. which of 1307300021 and 1307300022 is Yang and which Yin was not determined either. her rows, skills, bullets, passives and abilities were searched |
+| Buling | Five Thunders' array state (1307600003) is 24s and the kit ends it at the last pull: what gives it is not in the exports. her rows, skills, bullets, passives and abilities were searched |
 | Calcharo | S4's row (1301600007) is given by the Outro's chain, at a moment that was not found: the kit gives it at the cast |
 | Suoming | Seal Master's 5 Concerto is paid at the cast, where the text says on hit. the text's "every 25s" (Inherent, S3) has no cooldown on their passives, and the kit has none |
 | Hsin | a Heartlock bullet (1311200105) lives 2.8s: the kit has no such time |
 | Rebecca | S6 (1308906001) is imported as a flat 40% Basic DMG Bonus: the row's `CalculationPolicy` is 10, and the kit pays 40% of the Basic DMG Bonus she has, as the text says |
 | Waybreaker | Helix Turbine's count (7101360008) has 5 stacks in the game, 4 in the kit |
-| Brant, Changli | the Matrix buffs' rows were not found |
 | Changli | S2's Pursuit of Desires is given by the Enflamement bullets of Conquest and Charge (1205005011, 1205005110). what gives it for Radiance of Fealty was not found: the kit gives it at the cast, from the text |
 | Lupa | Foebreaker Ready is 4s in the game (12070100201), but what gives it was not found: the kit has it from the Liberation until Foebreaker, with no time |
 | Lupa | Burning Matchpoint's +500% Wolflame: 12070000110 to 12070000112 give 25, 50 and 75 where 12070000100 to 12070000102 give 5, 10 and 25, so the third is x3, not x6. what gives either set was not found, and the kit keeps the text's |
@@ -132,20 +130,17 @@ taken as given about the fight or the player:
 | Qiuyuan | Quietude Within comes once every 22s (1411800103, started by 1411800104): the kit leaves the cooldown out. his main-DPS rotation enters Inksplash of Mind again after 21.5s, so with it 17 solves of 4 teams can't play it: Straw Cape in Drizzly Rain finds his Concerto Energy short |
 | Qiuyuan | Inksplash of Mind running out by itself empties Swordster's Soliloquy (1411800002) and sets off S6's blast (passive 1411000002): the kit does neither, and every rotation spends it with To Sacrifice |
 | Qiuyuan | Bamboo's Shade starts its 30s as Swordster's Soliloquy rises past 400 (1411100008): the kit starts it again on every press from 400 on |
-| Sigrika | which of 1412301005 and 1412401001 is Convergent and which Divergent was not settled, so neither names a row. both last 20s. 1412401001 is put on by the Intro's hit (bullet 141240101), as Convergent is, and by S2 (1412602003), as Divergent is. what puts on 1412301005 isn't exported. her rows, bullets, passives, montages, abilities and the text in Chinese were searched |
-| Sigrika | which runes 1412999001 to 1412999008 are Trust and which Answer isn't exported, so of the three pairs only the mixed one (Outburst: 1412666011, 1412666012, 1412666015, 1412666016) names its rows. Chain Whip and Soliskin are 1412666010 with 1412666014, and 1412666013 with 1412666017, one way or the other |
 | Qingxiao | Gathered Mind puts Mindlock on with the first damage dealt to the target (passive 1413700507): the kit has it on from the fight's start |
 | Cartethyia | Manifest running out by itself leaves her Erosion interval on the target until her next swap or Blade of Howling Squall: the game's (1409201022) goes within 0.5s. every rotation ends it with the Blade |
 | Aalto | the Mist Avatar draws fire for 7.8s from its appearance (1403020020), and stands for 8s (1403020060): the kit has 8s from the cast |
 | Aalto | Gate of Quandary's ATK and S6's Crit. Rate are shared to the team in the game (1403080001, 1403906011), on bullets that pass the gate: the kit pays Aalto alone |
-| Iuno | S4's shield for the team (1410010341) isn't given to the teammates, so gear that asks for a shield doesn't see it |
+| Iuno | S4's shield for the team (1410010341) isn't given to the teammates, so an effect that asks for a shield doesn't see it |
 | Phoebe | Silent Prayer's aura (1506000111) also goes with a tag (角色.3f9237d8.逻辑.9f89f980), which looks to come with her entering Absolution: not modelled, as when it is put on wasn't traced |
-| Phrolova | what holds Curtain Call open after Maestro ended off the field was not found: 1608301005 and 1608301013 are put on by `GA_Fuluoluo_Burst` alone, 1608301005 goes as Suite of Immortality starts (1608301014), and no exported skill, buff or passive reads either's tag. her rows, skills, bullets, passives, montages and abilities were searched |
 | Cantarella | when Delusive Dive and S3's Liberation put Mirage on (1607301001 and 1607301002 give 1607301011) isn't traced: no exported skill puts them on, only her abilities (`GA_Kanteleila_*`) name them. the kit gives it at the cast |
 | Danjin | Vindication's +10 Energy at the cast is row 1602901002, which asks for a tag only 1602901001 gives, and nothing exported gives that one: it may not happen in the game |
 | Xuanling | Melody's 20% Energy Regen is for Basic Attack 1 to 4 of either stance alone (1610006031): the kit pays it on her plunges and Dodge Counters too. no rotation plays one |
 | Phrolova | Hecate's first attack after Waltz of Forsaken Depths comes at its end, 240. in the game the Waltz has her play 1608941 (`AM_Show`) from 232, whose priority drops from 5 only 30 frames in, so an attack (priority 2, enhanced 4) can't start before 262 unless the time stop holds that clock another way |
-| Phrolova | Hecate's montages (`BP_Fuluoluo_HekateBurst`, beta 4.0.3) drop their priority at 34 (1), 40 (2), 90 (Strings), 70 (Winds, Cadenza); the kit starts the next at 40, 49, 91, 71. how soon her behaviour tree starts one after that isn't known: the tree was not found in her skill table, montages or the config tables |
+| Phrolova | Hecate's montages (`BP_Fuluoluo_HekateBurst`, beta 4.0.3) drop their priority at 34 (1), 40 (2), 90 (Strings), 70 (Winds, Cadenza); the kit starts the next at 40, 49, 91, 71. `GA_Fuluoluo_Burst` starts the next on the first tick she has none of the tags of an attack (大招普攻中 goes at 34 on Hecate 1, 74cf031f at 40; 大招技能中 at 90 or 70), at least 0.35s after the last basic it commanded. whether that tick or a swap comes first inside one tick isn't determined |
 | Camellya | the 10 Pistil steps are counted from a full bar. in the game what is over carries through an Intro (SpecialEnergy3, reset by Ephemeral and Perennial alone) |
 | Camellya | S3's ATK and the -100% Energy stay 0.1s after Sweet Dream is emptied (1603000005): not modelled |
 | Lucielle | her Dodge Counter plays one of two montages at random (`GA_Luxier_QTE`, 50 in 101): the kit has `AM_LinitAttack`, 32 Forge Energy; `AM_LimitAttack_2` gives 15. no rotation uses it |
@@ -176,8 +171,22 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 | Zhezhi | Flourish's +15 Energy (1105001031) is taken on the next Intro's cast: the game gives it with the Outro's buffs (2002202110), as that Intro lands |
 | Rebecca | both Intros share a 24s cooldown the game does not have (1308501 and 1308511 list none): it keeps her from arriving before Hot Hand is back at 120, which her rotations count on. Only five teams at S6R5 ever meet it |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
+| Jianxin | a release of the Spiral gives Yielding Pull (1405009) at any frame past 108 of its next-attack window, 0 to 297 (`BP_Input_Jianxin`, 攻击抬起): the kit has none from 241 on, once Outer Shock has begun |
+| Jianxin | the game gives a shield as each ring closes (the montage's notifies near frames 7, 111 and 239 of `AM_Attack07_Shield`): the kit gives one on the hits of Outer Shock or Yielding Pull |
+| Jianxin | Zhoutian Progress (1405001008) lasts 5s and goes with skill 1405007's tag: the kit gives it no time, and takes it on Outer Shock or Yielding Pull alone |
+| Phrolova | when Maestro ends with her on the field the game has her cast Curtain Call by itself (`GA_Fuluoluo_Burst`, `K2_OnEndAbility`): the kit doesn't |
+| Phrolova | the game takes a note off her store as `GA_Fuluoluo_Burst` reads it, the kit when its 4s are over: the note in force is the same, the store shows one more |
+| Roccia | a bounce after Real Fantasy 1 or 2 plays `End_02_LV1` / `End_02_LV2` in the game: the kit plays the plain `End_LV1` / `End_LV2` with relaunch frames 54 and 52 written by hand |
+| Buling | no trigram is gained while one of her four heavies plays (1307101021, their `SkillBuff`): the kit has no such rule |
+| Buling | Ghost Gate Omen takes one trigram at frame 30 (1307101004): the kit empties the bar at its cast |
+| Cartethyia | a Plunging Attack counts and recalls the Sword Shadows as it is cast: the game does 8 frames in (`GA_AirAttack`, on the event `AM_AirAttack_Start` sends) |
 | Calcharo | Mercy (1301650) can't be cast in Deathblade Gear in the game: the kit allows it, and gives no Bloodshed Awaken for it |
 | Waybreaker | Resonance Overrun (710130001) and Impetus Surge only stand still off the field in the game: the kit takes them on a swap, as the text says |
+| Lingyang | any Furious Punches readies Feral Roars and it stays until cast: the game's needs the one after Basic Attack 4 (tag of 1104048), and only while it plays |
+| Lingyang | the dodge counter doesn't ready Furious Punches: the game's second hit does (bullet 1104080002 gives 1104044001) |
+| Zhezhi | a Phantasmic Imprint lasts the text's 15s from the cast: the game's can be used for 15.2s from 28 raw frames into its appearance |
+| Danjin | Crimson Erosion and Sanguine Pulse stay open until her next other cast, and through a Tune Break. in the game each opens on the tag of the skill before it, which goes as that skill ends |
+| Jinhsi | Eras in Unity keeps one cooldown an element and kind. in the game its 3s and 1s passives have one each, so Temporal Bender opens a channel the 3s one has just shut |
 
 ## where the game's code and its text differ
 the kit does what the code does: these are not errors to correct from the text.

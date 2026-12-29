@@ -41,13 +41,13 @@ in `src/engine/`:
 
 | files | subject |
 | --- | --- |
-| `action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs` | what a kit declares |
+| `action.rs`, `effect.rs`, `resonator.rs`, `rotation.rs` | what a kit declares |
 | `frames.rs` | a press as the game's data has it (`Play`), and the tables `build.rs` makes of them |
 | `mechanics.rs` | the game's own rules |
 | `fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs` | the fight and its clock |
 | `gauges.rs`, `stamina.rs` | the bars, and how much ER a Liberation needs; the stamina bar |
 | `eval.rs`, `stats.rs`, `columns.rs`, `totals.rs` | the damage math: a hit's stats, then many main stats at once, then many hits too |
-| `layers.rs` | the gear a fight is played beside |
+| `layers.rs` | the effects a fight is played beside |
 | `room.rs` | what a fight takes over from the last one, emptied |
 | `trace.rs` | the record of a fight, for whoever shows it |
 
@@ -96,7 +96,7 @@ time). 20 of them:
 | --- | --- |
 | `teams.rs` | team and loadout lists that hold together: each loadout an id of its own, every listed team with rotations that go together. every press has what the data lacks from its kit, comes out as the data has it, and takes a tag its kit writes on a hit |
 | `gear.rs` | `import/gear/` read whole |
-| `rated.rs` | builds scored from a shared fight against their own. gear that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each gear asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it |
+| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it |
 | `page.rs` | answers that don't turn on what was asked before |
 | `every.rs` | the best build at a price against every build tried by hand, for three kinds of team |
 | `reach.rs` | what each loadout has against what it is said to come from, and that no two loadouts come from the same |

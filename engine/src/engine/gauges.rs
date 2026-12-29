@@ -84,7 +84,7 @@ impl Regen {
     pub fn closed(&self) -> usize {
         self.windows.len()
     }
-    // What gear the fight was played beside adds.
+    // What the effects the fight was played beside add.
     pub fn with<'a>(&self, extras: impl Iterator<Item = &'a Extra>) -> Regen {
         let mut windows = self.windows.clone();
         for extra in extras.filter(|extra| extra.window < self.windows.len()) {

@@ -14,20 +14,20 @@ loaded! { [Weapon]:
     MEOW = weapon(Rarity::Limited, 21030086, MEOW_GEAR);
 }
 
-const LUX_UMBRA_GEAR: [Gear; 5] = ranks!(R => {
-    static HEAVY_AMP: Gear = Gear {
+const LUX_UMBRA_GEAR: [Effect; 5] = ranks!(R => {
+    static HEAVY_AMP: Effect = Effect {
         name: "Lux & Umbra: To Fire She Returns (echo)",
         duration: Duration::Frames(60 * 6),
         stats: &[(Amp, [24.0, 30.0, 36.0, 42.0, 48.0][R], HEAVY)],
         ..BUFF
     };
-    static ECHO_AMP: Gear = Gear {
+    static ECHO_AMP: Effect = Effect {
         name: "Lux & Umbra: To Fire She Returns (heavy)",
         duration: Duration::Frames(60 * 6),
         stats: &[(Amp, [24.0, 30.0, 36.0, 42.0, 48.0][R], ECHO)],
         ..BUFF
     };
-    Gear {
+    Effect {
         pays: &[Pay {
             when: Trigger::All(&[Trigger::Held(&HEAVY_AMP), Trigger::Held(&ECHO_AMP)]),
             stats: &[(DefIgnore, [8.0, 10.0, 12.0, 14.0, 16.0][R], ANY)],
@@ -41,34 +41,34 @@ const LUX_UMBRA_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const WOODLAND_ARIA_GEAR: [Gear; 5] = ranks!(R => {
-    static LINGERING_SUMMER_TUNE: Gear = Gear {
+const WOODLAND_ARIA_GEAR: [Effect; 5] = ranks!(R => {
+    static LINGERING_SUMMER_TUNE: Effect = Effect {
         name: "Woodland Aria: Lingering Summer Tune",
         duration: Duration::Frames(60 * 10),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], AERO)],
         ..BUFF
     };
-    static RES_SHRED: Gear = Gear {
+    static RES_SHRED: Effect = Effect {
         name: "Woodland Aria: Lingering Summer Tune (enemy)",
         duration: Duration::Frames(60 * 20),
         stats: &[(ResReduce, [10.0, 11.5, 13.0, 14.5, 16.0][R], AERO)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Inflicts(&[&EROSION]), gives: &[own(&LINGERING_SUMMER_TUNE)], ..CHANGE }],
         after_hit: &[Change { when: Trigger::Enemy(&EROSION), gives: &[enemy(&RES_SHRED)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const SPECTRUM_BLASTER_GEAR: [Gear; 5] = ranks!(R => {
-    static ATTENDANCE_EXEMPTION: Gear = Gear {
+const SPECTRUM_BLASTER_GEAR: [Effect; 5] = ranks!(R => {
+    static ATTENDANCE_EXEMPTION: Effect = Effect {
         name: "Spectrum Blaster: Attendance Exemption Protocol",
         duration: Duration::Frames(60 * 4),
         stats: &[(DmgBonus, [36.0, 45.0, 54.0, 63.0, 72.0][R], BASIC)],
         ..BUFF
     };
-    static TEAM: Gear = Gear {
+    static TEAM: Effect = Effect {
         name: "Spectrum Blaster: Attendance Exemption Protocol (team)",
         max_stacks: 3,
         duration: Duration::Frames(60 * 30),
@@ -76,7 +76,7 @@ const SPECTRUM_BLASTER_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&ATTENDANCE_EXEMPTION)], ..CHANGE },
             Change {
@@ -93,16 +93,16 @@ const SPECTRUM_BLASTER_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const LULLABY_GEAR: [Gear; 5] = ranks!(R => {
-    static UNISON_ATK: Gear = Gear {
+const LULLABY_GEAR: [Effect; 5] = ranks!(R => {
+    static UNISON_ATK: Effect = Effect {
         name: "Lullaby: Dreamland Solace (unison)",
         duration: Duration::Frames(60 * 30),
         stats: &[(BonusAtk, [16.0, 20.0, 24.0, 28.0, 32.0][R], ANY)],
         when: Trigger::Team(&SOOTHED_SOUL),
-        lost_on: Trigger::Not(&Trigger::Team(&SOOTHED_SOUL)),
+        lost_at_cast: Trigger::Not(&Trigger::Team(&SOOTHED_SOUL)),
         ..BUFF
     };
-    static SOOTHED_SOUL: Gear = Gear {
+    static SOOTHED_SOUL: Effect = Effect {
         name: "Lullaby: Soothed Soul",
         duration: Duration::Frames(60 * 30),
         grants: &[Change {
@@ -112,14 +112,14 @@ const LULLABY_GEAR: [Gear; 5] = ranks!(R => {
         }],
         ..BUFF
     };
-    static ECHO_DMG: Gear = Gear {
+    static ECHO_DMG: Effect = Effect {
         name: "Lullaby: Dreamland Solace (echo)",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], ECHO)],
         when: Trigger::Active,
         ..BUFF
     };
-    Gear {
+    Effect {
         on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
         grants: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Heavy]), Trigger::Applied(&[&HEALS])]),
@@ -130,19 +130,19 @@ const LULLABY_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const MEOW_GEAR: [Gear; 5] = ranks!(R => {
-    static TEAM: Gear = Gear {
+const MEOW_GEAR: [Effect; 5] = ranks!(R => {
+    static TEAM: Effect = Effect {
         name: "Meow: Final Blaze (team)",
         duration: Duration::Frames(60 * 30),
         stats: &[(BonusAtk, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)],
         ..BUFF
     };
-    static FINAL_BLAZE: Gear = Gear {
+    static FINAL_BLAZE: Effect = Effect {
         name: "Meow: Final Blaze",
         max_stacks: 3,
         duration: Duration::Frames(60 * 10),
         expires_by: 1,
-        on_dealt: Some(|f| {
+        on_after_hit: Some(|f| {
             if f.stacks_of(&FINAL_BLAZE) >= 3 {
                 f.revoke(&FINAL_BLAZE);
                 f.apply_on(f.team(), &TEAM, 1);
@@ -150,21 +150,21 @@ const MEOW_GEAR: [Gear; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Gear {
+    Effect {
         on_cast: Some(|f| concerto_on(f, Cast::Liberation, [800.0, 1000.0, 1200.0, 1400.0, 1600.0][R])),
         grants: &[Change { when: Trigger::Applied(&[&HP_LOSS]), gives: &[own(&FINAL_BLAZE)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const THE_LAST_DANCE_GEAR: [Gear; 5] = ranks!(R => {
-    static SILENT_EULOGY: Gear = Gear {
+const THE_LAST_DANCE_GEAR: [Effect; 5] = ranks!(R => {
+    static SILENT_EULOGY: Effect = Effect {
         name: "The Last Dance: Silent Eulogy",
         duration: Duration::Frames(60 * 5),
         stats: &[(DmgBonus, [48.0, 60.0, 72.0, 84.0, 96.0][R], SKILL)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Cast(&[Cast::Liberation, Cast::Intro]),
             gives: &[own(&SILENT_EULOGY)],
@@ -174,8 +174,8 @@ const THE_LAST_DANCE_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const SPECTRAL_TRIGGER_GEAR: [Gear; 5] = ranks!(R => {
-    static SUNKEN_DREAM_SKILL: Gear = Gear {
+const SPECTRAL_TRIGGER_GEAR: [Effect; 5] = ranks!(R => {
+    static SUNKEN_DREAM_SKILL: Effect = Effect {
         name: "Spectral Trigger: Sunken Dream (skill)",
         max_stacks: 2,
         duration: Duration::Frames(60 * 14),
@@ -183,7 +183,7 @@ const SPECTRAL_TRIGGER_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static SUNKEN_DREAM_HACK_SHIFTING: Gear = Gear {
+    static SUNKEN_DREAM_HACK_SHIFTING: Effect = Effect {
         name: "Spectral Trigger: Sunken Dream (hack shifting)",
         duration: Duration::Frames(60 * 14),
         stats: &[
@@ -192,7 +192,7 @@ const SPECTRAL_TRIGGER_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&SUNKEN_DREAM_SKILL)], ..CHANGE },
             Change { when: Trigger::Inflicts(&[&HACK_SHIFTING]), gives: &[own(&SUNKEN_DREAM_HACK_SHIFTING)], ..CHANGE },
@@ -201,26 +201,26 @@ const SPECTRAL_TRIGGER_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const SKULL_THRASHER_GEAR: [Gear; 5] = ranks!(R => {
-    static WAKEFUL_LONER_INTRO: Gear = Gear {
+const SKULL_THRASHER_GEAR: [Effect; 5] = ranks!(R => {
+    static WAKEFUL_LONER_INTRO: Effect = Effect {
         name: "Skull Thrasher: Wakeful Loner (intro)",
         duration: Duration::Frames(60 * 14),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], BASIC)],
         ..BUFF
     };
-    static WAKEFUL_LONER_HACK_SHIFTING: Gear = Gear {
+    static WAKEFUL_LONER_HACK_SHIFTING: Effect = Effect {
         name: "Skull Thrasher: Wakeful Loner (hack shifting)",
         duration: Duration::Frames(60 * 14),
         stats: &[(DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], BASIC)],
         ..BUFF
     };
-    static WAKEFUL_LONER_TEAM: Gear = Gear {
+    static WAKEFUL_LONER_TEAM: Effect = Effect {
         name: "Skull Thrasher: Wakeful Loner (team)",
         duration: Duration::Frames(60 * 30),
         stats: &[(BonusAtk, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&WAKEFUL_LONER_INTRO)], ..CHANGE },
             Change {

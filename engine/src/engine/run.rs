@@ -1,7 +1,7 @@
 use super::action::{ACTION, Action, HOLD_BUFFER, INPUT_PRECISION, NEVER, P, Pace, Timing};
+use super::effect::NOTHING;
 use super::fight::*;
 use super::frames::Kind;
-use super::gear::NOTHING;
 use super::mechanics::MAX_OFFTUNE;
 use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Step, is_swap};
@@ -130,7 +130,7 @@ impl Fight {
     fn land_one(&mut self, t: Timed) {
         let (now, field, active) = (self.clock.real, self.on_field, self.active);
         self.clock.set(t.due);
-        (self.who, self.gear) = (t.who, &NOTHING);
+        (self.who, self.effect) = (t.who, &NOTHING);
         match (t.does, t.row) {
             (Due::Do(hook), _) => hook(self),
             (Due::Qte, _) => self.hand_over(true),
@@ -313,7 +313,7 @@ impl Fight {
             let at = p.end_position.or(self.members[who].position);
             self.stamina.press(self.clock.game, p, at == Position::Midair);
         }
-        let (by, shift) = beside.map_or((step.gear, 0), |t| (t.by, t.shift));
+        let (by, shift) = beside.map_or((step.effect, 0), |t| (t.by, t.shift));
         let triggered = p.pace == Pace::Background || beside.is_some();
         let splits = wait.is_some() || p.splits();
         self.rows.push(Played {

@@ -1,7 +1,7 @@
 use super::ranks;
 use crate::engine::prelude::*;
 
-static CONCERTO_GAP: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
+static CONCERTO_GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
 pub fn concerto_on(f: &mut Fight, cast: Cast, amount: f64) {
     if f.casting(cast) && !f.is_held(&CONCERTO_GAP) {
         f.gain(&[(Concerto, amount)]);
@@ -9,12 +9,12 @@ pub fn concerto_on(f: &mut Fight, cast: Cast, amount: f64) {
     }
 }
 
-static WINDOW: Gear =
-    Gear { duration: Duration::Frames(60 * 10), lost_on_swap: true, lost_with_it: &[&COUNTED, &ECHOES], ..BUFF };
-static WINDOW_GAP: Gear = Gear { duration: Duration::Frames(60 * 10), ..BUFF };
-static COUNTED: Gear = Gear { max_stacks: 2, ..BUFF };
-static ECHOES: Gear = BUFF;
-pub fn stack_per_echo(f: &mut Fight, stacks: G) {
+static WINDOW: Effect =
+    Effect { duration: Duration::Frames(60 * 10), lost_on_swap: true, lost_with_it: &[&COUNTED, &ECHOES], ..BUFF };
+static WINDOW_GAP: Effect = Effect { duration: Duration::Frames(60 * 10), ..BUFF };
+static COUNTED: Effect = Effect { max_stacks: 2, ..BUFF };
+static ECHOES: Effect = BUFF;
+pub fn stack_per_echo(f: &mut Fight, stacks: E) {
     if (f.casting(Cast::Intro) || f.casting(Cast::Basic)) && !f.is_held(&WINDOW_GAP) {
         f.apply(&WINDOW, 1);
         f.apply(&WINDOW_GAP, 1);
@@ -29,8 +29,8 @@ pub fn stack_per_echo(f: &mut Fight, stacks: G) {
 // The wearer gets it as anybody's Tune Break ends.
 macro_rules! after_tune_break {
     ($buff:ident) => {{
-        static WORN: Gear = BUFF;
-        static BREAKS: Gear = Gear {
+        static WORN: Effect = BUFF;
+        static BREAKS: Effect = Effect {
             on_end: Some(|f| {
                 if f.casting(Cast::TuneBreak) {
                     for who in 0..f.team() {
@@ -42,14 +42,14 @@ macro_rules! after_tune_break {
             }),
             ..BUFF
         };
-        Gear { at_start: &[Change { gives: &[own(&WORN), team(&BREAKS)], ..CHANGE }], ..PIECE }
+        Effect { at_start: &[Change { gives: &[own(&WORN), team(&BREAKS)], ..CHANGE }], ..PIECE }
     }};
 }
 pub(super) use after_tune_break;
 
-pub const CONCERTO_ON_SKILL: [Gear; 5] = ranks!(R => {
-    static GAP: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
-    Gear {
+pub const CONCERTO_ON_SKILL: [Effect; 5] = ranks!(R => {
+    static GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect {
         grants: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Not(&Trigger::Held(&GAP))]),
             gives: &[own(&GAP)],
@@ -64,14 +64,14 @@ macro_rules! gaze {
     ($weapon:literal) => {
         const {
             ranks!(R => {
-                static INTERGALACTIC_GAZE: Gear = Gear {
+                static INTERGALACTIC_GAZE: Effect = Effect {
                     name: concat!($weapon, ": Intergalactic Gaze"),
                     duration: Duration::Frames(60 * 16),
                     stats: &[(BonusAtk, [10.0, 12.5, 15.0, 17.5, 20.0][R], ANY)],
                     ..BUFF
                 };
-                static GAP: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
-                Gear {
+                static GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
+                Effect {
                     grants: &[Change {
                         when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Not(&Trigger::Held(&GAP))]),
                         gives: &[own(&INTERGALACTIC_GAZE), own(&GAP)],

@@ -90,8 +90,8 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
 | doc | its # speed has |
 | --- | --- |
 | [fight.md](fight.md) | the clock's strides, the watch asking only on frames that count, tick clocks that move together |
-| [damage.md](damage.md) | steady gear summed once, sums over main stats and over hits, what other gear pays |
-| [shared-fights.md](shared-fights.md) | trials that go on from a fork, gear that steers, the room of the last fight, hits in flat tables |
+| [damage.md](damage.md) | steady effects summed once, sums over main stats and over hits, what other effects pay |
+| [shared-fights.md](shared-fights.md) | trials that go on from a fork, effects that steer, the room of the last fight, hits in flat tables |
 | [search.md](search.md) | builds said ahead, gear that is skipped, plans without repeats, gear lists as iterators |
 | [pages.md](pages.md) | fights kept between requests, names worded late, JSON to bytes, and what the pages could still gain |
 | [precompute.md](precompute.md) | teams kept from the last run, the largest first, what threads give |
@@ -104,8 +104,8 @@ taken back or turned down, so nobody tries them again without a new reason:
 | lists and buffers used again within a fight | taken back: 1 to 2% of the wall time for 106 lines | [shared-fights.md](shared-fights.md) |
 | layers that gained nothing left out of the sweep | no gain: 1.5% in a first race of 3 rounds, none in one of 6 | [shared-fights.md](shared-fights.md) |
 | layers with their own version of a buff | slower: 13% fewer fights, 8 to 10% more time on the precompute and 16% on a page | [shared-fights.md](shared-fights.md) |
-| gear that the press alone decides on asked once, not once a layer | no gain: 1.3% more CPU on the whole precompute | [damage.md](damage.md) |
-| remembering what gear that isn't steady pays | 2 to 3% on one thread, 0 to 2% on a page, for 288 lines over 32 files and a rule every kit would have to follow | [damage.md](damage.md) |
+| effects that the press alone decides on asked once, not once a layer | no gain: 1.3% more CPU on the whole precompute | [damage.md](damage.md) |
+| remembering what effects that aren't steady pay | 2 to 3% on one thread, 0 to 2% on a page, for 288 lines over 32 files and a rule every kit would have to follow | [damage.md](damage.md) |
 | function hooks that say when they apply | 3 to 4% on one thread, for 74 files and four new triggers | [fight.md](fight.md) |
 
 # what holds in every part

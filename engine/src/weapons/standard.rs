@@ -35,21 +35,21 @@ loaded! { [Weapon]:
     OCEANS_GIFT_R5 = only(&OCEANS_GIFT[4]);
 }
 
-const BLOODPACTS_PLEDGE_GEAR: [Gear; 5] = ranks!(R => {
-    static HARMONIOUS_VIBRANCY: Gear = Gear {
+const BLOODPACTS_PLEDGE_GEAR: [Effect; 5] = ranks!(R => {
+    static HARMONIOUS_VIBRANCY: Effect = Effect {
         name: "Bloodpact's Pledge: Harmonious Vibrancy",
         duration: Duration::Frames(60 * 6),
         stats: &[(DmgBonus, [10.0, 14.0, 18.0, 22.0, 26.0][R], SKILL)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Applied(&[&HEALS]), gives: &[own(&HARMONIOUS_VIBRANCY)], ..CHANGE }],
         ..PIECE
     }
 });
 
-pub static BLOODPACT_AERO_AMP: [Gear; 5] = ranks!(R => {
-    Gear {
+pub static BLOODPACT_AERO_AMP: [Effect; 5] = ranks!(R => {
+    Effect {
         name: "Bloodpact's Pledge: Harmonious Vibrancy",
         duration: Duration::Frames(60 * 30),
         stats: &[(Amp, [10.0, 14.0, 18.0, 22.0, 26.0][R], AERO)],
@@ -58,8 +58,8 @@ pub static BLOODPACT_AERO_AMP: [Gear; 5] = ranks!(R => {
     }
 });
 
-const BOSON_ASTROLABE_GEAR: [Gear; 5] = ranks!(R => {
-    static PATH_OBSERVER: Gear = Gear {
+const BOSON_ASTROLABE_GEAR: [Effect; 5] = ranks!(R => {
+    static PATH_OBSERVER: Effect = Effect {
         name: "Boson Astrolabe: Path Observer",
         duration: Duration::Frames(60 * 14),
         stats: &[
@@ -71,8 +71,8 @@ const BOSON_ASTROLABE_GEAR: [Gear; 5] = ranks!(R => {
     after_tune_break!(PATH_OBSERVER)
 });
 
-const PHASIC_HOMOGENIZER_GEAR: [Gear; 5] = ranks!(R => {
-    static INSIGHT_BEARER: Gear = Gear {
+const PHASIC_HOMOGENIZER_GEAR: [Effect; 5] = ranks!(R => {
+    static INSIGHT_BEARER: Effect = Effect {
         name: "Phasic Homogenizer: Insight Bearer",
         duration: Duration::Frames(60 * 14),
         stats: &[(DmgBonus, [20.0, 22.5, 25.0, 27.5, 30.0][R], ANY)],
@@ -81,8 +81,8 @@ const PHASIC_HOMOGENIZER_GEAR: [Gear; 5] = ranks!(R => {
     after_tune_break!(INSIGHT_BEARER)
 });
 
-const OLD_FANG_GEAR: [Gear; 5] = ranks!(R => {
-    static BONE_GRIP: Gear = Gear {
+const OLD_FANG_GEAR: [Effect; 5] = ranks!(R => {
+    static BONE_GRIP: Effect = Effect {
         name: "Old Fang: Bone Grip",
         max_stacks: 3,
         duration: Duration::Frames(60 * 30),
@@ -90,10 +90,10 @@ const OLD_FANG_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
+    static GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
     // region-locked: "While in the Lawless Zone, Calcharo's Crit. DMG is increased by 100%" (CN: Crit. Rate)
-    // static LAWLESS_ZONE: Gear = Gear { name: "Old Fang: Lawless Zone", stats: &[(CritRate, 100.0, ANY)], ..BUFF };
-    Gear {
+    // static LAWLESS_ZONE: Effect = Effect { name: "Old Fang: Lawless Zone", stats: &[(CritRate, 100.0, ANY)], ..BUFF };
+    Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Type(&[LIBERATION]), Trigger::Not(&Trigger::Held(&GAP))]),
             gives: &[own(&BONE_GRIP), own(&GAP)],
@@ -103,8 +103,8 @@ const OLD_FANG_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const LUSTROUS_RAZOR_GEAR: [Gear; 5] = ranks!(R => {
-    static STORMY_RESOLUTION: Gear = Gear {
+const LUSTROUS_RAZOR_GEAR: [Effect; 5] = ranks!(R => {
+    static STORMY_RESOLUTION: Effect = Effect {
         name: "Lustrous Razor: Stormy Resolution",
         max_stacks: 3,
         duration: Duration::Frames(60 * 12),
@@ -112,27 +112,27 @@ const LUSTROUS_RAZOR_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&STORMY_RESOLUTION)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const RADIANCE_CLEAVER_GEAR: [Gear; 5] = ranks!(R => {
-    static EDGE_BREAKER: Gear = Gear {
+const RADIANCE_CLEAVER_GEAR: [Effect; 5] = ranks!(R => {
+    static EDGE_BREAKER: Effect = Effect {
         name: "Radiance Cleaver: Edge Breaker",
         duration: Duration::Frames(60 * 3),
         stats: &[(DmgBonus, [24.0, 27.0, 30.0, 33.0, 36.0][R], LIBERATION)],
         ..BUFF
     };
-    Gear {
+    Effect {
         after_hit: &[Change { when: Trigger::Enemy(&STRAIN_INTERFERED), gives: &[own(&EDGE_BREAKER)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const EMERALD_OF_GENESIS_GEAR: [Gear; 5] = ranks!(R => {
-    static STORMY_RESOLUTION: Gear = Gear {
+const EMERALD_OF_GENESIS_GEAR: [Effect; 5] = ranks!(R => {
+    static STORMY_RESOLUTION: Effect = Effect {
         name: "Emerald of Genesis: Stormy Resolution",
         max_stacks: 2,
         duration: Duration::Frames(60 * 10),
@@ -140,52 +140,52 @@ const EMERALD_OF_GENESIS_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&STORMY_RESOLUTION)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const LASER_SHEARER_GEAR: [Gear; 5] = ranks!(R => {
-    static SIGNAL_CATCHER: Gear = Gear {
+const LASER_SHEARER_GEAR: [Effect; 5] = ranks!(R => {
+    static SIGNAL_CATCHER: Effect = Effect {
         name: "Laser Shearer: Signal Catcher",
         duration: Duration::Frames(60 * 3),
         stats: &[(DmgBonus, [24.0, 27.0, 30.0, 33.0, 36.0][R], SKILL)],
         ..BUFF
     };
-    Gear {
+    Effect {
         after_hit: &[Change { when: Trigger::Enemy(&STRAIN_INTERFERED), gives: &[own(&SIGNAL_CATCHER)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const STATIC_MIST_GEAR: [Gear; 5] = ranks!(R => {
-    static STORMY_RESOLUTION_OUTRO: Gear = Gear {
+const STATIC_MIST_GEAR: [Effect; 5] = ranks!(R => {
+    static STORMY_RESOLUTION_OUTRO: Effect = Effect {
         name: "Static Mist: Stormy Resolution (outro)",
         duration: Duration::Frames(60 * 14),
         stats: &[(BonusAtk, [10.0, 12.5, 15.0, 17.5, 20.0][R], ANY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[next(&STORMY_RESOLUTION_OUTRO)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const ABYSS_SURGES_GEAR: [Gear; 5] = ranks!(R => {
-    static STORMY_RESOLUTION_SKILL: Gear = Gear {
+const ABYSS_SURGES_GEAR: [Effect; 5] = ranks!(R => {
+    static STORMY_RESOLUTION_SKILL: Effect = Effect {
         name: "Abyss Surges: Stormy Resolution (skill)",
         duration: Duration::Frames(60 * 8),
         stats: &[(DmgBonus, [10.0, 12.5, 15.0, 17.5, 20.0][R], BASIC)],
         ..BUFF
     };
-    static STORMY_RESOLUTION_BASIC: Gear = Gear {
+    static STORMY_RESOLUTION_BASIC: Effect = Effect {
         name: "Abyss Surges: Stormy Resolution (basic)",
         duration: Duration::Frames(60 * 8),
         stats: &[(DmgBonus, [10.0, 12.5, 15.0, 17.5, 20.0][R], SKILL)],
         ..BUFF
     };
-    Gear {
+    Effect {
         after_hit: &[
             Change { when: Trigger::Type(&[SKILL]), gives: &[own(&STORMY_RESOLUTION_SKILL)], ..CHANGE },
             Change { when: Trigger::Type(&[BASIC]), gives: &[own(&STORMY_RESOLUTION_BASIC)], ..CHANGE },
@@ -194,8 +194,8 @@ const ABYSS_SURGES_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const PULSATION_BRACER_GEAR: [Gear; 5] = ranks!(R => {
-    static BARRIER_BREACHER: Gear = Gear {
+const PULSATION_BRACER_GEAR: [Effect; 5] = ranks!(R => {
+    static BARRIER_BREACHER: Effect = Effect {
         name: "Pulsation Bracer: Barrier Breacher",
         max_stacks: 4,
         duration: Duration::Frames(60 * 3),
@@ -203,8 +203,8 @@ const PULSATION_BRACER_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
-    Gear {
+    static GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
+    Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Enemy(&STRAIN_INTERFERED), Trigger::Not(&Trigger::Held(&GAP))]),
             gives: &[own(&BARRIER_BREACHER), own(&GAP)],
@@ -214,8 +214,8 @@ const PULSATION_BRACER_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const COSMIC_RIPPLES_GEAR: [Gear; 5] = ranks!(R => {
-    static STORMY_RESOLUTION: Gear = Gear {
+const COSMIC_RIPPLES_GEAR: [Effect; 5] = ranks!(R => {
+    static STORMY_RESOLUTION: Effect = Effect {
         name: "Cosmic Ripples: Stormy Resolution",
         max_stacks: 5,
         duration: Duration::Frames(60 * 8),
@@ -223,8 +223,8 @@ const COSMIC_RIPPLES_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
-    Gear {
+    static GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
+    Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Type(&[BASIC]), Trigger::Not(&Trigger::Held(&GAP))]),
             gives: &[own(&STORMY_RESOLUTION), own(&GAP)],
@@ -234,14 +234,14 @@ const COSMIC_RIPPLES_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const CALL_OF_THE_ABYSS_GEAR: [Gear; 5] = ranks!(R => {
-    static POLE_OF_THE_CELESTIAL_DOME: Gear = Gear {
+const CALL_OF_THE_ABYSS_GEAR: [Effect; 5] = ranks!(R => {
+    static POLE_OF_THE_CELESTIAL_DOME: Effect = Effect {
         name: "Call of the Abyss: Pole of the Celestial Dome",
         duration: Duration::Frames(60 * 15),
         stats: &[(HealingBonus, [16.0, 20.0, 24.0, 28.0, 32.0][R], ANY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Cast(&[Cast::Liberation]),
             gives: &[own(&POLE_OF_THE_CELESTIAL_DOME)],
@@ -251,8 +251,8 @@ const CALL_OF_THE_ABYSS_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const OCEANS_GIFT_GEAR: [Gear; 5] = ranks!(R => {
-    static FISH_CATCH: Gear = Gear {
+const OCEANS_GIFT_GEAR: [Effect; 5] = ranks!(R => {
+    static FISH_CATCH: Effect = Effect {
         name: "Ocean's Gift: Fish Catch",
         max_stacks: 4,
         duration: Duration::Frames(60 * 6),
@@ -261,11 +261,11 @@ const OCEANS_GIFT_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear { after_hit: &[Change { when: Trigger::Enemy(&FRAZZLE), gives: &[own(&FISH_CATCH)], ..CHANGE }], ..PIECE }
+    Effect { after_hit: &[Change { when: Trigger::Enemy(&FRAZZLE), gives: &[own(&FISH_CATCH)], ..CHANGE }], ..PIECE }
 });
 
-const COMET_FLARE_GEAR: [Gear; 5] = ranks!(R => {
-    static LUMINOUS_PROTECTION: Gear = Gear {
+const COMET_FLARE_GEAR: [Effect; 5] = ranks!(R => {
+    static LUMINOUS_PROTECTION: Effect = Effect {
         name: "Comet Flare: Luminous Protection",
         max_stacks: 3,
         duration: Duration::Frames(60 * 8),
@@ -273,8 +273,8 @@ const COMET_FLARE_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(36), ..BUFF };
-    Gear {
+    static GAP: Effect = Effect { duration: Duration::Frames(36), ..BUFF };
+    Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Type(&[BASIC, HEAVY]), Trigger::Not(&Trigger::Held(&GAP))]),
             gives: &[own(&LUMINOUS_PROTECTION), own(&GAP)],

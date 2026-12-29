@@ -1,4 +1,4 @@
-use crate::buffs::{B1301, buff, line};
+use crate::buffs::B1301;
 use crate::echoes::jinzhou::{NM_MEPHIS, NM_MEPHIS_MAINSLOT, VOID_THUNDER};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -10,29 +10,29 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, OLD_FANG_R5, RADIANCE_CLEAVER};
 const CALCHARO_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..CALCHARO_ACTION };
 
-static DEATHBLADE_GEAR: Gear = Gear {
+static DEATHBLADE_GEAR: Effect = Effect {
     name: "Calcharo: Deathblade Gear",
-    rows: rows(&["1301400001"]),
+    rows: rows(&[buff(1301400001)]),
     duration: Duration::Frames(60 * 11),
     ..BUFF
 };
-static NECESSARY_MEANS_READY: Gear = Gear {
+static NECESSARY_MEANS_READY: Effect = Effect {
     name: "Calcharo: Necessary Means (ready)",
-    rows: rows(&["1301410001"]),
-    lost_on: Trigger::Action(&[&NECESSARY_MEANS]),
+    rows: rows(&[buff(1301410001)]),
+    lost_at_cast: Trigger::Action(&[&NECESSARY_MEANS]),
     ..BUFF
 };
-static STAGE2_OPEN: Gear = Gear {
-    rows: rows(&["skill 1301610"]),
+static STAGE2_OPEN: Effect = Effect {
+    rows: rows(&[skill(1301610)]),
     duration: Duration::Frames(60 * 5 - 33),
-    lost_on: Trigger::Action(&[&EXTERMINATION_ORDER2]),
+    lost_at_cast: Trigger::Action(&[&EXTERMINATION_ORDER2]),
     lost_on_swap: true,
     ..BUFF
 };
-static STAGE3_OPEN: Gear = Gear {
-    rows: rows(&["skill 1301620"]),
+static STAGE3_OPEN: Effect = Effect {
+    rows: rows(&[skill(1301620)]),
     duration: Duration::Frames(60 * 5 - 72),
-    lost_on: Trigger::Action(&[&EXTERMINATION_ORDER3]),
+    lost_at_cast: Trigger::Action(&[&EXTERMINATION_ORDER3]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -153,7 +153,7 @@ static PHANTOM_ETCHING: Action = Action {
     plays: &[play(M1301, "1301400 AM_Burst01")],
     empties: &[Forte2],
     casts: &[(Forte2, 5.0)],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR), own(&NECESSARY_MEANS_READY)], ..CHANGE }],
         ..BUFF
     },
@@ -223,7 +223,7 @@ static DEATH_MESSENGER: Action = Action {
     input_priority: 3,
     needs: &[Need::Least(Forte2, 5.0)],
     casts: &[(Energy, 500.0)],
-    gear: Gear { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM], ..CHANGE }], ..BUFF },
     ..IN_DEATHBLADE
 };
 
@@ -265,10 +265,10 @@ static SHADOWY_RAID: Action = Action {
     ..CALCHARO_ACTION
 };
 
-static BLOODSHED_AWAKEN: Gear = Gear { name: "Inherent: Bloodshed Awaken", ..buff(B1301, "1301500011") };
-static INHERENT_1: Gear = Gear {
+static BLOODSHED_AWAKEN: Effect = Effect { name: "Inherent: Bloodshed Awaken", ..B1301.buff(1301500011) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Bloodshed Awaken",
-    rows: rows(&["1301500001"]),
+    rows: rows(&[buff(1301500001)]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&MERCY]), Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR))]),
         gives: &[own(&BLOODSHED_AWAKEN)],
@@ -276,12 +276,13 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Revenant Rush", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Revenant Rush", ..PIECE };
 
-static COVERT_NEGOTIATION_CD: Gear = Gear { rows: rows(&["1301600001"]), duration: Duration::Frames(60 * 20), ..BUFF };
-static S1: Gear = Gear {
+static COVERT_NEGOTIATION_CD: Effect =
+    Effect { rows: rows(&[buff(1301600001)]), duration: Duration::Frames(60 * 20), ..BUFF };
+static S1: Effect = Effect {
     name: "Calcharo S1: Covert Negotiation",
-    rows: rows(&["1301600001"]),
+    rows: rows(&[buff(1301600001)]),
     after_hit: &[Change {
         when: Trigger::All(&[
             Trigger::Action(&[&EXTERMINATION_ORDER1, &EXTERMINATION_ORDER2, &EXTERMINATION_ORDER3]),
@@ -293,10 +294,10 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static ZERO_SUM_GAME: Gear = Gear { name: "Calcharo S2: Zero-Sum Game", ..buff(B1301, "1301600013") };
-static S2: Gear = Gear {
+static ZERO_SUM_GAME: Effect = Effect { name: "Calcharo S2: Zero-Sum Game", ..B1301.buff(1301600013) };
+static S2: Effect = Effect {
     name: "Calcharo S2: Zero-Sum Game",
-    rows: rows(&["1301600003"]),
+    rows: rows(&[buff(1301600003)]),
     at_end: &[Change {
         when: Trigger::Action(&[&WANTED_OUTLAW, &INTERRUPTED_INTRO, &NECESSARY_MEANS]),
         gives: &[own(&ZERO_SUM_GAME)],
@@ -304,25 +305,25 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Calcharo S3: Iron Fist Diplomacy",
     when: Trigger::Held(&DEATHBLADE_GEAR),
-    ..buff(B1301, "1301600004").worn()
+    ..B1301.buff(1301600004).worn()
 };
-static DARK_ALLIANCE: Gear = Gear { name: "Calcharo S4: Dark Alliance", ..buff(B1301, "1301600007") };
-static S4: Gear = Gear {
+static DARK_ALLIANCE: Effect = Effect { name: "Calcharo S4: Dark Alliance", ..B1301.buff(1301600007) };
+static S4: Effect = Effect {
     name: "Calcharo S4: Dark Alliance",
-    rows: rows(&["1301600006"]),
+    rows: rows(&[buff(1301600006)]),
     at_cast: &[Change { when: Trigger::Action(&[&SHADOWY_RAID]), gives: &[team(&DARK_ALLIANCE)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Calcharo S5: Unconventional Compact",
-    rows: rows(&["1301600008", "1301600009"]),
-    stats: &[line(B1301, "1301600009")],
+    rows: rows(&[buff(1301600008), buff(1301600009)]),
+    stats: &[B1301.line(1301600009)],
     ..PIECE
 };
-static S6: Gear = Gear { name: "Calcharo S6: The Ultimatum", ..PIECE };
+static S6: Effect = Effect { name: "Calcharo S6: The Ultimatum", ..PIECE };
 
 pub static CALCHARO_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1301, "Calcharo") };
 

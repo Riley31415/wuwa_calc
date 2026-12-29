@@ -1,4 +1,4 @@
-use crate::buffs::{B1502, buff};
+use crate::buffs::B1502;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, REJUVENATING_GLOW};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -10,26 +10,26 @@ use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static RESONANCE_READY: Gear = Gear {
+static RESONANCE_READY: Effect = Effect {
     name: "Spectro Rover: Heavy Attack Resonance Ready",
-    rows: rows(&["skill 1502003", "skill 1502008"]),
-    lost_on: Trigger::Action(&[&RESONANCE]),
+    rows: rows(&[skill(1502003), skill(1502008)]),
+    lost_at_cast: Trigger::Action(&[&RESONANCE]),
     ..BUFF
 };
-static AFTERTUNE_READY: Gear = Gear {
+static AFTERTUNE_READY: Effect = Effect {
     name: "Spectro Rover: Heavy Attack Aftertune Ready",
-    rows: rows(&["1502006003"]),
+    rows: rows(&[buff(1502006003)]),
     duration: Duration::Frames(60),
-    lost_on: Trigger::Action(&[&AFTERTUNE]),
+    lost_at_cast: Trigger::Action(&[&AFTERTUNE]),
     ..BUFF
 };
-static ECHOES_READY: Gear = Gear {
+static ECHOES_READY: Effect = Effect {
     name: "Spectro Rover: Resonating Echoes Ready",
-    rows: rows(&["skill 1502101"]),
-    lost_on: Trigger::Action(&[&RESONATING_ECHOES]),
+    rows: rows(&[skill(1502101)]),
+    lost_at_cast: Trigger::Action(&[&RESONATING_ECHOES]),
     ..BUFF
 };
-const READIES_RESONANCE: Gear = Gear { at_cast: &[Change { gives: &[own(&RESONANCE_READY)], ..CHANGE }], ..BUFF };
+const READIES_RESONANCE: Effect = Effect { at_cast: &[Change { gives: &[own(&RESONANCE_READY)], ..CHANGE }], ..BUFF };
 const READIES_AFTERTUNE: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&AFTERTUNE_READY)], ..CHANGE }], ..BULLET }];
 
@@ -51,7 +51,7 @@ static BA3: Action = Action {
     label: "Vibration Manifestation 3",
     plays: &[play(M1502, "1502003 AM_Attack03")],
     after: &[&BA2],
-    gear: READIES_RESONANCE,
+    effect: READIES_RESONANCE,
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
@@ -78,7 +78,7 @@ static DC: Action = Action {
 static HA: Action = Action {
     label: "Vibration Manifestation",
     plays: &[play(M1502, "1502008 AM_Attack09")],
-    gear: READIES_RESONANCE,
+    effect: READIES_RESONANCE,
     ..ACTION
 };
 static RESONANCE: Action = Action {
@@ -116,7 +116,7 @@ static RESONATING_SPIN: Action = Action {
     shared_cooldown: Some(&SKILL_CD),
     input_priority: 1,
     needs: &[Need::Least(Forte1, 50.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&ECHOES_READY)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ECHOES_READY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
@@ -144,37 +144,37 @@ static WAVESHOCK: Action = Action { label: "Waveshock", plays: &[play(M1502, "15
 static INSTANT: Action =
     Action { label: "Instant", input: Input::SwapOut, cast: Cast::Outro, end_skill: Some(0), ..ACTION };
 
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Reticence",
     when: Trigger::Action(&[&RESONATING_ECHOES]),
-    ..buff(B1502, "1502801001").worn()
+    ..B1502.buff(1502801001).worn()
 };
-static SILENT_LISTENER: Gear = Gear { name: "Inherent: Silent Listener", ..buff(B1502, "1502802002") };
-static INHERENT_2: Gear = Gear {
+static SILENT_LISTENER: Effect = Effect { name: "Inherent: Silent Listener", ..B1502.buff(1502802002) };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Silent Listener",
-    rows: rows(&["1502802001"]),
+    rows: rows(&[buff(1502802001)]),
     at_cast: &[Change { when: Trigger::Action(&[&RESONANCE]), gives: &[own(&SILENT_LISTENER)], ..CHANGE }],
     ..PIECE
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Spectro Rover S1: Odyssey of Beginnings",
-    rows: rows(&["1502901001"]),
+    rows: rows(&[buff(1502901001)]),
     at_cast: &[Change { when: SKILLS, gives: &[own(&S1_CRIT)], ..CHANGE }],
     ..PIECE
 };
-static S1_CRIT: Gear = Gear { name: "Spectro Rover S1: Odyssey of Beginnings", ..buff(B1502, "1502901002") };
-static S2: Gear = Gear { name: "Spectro Rover S2: Microcosmic Murmurs", ..buff(B1502, "1502902001").worn() };
-static S3: Gear = Gear { name: "Spectro Rover S3: Visages of Dust", ..buff(B1502, "1502903001").worn() };
-static S4: Gear = Gear { name: "Spectro Rover S4: Resonating Lamella", ..PIECE };
-static S5: Gear = Gear { name: "Spectro Rover S5: Temporal Virtuoso", ..buff(B1502, "1502905001").worn() };
-static S6: Gear = Gear {
+static S1_CRIT: Effect = Effect { name: "Spectro Rover S1: Odyssey of Beginnings", ..B1502.buff(1502901002) };
+static S2: Effect = Effect { name: "Spectro Rover S2: Microcosmic Murmurs", ..B1502.buff(1502902001).worn() };
+static S3: Effect = Effect { name: "Spectro Rover S3: Visages of Dust", ..B1502.buff(1502903001).worn() };
+static S4: Effect = Effect { name: "Spectro Rover S4: Resonating Lamella", ..PIECE };
+static S5: Effect = Effect { name: "Spectro Rover S5: Temporal Virtuoso", ..B1502.buff(1502905001).worn() };
+static S6: Effect = Effect {
     name: "Spectro Rover S6: Echoes of Wanderlust",
-    rows: rows(&["1502906001"]),
+    rows: rows(&[buff(1502906001)]),
     after_hit: &[Change { when: SKILLS, gives: &[enemy(&S6_RES_SHRED)], ..CHANGE }],
     ..PIECE
 };
-static S6_RES_SHRED: Gear = Gear { name: "Spectro Rover S6: Echoes of Wanderlust", ..buff(B1502, "1502906002") };
+static S6_RES_SHRED: Effect = Effect { name: "Spectro Rover S6: Echoes of Wanderlust", ..B1502.buff(1502906002) };
 
 static ROVER_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static ROVER_SPECTRO_RESONATOR: Resonator =

@@ -60,7 +60,7 @@ impl Compared {
             Where::Everywhere => true,
             Where::Sequence(n) => pick.sequence == *n,
             Where::Refinement(n) => of.weapons[pick.weapon][pick.refinement].rank == *n,
-            Where::Weapon(name) => of.weapons[pick.weapon][0].gear.name == name,
+            Where::Weapon(name) => of.weapons[pick.weapon][0].effect.name == name,
             Where::Ranked(name) => of.weapon_name(pick.weapon, pick.refinement) == *name,
             Where::Echoes(name) => of.set_name(pick.set) == *name,
         })

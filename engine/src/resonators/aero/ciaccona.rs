@@ -1,4 +1,4 @@
-use crate::buffs::{B1407, buff, line};
+use crate::buffs::B1407;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FLEURDELYS, FLEURDELYS_MAINSLOT, GUSTS_OF_WELKIN, NM_KELPIE_MAINSLOT};
@@ -159,7 +159,7 @@ const TRIPLE_CADENZA: Action = Action {
     plays: &[play(M1407, "1407200 AM_Burst01")],
     anim_priority: &[(0, 10), (220, 2)],
     casts: &[(Concerto, 2000.0)],
-    gear: Gear { at_cast: &[Change { gives: &[team(&RECITAL)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&RECITAL)], ..CHANGE }], ..BUFF },
     ..CIACCONA_ACTION
 };
 static CADENZA: Action = Action {
@@ -203,7 +203,7 @@ static WINDCALLING_TUNE_CAST: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[team(&WINDCALLING_TUNE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&WINDCALLING_TUNE)], ..CHANGE }], ..BUFF },
     ..CIACCONA_ACTION
 };
 static TUNE_BREAK: Action = Action {
@@ -212,82 +212,82 @@ static TUNE_BREAK: Action = Action {
     ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)])
 };
 
-static SOLO_CONCERT: Gear = Gear {
+static SOLO_CONCERT: Effect = Effect {
     name: "Ciaccona: Solo Concert",
-    rows: rows(&["1407100014", "1407100010"]),
+    rows: rows(&[buff(1407100014), buff(1407100010)]),
     duration: Duration::Frames(0),
-    ..buff(B1407, "1407100014")
+    ..B1407.buff(1407100014)
 };
-static RECITAL: Gear = Gear {
+static RECITAL: Effect = Effect {
     name: "Ciaccona: Recital",
-    rows: rows(&["1407100080", "1407800010", "1407800011"]),
+    rows: rows(&[buff(1407100080), buff(1407800010), buff(1407800011)]),
     pays: &[Pay {
         when: Trigger::If(|f| f.stacks_on(f.member_of(&CIACCONA_RESONATOR), &S2) > 0),
-        stats: &[line(B1407, "1407800011")],
+        stats: &[B1407.line(1407800011)],
         by: Some(&S2),
         ..PAY
     }],
     ..BUFF
 };
-static WINDCALLING_TUNE: Gear = Gear {
+static WINDCALLING_TUNE: Effect = Effect {
     name: "Ciaccona: Outro",
-    rows: rows(&["1407000111", "1407000113"]),
+    rows: rows(&[buff(1407000111), buff(1407000113)]),
     duration: Duration::Frames(60 * 30),
-    stats: &[line(B1407, "1407000113")],
+    stats: &[B1407.line(1407000113)],
     ..BUFF
 };
-static INHERENT_1: Gear = Gear { name: "Inherent: Interlude Tune", ..PIECE };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Interlude Tune", ..PIECE };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Winds of Rinascita",
     when: Trigger::Action(&[&QUADRUPLE_DOWNBEAT]),
-    ..buff(B1407, "1407000020").worn()
+    ..B1407.buff(1407000020).worn()
 };
-// static MATRIX_TEAM: Gear = Gear {
+// static MATRIX_TEAM: Effect = Effect {
 //     name: "Ciaccona: Matrix Buff",
 //     duration: Duration::Frames(60 * 30),
 //     stats: &[(DmgBonus, 20.0, AERO)],
 //     ..BUFF
 // };
-// static MATRIX: Gear = Gear {
+// static MATRIX: Effect = Effect {
 //     name: "Ciaccona: Matrix Buff",
 //     stats: matrix_stats!(20.0),
 //     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
 //     ..PIECE
 // };
 
-static WHERE_WIND_SINGS: Gear = Gear { name: "Ciaccona S1: Where Wind Sings", ..buff(B1407, "1407000031") };
-static S1: Gear = Gear {
+static WHERE_WIND_SINGS: Effect = Effect { name: "Ciaccona S1: Where Wind Sings", ..B1407.buff(1407000031) };
+static S1: Effect = Effect {
     name: "Ciaccona S1: Where Wind Sings",
-    rows: rows(&["1407000030"]),
+    rows: rows(&[buff(1407000030)]),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Basic]), gives: &[own(&WHERE_WIND_SINGS)], ..CHANGE }],
     ..PIECE
 };
-static S2: Gear = Gear { name: "Ciaccona S2: Song of the Four Seasons", ..PIECE };
-static S3: Gear = Gear {
+static S2: Effect = Effect { name: "Ciaccona S2: Song of the Four Seasons", ..PIECE };
+static S3: Effect = Effect {
     name: "Ciaccona S3: Starlit Improv",
-    rows: rows(&["1407800020"]),
+    rows: rows(&[buff(1407800020)]),
     at_cast: &[Change { when: Trigger::Action(&[&BA4]), gains: &[(Forte1, 1.0)], ..CHANGE }],
     ..PIECE
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Ciaccona S4: Toccata and Fugue",
-    rows: rows(&["1407000060"]),
+    rows: rows(&[buff(1407000060)]),
     pays: &[
-        Pay { when: Trigger::Action(&[&QUADRUPLE_DOWNBEAT]), stats: &[line(B1407, "1407000060")], ..PAY },
-        Pay { when: Trigger::Type(&[LIBERATION]), stats: &[line(B1407, "1407000060")], ..PAY },
+        Pay { when: Trigger::Action(&[&QUADRUPLE_DOWNBEAT]), stats: &[B1407.line(1407000060)], ..PAY },
+        Pay { when: Trigger::Type(&[LIBERATION]), stats: &[B1407.line(1407000060)], ..PAY },
     ],
     ..PIECE
 };
-static S5: Gear = Gear { name: "Ciaccona S5: Eternal Idyll to Lasting Summer", ..buff(B1407, "1407000070").worn() };
-static S6: Gear = Gear {
+static S5: Effect = Effect { name: "Ciaccona S5: Eternal Idyll to Lasting Summer", ..B1407.buff(1407000070).worn() };
+static S6: Effect = Effect {
     name: "Ciaccona S6: Unending Cadence",
-    rows: rows(&["1407000080"]),
+    rows: rows(&[buff(1407000080)]),
     at_cast: &[Change { when: Trigger::Action(&[&BA4]), plays: &[&SOLO_CONCERT_S6], ..CHANGE }],
     ..PIECE
 };
 
 pub static CIACCONA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Ciaccona",
         on_cast: Some(|f| {
             let pressed = f.press.input != Input::None && !f.press.swap_out && !f.triggered;

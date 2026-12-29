@@ -1,4 +1,4 @@
-use crate::buffs::{B1309, buff, line};
+use crate::buffs::B1309;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{
@@ -103,9 +103,9 @@ fn leave_apex(f: &mut Fight) {
     f.revoke(&RAGE_DRAIN);
     f.set_forte(1, 0.0);
 }
-static APEX_RESONANCE: Gear = Gear {
+static APEX_RESONANCE: Effect = Effect {
     name: "Electro Rover: Apex Resonance",
-    rows: rows(&["1309600005"]),
+    rows: rows(&[buff(1309600005)]),
     on_cast: Some(|f| {
         if f.casting(Cast::Outro) {
             leave_apex(f);
@@ -113,9 +113,9 @@ static APEX_RESONANCE: Gear = Gear {
     }),
     ..BUFF
 };
-static RAGE_DRAIN: Gear = Gear {
+static RAGE_DRAIN: Effect = Effect {
     name: "Electro Rover: Thunder Rage Drain",
-    rows: rows(&["1309600006"]),
+    rows: rows(&[buff(1309600006)]),
     tick: Some(Tick {
         every: Every::Frames(30),
         fire: Fire::Now(|f| {
@@ -129,7 +129,7 @@ static RAGE_DRAIN: Gear = Gear {
     }),
     ..BUFF
 };
-static OVERSHOCK_ATK: Gear = Gear { name: "Electro Rover: Overshock ATK", ..buff(B1309, "1309800005") };
+static OVERSHOCK_ATK: Effect = Effect { name: "Electro Rover: Overshock ATK", ..B1309.buff(1309800005) };
 
 static OVERSHOCK_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const OVERSHOCK_HIT: Bullet =
@@ -141,7 +141,7 @@ static OVERSHOCK: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte1, 12000.0)],
     bullets: &[OVERSHOCK_HIT],
-    gear: Gear { at_cast: &[Change { gives: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
     ..OVERSHOCK_SKILL
 };
 static OVERSHOCK_HOLD: Action = Action {
@@ -160,7 +160,7 @@ static OVERSHOCK_HOLD: Action = Action {
             ..BULLET
         },
     ],
-    gear: Gear { at_cast: &[Change { gives: &[own(&APEX_RESONANCE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&APEX_RESONANCE)], ..CHANGE }], ..BUFF },
     ..OVERSHOCK_SKILL
 };
 
@@ -179,7 +179,7 @@ const THRUM: Action = Action {
     cast_position: Grounded,
     needs: &[Need::Least(Forte2, 1.0)],
     holds: &[&APEX_RESONANCE],
-    gear: Gear { every_hit: Some(|f| f.queue(&THUNDER_BANE)), ..BUFF },
+    effect: Effect { every_hit: Some(|f| f.queue(&THUNDER_BANE)), ..BUFF },
     ..ACTION
 };
 static THRUM_SPECTRO1: Action = Action {
@@ -283,7 +283,7 @@ static ULTIMATE_TACTICS: Action =
 static THUNDEROUS_FURY: Action = Action {
     label: "Thunderous Fury",
     plays: &[play(M1310, "1310300 AM_SkillQte")],
-    gear: Gear { at_cast: &[Change { takes: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static RUMBLING_THUNDERS: Action = Action {
@@ -292,14 +292,14 @@ static RUMBLING_THUNDERS: Action = Action {
     cast: Cast::Outro,
     end_skill: Some(0),
     empties: &[Forte2],
-    gear: Gear { at_cast: &[Change { gives: &[qte(&ELECTRO_CORE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&ELECTRO_CORE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 
-static ELECTRO_CORE: Gear = Gear {
+static ELECTRO_CORE: Effect = Effect {
     name: "Electro Rover: Electro Core",
-    rows: rows(&["1309800010", "2002204802"]),
+    rows: rows(&[buff(1309800010), buff(2002204802)]),
     duration: Duration::Frames(60 * 20),
     grants: &[Change {
         when: Trigger::Inflicts(&NEGATIVE_STATUSES),
@@ -310,21 +310,21 @@ static ELECTRO_CORE: Gear = Gear {
     lost_on_swap: true,
     ..BUFF
 };
-static ELECTRO_CORE_AMP: Gear = Gear { name: "Electro Rover: Outro", ..buff(B1309, "2002204805") };
+static ELECTRO_CORE_AMP: Effect = Effect { name: "Electro Rover: Outro", ..B1309.buff(2002204805) };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Decipher", ..PIECE };
-static REGRESSION: Gear = Gear { name: "Inherent: Regression", ..buff(B1309, "1309800009") };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Decipher", ..PIECE };
+static REGRESSION: Effect = Effect { name: "Inherent: Regression", ..B1309.buff(1309800009) };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Regression",
-    rows: rows(&["skill 1310112"]),
+    rows: rows(&[skill(1310112)]),
     at_cast: &[Change { when: Trigger::Action(&[&OVERSHOCK_HOLD]), gives: &[own(&REGRESSION)], ..CHANGE }],
     ..PIECE
 };
 
-static S1: Gear = Gear { name: "Electro Rover S1: Celestial Ingenuity", ..PIECE };
-static S2: Gear = Gear {
+static S1: Effect = Effect { name: "Electro Rover S1: Celestial Ingenuity", ..PIECE };
+static S2: Effect = Effect {
     name: "Electro Rover S2: Thousandfold Artifice",
-    rows: rows(&["1309820001"]),
+    rows: rows(&[buff(1309820001)]),
     on_hit: Some(|f| {
         if f.runs(&ULTIMATE_TACTICS) {
             inflict_flare(f, 5);
@@ -332,29 +332,29 @@ static S2: Gear = Gear {
     }),
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Electro Rover S3: Alchemy of Wonders",
-    rows: rows(&["S3"]),
-    stats: &[line(B1309, "S3")],
+    rows: rows(&[sequence(3)]),
+    stats: &[B1309.line(sequence(3))],
     when: Trigger::Action(&[&OVERSHOCK, &OVERSHOCK_HOLD]),
     ..PIECE
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Electro Rover S4: Earthquaking Rumble",
-    rows: rows(&["S4"]),
-    stats: &[line(B1309, "S4")],
+    rows: rows(&[sequence(4)]),
+    stats: &[B1309.line(sequence(4))],
     when: Trigger::Action(&[&ULTIMATE_TACTICS]),
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Electro Rover S5: Principle of Change",
     when: Trigger::Held(&APEX_RESONANCE),
-    ..buff(B1309, "1309860001").worn()
+    ..B1309.buff(1309860001).worn()
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Electro Rover S6: Mind's Depths in a Casket",
-    rows: rows(&["S6"]),
-    stats: &[line(B1309, "S6")],
+    rows: rows(&[sequence(6)]),
+    stats: &[B1309.line(sequence(6))],
     when: Trigger::Action(&[
         &THUNDER_BANE,
         &THRUM_SPECTRO1,
@@ -377,7 +377,7 @@ static S6: Gear = Gear {
 
 pub static ROVER_ELECTRO_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS6,
-    gear: Gear {
+    effect: Effect {
         name: "Electro Rover",
         at_hit: &[Change {
             when: Trigger::Action(&[&THRUM_MIDAIR_AERO1, &THRUM_MIDAIR_AERO2]),

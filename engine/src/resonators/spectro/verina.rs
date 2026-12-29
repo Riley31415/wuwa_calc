@@ -1,4 +1,4 @@
-use crate::buffs::{B1503, buff, line};
+use crate::buffs::B1503;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -105,7 +105,7 @@ const STARFLOWER_MIDAIR: Action = Action {
     casts: SPEND_FORTE,
     cast_position: Midair,
     needs: A_FORTE,
-    gear: Gear { at_hit: STARFLOWER_CONCERTO, ..BUFF },
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
     ..BASIC_ATTACK
 };
 static STARFLOWER_HEAVY: Action = Action {
@@ -137,7 +137,7 @@ static STARFLOWER_MIDAIR3: Action = Action {
     plays: &[play(M1503, "1503013 AM_AirAttack03 强化空中攻击3")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
     after: &[&STARFLOWER_MIDAIR2, &MA2],
-    gear: BUFF,
+    effect: BUFF,
     ..STARFLOWER_MIDAIR
 };
 const STARFLOWERS: Trigger =
@@ -154,13 +154,13 @@ static ARBOREAL_FLOURISH: Action = Action {
     ],
     ..ACTION
 };
-static PHOTOSYNTHESIS_MARK: Gear = Gear {
+static PHOTOSYNTHESIS_MARK: Effect = Effect {
     name: "Verina: Photosynthesis Mark",
-    rows: rows(&["1503031001"]),
+    rows: rows(&[buff(1503031001)]),
     duration: Duration::Frames(60 * 12),
     every_hit: Some(|f| {
         if deals(f) && !f.is_type(STATUS) && once_a_second(f) {
-            f.queue_on_applier(f.gear, &PHOTOSYNTHESIS_TICK);
+            f.queue_on_applier(f.effect, &PHOTOSYNTHESIS_TICK);
         }
     }),
     ..BUFF
@@ -198,7 +198,7 @@ static BLOSSOM: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change { gives: &[team(&VERINA_OUTRO), team(&BLOSSOM_HEALS).n(5)], ..CHANGE },
             Change { when: Trigger::Held(&S1), gives: &[own(&HEALS), team(&S1_HEALS).n(5)], ..CHANGE },
@@ -207,29 +207,29 @@ static BLOSSOM: Action = Action {
     },
     ..ACTION
 };
-static VERINA_OUTRO: Gear = Gear { name: "Verina: Blossom", ..buff(B1503, "2002201011") };
-static BLOSSOM_HEALS: Gear = Gear {
-    rows: rows(&["2002201012"]),
+static VERINA_OUTRO: Effect = Effect { name: "Verina: Blossom", ..B1503.buff(2002201011) };
+static BLOSSOM_HEALS: Effect = Effect {
+    rows: rows(&[buff(2002201012)]),
     ..coordinated("Verina: Blossom (heals)", 5, 60, &VERINA_RESONATOR, Fire::Do(heal))
 };
 
-static GIFT_OF_NATURE: Gear = Gear { name: "Inherent: Gift of Nature", ..buff(B1503, "1503031011") };
-static INHERENT_1: Gear = Gear {
+static GIFT_OF_NATURE: Effect = Effect { name: "Inherent: Gift of Nature", ..B1503.buff(1503031011) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Gift of Nature",
-    rows: rows(&["1503031012", "1503031013"]),
+    rows: rows(&[buff(1503031012), buff(1503031013)]),
     at_cast: &[Change { when: BLOSSOMS, gives: &[team(&GIFT_OF_NATURE)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Grace of Life", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Grace of Life", ..PIECE };
 
-static S1: Gear = Gear { name: "Verina S1: Moment of Emergence", ..PIECE };
-static S1_HEALS: Gear = Gear {
-    rows: rows(&["1503901002"]),
+static S1: Effect = Effect { name: "Verina S1: Moment of Emergence", ..PIECE };
+static S1_HEALS: Effect = Effect {
+    rows: rows(&[buff(1503901002)]),
     ..coordinated("Verina S1: Moment of Emergence (heals)", 5, 300, &VERINA_RESONATOR, Fire::Do(heal))
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Verina S2: Sprouting Reflections",
-    rows: rows(&["1503902001"]),
+    rows: rows(&[buff(1503902001)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&BOTANY_EXPERIMENT]),
         gains: &[(Concerto, 1000.0), (Forte1, 1.0)],
@@ -237,24 +237,24 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear { name: "Verina S3: The Choice to Flourish", ..PIECE };
-static S4: Gear = Gear {
+static S3: Effect = Effect { name: "Verina S3: The Choice to Flourish", ..PIECE };
+static S4: Effect = Effect {
     name: "Verina S4: Blossoming Embrace",
-    rows: rows(&["1503904001", "1503904003"]),
+    rows: rows(&[buff(1503904001), buff(1503904003)]),
     at_cast: &[Change { when: BLOSSOMS, gives: &[team(&S4_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static S4_TEAM: Gear = Gear { name: "Verina S4: Blossoming Embrace", ..buff(B1503, "1503904002") };
-static S5: Gear = Gear { name: "Verina S5: Miraculous Blooms", ..PIECE };
-static S6: Gear = Gear {
+static S4_TEAM: Effect = Effect { name: "Verina S4: Blossoming Embrace", ..B1503.buff(1503904002) };
+static S5: Effect = Effect { name: "Verina S5: Miraculous Blooms", ..PIECE };
+static S6: Effect = Effect {
     name: "Verina S6: Joyous Harvest",
-    rows: rows(&["1503906001", "1503906002", "1503906004", "1503906008"]),
+    rows: rows(&[buff(1503906001), buff(1503906002), buff(1503906004), buff(1503906008)]),
     at_cast: &[Change { when: STARFLOWERS, plays: &[&PHOTOSYNTHESIS_TICK_S6], ..CHANGE }],
     pays: &[
-        Pay { when: Trigger::Action(&[&STARFLOWER_HEAVY]), stats: &[line(B1503, "1503906004")], ..PAY },
+        Pay { when: Trigger::Action(&[&STARFLOWER_HEAVY]), stats: &[B1503.line(1503906004)], ..PAY },
         Pay {
             when: Trigger::Action(&[&STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2, &STARFLOWER_MIDAIR3]),
-            stats: &[line(B1503, "1503906008")],
+            stats: &[B1503.line(1503906008)],
             ..PAY
         },
     ],
@@ -263,7 +263,7 @@ static S6: Gear = Gear {
 
 pub static VERINA_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS0,
-    gear: Gear {
+    effect: Effect {
         name: "Verina",
         at_cast: &[Change { when: Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&BLOSSOM])]), ..HEALS_SELF[0] }],
         ..PIECE

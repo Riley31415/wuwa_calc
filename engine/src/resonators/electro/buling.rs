@@ -1,4 +1,4 @@
-use crate::buffs::{B1307, buff, line};
+use crate::buffs::B1307;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::mainstats::Main;
 use crate::echoes::mengzhou::{FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING};
@@ -12,11 +12,11 @@ use crate::weapons::standard::VARIATION;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static MINOR_YANG: Gear = Gear { name: "Buling: Minor Yang", rows: rows(&["1307300021"]), ..BUFF };
-static MINOR_YIN: Gear = Gear { name: "Buling: Minor Yin", rows: rows(&["1307300022"]), ..BUFF };
-static YIN_YANG_BALANCE: Gear = Gear { name: "Buling: Yin-Yang Balance", rows: rows(&["1307300011"]), ..BUFF };
+static MINOR_YANG: Effect = Effect { name: "Buling: Minor Yang", rows: rows(&[buff(1307300021)]), ..BUFF };
+static MINOR_YIN: Effect = Effect { name: "Buling: Minor Yin", rows: rows(&[buff(1307300022)]), ..BUFF };
+static YIN_YANG_BALANCE: Effect = Effect { name: "Buling: Yin-Yang Balance", rows: rows(&[buff(1307300011)]), ..BUFF };
 
-const GAINS_THUNDER: Gear = Gear { on_hit: Some(|f| gain_trigram(f, THUNDER)), ..BUFF };
+const GAINS_THUNDER: Effect = Effect { on_hit: Some(|f| gain_trigram(f, THUNDER)), ..BUFF };
 
 static BA1: Action = Action {
     label: "Hexagram Calls, Lightning Falls 1",
@@ -43,7 +43,7 @@ static BA4: Action = Action {
     label: "Hexagram Calls, Lightning Falls 4",
     plays: &[play(M1307, "1307004 AM_Attack04")],
     after: &[&BA3, &IN_SHADOW_THUNDER_STIRS, &DC],
-    gear: GAINS_THUNDER,
+    effect: GAINS_THUNDER,
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
@@ -53,7 +53,7 @@ static MA: Action = Action {
     end_position: Grounded,
     also: &[Input::SwapIn],
     input_priority: 0,
-    gear: GAINS_THUNDER,
+    effect: GAINS_THUNDER,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
@@ -63,10 +63,10 @@ static DC: Action = Action {
     ..ACTION
 };
 
-static MOUNTAIN_OVER_THUNDER_READY: Gear = MARKER;
-static THUNDER_OVER_MOUNTAIN_READY: Gear = MARKER;
-static TWIN_MOUNTAINS_READY: Gear = MARKER;
-static TWIN_THUNDERS_READY: Gear = MARKER;
+static MOUNTAIN_OVER_THUNDER_READY: Effect = Effect { rows: rows(&[tag(-1011739628)]), ..BUFF };
+static THUNDER_OVER_MOUNTAIN_READY: Effect = Effect { rows: rows(&[tag(-763924872)]), ..BUFF };
+static TWIN_MOUNTAINS_READY: Effect = Effect { rows: rows(&[tag(1061036332)]), ..BUFF };
+static TWIN_THUNDERS_READY: Effect = Effect { rows: rows(&[tag(-1546961632)]), ..BUFF };
 
 const TRIGRAM_HEAVY: Action = Action {
     input_priority: 1,
@@ -115,8 +115,8 @@ static HA_TWIN_THUNDERS: Action = Action {
     }],
     ..TRIGRAM_HEAVY
 };
-static TWIN_THUNDERS_HEALS: Gear = Gear {
-    rows: rows(&["1307400003", "1307400023"]),
+static TWIN_THUNDERS_HEALS: Effect = Effect {
+    rows: rows(&[buff(1307400003), buff(1307400023)]),
     ..coordinated("Buling: Twin Thunders (heals)", 7, 60, &BULING_RESONATOR, Fire::Do(heal))
 };
 static GHOST_GATE_OMEN: Action = Action {
@@ -126,20 +126,15 @@ static GHOST_GATE_OMEN: Action = Action {
     casts: &[(Stamina, -2000.0)],
     cast_priority: 2,
     empties: &[Forte1],
-    gear: Gear { on_cast: Some(|f| set_trigrams(f, NO_TRIGRAMS)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| set_trigrams(f, NO_TRIGRAMS)), ..BUFF },
     ..ACTION
 };
 static HA: Action = Action {
     label: "Heavy - Trigram",
     resolve: Some(|f, _| {
-        let word = f.stacks_of(&TRIGRAMS);
-        Some(match (word & 3, word >> 2 & 3) {
-            (0, _) | (_, 0) => &GHOST_GATE_OMEN,
-            (MOUNTAIN, MOUNTAIN) => &HA_TWIN_MOUNTAINS,
-            (MOUNTAIN, _) => &HA_MOUNTAIN_OVER_THUNDER,
-            (_, MOUNTAIN) => &HA_THUNDER_OVER_MOUNTAIN,
-            _ => &HA_TWIN_THUNDERS,
-        })
+        let heavies = [&HA_MOUNTAIN_OVER_THUNDER, &HA_THUNDER_OVER_MOUNTAIN, &HA_TWIN_MOUNTAINS, &HA_TWIN_THUNDERS];
+        let ready = heavies.into_iter().find(|heavy| heavy.holds.iter().all(|state| f.is_held(state)));
+        Some(ready.unwrap_or(&GHOST_GATE_OMEN))
     }),
     ..ACTION
 };
@@ -147,7 +142,7 @@ static HA: Action = Action {
 static IN_SHADOW_THUNDER_STIRS: Action = Action {
     label: "In Shadow Thunder Stirs",
     plays: &[play(M1307, "1307041 AM_Skill01")],
-    gear: Gear { on_cast: Some(|f| gain_trigram(f, THUNDER)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| gain_trigram(f, THUNDER)), ..BUFF },
     ..ACTION
 };
 
@@ -168,7 +163,7 @@ static HARMONY: Action = Action {
         }),
         ..BULLET
     }],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| f.cancel(&[&ARRAY_PULLS])),
         at_cast: &[Change {
             takes: &[team(&PRIMORDIAL_QI), team(&YIN_AND_YANG), team(&HEAVEN_EARTH_MIND), own(&YIN_YANG_BALANCE)],
@@ -225,8 +220,8 @@ static ARRAY_PULLS: Action = Action {
     ],
     ..ACTION
 };
-static FIVE_THUNDERS_SPELL_ARRAY: Gear =
-    Gear { name: "Buling: Five Thunders Spell Array", rows: rows(&["1307600003"]), ..BUFF };
+static FIVE_THUNDERS_SPELL_ARRAY: Effect =
+    Effect { name: "Buling: Five Thunders Spell Array", rows: rows(&[buff(1307600003)]), ..BUFF };
 
 static SUMMON_AND_SMITE: Action = Action {
     label: "Summon and Smite",
@@ -242,45 +237,45 @@ static EXORCISM_SPELL: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[qte_team(&BULING_OUTRO), qte_team(&EXORCISM_HEALS).n(16)], ..CHANGE }],
         ..BUFF
     },
     ..ACTION
 };
-static EXORCISM_HEALS: Gear = Gear {
-    rows: rows(&["2002203704"]),
+static EXORCISM_HEALS: Effect = Effect {
+    rows: rows(&[buff(2002203704)]),
     ..coordinated("Buling: Outro (heals)", 16, 60, &BULING_RESONATOR, Fire::Do(heal))
 };
-static BULING_OUTRO: Gear = Gear { name: "Buling: Outro", ..buff(B1307, "2002203706") };
+static BULING_OUTRO: Effect = Effect { name: "Buling: Outro", ..B1307.buff(2002203706) };
 
-fn turn_spell(f: &mut Fight, next: Option<G>) {
+fn turn_spell(f: &mut Fight, next: Option<E>) {
     if f.team_stacks(&FIVE_THUNDERS_SPELL_ARRAY) == 0 {
-        f.revoke_on(f.team(), f.gear);
+        f.revoke_on(f.team(), f.effect);
     } else if let Some(next) = next
         && f.press.input == Input::Intro
     {
-        f.revoke_on(f.team(), f.gear);
+        f.revoke_on(f.team(), f.effect);
         f.apply_on(f.team(), next, 1);
     }
 }
-static PRIMORDIAL_QI: Gear = Gear {
+static PRIMORDIAL_QI: Effect = Effect {
     name: "Buling: Thunder Spell - Primordial Qi",
-    rows: rows(&["1307600001", "passive 1307071"]),
+    rows: rows(&[buff(1307600001), passive(1307071)]),
     every_cast: Some(|f| turn_spell(f, Some(&YIN_AND_YANG))),
     ..BUFF
 };
-static YIN_AND_YANG: Gear = Gear {
+static YIN_AND_YANG: Effect = Effect {
     name: "Buling: Thunder Spell - Yin and Yang",
-    rows: rows(&["1307600004", "1307600006"]),
+    rows: rows(&[buff(1307600004), buff(1307600006)]),
     every_cast: Some(|f| turn_spell(f, Some(&HEAVEN_EARTH_MIND))),
     stats: &[(DmgBonus, 10.0, SKILL)],
     when: Trigger::Active,
     ..BUFF
 };
-static HEAVEN_EARTH_MIND: Gear = Gear {
+static HEAVEN_EARTH_MIND: Effect = Effect {
     name: "Buling: Thunder Spell - Heaven, Earth, Mind",
-    rows: rows(&["1307600005", "1307600007", "1307600009"]),
+    rows: rows(&[buff(1307600005), buff(1307600007), buff(1307600009)]),
     every_cast: Some(|f| turn_spell(f, None)),
     stats: &[(DmgBonus, 25.0, SKILL)],
     when: Trigger::Active,
@@ -296,18 +291,27 @@ static HEAVEN_EARTH_MIND: Gear = Gear {
 const MOUNTAIN: i32 = 1;
 const THUNDER: i32 = 2;
 // Four 2-bit slots, oldest first, under a ninth bit that is always set: an empty store is still held.
-static TRIGRAMS: Gear = Gear {
+static TRIGRAMS: Effect = Effect {
     name: "Buling: Trigrams",
-    rows: rows(&["1307101001", "1307101002"]),
+    rows: rows(&[buff(1307101001), buff(1307101002)]),
     shows: Shows::Slots("-MT", 4),
     max_stacks: 0x1ff,
     ..BUFF
 };
 const NO_TRIGRAMS: i32 = 1 << 8;
 
+fn count_trigrams(word: i32) -> i32 {
+    (0..4).find(|n| word >> (2 * n) & 3 == 0).unwrap_or(4)
+}
+fn newest_two(word: i32) -> i32 {
+    match count_trigrams(word) {
+        n @ 2.. => word >> (2 * (n - 2)) & 15,
+        _ => 0,
+    }
+}
 fn gain_trigram(f: &mut Fight, kind: i32) {
     let mut trigrams = f.stacks_of(&TRIGRAMS) & 0xff;
-    let mut n = (0..4).find(|n| trigrams >> (2 * n) & 3 == 0).unwrap_or(4);
+    let mut n = count_trigrams(trigrams);
     if n == 4 {
         trigrams >>= 2;
         n = 3;
@@ -318,18 +322,20 @@ fn gain_trigram(f: &mut Fight, kind: i32) {
 }
 fn set_trigrams(f: &mut Fight, word: i32) {
     f.hold(&TRIGRAMS, word);
-    let pairs: [(i32, G); 4] = [
+    let pairs: [(i32, E); 4] = [
         (MOUNTAIN | THUNDER << 2, &MOUNTAIN_OVER_THUNDER_READY),
         (THUNDER | MOUNTAIN << 2, &THUNDER_OVER_MOUNTAIN_READY),
         (MOUNTAIN | MOUNTAIN << 2, &TWIN_MOUNTAINS_READY),
         (THUNDER | THUNDER << 2, &TWIN_THUNDERS_READY),
     ];
     for (pair, ready) in pairs {
-        f.hold(ready, i32::from(pair == word & 15));
+        f.hold(ready, i32::from(pair == newest_two(word)));
     }
 }
-fn bank_minor(f: &mut Fight, minor: G, other: G) {
-    set_trigrams(f, NO_TRIGRAMS | (f.stacks_of(&TRIGRAMS) & 0xff) >> 4);
+fn bank_minor(f: &mut Fight, minor: E, other: E) {
+    let trigrams = f.stacks_of(&TRIGRAMS);
+    let left = (count_trigrams(trigrams) - 2).max(0);
+    set_trigrams(f, NO_TRIGRAMS | trigrams & ((1 << (2 * left)) - 1));
     f.apply(minor, 1);
     if f.is_held(other) {
         f.revoke(&MINOR_YANG);
@@ -338,20 +344,20 @@ fn bank_minor(f: &mut Fight, minor: G, other: G) {
     }
 }
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Time Arrives, Evil Declines", ..PIECE };
-static INHERENT_2: Gear = Gear { name: "Inherent: Earthly Immortal is Here!", ..PIECE };
+static INHERENT_1: Effect = Effect { name: "Inherent: Time Arrives, Evil Declines", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Earthly Immortal is Here!", ..PIECE };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Buling S1",
-    rows: rows(&["13078000201"]),
-    stats: &[line(B1307, "13078000201")],
+    rows: rows(&[buff(13078000201)]),
+    stats: &[B1307.line(13078000201)],
     when: Trigger::Action(&[&HARMONY, &ARRAY_PULLS]),
     ..PIECE
 };
-static S2_COOLDOWN: Gear = Gear { rows: rows(&["passive 1307073"]), duration: Duration::Frames(60 * 24), ..BUFF };
-static S2: Gear = Gear {
+static S2_COOLDOWN: Effect = Effect { rows: rows(&[passive(1307073)]), duration: Duration::Frames(60 * 24), ..BUFF };
+static S2: Effect = Effect {
     name: "Buling S2",
-    rows: rows(&["13078000501"]),
+    rows: rows(&[buff(13078000501)]),
     at_hit: &[Change {
         when: Trigger::All(&[
             Trigger::Any(&[
@@ -371,15 +377,19 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear { name: "Buling S3", ..PIECE };
-static S4: Gear =
-    Gear { name: "Buling S4", rows: rows(&["13079000401"]), stats: &[line(B1307, "13079000401")], ..PIECE };
-static S5: Gear = Gear { name: "Buling S5", ..PIECE };
-static S6: Gear = Gear { name: "Buling S6", ..PIECE };
+static S3: Effect = Effect { name: "Buling S3", ..PIECE };
+static S4: Effect =
+    Effect { name: "Buling S4", rows: rows(&[buff(13079000401)]), stats: &[B1307.line(13079000401)], ..PIECE };
+static S5: Effect = Effect { name: "Buling S5", ..PIECE };
+static S6: Effect = Effect { name: "Buling S6", ..PIECE };
 
 pub static BULING_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS6,
-    gear: Gear { name: "Buling", at_start: &[Change { gives: &[own(&TRIGRAMS).n(NO_TRIGRAMS)], ..CHANGE }], ..PIECE },
+    effect: Effect {
+        name: "Buling",
+        at_start: &[Change { gives: &[own(&TRIGRAMS).n(NO_TRIGRAMS)], ..CHANGE }],
+        ..PIECE
+    },
     max_forte: Some([4.0, 0.0, 0.0]),
     ..resonator!(1307, "Buling")
 };

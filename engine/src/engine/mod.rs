@@ -1,11 +1,11 @@
 pub mod action;
 pub mod clock;
 pub mod columns;
+pub mod effect;
 pub mod eval;
 pub mod fight;
 pub mod frames;
 pub mod gauges;
-pub mod gear;
 pub mod layers;
 pub mod mechanics;
 pub mod resonator;
@@ -30,13 +30,13 @@ pub mod rules {
 // What a kit is written in.
 pub mod prelude {
     pub use super::action::*;
+    pub use super::effect::*;
     pub use super::fight::{Fight, Reason, Wait};
     pub use super::frames::Kind::{
         Concerto, DirectOfftune, Energy, Forte1, Forte2, Forte3, Forte4, Heal, Offtune, Stamina,
     };
     pub use super::frames::*;
     pub use super::gauges::Bars;
-    pub use super::gear::*;
     pub use super::mechanics::*;
     pub use super::resonator::*;
     pub use super::rotation::*;

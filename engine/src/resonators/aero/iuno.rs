@@ -1,4 +1,4 @@
-use crate::buffs::{B1410, buff, line};
+use crate::buffs::B1410;
 use crate::echoes::jinzhou::{
     FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, REJUVENATING_GLOW, SIERRA_GALE,
 };
@@ -17,24 +17,28 @@ use crate::weapons::standard::{ABYSS_SURGES, MARCATO, PULSATION_BRACER};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static LUNAR_CYCLE: Gear = Gear {
+static LUNAR_CYCLE: Effect = Effect {
     name: "Iuno: Lunar Cycle",
-    rows: rows(&["1410100002"]),
+    rows: rows(&[buff(1410100002)]),
     duration: Duration::Frames(60 * 15),
     lost_with_it: &[&NEW_MOON],
     ..BUFF
 };
-static NEW_MOON: Gear =
-    Gear { name: "Iuno: New Moon", rows: rows(&["1410100004"]), lost_on: Trigger::Action(&[&FLUX_MOONRING]), ..BUFF };
-static CLOSING_REFRAIN_READY: Gear = Gear {
+static NEW_MOON: Effect = Effect {
+    name: "Iuno: New Moon",
+    rows: rows(&[buff(1410100004)]),
+    lost_at_cast: Trigger::Action(&[&FLUX_MOONRING]),
+    ..BUFF
+};
+static CLOSING_REFRAIN_READY: Effect = Effect {
     name: "Iuno: Closing Refrain Ready",
-    rows: rows(&["1410100001"]),
+    rows: rows(&[buff(1410100001)]),
     duration: Duration::Frames(60 * 5),
     ..BUFF
 };
 const OUT_OF_CYCLE: Trigger = Trigger::Not(&Trigger::Held(&LUNAR_CYCLE));
-const READIES_REFRAIN: Gear =
-    Gear { at_cast: &[Change { when: OUT_OF_CYCLE, gives: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF };
+const READIES_REFRAIN: Effect =
+    Effect { at_cast: &[Change { when: OUT_OF_CYCLE, gives: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF };
 const STARTS_CYCLE: Change = Change { takes: &[own(&CLOSING_REFRAIN_READY)], gives: &[own(&LUNAR_CYCLE)], ..CHANGE };
 
 const fn sentience<const HIT: i32, const N: i32>() -> Bullet {
@@ -68,7 +72,7 @@ static BA3: Action = Action {
     plays: &[play(M1410, "1410003 AM_Attack03")],
     bullets: &[sentience::<1, 7>(), sentience::<2, 7>(), sentience::<3, 6>()],
     after: &[&BA2, &DC],
-    gear: READIES_REFRAIN,
+    effect: READIES_REFRAIN,
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
@@ -142,14 +146,18 @@ static FMA3: Action = Action {
     ..ENHANCED_MOONBOW
 };
 
-static PULSE_OF_ORIGINS: Action =
-    Action { label: "Pulse of Origins", plays: &[play(M1410, "1410201 AM_Skill01")], gear: READIES_REFRAIN, ..ACTION };
+static PULSE_OF_ORIGINS: Action = Action {
+    label: "Pulse of Origins",
+    plays: &[play(M1410, "1410201 AM_Skill01")],
+    effect: READIES_REFRAIN,
+    ..ACTION
+};
 static CLOSING_REFRAIN: Action = Action {
     label: "Closing Refrain",
     plays: &[play(M1410, "1410202 AM_Skill02")],
     input_priority: 1,
     holds: &[&CLOSING_REFRAIN_READY],
-    gear: Gear { at_cast: &[STARTS_CYCLE], ..BUFF },
+    effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
 static ARC_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 2, ..COOLDOWN };
@@ -173,13 +181,13 @@ static ENHANCED_ARC: Action = Action {
 static BENEATH_LUNAR_TIDES: Action = Action {
     label: "Beneath Lunar Tides",
     plays: &[play(M1410, "1410300 AM_Burst01")],
-    gear: Gear { at_cast: &[STARTS_CYCLE], ..BUFF },
+    effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
 static ILLUMINATED_MANIFESTATION: Action = Action {
     label: "Illuminated Manifestation",
     plays: &[play(M1410, "1410600 AM_SkillQte")],
-    gear: READIES_REFRAIN,
+    effect: READIES_REFRAIN,
     ..ACTION
 };
 static FROM_GLOOM_TO_GLEAM: Action = Action {
@@ -188,7 +196,7 @@ static FROM_GLOOM_TO_GLEAM: Action = Action {
     cast: Cast::Outro,
     end_skill: Some(0),
     plays: &[play(M1410, "bullet 1410701004").apart()],
-    gear: Gear { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -199,7 +207,7 @@ static FLUX_MOONBOW: Action = Action {
     holds: &[&LUNAR_CYCLE],
     stamina_rate: NO_REGEN,
     end_position: Midair,
-    gear: Gear { at_cast: &[Change { gives: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
     ..FLUX
 };
 static FLUX_MOONRING: Action = Action {
@@ -217,7 +225,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
     cooldown: Some(60 * 25),
     input_priority: 2,
     needs: &[Need::Least(Concerto, 10000.0)],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change { takes: &[team(&FULL_MOON_DOMAIN)], gives: &[team(&FULL_MOON_DOMAIN)], ..CHANGE },
             Change { takes: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
@@ -228,21 +236,20 @@ static ABSOLUTE_FULLNESS: Action = Action {
     ..ACTION
 };
 
-static BLESSING_OF_THE_WAN_LIGHT: Gear = Gear {
+static BLESSING_OF_THE_WAN_LIGHT: Effect = Effect {
     name: "Iuno: Blessing of the Wan Light",
-    rows: rows(&["1410010101", "1410010321"]),
-    expires_by: 0,
+    rows: rows(&[buff(1410010101), buff(1410010321)]),
     pays: &[Pay {
         when: Trigger::All(&[Trigger::Stacks(10), Trigger::If(|f| f.stacks_on(f.member_of(&IUNO_RESONATOR), &S2) > 0)]),
-        stats: &[line(B1410, "1410010321")],
+        stats: &[B1410.line(1410010321)],
         by: Some(&S2),
         ..PAY
     }],
-    ..buff(B1410, "1410010101")
+    ..B1410.buff(1410010101)
 };
-static FULL_MOON_DOMAIN: Gear = Gear {
+static FULL_MOON_DOMAIN: Effect = Effect {
     name: "Iuno: Full Moon Domain",
-    rows: rows(&["1410100019", "1410010100", "1410010103"]),
+    rows: rows(&[buff(1410100019), buff(1410010100), buff(1410010103)]),
     duration: Duration::Frames(60 * 30),
     tick: Some(Tick {
         every: Every::Frames(60 * 5),
@@ -260,12 +267,12 @@ static FULL_MOON_DOMAIN: Gear = Gear {
     }],
     ..BUFF
 };
-static IUNO_OUTRO: Gear = Gear { name: "Iuno: Outro", ..buff(B1410, "1410100023") };
+static IUNO_OUTRO: Effect = Effect { name: "Iuno: Outro", ..B1410.buff(1410100023) };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Waxing Ascent", ..PIECE };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Waxing Ascent", ..PIECE };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Derivation",
-    rows: rows(&["1410010210", "1410010211"]),
+    rows: rows(&[buff(1410010210), buff(1410010211)]),
     at_cast: &[Change {
         when: Trigger::Cast(&[Cast::Intro, Cast::Liberation]),
         gives: &[own(&BLESSING_OF_THE_WAN_LIGHT).n(5)],
@@ -274,17 +281,17 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static S1_REGEN: Gear = Gear {
+static S1_REGEN: Effect = Effect {
     name: "Iuno S1: Wax or Wane, All Gild the Bough (Energy)",
-    rows: rows(&["1410010314"]),
+    rows: rows(&[buff(1410010314)]),
     duration: Duration::By(|f, _| f.left(f.team(), &FULL_MOON_DOMAIN)),
     tick: Some(Tick { every: Every::Frames(60), fire: Fire::Now(|f| f.gain(&[(Energy, 100.0)])), ..TICK }),
     lost_on_swap: true,
     ..BUFF
 };
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Iuno S1: Wax or Wane, All Gild the Bough",
-    rows: rows(&["1410010311", "1410010313"]),
+    rows: rows(&[buff(1410010311), buff(1410010313)]),
     at_cast: &[
         Change {
             when: Trigger::All(&[Trigger::Team(&FULL_MOON_DOMAIN), Trigger::Not(&Trigger::Held(&S1_REGEN))]),
@@ -295,12 +302,13 @@ static S1: Gear = Gear {
         Change { when: FULLNESS, gives: &[own(&S1_REGEN)], ..CHANGE },
     ],
     when: Trigger::Held(&LUNAR_CYCLE),
-    ..buff(B1410, "1410010311").worn()
+    ..B1410.buff(1410010311).worn()
 };
-static S2: Gear = Gear { name: "Iuno S2: Day or Night, Let This Be Eternal", rows: rows(&["1410010320"]), ..PIECE };
+static S2: Effect =
+    Effect { name: "Iuno S2: Day or Night, Let This Be Eternal", rows: rows(&[buff(1410010320)]), ..PIECE };
 const MOONBOWS: [&Action; 7] = [&MA1, &MA2, &MA3, &MDC, &FMA1, &FMA2, &FMA3];
 const ARCS: &[&Action] = &[&ARC_BEYOND_THE_EDGE, &ENHANCED_ARC];
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Iuno S3: I Drink Deep of Their Forgetting",
     on_cast: Some(|f| {
         if !f.runs_any(ARCS) {
@@ -311,14 +319,14 @@ static S3: Gear = Gear {
         }
     }),
     when: Trigger::All(&[Trigger::Any(&[Trigger::Action(&MOONBOWS), Trigger::Action(ARCS)]), Trigger::Held(&NEW_MOON)]),
-    ..buff(B1410, "1410010330").worn()
+    ..B1410.buff(1410010330).worn()
 };
-static S4: Gear = Gear { name: "Iuno S4: Rainy Season Dwell in My Eyes", ..PIECE };
-static S5: Gear = Gear { name: "Iuno S5: A Thousand Futile Glimpses", ..buff(B1410, "1410010350").worn() };
+static S4: Effect = Effect { name: "Iuno S4: Rainy Season Dwell in My Eyes", ..PIECE };
+static S5: Effect = Effect { name: "Iuno S5: A Thousand Futile Glimpses", ..B1410.buff(1410010350).worn() };
 const FULLNESS: Trigger = Trigger::Action(&[&ABSOLUTE_FULLNESS]);
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Iuno S6: I Am the Constant in the Chaos",
-    rows: rows(&["S6", "1410010360"]),
+    rows: rows(&[sequence(6), buff(1410010360)]),
     stats: &[(AddMv, 160000.0, ANY)],
     when: FULLNESS,
     on_cast: Some(|f| {
@@ -331,7 +339,7 @@ static S6: Gear = Gear {
 };
 
 pub static IUNO_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Iuno",
         on_cast: Some(|f| {
             if f.runs_any(&[

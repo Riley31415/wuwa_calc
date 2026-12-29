@@ -1,4 +1,4 @@
-use crate::buffs::{B1402, buff};
+use crate::buffs::B1402;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -16,7 +16,7 @@ static WHISPERING_BREEZE: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&YANGYANG_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&YANGYANG_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -96,16 +96,16 @@ static WIND_SPIRALS: Action = Action {
     ..ACTION
 };
 
-static LAZULINE_MERCY: Gear = Gear { name: "Inherent: Lazuline Mercy", ..buff(B1402, "1402802002") };
-static INHERENT_1: Gear = Gear {
+static LAZULINE_MERCY: Effect = Effect { name: "Inherent: Lazuline Mercy", ..B1402.buff(1402802002) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Lazuline Mercy",
-    rows: rows(&["1402802001"]),
+    rows: rows(&[buff(1402802001)]),
     at_cast: &[Change { when: Trigger::Action(&[&CERULEAN_SONG]), gives: &[own(&LAZULINE_MERCY)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Compassion",
-    rows: rows(&["1402801001"]),
+    rows: rows(&[buff(1402801001)]),
     on_cast: Some(|f| {
         if f.runs(&FEATHER_RELEASE) {
             f.add_stamina(3000.0);
@@ -113,24 +113,24 @@ static INHERENT_2: Gear = Gear {
     }),
     ..PIECE
 };
-static YANGYANG_OUTRO: Gear = Gear {
+static YANGYANG_OUTRO: Effect = Effect {
     name: "Yangyang: Outro",
-    rows: rows(&["2002200211"]),
+    rows: rows(&[buff(2002200211)]),
     duration: Duration::Frames(60 * 5),
     tick: Some(Tick { every: Every::Frames(60), fire: Fire::Now(|f| f.gain(&[(Energy, 400.0)])), ..TICK }),
     ..BUFF
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Yangyang S1: Sapphire Skies, Soaring Sparrows",
-    rows: rows(&["1402901001"]),
+    rows: rows(&[buff(1402901001)]),
     at_cast: &[Change { when: Trigger::Action(&[&CERULEAN_SONG]), gives: &[own(&S1_AERO)], ..CHANGE }],
     ..PIECE
 };
-static S1_AERO: Gear = Gear { name: "Yangyang S1: Sapphire Skies, Soaring Sparrows", ..buff(B1402, "1402901002") };
-static S2: Gear = Gear {
+static S1_AERO: Effect = Effect { name: "Yangyang S1: Sapphire Skies, Soaring Sparrows", ..B1402.buff(1402901002) };
+static S2: Effect = Effect {
     name: "Yangyang S2: Nesting Twigs, in Beaks They Harrow",
-    rows: rows(&["1402902001"]),
+    rows: rows(&[buff(1402902001)]),
     after_hit: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Heavy]), Trigger::Not(&Trigger::Held(&S2_COOLDOWN))]),
         gives: &[own(&S2_COOLDOWN)],
@@ -139,26 +139,30 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S2_COOLDOWN: Gear =
-    Gear { name: "Yangyang S2: cooldown", rows: rows(&["1402902001"]), duration: Duration::Frames(60 * 20), ..BUFF };
-static S3: Gear = Gear { name: "Yangyang S3: Nature Sings in Symphony", ..buff(B1402, "1402903001").worn() };
-static S4: Gear = Gear {
+static S2_COOLDOWN: Effect = Effect {
+    name: "Yangyang S2: cooldown",
+    rows: rows(&[buff(1402902001)]),
+    duration: Duration::Frames(60 * 20),
+    ..BUFF
+};
+static S3: Effect = Effect { name: "Yangyang S3: Nature Sings in Symphony", ..B1402.buff(1402903001).worn() };
+static S4: Effect = Effect {
     name: "Yangyang S4: Close Your Eyes and Listen in",
     when: Trigger::Action(&[&FEATHER_RELEASE]),
-    ..buff(B1402, "1402904001").worn()
+    ..B1402.buff(1402904001).worn()
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Yangyang S5: Winds Whisper in Harmony",
     when: Trigger::Action(&[&WIND_SPIRALS]),
-    ..buff(B1402, "1402905001").worn()
+    ..B1402.buff(1402905001).worn()
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Yangyang S6: A Tribute to Life's Sweet Hymn",
-    rows: rows(&["1402906001"]),
+    rows: rows(&[buff(1402906001)]),
     at_cast: &[Change { when: Trigger::Action(&[&FEATHER_RELEASE]), gives: &[team(&S6_TEAM_ATK)], ..CHANGE }],
     ..PIECE
 };
-static S6_TEAM_ATK: Gear = Gear { name: "Yangyang S6: A Tribute to Life's Sweet Hymn", ..buff(B1402, "1402906002") };
+static S6_TEAM_ATK: Effect = Effect { name: "Yangyang S6: A Tribute to Life's Sweet Hymn", ..B1402.buff(1402906002) };
 
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
 pub static YANGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1402, "Yangyang") };

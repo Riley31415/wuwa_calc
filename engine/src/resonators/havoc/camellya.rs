@@ -1,4 +1,4 @@
-use crate::buffs::{B1603, buff, line};
+use crate::buffs::B1603;
 use crate::echoes::jinzhou::{HAVOC_ECLIPSE, NM_CROWNLESS, NM_CROWNLESS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -15,23 +15,23 @@ const BLOSSOM: Action = Action { node: Node::Skill, holds: &[&BLOSSOM_MODE], ..K
 const WALTZ: Action = Action { input_priority: 3, ..BLOSSOM };
 const CONCERTO_FILLED: &[Need] = &[Need::Least(Concerto, FULL_CONCERTO)];
 
-static BLOSSOM_MODE: Gear = Gear {
+static BLOSSOM_MODE: Effect = Effect {
     name: "Camellya: Blossom Mode",
-    rows: rows(&["1603100001"]),
-    lost_on: Trigger::Action(&[&FLORAL_RAVAGE, &VINING_RONDE]),
+    rows: rows(&[buff(1603100001)]),
+    lost_at_cast: Trigger::Action(&[&FLORAL_RAVAGE, &VINING_RONDE]),
     ..BUFF
 };
-static TWINING: Gear = Gear {
+static TWINING: Effect = Effect {
     name: "Camellya: Twining",
-    rows: rows(&["1603600105"]),
-    lost_on: Trigger::Action(&[&TWINING_EPHEMERAL]),
+    rows: rows(&[buff(1603600105)]),
+    lost_at_cast: Trigger::Action(&[&TWINING_EPHEMERAL]),
     ..BUFF
 };
-static PERENNIAL_WINDOW: Gear = Gear {
+static PERENNIAL_WINDOW: Effect = Effect {
     name: "Camellya S6: Perennial Window",
-    rows: rows(&["1603809004", "1603809006"]),
+    rows: rows(&[buff(1603809004), buff(1603809006)]),
     duration: Duration::Frames(60 * 15),
-    lost_on: Trigger::Action(&[&PERENNIAL]),
+    lost_at_cast: Trigger::Action(&[&PERENNIAL]),
     ..BUFF
 };
 
@@ -92,7 +92,7 @@ static BLOSSOM_AIR_DODGE: Action =
 static CRIMSON_BLOSSOM: Action = Action {
     label: "Crimson Blossom",
     plays: &[play(M1603, "1603010 AM_Skill01")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
 static VW1: Action = Action {
@@ -147,7 +147,7 @@ static EPHEMERAL: Action = Action {
     input_priority: 2,
     empties: &[Forte1],
     casts: &[(Forte1, 10000.0)],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let buds = f.stacks_of(&CRIMSON_BUD);
             f.revoke(&SWEET_DREAM);
@@ -164,7 +164,7 @@ static PERENNIAL: Action = Action {
     input_priority: 3,
     holds: &[&PERENNIAL_WINDOW],
     casts: &[(Concerto, -5000.0), (Forte1, 5000.0)],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change {
             takes: &[own(&SWEET_DREAM), own(&CRIMSON_BUD)],
             gives: &[own(&SWEET_DREAM).n(11)],
@@ -203,9 +203,9 @@ static TWINING_EPHEMERAL: Action = Action {
 fn pistils_spent(f: &Fight) -> f64 {
     f.hit().map_or(0.0, |hit| -hit.gives[Forte1])
 }
-static SWEET_DREAM: Gear = Gear {
+static SWEET_DREAM: Effect = Effect {
     name: "Camellya: Sweet Dream",
-    rows: rows(&["1603000004", "1603906020", "1603906026", "passive 1603906061"]),
+    rows: rows(&[buff(1603000004), buff(1603906020), buff(1603906026), passive(1603906061)]),
     shows: Shows::By(|_, stacks| format!("Camellya: Sweet Dream +{} Buds", stacks - 1)),
     max_stacks: 11,
     duration: Duration::Frames(60 * 15),
@@ -220,27 +220,28 @@ static SWEET_DREAM: Gear = Gear {
     after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&SWEET_DREAM)], ..CHANGE }],
     ..BUFF
 };
-static CRIMSON_BUD: Gear = Gear {
+static CRIMSON_BUD: Effect = Effect {
     name: "Camellya: Crimson Bud",
-    rows: rows(&["1603906017"]),
+    rows: rows(&[buff(1603906017)]),
     max_stacks: 10,
     duration: Duration::Frames(60 * 15),
     ..BUFF
 };
-static CONSUME_CRIMSON_PISTIL: Gear =
-    Gear { name: "Camellya: Consume Crimson Pistil", rows: rows(&["1603906019"]), ..BUFF };
+static CONSUME_CRIMSON_PISTIL: Effect =
+    Effect { name: "Camellya: Consume Crimson Pistil", rows: rows(&[buff(1603906019)]), ..BUFF };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Seedbed", ..buff(B1603, "1603801001").worn() };
-static INHERENT_2: Gear = Gear { name: "Inherent: Epiphyte", ..buff(B1603, "1603802001").worn() };
-static MATRIX: Gear = Gear { name: "Camellya: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
+static INHERENT_1: Effect = Effect { name: "Inherent: Seedbed", ..B1603.buff(1603801001).worn() };
+static INHERENT_2: Effect = Effect { name: "Inherent: Epiphyte", ..B1603.buff(1603802001).worn() };
+static MATRIX: Effect =
+    Effect { name: "Camellya: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
 
 const ON_INTRO: Trigger = Trigger::Action(&[&EVERBLOOMING]);
-static SOMEWHERE_NO_ONE_TRAVELLED: Gear =
-    Gear { name: "Camellya S1: Somewhere No One Travelled", ..buff(B1603, "1603803003") };
-static S1_COOLDOWN: Gear = Gear { rows: rows(&["1603803005"]), duration: Duration::Frames(60 * 25), ..BUFF };
-static S1: Gear = Gear {
+static SOMEWHERE_NO_ONE_TRAVELLED: Effect =
+    Effect { name: "Camellya S1: Somewhere No One Travelled", ..B1603.buff(1603803003) };
+static S1_COOLDOWN: Effect = Effect { rows: rows(&[buff(1603803005)]), duration: Duration::Frames(60 * 25), ..BUFF };
+static S1: Effect = Effect {
     name: "Camellya S1: Somewhere No One Travelled",
-    rows: rows(&["1603803001", "1603700001"]),
+    rows: rows(&[buff(1603803001), buff(1603700001)]),
     at_cast: &[Change {
         when: Trigger::All(&[ON_INTRO, Trigger::Not(&Trigger::Held(&S1_COOLDOWN))]),
         gives: &[own(&SOMEWHERE_NO_ONE_TRAVELLED), own(&S1_COOLDOWN)],
@@ -248,39 +249,39 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Camellya S2: Calling Upon the Silent Rose",
     when: Trigger::Action(&[&EPHEMERAL, &PERENNIAL]),
-    ..buff(B1603, "S2").worn()
+    ..B1603.buff(sequence(2)).worn()
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Camellya S3: A Bud Adorned by Thorns",
-    rows: rows(&["S3", "1603806002"]),
+    rows: rows(&[sequence(3), buff(1603806002)]),
     pays: &[
-        Pay { when: Trigger::Action(&[&FERVOR_EFFLORESCENT]), stats: &[line(B1603, "S3")], ..PAY },
-        Pay { when: Trigger::Held(&SWEET_DREAM), stats: &[line(B1603, "1603806002")], ..PAY },
+        Pay { when: Trigger::Action(&[&FERVOR_EFFLORESCENT]), stats: &[B1603.line(sequence(3))], ..PAY },
+        Pay { when: Trigger::Held(&SWEET_DREAM), stats: &[B1603.line(1603806002)], ..PAY },
     ],
     ..PIECE
 };
-static ROOTS_SET_DEEP: Gear = Gear { name: "Camellya S4: Roots Set Deep In Eternity", ..buff(B1603, "1603807002") };
-static S4: Gear = Gear {
+static ROOTS_SET_DEEP: Effect = Effect { name: "Camellya S4: Roots Set Deep In Eternity", ..B1603.buff(1603807002) };
+static S4: Effect = Effect {
     name: "Camellya S4: Roots Set Deep In Eternity",
-    rows: rows(&["1603807001"]),
+    rows: rows(&[buff(1603807001)]),
     at_cast: &[Change { when: ON_INTRO, gives: &[team(&ROOTS_SET_DEEP)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Camellya S5: Infinity Held in Your Palm",
-    rows: rows(&["S5"]),
+    rows: rows(&[sequence(5)]),
     pays: &[
-        Pay { when: ON_INTRO, stats: &[line(B1603, "S5")], ..PAY },
+        Pay { when: ON_INTRO, stats: &[B1603.line(sequence(5))], ..PAY },
         Pay { when: Trigger::Action(&[&TWINING_OUTRO, &TWINING_EPHEMERAL]), stats: &[(MulMv, 68.0, ANY)], ..PAY },
     ],
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Camellya S6: Bloom For You Thousand Times Over",
-    rows: rows(&["1603809001", "1603809003"]),
+    rows: rows(&[buff(1603809001), buff(1603809003)]),
     at_cast: &[Change { when: Trigger::Action(&[&EPHEMERAL]), gives: &[own(&PERENNIAL_WINDOW)], ..CHANGE }],
     stats: &[(MulMv, 150.0, ANY)],
     when: Trigger::All(&[Trigger::Held(&SWEET_DREAM), Trigger::If(|f| pistils_spent(f) > 0.0)]),
@@ -289,7 +290,7 @@ static S6: Gear = Gear {
 
 static CAMELLYA_BREAK: Action = Action { end_skill: Some(89), ..tune_break(91, 70, SWORD_BREAK) };
 static CAMELLYA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Camellya",
         pays: &[Pay {
             when: Trigger::All(&[

@@ -42,15 +42,19 @@ pub fn gives_at(cast: &mut Action, at: i32, gives: &'static [Change]) {
 macro_rules! readies_outro {
     ($edit:ident, $name:literal, $stat:expr) => {
         fn $edit(_: &mut Mainslot, casts: &mut Vec<Action>) {
-            static OUTRO: Gear =
-                Gear { name: concat!($name, " (outro)"), duration: Duration::Frames(60 * 15), stats: &[$stat], ..BUFF };
-            static READY: Gear = Gear {
+            static OUTRO: Effect = Effect {
+                name: concat!($name, " (outro)"),
+                duration: Duration::Frames(60 * 15),
+                stats: &[$stat],
+                ..BUFF
+            };
+            static READY: Effect = Effect {
                 name: $name,
                 duration: Duration::Frames(60 * 15),
                 grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[next(&OUTRO)], ..CHANGE }],
                 ..BUFF
             };
-            casts[0].gear.at_cast = const { &[Change { gives: &[own(&READY)], ..CHANGE }] };
+            casts[0].effect.at_cast = const { &[Change { gives: &[own(&READY)], ..CHANGE }] };
         }
     };
 }

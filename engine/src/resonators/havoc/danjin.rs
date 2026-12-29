@@ -1,4 +1,4 @@
-use crate::buffs::{B1602, buff, line};
+use crate::buffs::B1602;
 use crate::echoes::jinzhou::{
     CROWNLESS_1, CROWNLESS_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HAVOC_ECLIPSE, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS,
     REJUVENATING_GLOW,
@@ -12,23 +12,25 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, EMERALD_SENTENCE};
 
-static EROSION_READY: Gear = Gear {
+static EROSION_READY: Effect = Effect {
     name: "Danjin: Crimson Erosion Ready",
-    lost_on: Trigger::Not(&Trigger::Any(&[
+    rows: rows(&[tag(-1528562531), tag(-615981271), tag(1674960297), tag(1094300609), tag(-181273132)]),
+    lost_at_cast: Trigger::Not(&Trigger::Any(&[
         Trigger::Cast(&[Cast::TuneBreak]),
         Trigger::Action(&[&BA2, &RUBY_SHADES, &VINDICATION, &CRIMSON_EROSION1]),
     ])),
-    ..MARKER
+    ..BUFF
 };
-static SANGUINE_READY: Gear = Gear {
+static SANGUINE_READY: Effect = Effect {
     name: "Danjin: Sanguine Pulse Ready",
-    lost_on: Trigger::Not(&Trigger::Any(&[
+    rows: rows(&[tag(-1545340150), tag(-1277919854), tag(-1294697473)]),
+    lost_at_cast: Trigger::Not(&Trigger::Any(&[
         Trigger::Cast(&[Cast::TuneBreak]),
         Trigger::Action(&[&BA3, &SANGUINE_PULSE1, &SANGUINE_PULSE2]),
     ])),
-    ..MARKER
+    ..BUFF
 };
-const READIES_EROSION: Gear = Gear { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
+const READIES_EROSION: Effect = Effect { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
 
 static BA1: Action = Action {
     label: "Execution 1",
@@ -42,7 +44,7 @@ static BA2: Action = Action {
     plays: &[play(M1602, "1602002 AM_Attack02")],
     input_priority: 1,
     after: &[&BA1],
-    gear: READIES_EROSION,
+    effect: READIES_EROSION,
     ..ACTION
 };
 static BA3: Action = Action {
@@ -50,7 +52,7 @@ static BA3: Action = Action {
     plays: &[play(M1602, "1602003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2],
-    gear: Gear { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static MA: Action = Action {
@@ -63,7 +65,7 @@ static MA: Action = Action {
 };
 static HA: Action = Action { label: "Execution", plays: &[play(M1602, "1602100 AM_Burst_Attack01")], ..ACTION };
 static RUBY_SHADES: Action =
-    Action { label: "Ruby Shades", plays: &[play(M1602, "1602024 AM_LimitAttack")], gear: READIES_EROSION, ..ACTION };
+    Action { label: "Ruby Shades", plays: &[play(M1602, "1602024 AM_LimitAttack")], effect: READIES_EROSION, ..ACTION };
 
 static CARMINE_GLEAM: Action =
     Action { label: "Carmine Gleam", input: Input::Skill, plays: &[play(M1602, "1602200 AM_NewSkill01_1")], ..ACTION };
@@ -149,7 +151,7 @@ static VINDICATION: Action = Action {
     label: "Vindication",
     plays: &[play(M1602, "1602501 AM_SkillQte")],
     casts: &[(Energy, 1000.0)],
-    gear: READIES_EROSION,
+    effect: READIES_EROSION,
     ..ACTION
 };
 static DUALITY: Action = Action {
@@ -157,23 +159,23 @@ static DUALITY: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&DANJIN_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&DANJIN_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static DANJIN_OUTRO: Gear = Gear { name: "Danjin: Outro", ..buff(B1602, "2002200511") };
-static INCINERATING_WILL: Gear = Gear {
+static DANJIN_OUTRO: Effect = Effect { name: "Danjin: Outro", ..B1602.buff(2002200511) };
+static INCINERATING_WILL: Effect = Effect {
     name: "Danjin: Incinerating Will",
-    rows: rows(&["1602201010", "1602201011"]),
+    rows: rows(&[buff(1602201010), buff(1602201011)]),
     duration: Duration::Frames(60 * 12),
-    stats: &[line(B1602, "1602201011")],
-    when: Trigger::Held(&DANJIN_RESONATOR.gear),
+    stats: &[B1602.line(1602201011)],
+    when: Trigger::Held(&DANJIN_RESONATOR.effect),
     ..BUFF
 };
 
-static OVERFLOW: Gear = Gear { name: "Inherent: Overflow", ..buff(B1602, "1602300011") };
-static INHERENT_1: Gear = Gear {
+static OVERFLOW: Effect = Effect { name: "Inherent: Overflow", ..B1602.buff(1602300011) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Overflow",
-    rows: rows(&["1602300010"]),
+    rows: rows(&[buff(1602300010)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&SANGUINE_PULSE1, &SANGUINE_PULSE2, &SANGUINE_PULSE3]),
         gives: &[own(&OVERFLOW)],
@@ -182,26 +184,26 @@ static INHERENT_1: Gear = Gear {
     ..PIECE
 };
 const EROSIONS: Trigger = Trigger::Action(&[&CRIMSON_EROSION1, &CRIMSON_EROSION2]);
-static CRIMSON_LIGHT: Gear = Gear {
+static CRIMSON_LIGHT: Effect = Effect {
     name: "Inherent: Crimson Light",
-    rows: rows(&["1602300004", "1602300006", "1602300007"]),
+    rows: rows(&[buff(1602300004), buff(1602300006), buff(1602300007)]),
     duration: Duration::Frames(60 * 4),
     at_cast: &[Change { when: Trigger::Action(&[&CRIMSON_EROSION1]), gains: &[(Forte1, 10.0)], ..CHANGE }],
-    stats: &[line(B1602, "1602300007")],
+    stats: &[B1602.line(1602300007)],
     when: EROSIONS,
-    lost_on: Trigger::Not(&EROSIONS),
+    lost_at_cast: Trigger::Not(&EROSIONS),
     ..BUFF
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Crimson Light",
-    rows: rows(&["1602300003"]),
+    rows: rows(&[buff(1602300003)]),
     at_cast: &[Change { when: Trigger::Action(&[&RUBY_SHADES]), gives: &[own(&CRIMSON_LIGHT)], ..CHANGE }],
     ..PIECE
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Danjin S1: Crimson Heart of Justice",
-    rows: rows(&["1602310501"]),
+    rows: rows(&[buff(1602310501)]),
     after_hit: &[Change {
         when: Trigger::All(&[Trigger::Enemy(&INCINERATING_WILL), Trigger::Not(&Trigger::Held(&S1_GAP))]),
         gives: &[own(&S1_STACKS), own(&S1_GAP)],
@@ -209,32 +211,32 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static S1_GAP: Gear = Gear { rows: rows(&["1602310501"]), duration: Duration::Frames(12), ..BUFF };
-static S1_STACKS: Gear = Gear { name: "Danjin S1: Crimson Heart of Justice", ..buff(B1602, "1602310502") };
-static S2: Gear = Gear {
+static S1_GAP: Effect = Effect { rows: rows(&[buff(1602310501)]), duration: Duration::Frames(12), ..BUFF };
+static S1_STACKS: Effect = Effect { name: "Danjin S1: Crimson Heart of Justice", ..B1602.buff(1602310502) };
+static S2: Effect = Effect {
     name: "Danjin S2: Dusted Mirror",
     when: Trigger::Enemy(&INCINERATING_WILL),
-    ..buff(B1602, "1602310301").worn()
+    ..B1602.buff(1602310301).worn()
 };
-static S3: Gear = Gear { name: "Danjin S3: Fleeting Blossom", ..buff(B1602, "1602310403").worn() };
-static S4: Gear = Gear {
+static S3: Effect = Effect { name: "Danjin S3: Fleeting Blossom", ..B1602.buff(1602310403).worn() };
+static S4: Effect = Effect {
     name: "Danjin S4: Solitary Carnation",
-    rows: rows(&["1602310504", "1602310505"]),
+    rows: rows(&[buff(1602310504), buff(1602310505)]),
     when: Trigger::Any(&[
         Trigger::Action(&[&CHAOSCLEAVE, &FULL_CHAOSCLEAVE, &SCATTERBLOOM, &FULL_SCATTERBLOOM]),
         Trigger::If(|f| f.forte(1) >= 60.0),
     ]),
-    ..buff(B1602, "1602310505").worn()
+    ..B1602.buff(1602310505).worn()
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Danjin S5: Reigning Blade",
-    rows: rows(&["1602310604", "1602310605"]),
-    stats: &[(DmgBonus, 15.0, HAVOC), line(B1602, "1602310605")],
+    rows: rows(&[buff(1602310604), buff(1602310605)]),
+    stats: &[(DmgBonus, 15.0, HAVOC), B1602.line(1602310605)],
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Danjin S6: Bloodied Jade",
-    rows: rows(&["1602310701"]),
+    rows: rows(&[buff(1602310701)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&CHAOSCLEAVE, &FULL_CHAOSCLEAVE]),
         gives: &[team(&S6_TEAM)],
@@ -242,7 +244,7 @@ static S6: Gear = Gear {
     }],
     ..PIECE
 };
-static S6_TEAM: Gear = Gear { name: "Danjin S6: Bloodied Jade", ..buff(B1602, "1602310702") };
+static S6_TEAM: Effect = Effect { name: "Danjin S6: Bloodied Jade", ..B1602.buff(1602310702) };
 
 static DANJIN_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static DANJIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1602, "Danjin") };

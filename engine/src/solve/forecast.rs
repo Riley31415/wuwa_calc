@@ -14,8 +14,8 @@ pub type Worn = [usize; 2];
 // effects: one for each two of the members' ways to dress and prices, and a smaller one for each three.
 pub struct Forecast {
     counts: Vec<Worn>,
-    twos: Vec<Effect>,
-    threes: Vec<Effect>,
+    twos: Vec<Interaction>,
+    threes: Vec<Interaction>,
     // What the effects of two leave of each team played.
     left: Vec<f64>,
 }
@@ -28,7 +28,7 @@ pub struct Asked {
     // The same for the prices of a team.
     prices: Vec<Vec<u32>>,
 }
-struct Effect {
+struct Interaction {
     // Members, which part of what they wear, and how far apart two of those are in the lists below.
     of: Vec<(usize, usize, usize)>,
     size: Vec<f64>,
@@ -38,8 +38,8 @@ struct Effect {
     // Where each team played has it.
     at: Vec<u32>,
 }
-impl Effect {
-    fn new(of: &[(usize, usize)], counts: &[Worn]) -> Effect {
+impl Interaction {
+    fn new(of: &[(usize, usize)], counts: &[Worn]) -> Interaction {
         let mut all = 1;
         let step = |&(who, part): &(usize, usize)| {
             let step = all;
@@ -47,7 +47,7 @@ impl Effect {
             (who, part, step)
         };
         let of = of.iter().map(step).collect();
-        Effect { of, size: vec![0.0; all], count: vec![0.0; all], most: vec![0.0; all], at: Vec::new() }
+        Interaction { of, size: vec![0.0; all], count: vec![0.0; all], most: vec![0.0; all], at: Vec::new() }
     }
     fn place(&self, team: &[Worn]) -> usize {
         self.of.iter().map(|&(who, part, step)| team[who][part] * step).sum()
@@ -82,13 +82,13 @@ impl Forecast {
         let (mut twos, mut threes) = (Vec::new(), Vec::new());
         for a in 0..parts.len() {
             for b in 0..a {
-                twos.push(Effect::new(&[parts[a], parts[b]], counts));
-                threes.extend((0..b).map(|c| Effect::new(&[parts[a], parts[b], parts[c]], counts)));
+                twos.push(Interaction::new(&[parts[a], parts[b]], counts));
+                threes.extend((0..b).map(|c| Interaction::new(&[parts[a], parts[b], parts[c]], counts)));
             }
         }
         Forecast { counts: counts.to_vec(), twos, threes, left: Vec::new() }
     }
-    fn effects(&self) -> impl Iterator<Item = &Effect> {
+    fn effects(&self) -> impl Iterator<Item = &Interaction> {
         self.twos.iter().chain(&self.threes)
     }
     pub fn ask(&self, group: &[Vec<Worn>]) -> Asked {
@@ -137,13 +137,13 @@ impl Forecast {
     pub fn above(&self, asked: &Asked, known: &[f64]) -> f64 {
         let last = asked.prices.len() - 1;
         let count = |who: usize| asked.prices[who].len();
-        let effects: Vec<(&Effect, &Vec<Vec<u32>>)> = self.effects().zip(&asked.places).collect();
-        let add = |line: &mut [f64], (effect, places): (&Effect, &Vec<Vec<u32>>), from: u32| {
+        let effects: Vec<(&Interaction, &Vec<Vec<u32>>)> = self.effects().zip(&asked.places).collect();
+        let add = |line: &mut [f64], (effect, places): (&Interaction, &Vec<Vec<u32>>), from: u32| {
             let most = &effect.most[from as usize..];
             line.iter_mut().zip(&places[last]).for_each(|(sum, &place)| *sum += most[place as usize]);
         };
         // What has to do with no more than one member before the last is the same whatever the others wear.
-        let before = |effect: &Effect| (0..last).filter(|&who| effect.is_of(who)).count();
+        let before = |effect: &Interaction| (0..last).filter(|&who| effect.is_of(who)).count();
         let (few, many): (Vec<_>, Vec<_>) = effects.into_iter().partition(|(effect, _)| before(effect) < 2);
         let line = |who: usize, own: usize| {
             let mut line = vec![0.0; count(last)];
@@ -174,7 +174,7 @@ impl Forecast {
     }
 }
 // Moves from `left` to each effect what is alike in the teams that have it, one effect after the other.
-fn share(effects: &mut [Effect], left: &mut [f64], disbelief: f64) {
+fn share(effects: &mut [Interaction], left: &mut [f64], disbelief: f64) {
     let mut last: Option<(&[u32], Vec<f64>)> = None;
     for effect in effects {
         let mut more = vec![0.0; effect.size.len()];

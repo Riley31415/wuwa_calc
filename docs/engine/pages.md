@@ -64,7 +64,7 @@ from a fight that is kept if there is one, then played once more with a trace.
 | `erRolls`, `substats` | how many ER rolls each takes, on their substats and on high ones; what the fight loses with one roll less of each substat |
 | `score` | the score as a solve's row has it |
 | `members`, `texts` | the members' names; every name said, once each. all else has places in it |
-| `gameRows` | beside each of `texts`, the game's rows of the gear it names (`Gear::rows`), none for a press or a gear that names none. the page shows them where a held buff is hovered |
+| `gameRows` | beside each of `texts`, the game's rows of the effect it names (`Effect::rows`) as text (`row_text`: a buff's number, `passive 1511710007`, `tag -648310348`, `S3`), none for a press or an effect that names none. the page shows them where a held buff is hovered |
 
 - a line is a press by itself, the stages of one move pressed in a row (`Move 1` to `Move 3` read `Move 123`), or one
   summon over and over (`x5`). all a field dealt is summed once more under the press that laid it
@@ -136,10 +136,10 @@ visits of 85 requests in all on one worker, on a busy machine, so the times are 
 **A trace scores from the kept fight** (`traced`). the solve before it has played that build mostly, so the trace plays
 one fight, not two.
 
-**Names are worded where they are shown** (`Name` in `engine/trace.rs`). a trace notes the gear and its stacks, and
+**Names are worded where they are shown** (`Name` in `engine/trace.rs`). a trace notes the effect and its stacks, and
 `Said::text` words them: the report shows one moment a row, while a trace has a source at every moment.
 - what must stay true: a name that goes by how the fight stands is `Shows::By`, which is worded at once. any other has
-  to come from the gear and its stacks alone
+  to come from the effect and its stacks alone
 - 60 traces: 2.02 to 1.67 s natively (-17%), -19% in WASM
 
 **Answers go straight to bytes** (`json.rs`). 60 traces: 1.67 to 1.06 s natively (-36%), -36% in WASM. it replaced

@@ -72,6 +72,8 @@
   "12079000101": {"stats": [], "seconds": 35},
   "12079000102": {"stats": [], "seconds": 35},
   "12079000103": {"stats": [], "seconds": 0.2},
+  "12079000111": {"stats": [["BonusAtk", 6]], "seconds": 35},
+  "12079000121": {"stats": [["BonusAtk", 12]], "seconds": 35},
   "12079000131": {"stats": [["BonusAtk", 18]], "seconds": 35},
   "12079000140": {"stats": [["DmgBonus", 10, "Fusion"]], "seconds": 35},
   "12079000141": {"stats": []},

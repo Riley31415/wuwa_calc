@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1103, buff, line};
+use crate::buffs::B1103;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -78,8 +78,8 @@ static SUCCESSFUL_DODGE_FORWARD: Action =
     Action { label: "Forward", cast_priority: 9, end_skill: Some(13), form_of: Some(&SUCCESSFUL_DODGE), ..DODGE_BACK };
 static DC: Action = Action { label: "Destined Promise", plays: &[play(M1103, "1103004 AM_Attack05")], ..ACTION };
 
-static CONCENTRATION_HEALS: Gear = Gear {
-    rows: rows(&["1103200014", "1103200015", "1103200016", "1103200017"]),
+static CONCENTRATION_HEALS: Effect = Effect {
+    rows: rows(&[buff(1103200014), buff(1103200015), buff(1103200016), buff(1103200017)]),
     ..coordinated("Baizhi: Concentration (heals)", 4, 120, &BAIZHI_RESONATOR, Fire::Do(heal))
 };
 fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
@@ -100,7 +100,7 @@ static HA: Action = Action {
     ],
     chain_frame: Some(64),
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
-    gear: Gear { on_cast: Some(|f| spend_concentration(f, 400.0, 250.0)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| spend_concentration(f, 400.0, 250.0)), ..BUFF },
     ..ACTION
 };
 // static HA_LOOP: Action = Action {
@@ -142,7 +142,7 @@ static EMERGENCY_PLAN: Action = Action {
             ..BULLET
         },
     ],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             // Too hard to pick up in practice.
             // Change { gives: &[team(&EUPHONIA_FIELD)], ..CHANGE },
@@ -166,8 +166,8 @@ static REMNANT: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     ..ACTION
 };
-static REMNANT_ENTITIES: Gear = Gear {
-    rows: rows(&["bullet 11030130001"]),
+static REMNANT_ENTITIES: Effect = Effect {
+    rows: rows(&[bullet(11030130001)]),
     ..coordinated("Baizhi: Remnant Entities", 5, 150, &BAIZHI_RESONATOR, Fire::Play(&REMNANT)).in_field()
 };
 static MOMENTARY_UNION: Action = Action {
@@ -188,7 +188,7 @@ static MOMENTARY_UNION: Action = Action {
 static OVERFLOWING_FROST: Action = Action {
     label: "Overflowing Frost",
     plays: &[play(M1103, "1103601 AM_SkillQte")],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[HEALS_SELF[0], Change { when: Trigger::Held(&S3), gives: &[own(&S3_VERITAS)], ..CHANGE }],
         ..BUFF
     },
@@ -199,7 +199,7 @@ static REJUVENATING_FLOW: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change {
             takes: &[team(&FLOW_HEALS), team(&FLOW_FIELD)],
             gives: &[team(&FLOW_HEALS).n(9), team(&FLOW_FIELD)],
@@ -209,13 +209,13 @@ static REJUVENATING_FLOW: Action = Action {
     },
     ..ACTION
 };
-static FLOW_HEALS: Gear = Gear {
-    rows: rows(&["2002200412"]),
+static FLOW_HEALS: Effect = Effect {
+    rows: rows(&[buff(2002200412)]),
     ..coordinated("Baizhi: Rejuvenating Flow (heals)", 9, 180, &BAIZHI_RESONATOR, Fire::Do(heal))
 };
-static FLOW_AMP: Gear = Gear { name: "Baizhi: Rejuvenating Flow", ..buff(B1103, "2002200414") };
-static FLOW_FIELD: Gear = Gear {
-    rows: rows(&["2002200413"]),
+static FLOW_AMP: Effect = Effect { name: "Baizhi: Rejuvenating Flow", ..B1103.buff(2002200414) };
+static FLOW_FIELD: Effect = Effect {
+    rows: rows(&[buff(2002200413)]),
     duration: Duration::Frames(60 * 30),
     tick: Some(Tick {
         every: Every::Frames(180),
@@ -231,13 +231,13 @@ static FLOW_FIELD: Gear = Gear {
     ..BUFF
 };
 
-// static HARMONIC_RANGE: Gear = Gear {
+// static HARMONIC_RANGE: Effect = Effect {
 //     name: "Inherent: Harmonic Range",
 //     duration: Duration::Frames(60 * 20),
 //     stats: &[(BonusAtk, 15.0, ANY)],
 //     ..BUFF
 // };
-// static EUPHONIA_FIELD: Gear = Gear {
+// static EUPHONIA_FIELD: Effect = Effect {
 //     name: "Baizhi: Euphonia",
 //     max_stacks: 2,
 //     duration: Duration::Frames(60 * 15),
@@ -251,30 +251,30 @@ static FLOW_FIELD: Gear = Gear {
 //     ],
 //     ..BUFF
 // };
-static INHERENT_1: Gear = Gear { name: "Inherent: Harmonic Range", ..PIECE };
-static INHERENT_2: Gear = Gear { name: "Inherent: Stimulus Feedback", ..PIECE };
+static INHERENT_1: Effect = Effect { name: "Inherent: Harmonic Range", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Stimulus Feedback", ..PIECE };
 
-static S1: Gear = Gear { name: "Baizhi S1: Complex Simplicity", ..PIECE };
-static S2: Gear = Gear { name: "Baizhi S2: Silent Tundra", ..PIECE };
-static S2_TUNDRA: Gear = Gear { name: "Baizhi S2: Silent Tundra", ..buffs!(B1103, "1103422001", "1103422000") };
-static S3: Gear = Gear { name: "Baizhi S3: Veritas Lux Mea", ..PIECE };
-static S3_VERITAS: Gear = Gear {
+static S1: Effect = Effect { name: "Baizhi S1: Complex Simplicity", ..PIECE };
+static S2: Effect = Effect { name: "Baizhi S2: Silent Tundra", ..PIECE };
+static S2_TUNDRA: Effect = Effect { name: "Baizhi S2: Silent Tundra", ..buffs!(B1103, 1103422001, 1103422000) };
+static S3: Effect = Effect { name: "Baizhi S3: Veritas Lux Mea", ..PIECE };
+static S3_VERITAS: Effect = Effect {
     name: "Baizhi S3: Veritas Lux Mea",
-    rows: rows(&["1103423000"]),
+    rows: rows(&[buff(1103423000)]),
     duration: Duration::Frames(60 * 10),
-    stats: &[line(B1103, "1103423000")],
+    stats: &[B1103.line(1103423000)],
     ..BUFF
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Baizhi S4: Eternal Verity",
-    rows: rows(&["S4"]),
+    rows: rows(&[sequence(4)]),
     stats: &[(AddMv, 120.0, ANY)],
     when: Trigger::Action(&[&REMNANT]),
     ..PIECE
 };
-static S5: Gear = Gear { name: "Baizhi S5: A Wish Answered", ..PIECE };
-static S6: Gear = Gear { name: "Baizhi S6: Seeker's Devotion", ..PIECE };
-// static S6_DEVOTION: Gear = Gear {
+static S5: Effect = Effect { name: "Baizhi S5: A Wish Answered", ..PIECE };
+static S6: Effect = Effect { name: "Baizhi S6: Seeker's Devotion", ..PIECE };
+// static S6_DEVOTION: Effect = Effect {
 //     name: "Baizhi S6: Seeker's Devotion",
 //     duration: Duration::Frames(60 * 20),
 //     stats: &[(DmgBonus, 12.0, GLACIO)],

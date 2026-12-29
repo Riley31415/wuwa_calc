@@ -1,4 +1,4 @@
-use crate::buffs::{B1510, buff, line};
+use crate::buffs::B1510;
 use crate::echoes::lahairoi::{GILDED_REVELATION, NEBULOUS_CANNON_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -12,48 +12,48 @@ const DISSECTION: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
 const RESECTION: Action = Action { input_priority: 0, ..DISSECTION };
 const AUREOLE_OF_EXECUTION: Action = Action { input_priority: 1, ..ACTION };
 
-const UNTIL_SWAP: Gear = Gear { lost_on_swap: true, ..BUFF };
-static BREACH_NEXT: Gear = Gear {
+const UNTIL_SWAP: Effect = Effect { lost_on_swap: true, ..BUFF };
+static BREACH_NEXT: Effect = Effect {
     name: "Luuk: Aureole Breach Next",
-    rows: rows(&["1510001019"]),
-    lost_on: Trigger::Action(&[&BREACH]),
+    rows: rows(&[buff(1510001019)]),
+    lost_at_cast: Trigger::Action(&[&BREACH]),
     ..UNTIL_SWAP
 };
-static GLARE_NEXT: Gear = Gear {
+static GLARE_NEXT: Effect = Effect {
     name: "Luuk: Aureole Glare Next",
-    rows: rows(&["1510001019"]),
-    lost_on: Trigger::Action(&[&GLARE]),
+    rows: rows(&[buff(1510001019)]),
+    lost_at_cast: Trigger::Action(&[&GLARE]),
     ..UNTIL_SWAP
 };
-static RING_READY: Gear = Gear {
+static RING_READY: Effect = Effect {
     name: "Luuk: Aureole Ring Ready",
-    rows: rows(&["1510001016"]),
-    lost_on: Trigger::Action(&[&RING]),
+    rows: rows(&[buff(1510001016)]),
+    lost_at_cast: Trigger::Action(&[&RING]),
     ..UNTIL_SWAP
 };
-static BREACH_READY: Gear = Gear {
+static BREACH_READY: Effect = Effect {
     name: "Luuk: Aureole Breach Ready",
-    rows: rows(&["1510001015"]),
-    lost_on: Trigger::Action(&[&BREACH]),
+    rows: rows(&[buff(1510001015)]),
+    lost_at_cast: Trigger::Action(&[&BREACH]),
     ..UNTIL_SWAP
 };
-static GLARE_READY: Gear = Gear {
+static GLARE_READY: Effect = Effect {
     name: "Luuk: Aureole Glare Ready",
-    rows: rows(&["1510001116"]),
-    lost_on: Trigger::Action(&[&GLARE]),
+    rows: rows(&[buff(1510001116)]),
+    lost_at_cast: Trigger::Action(&[&GLARE]),
     ..UNTIL_SWAP
 };
-static IMPALE_READY: Gear = Gear {
+static IMPALE_READY: Effect = Effect {
     name: "Luuk: Golden Impale Ready",
-    rows: rows(&["1510001102"]),
-    lost_on: Trigger::Action(&[&GOLDEN_IMPALE, &MDC]),
+    rows: rows(&[buff(1510001102)]),
+    lost_at_cast: Trigger::Action(&[&GOLDEN_IMPALE, &MDC]),
     ..UNTIL_SWAP
 };
-static GAVEL_READY: Gear = Gear {
+static GAVEL_READY: Effect = Effect {
     name: "Luuk: Gavel of Earthshaker Ready",
-    rows: rows(&["1510001101"]),
+    rows: rows(&[buff(1510001101)]),
     duration: Duration::Frames(60 * 5),
-    lost_on: Trigger::Action(&[&GAVEL_OF_EARTHSHAKER, &WINTERS_MARGINS]),
+    lost_at_cast: Trigger::Action(&[&GAVEL_OF_EARTHSHAKER, &WINTERS_MARGINS]),
     ..UNTIL_SWAP
 };
 
@@ -67,7 +67,7 @@ const ARM_AUREOLE: &[Change] = &[
         ..CHANGE
     },
 ];
-const STRAIN: Gear = Gear { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
+const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
 
 static BA1: Action = Action {
     label: "Such is Light 1",
@@ -89,7 +89,7 @@ static BA4: Action = Action {
     label: "Such is Light 4",
     plays: &[play(M1510, "1510004 AM_Attack04")],
     after: &[&BA3],
-    gear: Gear { at_cast: ARM_AUREOLE, ..BUFF },
+    effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
     ..BASIC_ATTACK
 };
 static HA: Action = Action {
@@ -130,21 +130,21 @@ static MA3: Action = Action {
     label: "Scythe: Dissection 3",
     plays: &[play(M1510, "1510103 AM_Weapon01_Attack03 ca655b52")],
     after: &[&MA2, &MA2R],
-    gear: Gear { at_cast: ARM_AUREOLE, ..BUFF },
+    effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
     ..DISSECTION
 };
 static MA2R: Action = Action {
     label: "Scythe: Resection 2",
     plays: &[play(M1510, "1510111 AM_Weapon02_Attack01")],
     after: &[&MA1, &BEFORE_INJECTION_OF_DAWN],
-    gear: STRAIN,
+    effect: STRAIN,
     ..RESECTION
 };
 static MA3R: Action = Action {
     label: "Scythe: Resection 3",
     plays: &[play(M1510, "1510112 AM_Weapon02_Attack02")],
     after: &[&MA2, &MA2R],
-    gear: Gear { at_cast: ARM_AUREOLE, ..STRAIN },
+    effect: Effect { at_cast: ARM_AUREOLE, ..STRAIN },
     ..RESECTION
 };
 static MA4: Action = Action {
@@ -164,7 +164,7 @@ static GOLDEN_REFLUX: Action = Action {
     cooldown: Some(0),
     shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN),
     end_position: Midair,
-    gear: STRAIN,
+    effect: STRAIN,
     ..ACTION
 };
 static RING: Action = Action {
@@ -172,7 +172,7 @@ static RING: Action = Action {
     input: Input::Skill,
     plays: &[play(M1510, "1510104 AM_Weapon02_Skill01_Start")],
     holds: &[&RING_READY],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[own(&ENDNOTES), own(&BREACH_NEXT), own(&IMPALE_READY)], ..CHANGE }],
         ..STRAIN
     },
@@ -182,7 +182,7 @@ static BREACH: Action = Action {
     label: "Aureole of Execution: Breach",
     plays: &[play(M1510, "1510204 AM_Weapon01_Skill01")],
     holds: &[&BREACH_READY],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[own(&ENDNOTES), own(&GLARE_NEXT), own(&IMPALE_READY)], ..CHANGE }],
         ..STRAIN
     },
@@ -193,7 +193,7 @@ static GLARE: Action = Action {
     plays: &[play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1)],
     holds: &[&GLARE_READY],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&GAVEL_READY)], ..CHANGE }], ..BULLET }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&ENDNOTES)], ..CHANGE }], ..STRAIN },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ENDNOTES)], ..CHANGE }], ..STRAIN },
     ..AUREOLE_OF_EXECUTION
 };
 static GOLDEN_IMPALE: Action = Action {
@@ -212,7 +212,7 @@ static GAVEL_OF_EARTHSHAKER: Action = Action {
     cast_position: Midair,
     end_position: Grounded,
     holds: &[&GAVEL_READY],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| f.add_stamina(STAMINA_MAX)),
         at_hit: &[Change { plays: &[&ICHOR_DEPOSIT], ..CHANGE }],
         ..BUFF
@@ -239,7 +239,7 @@ static BEFORE_INJECTION_OF_DAWN: Action = Action {
     label: "Before Injection of Dawn",
     plays: &[play(M1510, "1510701 AM_QTE")],
     end_position: Midair,
-    gear: STRAIN,
+    effect: STRAIN,
     ..ACTION
 };
 static BOW_TO_THE_LAST_LIGHT: Action = Action {
@@ -256,9 +256,9 @@ static MIDAIR_BREAK: Action = Action {
     ..tune_break(94, 70, &[break_hit(72, 72, 160000.0)])
 };
 
-static AUREATE_JUDGE: Gear = Gear {
+static AUREATE_JUDGE: Effect = Effect {
     name: "Luuk: Aureate Judge",
-    rows: rows(&["1510001071", "1510001072", "1510001081", "1510001104"]),
+    rows: rows(&[buff(1510001071), buff(1510001072), buff(1510001081), buff(1510001104)]),
     on_cast: Some(|f| {
         if f.forte(1) <= 0.0 && !f.runs_any(&[&GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT, &TUNE_BREAK]) {
             f.revoke(&AUREATE_JUDGE);
@@ -279,19 +279,19 @@ static AUREATE_JUDGE: Gear = Gear {
     when: AUREATE,
     ..BUFF
 };
-static ENDNOTES: Gear = Gear {
+static ENDNOTES: Effect = Effect {
     name: "Luuk: Endnotes on the Endgame",
-    rows: rows(&["1510001121"]),
+    rows: rows(&[buff(1510001121)]),
     max_stacks: 3,
     stats: &[(MulMv, 25.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&WINTERS_MARGINS]),
-    lost_after: Trigger::Action(&[&WINTERS_MARGINS]),
+    lost_at_end: Trigger::Action(&[&WINTERS_MARGINS]),
     ..UNTIL_SWAP
 };
-static GOLDEN_RULE: Gear = Gear {
+static GOLDEN_RULE: Effect = Effect {
     name: "Luuk: Golden Rule",
-    rows: rows(&["1510020001", "1510020002", "1510020003", "1510020006", "1510020008"]),
+    rows: rows(&[buff(1510020001), buff(1510020002), buff(1510020003), buff(1510020006), buff(1510020008)]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), Trigger::Not(&Trigger::Held(&GOLDEN_RULE_COOLDOWN))]),
         gives: &[own(&GOLDEN_RULE_COOLDOWN)],
@@ -300,68 +300,56 @@ static GOLDEN_RULE: Gear = Gear {
     }],
     ..BUFF
 };
-static GOLDEN_RULE_COOLDOWN: Gear = Gear {
+static GOLDEN_RULE_COOLDOWN: Effect = Effect {
     name: "Luuk: Golden Rule Cooldown",
-    rows: rows(&["1510020004"]),
+    rows: rows(&[buff(1510020004)]),
     duration: Duration::Frames(60 * 24),
     ..BUFF
 };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Pulses Under the Snow", ..PIECE };
-static INHERENT_2: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Pulses Under the Snow", ..PIECE };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Uncaused Diagnosis",
-    rows: rows(&["1510010056", "1510010050", "1510010055"]),
+    rows: rows(&[buff(1510010056), buff(1510010050), buff(1510010055)]),
     every_hit: Some(|f| {
         if f.applied(&STRAIN_SHIFTING) > 0 || f.runs(&TUNE_BREAK) {
             f.apply(&UNCAUSED_DIAGNOSIS, 1);
         }
     }),
-    converts: &[Convert { per: line(B1510, "1510010050").1, most: line(B1510, "1510010055").1, ..STRAIN_AMP }],
+    converts: &[Convert { per: B1510.line(1510010050).1, most: B1510.line(1510010055).1, ..STRAIN_AMP }],
     ..PIECE
 };
-static UNCAUSED_DIAGNOSIS: Gear = Gear { name: "Inherent: Uncaused Diagnosis", ..buff(B1510, "1510010057") };
+static UNCAUSED_DIAGNOSIS: Effect = Effect { name: "Inherent: Uncaused Diagnosis", ..B1510.buff(1510010057) };
 // Late: a teammate's Tune Break Boost can itself come from a `convert` (Denia's).
-const STRAIN_AMP: Convert = Convert {
-    when: Trigger::Enemy(&STRAIN_INTERFERED),
-    from: TBB,
-    step: 10.0,
-    per: 5.0,
-    most: 30.0,
-    to: (Amp, ANY),
-    late: true,
-    ..CONVERT
-};
+const STRAIN_AMP: Convert =
+    Convert { when: Trigger::Enemy(&STRAIN_INTERFERED), from: TBB, step: 10.0, to: (Amp, ANY), late: true, ..CONVERT };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Luuk S1: Gold Kindled in Ash",
     when: Trigger::Action(&[&MA1, &MA2, &MA3, &MA2R, &MA3R, &MA4]),
-    ..buff(B1510, "1510010072").worn()
+    ..B1510.buff(1510010072).worn()
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Luuk S2: Avalanche Roaring in Eyes",
-    rows: rows(&[
-        "1510010100",
-        "15100100500",
-        "15100100510",
-        "15100100520",
-        "15100100530",
-        "15100100540",
-        "15100100550",
-    ]),
+    rows: rows(&[buff(1510010100), buff(15100100500), buff(15100100550)]),
     stats: &[(MulMv, 60.0, ANY)],
     when: Trigger::Action(&[&WINTERS_MARGINS]),
-    converts: &[STRAIN_AMP],
+    converts: &[Convert {
+        per: B1510.line(15100100500).1 - B1510.line(1510010050).1,
+        most: B1510.line(15100100550).1 - B1510.line(1510010055).1,
+        ..STRAIN_AMP
+    }],
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Luuk S3: Spine Tempered by Golden Rain",
     stats: &[(MulMv, 136.0, ANY)],
     when: Trigger::All(&[Trigger::Held(&AUREATE_JUDGE), AUREATE]),
-    ..buff(B1510, "S3").worn()
+    ..B1510.buff(sequence(3)).worn()
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Luuk S4: Pulse Thrumming Under Rime",
-    rows: rows(&["1510010080"]),
+    rows: rows(&[buff(1510010080)]),
     every_hit: Some(|f| {
         if f.runs(&TUNE_BREAK) {
             f.apply_on(f.team(), &PULSE_UNDER_RIME, 1);
@@ -369,23 +357,30 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static PULSE_UNDER_RIME: Gear = Gear { name: "Luuk S4: Pulse Thrumming Under Rime", ..buff(B1510, "1510010081") };
-static S5: Gear = Gear {
+static PULSE_UNDER_RIME: Effect = Effect { name: "Luuk S4: Pulse Thrumming Under Rime", ..B1510.buff(1510010081) };
+static S5: Effect = Effect {
     name: "Luuk S5: Through the Stillness of Snowstorm",
-    rows: rows(&["S5", "1510010090", "1510010091", "1510010092"]),
+    rows: rows(&[sequence(5), buff(1510010090), buff(1510010091), buff(1510010092)]),
     pays: &[
         Pay {
             when: Trigger::Action(&[&BEFORE_INJECTION_OF_DAWN, &BOW_TO_THE_LAST_LIGHT]),
-            stats: &[line(B1510, "1510010092")],
+            stats: &[B1510.line(1510010092)],
             ..PAY
         },
-        Pay { when: Trigger::Action(&[&GOLDEN_REFLUX]), stats: &[line(B1510, "S5")], ..PAY },
+        Pay { when: Trigger::Action(&[&GOLDEN_REFLUX]), stats: &[B1510.line(sequence(5))], ..PAY },
     ],
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",
-    rows: rows(&["1510010120", "1510010122", "1510010123", "1510010124", "1510010131", "1510010132"]),
+    rows: rows(&[
+        buff(1510010120),
+        buff(1510010122),
+        buff(1510010123),
+        buff(1510010124),
+        buff(1510010131),
+        buff(1510010132),
+    ]),
     every_hit: Some(|f| {
         if f.runs(&TUNE_BREAK) {
             f.apply(&DAWN_UNFURLING, 1);
@@ -400,35 +395,35 @@ static S6: Gear = Gear {
     pays: &[
         Pay {
             when: Trigger::If(|f| f.runs(&WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 1),
-            stats: &[line(B1510, "1510010122")],
+            stats: &[B1510.line(1510010122)],
             ..PAY
         },
         Pay {
             when: Trigger::If(|f| f.runs(&WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 2),
-            stats: &[line(B1510, "1510010123")],
+            stats: &[B1510.line(1510010123)],
             ..PAY
         },
         Pay {
             when: Trigger::If(|f| f.runs(&WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 3),
-            stats: &[line(B1510, "1510010124")],
+            stats: &[B1510.line(1510010124)],
             ..PAY
         },
     ],
     ..PIECE
 };
-static DAWN_UNFURLING: Gear = Gear {
+static DAWN_UNFURLING: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",
-    rows: rows(&["1510010121"]),
+    rows: rows(&[buff(1510010121)]),
     duration: Duration::Frames(60 * 25),
-    stats: &[line(B1510, "1510010121")],
+    stats: &[B1510.line(1510010121)],
     when: AUREATE,
     ..BUFF
 };
 
-static LUUK_STRAIN_PAYOUT: Gear = Gear { rows: rows(&["1510010130"]), ..STRAIN_PAYOUT };
+static LUUK_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1510010130)]), ..STRAIN_PAYOUT };
 
 pub static LUUK_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Luuk Herssen",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
         at_start: &[Change { gives: &[own(&GOLDEN_RULE), own(&LUUK_STRAIN_PAYOUT), enemy(&TUNE_SHIFTABLE)], ..CHANGE }],

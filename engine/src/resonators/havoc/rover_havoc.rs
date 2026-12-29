@@ -1,4 +1,4 @@
-use crate::buffs::{B1604, buff};
+use crate::buffs::B1604;
 use crate::echoes::jinzhou::{HAVOC_ECLIPSE, NM_CROWNLESS, NM_CROWNLESS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -10,9 +10,9 @@ use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static DARK_SURGE: Gear = Gear {
+static DARK_SURGE: Effect = Effect {
     name: "Havoc Rover: Dark Surge",
-    rows: rows(&["1604001004", "1604001013"]),
+    rows: rows(&[buff(1604001004), buff(1604001013)]),
     duration: Duration::Frames(60 * 50),
     tick: Some(Tick {
         every: Every::Frames(12),
@@ -70,7 +70,7 @@ static DEVASTATION: Action = Action {
     input_priority: 1,
     lacks: &[&DARK_SURGE],
     needs: &[Need::Least(Forte1, 100.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -163,14 +163,15 @@ static SOUNDWEAVER: Action = Action {
     ..ACTION
 };
 
-static INHERENT_1: Gear =
-    Gear { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..buff(B1604, "1604002001").worn() };
-static BLEAK_CRESCENDO_COOLDOWN: Gear = Gear { rows: rows(&["1604003000"]), duration: Duration::Frames(60), ..BUFF };
+static INHERENT_1: Effect =
+    Effect { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..B1604.buff(1604002001).worn() };
+static BLEAK_CRESCENDO_COOLDOWN: Effect =
+    Effect { rows: rows(&[buff(1604003000)]), duration: Duration::Frames(60), ..BUFF };
 const BASIC_LANDS: Trigger =
     Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::Not(&Trigger::Held(&BLEAK_CRESCENDO_COOLDOWN))]);
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Bleak Crescendo",
-    rows: rows(&["1604003000", "1604003001"]),
+    rows: rows(&[buff(1604003000), buff(1604003001)]),
     after_hit: &[
         Change { when: Trigger::All(&[BASIC_LANDS, Trigger::Held(&DARK_SURGE)]), gains: &[(Energy, 100.0)], ..CHANGE },
         Change { when: BASIC_LANDS, gives: &[own(&BLEAK_CRESCENDO_COOLDOWN)], ..CHANGE },
@@ -178,10 +179,10 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static S1: Gear = Gear { name: "Havoc Rover S1: Cryptic Insight", ..buff(B1604, "1604004000").worn() };
-static S2: Gear = Gear {
+static S1: Effect = Effect { name: "Havoc Rover S1: Cryptic Insight", ..B1604.buff(1604004000).worn() };
+static S2: Effect = Effect {
     name: "Havoc Rover S2: Waning Crescent",
-    rows: rows(&["1604005000", "1604005001"]),
+    rows: rows(&[buff(1604005000), buff(1604005001)]),
     on_cast: Some(|f| {
         if f.runs(&DEVASTATION) {
             f.reset_cooldown(&WINGBLADE, i32::MAX / 2);
@@ -189,16 +190,16 @@ static S2: Gear = Gear {
     }),
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Havoc Rover S3: Surging Resonance",
-    rows: rows(&["1604006000", "1604006001"]),
+    rows: rows(&[buff(1604006000), buff(1604006001)]),
     at_hit: &[Change { when: Trigger::Bullet(&EBA5, -1), gives: &[own(&HEALS)], ..CHANGE }],
     ..PIECE
 };
-static ANNIHILATED_SILENCE: Gear = Gear { name: "Havoc Rover S4: Annihilated Silence", ..buff(B1604, "1604007001") };
-static S4: Gear = Gear {
+static ANNIHILATED_SILENCE: Effect = Effect { name: "Havoc Rover S4: Annihilated Silence", ..B1604.buff(1604007001) };
+static S4: Effect = Effect {
     name: "Havoc Rover S4: Annihilated Silence",
-    rows: rows(&["1604007000"]),
+    rows: rows(&[buff(1604007000)]),
     after_hit: &[Change {
         when: Trigger::Action(&[&DEVASTATION, &DEADENING_ABYSS]),
         gives: &[enemy(&ANNIHILATED_SILENCE)],
@@ -206,17 +207,17 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Havoc Rover S5: Aeon Symphony",
-    rows: rows(&["1604008000"]),
+    rows: rows(&[buff(1604008000)]),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&EBA5]),
     ..PIECE
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Havoc Rover S6: Ebbing Undercurrent",
     when: Trigger::Held(&DARK_SURGE),
-    ..buff(B1604, "1604009001").worn()
+    ..B1604.buff(1604009001).worn()
 };
 
 pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1604, "Havoc Rover") };

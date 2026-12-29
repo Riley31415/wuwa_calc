@@ -1,5 +1,5 @@
 use super::columns::{Added, Extra, each_bit, reaching};
-use super::gear::Convert;
+use super::effect::Convert;
 use super::stats::{Factors, Row, Scaling, Stat, floored, fold, split, whole};
 
 // Hits on the same stats: their motion values together, and how many they are.

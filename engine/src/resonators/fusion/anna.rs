@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1213, buff, line};
+use crate::buffs::B1213;
 use crate::echoes::jinzhou::{
     HERON, HERON_MAINSLOT, MOLTEN_RIFT, MOONLIT_CLOUDS, NM_INFERNO_RIDER_MAINSLOT, STONEWALL_BRACER_1,
     STONEWALL_BRACER_MAINSLOT,
@@ -17,10 +17,11 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{NIGHTMARES_DESIRE, STRINGMASTER, WHISPERS_OF_SIRENS};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-static ECLIPSE_PHANTOM: Gear = Gear { name: "Anna: Eclipse Phantom", rows: rows(&["1213201001"]), ..BUFF };
-static BUD: Gear = Gear { name: "Anna: Bud of Desire", rows: rows(&["1213201003"]), ..BUFF };
-static BLOODTHIRST: Gear = Gear { name: "Anna: Bloodthirst", rows: rows(&["1213602000"]), max_stacks: 100, ..BUFF };
-const PHANTOM: &[G] = &[&ECLIPSE_PHANTOM];
+static ECLIPSE_PHANTOM: Effect = Effect { name: "Anna: Eclipse Phantom", rows: rows(&[buff(1213201001)]), ..BUFF };
+static BUD: Effect = Effect { name: "Anna: Bud of Desire", rows: rows(&[buff(1213201003)]), ..BUFF };
+static BLOODTHIRST: Effect =
+    Effect { name: "Anna: Bloodthirst", rows: rows(&[buff(1213602000)]), max_stacks: 100, ..BUFF };
+const PHANTOM: &[E] = &[&ECLIPSE_PHANTOM];
 
 const PRELUDE: Action = Action { input_priority: 1, lacks: PHANTOM, ..ACTION };
 static DC: Action = Action {
@@ -43,7 +44,7 @@ static BA3: Action = Action {
     label: "Thornrose Prelude 3",
     plays: &[play(M1213, "1213003 AM_Attack03")],
     after: &[&BA2, &DC],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..PRELUDE
 };
 static EFFLORESCENT: Action = Action {
@@ -52,14 +53,14 @@ static EFFLORESCENT: Action = Action {
     input_priority: 2,
     cast_position: Grounded,
     holds: &[&BUD],
-    gear: Gear { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static EFFLORESCENT_RETURN: Action = Action {
     label: "Thornrose Prelude: Efflorescent (Liberation)",
     plays: &[play(M1213, "1213191 AM_Attack04_Return")],
     holds: PHANTOM,
-    gear: Gear { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static MA: Action = Action {
@@ -76,7 +77,7 @@ static ROSETTE_VORACITY: Action = Action {
     plays: &[play(M1213, "1213011 AM_Skill01")],
     lacks: PHANTOM,
     needs: &[Need::Most(Forte1, 99.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -106,7 +107,7 @@ static THORNCAGE: Action = Action {
     label: "Voracity: Thorncage",
     plays: &[play(M1213, "1213111 AM_SkillAlter01")],
     holds: PHANTOM,
-    gear: Gear { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
+    effect: Effect { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
     ..ACTION
 };
 static WALTZ1: Action = Action {
@@ -147,12 +148,11 @@ static WALTZ4: Action = Action {
     input: Input::BasicHold,
     after: &[&WALTZ3],
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<3>(3), devours::<3>(4), devours::<28>(5)],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST).min(40);
             if n > 0 {
                 f.remove(&BLOODTHIRST, n);
-                f.revoke(&BLOODBATHED_READY);
                 f.apply(&BLOODBATHED_READY, n);
             }
         }),
@@ -185,7 +185,7 @@ static PYRE_OF_DESIRE: Action = Action {
     input_priority: 1,
     lacks: PHANTOM,
     needs: &[Need::Least(Forte1, 100.0)],
-    gear: Gear { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const VORACITY: Action = Action { node: Node::Forte, holds: PHANTOM, needs: &[Need::Least(Forte2, 100.0)], ..ACTION };
@@ -194,7 +194,7 @@ static ECLIPSE: Action = Action {
     plays: &[play(M1213, "1213112 AM_AttackAlter06pro")],
     input_priority: 2,
     cooldown: Some(60 * 25),
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST);
             if n > 0 {
@@ -215,7 +215,7 @@ static EVERNIGHT: Action = Action {
 static MOONLIT_KISS: Action = Action {
     label: "Moonlit Kiss",
     plays: &[play(M1213, "1213031 AM_Burst01")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static THORNROSE_BLOODRITE: Action = Action {
@@ -223,35 +223,37 @@ static THORNROSE_BLOODRITE: Action = Action {
     plays: &[play(M1213, "1213201 AM_SkillQte")],
     empties: &[Forte1],
     casts: &[(Forte1, 70.0)],
-    gear: Gear { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static ANNA_BREAK: Action = Action { end_skill: Some(91), ..tune_break(90, 54, &[break_hit(76, 76, 160000.0)]) };
 
-const BLOODBATHES_NEXT: &[Change] = &[
-    Change { gives: &[qte(&BLOODBATHED)], ..CHANGE },
+const HANDS_A_STACK: &[Change] = &[
+    Change { gives: &[next(&BLOODBATHED)], ..CHANGE },
     Change {
         when: Trigger::All(&[Trigger::Held(&S2), Trigger::Held(&MODE_RUPTURE)]),
-        gives: &[qte(&BLOODBATHED_S2)],
+        gives: &[next(&BLOODBATHED_S2)],
         ..CHANGE
     },
-    Change { when: Trigger::Held(&S6), gives: &[qte(&EVERNIGHT_REVELRY_AMP)], ..CHANGE },
 ];
 static LINGERING_SCENT: Action = Action {
     label: "Lingering Scent",
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
-            let n = f.stacks_of(&BLOODBATHED_READY);
-            if n > 0 {
-                f.hold(&BLOODBATHED_SOURCE, n);
-                f.revoke(&BLOODBATHED_READY);
-                f.change(BLOODBATHES_NEXT);
+            for _ in 0..f.stacks_of(&BLOODBATHED_READY) {
+                f.change(HANDS_A_STACK);
             }
         }),
         at_cast: &[
+            Change {
+                when: Trigger::All(&[Trigger::Held(&S6), Trigger::Held(&BLOODBATHED_READY)]),
+                gives: &[next(&EVERNIGHT_REVELRY_AMP)],
+                ..CHANGE
+            },
+            Change { takes: &[own(&BLOODBATHED_READY)], ..CHANGE },
             Change { when: Trigger::Held(&MODE_CONCORD), gives: &[qte(&LINGERING_CONCORD)], ..CHANGE },
             Change { when: Trigger::Held(&MODE_RUPTURE), gives: &[qte(&LINGERING_RUPTURE)], ..CHANGE },
         ],
@@ -287,9 +289,9 @@ fn shifts(f: &Fight) -> bool {
         [&THORNROSE_BLOODRITE, &WALTZ3, &WALTZ4, &PYRE_OF_DESIRE, &THORNCAGE, &ECLIPSE, &EVERNIGHT, &MOONLIT_KISS];
     f.runs_any(&shifters) && f.hit().is_some_and(|hit| hit.mv > 0.0)
 }
-static MODE_CONCORD: Gear = Gear {
+static MODE_CONCORD: Effect = Effect {
     name: "Resonance Mode - Tune Concord",
-    rows: rows(&["1001009001", "1213601001", "1213601015", "1213602003"]),
+    rows: rows(&[buff(1001009001), buff(1213601001), buff(1213601015), buff(1213602003)]),
     at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE), own(&CONCORD_RESPONDER)], ..CHANGE }],
     on_hit: Some(|f| {
         if shifts(f) {
@@ -304,9 +306,9 @@ static MODE_CONCORD: Gear = Gear {
     }),
     ..PIECE
 };
-static MODE_RUPTURE: Gear = Gear {
+static MODE_RUPTURE: Effect = Effect {
     name: "Resonance Mode - Tune Rupture",
-    rows: rows(&["1001009002", "1213601008", "1213601016", "1213602004"]),
+    rows: rows(&[buff(1001009002), buff(1213601008), buff(1213601016), buff(1213602004)]),
     at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     on_hit: Some(|f| {
         if shifts(f) {
@@ -326,36 +328,29 @@ static MODE_RUPTURE: Gear = Gear {
 
 const CASTS_ECLIPSE: Trigger = Trigger::Action(&[&ECLIPSE]);
 const FEAST: Pay = Pay { when: CASTS_ECLIPSE, stats: &[(DmgBonus, 2.0, ANY)], per_stack: true, ..PAY };
-static ECLIPSE_FEAST: Gear = Gear {
+static ECLIPSE_FEAST: Effect = Effect {
     name: "Anna: Voracity: Eclipse (Bloodthirst)",
-    rows: rows(&["1213602021", "1213602024", "passive 1213602022", "1213604011"]),
+    rows: rows(&[buff(1213602021), buff(1213602024), passive(1213602022), buff(1213604011)]),
     max_stacks: 100,
     pays: &[FEAST, Pay { when: Trigger::All(&[CASTS_ECLIPSE, Trigger::Held(&S6)]), by: Some(&S6), ..FEAST }],
-    lost_after: CASTS_ECLIPSE,
+    lost_at_end: CASTS_ECLIPSE,
     ..BUFF
 };
 
-static BLOODBATHED_READY: Gear = Gear {
+static BLOODBATHED_READY: Effect = Effect {
     name: "Anna: Bloodbathed Ready",
-    rows: rows(&["1213602010"]),
+    rows: rows(&[buff(1213602010)]),
     max_stacks: 40,
     duration: Duration::Frames(60 * 8),
     ..BUFF
 };
-static BLOODBATHED_SOURCE: Gear = Gear { max_stacks: 40, duration: Duration::Frames(60 * 16), ..MARKER };
-fn anna_stacks(f: &Fight, gear: G) -> i32 {
-    f.stacks_on(f.member_of(&ANNA_RESONATOR), gear)
+fn anna_stacks(f: &Fight, effect: E) -> i32 {
+    f.stacks_on(f.member_of(&ANNA_RESONATOR), effect)
 }
-fn pay_source(f: &Fight, row: &mut Payment, (stat, each, tag): StatLine) {
-    row.add(stat, anna_stacks(f, &BLOODBATHED_SOURCE) as f64 * each, tag);
-}
-static BLOODBATHED: Gear = Gear {
+static BLOODBATHED: Effect = Effect {
     name: "Anna: Bloodbathed",
-    rows: rows(&["1213602017", "1213602011", "1213602012"]),
-    duration: Duration::Frames(60 * 16),
-    lost_on_swap: true,
+    rows: rows(&[buff(1213602017), buff(1213602011), buff(1213602012)]),
     lost_with_it: &[&BLOODBATHED_SHIFTED],
-    apply: Some(|f, row| pay_source(f, row, line(B1213, "1213602017"))),
     at_hit: &[Change {
         when: Trigger::If(|f| {
             let concord = anna_stacks(f, &MODE_CONCORD) > 0;
@@ -365,13 +360,13 @@ static BLOODBATHED: Gear = Gear {
         gives: &[own(&BLOODBATHED_SHIFTED), own(&BLOODBATHED_TBB)],
         ..CHANGE
     }],
-    ..BUFF
+    ..B1213.buff(1213602017)
 };
-static BLOODBATHED_SHIFTED: Gear = Gear { rows: rows(&["1213602020"]), ..BUFF };
+static BLOODBATHED_SHIFTED: Effect = Effect { rows: rows(&[buff(1213602020)]), ..BUFF };
 const FROM_BUILDUP: Convert = Convert { from: OfftuneBuildup, over: 100.0, step: 10.0, to: (TBB, ANY), ..CONVERT };
-static BLOODBATHED_TBB: Gear = Gear {
+static BLOODBATHED_TBB: Effect = Effect {
     name: "Anna: Bloodbathed (Tune Break Boost)",
-    rows: rows(&["1213602019", "1213604005"]),
+    rows: rows(&[buff(1213602019), buff(1213604005)]),
     duration: Duration::Frames(60 * 30),
     // After every Buildup Rate source, ahead of what reads Tune Break Boost late.
     converts: &[
@@ -387,28 +382,28 @@ static BLOODBATHED_TBB: Gear = Gear {
     ..BUFF
 };
 
-static LINGERING_CONCORD: Gear = Gear { name: "Anna: Outro", ..buffs!(B1213, "2002205703", "2002205702") };
+static LINGERING_CONCORD: Effect = Effect { name: "Anna: Outro", ..buffs!(B1213, 2002205703, 2002205702) };
 const SHIFTED: Trigger = Trigger::Held(&LINGERING_SHIFTED);
-static LINGERING_RUPTURE: Gear = Gear {
+static LINGERING_RUPTURE: Effect = Effect {
     name: "Anna: Outro",
-    rows: rows(&["2002205704", "2002205708", "2002205705"]),
+    rows: rows(&[buff(2002205704), buff(2002205708), buff(2002205705)]),
     duration: Duration::Frames(60 * 16),
     lost_on_swap: true,
     lost_with_it: &[&LINGERING_SHIFTED],
     at_hit: &[Change { when: Trigger::Inflicts(&[&RUPTURE_SHIFTING]), gives: &[own(&LINGERING_SHIFTED)], ..CHANGE }],
     pays: &[
-        Pay { when: SHIFTED, stats: &[line(B1213, "2002205708")], ..PAY },
-        Pay { when: Trigger::Not(&SHIFTED), stats: &[line(B1213, "2002205704")], ..PAY },
+        Pay { when: SHIFTED, stats: &[B1213.line(2002205708)], ..PAY },
+        Pay { when: Trigger::Not(&SHIFTED), stats: &[B1213.line(2002205704)], ..PAY },
     ],
     ..BUFF
 };
-static LINGERING_SHIFTED: Gear = Gear { rows: rows(&["2002205706"]), ..BUFF };
+static LINGERING_SHIFTED: Effect = Effect { rows: rows(&[buff(2002205706)]), ..BUFF };
 
-static ABLOOM_TBB: Gear = Gear { name: "Inherent: Abloom (Tune Break Boost)", ..buff(B1213, "1213603002") };
-static ABLOOM_BASIC: Gear = Gear { name: "Inherent: Abloom", ..buff(B1213, "1213603001") };
-static ABLOOM_WINDOW: Gear = Gear {
+static ABLOOM_TBB: Effect = Effect { name: "Inherent: Abloom (Tune Break Boost)", ..B1213.buff(1213603002) };
+static ABLOOM_BASIC: Effect = Effect { name: "Inherent: Abloom", ..B1213.buff(1213603001) };
+static ABLOOM_WINDOW: Effect = Effect {
     name: "Inherent: Abloom (window)",
-    rows: rows(&["1213603000", "1213603008"]),
+    rows: rows(&[buff(1213603000), buff(1213603008)]),
     duration: Duration::Frames(60 * 8),
     ..BUFF
 };
@@ -416,9 +411,9 @@ const CASTS_LIBERATION: Trigger = Trigger::Action(&[&MOONLIT_KISS]);
 const CASTS_PYRE: Trigger = Trigger::Action(&[&PYRE_OF_DESIRE]);
 const IN_PHANTOM: Trigger = Trigger::Held(&ECLIPSE_PHANTOM);
 const BLOOM: &[Stacks] = &[own(&ABLOOM_TBB), own(&ABLOOM_BASIC)];
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Abloom",
-    rows: rows(&["1213001003", "passive 1213603000"]),
+    rows: rows(&[buff(1213001003), passive(1213603000)]),
     at_cast: &[
         Change { when: Trigger::All(&[CASTS_LIBERATION, IN_PHANTOM]), gives: BLOOM, ..CHANGE },
         Change {
@@ -435,10 +430,11 @@ static INHERENT_1: Gear = Gear {
     ],
     ..PIECE
 };
-static FIRST_EMBRACE_LOCK: Gear = Gear { rows: rows(&["1213603007"]), duration: Duration::Frames(60 * 25), ..BUFF };
-static INHERENT_2: Gear = Gear {
+static FIRST_EMBRACE_LOCK: Effect =
+    Effect { rows: rows(&[buff(1213603007)]), duration: Duration::Frames(60 * 25), ..BUFF };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: First Embrace",
-    rows: rows(&["1213603003", "1213603004"]),
+    rows: rows(&[buff(1213603003), buff(1213603004)]),
     at_cast: &[
         Change { when: CASTS_LIBERATION, gives: &[own(&HEALS)], ..CHANGE },
         Change {
@@ -451,29 +447,23 @@ static INHERENT_2: Gear = Gear {
 };
 
 const CASTS_WALTZ: Trigger = Trigger::Action(&[&WALTZ1, &WALTZ2, &WALTZ3, &WALTZ4, &OVERTURE, &FINALE]);
-static S1: Gear = Gear { name: "Anna S1: Scarlet Verdict", when: CASTS_WALTZ, ..buff(B1213, "S1").worn() };
-static S2: Gear = Gear { name: "Anna S2: New Moon Eclipsed", ..PIECE };
-static BLOODBATHED_S2: Gear = Gear {
-    name: "Anna S2: New Moon Eclipsed",
-    rows: rows(&["1213604004"]),
-    duration: Duration::Frames(60 * 16),
-    lost_on_swap: true,
-    apply: Some(|f, row| pay_source(f, row, line(B1213, "1213604004"))),
-    ..BUFF
-};
-static S3: Gear = Gear {
+static S1: Effect = Effect { name: "Anna S1: Scarlet Verdict", when: CASTS_WALTZ, ..B1213.buff(sequence(1)).worn() };
+static S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..PIECE };
+static BLOODBATHED_S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..B1213.buff(1213604004) };
+static S3: Effect = Effect {
     name: "Anna S3: Full Moon Crowned",
-    rows: rows(&["S3", "1213604008"]),
+    rows: rows(&[sequence(3), buff(1213604008)]),
     at_cast: &[Change { when: Trigger::Action(&[&FINALE]), gives: &[own(&BLOODTHIRST).n(20)], ..CHANGE }],
-    stats: &[line(B1213, "S3")],
+    stats: &[B1213.line(sequence(3))],
     when: Trigger::Action(&[&ECLIPSE, &EVERNIGHT]),
     ..PIECE
 };
-static S4: Gear = Gear { name: "Anna S4: Beyond the Sun, Within the Shade", ..buff(B1213, "1213604009").worn() };
-static S5: Gear = Gear { name: "Anna S5: Flawed Justice", when: CASTS_LIBERATION, ..buff(B1213, "S5").worn() };
-static S6: Gear = Gear {
+static S4: Effect = Effect { name: "Anna S4: Beyond the Sun, Within the Shade", ..B1213.buff(1213604009).worn() };
+static S5: Effect =
+    Effect { name: "Anna S5: Flawed Justice", when: CASTS_LIBERATION, ..B1213.buff(sequence(5)).worn() };
+static S6: Effect = Effect {
     name: "Anna S6: Evernight Revelry",
-    rows: rows(&["1213604013"]),
+    rows: rows(&[buff(1213604013)]),
     at_cast: &[Change {
         when: Trigger::All(&[CASTS_PYRE, Trigger::Not(&Trigger::Held(&EVERNIGHT_REVELRY_LOCK))]),
         gives: &[own(&EVERNIGHT_REVELRY), own(&EVERNIGHT_REVELRY_LOCK)],
@@ -481,15 +471,15 @@ static S6: Gear = Gear {
     }],
     ..PIECE
 };
-static EVERNIGHT_REVELRY: Gear = Gear {
+static EVERNIGHT_REVELRY: Effect = Effect {
     name: "Anna S6: Evernight Revelry",
     when: Trigger::Any(&[CASTS_WALTZ, CASTS_ECLIPSE]),
-    ..buff(B1213, "1213604010")
+    ..B1213.buff(1213604010)
 };
-static EVERNIGHT_REVELRY_LOCK: Gear =
-    Gear { rows: rows(&["passive 1213604013"]), duration: Duration::Frames(60 * 25), ..BUFF };
-static EVERNIGHT_REVELRY_AMP: Gear =
-    Gear { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..buff(B1213, "1213604012") };
+static EVERNIGHT_REVELRY_LOCK: Effect =
+    Effect { rows: rows(&[passive(1213604013)]), duration: Duration::Frames(60 * 25), ..BUFF };
+static EVERNIGHT_REVELRY_AMP: Effect =
+    Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 
 pub static ANNA_RESONATOR: Resonator = Resonator { ..resonator!(1213, "Anna") };
 

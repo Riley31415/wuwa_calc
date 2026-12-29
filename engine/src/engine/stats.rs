@@ -1,5 +1,5 @@
+use super::effect::{Convert, Effect};
 use super::fight::Fight;
-use super::gear::{Convert, Gear};
 use super::totals::Together;
 use std::ops::Range;
 
@@ -162,8 +162,8 @@ pub fn split(stat: Stat, tag: Tag) -> Option<Stat> {
 pub struct Row {
     pub of: [f64; STATS],
     pub word: u32,
-    // Each line as it is paid, where asked for, and by whom if not by the gear running.
-    pub log: Option<Vec<(Option<&'static Gear>, StatLine)>>,
+    // Each line as it is paid, where asked for, and by whom if not by the effect running.
+    pub log: Option<Vec<(Option<&'static Effect>, StatLine)>>,
 }
 pub struct Payment<'a>(pub(super) &'a mut Row);
 impl Payment<'_> {
@@ -173,8 +173,8 @@ impl Payment<'_> {
     pub fn pay(&mut self, lines: &[StatLine], stacks: f64) {
         self.0.pay(lines, stacks);
     }
-    pub fn credit(&mut self, gear: &'static Gear, lines: impl FnOnce(&mut Payment)) {
-        self.0.credit(gear, |row| lines(&mut Payment(row)));
+    pub fn credit(&mut self, effect: &'static Effect, lines: impl FnOnce(&mut Payment)) {
+        self.0.credit(effect, |row| lines(&mut Payment(row)));
     }
 }
 // Percents summed in another order land a hair under the whole number they make.
@@ -234,11 +234,11 @@ impl Row {
     pub fn adds(&self) -> Adds {
         self.of.iter().copied().enumerate().filter(|(_, value)| *value != 0.0).collect()
     }
-    // All that `lines` adds is another gear's doing.
-    pub fn credit(&mut self, gear: &'static Gear, lines: impl FnOnce(&mut Row)) {
+    // All that `lines` adds is another effect's doing.
+    pub fn credit(&mut self, effect: &'static Effect, lines: impl FnOnce(&mut Row)) {
         let from = self.log.as_ref().map_or(0, Vec::len);
         lines(self);
-        self.log.iter_mut().flatten().skip(from).for_each(|(by, _)| *by = Some(gear));
+        self.log.iter_mut().flatten().skip(from).for_each(|(by, _)| *by = Some(effect));
     }
     // Its log goes on there.
     pub fn shown_with(&mut self, lines: &[StatLine]) -> Row {
@@ -468,7 +468,7 @@ pub struct Alike {
     pub scaling: Scaling,
     // In their member's `paid`.
     pub paid: usize,
-    // What the gear they were played beside pays them, in `Layers::hits`.
+    // What the effect they were played beside pays them, in `Layers::hits`.
     pub beside: Range<usize>,
 }
 #[derive(Clone)]

@@ -12,14 +12,14 @@ loaded! { [Weapon]:
     KUMOKIRI = weapon(Rarity::Limited, 21010056, KUMOKIRI_GEAR);
 }
 
-const THUNDERFLARE_DOMINION_GEAR: [Gear; 5] = ranks!(R => {
-    static HEAVY_DMG: Gear = Gear {
+const THUNDERFLARE_DOMINION_GEAR: [Effect; 5] = ranks!(R => {
+    static HEAVY_DMG: Effect = Effect {
         name: "Thunderflare Dominion: Thunderblaze Eminence (intro/skill)",
         duration: Duration::Frames(60 * 15),
         stats: &[(DmgBonus, [20.0, 25.0, 30.0, 35.0, 40.0][R], HEAVY)],
         ..BUFF
     };
-    static DEF_IGNORE: Gear = Gear {
+    static DEF_IGNORE: Effect = Effect {
         name: "Thunderflare Dominion: Thunderblaze Eminence (shield)",
         max_stacks: 5,
         duration: Duration::Frames(60 * 7),
@@ -27,7 +27,7 @@ const THUNDERFLARE_DOMINION_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Cast(&[Cast::Intro, Cast::Skill]), gives: &[own(&HEAVY_DMG)], ..CHANGE },
             Change { when: Trigger::Applied(&[&SHIELD]), gives: &[own(&DEF_IGNORE).each()], ..CHANGE },
@@ -36,15 +36,15 @@ const THUNDERFLARE_DOMINION_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const WILDFIRE_MARK_GEAR: [Gear; 5] = ranks!(R => {
-    static TEAM: Gear = Gear {
+const WILDFIRE_MARK_GEAR: [Effect; 5] = ranks!(R => {
+    static TEAM: Effect = Effect {
         name: "Wildfire Mark: Blazing Starfire (team)",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], FUSION)],
         ..BUFF
     };
-    static EXTENDED: Gear = BUFF;
-    static BLAZING_STARFIRE: Gear = Gear {
+    static EXTENDED: Effect = BUFF;
+    static BLAZING_STARFIRE: Effect = Effect {
         name: "Wildfire Mark: Blazing Starfire",
         duration: Duration::Frames(60 * 6),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], LIBERATION)],
@@ -57,7 +57,7 @@ const WILDFIRE_MARK_GEAR: [Gear; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Gear {
+    Effect {
         at_cast: &[Change {
             when: Trigger::Cast(&[Cast::Intro, Cast::Liberation]),
             takes: &[own(&EXTENDED)],
@@ -68,8 +68,8 @@ const WILDFIRE_MARK_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const JINGRAN_SIG_GEAR: [Gear; 5] = ranks!(R => {
-    static NATURES_ORDER: Gear = Gear {
+const JINGRAN_SIG_GEAR: [Effect; 5] = ranks!(R => {
+    static NATURES_ORDER: Effect = Effect {
         name: "Thousandfold Deliverance: Nature's Order",
         max_stacks: 6,
         duration: Duration::Frames(60 * 7),
@@ -84,7 +84,7 @@ const JINGRAN_SIG_GEAR: [Gear; 5] = ranks!(R => {
         ..BUFF
     };
     // Not a stat on the press: the summons the heavy queues get the same DEF ignore.
-    static CRADLE_SPENT: Gear = Gear {
+    static CRADLE_SPENT: Effect = Effect {
         name: "Thousandfold Deliverance: Cradle of Life (spent)",
         max_stacks: 2,
         duration: Duration::Frames(60 * 2),
@@ -92,7 +92,7 @@ const JINGRAN_SIG_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static CRADLE_OF_LIFE: Gear = Gear {
+    static CRADLE_OF_LIFE: Effect = Effect {
         name: "Thousandfold Deliverance: Cradle of Life",
         max_stacks: 6,
         duration: Duration::Frames(60 * 7),
@@ -106,7 +106,7 @@ const JINGRAN_SIG_GEAR: [Gear; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change {
                 when: Trigger::Cast(&[Cast::Intro]),
@@ -123,17 +123,17 @@ const JINGRAN_SIG_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const KUMOKIRI_GEAR: [Gear; 5] = ranks!(R => {
+const KUMOKIRI_GEAR: [Effect; 5] = ranks!(R => {
     fn inflicted_by(f: &Fight, who: usize) -> bool {
         NEGATIVE_STATUSES.iter().any(|g| f.applied_by(g, who) > 0)
     }
-    static TEAM: Gear = Gear {
+    static TEAM: Effect = Effect {
         name: "Kumokiri: Thread of Fate (team)",
         duration: Duration::Frames(60 * 15),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
         ..BUFF
     };
-    static THREAD_OF_FATE: Gear = Gear {
+    static THREAD_OF_FATE: Effect = Effect {
         name: "Kumokiri: Thread of Fate",
         max_stacks: 3,
         duration: Duration::Frames(60 * 15),
@@ -150,7 +150,7 @@ const KUMOKIRI_GEAR: [Gear; 5] = ranks!(R => {
         }),
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&THREAD_OF_FATE)], ..CHANGE }],
         every_hit: Some(|f| {
             if inflicted_by(f, f.who) {
@@ -161,8 +161,8 @@ const KUMOKIRI_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const VERDANT_SUMMIT_GEAR: [Gear; 5] = ranks!(R => {
-    static SWORDSWORN: Gear = Gear {
+const VERDANT_SUMMIT_GEAR: [Effect; 5] = ranks!(R => {
+    static SWORDSWORN: Effect = Effect {
         name: "Verdant Summit: Swordsworn",
         max_stacks: 2,
         duration: Duration::Frames(60 * 14),
@@ -170,7 +170,7 @@ const VERDANT_SUMMIT_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Cast(&[Cast::Liberation, Cast::Intro]),
             gives: &[own(&SWORDSWORN)],
@@ -180,20 +180,20 @@ const VERDANT_SUMMIT_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const AGES_OF_HARVEST_GEAR: [Gear; 5] = ranks!(R => {
-    static DIVINE_BLESSING_INTRO: Gear = Gear {
+const AGES_OF_HARVEST_GEAR: [Effect; 5] = ranks!(R => {
+    static DIVINE_BLESSING_INTRO: Effect = Effect {
         name: "Ages of Harvest: Divine Blessing (intro)",
         duration: Duration::Frames(60 * 12),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], SKILL)],
         ..BUFF
     };
-    static DIVINE_BLESSING_SKILL: Gear = Gear {
+    static DIVINE_BLESSING_SKILL: Effect = Effect {
         name: "Ages of Harvest: Divine Blessing (skill)",
         duration: Duration::Frames(60 * 12),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], SKILL)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&DIVINE_BLESSING_INTRO)], ..CHANGE },
             Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&DIVINE_BLESSING_SKILL)], ..CHANGE },
@@ -202,15 +202,15 @@ const AGES_OF_HARVEST_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const STARFIELD_CALIBRATOR_GEAR: [Gear; 5] = ranks!(R => {
-    static DEFINITE_SOLUTION_TEAM: Gear = Gear {
+const STARFIELD_CALIBRATOR_GEAR: [Effect; 5] = ranks!(R => {
+    static DEFINITE_SOLUTION_TEAM: Effect = Effect {
         name: "Starfield Calibrator: Definite Solution (team)",
         duration: Duration::Frames(60 * 4),
         stats: &[(CritDmg, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)],
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
-    Gear {
+    static GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
+    Effect {
         grants: &[
             Change { when: Trigger::Applied(&[&HEALS]), gives: &[team(&DEFINITE_SOLUTION_TEAM)], ..CHANGE },
             Change {

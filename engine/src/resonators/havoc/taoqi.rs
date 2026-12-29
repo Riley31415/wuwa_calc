@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1601, buff, line};
+use crate::buffs::B1601;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -66,13 +66,13 @@ static HA: Action = Action {
 //     }],
 //     ..ACTION
 // };
-// static HEAVYLIFTING: Gear = Gear {
+// static HEAVYLIFTING: Effect = Effect {
 //     name: "Taoqi S4: Heavylifting Duty",
 //     duration: Duration::Frames(60 * 5),
 //     stats: &[(BonusDef, 50.0, ANY)],
 //     ..BUFF
 // };
-// static HEAVYLIFTING_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 15), ..BUFF };
+// static HEAVYLIFTING_COOLDOWN: Effect = Effect { duration: Duration::Frames(60 * 15), ..BUFF };
 
 const TIMED_COUNTER: Action = Action {
     cast: Cast::Basic,
@@ -106,7 +106,7 @@ static FORTIFIED_DEFENSE: Action = Action {
     scaling: Scaling::Atk,
     plays: &[play(M1601, "1601030 AM_Skill02")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&ROCKSTEADY).n(3)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ROCKSTEADY).n(3)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static UNMOVABLE: Action = Action { label: "Unmovable", plays: &[play(M1601, "1601040 AM_Burst01")], ..ACTION };
@@ -117,16 +117,16 @@ static IRON_WILL: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&TAOQI_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&TAOQI_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
 fn shield_life(f: &Fight) -> i32 {
     if f.is_held(&S3) { 60 * 30 } else { 60 * 12 }
 }
-static ROCKSTEADY: Gear = Gear {
+static ROCKSTEADY: Effect = Effect {
     name: "Taoqi: Rocksteady Shield",
-    rows: rows(&["1601030002", "1601030022"]),
+    rows: rows(&[buff(1601030002), buff(1601030022)]),
     max_stacks: 3,
     duration: Duration::By(|f, _| shield_life(f)),
     // A frame early: once the duration runs out there are no shields left to convert.
@@ -148,37 +148,37 @@ fn convert_shields(f: &mut Fight) {
         f.revoke(&ROCKSTEADY);
     }
 }
-static TAOQI_OUTRO: Gear = Gear { name: "Taoqi: Outro", ..buff(B1601, "2002200711") };
+static TAOQI_OUTRO: Effect = Effect { name: "Taoqi: Outro", ..B1601.buff(2002200711) };
 
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Steadfast Protection",
-    rows: rows(&["1601951001", "1601030004", "1601030025"]),
+    rows: rows(&[buff(1601951001), buff(1601030004), buff(1601030025)]),
     stats: &[(BonusDef, 15.0, ANY)],
     when: Trigger::Held(&ROCKSTEADY),
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Inherent: Unyielding", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Unyielding", ..PIECE };
 
-static S1: Gear = Gear { name: "Taoqi S1: Essense of Tranquility", ..PIECE };
-static S2: Gear = Gear {
+static S1: Effect = Effect { name: "Taoqi S1: Essense of Tranquility", ..PIECE };
+static S2: Effect = Effect {
     name: "Taoqi S2: Silent Strength",
     when: Trigger::Action(&[&UNMOVABLE]),
-    ..buffs!(B1601, "1601906011", "1601906012").worn()
+    ..buffs!(B1601, 1601906011, 1601906012).worn()
 };
-static S3: Gear = Gear { name: "Taoqi S3: Keen-eyed Observer", ..PIECE };
-static S4: Gear = Gear { name: "Taoqi S4: Heavylifting Duty", ..PIECE };
+static S3: Effect = Effect { name: "Taoqi S3: Keen-eyed Observer", ..PIECE };
+static S4: Effect = Effect { name: "Taoqi S4: Heavylifting Duty", ..PIECE };
 const TIMED_COUNTERS: Trigger = Trigger::Action(&[&TC1, &TC2, &TC3]);
-static S5: Gear = Gear {
+static S5: Effect = Effect {
     name: "Taoqi S5: Benevolent Guardian",
-    rows: rows(&["1601905002", "1601905003", "1601905004"]),
+    rows: rows(&[buff(1601905002), buff(1601905003), buff(1601905004)]),
     when: TIMED_COUNTERS,
     after_hit: &[Change { when: TIMED_COUNTERS, gains: &[(Energy, 2000.0)], ..CHANGE }],
-    ..buff(B1601, "1601905002").worn()
+    ..B1601.buff(1601905002).worn()
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Taoqi S6: Defender of Peace",
-    rows: rows(&["1601030029", "1601030028"]),
-    stats: &[line(B1601, "1601030029"), line(B1601, "1601030028")],
+    rows: rows(&[buff(1601030029), buff(1601030028)]),
+    stats: &[B1601.line(1601030029), B1601.line(1601030028)],
     when: Trigger::Held(&ROCKSTEADY),
     ..PIECE
 };

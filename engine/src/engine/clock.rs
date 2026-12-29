@@ -1,6 +1,6 @@
 use super::action::NEVER;
+use super::effect::{E, Every, Fire, Held, NOTHING, Tick, phase};
 use super::fight::Fight;
-use super::gear::{Every, Fire, G, Held, NOTHING, Tick, phase};
 use super::layers::FIGHT;
 use super::room::keeps_room;
 
@@ -83,7 +83,7 @@ impl Clock {
 pub(super) struct Ticked {
     at: i32,
     on: usize,
-    gear: G,
+    effect: E,
     nth: i32,
     layer: usize,
 }
@@ -108,12 +108,12 @@ impl Fight {
                     }
                 }
             }
-            for (on, Held { gear, stacks, expires, layer, .. }) in gone {
+            for (on, Held { effect, stacks, expires, layer, .. }) in gone {
                 self.layer = layer;
-                if gear.expires_by > 0 && stacks > gear.expires_by {
-                    self.hold_from(on, gear, stacks - gear.expires_by, expires);
+                if effect.expires_by > 0 && stacks > effect.expires_by {
+                    self.hold_from(on, effect, stacks - effect.expires_by, expires);
                 } else {
-                    self.revoke_on(on, gear);
+                    self.revoke_on(on, effect);
                 }
             }
             self.layer = FIGHT;
@@ -148,7 +148,7 @@ impl Fight {
                 }
                 let mut h = *h;
                 self.layer = h.layer;
-                let tick = h.gear.tick.as_ref().unwrap();
+                let tick = h.effect.tick.as_ref().unwrap();
                 let owner = tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
                 let held = tick.field && owner.is_some() && self.presser.is_some() && owner != self.presser;
                 let skip = if held { motion_stop } else { 0 };
@@ -166,7 +166,7 @@ impl Fight {
                     due.push(Ticked {
                         at: from.max((h.clock_from - f64::from(to - until) + 0.5).floor() as i32),
                         on,
-                        gear: h.gear,
+                        effect: h.effect,
                         nth: h.ticks,
                         layer: h.layer,
                     });
@@ -182,18 +182,18 @@ impl Fight {
         // In time order, and none whose buff ran out or was spent before its frame.
         due.sort_by_key(|t| t.at);
         let game = self.clock.game;
-        for Ticked { at, on, gear, nth, layer } in due.drain(..) {
+        for Ticked { at, on, effect, nth, layer } in due.drain(..) {
             self.expire(at - 1);
             self.layer = layer;
-            let stacks = self.stacks_on(on, gear);
+            let stacks = self.stacks_on(on, effect);
             if stacks == 0 {
                 continue;
             }
             self.who = if on < self.team() { on } else { self.active };
-            (self.gear, self.stacks) = (gear, stacks);
+            (self.effect, self.stacks) = (effect, stacks);
             (self.tick_at, self.tick_nth) = (Some(real_from + at - from), nth);
             self.clock.game = at;
-            let tick = gear.tick.as_ref().unwrap();
+            let tick = effect.tick.as_ref().unwrap();
             for _ in 0..tick.hits {
                 let who = tick.owner.map_or(self.who, |r| self.member_of(r));
                 match tick.fire {
@@ -206,14 +206,14 @@ impl Fight {
                 hook(self);
             }
             if tick.spends {
-                self.remove_on(on, gear, 1);
+                self.remove_on(on, effect, 1);
             }
         }
         self.ticked = due;
         self.clock.game = game;
         self.tick_at = None;
         self.who = self.active;
-        (self.gear, self.layer) = (&NOTHING, FIGHT);
+        (self.effect, self.layer) = (&NOTHING, FIGHT);
     }
     // Whoever left the field is no longer held, and neither are their buffs.
     fn pause_held(&mut self, frames: i32) {
@@ -231,7 +231,7 @@ impl Fight {
         }
     }
     pub(super) fn next_tick(&self, h: &Held) -> Option<i32> {
-        let every = h.gear.tick.as_ref().map_or(0.0, |tick| self.tick_span(tick, h.ticks));
+        let every = h.effect.tick.as_ref().map_or(0.0, |tick| self.tick_span(tick, h.ticks));
         (every > 0.0).then(|| (every - self.progress(h)).ceil() as i32)
     }
     // The soonest anything held ticks.

@@ -6,7 +6,7 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 | `actions/<resonator id>.json`, `buffs/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` and `B1310` | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
 
-- a kit names a table's row with `play(M1310, "...")` and `buff(B1310, "...")`. both are looked up while compiling, so a
+- a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
   row that isn't there fails the build
 - `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `import/` into the program
   (`SOURCES`), and the compiler's version (`TOOLCHAIN`): the precompute tells from them what a team's solves come from
@@ -40,21 +40,33 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 (its `docs/gear.md` # Resonators: what each number is read from, and what is left out). what gives a buff, when it works
 and what ends it early are the kit's:
 ```rust
-static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
-static ZHEZHI_OUTRO: Gear = Gear { name: "Zhezhi: Outro", ..buffs!(B1105, "2002202111", "2002202112") };
-static S5: Gear = Gear { name: "Sanhua S5: Unraveling Fate", when: BURSTS, ..buff(B1102, "1102905001").worn() };
+static S1_CRIT: Effect = Effect { name: "Sanhua S1: Solitude's Embrace", ..B1102.buff(1102901002) };
+static ZHEZHI_OUTRO: Effect = Effect { name: "Zhezhi: Outro", ..buffs!(B1105, 2002202111, 2002202112) };
+static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, ..B1102.buff(1102905001).worn() };
 ```
-- `buff` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether a
-  swap ends it. a field the kit writes stands over the row's
-- `buffs!` is several rows that come and go together, as one. the build fails where their times, stacks or swaps differ
+- `B1102` is a resonator's table, `import/buffs/1102.json`: a row is not always in the table its number starts with
+  (an Outro's is 2002...)
+- `.buff(id)` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether
+  a swap ends it. a field the kit writes stands over the row's. a state that pays nothing is a row too, with no stats:
+  what it is for is the kit's to write over it
+- `buffs!` is several rows that come and go together, as one. the build fails where their times, stacks or swaps
+  differ. each must pay one stat: a row with none fails the build there, as in `line`
 - `.worn()` makes it a piece, for a row that is there for good
-- `line` is a row's stat alone, for a `Pay`, or beside a stat the import lacks. a row of several stats fails the build
-  there
-- what a gear names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced fight
-  says them for the page (`docs/engine/pages.md` # the report of a fight). a row the import has must be read with one
-  of these three, so a kit differs from it only by a field it writes
-- `"S5"` is what a sequence multiplies its moves' rates by, `"S3 12101201"` where each skill has its own. the engine
-  adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on a move no other `MulMv` is on
+- `.line(id)` is a row's stat alone, for a `Pay`, or beside a stat the import lacks. a row of several stats fails the
+  build there. `.line(id).1` is its number, where the kit gives it a tag of its own (one the import has no word for, so
+  left off the row) or takes one row's from another's
+- what an effect names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced
+  fight says them for the page (`docs/engine/pages.md` # the report of a fight). a stat the import has is read from it
+  with one of these three, in the effect or in a const or function of its file the effect names: from the row, or from
+  another of its rows that pays the very same (two forms of one state). a row that pays none may be named alone
+- rows that are the steps of one sum (5% for each 10, one row a step) are named by their first and last, which the
+  kit's `Convert` reads
+- every row in `rows` says its kind (`engine/effect.rs`): `buff(1105001028)`, `passive(..)`, `skill(..)`, `bullet(..)`,
+  `tag(..)`, since one number can be a buff and a passive both. a table reads a buff by its bare number.
+  `sequence(5)` is what a sequence multiplies its moves' rates by, `sequence_skill(3, 12101201)`
+  and `sequence_bullet(5, 120999004)` where a skill or a bullet has its own: the import's `"S5"`, `"S3 12101201"` and
+  `"S5 bullet 120999004"`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
+  a move no other `MulMv` is on
 - before using a row, read what it asks for: `src/phrololab/buffs.py <slug> --show` in wuwa_extract
 
 # gear
@@ -72,7 +84,7 @@ VERDANT_SUMMIT = weapon(Rarity::Limited, 21010016, VERDANT_SUMMIT_GEAR); // its 
 
 - an entry has only what always holds: its stats, an echo's cost and casts, a sonata's echoes, a weapon's type. a list
   of five numbers is one a refinement. every buff is written in Rust
-- `sonata` takes what its last piece does as `Gear`, `weapon` what it does at each of its five refinements (`ranks!`).
+- `sonata` takes what its last piece does as `Effect`, `weapon` what it does at each of its five refinements (`ranks!`).
   the entry's name and stats are added to it
 - `echo` is for one that only deals damage. an entry with `"buffs": true` does more, and using it through `echo` panics
   with its name: `echo_with` takes a function that edits the mainslot and its casts. it also corrects any other echo

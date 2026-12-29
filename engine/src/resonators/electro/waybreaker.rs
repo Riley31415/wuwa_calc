@@ -1,4 +1,4 @@
-use crate::buffs::{B7101, buff};
+use crate::buffs::B7101;
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, Weapons, keep, only};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
@@ -8,21 +8,21 @@ const DODGE_HOLD: i32 = 12;
 const FULL_CHARGE: i32 = 72;
 const CHARGED_ROUND_LAST_SHOT: i32 = 81;
 
-static ANNIHILATION: Gear =
-    Gear { name: "Waybreaker: Annihilation Mode", rows: rows(&["71010048", "7101003004"]), ..BUFF };
-static IMPETUS_SURGE: Gear = Gear {
+static ANNIHILATION: Effect =
+    Effect { name: "Waybreaker: Annihilation Mode", rows: rows(&[buff(71010048), buff(7101003004)]), ..BUFF };
+static IMPETUS_SURGE: Effect = Effect {
     name: "Waybreaker: Impetus Surge",
-    rows: rows(&["7101360001", "7101360002"]),
+    rows: rows(&[buff(7101360001), buff(7101360002)]),
     max_stacks: 2,
     lost_on_swap: true,
     duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 15 } else { 10 }),
     lost_with_it: &[&HELIX_COUNT, &HEAVY_BOOM_READY],
     ..BUFF
 };
-static HELIX_COUNT: Gear =
-    Gear { name: "Waybreaker: Helix Turbine", rows: rows(&["7101360008"]), max_stacks: 4, ..BUFF };
-static HEAVY_BOOM_READY: Gear =
-    Gear { name: "Waybreaker: Heavy Boom (ready)", rows: rows(&["7101360003", "passive 7101001013"]), ..BUFF };
+static HELIX_COUNT: Effect =
+    Effect { name: "Waybreaker: Helix Turbine", rows: rows(&[buff(7101360008)]), max_stacks: 4, ..BUFF };
+static HEAVY_BOOM_READY: Effect =
+    Effect { name: "Waybreaker: Heavy Boom (ready)", rows: rows(&[buff(7101360003), passive(7101001013)]), ..BUFF };
 
 const FLOATING_DODGE: Play = play(M7101, "71011102 AM_FloatingMode_Dodge_B");
 static DODGED: Action = Action { input_priority: 0, plays: &[FLOATING_DODGE], ..GROUND };
@@ -93,7 +93,7 @@ static RESONANCE_DEPLOY: Action = Action {
     label: "Resonance Deploy",
     node: Node::Liberation,
     plays: RESONANCE_DEPLOY_PLAYS,
-    gear: Gear { at_cast: &[Change { gives: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const RESONANCE_DEPLOY_PLAYS: &[Play] = &[
@@ -161,7 +161,7 @@ static KINETIC_RESET: Action = Action {
     plays: &[play(M7101, "71012701 AM_Switch_ExploreMode")],
     input_priority: 1,
     holds: &[&ANNIHILATION],
-    gear: Gear { at_cast: &[Change { takes: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -169,7 +169,7 @@ const HELIX: Play = play(M7101, "71012605 AM_WipeoutMode_Attack07_Loop_01");
 const HELIX_ACTION: Action = Action {
     node: Node::Forte,
     holds: &[&IMPETUS_SURGE],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change { when: Trigger::If(|f| f.stacks_of(&IMPETUS_SURGE) < 2), gives: &[own(&IMPETUS_SURGE)], ..CHANGE },
             Change { gives: &[own(&HELIX_COUNT)], ..CHANGE },
@@ -207,7 +207,7 @@ static HEAVY_BOOM: Action = Action {
     node: Node::Forte,
     plays: &[play(M7101, "71012603 AM_WipeoutMode_Attack07_SuperAttack")],
     holds: &[&HEAVY_BOOM_READY],
-    gear: Gear { at_cast: &[Change { takes: &[own(&IMPETUS_SURGE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&IMPETUS_SURGE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const FULL_ARCFLASH: &[Need] = &[Need::Least(Forte1, ARCFLASH_FULL)];
@@ -229,9 +229,9 @@ static THRESHOLD_FOLLOW_UP: Action = Action {
     ..on_input(&THRESHOLD_EXECUTION, Input::Basic)
 };
 
-static RESONANCE_OVERRUN: Gear = Gear {
+static RESONANCE_OVERRUN: Effect = Effect {
     name: "Waybreaker: Resonance Overrun",
-    rows: rows(&["710130001"]),
+    rows: rows(&[buff(710130001)]),
     duration: Duration::Frames(60 * 25),
     lost_on_swap: true,
     stats: &[(Amp, 80.0, ANY)],
@@ -241,7 +241,7 @@ static RESONANCE_BARRAGE: Action = Action {
     label: "Resonance Barrage",
     plays: &[play(M7101, "71012801 AM_Burst01")],
     renames: &[(Forte2, Kind::None)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&RESONANCE_OVERRUN)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&RESONANCE_OVERRUN)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -254,13 +254,13 @@ static ASSAULT_VENT: Action = Action {
     ],
     ..ACTION
 };
-static ASSAULT_SURGE_BUFF: Gear = Gear { name: "Waybreaker: Outro - Assault Surge", ..buff(B7101, "2002206302") };
+static ASSAULT_SURGE_BUFF: Effect = Effect { name: "Waybreaker: Outro - Assault Surge", ..B7101.buff(2002206302) };
 static ASSAULT_SURGE: Action = Action {
     label: "Assault Surge",
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&ASSAULT_SURGE_BUFF)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&ASSAULT_SURGE_BUFF)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static FREQUENCY_SHOCK: Action = Action {
@@ -284,7 +284,7 @@ const SUPPORT: Action = Action {
     casts: &[(Stamina, 0.0)],
     end_skill: Some(0),
     cooldown: Some(0),
-    gear: Gear { stats: &[(DamageReduce, 50.0, ANY)], ..BUFF },
+    effect: Effect { stats: &[(DamageReduce, 50.0, ANY)], ..BUFF },
     ..ACTION
 };
 static SUPPORT_EBA1: Action = Action {
@@ -399,11 +399,11 @@ static SUPPORT_CASTS: [(i32, &Action); 17] = [
     (42, &SUPPORT_BA2),
 ];
 
-static INTRO_LINK_CD: Gear = Gear { rows: rows(&["7101010004"]), duration: Duration::Frames(60 * 8), ..BUFF };
-static COUNTER_LINK_CD: Gear = Gear { rows: rows(&["7101010006"]), duration: Duration::Frames(60 * 3), ..BUFF };
-static HARMONIC_RESPONSE: Gear = Gear {
+static INTRO_LINK_CD: Effect = Effect { rows: rows(&[buff(7101010004)]), duration: Duration::Frames(60 * 8), ..BUFF };
+static COUNTER_LINK_CD: Effect = Effect { rows: rows(&[buff(7101010006)]), duration: Duration::Frames(60 * 3), ..BUFF };
+static HARMONIC_RESPONSE: Effect = Effect {
     name: "Waybreaker: Harmonic Response",
-    rows: rows(&["7101010001", "passive 7101004301"]),
+    rows: rows(&[buff(7101010001), passive(7101004301)]),
     duration: Duration::Frames(60 * 25),
     tick: Some(Tick {
         every: Every::By(|f| {
@@ -429,23 +429,23 @@ static HARMONIC_RESPONSE: Gear = Gear {
     }),
     ..BUFF
 };
-static FIRE_SUPPORT: Gear = Gear {
+static FIRE_SUPPORT: Effect = Effect {
     name: "Waybreaker: Fire Support",
-    rows: rows(&["710130004"]),
+    rows: rows(&[buff(710130004)]),
     duration: Duration::Frames(60 * 25),
     stats: &[(DmgBonus, 20.0, ANY)],
     ..BUFF
 };
 // Stack 2 stands from its start to 25s past its full 25s; a return cuts it to the 25s of stack 1.
-static HARMONIC_CD: Gear = Gear {
-    rows: rows(&["7101010003"]),
+static HARMONIC_CD: Effect = Effect {
+    rows: rows(&[buff(7101010003)]),
     max_stacks: 2,
     duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 50 } else { 25 }),
     ..BUFF
 };
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Support Module: Fire Support",
-    rows: rows(&["passive 710101000002"]),
+    rows: rows(&[passive(710101000002)]),
     on_cast: Some(|f| {
         if f.press.swap_out {
             if f.is_held(&HARMONIC_CD) {
@@ -467,7 +467,7 @@ static INHERENT_1: Gear = Gear {
     }),
     ..PIECE
 };
-static INHERENT_2: Gear = Gear { name: "Resonance Circuit: Overclock Charge (unimplemented)", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Resonance Circuit: Overclock Charge (unimplemented)", ..PIECE };
 
 pub static WAYBREAKER_RESONATOR: Resonator =
     Resonator { tier: Rarity::FreeS0, max_forte: Some([ARCFLASH_FULL, 0.0, 0.0]), ..resonator!(7101, "Waybreaker") };
@@ -477,7 +477,7 @@ static MECHSUIT: Weapon = Weapon {
     id: 21020164,
     kind: WeaponType::Sword,
     tier: Rarity::FreeS0,
-    gear: Gear {
+    effect: Effect {
         name: "Mechsuit Lv. 20",
         stats: &[
             (FlatHp, 7000.0, ANY),
@@ -491,7 +491,7 @@ static MECHSUIT: Weapon = Weapon {
     },
 };
 static MECHSUITS: Weapons = Loaded::new(|| only(&MECHSUIT));
-static ECHOLESS: Mainslot = Mainslot { gear: Gear { name: "No Echo", ..PIECE }, cost: 4, stats: &[], actions: &[] };
+static ECHOLESS: Mainslot = Mainslot { effect: Effect { name: "No Echo", ..PIECE }, cost: 4, stats: &[], actions: &[] };
 static NO_ECHO: Loaded<Mainslot> = Loaded::new(|| &ECHOLESS);
 static NO_SONATA: Loaded<Sonata> = Loaded::new(|| keep(Sonata { echoes: const { &[&ECHOLESS] }, ..SONATA }));
 

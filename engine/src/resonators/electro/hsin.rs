@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1311, buff, line};
+use crate::buffs::B1311;
 use crate::echoes::echo::{SUMMON, blow};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN_MAINSLOT, SWORN_VIGIL};
@@ -12,17 +12,26 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::COSMIC_RIPPLES;
 
-static ANSWERING_FORM: Gear = Gear { name: "Hsin: Answering Form", rows: rows(&["1311001301"]), ..BUFF };
-static ILLUMINING_FORM: Gear =
-    Gear { name: "Hsin: Illumining Form", rows: rows(&["1311001402"]), lost_with_it: &[&MECHANISM_DOMINION], ..BUFF };
-static FORMSHIFT_UNLOCKED: Gear = Gear { name: "Hsin: Formshift Unlocked", rows: rows(&["1311001406"]), ..BUFF };
-static PILLARS_UNLOCKED: Gear =
-    Gear { name: "Hsin: Pillars Across Heaven Unlocked", rows: rows(&["1311001405"]), ..BUFF };
-static HEART_MANIFEST: Gear =
-    Gear { name: "Hsin: Heart Manifest", rows: rows(&["1311001401"]), duration: Duration::Frames(60 * 45), ..BUFF };
-static MECHANISM_DOMINION: Gear = Gear {
+static ANSWERING_FORM: Effect = Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..BUFF };
+static ILLUMINING_FORM: Effect = Effect {
+    name: "Hsin: Illumining Form",
+    rows: rows(&[buff(1311001402)]),
+    lost_with_it: &[&MECHANISM_DOMINION],
+    ..BUFF
+};
+static FORMSHIFT_UNLOCKED: Effect =
+    Effect { name: "Hsin: Formshift Unlocked", rows: rows(&[buff(1311001406)]), ..BUFF };
+static PILLARS_UNLOCKED: Effect =
+    Effect { name: "Hsin: Pillars Across Heaven Unlocked", rows: rows(&[buff(1311001405)]), ..BUFF };
+static HEART_MANIFEST: Effect = Effect {
+    name: "Hsin: Heart Manifest",
+    rows: rows(&[buff(1311001401)]),
+    duration: Duration::Frames(60 * 45),
+    ..BUFF
+};
+static MECHANISM_DOMINION: Effect = Effect {
     name: "Hsin: Mechanism Dominion",
-    rows: rows(&["1311001403"]),
+    rows: rows(&[buff(1311001403)]),
     duration: Duration::Frames(60 * 13),
     on_hit: Some(|f| {
         let gated = f.runs_any(&[
@@ -64,7 +73,7 @@ const FLARE_5: Option<Hook> = Some(|f| {
 
 const ANSWERING: Action = Action { holds: &[&ANSWERING_FORM], ..ACTION };
 const ANSWERING_BASIC: Action = Action { input_priority: 1, ..ANSWERING };
-const OUT_OF_FORMS: &[G] = &[&MECHANISM_DOMINION, &ILLUMINING_FORM];
+const OUT_OF_FORMS: &[E] = &[&MECHANISM_DOMINION, &ILLUMINING_FORM];
 static BA1: Action = Action {
     label: "Answering Form 1",
     plays: &[play(M1311, "13111001 AM_Attack01")],
@@ -129,7 +138,7 @@ const REALM: Action = Action {
     node: Node::Forte,
     needs: &[Need::Least(Forte1, 10000.0)],
     casts: &[(Forte1, -10000.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF },
     ..ANSWERING
 };
 static REALM_WANDERER: Action = Action {
@@ -156,7 +165,7 @@ static IBA1: Action = Action {
     label: "Illumining Form 1",
     plays: &[play(M1311, "13112001 AM_Attack01")],
     input_priority: 0,
-    gear: Gear { at_cast: &[Change { gives: &[own(&HEARTLOCK)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&HEARTLOCK)], ..CHANGE }], ..BUFF },
     also: &[Input::SwapIn],
     ..ILLUMINING_BASIC
 };
@@ -225,10 +234,10 @@ static HEARTLOCK_COLLAPSE: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), ..HEARTLOCK_HIT }, Bullet { at: At::Hit(2), ..HEARTLOCK_HIT }],
     ..ACTION
 };
-static HEARTLOCK: Gear = Gear { name: "Hsin: Modular Heartlock", rows: rows(&["bullet 1311200105"]), ..BUFF };
-static HEARTLOCK_PRIMED: Gear = Gear {
+static HEARTLOCK: Effect = Effect { name: "Hsin: Modular Heartlock", rows: rows(&[bullet(1311200105)]), ..BUFF };
+static HEARTLOCK_PRIMED: Effect = Effect {
     name: "Hsin: Formshift Extra Modular Heartlock",
-    rows: rows(&["1311400012", "1311400013"]),
+    rows: rows(&[buff(1311400012), buff(1311400013)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&HEARTLOCK_COLLAPSE]),
         takes: &[own(&HEARTLOCK_PRIMED)],
@@ -238,8 +247,8 @@ static HEARTLOCK_PRIMED: Gear = Gear {
     ..BUFF
 };
 
-static HEART_OF_THUNDER: Gear =
-    Gear { name: "Hsin: Heart of Thunder", rows: rows(&["1311400100"]), max_stacks: 100, ..BUFF };
+static HEART_OF_THUNDER: Effect =
+    Effect { name: "Hsin: Heart of Thunder", rows: rows(&[buff(1311400100)]), max_stacks: 100, ..BUFF };
 const SPENDS_HEART: Bullet = Bullet {
     element: NONE,
     kind: NONE,
@@ -252,7 +261,7 @@ fn heart_mv(f: &Fight, each: f64) -> f64 {
 }
 static ILLUMINING_THUNDER: Action = Action {
     label: "Skill - Illumining Form: Heart of Thunder",
-    gear: Gear {
+    effect: Effect {
         apply: Some(|f, row| {
             let each = if f.is_held(&S1) && f.is_held(&MODE_FLARE) { 42.0 } else { 35.0 };
             row.add(MulMv, heart_mv(f, each), ANY);
@@ -264,7 +273,7 @@ static ILLUMINING_THUNDER: Action = Action {
 };
 static ANSWERING_THUNDER: Action = Action {
     label: "Skill - Answering Form: Heart of Thunder",
-    gear: Gear { apply: Some(|f, row| row.add(MulMv, heart_mv(f, 35.0), ANY)), ..BUFF },
+    effect: Effect { apply: Some(|f, row| row.add(MulMv, heart_mv(f, 35.0), ANY)), ..BUFF },
     bullets: &[BULLET, Bullet { at: At::Frame(11), ..SPENDS_HEART }],
     ..FLARE_HIT
 };
@@ -279,8 +288,8 @@ fn detonate_heart(f: &mut Fight, thunder: &'static Action) {
     }
 }
 
-static PILLAR_CHARGES: Gear =
-    Gear { name: "Hsin: Pillars Aligned Flare Charges", rows: rows(&["1311400021"]), max_stacks: 5, ..BUFF };
+static PILLAR_CHARGES: Effect =
+    Effect { name: "Hsin: Pillars Aligned Flare Charges", rows: rows(&[buff(1311400021)]), max_stacks: 5, ..BUFF };
 const PILLAR_FLARE: Bullet = Bullet {
     at: At::Hit(1),
     on_hit: Some(|f| {
@@ -314,7 +323,7 @@ static PILLARS_ALIGNED: Action = Action {
         pays_concerto(8, &[(Concerto, 66.0)]),
         pays_concerto(9, &[(Concerto, 66.0)]),
     ],
-    gear: Gear { at_cast: &[Change { gives: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF },
     ..ILLUMINING
 };
 const IN_DOMINION: Action = Action { node: Node::Forte, holds: &[&MECHANISM_DOMINION], ..ACTION };
@@ -357,7 +366,7 @@ const HORIZONS: Action = Action {
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&PILLARS_UNLOCKED)], ..CHANGE }],
         ..BUFF
     },
@@ -398,7 +407,7 @@ static FORMSHIFT: Action = Action {
         }),
         ..BULLET
     }],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change {
                 when: Trigger::Held(&FORMSHIFT_UNISON),
@@ -440,7 +449,7 @@ static PILLARS_ACROSS_HEAVEN: Action = Action {
         }],
         ..BULLET
     }],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change {
             takes: &[
                 own(&PILLARS_UNLOCKED),
@@ -459,22 +468,22 @@ static PILLARS_ACROSS_HEAVEN: Action = Action {
 };
 static PILLARS_FLARE: Action = Action {
     label: "Liberation - Pillars Across Heaven: Electro Flare",
-    gear: Gear { stats: &[(MulMv, 1400.0, ANY)], ..BUFF },
+    effect: Effect { stats: &[(MulMv, 1400.0, ANY)], ..BUFF },
     ..FLARE_HIT
 };
 static SOARING_PILLAR: Action =
     Action { label: "Liberation - Soaring Pillar", field: true, plays: &[play(M1311, "13112404").apart()], ..ACTION };
-static EDICT: Gear = Gear {
+static EDICT: Effect = Effect {
     name: "Hsin: Edict",
-    rows: rows(&["1311001102"]),
+    rows: rows(&[buff(1311001102)]),
     max_stacks: 21,
     duration: Duration::Frames(60 * 45),
     every_hit: Some(|f| answer_field(f, &EDICT_ANSWERS, &[&SOARING_PILLAR])),
     lost_with_it: &[&EDICT_ANSWERS],
     ..BUFF
 };
-static EDICT_ANSWERS: Gear = Gear {
-    rows: rows(&["1311001104"]),
+static EDICT_ANSWERS: Effect = Effect {
+    rows: rows(&[buff(1311001104)]),
     ..answering(&HSIN_RESONATOR, &SOARING_PILLAR, |f| f.remove_on(f.team(), &EDICT, 1))
 };
 
@@ -485,7 +494,7 @@ static UNISON_ANSWERING_INTRO: Action = Action {
     lacks: &[&ILLUMINING_FORM],
     ..UNISON_INTRO_CAST
 };
-static SOURCE_INTENT: Gear = Gear { name: "Hsin: Source Intent", rows: rows(&["1311400200"]), ..BUFF };
+static SOURCE_INTENT: Effect = Effect { name: "Hsin: Source Intent", rows: rows(&[buff(1311400200)]), ..BUFF };
 fn answer_unison(f: &mut Fight) {
     respond_to_unison(f);
     if UNISON_RESPONDED.met(f) {
@@ -500,7 +509,7 @@ const MANIFOLD_ANSWERING_DEF: Action = Action {
     input_priority: 1,
     holds: &[&MODE_UNISON, &UNISON_INTRO],
     lacks: &[&ILLUMINING_FORM],
-    gear: Gear { on_cast: Some(answer_unison), ..BUFF },
+    effect: Effect { on_cast: Some(answer_unison), ..BUFF },
     ..UNISON_INTRO_CAST
 };
 static MANIFOLD_ANSWERING: Action = MANIFOLD_ANSWERING_DEF;
@@ -512,7 +521,7 @@ static UNISON_ILLUMINING_INTRO: Action = Action {
     plays: &[play(M1311, "13111302 AM_SkillQTE_Ex_Child")],
     holds: &[&MODE_UNISON, &ILLUMINING_FORM],
     casts: &[(Forte1, 0.0)],
-    gear: Gear { at_cast: ENTER_DOMINION, ..BUFF },
+    effect: Effect { at_cast: ENTER_DOMINION, ..BUFF },
     ..UNISON_INTRO_CAST
 };
 const MANIFOLD_ILLUMINING_DEF: Action = Action {
@@ -521,7 +530,7 @@ const MANIFOLD_ILLUMINING_DEF: Action = Action {
     input_priority: 1,
     holds: &[&MODE_UNISON, &ILLUMINING_FORM, &UNISON_INTRO],
     casts: &[(Forte1, 0.0)],
-    gear: Gear { on_cast: Some(answer_unison), at_cast: ENTER_DOMINION, ..BUFF },
+    effect: Effect { on_cast: Some(answer_unison), at_cast: ENTER_DOMINION, ..BUFF },
     ..UNISON_INTRO_CAST
 };
 static MANIFOLD_ILLUMINING: Action = MANIFOLD_ILLUMINING_DEF;
@@ -552,7 +561,7 @@ const LANTERNS_DEF: Action = Action {
     cast: Cast::Outro,
     end_skill: Some(0),
     plays: &[play(M1311, "bullet 1311291301").apart()],
-    gear: Gear {
+    effect: Effect {
         at_cast: &[
             Change {
                 when: Trigger::All(&[Trigger::Held(&NIGHTGLOW), Trigger::Held(&MODE_FLARE)]),
@@ -579,19 +588,19 @@ static LANTERNS_UNISON: Action = Action {
     input_priority: 1,
     ..LANTERNS_DEF
 };
-static NIGHTGLOW: Gear = Gear { name: "Hsin: Nightglow", rows: rows(&["1311400010"]), ..BUFF };
-static OUTRO_FLARE: Gear = Gear {
+static NIGHTGLOW: Effect = Effect { name: "Hsin: Nightglow", rows: rows(&[buff(1311400010)]), ..BUFF };
+static OUTRO_FLARE: Effect = Effect {
     name: "Hsin: Outro (flare)",
-    when: Trigger::All(&[Trigger::Active, Trigger::Not(&Trigger::Held(&HSIN_RESONATOR.gear))]),
-    ..buff(B1311, "2002205302")
+    when: Trigger::All(&[Trigger::Active, Trigger::Not(&Trigger::Held(&HSIN_RESONATOR.effect))]),
+    ..B1311.buff(2002205302)
 };
-static SHARED_LIGHT: Gear = Gear { name: "Hsin: Shared Light", rows: rows(&["1311400205"]), ..BUFF };
-static OUTRO_UNISON: Gear =
-    Gear { name: "Hsin: Outro (unison)", when: Trigger::Held(&SHARED_LIGHT), ..buff(B1311, "2002205303") };
+static SHARED_LIGHT: Effect = Effect { name: "Hsin: Shared Light", rows: rows(&[buff(1311400205)]), ..BUFF };
+static OUTRO_UNISON: Effect =
+    Effect { name: "Hsin: Outro (unison)", when: Trigger::Held(&SHARED_LIGHT), ..B1311.buff(2002205303) };
 
-static MODE_FLARE: Gear = Gear {
+static MODE_FLARE: Effect = Effect {
     name: "Resonance Mode - Electro Flare",
-    rows: rows(&["1001009002", "1311400101", "1311400111", "1311400129"]),
+    rows: rows(&[buff(1001009002), buff(1311400101), buff(1311400111), buff(1311400129)]),
     on_start: Some(|f| {
         f.apply_on(f.enemy(), &FLARE_RETAINED, 1);
         let held = f.team_stacks(&HEART_OF_THUNDER);
@@ -611,9 +620,9 @@ static MODE_FLARE: Gear = Gear {
     }),
     ..PIECE
 };
-static MODE_UNISON: Gear = Gear {
+static MODE_UNISON: Effect = Effect {
     name: "Resonance Mode - Unison",
-    rows: rows(&["1001009001", "1311400201", "1311400204", "1311400207"]),
+    rows: rows(&[buff(1001009001), buff(1311400201), buff(1311400204), buff(1311400207)]),
     at_start: &[Change { gives: &[own(&BOON_REACTOR)], ..CHANGE }],
     on_cast: Some(|f| {
         if UNISON_RESPONDED.met(f) {
@@ -625,39 +634,40 @@ static MODE_UNISON: Gear = Gear {
     }),
     // Held, not applied: this runs ahead of the hook that grants the Unison.
     every_cast: Some(|f| {
-        if !f.holds(f.active, &HSIN_RESONATOR.gear) && f.holds(f.active, &UNISON) {
+        if !f.holds(f.active, &HSIN_RESONATOR.effect) && f.holds(f.active, &UNISON) {
             f.apply_on(f.active, &SHARED_LIGHT, 1);
         }
     }),
     ..PIECE
 };
-static FORMSHIFT_UNISON: Gear = Gear { rows: rows(&["1311400208"]), ..BUFF };
-static BOON_RESPONSE: Gear = Gear { rows: rows(&["1311400202"]), ..BUFF };
-static BOON_GLEANING: Gear = Gear { rows: rows(&["1311500213"]), ..BUFF };
-static BOON_S6: Gear = Gear { rows: rows(&["1311600643"]), ..BUFF };
+static FORMSHIFT_UNISON: Effect = Effect { rows: rows(&[buff(1311400208)]), ..BUFF };
+static BOON_RESPONSE: Effect = Effect { rows: rows(&[buff(1311400202)]), ..BUFF };
+static BOON_GLEANING: Effect = Effect { rows: rows(&[buff(1311500213)]), ..BUFF };
+static BOON_S6: Effect = Effect { rows: rows(&[buff(1311600643)]), ..BUFF };
 
-static THUNDERGLOW: Gear = Gear { name: "Hsin: Thunderglow", rows: rows(&["1311500224"]), max_stacks: 10, ..BUFF };
-static FLEETING_THUNDER: Gear = Gear { name: "Hsin: Fleeting Thunder", rows: rows(&["1311500222"]), ..BUFF };
-static TIDES_UNISON: Gear =
-    Gear { name: "Inherent: Tides of Succession (Manifold Unison)", ..buff(B1311, "1311500112") };
+static THUNDERGLOW: Effect =
+    Effect { name: "Hsin: Thunderglow", rows: rows(&[buff(1311500224)]), max_stacks: 10, ..BUFF };
+static FLEETING_THUNDER: Effect = Effect { name: "Hsin: Fleeting Thunder", rows: rows(&[buff(1311500222)]), ..BUFF };
+static TIDES_UNISON: Effect =
+    Effect { name: "Inherent: Tides of Succession (Manifold Unison)", ..B1311.buff(1311500112) };
 // The stacks are a bitmask: one bit per team slot that has inflicted Electro Flare.
-static TIDES_OF_SUCCESSION: Gear = Gear {
+static TIDES_OF_SUCCESSION: Effect = Effect {
     name: "Inherent: Tides of Succession",
-    rows: rows(&["1311500124"]),
+    rows: rows(&[buff(1311500124)]),
     shows: Shows::Bits(2),
     max_stacks: 1 + 2 + 4,
     apply: Some(|f, row| {
-        let (stat, each, of) = const { line(B1311, "1311500124") };
+        let (stat, each, of) = const { B1311.line(1311500124) };
         row.add(stat, each * f.stacks.count_ones().min(2) as f64, of);
     }),
     ..BUFF
 };
-static THUNDEROUS_BOND: Gear =
-    Gear { name: "Inherent: Tides of Succession (Electro Rover)", ..buff(B1311, "1311500135") };
+static THUNDEROUS_BOND: Effect =
+    Effect { name: "Inherent: Tides of Succession (Electro Rover)", ..B1311.buff(1311500135) };
 const ELECTRO_ROVER: u32 = 1309;
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Tides of Succession",
-    rows: rows(&["1311500111", "1311500121", "1311500123", "1311500130"]),
+    rows: rows(&[buff(1311500111), buff(1311500121), buff(1311500123), buff(1311500130)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&MANIFOLD_ANSWERING, &MANIFOLD_ILLUMINING]),
         gives: &[own(&TIDES_UNISON)],
@@ -678,9 +688,16 @@ static INHERENT_1: Gear = Gear {
     }),
     ..PIECE
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Gleaning Simple Joys",
-    rows: rows(&["1311500211", "1311500223", "1311500225", "1311500228", "1311500229", "1311500234"]),
+    rows: rows(&[
+        buff(1311500211),
+        buff(1311500223),
+        buff(1311500225),
+        buff(1311500228),
+        buff(1311500229),
+        buff(1311500234),
+    ]),
     every_hit: Some(|f| {
         if f.is_held(&MODE_UNISON) {
             if f.holds(f.active, &UNISON_RESPONSE) {
@@ -693,7 +710,7 @@ static INHERENT_2: Gear = Gear {
         }
         if !f.is_held(&HEART_MANIFEST) {
             let inflicted = f.applied_by(&FLARE, f.active);
-            if inflicted > 0 && !f.holds(f.active, &HSIN_RESONATOR.gear) {
+            if inflicted > 0 && !f.holds(f.active, &HSIN_RESONATOR.effect) {
                 f.apply_on(f.team(), &THUNDERGLOW, inflicted);
             }
             return;
@@ -714,9 +731,9 @@ static INHERENT_2: Gear = Gear {
 fn boons(f: &Fight) -> f64 {
     f.stacks_of(&UNISON_BOON).min(4) as f64
 }
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Hsin S1: A Boat to Cross the Rising Tide",
-    rows: rows(&["1311400129", "1311600133", "1311600136", "1311600137"]),
+    rows: rows(&[buff(1311400129), buff(1311600133), buff(1311600136), buff(1311600137)]),
     apply: Some(|f, row| {
         if f.runs_any(&[&MANIFOLD_ANSWERING, &MANIFOLD_ILLUMINING]) {
             row.add(UniqueAmp1, 15.0 + 10.0 * boons(f), ANY);
@@ -724,35 +741,35 @@ static S1: Gear = Gear {
     }),
     ..PIECE
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Hsin S2: To Wake Is to Wonder What I Am",
-    rows: rows(&["S2", "1311600230"]),
+    rows: rows(&[sequence(2), buff(1311600230)]),
     on_start: Some(|f| f.set_forte(1, 10000.0)),
-    stats: &[line(B1311, "S2")],
+    stats: &[B1311.line(sequence(2))],
     when: Trigger::Action(&[&REALM_WANDERER, &REALM_PROTECTOR, &BEHOLDING_ALL_HORIZONS, &STILLING_ALL_HORIZONS]),
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Hsin S3: A Dream of Return Among the Hills",
-    rows: rows(&["S3", "1311600314", "1311600321", "1311600322"]),
+    rows: rows(&[sequence(3), buff(1311600314), buff(1311600321), buff(1311600322)]),
     when: Trigger::Action(&[&PILLARS_ACROSS_HEAVEN]),
-    stats: &[line(B1311, "S3")],
+    stats: &[B1311.line(sequence(3))],
     pays: &[Pay {
         when: Trigger::All(&[Trigger::Action(&[&PILLARS_ACROSS_HEAVEN]), Trigger::Held(&MODE_UNISON)]),
-        stats: &[line(B1311, "1311600321")],
+        stats: &[B1311.line(1311600321)],
         ..PAY
     }],
     apply: Some(|f, row| {
         if f.runs(&PILLARS_ACROSS_HEAVEN) && f.is_held(&MODE_UNISON) {
-            let (stat, each, of) = const { line(B1311, "1311600322") };
+            let (stat, each, of) = const { B1311.line(1311600322) };
             row.add(stat, each * boons(f), of);
         }
     }),
     ..PIECE
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Hsin S4: A River of Lanterns, a River of Wishes",
-    rows: rows(&["1311600410", "1311600420"]),
+    rows: rows(&[buff(1311600410), buff(1311600420)]),
     every_hit: Some(|f| {
         let flared = [&FLARE, &RAGE].iter().any(|g| f.applied_by(g, f.active) > 0);
         if flared || [&UNISON, &UNISON_RESPONSE].iter().any(|g| f.holds(f.active, g)) {
@@ -761,21 +778,21 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static RIVER_OF_LANTERNS: Gear = Gear {
+static RIVER_OF_LANTERNS: Effect = Effect {
     name: "Hsin S4: A River of Lanterns, a River of Wishes",
-    ..buffs!(B1311, "1311600430", "1311600431", "1311600432", "1311600433", "1311600434", "1311600435")
+    ..buffs!(B1311, 1311600430, 1311600431, 1311600432, 1311600433, 1311600434, 1311600435)
 };
-static S5: Gear = Gear { name: "Hsin S5: Forms Turn as the Heart Wills", ..PIECE };
-static S6: Gear = Gear {
+static S5: Effect = Effect { name: "Hsin S5: Forms Turn as the Heart Wills", ..PIECE };
+static S6: Effect = Effect {
     name: "Hsin S6: The Moon Owes Its Light to the Living",
-    rows: rows(&["1311600610", "1311600620", "1311600632", "1311600641"]),
+    rows: rows(&[buff(1311600610), buff(1311600620), buff(1311600632), buff(1311600641)]),
     every_hit: Some(|f| {
         if f.is_held(&MODE_UNISON) && f.holds(f.active, &UNISON_RESPONSE) {
             grant_boon(f, &BOON_S6);
         }
     }),
     pays: &[
-        Pay { stats: &[(DamageReduce, -40.0, SKILL), line(B1311, "1311600620")], ..PAY },
+        Pay { stats: &[B1311.line(1311600610), B1311.line(1311600620)], ..PAY },
         Pay {
             when: Trigger::Held(&MODE_FLARE),
             stats: &[(CritRate, 80.0, ELECTRO_FLARE), (CritDmg, 230.0, ELECTRO_FLARE)],
@@ -787,7 +804,7 @@ static S6: Gear = Gear {
 
 pub static HSIN_RESONATOR: Resonator = Resonator {
     tier: Rarity::Limited,
-    gear: Gear {
+    effect: Effect {
         name: "Hsin",
         at_start: &[Change { gives: &[own(&NIGHTGLOW), own(&ANSWERING_FORM)], ..CHANGE }],
         on_hit: Some(|f| {
@@ -822,10 +839,10 @@ const SUHSIN_ENERGY: &[(Kind, f64)] = &[(Energy, 19.0)];
 static SUHSIN_HSIN: Loaded<Action> = Loaded::new(|| {
     keep(Action {
         label: "Reminiscence: Suhsin (Hsin)",
-        mainslot: Some(&SUHSIN_MAINSLOT.gear),
+        mainslot: Some(&SUHSIN_MAINSLOT.effect),
         cooldown: Some(60 * 20),
         input_priority: 1,
-        holds: const { &[&HSIN_RESONATOR.gear] },
+        holds: const { &[&HSIN_RESONATOR.effect] },
         element: ELECTRO,
         scaling: Scaling::Atk,
         bullets: const {

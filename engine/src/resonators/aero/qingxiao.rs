@@ -1,4 +1,4 @@
-use crate::buffs::{B1413, buff, line};
+use crate::buffs::B1413;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{CALAMITY_EFFIGY, CALAMITY_EFFIGY_MAINSLOT, HEART_OF_EVILS_PURGE};
 use crate::echoes::rinascita::{NM_KELPIE_MAINSLOT, WINDWARD};
@@ -14,14 +14,19 @@ use crate::weapons::sword::{GLINT_OF_CLOUDS, RED_SPRING};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static EPHEMERAL_TRANSCENDENCE: Gear =
-    Gear { name: "Qingxiao: Ephemeral Transcendence", rows: rows(&["14130010"]), lost_after: RUNS_RECKONING, ..BUFF };
-static ASCENDANT_READY: Gear = Gear {
-    name: "Qingxiao: Severing Note: Ascendant Ready",
-    lost_on: Trigger::Not(&Trigger::Action(&[&BA2, &BA3, &DC])),
-    ..MARKER
+static EPHEMERAL_TRANSCENDENCE: Effect = Effect {
+    name: "Qingxiao: Ephemeral Transcendence",
+    rows: rows(&[buff(14130010)]),
+    lost_at_end: RUNS_RECKONING,
+    ..BUFF
 };
-const READIES_ASCENDANT: Gear = Gear { at_cast: &[Change { gives: &[own(&ASCENDANT_READY)], ..CHANGE }], ..BUFF };
+static ASCENDANT_READY: Effect = Effect {
+    name: "Qingxiao: Severing Note: Ascendant Ready",
+    rows: rows(&[tag(1325097422)]),
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&BA2, &BA3, &DC])),
+    ..BUFF
+};
+const READIES_ASCENDANT: Effect = Effect { at_cast: &[Change { gives: &[own(&ASCENDANT_READY)], ..CHANGE }], ..BUFF };
 
 static BA1: Action = Action {
     label: "Stringblade 1",
@@ -36,7 +41,7 @@ static BA2: Action = Action {
     label: "Stringblade 2",
     plays: &[play(M1413, "1413020 AM_Attack02")],
     after: &[&BA1],
-    gear: READIES_ASCENDANT,
+    effect: READIES_ASCENDANT,
     ..BASIC_ATTACK
 };
 static MA1: Action = Action {
@@ -82,14 +87,14 @@ static BA3: Action = Action {
     label: "Stringblade 3",
     plays: &[play(M1413, "1413030 AM_Attack03")],
     after: &[&BA2, &MA3, &MA3_SKILL, &PLUNGE, &TUNE_BREAK],
-    gear: READIES_ASCENDANT,
+    effect: READIES_ASCENDANT,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
     label: "Stringblade",
     cast: Cast::DodgeCounter,
     plays: &[play(M1413, "1413030 AM_Attack03 极限闪避反击")],
-    gear: READIES_ASCENDANT,
+    effect: READIES_ASCENDANT,
     ..ACTION
 };
 
@@ -117,7 +122,7 @@ static STRINGBLADE_HEAVY: Action = Action {
         }),
         ..BULLET
     }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -162,7 +167,7 @@ const EPHEMERAL: Action = Action {
     holds: &[&EPHEMERAL_TRANSCENDENCE],
     end_position: Midair,
     node: Node::Forte,
-    gear: Gear { stats: &[(MulMv, 100.0, ANY)], when: Trigger::If(|f| f.forte(1) < 10000.0), ..BUFF },
+    effect: Effect { stats: &[(MulMv, 100.0, ANY)], when: Trigger::If(|f| f.forte(1) < 10000.0), ..BUFF },
     ..BASIC_ATTACK
 };
 macro_rules! hits {
@@ -276,14 +281,14 @@ static BILLOWS_BENEATH_HEAVEN: Action = Action {
     label: "Billows Beneath Heaven",
     plays: &[play(M1413, "14130140 AM_Burst01")],
     end_position: Grounded,
-    gear: Gear { at_cast: &[Change { gives: &[own(&HEAVENS_CLARITY)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&HEAVENS_CLARITY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static TONALITY_SHIFT: Action = Action {
     label: "Tonality Shift",
     plays: &[play(M1413, "14130150 AM_QTE")],
     end_position: Midair,
-    gear: Gear { at_cast: &[Change { gives: &[own(&RESONANT_CHIME)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&RESONANT_CHIME)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static JUQUE_PERDITION: Action = Action {
@@ -312,9 +317,9 @@ static STRINGBLADE_BREAK: Action = tune_break(
     ],
 );
 
-static MINDLOCK: Gear = Gear {
+static MINDLOCK: Effect = Effect {
     name: "Qingxiao: Mindlock",
-    rows: rows(&["1413700407", "1413700408", "1413700409"]),
+    rows: rows(&[buff(1413700407), buff(1413700408), buff(1413700409)]),
     max_stacks: 15,
     apply: Some(|f, row| row.add(Amp, mindlock_bonus(f), ANY)),
     ..BUFF
@@ -331,7 +336,9 @@ fn mindlock_bonus(f: &Fight) -> f64 {
         &BILLOWS_BENEATH_HEAVEN,
     ]) || f.runs(&JUQUE_PERDITION) && f.is_held(&S6);
     let stacks = f.enemy_stacks(&MINDLOCK);
-    if pays { (2 * stacks + 5 * stacks.min(7)) as f64 } else { 0.0 }
+    let first = stacks.min(const { B1413.buff(1413700408).max_stacks });
+    let (each, past) = const { (B1413.line(1413700408).1, B1413.line(1413700409).1) };
+    if pays { each * first as f64 + past * (stacks - first) as f64 } else { 0.0 }
 }
 const INTERFERED_TO_MINDLOCK: Hook = |f| {
     let interfered = f.applied(&STRAIN_INTERFERED);
@@ -340,9 +347,9 @@ const INTERFERED_TO_MINDLOCK: Hook = |f| {
     }
 };
 
-static GATHERED_MIND: Gear = Gear {
+static GATHERED_MIND: Effect = Effect {
     name: "Qingxiao: Gathered Mind",
-    rows: rows(&["1413700502", "passive 1413700504", "passive 1413700514"]),
+    rows: rows(&[buff(1413700502), passive(1413700504), passive(1413700514)]),
     max_stacks: 15,
     duration: Duration::Frames(60 * 30),
     on_hit: Some(|f| {
@@ -355,21 +362,21 @@ static GATHERED_MIND: Gear = Gear {
     }),
     ..BUFF
 };
-static RESONANT_CHIME: Gear = Gear {
+static RESONANT_CHIME: Effect = Effect {
     name: "Qingxiao: Resonant Chime",
-    rows: rows(&["1413700602", "1413700010"]),
+    rows: rows(&[buff(1413700602), buff(1413700010)]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&JUDGEMENT]), Trigger::Not(&Trigger::Held(&EPHEMERAL_TRANSCENDENCE))]),
         gains: &[(Forte1, 3000.0)],
         ..CHANGE
     }],
-    lost_on: Trigger::Action(&[&JUDGEMENT]),
+    lost_at_cast: Trigger::Action(&[&JUDGEMENT]),
     ..BUFF
 };
-static HEAVENS_CLARITY: Gear = Gear {
+static HEAVENS_CLARITY: Effect = Effect {
     name: "Qingxiao: Heaven's Clarity",
-    rows: rows(&["1413700412"]),
-    lost_after: RUNS_RECKONING,
+    rows: rows(&[buff(1413700412)]),
+    lost_at_end: RUNS_RECKONING,
     at_cast: &[Change { when: Trigger::Action(&[&STRINGBLADE_HEAVY]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
     on_hit: Some(|f| {
         if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &DC, &ASCENDANT])
@@ -381,9 +388,9 @@ static HEAVENS_CLARITY: Gear = Gear {
     ..BUFF
 };
 const RUNS_RECKONING: Trigger = Trigger::Action(&[&HEAVENS_RECKONING]);
-static RECKONING_ENHANCED: Gear = Gear {
+static RECKONING_ENHANCED: Effect = Effect {
     name: "Qingxiao: Heaven's Reckoning Enhancement",
-    rows: rows(&["1413700413"]),
+    rows: rows(&[buff(1413700413)]),
     lost_on_swap: true,
     stats: &[(MulMv, 100.0, ANY)],
     when: RUNS_RECKONING,
@@ -394,19 +401,19 @@ static RECKONING_ENHANCED: Gear = Gear {
             f.gain(&[(Offtune, 19.0 * hit.gives[Offtune])]);
         }
     }),
-    lost_after: RUNS_RECKONING,
+    lost_at_end: RUNS_RECKONING,
     ..BUFF
 };
 
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Sea of Thought, World of Dust",
-    rows: rows(&["passive 1413700421", "passive 1413700507"]),
+    rows: rows(&[passive(1413700421), passive(1413700507)]),
     at_start: &[Change { gives: &[team(&GATHERED_MIND), enemy(&MINDLOCK)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: To Know, To Banish",
-    rows: rows(&["1413700551", "1413700552", "1413700405"]),
+    rows: rows(&[buff(1413700551), buff(1413700552), buff(1413700405)]),
     every_hit: Some(INTERFERED_TO_MINDLOCK),
     apply: Some(|f, row| row.add(DmgBonus, mindlock_bonus(f), ANY)),
     ..PIECE
@@ -414,11 +421,11 @@ static INHERENT_2: Gear = Gear {
 
 const SPENDS_SEALS: &[&Action] =
     &[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &EPHEMERAL1, &EPHEMERAL2, &EPHEMERAL3, &EPHEMERAL4];
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
-    rows: rows(&["1413701102", "1413701605", "1413701606", "1413701607", "1413701610"]),
+    rows: rows(&[buff(1413701102), buff(1413701605), buff(1413701606), buff(1413701607), buff(1413701610)]),
     at_start: &[Change { gives: &[own(&EXORCISING_SEAL).n(25)], ..CHANGE }],
-    on_dealt: Some(|f| {
+    on_after_hit: Some(|f| {
         let seals = f.stacks_of(&EXORCISING_SEAL);
         if seals > 0 && f.runs_any(SPENDS_SEALS) {
             f.queue(&JUQUE_PERDITION);
@@ -426,36 +433,36 @@ static S1: Gear = Gear {
             f.apply(&SPENT_SEAL, seals);
         }
     }),
-    ..buff(B1413, "1413701102").worn()
+    ..B1413.buff(1413701102).worn()
 };
-static EXORCISING_SEAL: Gear =
-    Gear { name: "Qingxiao S1: Exorcising Seal", rows: rows(&["1413701604"]), max_stacks: 25, ..BUFF };
-static SPENT_SEAL: Gear = Gear {
+static EXORCISING_SEAL: Effect =
+    Effect { name: "Qingxiao S1: Exorcising Seal", rows: rows(&[buff(1413701604)]), max_stacks: 25, ..BUFF };
+static SPENT_SEAL: Effect = Effect {
     name: "Qingxiao S1: Exorcising Seal (spent)",
-    rows: rows(&["1413701614"]),
+    rows: rows(&[buff(1413701614)]),
     max_stacks: 25,
     duration: Duration::Frames(60 * 2),
-    stats: &[line(B1413, "1413701614")],
+    stats: &[B1413.line(1413701614)],
     per_stack: true,
     when: Trigger::Action(&[&JUQUE_PERDITION]),
     ..BUFF
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Qingxiao S2: Like Petals That Fall Without a Sound",
-    rows: rows(&["S2", "1413701202", "1413701303"]),
+    rows: rows(&[sequence(2), buff(1413701202), buff(1413701303)]),
     on_start: Some(|f| f.raise_max(&MINDLOCK, 10)),
     when: Trigger::Action(&[&STRINGBLADE_HEAVY]),
-    ..buff(B1413, "S2").worn()
+    ..B1413.buff(sequence(2)).worn()
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Qingxiao S3: Dreams Fade, Sword Abides",
     when: Trigger::Action(&[&BILLOWS_BENEATH_HEAVEN]),
-    ..buff(B1413, "1413701301").worn()
+    ..B1413.buff(1413701301).worn()
 };
-static WORLD_IN_CHORUS: Gear = Gear {
+static WORLD_IN_CHORUS: Effect = Effect {
     name: "Qingxiao S3: World in Chorus",
-    rows: rows(&["1413701204"]),
-    lost_on: Trigger::Action(&[&STRINGBLADE_HEAVY]),
+    rows: rows(&[buff(1413701204)]),
+    lost_at_cast: Trigger::Action(&[&STRINGBLADE_HEAVY]),
     max_stacks: 25,
     apply: Some(|f, row| {
         if f.runs(&HEAVENS_RECKONING)
@@ -464,12 +471,12 @@ static WORLD_IN_CHORUS: Gear = Gear {
             row.add(AddMv, 0.03 * hit.mv * f.stacks as f64, ANY);
         }
     }),
-    lost_after: RUNS_RECKONING,
+    lost_at_end: RUNS_RECKONING,
     ..BUFF
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Qingxiao S4: Wherever the Road Leads, Side by Side",
-    rows: rows(&["1413701401"]),
+    rows: rows(&[buff(1413701401)]),
     every_hit: Some(|f| {
         if f.applied_by(&STRAIN_SHIFTING, f.active) > 0 {
             f.apply_on(f.active, &SIDE_BY_SIDE, 1);
@@ -477,25 +484,25 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static SIDE_BY_SIDE: Gear =
-    Gear { name: "Qingxiao S4: Wherever the Road Leads, Side by Side", ..buff(B1413, "1413701402") };
-static S5: Gear = Gear {
+static SIDE_BY_SIDE: Effect =
+    Effect { name: "Qingxiao S4: Wherever the Road Leads, Side by Side", ..B1413.buff(1413701402) };
+static S5: Effect = Effect {
     name: "Qingxiao S5: Cold Steel That Longs to Warm the Snow",
     when: Trigger::Action(&[&JUDGEMENT]),
-    ..buff(B1413, "S5").worn()
+    ..B1413.buff(sequence(5)).worn()
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
-    rows: rows(&["1413701601", "1413701602"]),
-    stats: &[line(B1413, "1413701601")],
+    rows: rows(&[buff(1413701601), buff(1413701602)]),
+    stats: &[B1413.line(1413701601)],
     when: Trigger::Action(&[&STRINGBLADE_HEAVY, &HEAVENS_RECKONING, &BILLOWS_BENEATH_HEAVEN, &JUQUE_PERDITION]),
     converts: &[Convert { per: 0.2 * STRAIN_CONVERT.per, ..STRAIN_CONVERT }],
     ..PIECE
 };
 
-static QINGXIAO_STRAIN_PAYOUT: Gear = Gear { rows: rows(&["1413700101"]), ..STRAIN_PAYOUT };
+static QINGXIAO_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1413700101)]), ..STRAIN_PAYOUT };
 pub static QINGXIAO_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Qingxiao",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
         at_start: &[Change {

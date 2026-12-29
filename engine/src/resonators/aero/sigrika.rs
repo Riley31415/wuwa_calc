@@ -1,4 +1,4 @@
-use crate::buffs::{B1412, buff, line};
+use crate::buffs::B1412;
 use crate::echoes::lahairoi::{NAMELESS_EXPLORER, NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -11,31 +11,43 @@ const SIGRIKA_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTI
 const BASIC_ATTACK: Action = Action { input_priority: 2, ..SIGRIKA_ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
-static DECIPHER: Gear = Gear {
+static DECIPHER: Effect = Effect {
     name: "Sigrika: Decipher",
-    rows: rows(&["1412003999", "1412003998"]),
+    rows: rows(&[buff(1412003999), buff(1412003998)]),
     duration: Duration::Frames(60 * 5),
     lost_on_swap: true,
-    lost_on: Trigger::Action(RUNE_PRESSES),
+    lost_at_cast: Trigger::Action(RUNE_PRESSES),
     ..BUFF
 };
-static CONVERGENT: Gear =
-    Gear { name: "Sigrika: Convergent", rows: rows(&[]), duration: Duration::Frames(60 * 20), ..BUFF };
-static DIVERGENT: Gear =
-    Gear { name: "Sigrika: Divergent", rows: rows(&[]), duration: Duration::Frames(60 * 20), ..BUFF };
+static CONVERGENT: Effect = Effect {
+    name: "Sigrika: Convergent",
+    rows: rows(&[buff(1412301005)]),
+    duration: Duration::Frames(60 * 20),
+    ..BUFF
+};
+static DIVERGENT: Effect =
+    Effect { name: "Sigrika: Divergent", rows: rows(&[buff(1412401001)]), duration: Duration::Frames(60 * 20), ..BUFF };
 
 // A packed word: bits 0-7 are four 2-bit slots, left to right; bit 8 is always set, so an empty one is still held.
-static RUNES: Gear = Gear {
+static RUNES: Effect = Effect {
     name: "Sigrika: Runes",
     rows: rows(&[
-        "1412999001",
-        "1412999002",
-        "1412999003",
-        "1412999004",
-        "1412999005",
-        "1412999006",
-        "1412999007",
-        "1412999008",
+        tag(-1024251437),
+        tag(-1507283505),
+        tag(2061268015),
+        tag(1811296088),
+        tag(1776983819),
+        tag(1539739062),
+        tag(-1024386384),
+        tag(14710215),
+        tag(146581603),
+        tag(1138767107),
+        tag(-28863205),
+        tag(-1327297476),
+        tag(237349685),
+        tag(1007378404),
+        tag(382975799),
+        tag(227367423),
     ]),
     shows: Shows::Slots("-TAF", 4),
     max_stacks: 0x1ff,
@@ -44,9 +56,10 @@ static RUNES: Gear = Gear {
 const TRUST: i32 = 1;
 const ANSWER: i32 = 2;
 const FULL_STOP: i32 = 3;
-static OUTBURST_READY: Gear = Gear { rows: rows(&["1412666011", "1412666012", "1412666015", "1412666016"]), ..BUFF };
-static SOLISKIN_READY: Gear = Gear { rows: rows(&[]), ..BUFF };
-static CHAIN_WHIP_READY: Gear = Gear { rows: rows(&[]), ..BUFF };
+static OUTBURST_READY: Effect =
+    Effect { rows: rows(&[buff(1412666011), buff(1412666012), buff(1412666015), buff(1412666016)]), ..BUFF };
+static SOLISKIN_READY: Effect = Effect { rows: rows(&[buff(1412666013), buff(1412666017)]), ..BUFF };
+static CHAIN_WHIP_READY: Effect = Effect { rows: rows(&[buff(1412666010), buff(1412666014)]), ..BUFF };
 
 // Where the first pair that is not spent starts, and its two Runes.
 fn open_pair(word: i32) -> (i32, i32, i32) {
@@ -54,7 +67,7 @@ fn open_pair(word: i32) -> (i32, i32, i32) {
     let at = 2 * full_stops;
     (at, (word >> at) & 3, (word >> (at + 2)) & 3)
 }
-fn ready_of(word: i32) -> Option<G> {
+fn ready_of(word: i32) -> Option<E> {
     match open_pair(word) {
         (8.., ..) | (_, 0, _) | (.., 0) => None,
         (_, a, b) if a != b => Some(&OUTBURST_READY),
@@ -73,7 +86,7 @@ fn set_runes(f: &mut Fight, word: i32) {
         }
     }
 }
-fn spend_runes(f: &mut Fight, ready: G, follow: &'static Action) {
+fn spend_runes(f: &mut Fight, ready: E, follow: &'static Action) {
     let word = f.stacks_of(&RUNES);
     if !ready_of(word).is_some_and(|r| std::ptr::eq(r, ready)) {
         return;
@@ -103,7 +116,7 @@ fn gain_rune(f: &mut Fight, kind: i32) {
         f.gain(NO_ROOM);
     }
 }
-fn gain_two(f: &mut Fight, doubler: G, kind: i32, extra: i32) {
+fn gain_two(f: &mut Fight, doubler: E, kind: i32, extra: i32) {
     let doubles = f.is_held(doubler);
     if doubles {
         f.revoke(doubler);
@@ -125,9 +138,9 @@ const TRUST_DIVERGENT: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_two(f, &DIVE
 const ANSWER_CONVERGENT: &[Bullet] =
     &[Bullet { on_hit: Some(|f| gain_two(f, &CONVERGENT, ANSWER, ANSWER)), ..TWO_RUNES }];
 const ANSWER_DIVERGENT: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_two(f, &DIVERGENT, ANSWER, TRUST)), ..TWO_RUNES }];
-const DECIPHERING: &[G] = &[&DECIPHER];
-const IN_CONVERGENT: &[G] = &[&DECIPHER, &CONVERGENT];
-const IN_DIVERGENT: &[G] = &[&DECIPHER, &DIVERGENT];
+const DECIPHERING: &[E] = &[&DECIPHER];
+const IN_CONVERGENT: &[E] = &[&DECIPHER, &CONVERGENT];
+const IN_DIVERGENT: &[E] = &[&DECIPHER, &DIVERGENT];
 const HALF_FULL: Need = Need::Least(Forte2, 50.0);
 const NOT_FULL: Need = Need::Most(Forte2, 99.0);
 
@@ -337,7 +350,7 @@ static ANY_DECIPHER_SKILL: Action = Action {
 
 const RUNIC: Action = Action {
     node: Node::Forte,
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             if f.stacks_of(&SOLISKIN_VITALITY) < 30 {
                 return;
@@ -406,7 +419,7 @@ const SCHEMATA: Action = Action {
     plays: &[play(M1412, "1412202 AM_SpSkill")],
     input_priority: 2,
     needs: &[Need::Least(Forte1, 2.0)],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             f.revoke(&VITALITY_SPENT);
             let vitality = f.stacks_of(&SOLISKIN_VITALITY);
@@ -464,7 +477,7 @@ static LEARN_MY_TRUE_NAME: Action = Action {
     plays: &[play(M1412, "1412104 AM_Skill02")],
     needs: &[Need::Least(Forte2, 100.0)],
     casts: &[(Forte2, -100.0)],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let word = f.stacks_of(&RUNES);
             set_runes(f, (word & !0xff) | ((word & 0xff) >> open_pair(word).0));
@@ -476,7 +489,7 @@ static LEARN_MY_TRUE_NAME: Action = Action {
 static WHERE_TRUST_LEADS_ME: Action = Action {
     label: "Where Trust Leads Me!",
     plays: &[play(M1412, "1412301 AM_Burst01")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
     ..SIGRIKA_ACTION
 };
 static SOLSWORN_ETYMOLOGY: Action =
@@ -486,33 +499,28 @@ static IN_THIS_VERY_MOMENT: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1412, "1412402 AM_OUT")],
-    gear: Gear { on_cast: Some(|f| f.revoke(&SOLISKIN_ECHOES)), ..BUFF },
+    effect: Effect { on_cast: Some(|f| f.revoke(&SOLISKIN_ECHOES)), ..BUFF },
     ..SIGRIKA_ACTION
 };
 
-static BLESSING_OF_RUNES: Gear = Gear {
+static BLESSING_OF_RUNES: Effect = Effect {
     name: "Sigrika: Blessing of Runes",
-    rows: rows(&["1412607003", "1412607004", "1412607010", "1412607011"]),
+    rows: rows(&[buff(1412607003), buff(1412607004), buff(1412607010), buff(1412607011)]),
     max_stacks: 6,
     pays: &[
         Pay {
-            when: Trigger::All(&[Trigger::Stacks(6), Trigger::Held(&SIGRIKA_RESONATOR.gear)]),
-            stats: &[line(B1412, "1412607010"), line(B1412, "1412607011")],
+            when: Trigger::All(&[Trigger::Stacks(6), Trigger::Held(&SIGRIKA_RESONATOR.effect)]),
+            stats: &[B1412.line(1412607010), B1412.line(1412607011)],
             ..PAY
         },
-        Pay {
-            when: Trigger::Active,
-            stats: &[line(B1412, "1412607003"), line(B1412, "1412607004")],
-            per_stack: true,
-            ..PAY
-        },
+        Pay { when: Trigger::Active, stats: &[B1412.line(1412607003), B1412.line(1412607004)], per_stack: true, ..PAY },
     ],
     ..BUFF
 };
-static BLESSING_ECHOES: Gear = MARKER;
-static INHERENT_2: Gear = Gear {
+static BLESSING_ECHOES: Effect = Effect { rows: rows(&[buff(1412607002), passive(1412607002)]), ..BUFF };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: True Names Aligned",
-    rows: rows(&["1412607001", "1412607005", "passive 1412607002"]),
+    rows: rows(&[buff(1412607001), buff(1412607005)]),
     every_cast: Some(|f| {
         if f.casting(Cast::Echo) && f.first_echo(&BLESSING_ECHOES) {
             f.apply_on(f.team(), &BLESSING_OF_RUNES, 1);
@@ -521,86 +529,81 @@ static INHERENT_2: Gear = Gear {
     converts: &[Convert { over: 125.0, step: 1.0, per: 2.0, most: 50.0, to: (DmgBonus, ECHO), ..CONVERT }],
     ..PIECE
 };
-static INHERENT_1: Gear = Gear {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: True Names Invoked",
-    rows: rows(&["1412401003"]),
+    rows: rows(&[buff(1412401003)]),
     at_cast: &[Change { when: Trigger::Action(&[&SOLSWORN_ETYMOLOGY]), gives: &[own(&CONVERGENT)], ..CHANGE }],
     ..PIECE
 };
 
 const PAYS_GIFT: Trigger = Trigger::Action(&[&RUNIC_CHAIN_WHIP, &RUNIC_OUTBURST, &RUNIC_SOLISKIN, &LEARN_MY_TRUE_NAME]);
 const BEFORE_S3: Trigger = Trigger::Not(&Trigger::Held(&S3));
-static INNATE_GIFT: Gear = Gear {
+static INNATE_GIFT: Effect = Effect {
     name: "Sigrika: Innate Gift?",
-    rows: rows(&["1412999993", "1412603002", "1412606002", "1412606003"]),
+    rows: rows(&[buff(1412999993), buff(1412603002), buff(1412606002), buff(1412606003)]),
     max_stacks: 4,
     pays: &[
-        Pay {
-            when: Trigger::All(&[PAYS_GIFT, BEFORE_S3]),
-            stats: &[line(B1412, "1412999993")],
-            per_stack: true,
-            ..PAY
-        },
+        Pay { when: Trigger::All(&[PAYS_GIFT, BEFORE_S3]), stats: &[B1412.line(1412999993)], per_stack: true, ..PAY },
         Pay {
             when: Trigger::All(&[PAYS_GIFT, Trigger::Held(&S3)]),
-            stats: &[line(B1412, "1412603002")],
+            stats: &[B1412.line(1412603002)],
             per_stack: true,
             ..PAY
         },
         Pay {
             when: Trigger::All(&[PAYS_GIFT, Trigger::Held(&S6)]),
-            stats: &[line(B1412, "1412606002"), line(B1412, "1412606003")],
+            stats: &[B1412.line(1412606002), B1412.line(1412606003)],
             per_stack: true,
             by: Some(&S6),
         },
     ],
-    lost_on: Trigger::All(&[Trigger::SwapOut, BEFORE_S3]),
-    lost_after: Trigger::All(&[Trigger::Action(&[&LEARN_MY_TRUE_NAME]), BEFORE_S3]),
+    lost_at_cast: Trigger::All(&[Trigger::SwapOut, BEFORE_S3]),
+    lost_at_end: Trigger::All(&[Trigger::Action(&[&LEARN_MY_TRUE_NAME]), BEFORE_S3]),
     ..BUFF
 };
-static SOLISKIN_VITALITY: Gear =
-    Gear { name: "Sigrika: Soliskin Vitality", rows: rows(&["1412999996"]), max_stacks: 60, ..BUFF };
+static SOLISKIN_VITALITY: Effect =
+    Effect { name: "Sigrika: Soliskin Vitality", rows: rows(&[buff(1412999996)]), max_stacks: 60, ..BUFF };
 fn spend_vitality(f: &mut Fight, vitality: i32) {
     f.remove(&SOLISKIN_VITALITY, vitality);
     f.apply(&VITALITY_SPENT, vitality / 10);
 }
-static VITALITY_SPENT: Gear = Gear {
+static VITALITY_SPENT: Effect = Effect {
     name: "Sigrika: Soliskin Vitality Spent",
-    rows: rows(&["1412999985", "1412999986", "1412999982"]),
+    rows: rows(&[buff(1412999985), buff(1412999986), buff(1412999982)]),
     max_stacks: 3,
     pays: &[
         Pay {
             when: Trigger::All(&[Trigger::Action(RUNICS), Trigger::If(|f| f.stacks == 1)]),
-            stats: &[line(B1412, "1412999985")],
+            stats: &[B1412.line(1412999985)],
             ..PAY
         },
         Pay {
             when: Trigger::All(&[Trigger::Action(RUNICS), Trigger::If(|f| f.stacks == 2)]),
-            stats: &[line(B1412, "1412999986")],
+            stats: &[B1412.line(1412999986)],
             ..PAY
         },
         Pay { when: Trigger::All(&[Trigger::Action(RUNICS), Trigger::Stacks(3)]), stats: &[(MulMv, 50.0, ANY)], ..PAY },
     ],
     ..BUFF
 };
-static SOLISKIN_ECHOES: Gear = MARKER;
+static SOLISKIN_ECHOES: Effect = Effect { rows: rows(&[buff(1412999995), passive(1412999995)]), ..BUFF };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Sigrika S1: The Gleam Meant for Radiance",
     when: Trigger::Action(RUNE_PRESSES),
-    ..buff(B1412, "S1").worn()
+    ..B1412.buff(sequence(1)).worn()
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Sigrika S2: The Bitterness Steeped in Hope",
-    rows: rows(&["S2", "1412602003"]),
+    rows: rows(&[sequence(2), buff(1412602003)]),
     at_start: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }],
     when: Trigger::Action(&[&LEARN_MY_TRUE_NAME]),
-    ..buff(B1412, "S2").worn()
+    ..B1412.buff(sequence(2)).worn()
 };
-static S3: Gear = Gear { name: "Sigrika S3: I Flee, Yet I Seek", ..PIECE };
-static S4: Gear = Gear {
+static S3: Effect = Effect { name: "Sigrika S3: I Flee, Yet I Seek", ..PIECE };
+static S4: Effect = Effect {
     name: "Sigrika S4: I Lose, Yet I Gain",
-    rows: rows(&["1412604002"]),
+    rows: rows(&[buff(1412604002)]),
     every_cast: Some(|f| {
         if f.casting(Cast::Echo) {
             f.apply_on(f.team(), &I_LOSE_YET_I_GAIN, 1);
@@ -608,21 +611,21 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static I_LOSE_YET_I_GAIN: Gear = Gear { name: "Sigrika S4: I Lose, Yet I Gain", ..buff(B1412, "1412604003") };
-static S5: Gear = Gear {
+static I_LOSE_YET_I_GAIN: Effect = Effect { name: "Sigrika S4: I Lose, Yet I Gain", ..B1412.buff(1412604003) };
+static S5: Effect = Effect {
     name: "Sigrika S5: Until Submerged by the Dark",
     when: Trigger::Action(&[&WHERE_TRUST_LEADS_ME]),
-    ..buff(B1412, "S5").worn()
+    ..B1412.buff(sequence(5)).worn()
 };
-static S6: Gear = Gear {
+static S6: Effect = Effect {
     name: "Sigrika S6: True Names Resurfaced, Rising in Light",
-    rows: rows(&["1412606008"]),
-    stats: &[line(B1412, "1412606008")],
+    rows: rows(&[buff(1412606008)]),
+    stats: &[B1412.line(1412606008)],
     ..PIECE
 };
 
 static SIGRIKA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Sigrika",
         at_start: &[Change { gives: &[own(&RUNES).n(1 << 8)], ..CHANGE }],
         every_cast: Some(|f| {

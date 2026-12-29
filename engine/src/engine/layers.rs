@@ -1,8 +1,8 @@
 use super::action::Need;
+use super::effect::{Convert, E, Trigger};
 use super::fight::Fight;
 use super::frames::Kind;
 use super::gauges::Bars;
-use super::gear::{Convert, G, Trigger};
 use super::room::keeps_room;
 use super::stats::{Converts, Row, Stat, StatLine, same_converts};
 use std::cell::{Cell, RefCell};
@@ -24,7 +24,7 @@ impl PartialEq for Added {
     }
 }
 impl Added {
-    // What gear pays whose every number is that far from this one's to the other's, where both pay the same stats.
+    // What an effect pays whose every number is that far from this one's to the other's, where both pay the same stats.
     pub fn towards(&self, other: &Added, share: f64) -> Option<Added> {
         let line =
             |(a, b): (&StatLine, &StatLine)| ((a.0, a.2) == (b.0, b.2)).then(|| (a.0, a.1 + (b.1 - a.1) * share, a.2));
@@ -42,10 +42,10 @@ pub struct Extra {
     pub flat: f64,
 }
 
-// Gear a fight is played beside: it reads the fight, the fight never reads it, and what it gives is kept here.
+// Effects a fight is played beside: they read the fight, the fight never reads them, and what they give is kept here.
 #[derive(Clone, Default)]
 pub struct Layer {
-    // Who put up each gear, by its index.
+    // Who put up each effect, by its index.
     pub(super) source: Vec<u8>,
     // What it adds to each member's Concerto.
     concerto: Vec<f64>,
@@ -111,7 +111,7 @@ pub struct Layers {
     paying: Vec<Paying>,
     payers: usize,
     line: Option<Box<Row>>,
-    // While the fight's own gear is asked what it would do with some of them in it: those, and the ones it looked at.
+    // While the fight's own effects are asked what they would do with some of them in it: those, and the ones they looked at.
     pub(super) with: Vec<usize>,
     pub(super) asked: Option<RefCell<Vec<usize>>>,
     // What each hit was paid, a layer and a place in its `paid` each.
@@ -139,7 +139,7 @@ impl Layers {
             self.of.iter().enumerate().flat_map(|(l, layer)| layer.energy.iter().map(move |extra| (l, *extra)));
         (energy.collect(), self.met.iter().map(Cell::get).collect())
     }
-    // A layer that was not played, as gear whose every number is that far from one's to the other's. What it pays hits is
+    // A layer that was not played, as an effect whose every number is that far from one's to the other's. What it pays hits is
     // left to `Added::towards`.
     pub fn put_between(&mut self, [low, high]: [usize; 2], share: f64) {
         let (was, new) = (self.of.len(), self.of.len() + 1);
@@ -213,8 +213,11 @@ impl Fight {
         }
         self.layer != FIGHT
     }
-    pub(super) fn meet_holders(&self, on: usize, gear: G) {
-        self.pools[on].beside(gear).filter(|&other| other != self.layer).for_each(|l| self.layers.meet(self.layer, l));
+    pub(super) fn meet_holders(&self, on: usize, effect: E) {
+        self.pools[on]
+            .beside(effect)
+            .filter(|&other| other != self.layer)
+            .for_each(|l| self.layers.meet(self.layer, l));
     }
 
     pub(super) fn gain_beside(&mut self, gains: &[(Kind, f64)]) {
@@ -392,7 +395,7 @@ impl Fight {
         });
         &mut paying[at]
     }
-    // What the fight's own gear answers with these layers in it, and the others it looked at.
+    // What the fight's own effects answer with these layers in them, and the others they looked at.
     fn asked_with<T>(&mut self, with: &[usize], ask: impl FnOnce(&Fight) -> T) -> (T, Vec<usize>) {
         self.layers.with.clear();
         self.layers.with.extend(with);
@@ -434,7 +437,7 @@ impl Fight {
         answers.retain(|(_, answer)| answer != plain);
         answers
     }
-    // Whether a change of the running gear happens in the layer it runs in, and which others it alone happens in.
+    // Whether a change of the running effect happens in the layer it runs in, and which others it alone happens in.
     pub(super) fn layers_where(&mut self, when: &Trigger) -> (bool, Vec<usize>) {
         if self.layer != FIGHT {
             return (when.met(self), Vec::new());
@@ -451,16 +454,16 @@ impl Fight {
         }
         (false, apart.collect())
     }
-    // What the running gear of the fight pays the running hit, and what it would on top with each layer.
+    // What the running effect of the fight pays the running hit, and what it would on top with each layer.
     pub(super) fn pay_fight(&mut self, row: &mut Row) {
-        let (gear, word) = (self.gear, self.word);
-        let ((), asked) = self.asked_with(&[], |f| gear.pay(f, row));
+        let (effect, word) = (self.effect, self.word);
+        let ((), asked) = self.asked_with(&[], |f| effect.pay(f, row));
         if asked.is_empty() {
             return;
         }
         let lines = |f: &Fight| {
             let mut line = Row { log: Some(Vec::new()), ..Row::new(word) };
-            gear.pay(f, &mut line);
+            effect.pay(f, &mut line);
             let mut lines: Vec<StatLine> = line.log.unwrap_or_default().into_iter().map(|(_, line)| line).collect();
             lines.sort_by(in_order);
             lines
@@ -507,16 +510,16 @@ impl Fight {
         }
         plain
     }
-    // What the running gear pays the running hit, for its layer to keep.
+    // What the running effect pays the running hit, for its layer to keep.
     pub(super) fn pay_beside(&mut self) {
         let mut line = self.layers.line.take().unwrap_or_else(|| Box::new(Row::new(0)));
         line.word = self.word;
         line.log.get_or_insert_default().clear();
-        if self.gear.constant() {
-            line.pay(self.gear.stats, 1.0);
+        if self.effect.constant() {
+            line.pay(self.effect.stats, 1.0);
         }
         line.of[Stat::ER as usize] = 0.0;
-        self.gear.pay(self, &mut line);
+        self.effect.pay(self, &mut line);
         let lines = || line.log.iter().flatten().map(|(_, line)| *line);
         if lines().next().is_none() {
             self.layers.line = Some(line);

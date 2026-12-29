@@ -16,10 +16,10 @@ loaded! { [Weapon]:
     UNSPOKEN_RUE = weapon(Rarity::Limited, 21020107, UNSPOKEN_RUE_GEAR);
 }
 
-const BLAZING_BRILLIANCE_GEAR: [Gear; 5] = ranks!(R => {
+const BLAZING_BRILLIANCE_GEAR: [Effect; 5] = ranks!(R => {
     const FULL: i32 = 14;
     // Reaching the full 14 starts its 12s, and no stack lands while they run.
-    static SEARING_FEATHER: Gear = Gear {
+    static SEARING_FEATHER: Effect = Effect {
         name: "Blazing Brilliance: Crimson Phoenix",
         max_stacks: FULL,
         duration: Duration::By(|_, stacks| if stacks >= FULL { 60 * 12 } else { 0 }),
@@ -27,19 +27,19 @@ const BLAZING_BRILLIANCE_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
+    static GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
     fn gain(f: &mut Fight, n: i32) {
         if f.stacks_of(&SEARING_FEATHER) < FULL {
             f.apply(&SEARING_FEATHER, n);
         }
     }
-    Gear {
+    Effect {
         on_cast: Some(|f| {
             if f.casting(Cast::Skill) {
                 gain(f, 5);
             }
         }),
-        on_dealt: Some(|f| {
+        on_after_hit: Some(|f| {
             if !f.is_held(&GAP) {
                 gain(f, 1);
                 f.apply(&GAP, 1);
@@ -49,8 +49,8 @@ const BLAZING_BRILLIANCE_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const RED_SPRING_GEAR: [Gear; 5] = ranks!(R => {
-    static BEYOND_THE_CYCLE: Gear = Gear {
+const RED_SPRING_GEAR: [Effect; 5] = ranks!(R => {
+    static BEYOND_THE_CYCLE: Effect = Effect {
         name: "Red Spring: Beyond the Cycle",
         max_stacks: 3,
         duration: Duration::Frames(60 * 14),
@@ -58,15 +58,15 @@ const RED_SPRING_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
-    static BEYOND_THE_CYCLE_CONCERTO: Gear = Gear {
+    static GAP: Effect = Effect { duration: Duration::Frames(60), ..BUFF };
+    static BEYOND_THE_CYCLE_CONCERTO: Effect = Effect {
         name: "Red Spring: Beyond the Cycle (concerto)",
         duration: Duration::Frames(60 * 10),
         lost_on_swap: true,
         stats: &[(DmgBonus, [40.0, 50.0, 60.0, 70.0, 80.0][R], BASIC)],
         ..BUFF
     };
-    Gear {
+    Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Not(&Trigger::Held(&GAP)), Trigger::Type(&[BASIC])]),
             gives: &[own(&BEYOND_THE_CYCLE), own(&GAP)],
@@ -81,14 +81,14 @@ const RED_SPRING_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const EMERALD_SENTENCE_GEAR: [Gear; 5] = ranks!(R => {
-    static WHEN_A_HEART_SETTLES: Gear = Gear {
+const EMERALD_SENTENCE_GEAR: [Effect; 5] = ranks!(R => {
+    static WHEN_A_HEART_SETTLES: Effect = Effect {
         name: "Emerald Sentence: When A Heart Settles",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [20.0, 25.0, 30.0, 35.0, 40.0][R], ECHO)],
         ..BUFF
     };
-    static BAMBOO_CLEAVER: Gear = Gear {
+    static BAMBOO_CLEAVER: Effect = Effect {
         name: "Emerald Sentence: Bamboo Cleaver",
         max_stacks: 2,
         duration: Duration::Frames(60 * 12),
@@ -97,15 +97,15 @@ const EMERALD_SENTENCE_GEAR: [Gear; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    Gear {
+    Effect {
         on_cast: Some(|f| stack_per_echo(f, &BAMBOO_CLEAVER)),
         grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[team(&WHEN_A_HEART_SETTLES)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const GLINT_OF_CLOUDS_GEAR: [Gear; 5] = ranks!(R => {
-    static EVILS_SCOURGE: Gear = Gear {
+const GLINT_OF_CLOUDS_GEAR: [Effect; 5] = ranks!(R => {
+    static EVILS_SCOURGE: Effect = Effect {
         name: "Glint of Clouds: Evil's Scourge",
         max_stacks: 5,
         duration: Duration::By(|_, stacks| if stacks >= 5 { 60 * 30 } else { 60 * 2 }),
@@ -118,8 +118,8 @@ const GLINT_OF_CLOUDS_GEAR: [Gear; 5] = ranks!(R => {
         }],
         ..BUFF
     };
-    static GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
-    Gear {
+    static GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
+    Effect {
         grants: &[Change {
             when: Trigger::All(&[Trigger::Inflicts(&[&STRAIN_SHIFTING]), Trigger::Not(&Trigger::Held(&GAP))]),
             gives: &[own(&EVILS_SCOURGE), own(&GAP)],
@@ -129,8 +129,8 @@ const GLINT_OF_CLOUDS_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const FROSTBURN_GEAR: [Gear; 5] = ranks!(R => {
-    static SELF_NO_MORE: Gear = Gear {
+const FROSTBURN_GEAR: [Effect; 5] = ranks!(R => {
+    static SELF_NO_MORE: Effect = Effect {
         name: "Frostburn: Self No More",
         duration: Duration::Frames(60 * 6),
         stats: &[
@@ -139,14 +139,14 @@ const FROSTBURN_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    static SELF_NO_MORE_CHAFE: Gear = Gear {
+    static SELF_NO_MORE_CHAFE: Effect = Effect {
         name: "Frostburn: Self No More (chafe)",
         duration: Duration::Frames(60 * 6),
         stats: &[(Amp, [20.0, 25.0, 30.0, 35.0, 40.0][R], GLACIO_CHAFE)],
         when: Trigger::Active,
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Inflicts(&[&CHAFE]),
             gives: &[own(&SELF_NO_MORE), own(&SELF_NO_MORE_CHAFE)],
@@ -156,8 +156,8 @@ const FROSTBURN_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const EVERBRIGHT_POLESTAR_GEAR: [Gear; 5] = ranks!(R => {
-    static STARCHASER: Gear = Gear {
+const EVERBRIGHT_POLESTAR_GEAR: [Effect; 5] = ranks!(R => {
+    static STARCHASER: Effect = Effect {
         name: "Everbright Polestar: Starchaser",
         duration: Duration::Frames(60 * 8),
         stats: &[(DefIgnore, [32.0, 40.0, 48.0, 56.0, 64.0][R], LIBERATION)],
@@ -168,7 +168,7 @@ const EVERBRIGHT_POLESTAR_GEAR: [Gear; 5] = ranks!(R => {
         }],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Inflicts(&[&RUPTURE_SHIFTING, &BURST]),
             gives: &[own(&STARCHASER)],
@@ -178,15 +178,15 @@ const EVERBRIGHT_POLESTAR_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const DEFIERS_THORN_GEAR: [Gear; 5] = ranks!(R => {
-    static FREE_KNIGHTS_TARANTELLA: Gear = Gear {
+const DEFIERS_THORN_GEAR: [Effect; 5] = ranks!(R => {
+    static FREE_KNIGHTS_TARANTELLA: Effect = Effect {
         name: "Defier's Thorn: A Free Knight's Tarantella",
         duration: Duration::Frames(60 * 15),
         stats: &[(DefPen, [8.0, 10.0, 12.0, 14.0, 16.0][R], ANY)],
         pays: &[Pay { when: Trigger::Enemy(&EROSION), stats: &[(Amp, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)], ..PAY }],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Cast(&[Cast::Intro, Cast::Basic]),
             gives: &[own(&FREE_KNIGHTS_TARANTELLA)],
@@ -196,27 +196,27 @@ const DEFIERS_THORN_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const UNSPOKEN_RUE_GEAR: [Gear; 5] = ranks!(R => {
-    static LOCKED_THUNDER: Gear = Gear {
+const UNSPOKEN_RUE_GEAR: [Effect; 5] = ranks!(R => {
+    static LOCKED_THUNDER: Effect = Effect {
         name: "Unspoken Rue: Locked Thunder, Trapped Rain",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [30.0, 37.5, 45.0, 52.5, 60.0][R], ELECTRO)],
         ..BUFF
     };
-    static BINDING_MIND: Gear = Gear {
+    static BINDING_MIND: Effect = Effect {
         name: "Unspoken Rue: Binding Mind",
         duration: Duration::Frames(60 * 30),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], ELECTRO)],
         ..BUFF
     };
-    static YEARNING_MIND: Gear = Gear {
+    static YEARNING_MIND: Effect = Effect {
         name: "Unspoken Rue: Yearning Mind",
         duration: Duration::Frames(60 * 14),
         lost_on_swap: true,
         stats: &[(DmgBonus, [40.0, 50.0, 60.0, 70.0, 80.0][R], ELECTRO)],
         ..BUFF
     };
-    Gear {
+    Effect {
         at_cast: &[
             Change {
                 when: GAINED_UNISON,
@@ -235,20 +235,20 @@ const UNSPOKEN_RUE_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const UNFLICKERING_VALOR_GEAR: [Gear; 5] = ranks!(R => {
-    static LAUGHTER_PREVAILS_LIBERATION: Gear = Gear {
+const UNFLICKERING_VALOR_GEAR: [Effect; 5] = ranks!(R => {
+    static LAUGHTER_PREVAILS_LIBERATION: Effect = Effect {
         name: "Unflickering Valor: Laughter Prevails (liberation)",
         duration: Duration::Frames(60 * 10),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], BASIC)],
         ..BUFF
     };
-    static LAUGHTER_PREVAILS_BASIC: Gear = Gear {
+    static LAUGHTER_PREVAILS_BASIC: Effect = Effect {
         name: "Unflickering Valor: Laughter Prevails (basic)",
         duration: Duration::Frames(60 * 4),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], BASIC)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Cast(&[Cast::Liberation]),
             gives: &[own(&LAUGHTER_PREVAILS_LIBERATION)],
@@ -259,8 +259,8 @@ const UNFLICKERING_VALOR_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const AZURE_OATH_GEAR: [Gear; 5] = ranks!(R => {
-    static UNBENDING: Gear = Gear {
+const AZURE_OATH_GEAR: [Effect; 5] = ranks!(R => {
+    static UNBENDING: Effect = Effect {
         name: "Azure Oath: Unbending",
         duration: Duration::Frames(60 * 8),
         stats: &[
@@ -269,5 +269,5 @@ const AZURE_OATH_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    Gear { grants: &[Change { when: Trigger::Inflicts(&[&HAVOC_BANE]), gives: &[own(&UNBENDING)], ..CHANGE }], ..PIECE }
+    Effect { grants: &[Change { when: Trigger::Inflicts(&[&HAVOC_BANE]), gives: &[own(&UNBENDING)], ..CHANGE }], ..PIECE }
 });

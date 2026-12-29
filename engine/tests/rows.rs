@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -11,17 +11,15 @@ fn files_in(path: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(path).unwrap().map(|file| file.unwrap().path());
     entries.flat_map(|at| if at.is_dir() { files_in(&at) } else { vec![at] }).collect()
 }
-// The rows of whoever the code reads the data of (`M1105`, `B1105`), and whether each pays a stat: one that pays none
-// may be named alone.
-fn imported(code: TokenStream) -> HashMap<String, bool> {
+// The rows of whoever the code reads the data of (`M1105`, `B1105`), and the stats each pays.
+fn imported(code: TokenStream) -> HashMap<String, Value> {
     let buffs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../import/buffs");
-    let pays = |row: &Value| row["stats"].as_array().is_some_and(|stats| !stats.is_empty());
     let rows = |tree: TokenTree| match tree {
         TokenTree::Group(group) => imported(group.stream()),
         other => fs::read_to_string(buffs.join(format!("{}.json", other.to_string().trim_start_matches(['M', 'B']))))
             .map(|file| {
                 let rows = serde_json::from_str::<Map<String, Value>>(&file).unwrap();
-                rows.into_iter().map(|(id, row)| (id, pays(&row))).collect()
+                rows.into_iter().map(|(id, row)| (id, row["stats"].clone())).collect()
             })
             .unwrap_or_default(),
     };
@@ -30,37 +28,64 @@ fn imported(code: TokenStream) -> HashMap<String, bool> {
 
 fn is_gear(of: &Type) -> bool {
     match of {
-        Type::Path(path) => path.path.is_ident("Gear"),
+        Type::Path(path) => path.path.is_ident("Effect"),
         Type::Array(list) => is_gear(&list.elem),
         Type::Tuple(parts) => parts.elems.iter().any(is_gear),
         _ => false,
     }
 }
-fn texts(code: TokenStream) -> Vec<String> {
-    let of = |tree: TokenTree| match tree {
-        TokenTree::Group(group) => texts(group.stream()),
-        other => other
-            .to_string()
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
-            .map(String::from)
-            .into_iter()
-            .collect(),
-    };
-    code.into_iter().flat_map(of).collect()
+// A row of a kind of its own, as `import/` names it.
+fn formed(kind: &str, of: &[String]) -> Option<String> {
+    match (kind, of) {
+        ("buff", [id]) => Some(id.clone()),
+        ("passive" | "skill" | "bullet" | "tag", [id]) => Some(format!("{kind} {id}")),
+        ("sequence", [nth]) => Some(format!("S{nth}")),
+        ("sequence_skill", [nth, id]) => Some(format!("S{nth} {id}")),
+        ("sequence_bullet", [nth, id]) => Some(format!("S{nth} bullet {id}")),
+        _ => None,
+    }
 }
-fn is_id(row: &str) -> bool {
-    let number = ["bullet ", "skill ", "passive "].iter().find_map(|kind| row.strip_prefix(kind)).unwrap_or(row);
-    let is_number = !number.is_empty() && number.bytes().all(|c| c.is_ascii_digit());
-    is_number || matches!(row.as_bytes(), [b'S', b'1'..=b'6'])
+// The rows some code writes.
+fn texts(code: TokenStream) -> Vec<String> {
+    let trees: Vec<TokenTree> = code.into_iter().collect();
+    let mut rows = Vec::new();
+    let mut at = 0;
+    while at < trees.len() {
+        let formed = match (&trees[at], trees.get(at + 1)) {
+            (TokenTree::Ident(kind), Some(TokenTree::Group(of))) => formed(&kind.to_string(), &texts(of.stream())),
+            _ => None,
+        };
+        match (&trees[at], formed) {
+            (_, Some(row)) => {
+                rows.push(row);
+                at += 1;
+            }
+            (TokenTree::Literal(id), _) => rows.push(id.to_string()),
+            (TokenTree::Group(group), _) => rows.extend(texts(group.stream())),
+            _ => (),
+        }
+        at += 1;
+    }
+    rows
 }
 
-// What a gear says it is, its own file's consts read as part of it.
+// What an effect says it is, its own file's consts and functions read as part of it.
 #[derive(Default)]
 struct Says {
     rows: Option<Vec<String>>,
     read: Vec<String>,
-    is_marker: bool,
+    names_no_kind: bool,
+    heard: HashSet<String>,
+}
+// A number written in a list with no kind around it.
+fn is_bare(code: TokenStream) -> bool {
+    code.into_iter().any(|tree| match tree {
+        TokenTree::Group(list) if list.delimiter() == Delimiter::Bracket => {
+            list.stream().into_iter().any(|tree| matches!(tree, TokenTree::Literal(_)))
+        }
+        TokenTree::Group(group) => is_bare(group.stream()),
+        _ => false,
+    })
 }
 impl Says {
     fn hear(&mut self, code: TokenStream, consts: &HashMap<String, TokenStream>) {
@@ -70,23 +95,26 @@ impl Says {
                 Some(TokenTree::Group(asked)) if asked.delimiter() == Delimiter::Parenthesis => texts(asked.stream()),
                 _ => Vec::new(),
             };
+            let of_a_table = at > 0 && matches!(&trees[at - 1], TokenTree::Punct(dot) if dot.as_char() == '.');
             match tree {
                 TokenTree::Group(group) => self.hear(group.stream(), consts),
                 TokenTree::Ident(name) => match name.to_string().as_str() {
-                    "rows" if matches!(trees.get(at + 1), Some(TokenTree::Group(_))) => {
+                    "rows" if let Some(TokenTree::Group(list)) = trees.get(at + 1) => {
                         self.rows.get_or_insert_default().extend(asked());
+                        self.names_no_kind |= is_bare(list.stream());
                     }
-                    "buff" => {
+                    "buff" if of_a_table => {
                         self.rows.get_or_insert_default();
                         self.read.extend(asked());
                     }
-                    "line" => self.read.extend(asked()),
+                    "line" if of_a_table => self.read.extend(asked()),
                     "buffs" => {
                         self.rows.get_or_insert_default();
                     }
-                    "MARKER" => self.is_marker = true,
                     other => {
-                        if let Some(code) = consts.get(other) {
+                        if let Some(code) = consts.get(other)
+                            && self.heard.insert(other.into())
+                        {
                             self.hear(code.clone(), consts);
                         }
                     }
@@ -96,30 +124,33 @@ impl Says {
         }
     }
 }
-fn does_nothing(gear: &Expr) -> bool {
-    let Expr::Struct(gear) = gear else { return false };
+fn does_nothing(effect: &Expr) -> bool {
+    let Expr::Struct(effect) = effect else { return false };
     let is_named = |field: &Member| matches!(field, Member::Named(name) if name == "name");
-    let rest = gear.rest.as_ref().map(|rest| rest.to_token_stream().to_string());
-    gear.fields.iter().all(|field| is_named(&field.member)) && rest.as_deref() == Some("PIECE")
+    let rest = effect.rest.as_ref().map(|rest| rest.to_token_stream().to_string());
+    effect.fields.iter().all(|field| is_named(&field.member)) && rest.as_deref() == Some("PIECE")
 }
 
-fn wrong_with(gear: &Expr, consts: &HashMap<String, TokenStream>, imported: &HashMap<String, bool>) -> Option<String> {
-    if does_nothing(gear) {
+fn wrong_with(
+    effect: &Expr,
+    consts: &HashMap<String, TokenStream>,
+    imported: &HashMap<String, Value>,
+) -> Option<String> {
+    if does_nothing(effect) {
         return None;
     }
     let mut says = Says::default();
-    says.hear(gear.to_token_stream(), consts);
+    says.hear(effect.to_token_stream(), consts);
     let Some(rows) = says.rows else {
-        return (!says.is_marker).then(|| "names no `rows` and isn't a `MARKER`".into());
+        return Some("names no `rows`".into());
     };
-    if says.is_marker {
-        return Some("is a `MARKER` and names `rows`".into());
+    if says.names_no_kind {
+        return Some("names a row without its kind: `buff(..)`, `passive(..)`, `tag(..)`".into());
     }
-    if let Some(row) = rows.iter().find(|row| !is_id(row)) {
-        return Some(format!("{row:?} is no row"));
-    }
-    let pays = |row: &&String| imported.get(*row) == Some(&true);
-    let row = rows.iter().find(|row| pays(row) && !says.read.contains(row))?;
+    // A stat the import has is read from it: from the row, or from another that pays the very same.
+    let paid = |row: &String| imported.get(row).filter(|stats| stats.as_array().is_some_and(|stats| !stats.is_empty()));
+    let is_read = |stats: &Value| says.read.iter().any(|read| imported.get(read) == Some(stats));
+    let row = rows.iter().find(|row| paid(row).is_some_and(|stats| !is_read(stats)))?;
     Some(format!("writes {row} by hand, whose stat `import/` has: read it with `buff`, `buffs!` or `line`"))
 }
 
@@ -129,11 +160,12 @@ fn every_gear_says_what_it_stands_for() {
     for path in files_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/resonators")) {
         let file = syn::parse_file(&fs::read_to_string(&path).unwrap()).unwrap();
         let (imported, items) = (imported(file.to_token_stream()), file.items);
-        let gear_const = |item: &Item| match item {
-            Item::Const(of) if is_gear(&of.ty) => Some((of.ident.to_string(), of.expr.to_token_stream())),
+        let named = |item: &Item| match item {
+            Item::Const(of) => Some((of.ident.to_string(), of.expr.to_token_stream())),
+            Item::Fn(of) => Some((of.sig.ident.to_string(), of.block.to_token_stream())),
             _ => None,
         };
-        let consts = items.iter().filter_map(gear_const).collect();
+        let consts = items.iter().filter_map(named).collect();
         for item in &items {
             if let Item::Static(of) = item
                 && is_gear(&of.ty)

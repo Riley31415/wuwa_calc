@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1608, buff, line};
+use crate::buffs::B1608;
 use crate::echoes::jinzhou::HAVOC_ECLIPSE;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{NM_HECATE, NM_HECATE_MAINSLOT};
@@ -13,30 +13,38 @@ use crate::weapons::standard::COSMIC_RIPPLES;
 
 const KIT_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION };
 
-static REINCARNATE: Gear = Gear {
+static REINCARNATE: Effect = Effect {
     name: "Phrolova: Reincarnate",
-    rows: rows(&["1608001010"]),
-    lost_on: Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS]),
+    rows: rows(&[buff(1608001010)]),
+    lost_at_cast: Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS]),
     ..BUFF
 };
-static RESOLVING_CHORD: Gear = Gear {
+static RESOLVING_CHORD: Effect = Effect {
     name: "Phrolova: Resolving Chord",
-    rows: rows(&["1608006001"]),
-    lost_on: Trigger::Action(&[&WALTZ, &CURTAIN_CALL]),
+    rows: rows(&[buff(1608006001)]),
+    lost_at_cast: Trigger::Action(&[&WALTZ, &CURTAIN_CALL]),
     ..BUFF
 };
-const GIVES_REINCARNATE: Gear = Gear { at_cast: &[Change { gives: &[own(&REINCARNATE)], ..CHANGE }], ..BUFF };
+const GIVES_REINCARNATE: Effect = Effect { at_cast: &[Change { gives: &[own(&REINCARNATE)], ..CHANGE }], ..BUFF };
 
-static CURTAIN_CALL_READY: Gear = Gear { name: "Phrolova: Curtain Call Ready", rows: rows(&[]), ..BUFF };
-static CURTAIN_CALL_OPEN: Gear = MARKER;
-// Whether the leftmost note is Strings, Winds or Cadenza.
-static NOTE_LEFT: [Gear; 3] = [MARKER; 3];
+static CURTAIN_CALL_READY: Effect = Effect {
+    name: "Phrolova: Curtain Call Ready",
+    rows: rows(&[buff(1608301005)]),
+    lost_at_cast: Trigger::Action(&[&CURTAIN_CALL, &SUITE_OF_IMMORTALITY]),
+    ..BUFF
+};
+// Whether the note in front during Maestro is Strings, Winds or Cadenza.
+static NOTE_LEFT: [Effect; 3] = [
+    Effect { rows: rows(&[buff(1608302001)]), ..BUFF },
+    Effect { rows: rows(&[buff(1608302002)]), ..BUFF },
+    Effect { rows: rows(&[buff(1608302003)]), ..BUFF },
+];
 
 // Packed: bits 0-11 six 2-bit notes, oldest first (1 Strings, 2 Winds, 3 Cadenza), 12-15 the Echo cast chances left,
 // 16 always set so an empty store stays held.
-static NOTES: Gear = Gear {
+static NOTES: Effect = Effect {
     name: "Phrolova: Volatile Notes",
-    rows: rows(&["1608101001", "1608101002", "1608101003"]),
+    rows: rows(&[buff(1608101001), buff(1608101002), buff(1608101003)]),
     shows: Shows::Slots("-SWC", 6),
     max_stacks: 0xfffff,
     ..BUFF
@@ -48,10 +56,10 @@ const STRINGS_NOTE: i32 = 1;
 const WINDS_NOTE: i32 = 2;
 const CADENZA_NOTE: i32 = 3;
 
-static MAESTRO: Gear = Gear {
+static MAESTRO: Effect = Effect {
     name: "Phrolova: Maestro",
-    rows: rows(&["1608301004", "1608220002"]),
-    stats: &[line(B1608, "1608220002")],
+    rows: rows(&[buff(1608301004), buff(1608220002)]),
+    stats: &[B1608.line(1608220002)],
     tick: Some(Tick { every: Every::Frames(MAESTRO_TICK), fire: Fire::Now(consume_note), ..TICK }),
     on_cast: Some(|f| {
         if !f.triggered && ends_maestro(f.press) {
@@ -72,7 +80,7 @@ static MAESTRO: Gear = Gear {
     ..BUFF
 };
 const MAESTRO_TICK: i32 = 240;
-static ECHOES_SENT: Gear = Gear { rows: rows(&["passive 1608999001"]), ..BUFF };
+static ECHOES_SENT: Effect = Effect { rows: rows(&[passive(1608999001)]), ..BUFF };
 
 const GAINS_STRINGS: Bullet =
     Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], on_hit: Some(|f| gain_note(f, STRINGS_NOTE)), ..BULLET };
@@ -90,7 +98,7 @@ static BA2: Action = Action {
     input_priority: 1,
     after: &[&BA1, &HA],
     cast_position: Grounded,
-    lacks: &[&REINCARNATE, &MAESTRO, &CURTAIN_CALL_READY],
+    lacks: &[&REINCARNATE, &CURTAIN_CALL_READY],
     ..KIT_ACTION
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
@@ -100,7 +108,7 @@ static BA3: Action = Action {
     input_priority: 1,
     after: &[&BA2, &SUITE_OF_QUIETUS, &SUITE_OF_IMMORTALITY, &DC],
     bullets: &[GAINS_STRINGS],
-    gear: GIVES_REINCARNATE,
+    effect: GIVES_REINCARNATE,
     ..KIT_ACTION
 };
 static MA: Action = Action {
@@ -135,7 +143,7 @@ static WHISPERS: Action = Action {
         },
         Bullet { at: At::Frame(48), commit: Some(18), mv: Some(WHISPERS_HIT.mv), gives: WHISPERS_HIT.gives, ..BULLET },
     ],
-    gear: GIVES_REINCARNATE,
+    effect: GIVES_REINCARNATE,
     ..KIT_ACTION
 };
 const REINCARNATED: Action =
@@ -172,12 +180,9 @@ static WALTZ: Action = Action {
     end_position: Midair,
     empties: &[Forte1],
     holds: &[&RESOLVING_CHORD],
-    gear: Gear {
-        on_cast: Some(start_maestro),
-        on_end: Some(|f| {
-            f.revoke(&HECATE_BUSY);
-            hecate_next(f, 0, false);
-        }),
+    effect: Effect {
+        at_cast: &[Change { gives: &[own(&CURTAIN_CALL_READY)], ..CHANGE }],
+        on_end: Some(start_maestro),
         ..BUFF
     },
     ..KIT_ACTION
@@ -186,25 +191,25 @@ static CURTAIN_CALL: Action = Action {
     label: "Curtain Call",
     plays: &[play(M1608, "1608302 AM_Burst_NomalEnd")],
     cast_position: Grounded,
-    holds: &[&CURTAIN_CALL_OPEN],
-    gear: Gear { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
+    holds: &[&CURTAIN_CALL_READY],
+    effect: Effect { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
     ..KIT_ACTION
 };
 static CURTAIN_CALL_SWAP_IN: Action =
-    Action { input_priority: 2, holds: &[&CURTAIN_CALL_OPEN], ..on_input(&CURTAIN_CALL, Input::SwapIn) };
+    Action { input_priority: 2, holds: &[&CURTAIN_CALL_READY], ..on_input(&CURTAIN_CALL, Input::SwapIn) };
 
 static SUITE_OF_QUIETUS: Action = Action {
     label: "Suite of Quietus",
     plays: &[play(M1608, "1608401 AM_SkillQte")],
-    lacks: &[&MAESTRO],
+    lacks: &[&CURTAIN_CALL_READY],
     ..KIT_ACTION
 };
 static SUITE_OF_IMMORTALITY: Action = Action {
     label: "Suite of Immortality",
     plays: &[play(M1608, "1608402 AM_SkillQte_Pro")],
     empties: &[Forte1],
-    holds: &[&MAESTRO],
-    gear: Gear { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
+    holds: &[&CURTAIN_CALL_READY],
+    effect: Effect { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
     ..KIT_ACTION
 };
 static UNFINISHED_PIECE: Action = Action {
@@ -212,7 +217,7 @@ static UNFINISHED_PIECE: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear {
+    effect: Effect {
         at_cast: &[Change { gives: &[qte(&PHROLOVA_OUTRO)], ..CHANGE }],
         on_cast: Some(|f| {
             if f.is_held(&MAESTRO) {
@@ -228,7 +233,7 @@ const fn blow(at: i32, mv: f64) -> Bullet {
     Bullet { at: At::Frame(at), mv: Some(mv), ..BULLET }
 }
 const HECATE_MOVE: Action =
-    Action { node: Node::Liberation, gear: Gear { on_end: Some(hecate_ended), ..BUFF }, ..ACTION };
+    Action { node: Node::Liberation, effect: Effect { on_end: Some(hecate_ended), ..BUFF }, ..ACTION };
 const HECATE_1_DEF: Action = Action {
     label: "Basic - Hecate 1",
     element: HAVOC,
@@ -254,7 +259,7 @@ const HECATE_2_DEF: Action = Action {
 static HECATE_1: Action = Action { input: Input::Auto, ..HECATE_1_DEF };
 static HECATE_2: Action = Action { input: Input::Auto, ..HECATE_2_DEF };
 const ENHANCED: Action = Action {
-    gear: Gear { at_cast: &[Change { gives: &[own(&AFTERSOUND)], ..CHANGE }], ..HECATE_MOVE.gear },
+    effect: Effect { at_cast: &[Change { gives: &[own(&AFTERSOUND)], ..CHANGE }], ..HECATE_MOVE.effect },
     ..HECATE_MOVE
 };
 const STRINGS_DEF: Action = Action {
@@ -293,7 +298,7 @@ static HBA1: Action = Action {
     input: Input::Basic,
     input_priority: 1,
     holds: &[&MAESTRO],
-    gear: BUFF,
+    effect: BUFF,
     ..HECATE_1_DEF
 };
 static HBA2: Action = Action {
@@ -303,18 +308,18 @@ static HBA2: Action = Action {
     input_priority: 2,
     after: &[&HBA1],
     holds: &[&MAESTRO],
-    gear: BUFF,
+    effect: BUFF,
     ..HECATE_2_DEF
 };
 const COMMAND: Action = Action {
     input_priority: 2,
     after: &[&HBA2],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let enhanced = f.stacks_of(&HECATE_QUEUE) & ENHANCED_BITS;
             set_queue(f, enhanced, PLAYING_ENHANCED);
         }),
-        ..HECATE_MOVE.gear
+        ..HECATE_MOVE.effect
     },
     ..HECATE_MOVE
 };
@@ -406,7 +411,7 @@ fn cancel_moves(f: &mut Fight) {
 fn set_notes(f: &mut Fight, word: i32) {
     f.hold(&NOTES, word);
     for (note, left) in (STRINGS_NOTE..).zip(&NOTE_LEFT) {
-        f.hold(left, i32::from(word & 3 == note));
+        f.hold(left, i32::from(f.is_held(&MAESTRO) && word & 3 == note));
     }
 }
 // A full store drops its leftmost Strings or Winds and slides the later notes down for the new one; six Cadenzas drop
@@ -438,16 +443,13 @@ fn consume_note(f: &mut Fight) {
 }
 
 // Packed: bits 0-5 the enhanced attacks queued, 6-7 what she is playing, 16 always set so it stays held.
-static HECATE_QUEUE: Gear = Gear { rows: rows(&["1608301001"]), max_stacks: 0x1ffff, ..BUFF };
+static HECATE_QUEUE: Effect = Effect { rows: rows(&[buff(1608301001)]), max_stacks: 0x1ffff, ..BUFF };
 const QUEUE_HELD: i32 = 1 << 16;
 const ENHANCED_BITS: i32 = 63;
 const PLAYING_NOTHING: i32 = 0;
 const PLAYING_HECATE_1: i32 = 1;
 const PLAYING_HECATE_2: i32 = 2;
 const PLAYING_ENHANCED: i32 = 3;
-// Its stack count is the real frame Phrolova lands on, plus one: Hecate starts nothing on it.
-static ARRIVING: Gear = Gear { max_stacks: 1 << 24, ..MARKER };
-static HECATE_BUSY: Gear = MARKER;
 fn set_queue(f: &mut Fight, enhanced: i32, playing: i32) {
     f.hold(&HECATE_QUEUE, QUEUE_HELD | enhanced | (playing << 6));
 }
@@ -458,17 +460,7 @@ fn ends_maestro(p: P) -> bool {
     p.cast != Cast::None && !is_hecate(p) && !is_any(p, &[&HECATE_DODGE, &WALTZ, &UNFINISHED_PIECE])
 }
 
-static HECATE_HOLD: Action = Action {
-    label: "Hecate Hold",
-    gear: Gear {
-        on_cast: Some(|f| {
-            let lands_at = f.clock.real + f.waited;
-            f.hold_on(f.member_of(&PHROLOVA_RESONATOR), &ARRIVING, lands_at + 1);
-        }),
-        ..BUFF
-    },
-    ..ACTION
-};
+static HECATE_HOLD: Action = Action { label: "Hecate Hold", ..ACTION };
 fn hecate_hold(f: &Fight, next: P) -> Option<Wait> {
     let her = f.member_of(&PHROLOVA_RESONATOR);
     let queue = f.stacks_on(her, &HECATE_QUEUE);
@@ -509,7 +501,7 @@ fn hecate_next(f: &mut Fight, ended: i32, behind: bool) {
         return;
     }
     let queue = f.stacks_of(&HECATE_QUEUE);
-    if f.is_held(&HECATE_BUSY) || f.stacks_of(&ARRIVING) == f.clock.real + 1 || (queue >> 6) & 3 != PLAYING_NOTHING {
+    if (queue >> 6) & 3 != PLAYING_NOTHING {
         return;
     }
     let (enhanced, note) = (queue & ENHANCED_BITS, f.stacks_of(&NOTES) & 3);
@@ -521,7 +513,7 @@ fn hecate_next(f: &mut Fight, ended: i32, behind: bool) {
         (enhanced, PLAYING_HECATE_1, &HECATE_1)
     };
     set_queue(f, left, playing);
-    f.gear = &MAESTRO;
+    f.effect = &MAESTRO;
     if behind { f.queue_behind_next(f.who, next) } else { f.queue(next) }
 }
 fn queue_enhanced(f: &mut Fight, n: i32, behind: bool) {
@@ -538,44 +530,34 @@ fn queue_enhanced(f: &mut Fight, n: i32, behind: bool) {
     hecate_next(f, 0, behind);
 }
 
-fn sync_curtain_call(f: &mut Fight) {
-    let open = f.is_held(&MAESTRO) || f.is_held(&CURTAIN_CALL_READY);
-    f.hold(&CURTAIN_CALL_OPEN, i32::from(open));
-}
 fn start_maestro(f: &mut Fight) {
     f.apply(&MAESTRO, 1);
-    sync_curtain_call(f);
     let notes = f.stacks_of(&NOTES) & !(15 * ECHO_CHANCE);
     set_notes(f, notes | (10 * ECHO_CHANCE));
     cancel_moves(f);
     set_queue(f, 0, PLAYING_NOTHING);
-    f.apply(&HECATE_BUSY, 1);
+    hecate_next(f, 0, false);
 }
 fn end_maestro(f: &mut Fight, keeps_hits: bool) {
     if !f.is_held(&MAESTRO) {
         return;
     }
     f.revoke(&MAESTRO);
-    f.revoke(&HECATE_BUSY);
     if !keeps_hits {
         cancel_moves(f);
     }
-    if off_field(f) {
-        f.apply(&CURTAIN_CALL_READY, 1);
-    }
     set_queue(f, 0, PLAYING_NOTHING);
     set_notes(f, NO_NOTES);
-    sync_curtain_call(f);
 }
 
-static AFTERSOUND: Gear = Gear {
+static AFTERSOUND: Effect = Effect {
     name: "Phrolova: Aftersound",
-    rows: rows(&["1608250000", "1608250010", "1608250008", "1608250011"]),
+    rows: rows(&[buff(1608250000), buff(1608250010), buff(1608250008), buff(1608250011)]),
     max_stacks: 124,
     apply: Some(|f, row| {
         let held = f.stacks.min(24) as f64;
         let overflow = f.stacks as f64 - held;
-        let (each, past) = (line(B1608, "1608250008").1, line(B1608, "1608250011").1);
+        let (each, past) = (B1608.line(1608250008).1, B1608.line(1608250011).1);
         row.add(CritDmg, held * each + overflow * past, ANY);
         if f.runs(&SCARLET_CODA) && f.on_bullet(-1) {
             row.add(AddMv, 8255.0 * held, ANY);
@@ -583,10 +565,10 @@ static AFTERSOUND: Gear = Gear {
     }),
     ..BUFF
 };
-static ACCIDENTAL: Gear = Gear { name: "Inherent: Accidental", rows: rows(&["1608001005"]), ..BUFF };
-static INHERENT_1: Gear = Gear {
+static ACCIDENTAL: Effect = Effect { name: "Inherent: Accidental", rows: rows(&[buff(1608001005)]), ..BUFF };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Accidental",
-    rows: rows(&["1608200001"]),
+    rows: rows(&[buff(1608200001)]),
     at_cast: &[Change {
         when: Trigger::Any(&[
             Trigger::Action(&[&SUITE_OF_QUIETUS, &SUITE_OF_IMMORTALITY]),
@@ -597,13 +579,13 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Octet",
-    rows: rows(&["1608210002", "passive 1608210001"]),
+    rows: rows(&[buff(1608210002), passive(1608210001)]),
     at_start: &[Change { gives: &[own(&AFTERSOUND).n(10)], ..CHANGE }],
     ..PIECE
 };
-static PHROLOVA_OUTRO: Gear = Gear { name: "Phrolova: Outro", ..buffs!(B1608, "2002203311", "2002203312") };
+static PHROLOVA_OUTRO: Effect = Effect { name: "Phrolova: Outro", ..buffs!(B1608, 2002203311, 2002203312) };
 
 const APPARITION_HIT: Hit = play(M1608, "damage 1608004020").hits[0];
 static APPARITION: Action = Action {
@@ -622,9 +604,9 @@ static APPARITION: Action = Action {
 };
 
 const REINCARNATED_ATTACKS: Trigger = Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS]);
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Phrolova S1: A Key to Netherworld's Secrets",
-    rows: rows(&["S1", "1608310001"]),
+    rows: rows(&[sequence(1), buff(1608310001)]),
     on_start: Some(|f| {
         let word = f.stacks_of(&NOTES);
         set_notes(f, word | CADENZA_NOTE | (CADENZA_NOTE << 2));
@@ -634,19 +616,19 @@ static S1: Gear = Gear {
     when: REINCARNATED_ATTACKS,
     ..PIECE
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Phrolova S2: A Rope Tied to a Life Beyond",
-    rows: rows(&["S2", "1608320001"]),
+    rows: rows(&[sequence(2), buff(1608320001)]),
     at_cast: &[Change { when: Trigger::Action(&[&SCARLET_CODA]), gives: &[own(&AFTERSOUND).n(14)], ..CHANGE }],
     stats: &[(MulMv, 75.0, ANY)],
     when: Trigger::Action(&[&SCARLET_CODA]),
     ..PIECE
 };
 // The enemy's own ATK, where a stat here would pay whoever hits it.
-static S3_ATK_DOWN: Gear = Gear { name: "Phrolova S3: Target ATK -20%", stats: &[], ..buff(B1608, "1608330003") };
-static S3: Gear = Gear {
+static S3_ATK_DOWN: Effect = Effect { name: "Phrolova S3: Target ATK -20%", stats: &[], ..B1608.buff(1608330003) };
+static S3: Effect = Effect {
     name: "Phrolova S3: A Dagger to Cut Clean Obsessions",
-    rows: rows(&["1608330001", "1608330002", "passive 1608330002"]),
+    rows: rows(&[buff(1608330001), buff(1608330002), passive(1608330002)]),
     at_hit: &[Change { when: Trigger::Action(&[&CADENZA, &CADENZA_COMMAND]), gives: &[enemy(&S3_ATK_DOWN)], ..CHANGE }],
     on_cast: Some(|f| {
         if f.runs(&SCARLET_CODA) {
@@ -655,42 +637,42 @@ static S3: Gear = Gear {
             set_notes(f, held.fold(word, |all, shift| all | (CADENZA_NOTE << shift)));
         }
     }),
-    ..buff(B1608, "1608330001").worn()
+    ..B1608.buff(1608330001).worn()
 };
-static S4_TEAM: Gear = Gear {
+static S4_TEAM: Effect = Effect {
     name: "Phrolova S4: A Torch Illuminating the Path",
-    ..buffs!(B1608, "1608340002", "1608340003", "1608340004", "1608340005", "1608340006", "1608340007")
+    ..buffs!(B1608, 1608340002, 1608340003, 1608340004, 1608340005, 1608340006, 1608340007)
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Phrolova S4: A Torch Illuminating the Path",
-    rows: rows(&["1608340001"]),
+    rows: rows(&[buff(1608340001)]),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[team(&S4_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear = Gear { name: "Phrolova S5: A Forked Road in Fate's Heartland", ..PIECE };
-static S6: Gear = Gear {
+static S5: Effect = Effect { name: "Phrolova S5: A Forked Road in Fate's Heartland", ..PIECE };
+static S6: Effect = Effect {
     name: "Phrolova S6: A Night to Depart From Eternal Rest",
-    rows: rows(&["S6", "1608360001", "1608360002", "1608360003"]),
+    rows: rows(&[sequence(6), buff(1608360001), buff(1608360002), buff(1608360003)]),
     at_cast: &[Change { when: REINCARNATED_ATTACKS, plays: &[&APPARITION], ..CHANGE }],
     pays: &[
         Pay { when: Trigger::Action(NOTE_ATTACKS), stats: &[(MulMv, 24.0, ANY)], ..PAY },
         Pay {
             when: Trigger::All(&[Trigger::Held(&MAESTRO), Trigger::Active]),
-            stats: &[line(B1608, "1608360002")],
+            stats: &[B1608.line(1608360002)],
             ..PAY
         },
         Pay {
             when: Trigger::All(&[Trigger::Held(&MAESTRO), Trigger::Not(&Trigger::Active)]),
-            stats: &[line(B1608, "1608360003")],
+            stats: &[B1608.line(1608360003)],
             ..PAY
         },
     ],
     ..PIECE
 };
 
-// static MATRIX: Gear = Gear { name: "Phrolova: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
+// static MATRIX: Effect = Effect { name: "Phrolova: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static PHROLOVA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Phrolova",
         on_start: Some(|f| {
             let word = f.stacks_of(&NOTES);
@@ -701,10 +683,6 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
             if f.press.swap_out {
                 hecate_next(f, 0, true);
             }
-            if !f.triggered {
-                f.revoke(&CURTAIN_CALL_READY);
-            }
-            sync_curtain_call(f);
         }),
         ..PIECE
     },

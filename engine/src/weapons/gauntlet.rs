@@ -11,16 +11,16 @@ loaded! { [Weapon]:
     DAYBREAKERS_SPINE = weapon(Rarity::Limited, 21040056, DAYBREAKERS_SPINE_GEAR);
 }
 
-const VERITYS_HANDLE_GEAR: [Gear; 5] = ranks!(R => {
-    static AD_VERITATEM: Gear = Gear {
+const VERITYS_HANDLE_GEAR: [Effect; 5] = ranks!(R => {
+    static AD_VERITATEM: Effect = Effect {
         name: "Verity's Handle: Ad Veritatem",
         duration: Duration::Frames(60 * 8),
         stats: &[(DmgBonus, [48.0, 60.0, 72.0, 84.0, 96.0][R], LIBERATION)],
         lost_with_it: &[&EXTENSIONS],
         ..BUFF
     };
-    static EXTENSIONS: Gear = Gear { max_stacks: 3, ..BUFF };
-    Gear {
+    static EXTENSIONS: Effect = Effect { max_stacks: 3, ..BUFF };
+    Effect {
         on_cast: Some(|f| {
             if f.casting(Cast::Skill) && f.is_held(&EXTENSIONS) {
                 f.extend(&AD_VERITATEM, 60 * 5);
@@ -35,21 +35,21 @@ const VERITYS_HANDLE_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const IUNO_SIG_GEAR: [Gear; 5] = ranks!(R => {
+const IUNO_SIG_GEAR: [Effect; 5] = ranks!(R => {
     const DEF_IGNORE: f64 = [7.2, 8.4, 9.6, 10.8, 12.0][R];
-    static LIBERATION_DMG: Gear = Gear {
+    static LIBERATION_DMG: Effect = Effect {
         name: "Moongazer's Sigil: Plenilune Radiance (intro/lib)",
         duration: Duration::Frames(60 * 15),
         stats: &[(DmgBonus, [20.0, 25.0, 30.0, 35.0, 40.0][R], LIBERATION)],
         ..BUFF
     };
-    static FULL_STACKS: Gear = Gear {
+    static FULL_STACKS: Effect = Effect {
         name: "Moongazer's Sigil: Plenilune Radiance (intro)",
         duration: Duration::Frames(60 * 3),
         stats: &[(DefIgnore, 5.0 * DEF_IGNORE, LIBERATION)],
         ..BUFF
     };
-    static SHIELD_STACKS: Gear = Gear {
+    static SHIELD_STACKS: Effect = Effect {
         name: "Moongazer's Sigil: Plenilune Radiance (shield)",
         max_stacks: 5,
         duration: Duration::Frames(60 * 7),
@@ -58,7 +58,7 @@ const IUNO_SIG_GEAR: [Gear; 5] = ranks!(R => {
         when: Trigger::Not(&Trigger::Held(&FULL_STACKS)),
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[
             Change {
                 when: Trigger::Cast(&[Cast::Intro, Cast::Liberation]),
@@ -72,21 +72,21 @@ const IUNO_SIG_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const TRAGICOMEDY_GEAR: [Gear; 5] = ranks!(R => {
-    static FOOLS_WARBLE: Gear = Gear {
+const TRAGICOMEDY_GEAR: [Effect; 5] = ranks!(R => {
+    static FOOLS_WARBLE: Effect = Effect {
         name: "Tragicomedy: Fool's Warble",
         duration: Duration::Frames(60 * 3),
         stats: &[(DmgBonus, [48.0, 60.0, 72.0, 84.0, 96.0][R], HEAVY)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Basic, Cast::Intro]), gives: &[own(&FOOLS_WARBLE)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const BLAZING_JUSTICE_GEAR: [Gear; 5] = ranks!(R => {
-    static DARKNESS_BREAKER: Gear = Gear {
+const BLAZING_JUSTICE_GEAR: [Effect; 5] = ranks!(R => {
+    static DARKNESS_BREAKER: Effect = Effect {
         name: "Blazing Justice: Darkness Breaker",
         duration: Duration::Frames(60 * 6),
         stats: &[
@@ -95,14 +95,14 @@ const BLAZING_JUSTICE_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Basic]), gives: &[own(&DARKNESS_BREAKER)], ..CHANGE }],
         ..PIECE
     }
 });
 
-const DAYBREAKERS_SPINE_GEAR: [Gear; 5] = ranks!(R => {
-    static SUTURING_DAYLINE_STRAIN_SHIFTING: Gear = Gear {
+const DAYBREAKERS_SPINE_GEAR: [Effect; 5] = ranks!(R => {
+    static SUTURING_DAYLINE_STRAIN_SHIFTING: Effect = Effect {
         name: "Daybreaker's Spine: Suturing Dayline (strain shifting)",
         duration: Duration::Frames(60 * 6),
         stats: &[
@@ -111,13 +111,13 @@ const DAYBREAKERS_SPINE_GEAR: [Gear; 5] = ranks!(R => {
         ],
         ..BUFF
     };
-    static SUTURING_DAYLINE_BASIC: Gear = Gear {
+    static SUTURING_DAYLINE_BASIC: Effect = Effect {
         name: "Daybreaker's Spine: Suturing Dayline (basic)",
         duration: Duration::Frames(60 * 4),
         stats: &[(DmgBonus, [20.0, 25.0, 30.0, 35.0, 40.0][R], SPECTRO)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change {
             when: Trigger::Inflicts(&[&STRAIN_SHIFTING]),
             gives: &[own(&SUTURING_DAYLINE_STRAIN_SHIFTING)],
@@ -128,20 +128,20 @@ const DAYBREAKERS_SPINE_GEAR: [Gear; 5] = ranks!(R => {
     }
 });
 
-const SOLSWORN_CIPHERS_GEAR: [Gear; 5] = ranks!(R => {
-    static SUNWARD_INTRO: Gear = Gear {
+const SOLSWORN_CIPHERS_GEAR: [Effect; 5] = ranks!(R => {
+    static SUNWARD_INTRO: Effect = Effect {
         name: "Solsworn Ciphers: Sunward (intro)",
         duration: Duration::Frames(60 * 15),
         stats: &[(Amp, [32.0, 40.0, 48.0, 56.0, 64.0][R], ECHO)],
         ..BUFF
     };
-    static SUNWARD_ECHO: Gear = Gear {
+    static SUNWARD_ECHO: Effect = Effect {
         name: "Solsworn Ciphers: Sunward (echo)",
         duration: Duration::Frames(60 * 6),
         stats: &[(DefIgnore, [10.0, 12.5, 15.0, 17.5, 20.0][R], AERO)],
         ..BUFF
     };
-    Gear {
+    Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Intro, Cast::Echo]), gives: &[own(&SUNWARD_INTRO)], ..CHANGE }],
         after_hit: &[Change { when: Trigger::Type(&[ECHO]), gives: &[own(&SUNWARD_ECHO)], ..CHANGE }],
         ..PIECE

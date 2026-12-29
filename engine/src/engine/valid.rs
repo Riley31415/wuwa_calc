@@ -1,7 +1,7 @@
 use super::action::{Action, NEVER, P, Recharge};
+use super::effect::{E, Holder};
 use super::fight::{Fight, Member};
 use super::frames::Kind;
-use super::gear::{G, Holder};
 use super::stats::*;
 
 // What a press is asked against, where not the member's own last press and stand.
@@ -53,7 +53,7 @@ impl Fight {
             return Verdict::Missed;
         }
         let held = |g| self.holds(who, g);
-        let coming = |g: G| p.cast == Cast::Intro && self.is_handed(Holder::Next, g);
+        let coming = |g: E| p.cast == Cast::Intro && self.is_handed(Holder::Next, g);
         let met = a.holds.iter().all(|g| held(g) || coming(g))
             && !a.lacks.iter().any(|g| held(g))
             && p.needs.iter().all(|&need| self.bar_meets(who, need));

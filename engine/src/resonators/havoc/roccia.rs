@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1606, buff, line};
+use crate::buffs::B1606;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, HAVOC_ECLIPSE, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS,
     NM_CROWNLESS, NM_CROWNLESS_MAINSLOT,
@@ -16,9 +16,9 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
-static BEYOND_IMAGINATION: Gear = Gear {
+static BEYOND_IMAGINATION: Effect = Effect {
     name: "Roccia: Beyond Imagination",
-    rows: rows(&["1606009901", "1606009902", "1606009903", "1606009908", "1606009910"]),
+    rows: rows(&[buff(1606009901), buff(1606009902), buff(1606009903), buff(1606009908), buff(1606009910)]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -94,7 +94,7 @@ static ACROBATIC_TRICK: Action = Action {
     plays: &[play(M1606, "1606009 AM_Skill01")],
     end_position: Midair,
     casts: &[(Forte1, 100.0)],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -107,14 +107,8 @@ const RELAUNCH: Bullet = Bullet {
     }),
     ..MARK
 };
-const GOLDEN_RELAUNCH: Bullet = Bullet {
-    on_hit: Some(|f| {
-        if f.is_held(&GOLDEN_WINGS) {
-            f.apply(&BEYOND_IMAGINATION, 1);
-        }
-    }),
-    ..MARK
-};
+const GOLDEN_RELAUNCH: Bullet =
+    Bullet { at: At::Frame(24), at_hit: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..MARK };
 const FANTASY: Action = Action {
     node: Node::Forte,
     cast_position: Midair,
@@ -136,19 +130,34 @@ static REAL_FANTASY2: Action = Action {
     bullets: &[LANDING, Bullet { at: At::Frame(52), ..RELAUNCH }],
     ..FANTASY
 };
-const REAL_FANTASY3_DEF: Action =
-    Action { plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair")], after: &[&REAL_FANTASY2], ..FANTASY };
-static REAL_FANTASY3: Action =
-    Action { label: "Real Fantasy 3", end_position: Grounded, bullets: &[LANDING], ..REAL_FANTASY3_DEF };
-static REAL_FANTASY3_SUCCESS: Action = Action {
-    label: "Real Fantasy 3 (Success)",
+static REAL_FANTASY3: Action = Action {
+    label: "Real Fantasy 3",
+    plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair")],
+    after: &[&REAL_FANTASY2],
+    end_position: Grounded,
+    bullets: &[LANDING],
+    ..FANTASY
+};
+static REAL_FANTASY3_DIVE: Action = Action {
+    label: "Real Fantasy 3 (Dive)",
+    plays: &[
+        play(M1606, "1606021 AM_AirAttack01Pro_Start_LV3"),
+        play(M1606, "1606021 AM_AirAttack01Pro_Loop_LV3 midair"),
+    ],
+    after: &[&REAL_FANTASY2],
     input_priority: 2,
     holds: &[&BEYOND_IMAGINATION, &GOLDEN_WINGS],
-    chain_frame: Some(NEVER),
-    end_skill: Some(66),
-    anim_priority: &[(72, 5)],
-    bullets: &[LANDING, Bullet { at: At::Frame(56), ..GOLDEN_RELAUNCH }],
-    ..REAL_FANTASY3_DEF
+    ..FANTASY
+};
+const TOUCHDOWN: Action =
+    Action { cast: Cast::None, node: Node::Forte, input: Input::Auto, cast_position: Midair, ..ACTION };
+static REAL_FANTASY3_BOUNCE: Action = Action {
+    label: "Forte Mid-air - Real Fantasy 3 (Bounce)",
+    plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_02_LV3")],
+    after: &[&REAL_FANTASY3_DIVE],
+    holds: &[&GOLDEN_WINGS],
+    bullets: &[LANDING, GOLDEN_RELAUNCH],
+    ..TOUCHDOWN
 };
 // const FANTASY_FAIL: Action = Action {
 //     end_position: Grounded,
@@ -170,42 +179,47 @@ static REAL_FANTASY3_SUCCESS: Action = Action {
 //     after: &[&REAL_FANTASY1],
 //     ..FANTASY_FAIL
 // };
-const RECREATION: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair")],
-    after: &[&REAL_FANTASY3_SUCCESS, &REALITY_RECREATION],
-    cast_position: Midair,
-    ..BASIC_ATTACK
-};
 static REALITY_RECREATION: Action = Action {
     label: "Reality Recreation (S6)",
-    holds: &[&GOLDEN_WINGS_RELAUNCH],
-    bullets: &[LANDING, Bullet { at: At::Frame(55), ..GOLDEN_RELAUNCH }],
-    ..RECREATION
+    node: Node::Forte,
+    plays: &[
+        play(M1606, "1606027 AM_AirAttack01Pro_Start_GM6"),
+        play(M1606, "1606027 AM_AirAttack01Pro_Loop_GM6 midair"),
+    ],
+    after: &[&REAL_FANTASY3_BOUNCE, &RECREATION_BOUNCE],
+    cast_position: Midair,
+    holds: &[&BEYOND_IMAGINATION],
+    ..BASIC_ATTACK
 };
-static REALITY_RECREATION_FAIL: Action = Action {
-    label: "Reality Recreation (S6 Fail)",
+static RECREATION_BOUNCE: Action = Action {
+    label: "Forte Mid-air - Reality Recreation (S6 Bounce)",
+    plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_02_GM6")],
+    after: &[&REALITY_RECREATION],
     holds: &[&GOLDEN_WINGS],
-    lacks: &[&GOLDEN_WINGS_RELAUNCH],
+    bullets: &[LANDING, GOLDEN_RELAUNCH],
+    ..TOUCHDOWN
+};
+static RECREATION_LANDING: Action = Action {
+    label: "Forte Mid-air - Reality Recreation (S6 Landing)",
+    plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair").alone()],
+    after: &[&REALITY_RECREATION],
+    lacks: &[&GOLDEN_WINGS],
     end_position: Grounded,
-    chain_frame: Some(86),
-    end_skill: Some(94),
-    anim_priority: &[(43, 2)],
     bullets: &[LANDING],
-    ..RECREATION
+    ..TOUCHDOWN
 };
 const ANY_REAL_FANTASY: Trigger =
-    Trigger::Action(&[&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3, &REAL_FANTASY3_SUCCESS]);
+    Trigger::Action(&[&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3, &REAL_FANTASY3_DIVE, &REAL_FANTASY3_BOUNCE]);
 
 static COMMEDIA_IMPROVVISO: Action = Action {
     label: "Commedia Improvviso!",
     plays: &[play(M1606, "1606010 AM_Burst01")],
-    gear: Gear { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static COMMEDIA_ATK: Gear = Gear {
+static COMMEDIA_ATK: Effect = Effect {
     name: "Roccia: Commedia Improvviso!",
-    rows: rows(&["1606009907"]),
+    rows: rows(&[buff(1606009907)]),
     duration: Duration::Frames(60 * 30),
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
@@ -215,16 +229,16 @@ static APPLAUSE_PLEASE: Action = Action {
     label: "Applause, Please!",
     input: Input::SwapOut,
     cast: Cast::Outro,
-    gear: Gear { at_cast: &[Change { gives: &[qte(&APPLAUSE_HANDOFF)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&APPLAUSE_HANDOFF)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static APPLAUSE_HANDOFF: Gear = Gear { name: "Roccia: Outro", ..buffs!(B1606, "2002202611", "2002202612") };
+static APPLAUSE_HANDOFF: Effect = Effect { name: "Roccia: Outro", ..buffs!(B1606, 2002202611, 2002202612) };
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 
-static IMMERSIVE_PERFORMANCE: Gear = Gear { name: "Inherent: Immersive Performance", ..buff(B1606, "1606010002") };
-static INHERENT_1: Gear = Gear {
+static IMMERSIVE_PERFORMANCE: Effect = Effect { name: "Inherent: Immersive Performance", ..B1606.buff(1606010002) };
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Immersive Performance",
-    rows: rows(&["1606010001"]),
+    rows: rows(&[buff(1606010001)]),
     at_cast: &[Change {
         when: Trigger::Cast(&[Cast::Skill, Cast::Heavy]),
         gives: &[own(&IMMERSIVE_PERFORMANCE)],
@@ -243,9 +257,9 @@ static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
     bullets: &[Bullet { mv: Some(10000.0), ..BULLET }],
     ..ACTION
 };
-static INHERENT_2: Gear = Gear {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Super Attractive Magic Box",
-    rows: rows(&["1606010003", "2002202613", "2002202614"]),
+    rows: rows(&[buff(1606010003), buff(2002202613), buff(2002202614)]),
     every_cast: Some(|f| {
         let handed = f.stacks_on(f.active, &APPLAUSE_HANDOFF) > 0 || f.is_handed(Holder::Qte, &APPLAUSE_HANDOFF);
         if f.press.input == Input::Intro && handed {
@@ -255,9 +269,9 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Roccia S1: When Shadows Engulf the Hull",
-    rows: rows(&["1606010101", "1606010110", "1606010120"]),
+    rows: rows(&[buff(1606010101), buff(1606010110), buff(1606010120)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&ACROBATIC_TRICK]),
         gains: &[(Concerto, 1000.0), (Forte1, 100.0)],
@@ -265,76 +279,72 @@ static S1: Gear = Gear {
     }],
     ..PIECE
 };
-static LUCEANITE_GLEAMS: Gear = Gear {
+static LUCEANITE_GLEAMS: Effect = Effect {
     name: "Roccia S2: When the Luceanite Gleams",
-    rows: rows(&["1606010210", "1606010220"]),
-    expires_by: 0,
-    pays: &[Pay { when: Trigger::Stacks(3), stats: &[line(B1606, "1606010220")], ..PAY }],
-    ..buff(B1606, "1606010210")
+    rows: rows(&[buff(1606010210), buff(1606010220)]),
+    pays: &[Pay { when: Trigger::Stacks(3), stats: &[B1606.line(1606010220)], ..PAY }],
+    ..B1606.buff(1606010210)
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Roccia S2: When the Luceanite Gleams",
-    rows: rows(&["1606010201", "1606010202"]),
-    at_cast: &[Change { when: ANY_REAL_FANTASY, gives: &[team(&LUCEANITE_GLEAMS)], ..CHANGE }],
-    ..PIECE
-};
-static HEART_SEES: Gear =
-    Gear { name: "Roccia S3: When the Heart Sees and Hands Feel", ..buffs!(B1606, "1606010310", "1606010320") };
-static S3: Gear = Gear {
-    name: "Roccia S3: When the Heart Sees and Hands Feel",
-    rows: rows(&["1606010301"]),
-    at_cast: &[Change { when: Trigger::Action(&[&PERO_HELP]), gives: &[own(&HEART_SEES)], ..CHANGE }],
-    ..PIECE
-};
-static WONDERS_GATHER: Gear = Gear {
-    name: "Roccia S4: When Wonders Gather in the Box",
-    rows: rows(&["1606010410", "S4"]),
-    duration: Duration::Frames(60 * 12),
-    stats: &[line(B1606, "S4")],
-    when: Trigger::Any(&[ANY_REAL_FANTASY, Trigger::Action(&[&REALITY_RECREATION, &REALITY_RECREATION_FAIL])]),
-    ..BUFF
-};
-static S4: Gear = Gear {
-    name: "Roccia S4: When Wonders Gather in the Box",
-    rows: rows(&["1606010401"]),
-    at_cast: &[Change { when: Trigger::Action(&[&ACROBATIC_TRICK]), gives: &[own(&WONDERS_GATHER)], ..CHANGE }],
-    ..PIECE
-};
-static S5: Gear = Gear {
-    name: "Roccia S5: When Dreams Are Reborn on Stage",
-    rows: rows(&["S5"]),
-    pays: &[
-        Pay { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), stats: &[line(B1606, "S5 1606010")], ..PAY },
-        Pay { when: Trigger::Action(&[&HA_END]), stats: &[line(B1606, "S5 1606014")], ..PAY },
-    ],
-    ..PIECE
-};
-static GOLDEN_WINGS: Gear =
-    Gear { name: "Roccia S6: When the Golden Wings Fly", when: ANY_REAL_FANTASY, ..buff(B1606, "1606010610") };
-// Golden Wings less 55 frames: held at the cast, the wings still stand on its frame-55 relaunch.
-static GOLDEN_WINGS_RELAUNCH: Gear =
-    Gear { name: "Roccia S6: Golden Wings (relaunch)", duration: Duration::Frames(60 * 12 - 55), ..MARKER };
-static S6: Gear = Gear {
-    name: "Roccia S6: When the Golden Wings Fly",
-    rows: rows(&["1606010601"]),
+    rows: rows(&[buff(1606010201), buff(1606010202)]),
     at_cast: &[Change {
-        when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]),
-        gives: &[own(&GOLDEN_WINGS), own(&GOLDEN_WINGS_RELAUNCH)],
+        when: Trigger::All(&[ANY_REAL_FANTASY, Trigger::Cast(&[Cast::Basic])]),
+        gives: &[team(&LUCEANITE_GLEAMS)],
         ..CHANGE
     }],
     ..PIECE
 };
+static HEART_SEES: Effect =
+    Effect { name: "Roccia S3: When the Heart Sees and Hands Feel", ..buffs!(B1606, 1606010310, 1606010320) };
+static S3: Effect = Effect {
+    name: "Roccia S3: When the Heart Sees and Hands Feel",
+    rows: rows(&[buff(1606010301)]),
+    at_cast: &[Change { when: Trigger::Action(&[&PERO_HELP]), gives: &[own(&HEART_SEES)], ..CHANGE }],
+    ..PIECE
+};
+static WONDERS_GATHER: Effect = Effect {
+    name: "Roccia S4: When Wonders Gather in the Box",
+    rows: rows(&[buff(1606010410), sequence(4)]),
+    duration: Duration::Frames(60 * 12),
+    stats: &[B1606.line(sequence(4))],
+    when: Trigger::Any(&[ANY_REAL_FANTASY, Trigger::Action(&[&RECREATION_BOUNCE, &RECREATION_LANDING])]),
+    ..BUFF
+};
+static S4: Effect = Effect {
+    name: "Roccia S4: When Wonders Gather in the Box",
+    rows: rows(&[buff(1606010401)]),
+    at_cast: &[Change { when: Trigger::Action(&[&ACROBATIC_TRICK]), gives: &[own(&WONDERS_GATHER)], ..CHANGE }],
+    ..PIECE
+};
+static S5: Effect = Effect {
+    name: "Roccia S5: When Dreams Are Reborn on Stage",
+    rows: rows(&[sequence(5)]),
+    pays: &[
+        Pay { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), stats: &[B1606.line(sequence_skill(5, 1606010))], ..PAY },
+        Pay { when: Trigger::Action(&[&HA_END]), stats: &[B1606.line(sequence_skill(5, 1606014))], ..PAY },
+    ],
+    ..PIECE
+};
+static GOLDEN_WINGS: Effect =
+    Effect { name: "Roccia S6: When the Golden Wings Fly", when: ANY_REAL_FANTASY, ..B1606.buff(1606010610) };
+static S6: Effect = Effect {
+    name: "Roccia S6: When the Golden Wings Fly",
+    rows: rows(&[buff(1606010601)]),
+    at_cast: &[Change { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), gives: &[own(&GOLDEN_WINGS)], ..CHANGE }],
+    ..PIECE
+};
 
-static MATRIX: Gear = Gear {
+static MATRIX: Effect = Effect {
     name: "Roccia: Matrix Buff",
-    rows: rows(&[]),
+    rows: rows(&[buff(9102000102), buff(9102000303)]),
     stats: matrix_stats!(20.0),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static MATRIX_TEAM: Gear = Gear {
+static MATRIX_TEAM: Effect = Effect {
     name: "Roccia: Matrix Buff",
-    rows: rows(&[]),
+    rows: rows(&[buff(9102000304)]),
     duration: Duration::Frames(60 * 30),
     stats: &[(DmgBonus, 20.0, HAVOC)],
     ..BUFF
@@ -399,26 +409,10 @@ pub static ROCCIA_MDPS: Loadout = Loadout {
         if sequence < 6 {
             return vec![];
         }
-        vec![rotation![
-            PERO_HELP,
-            BA4,
-            COMMEDIA_IMPROVVISO,
-            ACROBATIC_TRICK.insta(),
-            DODGE,
-            JUMP,
-            REAL_FANTASY1,
-            REAL_FANTASY2,
-            REAL_FANTASY3_SUCCESS,
-            REALITY_RECREATION,
-            REALITY_RECREATION,
-            REALITY_RECREATION,
-            REALITY_RECREATION,
-            REALITY_RECREATION,
-            REALITY_RECREATION,
-            REALITY_RECREATION,
-            REALITY_RECREATION_FAIL,
-            APPLAUSE_PLEASE,
-        ]]
+        let opener = rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), DODGE, JUMP];
+        let fantasy = rotation![REAL_FANTASY1, REAL_FANTASY2, REAL_FANTASY3_DIVE, REAL_FANTASY3_BOUNCE];
+        let bounces = (0..7).flat_map(|_| rotation![REALITY_RECREATION, RECREATION_BOUNCE]).collect();
+        vec![[opener, fantasy, bounces, rotation![REALITY_RECREATION, RECREATION_LANDING, APPLAUSE_PLEASE]].concat()]
     },
     ..ROCCIA_LOADOUT
 };

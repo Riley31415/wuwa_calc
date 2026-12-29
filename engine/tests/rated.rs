@@ -105,16 +105,17 @@ fn a_build_deals_in_a_shared_fight_what_it_does_in_its_own() {
     assert!(alike > 50, "{alike} builds");
 }
 
-const LAPSES: Gear = Gear { max_stacks: 3, duration: Duration::Frames(100), stats: &[(CritDmg, 60.0, ANY)], ..BUFF };
-static CONSTANT: Gear = Gear { worn: true, ..LAPSES };
-static STEADY: Gear = LAPSES;
-static ASKED: Gear = Gear { when: Trigger::If(|_| true), ..LAPSES };
-static STEADY_STACKS: Gear = Gear { per_stack: true, ..LAPSES };
-static ASKED_STACKS: Gear = Gear { per_stack: true, when: Trigger::If(|_| true), ..LAPSES };
+const LAPSES: Effect =
+    Effect { max_stacks: 3, duration: Duration::Frames(100), stats: &[(CritDmg, 60.0, ANY)], ..BUFF };
+static CONSTANT: Effect = Effect { worn: true, ..LAPSES };
+static STEADY: Effect = LAPSES;
+static ASKED: Effect = Effect { when: Trigger::If(|_| true), ..LAPSES };
+static STEADY_STACKS: Effect = Effect { per_stack: true, ..LAPSES };
+static ASKED_STACKS: Effect = Effect { per_stack: true, when: Trigger::If(|_| true), ..LAPSES };
 macro_rules! puts_up {
-    ($gear:expr) => {
+    ($effect:expr) => {
         LazyLock::new(|| {
-            const WORN: Gear = Gear { at_hit: &[Change { gives: &[own(&$gear)], ..CHANGE }], ..PIECE };
+            const WORN: Effect = Effect { at_hit: &[Change { gives: &[own(&$effect)], ..CHANGE }], ..PIECE };
             weapon(Rarity::Limited, 21010074, [WORN; 5])
         })
     };
@@ -162,24 +163,24 @@ fn gear_that_comes_and_goes_pays_the_same_however_it_is_summed() {
     assert!(played > 20, "{played} teams");
 }
 
-static TICKED: Gear = Gear { max_stacks: 9999, stats: &[(CritDmg, 10.0, ANY)], per_stack: true, ..BUFF };
+static TICKED: Effect = Effect { max_stacks: 9999, stats: &[(CritDmg, 10.0, ANY)], per_stack: true, ..BUFF };
 const TICKS: Tick = Tick { every: Every::Frames(10), fire: Fire::Now(|f| f.apply(&TICKED, 1)), ..TICK };
 macro_rules! ticks_for {
     ($($frames:literal),+) => {
         [$({
-            static GATE: Gear = Gear { duration: Duration::Frames($frames), ..BUFF };
-            static GATED: Gear =
-                Gear { tick: Some(Tick { every: Every::By(|f| 10 * f.stacks_of(&GATE)), ..TICKS }), ..BUFF };
-            static LASTING: Gear = Gear { duration: Duration::Frames($frames), tick: Some(TICKS), ..BUFF };
-            const PUTS_UP: [Gear; 2] = [
-                Gear { at_start: &[Change { gives: &[own(&LASTING)], ..CHANGE }], ..PIECE },
-                Gear { at_start: &[Change { gives: &[own(&GATE), own(&GATED)], ..CHANGE }], ..PIECE },
+            static GATE: Effect = Effect { duration: Duration::Frames($frames), ..BUFF };
+            static GATED: Effect =
+                Effect { tick: Some(Tick { every: Every::By(|f| 10 * f.stacks_of(&GATE)), ..TICKS }), ..BUFF };
+            static LASTING: Effect = Effect { duration: Duration::Frames($frames), tick: Some(TICKS), ..BUFF };
+            const PUTS_UP: [Effect; 2] = [
+                Effect { at_start: &[Change { gives: &[own(&LASTING)], ..CHANGE }], ..PIECE },
+                Effect { at_start: &[Change { gives: &[own(&GATE), own(&GATED)], ..CHANGE }], ..PIECE },
             ];
             PUTS_UP
         }),+]
     };
 }
-fn ticking() -> [[Gear; 2]; 5] {
+fn ticking() -> [[Effect; 2]; 5] {
     ticks_for!(397, 597, 797, 997, 1197)
 }
 static LASTING: Weapons = LazyLock::new(|| weapon(Rarity::Limited, 21010074, ticking().map(|[lasting, _]| lasting)));
@@ -201,7 +202,7 @@ fn a_timer_stands_still_from_the_frame_what_it_goes_by_runs_out() {
     assert!(played > 100, "{played} fights");
 }
 
-static WHILE_IT_HITS: Gear = Gear {
+static WHILE_IT_HITS: Effect = Effect {
     duration: Duration::By(|f, _| f.left(f.who, &WHILE_IT_HITS).max(f.press.last_hit + 1)),
     pauses: true,
     ..BUFF
@@ -216,7 +217,7 @@ fn finds_what_its_cast_put_up(f: &mut Fight) {
     }
 }
 static PROBE: Weapons = LazyLock::new(|| {
-    const PROBES: Gear = Gear {
+    const PROBES: Effect = Effect {
         at_cast: &[Change { gives: &[own(&WHILE_IT_HITS)], ..CHANGE }],
         on_hit: Some(finds_what_its_cast_put_up),
         ..PIECE
@@ -280,7 +281,7 @@ macro_rules! flickering {
     };
     ($bar:expr; $($frames:literal),+) => {
         [$({
-            static FLICKER: Gear = Gear {
+            static FLICKER: Effect = Effect {
                 tick: Some(Tick {
                     every: Every::Frames($frames),
                     fire: Fire::Now(|f| {
@@ -292,7 +293,7 @@ macro_rules! flickering {
                 }),
                 ..BUFF
             };
-            const PUTS_UP: Gear = Gear { at_start: &[Change { gives: &[own(&FLICKER)], ..CHANGE }], ..PIECE };
+            const PUTS_UP: Effect = Effect { at_start: &[Change { gives: &[own(&FLICKER)], ..CHANGE }], ..PIECE };
             PUTS_UP
         }),+]
     };

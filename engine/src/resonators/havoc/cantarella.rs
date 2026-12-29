@@ -1,6 +1,6 @@
 use super::phrolova::is_hecate;
 use crate::buffs;
-use crate::buffs::{B1607, buff};
+use crate::buffs::B1607;
 use crate::echoes::jinzhou::{
     FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, NM_CROWNLESS, REJUVENATING_GLOW,
 };
@@ -17,17 +17,17 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 
-static MIRAGE: Gear = Gear {
+static MIRAGE: Effect = Effect {
     name: "Cantarella: Mirage",
-    rows: rows(&["1607301011"]),
+    rows: rows(&[buff(1607301011)]),
     duration: Duration::Frames(60 * 8),
     after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&MIRAGE)], ..CHANGE }],
     lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
     ..BUFF
 };
 // Which sting a swap in goes on with, 2 or 3.
-static STING_NEXT: [Gear; 2] =
-    [Gear { rows: rows(&["1607101001"]), ..BUFF }, Gear { rows: rows(&["1607101002"]), ..BUFF }];
+static STING_NEXT: [Effect; 2] =
+    [Effect { rows: rows(&[buff(1607101001)]), ..BUFF }, Effect { rows: rows(&[buff(1607101002)]), ..BUFF }];
 
 static BA1: Action = Action {
     label: "Illusion Collapse 1",
@@ -67,10 +67,10 @@ static DELUSIVE_DIVE: Action = Action {
     casts: &[(Stamina, -2000.0)],
     end_position: Midair,
     needs: TRANCE,
-    gear: Gear { at_cast: &[Change { gives: &[own(&MIRAGE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&MIRAGE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
-const PAYS_MIDAIR: Gear = Gear {
+const PAYS_MIDAIR: Effect = Effect {
     on_cast: Some(|f| {
         if f.me().position == Midair {
             f.add_stamina(-500.0);
@@ -87,7 +87,7 @@ const PHANTOM_STING: Action = Action {
     needs: TRANCE,
     holds: &[&MIRAGE],
     bullets: &[SPENDS_TRANCE],
-    gear: PAYS_MIDAIR,
+    effect: PAYS_MIDAIR,
     ..KIT_ACTION
 };
 static STING1: Action = Action {
@@ -132,7 +132,7 @@ static FLICKERING_REVERIE: Action = Action {
     input_priority: 1,
     holds: &[&MIRAGE],
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
-    gear: Gear { after_hit: LEAVES_DREAM, ..BUFF },
+    effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
     ..KIT_ACTION
 };
 static PERCEPTION_DRAIN: Action = Action {
@@ -145,7 +145,7 @@ static PERCEPTION_DRAIN: Action = Action {
     needs: &[Need::Least(Forte2, 3.0)],
     holds: &[&MIRAGE],
     casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
-    gear: Gear { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
+    effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
     ..KIT_ACTION
 };
 
@@ -153,7 +153,7 @@ static BENEATH_THE_SEA: Action = Action {
     label: "Beneath the Sea",
     subcast: Cast::Echo,
     plays: &[play(M1607, "1607301 AM_Burst01")],
-    gear: Gear {
+    effect: Effect {
         on_cast: Some(|f| {
             let ticks = if f.is_held(&S5) { 26 } else { 21 };
             f.hold_on(f.team(), &DIFFUSION, ticks);
@@ -169,17 +169,17 @@ static DIFFUSION_TICK: Action = Action {
     field: true,
     ..ACTION
 };
-static DIFFUSION: Gear = Gear {
+static DIFFUSION: Effect = Effect {
     name: "Cantarella: Diffusion",
-    rows: rows(&["1607301302", "1607301308"]),
+    rows: rows(&[buff(1607301302), buff(1607301308)]),
     max_stacks: 26,
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| answer_field(f, &DIFFUSION_ANSWERS, &[&DIFFUSION_TICK])),
     lost_with_it: &[&DIFFUSION_ANSWERS],
     ..BUFF
 };
-static DIFFUSION_ANSWERS: Gear = Gear {
-    rows: rows(&["1607301304", "passive 1607301301"]),
+static DIFFUSION_ANSWERS: Effect = Effect {
+    rows: rows(&[buff(1607301304), passive(1607301301)]),
     ..answering(&CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1))
 };
 
@@ -191,7 +191,7 @@ static RIPPLE_REBIRTH: Action = Action {
     label: "Ripple (Abyssal Rebirth)",
     input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
-    gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..RIPPLE_DEF
 };
 const TIDAL_SURGE_DEF: Action = Action {
@@ -210,7 +210,7 @@ static TIDAL_SURGE_REBIRTH: Action = Action {
     label: "Tidal Surge (Abyssal Rebirth)",
     input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
-    gear: Gear { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
     ..TIDAL_SURGE_DEF
 };
 static GENTLE_TENTACLES: Action = Action {
@@ -218,7 +218,7 @@ static GENTLE_TENTACLES: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[qte(&CANTARELLA_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[qte(&CANTARELLA_OUTRO)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
 
@@ -231,16 +231,16 @@ static JOLT: Action = Action {
 };
 const DREAM_FRAMES: i32 = 402;
 const INFLICTS_DREAM: &[&Action] = &[&FLICKERING_REVERIE, &PERCEPTION_DRAIN, &BENEATH_THE_SEA];
-static HAZY_DREAM: Gear = Gear {
+static HAZY_DREAM: Effect = Effect {
     name: "Cantarella: Hazy Dream",
     rows: rows(&[
-        "1607210101",
-        "1607210102",
-        "1607210103",
-        "1607210201",
-        "1607210202",
-        "1607210203",
-        "passive 1607301105",
+        buff(1607210101),
+        buff(1607210102),
+        buff(1607210103),
+        buff(1607210201),
+        buff(1607210202),
+        buff(1607210203),
+        passive(1607301105),
     ]),
     duration: Duration::Frames(DREAM_FRAMES),
     every_hit: Some(|f| {
@@ -263,9 +263,9 @@ static HAZY_DREAM: Gear = Gear {
     ..BUFF
 };
 
-static ABYSSAL_REBIRTH: Gear = Gear {
+static ABYSSAL_REBIRTH: Effect = Effect {
     name: "Cantarella: Abyssal Rebirth",
-    rows: rows(&["1607510004", "passive 1607510004"]),
+    rows: rows(&[buff(1607510004), passive(1607510004)]),
     max_stacks: 6,
     duration: Duration::Frames(60 * 25),
     every_cast: Some(|f| {
@@ -282,64 +282,65 @@ static ABYSSAL_REBIRTH: Gear = Gear {
     lost_with_it: &[&REBIRTH_ECHOES],
     ..BUFF
 };
-static REBIRTH_ECHOES: Gear = Gear { rows: rows(&["passive 1607510004"]), ..BUFF };
+static REBIRTH_ECHOES: Effect = Effect { rows: rows(&[passive(1607510004)]), ..BUFF };
 
-static CANTARELLA_OUTRO: Gear = Gear { name: "Cantarella: Outro", ..buffs!(B1607, "2002202911", "2002202912") };
-static INHERENT_1: Gear = Gear { name: "Inherent: \"Cure\"", ..buff(B1607, "1607530000").worn() };
-static POISON: Gear = Gear { name: "Inherent: Poison", expires_by: 0, ..buff(B1607, "1607540001") };
-static INHERENT_2: Gear = Gear {
+static CANTARELLA_OUTRO: Effect = Effect { name: "Cantarella: Outro", ..buffs!(B1607, 2002202911, 2002202912) };
+static INHERENT_1: Effect = Effect { name: "Inherent: \"Cure\"", ..B1607.buff(1607530000).worn() };
+static POISON: Effect = Effect { name: "Inherent: Poison", ..B1607.buff(1607540001) };
+static INHERENT_2: Effect = Effect {
     name: "Inherent: \"Poison\"",
-    rows: rows(&["1607540000"]),
+    rows: rows(&[buff(1607540000)]),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&POISON)], ..CHANGE }],
     ..PIECE
 };
 
 const SKILLS: Trigger = Trigger::Action(&[&GRACEFUL_STEP, &FLICKERING_REVERIE, &PERCEPTION_DRAIN]);
 const ON_LIBERATION: Trigger = Trigger::Action(&[&BENEATH_THE_SEA]);
-static S1: Gear = Gear {
+static S1: Effect = Effect {
     name: "Cantarella S1: Embrace the Endless Waves",
-    rows: rows(&["S1", "1607100107"]),
+    rows: rows(&[sequence(1), buff(1607100107)]),
     at_cast: &[Change { when: SKILLS, gains: &[(Forte1, 1.0)], ..CHANGE }],
     stats: &[(MulMv, 50.0, ANY)],
     when: SKILLS,
     ..PIECE
 };
-static S2: Gear = Gear {
+static S2: Effect = Effect {
     name: "Cantarella S2: Surrender to the Illusive Reverie",
-    rows: rows(&["S2", "1607210101"]),
+    rows: rows(&[sequence(2), buff(1607210101)]),
     after_hit: &[Change { when: ON_LIBERATION, gives: &[enemy(&HAZY_DREAM)], ..CHANGE }],
     stats: &[(MulMv, 245.0, ANY)],
     when: Trigger::Action(&[&JOLT]),
     ..PIECE
 };
-static S3: Gear = Gear {
+static S3: Effect = Effect {
     name: "Cantarella S3: Gaze into the Abyss",
-    rows: rows(&["S3", "1607301011"]),
+    rows: rows(&[sequence(3), buff(1607301011)]),
     stats: &[(MulMv, 370.0, ANY)],
     when: ON_LIBERATION,
     at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&MIRAGE)], ..CHANGE }],
     ..PIECE
 };
-static S4: Gear = Gear {
+static S4: Effect = Effect {
     name: "Cantarella S4: Behold Your Own Soul",
     when: Trigger::Held(&MIRAGE),
-    ..buff(B1607, "1607554001").worn()
+    ..B1607.buff(1607554001).worn()
 };
-static S5: Gear = Gear { name: "Cantarella S5: Rest in Your Reflection", ..PIECE };
-static FALL_DEEPER: Gear =
-    Gear { name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream", ..buff(B1607, "1607556002") };
-static S6: Gear = Gear {
+static S5: Effect = Effect { name: "Cantarella S5: Rest in Your Reflection", ..PIECE };
+static FALL_DEEPER: Effect =
+    Effect { name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream", ..B1607.buff(1607556002) };
+static S6: Effect = Effect {
     name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",
-    rows: rows(&["S6", "passive 1607510007"]),
+    rows: rows(&[sequence(6), passive(1607510007)]),
     stats: &[(MulMv, 80.0, ANY)],
     when: Trigger::Action(&[&STING1, &STING2, &STING3]),
     at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&FALL_DEEPER)], ..CHANGE }],
     ..PIECE
 };
 
-static MATRIX: Gear = Gear { name: "Cantarella: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect =
+    Effect { name: "Cantarella: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
 static CANTARELLA_RESONATOR: Resonator = Resonator {
-    gear: Gear {
+    effect: Effect {
         name: "Cantarella",
         at_cast: &[
             Change {

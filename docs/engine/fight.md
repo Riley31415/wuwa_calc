@@ -14,7 +14,7 @@ off are # rules that are off.
 | `eval.rs` | one part of a press: its hooks, its stats, its bars |
 | `valid.rs` | whether a press can be made, cooldowns |
 | `gauges.rs`, `stamina.rs` | the bars, the ER a Liberation needs, the stamina bar |
-| `action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs`, `frames.rs` | what a kit declares, and a press as the game's data has it |
+| `action.rs`, `effect.rs`, `resonator.rs`, `rotation.rs`, `frames.rs` | what a kit declares, and a press as the game's data has it |
 | `mechanics.rs` | the game's own rules: statuses, Tune Breaks, Shiftings, Unison |
 | `trace.rs` | the record of a fight that is shown |
 
@@ -57,8 +57,9 @@ goes on by itself (`docs/engine/shared-fights.md` # forks).
 4. `Fight::start` casts it, or stops the fight where it isn't valid. it plays the cast, puts each bullet and the end on
    `Fight::timed`, and opens the watch for the press after
 
-- a press with one bullet at most, on its cast, that takes no time is one part (`Part::Whole`). any other is split into
-  its cast, each bullet and its end (`Press::splits`)
+- a press with one bullet at most, on its cast, that takes no time (a background one, or one of no length) is one part
+  (`Part::Whole`). any other is split into its cast, each bullet and its end (`Press::splits`): an `Input::Auto` press
+  with a body too, as the next press comes out of it
 - what a hook queues plays beside the fight: it takes none of the clock, its conditions are not asked, and no watch
   opens for it
 - a fight of 100,000 presses (`MAX_PRESSES`) is stopped, as its presses never run out
@@ -96,9 +97,9 @@ How to write a kit is `docs/resonators.md`, a rotation `docs/rotations.md`. This
 
 | type | what it is |
 | --- | --- |
-| `Resonator` | a resonator's presses, own gear, inherents, sequences and Matrix. `forms` are the buffs that change its body, `sent_off` runs as another's press takes it off the field (`send_others_off`), `hold_before` has whoever is on the field wait for it, `chafe` is its own Glacio Chafe damage |
+| `Resonator` | a resonator's presses, own effects, inherents, sequences and Matrix. `forms` are the buffs that change its body, `sent_off` runs as another's press takes it off the field (`send_others_off`), `hold_before` has whoever is on the field wait for it, `chafe` is its own Glacio Chafe damage |
 | `Action` | a press as the kit writes it: # how a press is made |
-| `Gear` | anything held: a buff, a status, a weapon, a node. what it does is data (`stats`, `Change`, `Convert`, `Tick`) or a hook |
+| `Effect` | anything held: a buff, a status, a weapon, a node. what it does is data (`stats`, `Change`, `Convert`, `Tick`) or a hook |
 | `Change` | what a hook would do, as data: takes, gives, gains, plays, in that order, where its `when` is met |
 | `Trigger` | a condition, asked of the running part |
 | `Moves` | every press of a member by its input, the highest `input_priority` first: the kit's, the main echo's, the body's dodges, jump and glide, the swap, and the weapon class's Tune Break where the kit has none |
@@ -106,10 +107,10 @@ How to write a kit is `docs/resonators.md`, a rotation `docs/rotations.md`. This
 
 - an enum that can be left out has a value for it (`Position::Any`, `Trigger::Never`, `Kind::None`), and a priority of 0
   is none. on a bullet the tag `ANY` takes its action's, `NONE` has none
-- a `Gear` has a bit for each phase it has something to run in (`Gear::phases_used`), and runs in no other. a new field
-  that does something needs its bit there, one of those in `phase`
-- a `Gear` gets a number the first time anybody holds it (`Gear::register`). the number and the bits share 32 bits:
-  there is room for 65,535 pieces of gear and 16 phases, 15 of them used
+- an `Effect` has a bit for each phase it has something to run in (`Effect::phases_used`), and runs in no other. a new
+  field that does something needs its bit there, one of those in `phase`
+- an `Effect` gets a number the first time anybody holds it (`Effect::register`). the number and the bits share 32 bits:
+  there is room for 65,535 effects and 16 phases, 15 of them used
 
 # how a press is made
 A `Press` is what a fight plays. `Press::new` makes it of the game's rows (`plays`) and what the kit writes over them
@@ -171,25 +172,25 @@ whether it opens a visit.
   and a written press waits (`Fight::cooldown`)
 
 Cooldowns (`Spent`) are kept by the press's root, or by the `Cooldown` that several presses share, and run on the game
-timer. charges come back one after another. `Cooldown::upgrade` has other frames and charges for while a gear is held.
-`reset_cooldown` gives charges back, `reduce_cooldown` brings the next one closer.
+timer. charges come back one after another. `Cooldown::upgrade` has other frames and charges for while an effect is
+held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one closer.
 
 # sides of a press
 - every hook runs on one side of the press: the cast, a hit, or the end (`f.part`). `f.press` is the press in any of the
   three; `f.hit()` is the bullet landing (its `mv` and `gives`), there only in a hit's hooks
-- what a gear does on each side is data where it can be (`docs/resonators.md` # buffs), else a function beside it. where
-  both are written the function runs first:
+- what an effect does on each side is data where it can be (`docs/resonators.md` # buffs), else a function beside it.
+  where both are written the function runs first:
 
 | side | data | function | runs |
 | --- | --- | --- | --- |
 | start of combat | `at_start` | `on_start` | once, as it is worn |
-| cast, everybody's gear | | `every_cast` | first, on or off field |
+| cast, everybody's effects | | `every_cast` | first, on or off field |
 | cast | `at_cast` | `on_cast` | the press's own, then what the caster, the team and the enemy hold |
 | hit | `at_hit` | `on_hit` | the press's own and the bullet's, then what those three hold |
-| hit, everybody's gear | | `every_hit` | after those |
+| hit, everybody's effects | | `every_hit` | after those |
 | hit, once it has put up all it does | `grants` that ask what was inflicted | | after those |
-| past the damage | `after_hit` | `on_dealt` | on a hit that has a motion value |
-| end | `at_end`, then `lost_after` | `on_end` | where the press stops |
+| past the damage | `after_hit` | `on_after_hit` | on a hit that has a motion value |
+| end | `at_end`, then `lost_at_end` | `on_end` | where the press stops |
 
 - `grants` that ask nothing inflicted run right after `at_cast`: kits no longer write them, weapons and echoes still do
 - cast: stance switches, spends on cast, Outro handoffs (# handoffs), `respond_to_unison`. a cast has no type: never ask
@@ -199,16 +200,16 @@ timer. charges come back one after another. `Cooldown::upgrade` has other frames
 - an Outro's bullets land after the next Intro
 - what a hook adds to a gauge beyond the press's `casts` and its bullets' `gives` is a `Change`'s `gains`, or
   `f.gain(&[...])`. on a cast it banks with the cast, on a hit with that hit, ahead of the hooks past the damage, and
-  from anywhere else (a tick, `on_dealt`, `on_end`) straight onto the bars. it is flat: not scaled by ER or the Energy
-  Regen Multiplier, and not shared with the team; only a bullet's own Energy is both ("4 Energy a second for 5s" is a
-  60f tick that gains 400)
+  from anywhere else (a tick, `on_after_hit`, `on_end`) straight onto the bars. it is flat: not scaled by ER or the
+  Energy Regen Multiplier, and not shared with the team; only a bullet's own Energy is both ("4 Energy a second for 5s"
+  is a 60f tick that gains 400)
 - `Offtune` is built like a hit's own (Off-Tune Buildup Rate and its multiplier), so only a hit's hooks may gain it:
   elsewhere it adds nothing. `DirectOfftune` lands on the bar as it is
 - a press's `cast` is the game's skill cast: an Intro, a Liberation or a perfect dodge banks its cast's shared
   Concerto ahead of its hooks (`docs/resonators.md` # concerto)
 - all of a hit's side runs on every hit: what a press does once (a status it lays, a heal marker, a queued follow-up)
-  goes on the bullet that does it (`Bullet { at: At::Hit(2), at_hit: ..., ..BULLET }`). a held gear's effect on one
-  action goes there too, reading the gear (`when: Trigger::Held(&S3)`), rather than the gear asking
+  goes on the bullet that does it (`Bullet { at: At::Hit(2), at_hit: ..., ..BULLET }`). what a held effect does to one
+  action goes there too, reading the effect (`when: Trigger::Held(&S3)`), rather than the effect asking
   `Trigger::Action(&[&X])` on every hit
 - a hit's damage reads every buff, debuff and status at the stacks held before the hit: its stats are worked out ahead
   of all its hooks (`evaluate()`), so what they put up doesn't pay yet, and what they spend or revoke still does. so it
@@ -230,27 +231,27 @@ timer. charges come back one after another. `Cooldown::upgrade` has other frames
   - the game: the old skill ends as the new one begins (`BaseSkillComponent.BeginSkillInner` -> `InterruptSkill`),
     `Skill.EndSkill` takes its buffs and tags, adds its `SkillEndBuff` and removes its `EndRemoveBuffIds`, its bullets
     fly on unless `DestroyOnSkillEnd`, and a hit reads its attacker as it lands (`BaseDamageComponent`, `TakeSnapshot`)
-  - so only what the game does on a skill's end goes here. what its rows do after a hit (`after_hit`, `on_dealt`) or
+  - so only what the game does on a skill's end goes here. what its rows do after a hit (`after_hit`, `on_after_hit`) or
     on the skill's start (`at_cast`) goes there, or a cut moves it ahead of bullets that should still find it
   - one left on a swap ends as an uncut one does, unless its owner presses again first: then it ends as they do, and
     what of it lands later no longer finds that state (`land_behind`)
   - `f.runs(&X)` stays true on every bullet of X. on its end `f.press_cut()` says whether the next press had come out of
     it by then
 - the hooks of a cast, a hit or an end run for what was held before the press's own hooks ran: what those put up is not
-  asked on the same side. `every_cast` and `every_hit` are, as the hooks before leave each member's gear
-- `lost_on` and `lost_on_swap` take a gear off ahead of its own cast hooks, and those still run
+  asked on the same side. `every_cast` and `every_hit` are, as the hooks before leave each member's effects
+- `lost_at_cast` and `lost_on_swap` take an effect off ahead of its own cast hooks, and those still run
 
 # gains and stats
 - stats pay into hits only. what a cast banks (`casts`, a cast hook's gain) is flat
-- a buff the press consumes pays in its `stats` and is revoked by the hit that pays it last: `on_dealt`, guarded by
+- a buff the press consumes pays in its `stats` and is revoked by the hit that pays it last: `on_after_hit`, guarded by
   `f.last_hit()`, which a cut ahead of it still lands (Denia's Dark Core); `on_end` only where the press has no bullets.
   nothing is split across a press's hits: each has its own values, and a stat pays on every hit in full
 - a gain the press makes once on cast ("+30 Concerto on cast") is on its cast. one that a single hit makes, gated on
-  gear (a sequence's "+30 Substance when it hits"), is that gear's `at_hit`, `when: Trigger::Bullet(&X, k)` (0 the
-  first, -1 the last), so it pays once and is sourced to the gear
+  an effect (a sequence's "+30 Substance when it hits"), is that effect's `at_hit`, `when: Trigger::Bullet(&X, k)` (0
+  the first, -1 the last), so it pays once and is sourced to the effect
 - a hook that writes stats (`apply`) reads the fight and changes nothing in it. it adds to a `Payment`, which can't be
   read: what paid the hit before it differs between a fight, a shared one and a trace
-- a stat that turns into another is a `Convert` on the gear, never a hook: `docs/engine/damage.md` # converts
+- a stat that turns into another is a `Convert` on the effect, never a hook: `docs/engine/damage.md` # converts
 - a gauge a cast converts ("consumes every crystal") is spent in `on_cast`, off what the cast found: a stat is read on
   every hit
 
@@ -374,9 +375,9 @@ a full bar alone lets no break out: the button has to be up (`BREAK_BUTTON` in `
 `mechanics.rs` has what no kit owns. what is open about them is `docs/kits.md` # gaps.
 
 ## statuses
-A status is `Gear` on the enemy. what it deals is a list of actions, one for each number of stacks (`rungs`), and is the
-doing of whoever put it up (`queue_on_applier`). a kit's own hit of Fusion Burst or Electro Flare with no motion value
-written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, or at the stacks of Electro Flare.
+A status is an `Effect` on the enemy. what it deals is a list of actions, one for each number of stacks (`rungs`), and
+is the doing of whoever put it up (`queue_on_applier`). a kit's own hit of Fusion Burst or Electro Flare with no motion
+value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, or at the stacks of Electro Flare.
 
 | status | stacks | time | what it does |
 | --- | --- | --- | --- |
@@ -389,8 +390,8 @@ written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, or at t
 | `FLARE` | 10 | 15s | plays its rung every 5s, and that of `RAGE`, which is spent. then half its stacks go, unless `FLARE_RETAINED` is up |
 
 - `inflict_flare` puts what the cap of `FLARE` leaves out on `RAGE`
-- a kit raises what the enemy may hold of one with `f.raise_max(&X, n)`, once for each gear or press that does
-- `heal`, `lose_hp` and `gain_shield` are what a kit calls for those. gear asks for them with `Trigger::Applied` on
+- a kit raises what the enemy may hold of one with `f.raise_max(&X, n)`, once for each effect or press that does
+- `heal`, `lose_hp` and `gain_shield` are what a kit calls for those. an effect asks for them with `Trigger::Applied` on
   `HEALS`, `HP_LOSS` and `SHIELD`. shields within half a second count as one
 
 ## Tune Breaks and what follows them
@@ -401,8 +402,8 @@ written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, or at t
 - a kit lays a Shifting with `lay_shifting`, in place of any other. the break's last hit turns it into its Interfered,
   in place of any other: Rupture and Hack for 8s, Strain for 30s, Concord for 30s with 5 stacks (`shift`). one the
   break's own hits lay waits for the next break
-- `STRAIN_CONVERT` is what gear pays into while Tune Strain - Interfered stands: `UniqueAmp2`, 0.12% for each 1% of Tune
-  Break Boost and each stack
+- `STRAIN_CONVERT` is what effects pay into while Tune Strain - Interfered stands: `UniqueAmp2`, 0.12% for each 1% of
+  Tune Break Boost and each stack
 - `concord_response`, asked on every hit, spends a stack of Concord at most once a second and queues the response
 - `UNISON` is spent by its holder's Outro and paid out on the next Intro (`UNISON_INTRO`, `respond_to_unison`)
 - `grant_boon` and `take_boon` move `UNISON_BOON` for everybody who has `BOON_REACTOR`
@@ -425,7 +426,7 @@ is `docs/engine/pages.md` # the report of a fight.
   was, every line its stats are made of, what it dealt, and what was held as they were read
 - `Trace::supplied` has what filled each member's Energy bar for each spend, at 100% ER
 - what moved a bar outside any moment of its owner's shows on the next press they make
-- what something is called is a `Name`: the gear and its stacks, put into words only where the report shows it, as it
+- what something is called is a `Name`: the effect and its stacks, put into words only where the report shows it, as it
   shows one moment a row. only what goes by how the fight stands (`Shows::By`) is worded at once
 - `Fight::log` is another record: a line of text a part, for the command `trace`
 
@@ -435,7 +436,7 @@ the steps below:
 - a stride was 6.2 frames on average, and no frame was stopped on that had no event
 - a fight ran 8,860 hooks, and 87% of the runs changed nothing. more than half of all runs were functions of a kit, and
   only their own code can tell when they are idle
-- 78% of the runs over ticking gear fired nothing
+- 78% of the runs over ticking effects fired nothing
 
 "one thread" is the CPU of every 12th team, the least of 5 rounds, against the step before; "whole" is the CPU of the
 precompute on 16 threads. every step left all answers the same bytes.
@@ -443,10 +444,10 @@ precompute on 16 threads. every step left all answers the same bytes.
 | what | what has to stay true | guarded by | measured |
 | --- | --- | --- | --- |
 | a stride counts the time stop it is in (`Clock::frozen_from` in `walk`) | the game timer stands still in a time stop, so no tick falls in it. a tick on the real timer would need a place of its own in # strides | no test of its own | one thread -4.5%, whole -2.6% |
-| tick clocks that move together: a `Held` has the frame its clock runs from (`clock_from`), so nothing moves it from frame to frame, and a `Pool` keeps the frame its next tick is due on (`known_tick`), so a stride short of it passes the pool by | ticks run without a gap (`Fight::ticked_to`). a kit reads a clock with `f.progress(&held)`: `clock_from` is private. a pool is not passed by where something runs out in the stride or a motion stop runs. `Pool::changes` forgets the frame as ticking gear is put up, changed or removed | the next row's test, in part | one thread -3.5%, whole -2.9% |
-| timers that go by a buff: a stride goes past the frame gear runs out on, unless a timer goes by what is held (`phase::UNEVEN`). while one is, it stops on every such frame, and no next tick is kept | an `Every::By` may read anything that runs out. `Every::Frames(0)` counts as uneven too | `a_timer_stands_still_from_the_frame_what_it_goes_by_runs_out` | costs about 0.1%. without it Denia's Dark Core came 1 to 7 frames early in some fights |
+| tick clocks that move together: a `Held` has the frame its clock runs from (`clock_from`), so nothing moves it from frame to frame, and a `Pool` keeps the frame its next tick is due on (`known_tick`), so a stride short of it passes the pool by | ticks run without a gap (`Fight::ticked_to`). a kit reads a clock with `f.progress(&held)`: `clock_from` is private. a pool is not passed by where something runs out in the stride or a motion stop runs. `Pool::changes` forgets the frame as a ticking effect is put up, changed or removed | the next row's test, in part | one thread -3.5%, whole -2.9% |
+| timers that go by a buff: a stride goes past the frame an effect runs out on, unless a timer goes by what is held (`phase::UNEVEN`). while one is, it stops on every such frame, and no next tick is kept | an `Every::By` may read anything that runs out. `Every::Frames(0)` counts as uneven too | `a_timer_stands_still_from_the_frame_what_it_goes_by_runs_out` | costs about 0.1%. without it Denia's Dark Core came 1 to 7 frames early in some fights |
 | the watch asks only on frames that count, and reads ahead | there: `docs/engine/transitions.md` # speed | there | there |
-| gear runs only in the phases it has a bit for, and a pool with none of a phase is passed by (`Fight::collect`) | `Gear::phases_used` has every field that does something | no test of its own | not by itself |
+| an effect runs only in the phases it has a bit for, and a pool with none of a phase is passed by (`Fight::collect`) | `Effect::phases_used` has every field that does something | no test of its own | not by itself |
 
 - the test is in `engine/tests/rated.rs`
 - what a hit's stats cost is `docs/engine/damage.md` # speed, what a fight takes over from the last one
@@ -456,7 +457,7 @@ precompute on 16 threads. every step left all answers the same bytes.
 ## tried, and not taken
 | what | why not |
 | --- | --- |
-| an index of each pool's gear by phase | 0.824 of the time before these steps with it, 0.817 without: the lists are short |
+| an index of each pool's effects by phase | 0.824 of the time before these steps with it, 0.817 without: the lists are short |
 | forgetting the next tick less often | 0.852 with it, 0.853 without |
 | copying a rotation that repeats the one before | 4.6% at most if every repeat were known. the third loop has the second's presses in 28% of fights, but starts from the same state in 0.3% |
-| function hooks that say when they apply: a `Trigger` beside the function, and a mask a gear so that a hook the press or hit rules out is not collected | same answers, for 2.9 to 4.2% of one thread's time on 99 teams (1.6 to 2% on 24 page requests native, 4.1% through the WASM), over 74 files (+823 -684) and four new triggers. hook runs that change nothing are 84% of all (25.9M of 30.8M) but only about 9% of the time, with no kit standing out, and most of those left go by a bar, a stack or an earlier press, which what the moment is can't tell. the engine's half without the kits' is 1 to 2% slower, as every `Gear` grows |
+| function hooks that say when they apply: a `Trigger` beside the function, and a mask an effect so that a hook the press or hit rules out is not collected | same answers, for 2.9 to 4.2% of one thread's time on 99 teams (1.6 to 2% on 24 page requests native, 4.1% through the WASM), over 74 files (+823 -684) and four new triggers. hook runs that change nothing are 84% of all (25.9M of 30.8M) but only about 9% of the time, with no kit standing out, and most of those left go by a bar, a stack or an earlier press, which what the moment is can't tell. the engine's half without the kits' is 1 to 2% slower, as every `Effect` grows |

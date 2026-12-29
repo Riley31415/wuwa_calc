@@ -1,7 +1,7 @@
 use super::action::{ACTION, Action, BLOCKS, Blocks, NEVER, Need, P};
+use super::effect::*;
 use super::fight::{Fight, Wait};
 use super::frames::Kind;
-use super::gear::*;
 use super::mechanics::class_break;
 use super::rotation::SWAP;
 use super::stamina::Rate;
@@ -12,19 +12,19 @@ pub struct Resonator {
     pub id: u32,
     pub name: &'static str,
     pub tier: Rarity,
-    pub gear: Gear,
+    pub effect: Effect,
     // The buffs that change its body, each with the one it changes to.
-    pub forms: &'static [(G, Body)],
+    pub forms: &'static [(E, Body)],
     // Sent off the field by somebody else's press.
     pub sent_off: Option<Hook>,
     // Holds whoever has the field ahead of a press of its own.
     pub hold_before: Option<fn(&Fight, P) -> Option<Wait>>,
     // Its own damage for each stack of Glacio Chafe, while it holds the field.
     pub chafe: Option<&'static [Action]>,
-    pub matrix: Option<G>,
-    pub inherents: [G; 2],
+    pub matrix: Option<E>,
+    pub inherents: [E; 2],
     // None, or all six.
-    pub sequences: &'static [G],
+    pub sequences: &'static [E],
     // In place of the import's: its presses are another body's, or it counts a gauge its own way.
     pub body: Option<Body>,
     pub max_forte: Option<[f64; 3]>,
@@ -34,7 +34,7 @@ pub const RESONATOR: Resonator = Resonator {
     id: 0,
     name: "",
     tier: Rarity::Limited,
-    gear: BUFF,
+    effect: BUFF,
     forms: &[],
     sent_off: None,
     hold_before: None,
@@ -69,19 +69,19 @@ pub struct Weapon {
     pub id: u32,
     pub kind: WeaponType,
     pub tier: Rarity,
-    pub gear: Gear,
+    pub effect: Effect,
 }
 
 // What it gives at each number of pieces.
 pub struct Sonata {
-    pub five: Gear,
-    pub three: Gear,
-    pub two: Gear,
-    pub one: Gear,
+    pub five: Effect,
+    pub three: Effect,
+    pub two: Effect,
+    pub one: Effect,
     pub echoes: &'static [&'static Mainslot],
 }
 impl Sonata {
-    pub fn at(&'static self, pieces: i32) -> Option<G> {
+    pub fn at(&'static self, pieces: i32) -> Option<E> {
         match pieces {
             5 => Some(&self.five),
             3 => Some(&self.three),
@@ -94,9 +94,9 @@ impl Sonata {
 pub const SONATA: Sonata = Sonata { five: BUFF, three: BUFF, two: BUFF, one: BUFF, echoes: &[] };
 
 pub struct Mainslot {
-    pub gear: Gear,
+    pub effect: Effect,
     pub cost: i32,
-    // Always on; what depends on the fight goes on its gear.
+    // Always on; what depends on the fight goes on its effect.
     pub stats: &'static [StatLine],
     pub actions: &'static [&'static Action],
 }
@@ -141,10 +141,10 @@ macro_rules! matrix_stats {
     };
 }
 
-static FIRST_DODGE: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
-static NO_DODGE: Gear = Gear { name: "No Dash/Dodge", duration: Duration::Frames(60), ..BUFF };
+static FIRST_DODGE: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
+static NO_DODGE: Effect = Effect { name: "No Dash/Dodge", duration: Duration::Frames(60), ..BUFF };
 // Order matters: granting FIRST_DODGE first would make the NO_DODGE line fire on the same dodge.
-const LOCKED: &[G] = &[&NO_DODGE];
+const LOCKED: &[E] = &[&NO_DODGE];
 const DODGE_GRANTS: &[Change] = &[
     Change { when: Trigger::Held(&FIRST_DODGE), gives: &[own(&NO_DODGE)], ..CHANGE },
     Change { when: Trigger::Not(&Trigger::Held(&FIRST_DODGE)), gives: &[own(&FIRST_DODGE)], ..CHANGE },
@@ -154,7 +154,7 @@ const DODGE_GRANTS: &[Change] = &[
 pub static GROUND_DODGE: Action = Action { form_of: None, ..GROUND };
 pub static AIR_DODGE: Action = Action { form_of: None, ..AIR };
 pub static PERFECT_DODGE: Action = Action { form_of: None, ..PERFECT };
-const LOCKS: Gear = Gear { grants: DODGE_GRANTS, ..BUFF };
+const LOCKS: Effect = Effect { grants: DODGE_GRANTS, ..BUFF };
 const DODGES: Action = Action { input_priority: -1, casts: &[(Kind::Stamina, -2000.0)], ..ACTION };
 pub const GROUND: Action = Action {
     cast: Cast::GroundDodge,
@@ -163,7 +163,7 @@ pub const GROUND: Action = Action {
     cast_position: Position::Grounded,
     cast_priority: 6,
     lacks: LOCKED,
-    gear: LOCKS,
+    effect: LOCKS,
     ..DODGES
 };
 pub const AIR: Action = Action {
@@ -181,7 +181,7 @@ pub const PERFECT: Action = Action {
     form_of: Some(&PERFECT_DODGE),
     cast_priority: 8,
     lacks: LOCKED,
-    gear: LOCKS,
+    effect: LOCKS,
     ..DODGES
 };
 static JUMP: Action = Action {
@@ -197,7 +197,7 @@ static JUMP: Action = Action {
     ..ACTION
 };
 pub const STAMINA_TO_GLIDE: f64 = 11.0;
-pub static CAN_GLIDE: Gear = Gear { duration: Duration::Frames(180), ..BUFF };
+pub static CAN_GLIDE: Effect = Effect { duration: Duration::Frames(180), ..BUFF };
 pub static GLIDE: Action = Action {
     label: "Glide",
     cast: Cast::Jump,
@@ -276,7 +276,7 @@ const fn frames(body: Body) -> Frames {
 
 // Every body's own dodges, each away and forward, then what all of them press alike. A form's are there while its buff
 // is, the body's own while none is.
-pub fn body_presses(body: Body, forms: &[(G, Body)]) -> Vec<P> {
+pub fn body_presses(body: Body, forms: &[(E, Body)]) -> Vec<P> {
     static MADE: [OnceLock<Vec<P>>; Body::MaleXL as usize + 1] = [const { OnceLock::new() }; 9];
     let mut out = if forms.is_empty() {
         MADE[body as usize].get_or_init(|| dodges(body, &[], &[])).clone()
@@ -289,13 +289,13 @@ pub fn body_presses(body: Body, forms: &[(G, Body)]) -> Vec<P> {
     out.extend([JUMP.press(), GLIDE.press(), SWAP.press()]);
     out
 }
-fn dodges(body: Body, holds: &[G], form_lacks: &[G]) -> Vec<P> {
+fn dodges(body: Body, holds: &[E], form_lacks: &[E]) -> Vec<P> {
     let f = frames(body);
     let levels = |from, at, to| &*Vec::leak(vec![(0, from), (at, to)]);
     let (ground, air) = if f.priority == 0 { (6, 7) } else { (f.priority, f.priority) };
-    let holds: &[G] = Vec::leak(holds.to_vec());
-    let free: &[G] = Vec::leak(form_lacks.to_vec());
-    let locked: &[G] = Vec::leak([LOCKED, form_lacks].concat());
+    let holds: &[E] = Vec::leak(holds.to_vec());
+    let free: &[E] = Vec::leak(form_lacks.to_vec());
+    let locked: &[E] = Vec::leak([LOCKED, form_lacks].concat());
     let mut out: Vec<P> = Vec::new();
     for way in 0..2 {
         let (label, input_priority) = (["", "Forward"][way], -1 - way as i32);
@@ -315,7 +315,7 @@ fn dodges(body: Body, holds: &[G], form_lacks: &[G]) -> Vec<P> {
                 cast_priority: ground,
                 ..own(GROUND)
             },
-            if f.air_locks { Action { gear: LOCKS, ..falls } } else { Action { lacks: free, ..falls } },
+            if f.air_locks { Action { effect: LOCKS, ..falls } } else { Action { lacks: free, ..falls } },
             Action {
                 chain_frame: Some(f.perfect[way]),
                 end_skill: Some(f.perfect_end[way]),

@@ -13,7 +13,7 @@ this.
   Aemeath's Mech) is a `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dodge,
   Galbrena's back one) lists its own, built off `..GROUND`
 - everything is a `static` that names only what differs from a default: `Action { ..ACTION }`, `Bullet { ..BULLET }`,
-  `Gear { ..BUFF }` (`..PIECE` for what is worn for good), `Resonator { ..RESONATOR }`, `Loadout { ..LOADOUT }`. a kit
+  `Effect { ..BUFF }` (`..PIECE` for what is worn for good), `Resonator { ..RESONATOR }`, `Loadout { ..LOADOUT }`. a kit
   may have a default of its own for conditions, `renames` or an `input_priority` its presses share, never for what the export
   has (# presses)
 - a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a bare `Resonator` and no loadout. the
@@ -22,7 +22,7 @@ this.
   costed-from-S0 kit still has all six, an effect with nothing to read a named do-nothing piece
 - `Resonator { ..resonator!(1601, "Taoqi") }` fills in what the file declares, by its type and name, so no kit lists it:
   every `static X: Action`, the inherents `INHERENT_1` and `INHERENT_2`, and the sequences `S1` to `S6`, all six or none.
-  its `gear` is a bare one with its name: a kit whose own gear does something writes `gear`. a press is live as soon as
+  its `effect` is a bare one with its name: a kit whose own effect does something writes `effect`. a press is live as soon as
   it is declared: to park one, comment it out
 - a loadout's `weapons` list its best signature first and its best standard weapon second: with the weapons box closed
   the solver runs only that one
@@ -67,8 +67,8 @@ this.
   an Outro's is filled in (# presses). energy is never a condition
 - a state the cast needs (a stance, a summon, a "replaces the next Heavy Attack" window) is `holds: &[&X]`, held by her, the
   team or the target as the cast finds it. one buff per cast: a state that only stands inside another is in that one's
-  `lost_with_it` (it ends with it) and the cast requires the inner one. a state kept in bits or a count is a hidden marker
-  buff kept in sync where the store is written (Buling's pair markers, Cartethyia's shadow count)
+  `lost_with_it` (it ends with it) and the cast requires the inner one. a state kept in bits or a count is a buff kept
+  in sync where the store is written (Buling's pair tags)
 - a field never ORs: a press reached two ways is two presses, one a form of the other (`form_of`; Sigrika's `BA2` and
   `BA2_START`)
 - a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Fight::ready()`), and a
@@ -146,23 +146,27 @@ an Outro has none: its tag lands once the character has left
   exactly at 0. never a bare `f.set_forte(1, 0.0)`
 
 # buffs
-- every `static` gear says what it stands for (`tests/rows.rs`):
-  - the game's row, its numbers read from the import: `..buff(B1105, "1105001033")` (`docs/engine/data.md` # buffs)
-  - rows the import lacks, or whose numbers the kit writes: `rows: rows(&["11070510001"])`. a bullet, skill or passive
-    says so (`"bullet 1102040001"`), and `rows(&[])` is one not found, listed in `docs/kits.md` # gaps
-  - `..MARKER`: the kit's own, with no row in the game
-  - a piece that does nothing names none. a press's own `gear` isn't asked
+- every `static` effect says what it stands for (`tests/rows.rs`):
+  - the game's row, its numbers read from the import: `..B1105.buff(1105001033)` (`docs/engine/data.md` # buffs)
+  - rows named by hand, each with its kind: `rows: rows(&[buff(11070510001), passive(1511710007)])`, for a state that
+    pays nothing, a row the import lacks, or one whose stat the effect reads with `.line()`. `skill(..)` and `bullet(..)`
+    are the other tables
+  - `rows: rows(&[tag(-730755823)])`: a state no row holds, by the id the game's code uses for its tag
+    (`GameplayTagDefine`: the hash of its name, through `RemapTagIdMapInternal` where the name is shipped hashed). it is
+    the answer only where the same things give, take and ask for the tag as for the kit's effect
+  - `rows(&[])` is one not found, listed in `docs/kits.md` # gaps
+  - a piece that does nothing names none. a press's own `effect` isn't asked
 - a resonator's Matrix buff is named in wuwa_extract's `db_NewTower.db`, table `newtowerrole`: 9102000101 is the 25%
   one, 9102000102 the 20% one
-- a field written over `buff()` is a difference on purpose. where it departs from the game it is in `docs/kits.md`
+- a field written over `.buff()` is a difference on purpose. where it departs from the game it is in `docs/kits.md`
   ## departures from the game
 - stats go in `stats: &[(DmgBonus, 20.0, AERO), ...]` (`ANY` where they have no tag): a buff's pay while held, a press's on its
-  own hits, worn gear's always. `when` gives them a condition and `per_stack: true` multiplies them by the stacks, on any
-  gear. stats that need more than one condition are `pays: &[Pay { when, stats, ..PAY }, ...]`
+  own hits, a worn effect's always. `when` gives them a condition and `per_stack: true` multiplies them by the stacks, on any
+  effect. stats that need more than one condition are `pays: &[Pay { when, stats, ..PAY }, ...]`
 - a condition is a `Trigger`: `Cast`, `Action` (presses), `Bullet(&press, i)`, `Type`, `Held(&buff)`, `Team(&buff)`,
   `Enemy(&debuff)`, `Stacks(n)`, `Active`, `SwapOut`, `Inflicts`, `Applied`, joined by `All`, `Any` and
   `Not`. what none of them says is `If(|f| ...)`, or `Inflicting(|f| ...)` where it asks what was just put up
-- what a gear does to buffs, gauges and the queue is a `Change` in `at_cast`, `at_hit` (on a bullet too), `after_hit`,
+- what an effect does to buffs, gauges and the queue is a `Change` in `at_cast`, `at_hit` (on a bullet too), `after_hit`,
   `at_end` or `at_start` (of combat): `Change { when, takes: &[own(&BUD)], gives: &[own(&ECLIPSE)], gains: &[(Forte1, 30.0)],
   plays: &[&PING], ..CHANGE }`, done in that order. a list of
   them goes one after the other, each reading its `when` as its turn comes
@@ -175,7 +179,7 @@ an Outro has none: its tag lands once the character has left
 | --- | --- |
 | on a skill's start: `SkillStartBuff`, a trigger on it | `at_cast`: the press's own, or the piece's with `when: Trigger::Action` or `Cast` |
 | on a skill's end: `SkillEndBuff`, a trigger on it | `at_end` |
-| a buff gone at a skill's end: `EndRemoveBuffIds`, `SkillBuff`, a row its `SkillEndBuff` removes | `lost_after` on the buff |
+| a buff gone at a skill's end: `EndRemoveBuffIds`, `SkillBuff`, a row its `SkillEndBuff` removes | `lost_at_end` on the buff |
 | the same, where it pays that skill alone | no buff: `stats` with a `when` |
 | a trigger past the damage, a row that spends itself (`ExtraEffectRemoveStackNum`) | `after_hit` |
 | a bullet's buffs on hit | that bullet's `at_hit` |
@@ -183,7 +187,7 @@ an Outro has none: its tag lands once the character has left
 | a gauge passing a value | whoever asks reads the bar (`needs`, `Trigger::If`). where the state stays on, it is given at the next cast |
 | a time | `duration` |
 | a permanent row that asks for a damage id or a type | no buff: `stats` and `when` on the piece |
-| used up by the next X, or removed as X starts | on the buff: `lost_on` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
+| used up by the next X, or removed as X starts | on the buff: `lost_at_cast` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
 | one state for another, or what a bullet's row removes | one `Change` that `takes` and `gives` |
 | goes with another buff; off the field | `lost_with_it` on the other; `lost_on_swap` |
 | set off by a status laid | `grants`, with a trigger that asks what was inflicted. nothing else goes there |
@@ -261,6 +265,10 @@ settle yet: where one disagrees with the game, the game wins. what only a suppor
 - `combat/kits/<slug>/configkit.json`: damage rows (`RateLv[9]` the level-10 MV, `Energy` and `ElementPower` ×100,
   `WeaknessLvl` the off-tune, `SpecialEnergy1`..`5` the gauges, `branches` the row a state picks), buffs (duration, stacks,
   tags, effect), passives (what triggers one) and the in-game text of the kit and its Sequences
+- a button's skill by tag (`skillbutton`, the configkit's `buttons` and `when`) is the icon and cooldown it shows
+  (`SkillButtonData.RefreshSkillId`). what a press casts is in the role's `BP_Input_*`: Buling's button names the other
+  heavy for each of her four tags, as its letters A and B stand for Thunder and Mountain in the tags and the reverse in
+  the skills' names
 - `decompile/cs/`: the client's C#, for how a rule works. name the class, buff or asset a finding rests on
 - an effect marked `server-only` runs on the server: the client holds its parameters alone, so how it runs is a gap
 
@@ -360,7 +368,7 @@ neither length. the engine field for each, with wuwalab's name for a press timed
 a kit reads its frames from `import/actions/<resonator id>.json`, which wuwa_extract writes from its export, never edited
 by hand:
 
-- `python ../wuwa_extract/src/phrololab/actions.py shorekeeper` (or `1505`) writes the file, without a name every file already
+- `python ../wuwa_extract/phrololab/actions.py shorekeeper` (or `1505`) writes the file, without a name every file already
   there; `--build beta` reads the beta export (live by default). its docs/framecount.md covers the export itself
 - a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
   several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop

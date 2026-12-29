@@ -21,15 +21,15 @@ loaded! { Sonata:
     THREAD_OF_SEVERED_FATE = sonata(23, THREAD_OF_SEVERED_FATE_THREE);
 }
 
-const DREAM_OF_THE_LOST_THREE: Gear = Gear {
+const DREAM_OF_THE_LOST_THREE: Effect = Effect {
     stats: &[(CritRate, 20.0, ANY), (DmgBonus, 35.0, ECHO)],
     when: Trigger::If(|f| f.me().resonator.max_energy() == 0.0),
     ..PIECE
 };
 
 fn false_sovereign(slot: &mut Mainslot, _: &mut Vec<Action>) {
-    slot.gear.name = "False Sovereign";
-    slot.gear.at_cast =
+    slot.effect.name = "False Sovereign";
+    slot.effect.at_cast =
         const { &[Change { when: Trigger::Cast(&[Cast::Intro]), plays: &[&FALSE_SOVEREIGN_INTRO], ..CHANGE }] };
 }
 static FALSE_SOVEREIGN_INTRO: Action = Action {
@@ -41,11 +41,11 @@ static FALSE_SOVEREIGN_INTRO: Action = Action {
     ..ACTION
 };
 
-const CROWN_OF_VALOR_THREE: Gear = Gear {
+const CROWN_OF_VALOR_THREE: Effect = Effect {
     grants: &[Change { when: Trigger::Applied(&[&SHIELD]), gives: &[own(&CROWN_STACKS).each()], ..CHANGE }],
     ..PIECE
 };
-static CROWN_STACKS: Gear = Gear {
+static CROWN_STACKS: Effect = Effect {
     name: "Crown of Valor",
     max_stacks: 5,
     duration: Duration::Frames(60 * 4),
@@ -72,7 +72,7 @@ fn mya(_: &mut Mainslot, casts: &mut Vec<Action>) {
     };
 }
 
-const FLAMEWING_SHADOW_THREE: Gear = Gear {
+const FLAMEWING_SHADOW_THREE: Effect = Effect {
     stats: &[(DmgBonus, 16.0, FUSION)],
     when: Trigger::All(&[Trigger::Held(&FLAMEWING_SHADOW_ECHO), Trigger::Held(&FLAMEWING_SHADOW_HEAVY)]),
     after_hit: &[
@@ -81,20 +81,20 @@ const FLAMEWING_SHADOW_THREE: Gear = Gear {
     ],
     ..PIECE
 };
-static FLAMEWING_SHADOW_ECHO: Gear = Gear {
+static FLAMEWING_SHADOW_ECHO: Effect = Effect {
     name: "Flamewing's Shadow 3pc (echo)",
     duration: Duration::Frames(60 * 6),
     stats: &[(CritRate, 20.0, HEAVY)],
     ..BUFF
 };
-static FLAMEWING_SHADOW_HEAVY: Gear = Gear {
+static FLAMEWING_SHADOW_HEAVY: Effect = Effect {
     name: "Flamewing's Shadow 3pc (heavy)",
     duration: Duration::Frames(60 * 6),
     stats: &[(CritRate, 20.0, ECHO)],
     ..BUFF
 };
 
-const LAW_OF_HARMONY_THREE: Gear = Gear {
+const LAW_OF_HARMONY_THREE: Effect = Effect {
     on_cast: Some(|f| {
         let team = f.team();
         if f.casting(Cast::Echo)
@@ -106,9 +106,9 @@ const LAW_OF_HARMONY_THREE: Gear = Gear {
     grants: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&LAW_OF_HARMONY_SELF)], ..CHANGE }],
     ..PIECE
 };
-static LAW_OF_HARMONY_SELF: Gear =
-    Gear { name: "Law of Harmony", duration: Duration::Frames(60 * 4), stats: &[(DmgBonus, 30.0, HEAVY)], ..BUFF };
-static LAW_OF_HARMONY_TEAM: Gear = Gear {
+static LAW_OF_HARMONY_SELF: Effect =
+    Effect { name: "Law of Harmony", duration: Duration::Frames(60 * 4), stats: &[(DmgBonus, 30.0, HEAVY)], ..BUFF };
+static LAW_OF_HARMONY_TEAM: Effect = Effect {
     name: "Law of Harmony (team)",
     max_stacks: 4,
     duration: Duration::Frames(60 * 30),
@@ -116,12 +116,12 @@ static LAW_OF_HARMONY_TEAM: Gear = Gear {
     lost_with_it: &[&LAW_OF_HARMONY_ECHOES],
     ..BUFF
 };
-static LAW_OF_HARMONY_ECHOES: Gear = BUFF;
+static LAW_OF_HARMONY_ECHOES: Effect = BUFF;
 
 fn threnodian_leviathan(_: &mut Mainslot, casts: &mut Vec<Action>) {
     gives_at(&mut casts[0], 12, const { &[Change { gives: &[own(&CORE_OF_COLLAPSE).n(8)], ..CHANGE }] });
 }
-static CORE_OF_COLLAPSE: Gear = Gear {
+static CORE_OF_COLLAPSE: Effect = Effect {
     name: "Core of Collapse",
     max_stacks: 8,
     duration: Duration::Frames(60 * 15),
@@ -135,19 +135,19 @@ static CORE_OF_COLLAPSE: Gear = Gear {
     }),
     ..BUFF
 };
-static CORE_GAP: Gear = Gear { duration: Duration::Frames(30), ..BUFF };
+static CORE_GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
 static COLLAPSE: Action = Action {
     label: "Echo - Core of Collapse",
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: ECHO,
     bullets: &[blow(0, 0, 2457.0, &[(Energy, 17.0)])],
-    gear: Gear { stats: &[(DmgBonus, 100.0, ANY)], when: Trigger::Enemy(&HAVOC_BANE), ..BUFF },
+    effect: Effect { stats: &[(DmgBonus, 100.0, ANY)], when: Trigger::Enemy(&HAVOC_BANE), ..BUFF },
     ..ACTION
 };
 
 // Not a grant: those run on the wearer's own presses alone, and Chisa's Unseen Snare inflicts Bane off field too.
-const THREAD_OF_SEVERED_FATE_THREE: Gear = Gear {
+const THREAD_OF_SEVERED_FATE_THREE: Effect = Effect {
     every_hit: Some(|f| {
         if f.applied_by(&HAVOC_BANE, f.who) > 0 {
             f.apply(&THREAD_OF_SEVERED_FATE_BUFF, 1);
@@ -155,27 +155,27 @@ const THREAD_OF_SEVERED_FATE_THREE: Gear = Gear {
     }),
     ..PIECE
 };
-static THREAD_OF_SEVERED_FATE_BUFF: Gear = Gear {
+static THREAD_OF_SEVERED_FATE_BUFF: Effect = Effect {
     name: "Thread of Severed Fate",
     duration: Duration::Frames(60 * 5),
     stats: &[(BonusAtk, 20.0, ANY), (DmgBonus, 30.0, LIBERATION)],
     ..BUFF
 };
 
-const CLAWPRINT_FIVE: Gear = Gear {
+const CLAWPRINT_FIVE: Effect = Effect {
     grants: &[
         Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&CLAWPRINT_TEAM)], ..CHANGE },
         Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[own(&CLAWPRINT_BUFF)], ..CHANGE },
     ],
     ..PIECE
 };
-static CLAWPRINT_TEAM: Gear = Gear {
+static CLAWPRINT_TEAM: Effect = Effect {
     name: "Flaming Clawprint 5pc (team)",
     duration: Duration::Frames(60 * 35),
     stats: &[(DmgBonus, 15.0, FUSION)],
     ..BUFF
 };
-static CLAWPRINT_BUFF: Gear = Gear {
+static CLAWPRINT_BUFF: Effect = Effect {
     name: "Flaming Clawprint 5pc",
     duration: Duration::Frames(60 * 35),
     stats: &[(DmgBonus, 20.0, LIBERATION)],

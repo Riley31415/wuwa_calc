@@ -1,4 +1,4 @@
-use crate::buffs::{B1506, buff, line};
+use crate::buffs::B1506;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{CAPITANEUS, CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE};
@@ -12,33 +12,33 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, OCEANS_GIFT_R5};
 const PHOEBE_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..PHOEBE_ACTION };
 
-static ABSOLUTION: Gear = Gear {
+static ABSOLUTION: Effect = Effect {
     name: "Phoebe: Absolution",
-    rows: rows(&["1506200112"]),
-    lost_on: Trigger::Action(&[&UTTER_CONFESSION]),
+    rows: rows(&[buff(1506200112)]),
+    lost_at_cast: Trigger::Action(&[&UTTER_CONFESSION]),
     ..BUFF
 };
-static CONFESSION: Gear = Gear {
+static CONFESSION: Effect = Effect {
     name: "Phoebe: Confession",
-    rows: rows(&["1506200122"]),
-    lost_on: Trigger::Action(&[&ABSOLUTION_LITANY]),
+    rows: rows(&[buff(1506200122)]),
+    lost_at_cast: Trigger::Action(&[&ABSOLUTION_LITANY]),
     ..BUFF
 };
-static RING_OF_MIRRORS: Gear = Gear {
+static RING_OF_MIRRORS: Effect = Effect {
     name: "Phoebe: Ring of Mirrors",
-    rows: rows(&["1506100224", "1506100223"]),
+    rows: rows(&[buff(1506100224), buff(1506100223)]),
     duration: Duration::Frames(72 + 60 * 30),
     ..BUFF
 };
-static RING_RISING: Gear = Gear { rows: rows(&["1506100224"]), duration: Duration::Frames(72), ..BUFF };
-static REFRACTION_COOLDOWN: Gear = Gear { rows: rows(&["1506100210"]), duration: Duration::Frames(30), ..BUFF };
-static STARFLASH_READY: Gear = Gear {
+static RING_RISING: Effect = Effect { rows: rows(&[buff(1506100224)]), duration: Duration::Frames(72), ..BUFF };
+static REFRACTION_COOLDOWN: Effect = Effect { rows: rows(&[buff(1506100210)]), duration: Duration::Frames(30), ..BUFF };
+static STARFLASH_READY: Effect = Effect {
     name: "Phoebe: Starflash Ready",
-    rows: rows(&["1506200113", "1506200115"]),
-    lost_on: Trigger::Action(&[&STARFLASH, &STARFLASH_ABSOLUTION, &STARFLASH_CONFESSION, &STARFLASH_S3]),
+    rows: rows(&[buff(1506200113), buff(1506200115)]),
+    lost_at_cast: Trigger::Action(&[&STARFLASH, &STARFLASH_ABSOLUTION, &STARFLASH_CONFESSION, &STARFLASH_S3]),
     ..BUFF
 };
-const READIES_STARFLASH: Gear = Gear {
+const READIES_STARFLASH: Effect = Effect {
     at_cast: &[Change { when: Trigger::If(|f| f.forte(2) > 0.0), gives: &[own(&STARFLASH_READY)], ..CHANGE }],
     ..BUFF
 };
@@ -63,13 +63,13 @@ static BA3: Action = Action {
     label: "O Come Divine Light 3",
     plays: &[play(M1506, "1506003 AM_Attack03")],
     after: &[&BA2],
-    gear: READIES_STARFLASH,
+    effect: READIES_STARFLASH,
     ..BASIC_ATTACK
 };
 static DC: Action = Action {
     label: "O Come Divine Light",
     plays: &[play(M1506, "1506031 AM_Move_Attack")],
-    gear: READIES_STARFLASH,
+    effect: READIES_STARFLASH,
     ..PHOEBE_ACTION
 };
 static MA: Action = Action {
@@ -128,21 +128,21 @@ static CHAMUELS_STAR3: Action = Action {
     label: "Chamuel's Star 3",
     plays: &[play(M1506, "1506006 AM_Attack03Ex")],
     after: &[&CHAMUELS_STAR2],
-    gear: READIES_STARFLASH,
+    effect: READIES_STARFLASH,
     ..CHAMUELS_STAR
 };
 static CHAMUELS_STAR_COUNTER: Action = Action {
     label: "Chamuel's Star",
     plays: &[play(M1506, "1506032 AM_Move_AttackEx")],
     holds: &[&RING_OF_MIRRORS],
-    gear: READIES_STARFLASH,
+    effect: READIES_STARFLASH,
     ..PHOEBE_ACTION
 };
 
 static TO_WHERE_LIGHT_SHINES: Action = Action {
     label: "To Where Light Shines",
     plays: &[play(M1506, "1506101 AM_Skill01")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&RING_OF_MIRRORS), own(&RING_RISING)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&RING_OF_MIRRORS), own(&RING_RISING)], ..CHANGE }], ..BUFF },
     ..PHOEBE_ACTION
 };
 static TELEPORT: Action = Action {
@@ -164,13 +164,13 @@ const ENTERS_MODE: Action = Action {
 static ABSOLUTION_LITANY: Action = Action {
     label: "Absolution Litany",
     plays: &[play(M1506, "1506501 AM_Mode1")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
     ..ENTERS_MODE
 };
 static UTTER_CONFESSION: Action = Action {
     label: "Utter Confession",
     plays: &[play(M1506, "1506502 AM_Mode2")],
-    gear: Gear { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
     ..ENTERS_MODE
 };
 
@@ -184,13 +184,13 @@ const STARFLASH_DEF: Action = Action {
     ..PHOEBE_ACTION
 };
 static STARFLASH: Action = STARFLASH_DEF;
-const AGAINST_FRAZZLE: Gear = Gear { stats: &[line(B1506, "1506200116")], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
+const AGAINST_FRAZZLE: Effect = Effect { stats: &[B1506.line(1506200116)], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
 static STARFLASH_ABSOLUTION: Action = Action {
     label: "Starflash (Absolution)",
     input_priority: 2,
     holds: &[&ABSOLUTION, &STARFLASH_READY],
     casts: &[(Forte2, -15.0)],
-    gear: AGAINST_FRAZZLE,
+    effect: AGAINST_FRAZZLE,
     ..STARFLASH_DEF
 };
 const STARFLASH_CONFESSION_DEF: Action = Action {
@@ -231,7 +231,7 @@ static FREE_STARFLASH_ABSOLUTION: Action = Action {
     input: Input::None,
     cast: Cast::None,
     casts: FREE,
-    gear: AGAINST_FRAZZLE,
+    effect: AGAINST_FRAZZLE,
     ..STARFLASH_DEF
 };
 static FREE_STARFLASH_CONFESSION: Action = Action {
@@ -239,7 +239,7 @@ static FREE_STARFLASH_CONFESSION: Action = Action {
     input: Input::None,
     cast: Cast::None,
     casts: FREE,
-    gear: BUFF,
+    effect: BUFF,
     ..STARFLASH_CONFESSION_DEF
 };
 static FREE_STARFLASH_S3: Action = Action {
@@ -247,7 +247,7 @@ static FREE_STARFLASH_S3: Action = Action {
     input: Input::None,
     cast: Cast::None,
     casts: FREE,
-    gear: BUFF,
+    effect: BUFF,
     ..STARFLASH_S3_DEF
 };
 
@@ -330,12 +330,12 @@ static ATTENTIVE_HEART: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     plays: &[play(M1506, "1506400 AM_ExitSkill")],
-    gear: Gear {
+    effect: Effect {
         pays: &[
             Pay { when: Trigger::Held(&ABSOLUTION), stats: &[(MulMv, 255.0, ANY)], ..PAY },
             Pay {
                 when: Trigger::All(&[Trigger::Held(&S2), Trigger::Held(&ABSOLUTION), Trigger::Enemy(&FRAZZLE)]),
-                stats: &[line(B1506, "1506000040")],
+                stats: &[B1506.line(1506000040)],
                 ..PAY
             },
         ],
@@ -357,37 +357,37 @@ static ATTENTIVE_HEART: Action = Action {
 };
 
 const IN_MODE: Trigger = Trigger::Any(&[Trigger::Held(&ABSOLUTION), Trigger::Held(&CONFESSION)]);
-static INHERENT_1: Gear = Gear { name: "Inherent: Presence", ..PIECE };
-static INHERENT_2: Gear = Gear { name: "Inherent: Revelation", when: IN_MODE, ..buff(B1506, "1506000020").worn() };
-static SILENT_PRAYER: Gear = Gear {
+static INHERENT_1: Effect = Effect { name: "Inherent: Presence", ..PIECE };
+static INHERENT_2: Effect = Effect { name: "Inherent: Revelation", when: IN_MODE, ..B1506.buff(1506000020).worn() };
+static SILENT_PRAYER: Effect = Effect {
     name: "Phoebe: Silent Prayer",
-    rows: rows(&["1506000111", "1506000112", "1506000113"]),
+    rows: rows(&[buff(1506000111), buff(1506000112), buff(1506000113)]),
     duration: Duration::Frames(60 * 30),
-    stats: &[line(B1506, "1506000113")],
+    stats: &[B1506.line(1506000113)],
     pays: &[Pay { stats: &[(ResReduce, 10.0, SPECTRO)], ..PAY }],
     ..BUFF
 };
-static SILENT_PRAYER_S2: Gear = Gear {
+static SILENT_PRAYER_S2: Effect = Effect {
     name: "Phoebe S2: A Boat Adrift in Tears",
-    rows: rows(&["1506000114"]),
+    rows: rows(&[buff(1506000114)]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(Amp, 120.0, SPECTRO_FRAZZLE)],
+    stats: &[(Amp, B1506.line(1506000114).1 - B1506.line(1506000113).1, SPECTRO_FRAZZLE)],
     ..BUFF
 };
 
-static S1: Gear = Gear { name: "Phoebe S1: Warm Light and Bedside Wishes", ..PIECE };
-static S2: Gear = Gear { name: "Phoebe S2: A Boat Adrift in Tears", ..PIECE };
-static S3: Gear = Gear {
+static S1: Effect = Effect { name: "Phoebe S1: Warm Light and Bedside Wishes", ..PIECE };
+static S2: Effect = Effect { name: "Phoebe S2: A Boat Adrift in Tears", ..PIECE };
+static S3: Effect = Effect {
     name: "Phoebe S3: Daisy Wreaths and Dreams",
-    rows: rows(&["1506000050"]),
+    rows: rows(&[buff(1506000050)]),
     stats: &[(MulMv, 91.0, ANY)],
     when: Trigger::Action(&[&STARFLASH_ABSOLUTION, &FREE_STARFLASH_ABSOLUTION]),
     ..PIECE
 };
-static RINGING_BELLS: Gear = Gear { name: "Phoebe S4: Ringing Bells on Wings Aloft", ..buff(B1506, "1506000061") };
-static S4: Gear = Gear {
+static RINGING_BELLS: Effect = Effect { name: "Phoebe S4: Ringing Bells on Wings Aloft", ..B1506.buff(1506000061) };
+static S4: Effect = Effect {
     name: "Phoebe S4: Ringing Bells on Wings Aloft",
-    rows: rows(&["1506000060"]),
+    rows: rows(&[buff(1506000060)]),
     after_hit: &[Change {
         when: Trigger::Action(&[
             &BA1,
@@ -404,11 +404,11 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static PRAYER_TO_THE_DISTANT_LIGHT: Gear =
-    Gear { name: "Phoebe S5: Prayer to the Distant Light", ..buff(B1506, "1506000071") };
-static S5: Gear = Gear {
+static PRAYER_TO_THE_DISTANT_LIGHT: Effect =
+    Effect { name: "Phoebe S5: Prayer to the Distant Light", ..B1506.buff(1506000071) };
+static S5: Effect = Effect {
     name: "Phoebe S5: Prayer to the Distant Light",
-    rows: rows(&["1506000070"]),
+    rows: rows(&[buff(1506000070)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&GOLDEN_GRACE]),
         gives: &[own(&PRAYER_TO_THE_DISTANT_LIGHT)],
@@ -416,10 +416,10 @@ static S5: Gear = Gear {
     }],
     ..PIECE
 };
-static WHISPERING_CHIRPS: Gear = Gear { name: "Phoebe S6: Whispering Chirps in Silence", ..buff(B1506, "1506000081") };
-static S6: Gear = Gear {
+static WHISPERING_CHIRPS: Effect = Effect { name: "Phoebe S6: Whispering Chirps in Silence", ..B1506.buff(1506000081) };
+static S6: Effect = Effect {
     name: "Phoebe S6: Whispering Chirps in Silence",
-    rows: rows(&["1506000080"]),
+    rows: rows(&[buff(1506000080)]),
     on_cast: Some(|f| {
         if !f.runs(&TO_WHERE_LIGHT_SHINES) || !IN_MODE.met(f) {
             return;
@@ -437,7 +437,7 @@ static S6: Gear = Gear {
 };
 
 static PHOEBE_RESONATOR: Resonator = Resonator {
-    gear: Gear { name: "Phoebe", at_hit: &[REFRACTS], ..PIECE },
+    effect: Effect { name: "Phoebe", at_hit: &[REFRACTS], ..PIECE },
     max_forte: Some([0.0, 60.0, 0.0]),
     ..resonator!(1506, "Phoebe")
 };
