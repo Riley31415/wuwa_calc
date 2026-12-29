@@ -164,13 +164,15 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Rhythmic Vibrato", ..PIECE
 
 static MORTEFI_OUTRO: Effect = Effect { name: "Mortefi: Outro", ..B1204.buff(2002200811) };
 
+static S1_GAP: Effect = Effect { rows: rows(&[buff(1204010002)]), duration: B1204.cooldown(1204010002), ..BUFF };
 static S1: Effect = Effect {
     name: "Mortefi S1: Solitary Etude",
     rows: rows(&[buff(1204010001), buff(1204010002), buff(1204010004)]),
     every_cast: Some(|f| {
-        if f.casting(Cast::Skill) && f.team_stacks(&BURNING_RHAPSODY) > 0 {
+        if f.casting(Cast::Skill) && f.team_stacks(&BURNING_RHAPSODY) > 0 && !f.is_held(&S1_GAP) {
             f.queue(&S1_MARCATO_RIGHT);
             f.queue(&S1_MARCATO_LEFT);
+            f.apply(&S1_GAP, 1);
         }
     }),
     ..PIECE

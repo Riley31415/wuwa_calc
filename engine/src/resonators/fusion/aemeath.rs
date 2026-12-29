@@ -76,7 +76,7 @@ static ABA1: Action = Action {
     label: "Aemeath 1",
     plays: &[play(M1210, "12101001 AM_Attack01")],
     cast_position: Grounded,
-    lacks: &[&MECH_FORM],
+    lacks: &[&MECH_FORM, &FINALE_ENDING],
     input_priority: 0,
     ..AEMEATH_BASIC
 };
@@ -103,11 +103,23 @@ static ABA4: Action = Action {
     effect: GIVES_DUO,
     ..AEMEATH_BASIC
 };
-const CHARGED: Action =
-    Action { input: Input::BasicHold, cast_position: Grounded, bullets: LAYS_IN_S3, ..AEMEATH_ACTION };
+const CHARGED: Action = Action {
+    input: Input::BasicHold,
+    cast: Cast::Heavy,
+    cast_position: Grounded,
+    bullets: LAYS_IN_S3,
+    ..AEMEATH_ACTION
+};
+// Let go, a charge goes off once it has run this far; held, as its montage ends. The plays of Charged II start here.
+const CHARGE: i32 = 40;
+const FULL_CHARGE: i32 = 94;
+const FULL_CHARGE_MECH: i32 = 100;
 static AHA1: Action = Action {
     label: "Aemeath: Charged I",
-    plays: &[play(M1210, "12101009 AM_AttackL01_End1")],
+    plays: &[
+        play(M1210, "12101005 AM_AttackL01").during(0, CHARGE),
+        play(M1210, "12101009 AM_AttackL01_End1").later(CHARGE),
+    ],
     casts: &[(Stamina, -2000.0)],
     holds: &[&AEMEATH_FORM],
     ..CHARGED
@@ -118,6 +130,18 @@ static AHA2: Action = Action {
     casts: &[(Stamina, -2000.0)],
     input_priority: 1,
     holds: &[&AEMEATH_FORM, &INSTANT_RESPONSE],
+    ..CHARGED
+};
+static AHA2_FULL: Action = Action {
+    label: "Aemeath: Charged II (Full Charge)",
+    plays: &[
+        play(M1210, "12101005 AM_AttackL01").during(0, FULL_CHARGE),
+        play(M1210, "12101011 AM_AttackL01_End2").later(FULL_CHARGE - CHARGE),
+    ],
+    casts: &[(Stamina, -2000.0)],
+    input_priority: -1,
+    holds: &[&AEMEATH_FORM],
+    form_of: Some(&AHA2),
     ..CHARGED
 };
 static AMA: Action = Action {
@@ -164,15 +188,30 @@ static MBA4: Action = Action {
 };
 static MHA1: Action = Action {
     label: "Mech: Charged I",
-    plays: &[play(M1210, "12102007 AM_AttackL01_End_GD_Child")],
+    plays: &[
+        play(M1210, "12102006 AM_AttackL01_GD").during(0, CHARGE),
+        play(M1210, "12102007 AM_AttackL01_End_GD_Child").later(CHARGE),
+    ],
     holds: &[&MECH_FORM],
     ..CHARGED
 };
 static MHA2: Action = Action {
     label: "Mech: Charged II",
     plays: &[play(M1210, "12102009 AM_AttackL01_End_Ex_GD")],
+    casts: &[(Stamina, -2000.0)],
     input_priority: 1,
     holds: &[&MECH_FORM, &INSTANT_RESPONSE],
+    ..CHARGED
+};
+static MHA2_FULL: Action = Action {
+    label: "Mech: Charged II (Full Charge)",
+    plays: &[
+        play(M1210, "12102006 AM_AttackL01_GD").during(0, FULL_CHARGE_MECH),
+        play(M1210, "12102009 AM_AttackL01_End_Ex_GD").later(FULL_CHARGE_MECH - CHARGE),
+    ],
+    input_priority: -1,
+    holds: &[&MECH_FORM],
+    form_of: Some(&MHA2),
     ..CHARGED
 };
 static MMA: Action = Action {
@@ -185,6 +224,76 @@ static MMA: Action = Action {
     ..MECH_BASIC
 };
 static MDC: Action = Action { label: "Mech", plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
+
+static FORM_SWITCH_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60), ..COOLDOWN };
+// Her skill changes the form and hands over to an attack of the other one, which is what plays.
+const FORM_SWITCH: Action = Action {
+    input: Input::Skill,
+    subcast: Cast::Skill,
+    shared_cooldown: Some(&FORM_SWITCH_COOLDOWN),
+    ..AEMEATH_ACTION
+};
+const SWITCH_TO_MECH: Action =
+    Action { holds: &[&AEMEATH_FORM], effect: Effect { at_cast: &[TO_MECH], ..BUFF }, ..FORM_SWITCH };
+const SWITCH_TO_AEMEATH: Action =
+    Action { holds: &[&MECH_FORM], effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF }, ..FORM_SWITCH };
+static MBA1_FORM_SWITCH: Action = Action {
+    label: "Mech 1 (Form Switch)",
+    plays: MBA1.plays,
+    input_priority: -1,
+    cast_position: Grounded,
+    form_of: Some(&MBA1),
+    ..SWITCH_TO_MECH
+};
+static MMA_FORM_SWITCH: Action = Action {
+    label: "Mech Plunge (Form Switch)",
+    plays: MMA.plays,
+    input_priority: -1,
+    cast_position: Midair,
+    end_position: Grounded,
+    form_of: Some(&MMA),
+    ..SWITCH_TO_MECH
+};
+static MBA3_FORM_SWITCH: Action = Action {
+    label: "Mech 3 (Form Switch)",
+    plays: MBA3.plays,
+    bullets: LAYS,
+    after: &[&SONGS_ACROSS_THE_UNIVERSE],
+    form_of: Some(&MBA3),
+    ..SWITCH_TO_MECH
+};
+static ABA1_FORM_SWITCH: Action = Action {
+    label: "Aemeath 1 (Form Switch)",
+    plays: ABA1.plays,
+    input_priority: -1,
+    cast_position: Grounded,
+    form_of: Some(&ABA1),
+    ..SWITCH_TO_AEMEATH
+};
+static AMA_FORM_SWITCH: Action = Action {
+    label: "Aemeath Plunge (Form Switch)",
+    plays: AMA.plays,
+    input_priority: -1,
+    cast_position: Midair,
+    end_position: Grounded,
+    form_of: Some(&AMA),
+    ..SWITCH_TO_AEMEATH
+};
+static ABA2_FORM_SWITCH: Action = Action {
+    label: "Aemeath 2 (Form Switch)",
+    plays: ABA2.plays,
+    after: &[&OVERDRIVE],
+    form_of: Some(&ABA2),
+    ..SWITCH_TO_AEMEATH
+};
+static ABA3_FORM_SWITCH: Action = Action {
+    label: "Aemeath 3 (Form Switch)",
+    plays: ABA3.plays,
+    bullets: LAYS,
+    after: &[&DEBUT_OF_METEORIC_RADIANCE],
+    form_of: Some(&ABA3),
+    ..SWITCH_TO_AEMEATH
+};
 
 static ARMAMENT_MERGE: Action = Action {
     label: "Sync Strike: Armament Merge",
@@ -349,8 +458,15 @@ static FINALE: Action = Action {
     needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     casts: &[(Forte3, -4.0)],
     holds: &[&UNBOUND],
-    effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF },
+    effect: Effect { at_cast: &[TO_AEMEATH, Change { gives: &[own(&FINALE_ENDING)], ..CHANGE }], ..BUFF },
     ..AEMEATH_ACTION
+};
+// Her Basic gives nothing in Finale's window: the first comes out at its end, 4 frames behind the time stop.
+static FINALE_ENDING: Effect = Effect {
+    rows: rows(&[skill(12101202)]),
+    duration: Duration::Frames(4),
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&FINALE])),
+    ..BUFF
 };
 static UNBOUND: Effect = Effect {
     name: "Aemeath: Heavenfall Edict - Unbound",

@@ -276,6 +276,7 @@ const BLADE_LIBERATION_DEF: Action = Action {
         at_cast: &[Change { takes: &[own(&FORECLAIMED_SELF)], gives: &[own(&PRESENT_SELF)], ..CHANGE }],
         ..BUFF
     },
+    input_priority: 1,
     ..ACTION
 };
 static BLADE_LIBERATION_COOLDOWN: Cooldown = K1108.cooldown(1108131);
@@ -622,17 +623,18 @@ pub static HIYUKI: Loadout = Loadout {
         // 4 iai:
         // UHA, UBA2, UBA3, UHA, UBA2, UBA3, UHA, UBA2, UBA3.commit(0), DODGE, IAI.commit(0), JUMP,
         // PETALFALL.commit(0), DODGE, IAI, IAI.commit(0), JUMP, PETALFALL.commit(0), DODGE, IAI,
-        let leap = rotation![IAI.commit(0), JUMP, BITTERFROST_MIDAIR, VOIDBORNE_CONSTRUCT];
-        let finish = rotation![BITTERFROST, VOIDBORNE_CONSTRUCT];
+        let play = |v: usize| {
+        let foreclaim = foreclaim.clone();
+        let leap = if v == 0 { rotation![IAI.commit(0), JUMP, BITTERFROST_MIDAIR, VOIDBORNE_CONSTRUCT] } else { rotation![IAI.commit(0), DODGE, BITTERFROST, VOIDBORNE_CONSTRUCT] };
+        let finish = if v < 2 { rotation![BITTERFROST, VOIDBORNE_CONSTRUCT] } else { rotation![DODGE, BITTERFROST, VOIDBORNE_CONSTRUCT] };
         let (visit, last) = if sequence < 2 {
             let visit = [foreclaim, leap].concat();
             (visit.clone(), visit)
         } else {
-            let visit = [foreclaim, rotation![IAI]].concat();
-            ([visit.clone(), leap].concat(), [visit, finish].concat())
+            let visit = [foreclaim.clone(), rotation![IAI]].concat();
+            ([visit.clone(), leap].concat(), if v == 2 { [foreclaim, rotation![IAI.commit(0)], finish].concat() } else { [visit, finish].concat() })
         };
         let swap_in = rotation![BA2, BA3.hit(1), FROSTBLIGHT];
-        vec![
             [
                 [rotation![SWAP_IN_OPENER], swap_in.clone(), visit.clone()].concat(),
                 rotation![BLADE_LIBERATION, OUTRO_SKILL, INTRO.first_intro()],
@@ -641,8 +643,9 @@ pub static HIYUKI: Loadout = Loadout {
                 [swap_in, rotation![INTRO], last].concat(),
                 rotation![BLADE_LIBERATION_HOLD, FROSTBLIGHT.insta(), OUTRO_SKILL],
             ]
-            .concat(),
-        ]
+            .concat()
+        };
+        vec![play(0), play(1), play(2)]
     },
     ..LOADOUT
 };

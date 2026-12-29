@@ -74,15 +74,23 @@ static MA3_SKILL: Action = Action {
     end_position: Grounded,
     ..BASIC_ATTACK
 };
+// From her Intro, or `GA_AttackDash_QingXiao`: an air dodge or an attack begun in the air.
+static SWORD_FLIGHT: Effect = Effect {
+    rows: rows(&[buff(14130020)]),
+    lost_at_cast: Trigger::If(|f| f.me().position != Midair),
+    lost_on_swap: true,
+    ..BUFF
+};
 static PLUNGE: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1413, "14130110 AM_AirAttack_End midair")],
-    also: &[Input::SwapIn],
     input_priority: 0,
     cast_position: Midair,
+    holds: &[&SWORD_FLIGHT],
     end_position: Grounded,
     ..BASIC_ATTACK
 };
+static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Stringblade 3",
     plays: &[play(M1413, "1413030 AM_Attack03")],
@@ -283,7 +291,7 @@ static TONALITY_SHIFT: Action = Action {
     label: "Tonality Shift",
     plays: &[play(M1413, "14130150 AM_QTE")],
     end_position: Midair,
-    effect: Effect { at_cast: &[Change { gives: &[own(&RESONANT_CHIME)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&RESONANT_CHIME), own(&SWORD_FLIGHT)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static JUQUE_PERDITION: Action = Action {
@@ -510,6 +518,18 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
             }
         }),
         every_hit: Some(INTERFERED_TO_MINDLOCK),
+        at_cast: &[Change {
+            when: Trigger::All(&[
+                Trigger::If(|f| f.me().position == Midair),
+                Trigger::Any(&[
+                    Trigger::Cast(&[Cast::AirDodge]),
+                    Trigger::Action(&[&MA1, &MA2, &EPHEMERAL1, &EPHEMERAL2, &EPHEMERAL3, &EPHEMERAL4]),
+                    Trigger::Action(&[&EPHEMERAL_DODGE_COUNTER, &STRINGBLADE_HEAVY, &HEAVENS_RECKONING]),
+                ]),
+            ]),
+            gives: &[own(&SWORD_FLIGHT)],
+            ..CHANGE
+        }],
         ..PIECE
     },
     ..resonator!(1413, "Qingxiao")

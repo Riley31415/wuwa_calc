@@ -321,7 +321,6 @@ fn rotation_with(cadenza: &'static Action) -> Vec<Word> {
     rotation![
         SWAP_IN,
         BA1,
-        HARMONIC_ALLEGRO,
         BA2,
         BA3,
         BA4.commit(0),
@@ -332,7 +331,8 @@ fn rotation_with(cadenza: &'static Action) -> Vec<Word> {
         JUMP,
         MA1,
         MA2,
-        BA4,
+        BA4.commit(0),
+        HARMONIC_ALLEGRO,
         QUADRUPLE_DOWNBEAT,
         HERON.insta().then(DODGE),
         FLEURDELYS,

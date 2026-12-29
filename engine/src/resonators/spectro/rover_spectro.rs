@@ -91,6 +91,7 @@ static RESONANCE: Action = Action {
     bullets: READIES_AFTERTUNE,
     after: &[&BA3, &HA],
     holds: &[&RESONANCE_READY],
+    input_priority: 2,
     ..BASIC_ATTACK
 };
 static AFTERTUNE: Action = Action {

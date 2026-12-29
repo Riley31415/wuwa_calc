@@ -51,6 +51,9 @@ multipliers the kit writes itself though they aren't fixed damage:
 lengths alone: Electro Rover (Parry Stance), Hiyuki (Iai Stance), Roccia (Pero, Easy and its loop); dodges of their own:
 Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
 
+Aemeath's Form Switch waits 1s between two (12101101's group): its skills play nothing of their own, so the import has no
+row of them to take it from.
+
 Lucy's rotation waits before Deadlock so that Old Net Deep Dive: Override comes as its cooldown ends. it goes by 315
 game frames between the two, measured in the trace (305 with an auto Tune Break between them): the game keeps the
 cooldown and nothing of the wait.
@@ -140,7 +143,6 @@ taken as given about the fight or the player:
 | Phoebe | Silent Prayer's aura (1506000111) also goes with a tag (角色.3f9237d8.逻辑.9f89f980), which looks to come with her entering Absolution: not modelled, as when it is put on wasn't traced |
 | Cantarella | S3's Liberation puts Mirage on at its cast, where the game does at 214, the end of its time stop (`AM_Burst01`) |
 | Danjin | Vindication's +10 Energy at the cast is row 1602901002, which asks for a tag only 1602901001 gives, and nothing exported gives that one: it may not happen in the game |
-| Xuanling | Melody's 20% Energy Regen is for Basic Attack 1 to 4 of either stance alone (1610006031): the kit pays it on her plunges and Dodge Counters too. no rotation plays one |
 | Phrolova | Hecate's first attack after Waltz of Forsaken Depths comes at its end, 240. in the game the Waltz has her play 1608941 (`AM_Show`) from 232, whose priority drops from 5 only 30 frames in, so an attack (priority 2, enhanced 4) can't start before 262 unless the time stop holds that clock another way |
 | Phrolova | Hecate's montages (`BP_Fuluoluo_HekateBurst`, beta 4.0.3) drop their priority at 34 (1), 40 (2), 90 (Strings), 70 (Winds, Cadenza); the kit starts the next at 40, 49, 91, 71. `GA_Fuluoluo_Burst` starts the next on the first tick she has none of the tags of an attack (大招普攻中 goes at 34 on Hecate 1, 74cf031f at 40; 大招技能中 at 90 or 70), at least 0.35s after the last basic it commanded. whether that tick or a swap comes first inside one tick isn't determined |
 | Camellya | the 10 Pistil steps are counted from a full bar. in the game what is over carries through an Intro (SpecialEnergy3, reset by Ephemeral and Perennial alone) |
@@ -151,7 +153,6 @@ taken as given about the fight or the player:
 | Vow for Tomorrow | the team's DMG Bonus is 0.01% for every 0.1% of the wearer's Energy Regen, 25% at most (31000040006-31000040011): the kit pays the full 25%, which takes 250% |
 | Cartethyia, Yinlin | the last two hits of Blade of Howling Squall (304 and 315, the skill ends on 302) and the last of Lightning Execution (97, ends on 94) land after the skill has ended: uncut or left on a swap, the kit still pays them the crown and Deadly Focus, as an uncut press ends on its last bullet (`docs/engine/fight.md` # sides of a press) |
 | every kit | a buff that pauses (`docs/engine/fight.md` # timers) also slows with its holder's hitlag, and the enemy's stands still in a motion stop: neither is modelled. what the server does with a buff's time under a stop (`RTimeStopPush`, `RTimeStopAnimPush`) isn't in the client |
-| Mortefi | S1's Marcato has a 0.35s cooldown (1204010002) the kit leaves out |
 | Mornye | Rest Mass Energy and Relative Momentum are one bar in the game (attribute 62), two here. the game empties it on landing out of Wide Field (skill 1209202, buff 12090000203) and when Wide Field's 30s run out; here Relative Momentum left over stays for the next Wide Field. what a swap out leaves on the bar isn't traced |
 | Mortefi | S2's Energy is also refused while he holds a tag whose source isn't found |
 | Roccia | Super Attractive Magic Box's 100 points of Havoc DMG are the text's: no damage row or buff of hers has them |
@@ -176,13 +177,7 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 | Cartethyia | which Plunging Attack comes out is picked by the Sword Shadows as it is cast. the game counts them 8 frames in, as it recalls them (`GA_AirAttack`, on the event `AM_AirAttack_Start` sends) |
 | Waybreaker | Resonance Overrun (710130001) and Impetus Surge only stand still off the field in the game: the kit takes them on a swap, as the text says |
 | Sanhua | Detonate is a hold let go of in a zone of a bar that fills by 3 every 0.034s through whatever she does (skill 1102012, no animation): from 0.64s with two Clarity (zone 30 to 70) to 0.81s with none (45 to 55). a hold here is one length for every press, so the kit gives Detonate out of the four that hide the charge whole |
-| Camellya | Burgeoning 4 is given after Pruning, whose stand as it ends was not found |
-| Aemeath | after Heavenfall Edict: Finale the kit lets the first Basic out about 4 frames early, and Charged II without Instant Response is held 94 frames in the game, longer than the kit's |
-| Lucilla | Snapshot 3 also comes on a tap (`BP_Input_Luosela`): which ending it takes, 1109004 or 1109005, was not found, so the kit has the hold alone |
-| Phoebe | her heavies and Utter Confession are refused while a stage's wind-up lasts (tag 动作前摇: the first 22 to 65 frames of each of her Basics, counters, heavies and plunge): the kit asks only for the priority |
-| Qingxiao | her plunge on Jump asks for Sword Flight (14130020), from her Intro or a forward dodge, gone on the ground: the kit gives it anywhere in the air |
-| Zani | in Inferno Mode her Basics are skills of their own, 1507801 to 1507809: the kit plays the normal ones. 1507801 and 1507803 have the same frames, 1507802 ends on 95 for 111, and none gives the first bar |
-| Lynae | with S6 her Lumiflow holds 36000 for 12000, and in Kaleidoscopic Parade it fills by 480 every 0.2s while she moves (15090000142), 1440 with S6 (15090000149), and drains as she stands: the kit keeps 12000 and neither. the Leaps never run short of it |
+| Lynae | with S6 her Lumiflow holds 36000 for 12000, and in Kaleidoscopic Parade it fills by 480 every 0.2s while she moves (15090000142), 1440 with S6 (15090000149), and drains as she stands. a third of the bar pays for a Leap either way, so the kit keeps 12000, and leaves out both as nobody steers her between presses here. the Leaps never run short of it |
 
 ## where the game's code and its text differ
 the kit does what the code does, but where a row says it follows the text: these are not errors to correct from the text.
@@ -243,7 +238,6 @@ presses and effects no kit has:
 | Lucy | the time the player takes to pick in her Liberation's Quick Hack menu, up to 10s inside the time stop |
 | Lupa | S6's Climax without Burning Matchpoint |
 | Luuk | Ichor Blade: thrown by Breach, the Intro and mid-air dodges, 10 fixed damage every 0.15s for up to 5s, until his next damaging skill or he leaves the field |
-| Aemeath, Aero Rover, Carlotta, Changli, Danjin, Havoc Rover, Hsin, Iuno, Lingyang, Lucilla, Lucy, Lynae, Qiuyuan, Sanhua, Suisui, Taoqi | skills their input blueprints give that no rotation needs, with no press: # skills with no press |
 | Lynae | True Color: following Leap 3 stands in for its 3 points |
 | Lynae | S3's Premixed Hue: +55% Spectro DMG a stack to Additive Color, up to 25 (1509001303), one a second at 120 Lumiflow or more in combat (1509001301), one lost every 0.5s below |
 | Sanhua | S5's burst of a Glacier 5s after it is laid (1102030011), and of a Thorn or Prism as its life ends (1102040011, 1102020004): no rotation leaves one so long |
@@ -258,26 +252,33 @@ presses and effects no kit has:
 | Xuanling | 523 fixed (row 161000523): never her own hit. buff 1610004001, which turns her basic rows into it, is on a summoned body alone (`summoncfg` 1610001, `BP_XuanlingVision`), and nothing in her montages, abilities, buffs or passives starts a skill on it. whether the server does isn't in the client |
 
 ### skills with no press
-given by the resonator's `BP_Input_*` (`extract/data/inputs/`), and by no press of the kit:
+given by the resonator's `BP_Input_*` (`extract/data/inputs/`), with hits and frames no press of the kit has, and not
+looked into: some may belong to a quest or another mode, or be an animation the kit has under another skill. each needs
+its branch read (`look.py <slug> inputs <skill>`) before it is a press
 
-| kit | skill |
+| kit | skills |
 |---|---|
-| Aemeath | Form Switch, on the Skill with no Synchronization (12101101, 12102101); in the Intro's window 12101104; in Overdrive's 12101012 |
-| Aero Rover | a hold out of a perfect dodge (1408009) |
-| Carlotta | the plunge after Chromatic Splendor (1107022): 1107021's frames and hits |
-| Changli | the Dodge Counters in True Sight, on Basic (1205015) and on Jump (1205116) |
-| Danjin | the repeat of Basic Attack 1 at the end of an Erosion or a Pulse (1602004) |
-| Havoc Rover | the Basic after the Heavy Attack (1604115): Basic Attack 4's frames |
-| Hsin | the Liberation in Heart Manifest: 13112402 and 13112403 in Illumining Form, 13111402 and 13111403 in Answering Form |
-| Iuno | the Skill in Lunar Cycle without the bow (1410203) |
-| Lingyang | Ancient Arts after Basic Attack 5 or Feral Roars (1104044), one priority up |
-| Lucilla | the Dodge Counter in Reminiscence (1109502) |
-| Lucy | the plunge after Single Threading (1511326) |
-| Lynae | the Basic in the air in Kaleidoscopic Parade, below 3 True Color (1509054) |
-| Qiuyuan | the Dodge Counter (1411500) |
-| Sanhua | the Dodge Counter (1102009) |
-| Suisui | the Dodge Counters in Drizzle Stance (1110206, 1110107 to 1110109) |
-| Taoqi | the Basic out of Defense Formation with no Forte (1601028) |
+| Aalto | 1403042 |
+| Augusta | 1306710, 1306720, 1306740 |
+| Cantarella | 1607100, 1607112, 1607113, 1607121 |
+| Cartethyia | 1409053, 1409054, 1409292 |
+| Chisa | 1508017, 1508201, 1508202 |
+| Ciaccona | 1407050, 1407102, 1407105 |
+| Galbrena | 1208027 |
+| Jianxin | 1405006 |
+| Lingyang | 1104006, 1104017, 1104046 to 1104049 |
+| Lucy | 1511032, 1511312 |
+| Lynae | 1509024, 1509045, 1509061, 1509062, 1509064 |
+| Rebecca | 1308701, 1308702 |
+| Shorekeeper | 1505201, 1505302 |
+| Suisui | 1110101, 1110106 |
+| Yangyang | 1402017, 1402411 |
+| Zani | 1507004 and 1507805 (let go before 60), 1507006 and 1507806 (after a dodge), 1507404, 1507421 |
+
+a second skill that is the same in all the kit reads (hits, frames, what it gives, where it leads) is no gap: the first
+one's press stands for both. such are Carlotta's plunge after Chromatic Splendor (1107022 for 1107021), Havoc Rover's
+Basics after a Heavy Attack (1604115 and 1604116 for 1604021 and 1604022) and Suisui's out of a perfect dodge in Drizzle
+Stance (1110206, 1110107 to 1110109 for 1110006 to 1110009).
 
 in the kit, in no rotation: Jiyan's Heavy Attack with Windborne Strike (Basic still held as it ends, `BasicHold`) and
 Abyssal Slash (let go: it plays itself, `Auto`), and Xiangli Yao's Dodge Counter - Unfathomed.

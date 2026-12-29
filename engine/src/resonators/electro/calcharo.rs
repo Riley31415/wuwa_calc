@@ -385,7 +385,13 @@ pub static CALCHARO: Loadout = Loadout {
             DEATH_MESSENGER,
         ];
         let close = rotation![OUT_OF_DEATHBLADE_RESOLVER, MERCY, NM_MEPHIS.insta(), SHADOWY_RAID];
-        vec![[opening, to_messenger.clone(), to_messenger, close].concat()]
+        let two = [opening, to_messenger.clone(), to_messenger].concat();
+        vec![
+        [two.clone(), close.clone()].concat(),
+        [two.clone(), rotation![NM_MEPHIS.insta(), SHADOWY_RAID]].concat(),
+        [two.clone(), rotation![HOUNDS_ROAR1, HOUNDS_ROAR2], close].concat(),
+        [two, rotation![NM_MEPHIS.insta(), OUT_OF_DEATHBLADE_RESOLVER, MERCY, SHADOWY_RAID]].concat(),
+        ]
     },
     ..LOADOUT
 };

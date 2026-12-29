@@ -55,6 +55,14 @@ static MA: Action = Action {
     ..ACTION
 };
 
+static DC: Action = Action {
+    label: "Inkwash",
+    plays: &[play(M1411, "1411500 AM_Move_Attack")],
+    needs: &[Need::Most(Forte1, 199.0)],
+    bullets: ON_FORTE,
+    ..ACTION
+};
+
 const THUS_SPOKE: Action = Action { input_priority: 2, ..ACTION };
 const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
 static EBA1: Action = Action {
@@ -388,6 +396,48 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
             QUIETUDE_WAIT_RESOLVER,
             EBA4,
             FENRICO,
+            HERON,
+            BELL_BORNE_GEOCHELONE,
+            FALLACY,
+            UNDAUNTED_WAYFARER,
+            TO_TEACH,
+            TO_SAVE,
+            TO_SACRIFICE,
+            SUNDERING_STRIKE_CAST,
+            STRAW_CAPE_IN_DRIZZLY_RAIN,
+            EBA3,
+            EBA4,
+            TO_TEACH,
+            TO_SAVE,
+            TO_SACRIFICE,
+            SHEATH_FALLEN,
+        ], rotation![
+            ATTACK_THE_MUST_DEFEND,
+            FENRICO,
+            HERON,
+            BELL_BORNE_GEOCHELONE,
+            FALLACY,
+            EBA3,
+            QUIETUDE_WAIT_RESOLVER,
+            EBA4,
+            UNDAUNTED_WAYFARER,
+            TO_TEACH,
+            TO_SAVE,
+            TO_SACRIFICE,
+            SUNDERING_STRIKE_CAST,
+            STRAW_CAPE_IN_DRIZZLY_RAIN,
+            EBA3,
+            EBA4,
+            TO_TEACH,
+            TO_SAVE,
+            TO_SACRIFICE,
+            SHEATH_FALLEN,
+        ], rotation![
+            ATTACK_THE_MUST_DEFEND,
+            EBA3,
+            FENRICO,
+            QUIETUDE_WAIT_RESOLVER,
+            EBA4,
             HERON,
             BELL_BORNE_GEOCHELONE,
             FALLACY,

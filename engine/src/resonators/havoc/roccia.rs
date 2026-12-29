@@ -129,7 +129,7 @@ static REAL_FANTASY1: Action = Action {
         play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair").during(0, LANDS),
         play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1").later(LANDS),
     ],
-    input_priority: 1,
+    input_priority: 3,
     needs: BOUNCES,
     bullets: &[LANDING, RELAUNCH],
     ..FANTASY
@@ -140,7 +140,7 @@ static REAL_FANTASY2: Action = Action {
         play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair").during(0, LANDS),
         play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2").later(LANDS),
     ],
-    input_priority: 2,
+    input_priority: 4,
     after: &[&REAL_FANTASY1],
     needs: BOUNCES,
     bullets: &[LANDING, RELAUNCH],
@@ -152,6 +152,7 @@ static REAL_FANTASY3: Action = Action {
     after: &[&REAL_FANTASY2],
     end_position: Grounded,
     bullets: &[LANDING],
+    input_priority: 4,
     ..FANTASY
 };
 static REAL_FANTASY3_DIVE: Action = Action {
@@ -161,7 +162,7 @@ static REAL_FANTASY3_DIVE: Action = Action {
         play(M1606, "1606021 AM_AirAttack01Pro_Loop_LV3 midair"),
     ],
     after: &[&REAL_FANTASY2],
-    input_priority: 2,
+    input_priority: 5,
     holds: &[&BEYOND_IMAGINATION, &GOLDEN_WINGS],
     ..FANTASY
 };
@@ -178,7 +179,7 @@ static REAL_FANTASY3_BOUNCE: Action = Action {
 static REAL_FANTASY1_FAIL: Action = Action {
     label: "Real Fantasy 1 (Fail)",
     plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
-    input_priority: 0,
+    input_priority: 2,
     end_position: Grounded,
     bullets: &[LANDING],
     ..FANTASY
@@ -189,6 +190,7 @@ static REAL_FANTASY2_FAIL: Action = Action {
     after: &[&REAL_FANTASY1],
     end_position: Grounded,
     bullets: &[LANDING],
+    input_priority: 3,
     ..FANTASY
 };
 static REALITY_RECREATION: Action = Action {
@@ -445,10 +447,17 @@ pub static ROCCIA_MDPS: Loadout = Loadout {
         if sequence < 6 {
             return vec![];
         }
-        let opener = rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), DODGE, JUMP];
+        let openers = [
+            rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), DODGE, JUMP],
+            rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), JUMP],
+            rotation![PERO_HELP, BA4, ACROBATIC_TRICK.insta(), COMMEDIA_IMPROVVISO, JUMP],
+            rotation![PERO_HELP, BA4, ACROBATIC_TRICK.insta(), COMMEDIA_IMPROVVISO, DODGE, JUMP],
+            rotation![PERO_HELP, ACROBATIC_TRICK.insta(), COMMEDIA_IMPROVVISO, JUMP],
+        ];
         let fantasy = rotation![REAL_FANTASY1, REAL_FANTASY2, REAL_FANTASY3_DIVE, REAL_FANTASY3_BOUNCE];
         let bounces = (0..7).flat_map(|_| rotation![REALITY_RECREATION, RECREATION_BOUNCE]).collect();
-        vec![[opener, fantasy, bounces, rotation![REALITY_RECREATION, RECREATION_LANDING, APPLAUSE_PLEASE]].concat()]
+        let bounces: Vec<Word> = bounces;
+        openers.map(|o| [o, fantasy.clone(), bounces.clone(), rotation![REALITY_RECREATION, RECREATION_LANDING, APPLAUSE_PLEASE]].concat()).to_vec()
     },
     ..ROCCIA_LOADOUT
 };

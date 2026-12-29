@@ -75,6 +75,8 @@ beside this.
   kept in sync where the store is written (Buling's pair tags)
 - a field never ORs: a press reached two ways is two presses, one a form of the other (`form_of`; Sigrika's `BA2` and
   `BA2_START`)
+- a second skill the same in all the kit reads is not a second press: one press stands for both (a mid-air twin, by naming
+  no `cast_position`)
 - a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Fight::ready()`), and a
   written press waits it out
 - a press the game takes only in the window of the skill playing, or once that has ended, is `in_window: true`
@@ -83,6 +85,8 @@ beside this.
   one's `chain_frame`: Hiyuki's Iai casts at 7 and holds 3 from frame 8, so one Iai would cut another there and not at
   its window, 41. a chain at one priority needs none, as equal priorities wait for the window already. no flag given at
   the cast and lost at the end stands in for it
+- a tag a skill holds as it runs, which another press asks for or against, is an effect that lasts `WHILE_IT_PLAYS`
+  (`resonators/shared.rs`) and is lost to any other cast. `at_end` is no end of a skill: it fires where the chain opens
 - a press the game can't separate from another by state (the hold's length, a parry, a hit landing) is listed for the
   user, not guessed
 
@@ -90,6 +94,8 @@ beside this.
 - `input_priority` (default 0): of the presses on an input whose conditions hold with a charge ready, the highest comes
   out, and any below it is invalid there. no two may be valid at one priority. nothing checks that: where two are, the
   one declared first in the file comes out, so moving a press can change which
+- the order is the game's own: `look.py <slug> inputs <input>` lists an input's branches, and the first that holds is
+  what the press gives. a press of a higher branch gets the higher priority
 - a press the text says replaces another ("when X is full, Heavy Attack is replaced with Y", a stage that follows stage
   n−1, a stance's Basic over the plain one, Carlotta's Imminent Oblivion over Containment Tactics while ready) sits one
   above it. the replaced press names none of it: no `lacks` of the stance, no
@@ -235,6 +241,11 @@ an Outro has none: its tag lands once the character has left
   alongside the aerial chain, unless its cast is not Basic (`Undying Sunlight: Plunge`, a Skill)
 - every dodge counter is `Cast::DodgeCounter` and takes its chain's name (a bare one the basic chain's:
   `Captain's Rhapsody`)
+- two presses that play different skills never show one name. the plain form keeps the bare one, and a variant says what
+  sets it apart in brackets after the number, by the branch that gives it: `(After <move>)` where it follows one, by its
+  cast where the kit has no other (`Umbra 3 (After Skill)`, `(After Heavy)`, `(After Intro)`, `(After Dodge)`), else by
+  its name (`(After Ruby Shades)`); the button or stand (`(Swap-In)`, `(Hold)`, `(Mid-Air)`); or the state it asks for
+  (`(S5)`, `(Lunar Cycle)`, `(Painter's Delight)`). presses that play one skill in two states keep one name
 - extras after the name go in parentheses: `(Charged)`, `(Hold)`, `(Follow-Up)`, `(S6 Blast)`; sub-moves after a colon:
   `Thrum: Aero Plunge`. a press cut into a swap keeps its cast's name: its tag marks it
 - an action with no cast (a coordinated hit, tick or field) gets no prefix, so write the source it belongs to:

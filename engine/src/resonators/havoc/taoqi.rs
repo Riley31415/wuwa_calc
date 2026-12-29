@@ -21,13 +21,14 @@ static BA2: Action =
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action =
     Action { label: "Concealed Edge 3", plays: &[play(M1601, "1601003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action = Action {
+const BA4_DEF: Action = Action {
     label: "Concealed Edge 4",
     plays: &[play(M1601, "1601004 AM_Attack04")],
     after: &[&BA3],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }],
     ..BASIC_ATTACK
 };
+static BA4: Action = BA4_DEF;
 static MA: Action = Action {
     label: "Concealed Edge",
     plays: &[play(M1601, "1601005 AM_AirAttack_End midair")],
@@ -75,6 +76,14 @@ static HA: Action = Action {
 // };
 // static HEAVYLIFTING_COOLDOWN: Effect = Effect { duration: Duration::Frames(60 * 15), ..BUFF };
 
+static BA4_AFTER_INTRO: Action = Action {
+    label: "Concealed Edge 4 (After Intro)",
+    plays: &[play(M1601, "1601028 AM_Attack05")],
+    after: &[&DEFENSE_FORMATION],
+    needs: &[Need::Most(Forte1, 0.0)],
+    in_window: true,
+    ..BA4_DEF
+};
 const TIMED_COUNTER: Action = Action {
     cast: Cast::Basic,
     scaling: Scaling::Atk,

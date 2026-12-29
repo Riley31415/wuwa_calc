@@ -1,12 +1,13 @@
 use crate::buffs;
 use crate::buffs::B1311;
+use crate::cooldowns::K1311;
 use crate::echoes::echo::{SUMMON, blow};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN_MAINSLOT, SWORN_VIGIL};
 use crate::echoes::substats::{Spread, Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, Weapons, keep};
-use crate::resonators::shared::{answer_field, answering};
+use crate::resonators::shared::{WHILE_IT_PLAYS, answer_field, answering};
 use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
@@ -130,7 +131,14 @@ static SKILL_PRESS: Action = Action {
     label: "Answering Form",
     plays: &[play(M1311, "13111201 AM_Skill01_Start"), play(M1311, "13111201 AM_Skill01_End_XY")],
     bullets: &[Bullet { at: At::Hit(-1), on_hit: Some(|f| detonate_heart(f, &ANSWERING_THUNDER)), ..BULLET }],
+    effect: Effect { at_cast: &[Change { gives: &[own(&SKILL_RUNS)], ..CHANGE }], ..BUFF },
     ..ANSWERING
+};
+static SKILL_RUNS: Effect = Effect {
+    rows: rows(&[tag(1789841994)]),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&SKILL_PRESS])),
+    ..BUFF
 };
 
 const REALM: Action = Action {
@@ -386,13 +394,61 @@ static STILLING_ALL_HORIZONS: Action = Action {
     ..HORIZONS
 };
 
+static INVOKED_FORM_COOLDOWN: Cooldown = K1311.cooldown(13111402);
+const INVOKED_FORM: Action =
+    Action { input: Input::Liberation, shared_cooldown: Some(&INVOKED_FORM_COOLDOWN), ..ACTION };
+const TO_ILLUMINING: Effect =
+    Effect { at_cast: &[Change { takes: &[own(&ANSWERING_FORM)], gives: &[own(&ILLUMINING_FORM)], ..CHANGE }], ..BUFF };
+const TO_ANSWERING: Effect =
+    Effect { at_cast: &[Change { takes: &[own(&ILLUMINING_FORM)], gives: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
+static INVOKED_ILLUMINING: Action = Action {
+    label: "Invoked Form: Illumining",
+    plays: &[play(M1311, "13111402 AM_JumpAttack_bianshen")],
+    input_priority: 1,
+    cast_position: Grounded,
+    holds: &[&ANSWERING_FORM, &HEART_MANIFEST],
+    effect: TO_ILLUMINING,
+    form_of: Some(&UPWARD_CUT),
+    ..INVOKED_FORM
+};
+static INVOKED_ILLUMINING_PLUNGE: Action = Action {
+    label: "Invoked Form: Illumining Plunge",
+    plays: &[play(M1311, "13111403 AM_AirAttack_End midair")],
+    input_priority: 1,
+    cast_position: Midair,
+    end_position: Grounded,
+    holds: &[&ANSWERING_FORM, &HEART_MANIFEST],
+    lacks: &[&SKILL_RUNS],
+    effect: TO_ILLUMINING,
+    form_of: Some(&ILLUMINING_PLUNGE),
+    ..INVOKED_FORM
+};
+static INVOKED_ANSWERING: Action = Action {
+    label: "Invoked Form: Answering",
+    plays: &[play(M1311, "13112402 AM_Attack02_bianshen")],
+    cast_position: Grounded,
+    holds: &[&ILLUMINING_FORM],
+    effect: TO_ANSWERING,
+    form_of: Some(&BA2),
+    ..INVOKED_FORM
+};
+static INVOKED_ANSWERING_PLUNGE: Action = Action {
+    label: "Invoked Form: Answering Plunge",
+    plays: &[play(M1311, "13112403 AM_AirAttack_End midair")],
+    cast_position: Midair,
+    end_position: Grounded,
+    holds: &[&ILLUMINING_FORM],
+    effect: TO_ANSWERING,
+    form_of: Some(&MA),
+    ..INVOKED_FORM
+};
 static FORMSHIFT: Action = Action {
     label: "Formshift",
     element: ELECTRO,
     scaling: Scaling::Atk,
     kind: LIBERATION,
     plays: &[play(M1311, "13111401 AM_Burst01")],
-    holds: &[&FORMSHIFT_UNLOCKED],
+    holds: &[&ANSWERING_FORM, &FORMSHIFT_UNLOCKED],
     bullets: &[Bullet {
         at: At::Frame(206),
         mv: Some(0.0),
@@ -438,7 +494,8 @@ fn fill_flare(f: &mut Fight, to: i32) {
 static PILLARS_ACROSS_HEAVEN: Action = Action {
     label: "Pillars Across Heaven",
     plays: &[play(M1311, "13112401 AM_Burst02")],
-    holds: &[&PILLARS_UNLOCKED],
+    input_priority: 1,
+    holds: &[&ILLUMINING_FORM, &PILLARS_UNLOCKED],
     bullets: &[Bullet {
         at: At::Hit(6),
         at_hit: &[Change {

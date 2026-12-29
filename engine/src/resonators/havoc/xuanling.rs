@@ -302,13 +302,13 @@ const COUNTS_ONE: Effect =
 const COUNTS_TWO: Effect =
     Effect { at_cast: &[Change { takes: BLOOM_COUNT, gives: &[own(&BLOOM_NEXT[1])], ..CHANGE }], ..BUFF };
 const HAVOC_IN_BLOOM: Action =
-    Action { node: Node::Forte, input_priority: 1, holds: &[&HARK_THE_WIND], ..XUANLING_ACTION };
+    Action { node: Node::Forte, input_priority: 2, holds: &[&HARK_THE_WIND], ..XUANLING_ACTION };
 static HAVOC_IN_BLOOM1: Action = Action {
     label: "Havoc in Bloom 1",
     plays: &[play(M1610, "1610133 AM_Attack02_Sp01")],
     cast_position: Grounded,
     lacks: &[&AZURE_STANCE, &BLOOM_NEXT[0], &BLOOM_NEXT[1]],
-    input_priority: 0,
+    input_priority: 2,
     effect: COUNTS_ONE,
     ..HAVOC_IN_BLOOM
 };
@@ -318,6 +318,7 @@ static HAVOC_IN_BLOOM1_COUNTER: Action = Action {
     lacks: &[&BLOOM_NEXT[0], &BLOOM_NEXT[1]],
     form_of: Some(&HAVOC_IN_BLOOM1),
     effect: COUNTS_ONE,
+    input_priority: 11,
     ..HAVOC_IN_BLOOM
 };
 static HAVOC_IN_BLOOM2: Action = Action {
@@ -333,6 +334,7 @@ static HAVOC_IN_BLOOM2_COUNTER: Action = Action {
     holds: &[&HARK_THE_WIND, &BLOOM_NEXT[0]],
     form_of: Some(&HAVOC_IN_BLOOM2),
     effect: COUNTS_TWO,
+    input_priority: 11,
     ..HAVOC_IN_BLOOM
 };
 static HAVOC_IN_BLOOM3: Action = Action {
@@ -346,6 +348,7 @@ static HAVOC_IN_BLOOM3_COUNTER: Action = Action {
     plays: &[play(M1610, "1610144 AM_Attack02_Sp03")],
     holds: &[&HARK_THE_WIND, &BLOOM_NEXT[1]],
     form_of: Some(&HAVOC_IN_BLOOM3),
+    input_priority: 11,
     ..HAVOC_IN_BLOOM
 };
 
@@ -618,6 +621,7 @@ static S6: Effect = Effect {
     ..B1610.buff(1610007608).worn()
 };
 
+const STANCE_BASICS: Trigger = Trigger::Action(&[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &BA_F1, &BA_F2, &BA_F3, &BA_F4]);
 pub static XUANLING_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Xuanling",
@@ -626,8 +630,8 @@ pub static XUANLING_RESONATOR: Resonator = Resonator {
             f.apply(&AZURE_STANCE, 1);
         }),
         pays: &[Pay {
-            when: Trigger::If(|f| f.press.action.node() == Node::Normal && f.forte(1) > 0.0),
-            stats: &[(ER, 20.0, ANY)],
+            when: Trigger::All(&[STANCE_BASICS, Trigger::If(|f| f.forte(1) > 0.0)]),
+            stats: &[B1610.line(1610006031)],
             ..PAY
         }],
         on_cast: Some(count_string),
@@ -659,7 +663,8 @@ pub static XUANLING: Loadout = Loadout {
         } else {
             rotation![START, BA_A1.insta(), HEAVY_AZURE, BA_A1.insta(), SWITCH_FEATHER.insta(), SWAP]
         };
-        let visit = rotation![
+        let play = |v: usize| {
+        let mut visit = rotation![
             INTRO_FEATHER,
             BA_F1,
             BA_F2,
@@ -677,7 +682,11 @@ pub static XUANLING: Loadout = Loadout {
             HAVOC_IN_BLOOM3,
             AS_THE_WIND_WILLS,
         ];
-        vec![[start, visit].concat()]
+        if v == 1 { visit.splice(10..11, rotation![JUMP]); }
+        if v == 2 { visit.splice(10..11, rotation![HEAVY_FEATHER.commit(0), DODGE]); }
+        [start.clone(), visit].concat()
+        };
+        vec![play(0), play(1), play(2)]
     },
     ..LOADOUT
 };

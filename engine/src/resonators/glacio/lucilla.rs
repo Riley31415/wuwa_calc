@@ -147,6 +147,7 @@ static UBA1: Action = Action {
     label: "Tracing Forms 1",
     plays: &[play(M1109, "1109101 AM_Attack_Sp01")],
     cast_position: Grounded,
+    input_priority: 2,
     ..TRACING_FORMS
 };
 static UBA1_SWAP_IN: Action =
@@ -156,13 +157,14 @@ static UMA: Action = Action {
     plays: &[play(M1109, "1109104 AM_AirAttack_Sp_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    input_priority: 2,
     ..TRACING_FORMS
 };
 static UMA_SWAP_IN: Action = Action { cast_position: Midair, holds: &[&REMINISCENCE], ..on_input(&UMA, Input::SwapIn) };
 static UBA2: Action = Action {
     label: "Tracing Forms 2",
     plays: &[play(M1109, "1109102 AM_Attack_Sp02")],
-    input_priority: 2,
+    input_priority: 3,
     after: &[&UBA1, &UMA],
     ..TRACING_FORMS
 };
@@ -176,7 +178,7 @@ static UDC: Action = Action {
 static UBA3: Action = Action {
     label: "Tracing Forms 3",
     plays: &[play(M1109, "1109103 AM_Attack_Sp03")],
-    input_priority: 2,
+    input_priority: 3,
     after: &[&UBA2, &UDC, &HARD_CUT],
     bullets: &[Bullet {
         at: At::Hit(1),

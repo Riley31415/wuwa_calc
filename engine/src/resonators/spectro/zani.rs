@@ -285,6 +285,7 @@ static THE_LAST_STAND: Action = Action {
         ..BUFF
     },
     cast_position: Grounded,
+    input_priority: 1,
     ..ZANI_ACTION
 };
 static IMMEDIATE_EXECUTION: Action =
@@ -470,7 +471,7 @@ pub static ZANI: Loadout = Loadout {
     },
     rotations: |sequence| {
         let slashes = rotation![DAYBREAK, DAWNING, NIGHTFALL];
-        let first = rotation![SCORCHING_LIGHT_BASIC, DAYBREAK_TAP, DAWNING, NIGHTFALL];
+        let first = rotation![DODGE, DAYBREAK, DAWNING, NIGHTFALL];
         let more = if sequence >= 6 { 2 } else { 1 };
         vec![
             [

@@ -17,7 +17,12 @@ character rotations do not depend on the other members of the team EXCEPT: energ
 
 better toolchain for exporting data to tables, or directly to rust?
 
-also have a compute time + stats page gear/teams/etc browser compute speed
+loop 3/4 fast path
+
+
+#
+clean up action fields
+clean up Effect fields
 
 # page optimizations
 Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together
@@ -29,6 +34,7 @@ Warm-up in a second worker	next small request about 55 ms to 10–20 ms	needs ch
 # before final push
 goatcounter
 update push setting in github
+also have a compute time + stats page gear/teams/etc browser compute speed
 
 # summon input
 more realistic summon echoes

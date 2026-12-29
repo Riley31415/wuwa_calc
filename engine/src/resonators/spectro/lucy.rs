@@ -158,6 +158,16 @@ static EMA: Action = Action {
     end_position: Grounded,
     ..IN_COMPACTION
 };
+static EMA_AFTER_HEAVY: Action = Action {
+    label: "Algorithm Compaction Plunge (After Single Threading)",
+    plays: &[play(M1511, "1511326 AM_Sp_AirAttack_End midair")],
+    input_priority: 11,
+    after: &[&SINGLE_THREADING],
+    cast_position: Midair,
+    end_position: Grounded,
+    form_of: Some(&EMA),
+    ..IN_COMPACTION
+};
 static EMA_SWAP_IN: Action =
     Action { cast_position: Midair, holds: &[&ALGORITHM_COMPACTION], ..on_input(&EMA, Input::SwapIn) };
 static EDC: Action = Action {
@@ -171,14 +181,15 @@ static SINGLE_THREADING: Action = Action {
     label: "Single Threading",
     plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
     cast_position: Grounded,
-    input_priority: 1,
+    end_position: Midair,
+    input_priority: 2,
     ..IN_COMPACTION
 };
 static DUAL_THREADING: Action = Action {
     label: "Dual Threading",
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
     cast_position: Grounded,
-    input_priority: 2,
+    input_priority: 3,
     needs: &[Need::Least(Forte2, FULL_BAR)],
     effect: Effect { at_cast: &[Change { gives: &[own(&MULTI_THREADING_READY)], ..CHANGE }], ..BUFF },
     ..IN_COMPACTION
@@ -298,12 +309,13 @@ static PULSE_INTERFERENCE: Action = Action {
         ..BULLET
     }],
     cast_position: Grounded,
+    input_priority: 1,
     ..LUCY_ACTION
 };
 const DEADLOCK_DEF: Action = Action {
     label: "Deadlock",
     plays: &[play(M1511, "1511200 AM_Skill05")],
-    input_priority: 1,
+    input_priority: 2,
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
     effect: Effect {
         at_cast: &[Change {

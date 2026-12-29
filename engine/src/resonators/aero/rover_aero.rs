@@ -27,6 +27,14 @@ static BA2: Action =
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
 static HA: Action =
     Action { label: "Wind Cutter", plays: &[play(M1408, "1408101 AM_W_Attack10")], cast_position: Grounded, ..ACTION };
+static HA_AFTER_DODGE: Action = Action {
+    label: "Wind Cutter (After Dodge)",
+    plays: &[play(M1408, "1408009 AM_W_Attack10_Child")],
+    input_priority: 10,
+    after_casts: &[Cast::PerfectDodge],
+    form_of: Some(&HA),
+    ..ACTION
+};
 static BA3: Action = Action {
     label: "Wind Cutter 3",
     plays: &[play(M1408, "1408003 AM_W_Attack03")],
@@ -51,8 +59,14 @@ static BA4: Action = Action {
 static BA4_UNLESS_FULL: Action =
     Action { label: "Wind Cutter 4 Resolver", resolve: Some(|f, _| (f.forte(1) < 120.0).then_some(&BA4)), ..ACTION };
 static DC: Action = Action { label: "Wind Cutter", plays: &[play(M1408, "1408010 AM_W_Attack03_Child")], ..ACTION };
-const RAZOR_WIND_DEF: Action =
-    Action { label: "Razor Wind", in_window: true, cast_position: Grounded, end_position: Midair, ..ACTION };
+const RAZOR_WIND_DEF: Action = Action {
+    label: "Razor Wind",
+    in_window: true,
+    cast_position: Grounded,
+    end_position: Midair,
+    input_priority: 1,
+    ..ACTION
+};
 static RAZOR_WIND: Action =
     Action { plays: &[play(M1408, "1408103 AM_W_Attack04_1")], after: &[&BA3, &DC], ..RAZOR_WIND_DEF };
 static RAZOR_WIND_AFTER_HEAVY: Action = Action {

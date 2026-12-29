@@ -36,7 +36,7 @@ static BA3: Action = Action {
     ..BASIC_ATTACK
 };
 static BA3_SWAP_IN: Action = Action {
-    label: "Cultivation 3",
+    label: "Cultivation 3 (Swap-In)",
     plays: &[play(M1503, "1503008 AM_EnterSkill_Floor")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -116,7 +116,7 @@ static MA3: Action = Action {
     ..BASIC_ATTACK
 };
 static MHA: Action = Action {
-    label: "Cultivation (Mid-air)",
+    label: "Cultivation (Mid-Air)",
     plays: &[play(M1503, "1503103 AM_AirSkill01_End midair")],
     cast_position: Midair,
     end_position: Grounded,

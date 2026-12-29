@@ -94,7 +94,7 @@ static PLUNGE: Action = Action {
     after: &[&MA3],
     cast_position: Midair,
     end_position: Grounded,
-    input_priority: 0,
+    input_priority: 1,
     ..BASIC_ATTACK
 };
 static DC: Action = Action { label: "Flaming Star", plays: &[play(M1207, "1207301 AM_LimitAttack")], ..ACTION };

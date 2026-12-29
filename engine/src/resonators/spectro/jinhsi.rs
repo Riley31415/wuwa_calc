@@ -181,7 +181,7 @@ static CRESCENT_DIVINITY: Action = Action {
     label: "Crescent Divinity",
     node: Node::Forte,
     plays: &[play(M1304, "1304110 AM_Skill03")],
-    input_priority: 1,
+    input_priority: 2,
     holds: &[&INCARNATION],
     ..ACTION
 };
@@ -190,14 +190,14 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     label: "Illuminous Epiphany",
     node: Node::Forte,
     plays: &[play(M1304, "1304310 AM_Skill02")],
-    input_priority: 2,
+    input_priority: 3,
     holds: &[&ORDINATION_GLOW],
     effect: Effect { on_cast: Some(release_incandescence), ..BUFF },
     ..ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
-    input_priority: 3,
+    input_priority: 4,
     cooldown: Some(B1304.cooldown_time(1304310001)),
     effect: Effect {
         on_cast: Some(release_incandescence),

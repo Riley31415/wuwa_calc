@@ -81,6 +81,7 @@ static EAT_LEAD: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1308, "1308114 AM_Attack_Hold01_S_End")],
     after: &[&HHA],
+    input_priority: 2,
     ..IN_HUNTRESS
 };
 static HMA: Action = Action {

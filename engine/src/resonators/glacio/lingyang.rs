@@ -157,9 +157,9 @@ static DC: Action = Action {
     ..LINGYANG_ACTION
 };
 
-static ANCIENT_ARTS: Action = Action {
+const ANCIENT_ARTS_DEF: Action = Action {
     label: "Ancient Arts",
-    plays: &[play(M1104, "1104040 AM_Skill01")],
+    plays: &[play(M1104, "1104044 AM_Skill01")],
     cast_position: Grounded,
     effect: Effect {
         on_cast: Some(|f| {
@@ -171,10 +171,19 @@ static ANCIENT_ARTS: Action = Action {
     },
     ..LINGYANG_ACTION
 };
+static ANCIENT_ARTS: Action = ANCIENT_ARTS_DEF;
+static ANCIENT_ARTS_AFTER_BASIC: Action = Action {
+    label: "Ancient Arts (After Basic)",
+    plays: &[play(M1104, "1104040 AM_Skill01")],
+    input_priority: 1,
+    after: &[&BA1, &BA2, &BA3, &BA4],
+    form_of: Some(&ANCIENT_ARTS),
+    ..ANCIENT_ARTS_DEF
+};
 static FURIOUS_PUNCHES: Action = Action {
     label: "Furious Punches",
     plays: &[play(M1104, "1104045 AM_Skill01_Spec2")],
-    input_priority: 1,
+    input_priority: 2,
     cast_position: Grounded,
     holds: &[&FURIOUS_READY],
     bullets: &[Bullet {

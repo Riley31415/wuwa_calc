@@ -100,6 +100,7 @@ static EBA4: Action =
 const EBA5_DEF: Action = Action { label: "Umbra 5", after: &[&EBA4], in_window: true, ..UMBRA_BASIC };
 static EBA5: Action = Action { plays: &[play(M1604, "1604011 AM_Ex_Attack05")], lacks: &[&S5], ..EBA5_DEF };
 static EBA5_S5: Action = Action {
+    label: "Umbra 5 (S5)",
     plays: &[play(M1604, "1604012 AM_Ex_Attack05_UP")],
     holds: &[&DARK_SURGE, &S5],
     form_of: Some(&EBA5),
@@ -249,42 +250,25 @@ const ROVER_LOADOUT: Loadout = Loadout {
         if sequence < 6 {
             return vec![];
         }
-        vec![rotation![
-            START,
-            BA2.insta(),
-            DEADENING_ABYSS,
-            WINGBLADE.insta(),
-            SWAP,
-            SWAP_IN,
-            BA2,
-            BA3,
-            JUMP,
-            INSTANT_OF_ANNIHILATION,
-            MA,
-            WINGBLADE,
-            NM_CROWNLESS.commit(0),
-            DODGE,
-            BA1,
-            BA2,
-            BA3,
-            BA4,
-            DEVASTATION,
-            NM_CROWNLESS.commit(0),
-            DODGE,
-            EBA1,
-            EBA2,
-            EBA3,
-            EBA4,
-            EBA5_S5,
-            LIFETAKER,
-            DEADENING_ABYSS,
-            EBA1,
-            EBA2,
-            EBA3,
-            EBA4,
-            EBA5_S5,
-            OUTRO_OR_SWAP,
-        ]]
+        let umbra = || rotation![EBA1, EBA2, EBA3, EBA4];
+        let all = || rotation![EBA5_S5];
+        let cut = || rotation![EBA5_S5.commit(-1)];
+        let with = |first: Vec<Word>, last: Vec<Word>| {
+            [
+                rotation![START, BA2.insta(), DEADENING_ABYSS, WINGBLADE.insta(), SWAP],
+                rotation![SWAP_IN, BA2, BA3, JUMP, INSTANT_OF_ANNIHILATION, MA, WINGBLADE],
+                rotation![NM_CROWNLESS.commit(0), DODGE, BA1, BA2, BA3, BA4, DEVASTATION],
+                rotation![NM_CROWNLESS.commit(0), DODGE],
+                umbra(),
+                first,
+                rotation![LIFETAKER, DEADENING_ABYSS],
+                umbra(),
+                last,
+                rotation![OUTRO_OR_SWAP],
+            ]
+            .concat()
+        };
+        vec![with(all(), all()), with(all(), cut()), with(cut(), cut())]
     },
     ..LOADOUT
 };

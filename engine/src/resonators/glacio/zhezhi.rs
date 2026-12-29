@@ -69,7 +69,7 @@ static BA1: Action = Action {
     ..ACTION
 };
 static BA1_SWAP_IN: Action = Action {
-    label: "Dimming Brush 1",
+    label: "Dimming Brush 1 (Swap-In)",
     plays: &[play(M1105, "1105006 AM_Attack01_1")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -151,6 +151,7 @@ const STROKE: Action = Action {
     label: "Stroke of Genius",
     end_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0])], ..CHANGE }], ..BUFF },
+    input_priority: 1,
     ..IMPRINT_SKILL
 };
 static STROKE_OF_GENIUS: Action =
@@ -163,7 +164,7 @@ static MIDAIR_STROKE: Action = Action {
     ..STROKE
 };
 const SECOND_STROKE: Action = Action {
-    input_priority: 1,
+    input_priority: 2,
     holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[0]],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0]), own(&PAINTERS_DELIGHT[1])], ..CHANGE }],
@@ -172,16 +173,20 @@ const SECOND_STROKE: Action = Action {
     form_of: Some(&STROKE_OF_GENIUS),
     ..STROKE
 };
-static STROKE_OF_GENIUS2: Action =
-    Action { plays: &[play(M1105, "1105111 AM_Skill04")], cast_position: Grounded, ..SECOND_STROKE };
+static STROKE_OF_GENIUS2: Action = Action {
+    label: "Stroke of Genius (Painter's Delight)",
+    plays: &[play(M1105, "1105111 AM_Skill04")],
+    cast_position: Grounded,
+    ..SECOND_STROKE
+};
 static MIDAIR_STROKE2: Action = Action {
-    label: "Stroke of Genius (Mid-Air)",
+    label: "Stroke of Genius (Mid-Air, Painter's Delight)",
     plays: &[play(M1105, "1105121 AM_Skill04_Air")],
     cast_position: Midair,
     ..SECOND_STROKE
 };
 const ZENITH: Action = Action {
-    input_priority: 2,
+    input_priority: 3,
     holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[1]],
     effect: Effect {
         at_cast: &[Change {

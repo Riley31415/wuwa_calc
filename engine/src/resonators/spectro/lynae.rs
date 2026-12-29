@@ -68,6 +68,7 @@ static MA: Action = Action {
     plays: &[play(M1509, "1509007 AM_AirAttack_Start"), play(M1509, "1509007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    lacks: &[&KALEIDOSCOPIC_PARADE],
     bullets: OVERFLOW,
     also: &[Input::SwapIn],
     ..LYNAE_ACTION
@@ -138,6 +139,16 @@ static KHA: Action = Action {
     plays: &[play(M1509, "1509040 AM_AttackL02_F"), play(M1509, "1509040 AM_AttackL02_End")],
     input_priority: 1,
     cast_position: Grounded,
+    ..IN_PARADE
+};
+
+static KMA: Action = Action {
+    label: "Kaleidoscopic Parade Plunge",
+    plays: &[play(M1509, "1509054 AM_AirAttack_Start1"), play(M1509, "1509054 AM_AirAttack_End1 midair")],
+    input_priority: 0,
+    cast_position: Midair,
+    end_position: Grounded,
+    also: &[Input::SwapIn],
     ..IN_PARADE
 };
 
@@ -383,7 +394,8 @@ const LYNAE: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
     rotations: |sequence| {
-        let leaps_on = rotation![
+        let play = |v: usize| {
+        let mut leaps_on = rotation![
             Group(LEAPS),
             VISUAL_IMPACT,
             PRISMATIC_OVERBLAST_CAST,
@@ -393,13 +405,17 @@ const LYNAE: Loadout = Loadout {
             STONEWALL_BRACER_1.insta(),
             LETS_HIT_THE_ROAD,
         ];
+        if v == 1 { let e = leaps_on.remove(4); leaps_on.insert(2, e); }
+        if v == 2 { let e = leaps_on.remove(4); leaps_on.insert(1, e); }
         let first = rotation![LYNAE_STYLE_PALETTES, SPARK_COLLISION];
         if sequence < 6 {
-            return vec![[rotation![TIME_TO_SHOW_SOME_COLORS], first, leaps_on].concat()];
+            return [rotation![TIME_TO_SHOW_SOME_COLORS], first, leaps_on].concat();
         }
         let opener = rotation![TIME_TO_SHOW_SOME_COLORS.first_intro()];
         let parade = rotation![TIME_TO_SHOW_SOME_COLORS, KBA1, KBA2, KHA, ADDITIVE_COLOR];
-        vec![[opener, first, leaps_on.clone(), parade, leaps_on].concat()]
+        [opener, first, leaps_on.clone(), parade, leaps_on].concat()
+        };
+        vec![play(0), play(1), play(2)]
     },
     ..LOADOUT
 };

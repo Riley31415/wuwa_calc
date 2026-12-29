@@ -45,6 +45,36 @@ const READIES_STARFLASH: Effect = Effect {
     ..BUFF
 };
 
+// Her heavies and Utter Confession are refused through the start of these.
+static WIND_UP: Effect = Effect {
+    rows: rows(&[tag(691571478)]),
+    duration: Duration::By(|f, _| {
+        let lasts: [(&[&'static Action], i32); 6] = [
+            (&[&BA1], 24),
+            (&[&CHAMUELS_STAR1], 22),
+            (&[&BA2, &CHAMUELS_STAR2], 32),
+            (&[&BA3, &CHAMUELS_STAR3, &DC, &CHAMUELS_STAR_COUNTER], 40),
+            (&[&HA], 60),
+            (&[&MA], 39 + 65),
+        ];
+        Time::frames(lasts.iter().find(|(of, _)| f.runs_any(of)).map_or(0, |of| of.1))
+    }),
+    lost_at_cast: Trigger::Not(&WINDS_UP),
+    ..BUFF
+};
+const WINDS_UP: Trigger = Trigger::Action(&[
+    &BA1,
+    &BA2,
+    &BA3,
+    &CHAMUELS_STAR1,
+    &CHAMUELS_STAR2,
+    &CHAMUELS_STAR3,
+    &DC,
+    &CHAMUELS_STAR_COUNTER,
+    &HA,
+    &MA,
+]);
+
 static BA1: Action = Action {
     label: "O Come Divine Light 1",
     plays: &[play(M1506, "1506001 AM_Attack01")],
@@ -88,7 +118,7 @@ static HA: Action = Action {
     label: "O Come Divine Light",
     plays: &[play(M1506, "1506011 AM_Attack_Hold")],
     needs: HAS_PRAYER,
-    lacks: &[&STARFLASH_READY],
+    lacks: &[&WIND_UP, &STARFLASH_READY],
     cast_position: Grounded,
     ..PHOEBE_ACTION
 };
@@ -177,6 +207,7 @@ static TELEPORT: Action = Action {
 const ENTERS_MODE: Action = Action {
     node: Node::Forte,
     needs: &[Need::Most(Forte2, 0.0)],
+    lacks: &[&WIND_UP],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }],
     ..PHOEBE_ACTION
 };
@@ -202,6 +233,7 @@ const STARFLASH_DEF: Action = Action {
     plays: &[play(M1506, "1506012 AM_Attack_HoldEx1")],
     casts: &[(Forte2, -30.0)],
     holds: &[&STARFLASH_READY],
+    lacks: &[&WIND_UP],
     needs: HAS_PRAYER,
     ..PHOEBE_ACTION
 };
@@ -220,7 +252,7 @@ const STARFLASH_CONFESSION_DEF: Action = Action {
     plays: &[play(M1506, "1506013 AM_Attack_HoldEx2")],
     input_priority: 1,
     holds: &[&CONFESSION, &STARFLASH_READY],
-    lacks: &[&S3],
+    lacks: &[&WIND_UP, &S3],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE).n(5)], ..CHANGE }], ..BULLET }],
     ..STARFLASH_DEF
 };
@@ -229,7 +261,7 @@ const STARFLASH_S3_DEF: Action = Action {
     label: "Starflash (S3 Confession)",
     plays: &[play(M1506, "1506013 AM_Attack_HoldEx2 共鸣3")],
     holds: &[&CONFESSION, &S3, &STARFLASH_READY],
-    lacks: &[],
+    lacks: &[&WIND_UP],
     ..STARFLASH_CONFESSION_DEF
 };
 static STARFLASH_S3: Action = STARFLASH_S3_DEF;
@@ -460,7 +492,12 @@ static S6: Effect = Effect {
 };
 
 static PHOEBE_RESONATOR: Resonator = Resonator {
-    effect: Effect { name: "Phoebe", at_hit: &[REFRACTS], ..PIECE },
+    effect: Effect {
+        name: "Phoebe",
+        at_cast: &[Change { when: WINDS_UP, gives: &[own(&WIND_UP)], ..CHANGE }],
+        at_hit: &[REFRACTS],
+        ..PIECE
+    },
     max_forte: Some([0.0, 60.0, 0.0]),
     ..resonator!(1506, "Phoebe")
 };
@@ -474,7 +511,7 @@ static BASIC1_RESOLVER: Action = Action {
     ..ACTION
 };
 fn chamuels_starflash() -> Vec<Word> {
-    rotation![CHAMUELS_STAR1, CHAMUELS_STAR2, CHAMUELS_STAR3, STARFLASH_RESOLVER]
+    rotation![CHAMUELS_STAR1, CHAMUELS_STAR2, CHAMUELS_STAR3.commit(0), DODGE, STARFLASH_RESOLVER]
 }
 
 const PHOEBE_BUILD: Loadout = Loadout {

@@ -180,7 +180,7 @@ static THUNDER_BANE: Action = Action {
 };
 const THRUM: Action = Action {
     node: Node::Forte,
-    input_priority: 2,
+    input_priority: 3,
     cast_position: Grounded,
     needs: &[Need::Least(Forte2, 1.0)],
     holds: &[&APEX_RESONANCE],
@@ -190,7 +190,7 @@ const THRUM: Action = Action {
 static THRUM_SPECTRO1: Action = Action {
     label: "Thrum of All Sounds: Spectro 1",
     plays: &[thrum!("1310125 AM_Skill02_Light_A3")],
-    input_priority: 1,
+    input_priority: 2,
     ..THRUM
 };
 static THRUM_SPECTRO2: Action = Action {
@@ -226,7 +226,7 @@ static THRUM_HAVOC3: Action = Action {
 static THRUM_AERO_LEAP: Action = Action {
     label: "Thrum of All Sounds: Aero (Hold)",
     plays: &[thrum!("1310116 AM_Skill02_Wind_G_Long")],
-    input_priority: 0,
+    input_priority: 1,
     end_position: Midair,
     end_skill: Some(31),
     ..THRUM
@@ -238,7 +238,7 @@ const THRUM_AERO_PLUNGE_DEF: Action = Action {
     end_position: Grounded,
     ..THRUM
 };
-static THRUM_AERO_PLUNGE: Action = Action { input: Input::SkillHold, input_priority: 0, ..THRUM_AERO_PLUNGE_DEF };
+static THRUM_AERO_PLUNGE: Action = Action { input: Input::SkillHold, input_priority: 1, ..THRUM_AERO_PLUNGE_DEF };
 static THRUM_AERO_PLUNGE_STAGE: Action =
     Action { form_of: Some(&THRUM_AERO_PLUNGE), after: &[&THRUM_MIDAIR_AERO2], ..THRUM_AERO_PLUNGE_DEF };
 static SILENCING_BLADE: Action = Action {
@@ -250,7 +250,7 @@ static SILENCING_BLADE: Action = Action {
 static THRUM_MIDAIR_HAVOC1: Action = Action {
     label: "Thrum of All Sounds: Havoc 1 (Mid-Air)",
     plays: &[thrum!("1310122 AM_Skill02_Dark_Air1")],
-    input_priority: 1,
+    input_priority: 2,
     cast_position: Midair,
     ..THRUM
 };

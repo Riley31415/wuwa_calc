@@ -121,6 +121,13 @@ static CONQUEST: Action = Action {
     cast_position: Grounded,
     ..TRUE_SIGHT_ATTACK
 };
+static CONQUEST_COUNTER: Action = Action {
+    label: "True Sight: Conquest",
+    plays: &[play(M1205, "1205015 AM_Attack04_LimitDodge")],
+    input_priority: 11,
+    form_of: Some(&CONQUEST),
+    ..TRUE_SIGHT_ATTACK
+};
 static CONQUEST_SWAP_IN: Action =
     Action { cast_position: Grounded, holds: &[&TRUE_SIGHT], ..on_input(&CONQUEST, Input::SwapIn) };
 static CHARGE: Action = Action {
@@ -128,6 +135,13 @@ static CHARGE: Action = Action {
     plays: &[play(M1205, "1205106 AM_AirAttack05")],
     input: Input::Jump,
     end_position: Midair,
+    ..TRUE_SIGHT_ATTACK
+};
+static CHARGE_COUNTER: Action = Action {
+    label: "True Sight: Charge",
+    plays: &[play(M1205, "1205116 AM_AirAttack05_branch")],
+    end_position: Midair,
+    form_of: Some(&CHARGE),
     ..TRUE_SIGHT_ATTACK
 };
 static MIDAIR_CHARGE: Action = Action {

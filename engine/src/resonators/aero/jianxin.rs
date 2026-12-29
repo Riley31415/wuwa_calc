@@ -19,7 +19,7 @@ static BA1: Action = Action {
 static BA2: Action =
     Action { label: "Fengyiquan 2", plays: &[play(M1405, "1405002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
 static BA2_SWAP_IN: Action = Action {
-    label: "Fengyiquan 2",
+    label: "Fengyiquan 2 (Swap-In)",
     plays: &[play(M1405, "1405021 AM_Switch_Skill")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -75,6 +75,7 @@ static SPECIAL_CHI_COUNTER: Action = Action {
     holds: &[&SPECIAL_CHI_COUNTER_READY],
     bullets: &[shield(36)],
     cast_position: Grounded,
+    input_priority: 1,
     ..ACTION
 };
 static SPECIAL_CHI_COUNTER_READY: Effect = Effect {

@@ -77,7 +77,7 @@ static BA2: Action =
 static BA3: Action =
     Action { label: "Wooly Attack 3", plays: &[play(M1203, "1203003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA3_SWAP_IN: Action = Action {
-    label: "Wooly Attack 3",
+    label: "Wooly Attack 3 (Swap-In)",
     plays: &[play(M1203, "1203800 AM_SwitchSkill")],
     cast_position: Grounded,
     lacks: &[&COSMOS_RAVE],
@@ -145,6 +145,7 @@ static COSMOS_HEAVY: Action = Action {
     plays: &[play(M1203, "1203101 AM_Burst_Attack10")],
     in_window: true,
     cast_position: Grounded,
+    input_priority: 2,
     ..IN_RAVE
 };
 static RAMPAGE: Action = Action {
@@ -164,7 +165,7 @@ static COSMOS_RUPTURE: Action = Action {
     node: Node::Forte,
     plays: &[play(M1203, "1203311 AM_Skill02")],
     in_window: true,
-    input_priority: 2,
+    input_priority: 3,
     needs: FULL_MAYHEM,
     casts: SPEND_MAYHEM,
     cast_position: Grounded,

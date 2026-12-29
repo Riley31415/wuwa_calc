@@ -163,6 +163,7 @@ const FATE: Action = Action {
 };
 static FATE_AND_FINALITY: Action = FATE;
 static FATE_AND_FINALITY_AFTER_BASIC: Action = Action {
+    label: "Movement of Fate and Finality (After Basic)",
     plays: &[play(M1608, "1608004 AM_AttackPro01")],
     input_priority: 3,
     after: &[&BA3],
@@ -217,6 +218,7 @@ static CURTAIN_CALL: Action = Action {
         }),
         ..BUFF
     },
+    input_priority: 1,
     ..KIT_ACTION
 };
 static CURTAIN_CALL_SKIPPING_WALTZ: Action =
@@ -324,7 +326,7 @@ static HBA1: Action = Action {
     label: "Hecate 1",
     cast: Cast::Basic,
     input: Input::Basic,
-    input_priority: 1,
+    input_priority: 4,
     holds: &[&MAESTRO],
     effect: BUFF,
     ..HECATE_1_DEF
@@ -333,14 +335,14 @@ static HBA2: Action = Action {
     label: "Hecate 2",
     cast: Cast::Basic,
     input: Input::Basic,
-    input_priority: 2,
+    input_priority: 5,
     after: &[&HBA1],
     holds: &[&MAESTRO],
     effect: BUFF,
     ..HECATE_2_DEF
 };
 const COMMAND: Action = Action {
-    input_priority: 2,
+    input_priority: 5,
     after: &[&HBA2],
     effect: Effect {
         on_cast: Some(|f| {

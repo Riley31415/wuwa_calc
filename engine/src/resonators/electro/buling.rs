@@ -50,7 +50,7 @@ static BA4: Action = Action {
     ..BASIC_ATTACK
 };
 static BA4_AFTER_SKILL: Action = Action {
-    label: "Hexagram Calls, Lightning Falls 4",
+    label: "Hexagram Calls, Lightning Falls 4 (After Skill)",
     plays: &[play(M1307, "1307006 AM_Attack04_1")],
     after: &[&IN_SHADOW_THUNDER_STIRS],
     effect: GAINS_THUNDER,
@@ -458,15 +458,14 @@ pub static BULING: Loadout = Loadout {
     rotations: |_| {
         vec![rotation![
             SWAP_IN,
-            BA1,
             SUMMON_AND_SMITE,
-            IN_SHADOW_THUNDER_STIRS,
-            BA4_AFTER_SKILL.commit(0),
-            JUMP,
-            MA,
             BA1,
             BA2,
+            IN_SHADOW_THUNDER_STIRS,
+            BA4_AFTER_SKILL.commit(0),
             HA,
+            JUMP,
+            MA,
             HA,
             FALLACY,
             FORMRENDER,

@@ -58,13 +58,14 @@ static BA2: Action = Action {
 static BA3: Action = Action {
     label: "Frigid Light 3",
     plays: &[play(M1102, "1102003 AM_Attack03")],
-    after: &[&BA2, &FREEZING_THORNS],
+    after: &[&BA2, &DC, &FREEZING_THORNS],
     ..BASIC_ATTACK
 };
 static BA4: Action =
     Action { label: "Frigid Light 4", plays: &[play(M1102, "1102004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
 static BA5: Action =
     Action { label: "Frigid Light 5", plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
+static DC: Action = Action { label: "Frigid Light", plays: &[play(M1102, "1102009 AM_Attack02_Limit")], ..ACTION };
 static HA: Action =
     Action { label: "Frigid Light", plays: &[play(M1102, "1102010 AM_Skill01_2")], cast_position: Grounded, ..ACTION };
 static MA: Action = Action {

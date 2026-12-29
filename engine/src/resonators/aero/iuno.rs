@@ -164,6 +164,15 @@ static CLOSING_REFRAIN: Action = Action {
     effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
+static CLOSING_REFRAIN_IN_CYCLE: Action = Action {
+    label: "Closing Refrain (Lunar Cycle)",
+    plays: &[play(M1410, "1410203 AM_Skill02")],
+    cast_position: Grounded,
+    holds: &[&LUNAR_CYCLE],
+    lacks: &[&NEW_MOON],
+    form_of: Some(&CLOSING_REFRAIN),
+    ..ACTION
+};
 static ARC_COOLDOWN: Cooldown = K1410.cooldown(1410204);
 static ARC_BEYOND_THE_EDGE: Action = Action {
     label: "Arc Beyond the Edge",

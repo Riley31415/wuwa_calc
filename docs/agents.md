@@ -37,6 +37,7 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
 # measuring a change
 - `python tools/solves.py base` before a change, `diff` after it: every team solved by both and compared. how many
   solves moved and by how much, in which teams, by resonator, whose picks changed, what failed, and both CPU times.
+  `teams <name> ...` gives the numbers of the teams those resonators are in, to pick one for `trace` or `casts`.
   `base --head` takes the last commit as the before, where the change is already made
 - `trace <team> [state]` plays that team's best build in both, and prints the rows around the first that differs. `casts
   <team> [name] [state]` has both sides' casts of it beside each other

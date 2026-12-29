@@ -77,7 +77,7 @@ static BA2: Action = Action {
     ..NEXT_BASIC
 };
 static BA2_SWAP_IN: Action = Action {
-    label: "Lone Lance 2",
+    label: "Lone Lance 2 (Swap-In)",
     plays: &[play(M1404, "1404901 AM_SwitchSkill")],
     cast_position: Grounded,
     input: Input::SwapIn,
@@ -129,7 +129,7 @@ static BANNER_OF_TRIUMPH: Action = Action {
     ..NEXT_BASIC
 };
 static BANNER_OF_TRIUMPH_SWAP_IN: Action = Action {
-    label: "Banner of Triumph",
+    label: "Banner of Triumph (Swap-In)",
     plays: &[play(M1404, "1404902 AM_AirAttack01_Start")],
     cast_position: Midair,
     input: Input::SwapIn,
@@ -159,11 +159,11 @@ static FINALE: Action = Action {
 };
 
 const LANCE_OF_QINGLOONG: Action =
-    Action { node: Node::Liberation, input_priority: 2, holds: &[&QINGLOONG_MODE], ..JIYAN_ACTION };
+    Action { node: Node::Liberation, input_priority: 3, holds: &[&QINGLOONG_MODE], ..JIYAN_ACTION };
 static LANCE1: Action = Action {
     label: "Lance of Qingloong 1",
     plays: &[play(M1404, "1404301 AM_Burst_NewAttack03")],
-    input_priority: 1,
+    input_priority: 2,
     cast_position: Grounded,
     ..LANCE_OF_QINGLOONG
 };

@@ -65,8 +65,13 @@ const MA_DEF: Action = Action {
     ..BASIC_ATTACK
 };
 static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action =
-    Action { plays: &[play(M1103, "1103802 AM_Skill01_End")], input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
+static MA_SWAP_IN: Action = Action {
+    label: "Destined Promise (Swap-In)",
+    plays: &[play(M1103, "1103802 AM_Skill01_End")],
+    input: Input::SwapIn,
+    form_of: Some(&MA),
+    ..MA_DEF
+};
 const DODGE_BACK: Action = Action {
     input_priority: 0,
     end_skill: Some(15),

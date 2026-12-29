@@ -30,11 +30,30 @@ static SANGUINE_READY: Effect = Effect {
 const READIES_EROSION: Effect = Effect { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
 const READIES_SANGUINE: Effect = Effect { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF };
 
+static NO_BASIC: Effect = Effect {
+    rows: rows(&[tag(1043967752), tag(-1311475092)]),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&CRIMSON_EROSION2, &SANGUINE_PULSE3])),
+    ..BUFF
+};
+const SHUTS_BASIC: Effect = Effect { at_cast: &[Change { gives: &[own(&NO_BASIC)], ..CHANGE }], ..BUFF };
+
 static BA1: Action = Action {
     label: "Execution 1",
     plays: &[play(M1602, "1602001 AM_Attack01")],
     cast_position: Grounded,
+    lacks: &[&NO_BASIC],
     also: &[Input::SwapIn],
+    ..ACTION
+};
+static BA1_REPEAT: Action = Action {
+    label: "Execution 1 (After Erosion Or Pulse)",
+    plays: &[play(M1602, "1602004 AM_Attack01_Repeat")],
+    input_priority: 1,
+    after: &[&CRIMSON_EROSION1, &CRIMSON_EROSION2, &SANGUINE_PULSE1, &SANGUINE_PULSE2, &SANGUINE_PULSE3],
+    cast_position: Grounded,
+    lacks: &[&NO_BASIC],
+    form_of: Some(&BA1),
     ..ACTION
 };
 static BA2: Action = Action {
@@ -86,7 +105,7 @@ static CRIMSON_EROSION1: Action = Action {
     ..CRIMSON_EROSION
 };
 static CRIMSON_EROSION1_COUNTER: Action = Action {
-    label: "Crimson Erosion 1 (Ruby Shades)",
+    label: "Crimson Erosion 1 (After Ruby Shades)",
     plays: &[play(M1602, "1602025 AM_NewSkill02_1")],
     after: &[&RUBY_SHADES],
     effect: READIES_EROSION,
@@ -102,11 +121,12 @@ const CRIMSON_EROSION2_DEF: Action = Action {
         ..BULLET
     }],
     after: &[&CRIMSON_EROSION1],
+    effect: SHUTS_BASIC,
     ..CRIMSON_EROSION
 };
 static CRIMSON_EROSION2: Action = CRIMSON_EROSION2_DEF;
 static CRIMSON_EROSION2_COUNTER: Action = Action {
-    label: "Crimson Erosion 2 (Ruby Shades)",
+    label: "Crimson Erosion 2 (After Ruby Shades)",
     plays: &[play(M1602, "1602026 AM_NewSkill02_2")],
     after: &[&CRIMSON_EROSION1_COUNTER],
     form_of: Some(&CRIMSON_EROSION2),
@@ -133,6 +153,7 @@ static SANGUINE_PULSE3: Action = Action {
     plays: &[play(M1602, "1602206 AM_NewSkill03_3")],
     bullets: &[RUBY_BLOSSOM, RUBY_BLOSSOM, RUBY_BLOSSOM, Bullet { at: At::Effect(Concerto), ..BULLET }],
     after: &[&SANGUINE_PULSE2],
+    effect: SHUTS_BASIC,
     ..SANGUINE_PULSE
 };
 

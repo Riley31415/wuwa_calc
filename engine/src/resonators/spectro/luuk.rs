@@ -177,6 +177,7 @@ static RING: Action = Action {
         at_cast: &[Change { gives: &[own(&ENDNOTES), own(&BREACH_NEXT), own(&IMPALE_READY)], ..CHANGE }],
         ..STRAIN
     },
+    input_priority: 3,
     ..AUREOLE_OF_EXECUTION
 };
 static BREACH: Action = Action {
@@ -187,6 +188,7 @@ static BREACH: Action = Action {
         at_cast: &[Change { gives: &[own(&ENDNOTES), own(&GLARE_NEXT), own(&IMPALE_READY)], ..CHANGE }],
         ..STRAIN
     },
+    input_priority: 2,
     ..AUREOLE_OF_EXECUTION
 };
 static GLARE: Action = Action {

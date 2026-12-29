@@ -165,7 +165,7 @@ const WC1_DEF: Action = Action {
     label: "Wave Chaser 1",
     plays: &[play(M1513, "1513103 AM_Attack03_Sp")],
     also: &[Input::SkillHold],
-    input_priority: 1,
+    input_priority: 2,
     holds: &[&STORM],
     bullets: &[RESTORES_FOR_HP],
     effect: ENTERS_FORM,
@@ -183,7 +183,7 @@ static WC1_CHAINED: Action = Action {
     ..on_input(&WC1, Input::Basic)
 };
 const NEXT_WAVE: Action =
-    Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 2, ..WAVE_CHASER };
+    Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 3, ..WAVE_CHASER };
 static WC2: Action = Action {
     label: "Wave Chaser 2",
     input: Input::Skill,
