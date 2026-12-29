@@ -14,13 +14,8 @@ static CHROMATIC_SPLENDOR_READY: Gear =
     Gear { name: "Carlotta: Chromatic Splendor Ready", duration: Duration::Frames(60 * 7), lost_on_swap: true, ..BUFF };
 static CUSTOMARY_GREETINGS_READY: Gear =
     Gear { name: "Carlotta: Customary Greetings Ready", lost_on: Trigger::Not(&Trigger::Action(&[&MA1])), ..BUFF };
-static TWILIGHT_TANGO: Gear = Gear {
-    name: "Carlotta: Twilight Tango",
-    duration: Duration::Frames(60 * 10),
-    lost_after: Trigger::Action(&[&FATAL_FINALE, &FATAL_FINALE_S2]),
-    ..BUFF
-};
-static MOLDABLE_CRYSTALS: Gear = Gear { name: "Carlotta: Moldable Crystals", ..BUFF };
+static TWILIGHT_TANGO: Gear =
+    Gear { name: "Carlotta: Twilight Tango", duration: Duration::Frames(60 * 10), lost_with_it: &[&FINAL_BOW], ..BUFF };
 static DECONSTRUCTION: Gear = Gear {
     name: "Carlotta: Deconstruction",
     duration: Duration::Frames(60 * 4),
@@ -35,7 +30,9 @@ const DISPERSE: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DISPERSION)], ..CHANGE }], ..BULLET };
 const NO_HIT: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 const SPEND_CRYSTAL: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte1, -1.0)], ..BULLET };
-const GAIN_CRYSTALS: &[(Kind, f64)] = &[(Forte1, 3.0)];
+const GAIN_CRYSTALS: Change =
+    Change { when: Trigger::Not(&Trigger::Held(&TWILIGHT_TANGO)), gains: &[(Forte1, 3.0)], ..CHANGE };
+const CRYSTALS_ON_CAST: Bullet = Bullet { at_hit: &[GAIN_CRYSTALS], ..NO_HIT };
 
 static BA1: Action = Action {
     label: "Silent Execution 1",
@@ -51,7 +48,7 @@ static BA2: Action = Action {
     input_priority: 1,
     after: &[&BA1],
     lacks: &[&TWILIGHT_TANGO],
-    bullets: &[Bullet { at: At::Hit(1), gives: GAIN_CRYSTALS, ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), at_hit: &[GAIN_CRYSTALS], ..BULLET }],
     ..CARLOTTA_ACTION
 };
 static SWAP_IN_BASIC: Action = Action {
@@ -80,8 +77,7 @@ static MA2: Action = Action {
     input_priority: 1,
     after: &[&MA1],
     holds: &[&CUSTOMARY_GREETINGS_READY],
-    casts: GAIN_CRYSTALS,
-    gear: Gear { at_cast: &[Change { takes: &[own(&CUSTOMARY_GREETINGS_READY)], ..CHANGE }], ..BUFF },
+    gear: Gear { at_cast: &[Change { takes: &[own(&CUSTOMARY_GREETINGS_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static DC: Action = Action {
@@ -94,7 +90,7 @@ static DC: Action = Action {
 
 const NECESSARY_MEASURES: Action = Action {
     input_priority: 3,
-    holds: &[&MOLDABLE_CRYSTALS],
+    needs: &[Need::Least(Forte1, 1.0)],
     lacks: &[&TWILIGHT_TANGO],
     bullets: &[SPEND_CRYSTAL],
     ..CARLOTTA_ACTION
@@ -104,7 +100,6 @@ static NM1: Action = Action {
     plays: &[play(M1107, "1107011 AM_Attack01_Pro")],
     input_priority: 2,
     cast_position: Grounded,
-    needs: &[Need::Least(Forte1, 1.0)],
     ..NECESSARY_MEASURES
 };
 static NM2: Action = Action {
@@ -128,7 +123,7 @@ const SHORTEN_ART_OF_VIOLENCE: Gear = Gear { on_cast: Some(|f| f.reduce_cooldown
 static HA: Action = Action {
     label: "Silent Execution",
     plays: &[play(M1107, "1107060 AM_Attack09_B")],
-    casts: GAIN_CRYSTALS,
+    gear: Gear { at_cast: &[GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static CONTAINMENT_TACTICS: Action = Action {
@@ -154,9 +149,8 @@ static IMMINENT_OBLIVION: Action = Action {
 static ART_OF_VIOLENCE: Action = Action {
     label: "Art of Violence",
     plays: &[play(M1107, "1107051 AM_Skill01")],
-    casts: GAIN_CRYSTALS,
     bullets: &[DISPERSE, Bullet { at: At::Hit(2), ..DISPERSE }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }], ..BUFF },
+    gear: Gear { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static CHROMATIC_SPLENDOR: Action = Action {
@@ -223,6 +217,7 @@ const FATAL_FINALE_DEF: Action = Action {
     lacks: &[&S2],
     casts: &[(Forte3, -4.0)],
     empties: &[Forte2],
+    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BULLET }],
     ..CARLOTTA_ACTION
 };
 static FATAL_FINALE: Action = FATAL_FINALE_DEF;
@@ -246,7 +241,7 @@ static WINTERTIME_ARIA: Action = Action {
         DECONSTRUCT,
         Bullet { at: At::Hit(2), ..DECONSTRUCT },
         Bullet { at: At::Hit(3), ..DECONSTRUCT },
-        Bullet { gives: GAIN_CRYSTALS, ..NO_HIT },
+        CRYSTALS_ON_CAST,
     ],
     ..CARLOTTA_ACTION
 };
@@ -256,7 +251,8 @@ static DODGED: Action = Action {
     end_skill: Some(47),
     anim_priority: &[(0, 8), (32, 2)],
     blocks: Blocks { dodge: Some(23), ..BLOCKS },
-    casts: &[(Stamina, -2000.0), (Forte1, 3.0)],
+    casts: &[(Stamina, -2000.0)],
+    bullets: &[CRYSTALS_ON_CAST],
     ..PERFECT
 };
 static DODGED_FORWARD: Action = Action {
@@ -267,7 +263,8 @@ static DODGED_FORWARD: Action = Action {
     end_skill: Some(52),
     anim_priority: &[(0, 8), (31, 2)],
     blocks: Blocks { dodge: Some(22), ..BLOCKS },
-    casts: &[(Stamina, -2000.0), (Forte1, 3.0)],
+    casts: &[(Stamina, -2000.0)],
+    bullets: &[CRYSTALS_ON_CAST],
     ..PERFECT
 };
 static CLOSING_REMARK: Action = Action {
@@ -342,26 +339,17 @@ static S5: Gear = Gear {
 };
 static S6: Gear = Gear { name: "Carlotta S6: As the Curtain Falls, I Remain What I Am", ..PIECE };
 
-fn mold_crystals(f: &mut Fight) {
-    if f.forte(1) > 0.0 {
-        f.apply(&MOLDABLE_CRYSTALS, 1);
-    } else {
-        f.revoke(&MOLDABLE_CRYSTALS);
-    }
-}
 static MATRIX: Gear = Gear { name: "Carlotta: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     id: 1107,
     name: "Carlotta",
     gear: Gear {
         name: "Carlotta",
-        on_end: Some(|f| {
+        on_cast: Some(|f| {
             if f.forte(2) >= 120.0 {
                 f.apply(&FINAL_BOW, 1);
             }
-            mold_crystals(f);
         }),
-        on_dealt: Some(mold_crystals),
         ..PIECE
     },
     matrix: Some(&MATRIX),
@@ -422,9 +410,9 @@ pub static CARLOTTA: Loadout = Loadout {
             DEATH_KNELL_RESOLVER,
             DEATH_KNELL_RESOLVER,
             DEATH_KNELL_RESOLVER,
-            ART_OF_VIOLENCE,
             DEATH_KNELL_RESOLVER,
             FATAL_FINALE_RESOLVER,
+            ART_OF_VIOLENCE,
         ];
         let echo = rotation![CHROMATIC_SPLENDOR, SENTRY_CONSTRUCT.insta(), CLOSING_REMARK];
         let fast = rotation![CHROMATIC_SPLENDOR.insta(), CLOSING_REMARK];

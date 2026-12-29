@@ -16,7 +16,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::MEOW;
 use crate::weapons::standard::CADENZA;
 
-const LUCIELLE_ACTION: Action = Action { renames: &[(Forte1, Kind::None), (Forte2, Kind::None)], ..ACTION };
+const LUCIELLE_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 const HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
 static STORM: Gear = Gear { name: "Lucielle: Simulated Storm Season", lost_with_it: &[&WAVE_FORM], ..BUFF };
@@ -27,9 +27,21 @@ static FORGE_HOLD: Gear = Gear { duration: Duration::Frames(60 * 4), ..BUFF };
 static WATCH: Gear = Gear { name: "Lucielle: Moby Jr.'s Watch", max_stacks: 31500, ..BUFF };
 static WATCH_AT_STORMS_END: Gear = Gear { name: "Lucielle S3: A Watch at Storm's End", ..BUFF };
 
-fn forge(f: &mut Fight, n: f64) {
-    if !f.is_held(&STORM) {
-        f.gain(&[(Forte1, n)]);
+fn forge(f: &mut Fight, gained: f64) {
+    if gained <= 0.0 {
+        return;
+    }
+    if f.is_held(&STORM) {
+        f.gain(&[(Forte1, -gained)]);
+        return;
+    }
+    if f.forte(1) + gained < 100.0 {
+        return;
+    }
+    f.apply(&STORM, 1);
+    if f.is_held(&WATCH) {
+        f.revoke(&WATCH);
+        heal(f);
     }
 }
 fn add_heartforge(f: &mut Fight, n: f64) {
@@ -47,17 +59,12 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
     }
 }
 
-static DC: Action = Action {
-    label: "Rod Technique",
-    plays: &[play(M1513, "1513012 AM_LimitAttack_2")],
-    gear: Gear { on_cast: Some(|f| forge(f, 32.0)), ..BUFF },
-    ..LUCIELLE_ACTION
-};
+static DC: Action =
+    Action { label: "Rod Technique", plays: &[play(M1513, "1513012 AM_LinitAttack")], ..LUCIELLE_ACTION };
 const BA1_DEF: Action = Action {
     label: "Rod Technique 1",
     plays: &[play(M1513, "1513001 AM_Attack01")],
     cast_position: Grounded,
-    gear: Gear { on_cast: Some(|f| forge(f, 12.0)), ..BUFF },
     ..LUCIELLE_ACTION
 };
 static BA1: Action = BA1_DEF;
@@ -67,7 +74,6 @@ static BA2: Action = Action {
     plays: &[play(M1513, "1513002 AM_Attack02_2")],
     input_priority: 1,
     after: &[&BA1],
-    gear: Gear { on_cast: Some(|f| forge(f, 16.0)), ..BUFF },
     ..LUCIELLE_ACTION
 };
 static BA3: Action = Action {
@@ -75,7 +81,7 @@ static BA3: Action = Action {
     plays: &[play(M1513, "1513003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2, &DC],
-    gear: Gear { on_cast: Some(|f| forge(f, 22.0)), at_cast: HEAL, ..BUFF },
+    gear: Gear { at_cast: HEAL, ..BUFF },
     ..LUCIELLE_ACTION
 };
 const MA_DEF: Action = Action {
@@ -121,7 +127,8 @@ static ROD_SKILL: Action = Action {
     label: "Rod Technique",
     plays: &[play(M1513, "1513301 AM_Skill01")],
     lacks: &[&STORM],
-    gear: Gear { on_cast: Some(|f| forge(f, 50.0)), at_cast: HEAL, ..BUFF },
+    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }; 7],
+    gear: Gear { at_cast: HEAL, ..BUFF },
     ..LUCIELLE_ACTION
 };
 
@@ -239,11 +246,7 @@ static REEL_IN_WATCH: Action =
 static HIGH_NOON: Action = Action {
     label: "High Noon",
     plays: &[play(M1513, "1513501 AM_Skill_QTE")],
-    gear: Gear {
-        on_cast: Some(|f| forge(f, 50.0)),
-        at_cast: &[Change { takes: &[own(&WAVE_FORM)], gives: &[own(&HEALS)], ..CHANGE }],
-        ..BUFF
-    },
+    gear: Gear { at_cast: &[Change { takes: &[own(&WAVE_FORM)], gives: &[own(&HEALS)], ..CHANGE }], ..BUFF },
     ..LUCIELLE_ACTION
 };
 static JUSTICE_CALLS: Action = Action {
@@ -333,6 +336,7 @@ static FORGE_CLOCK: Gear = Gear {
         ..CHANGE
     }],
     on_cast: Some(|f| {
+        forge(f, f.press.gives[Forte1]);
         if f.press.swap_out {
             f.revoke(&HEARTFORGE_CLOCK);
             f.apply(&HEARTFORGE_CLOCK, 1);
@@ -340,15 +344,9 @@ static FORGE_CLOCK: Gear = Gear {
             f.revoke(&HEARTFORGE_CLOCK);
         }
     }),
-    on_end: Some(|f| {
-        if f.is_held(&STORM) || f.forte(1) < 100.0 {
-            return;
-        }
-        f.apply(&STORM, 1);
-        if f.is_held(&WATCH) {
-            f.revoke(&WATCH);
-            heal(f);
-        }
+    on_hit: Some(|f| {
+        let gained = f.hit().map_or(0.0, |hit| hit.gives[Forte1]);
+        forge(f, gained);
     }),
     ..BUFF
 };

@@ -88,18 +88,6 @@ static SKYFALL_SEVERANCE: Action = Action {
     ..ACTION
 };
 
-static UNBOUND_SWAP_WINDOW: Gear = Gear {
-    name: "Aero Rover: Unbound Flow Swap Window",
-    duration: Duration::Frames(25),
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::SwapOut, Trigger::If(|f| f.forte(1) >= 60.0)]),
-        takes: &[own(&UNBOUND_SWAP_WINDOW)],
-        gives: &[own(&UNBOUND_SWAP_QUEUED)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
-static UNBOUND_SWAP_QUEUED: Gear = Gear { name: "Aero Rover: Unbound Flow 2 Queued", ..BUFF };
 static UNBOUND_FLOW1: Action = Action {
     label: "Unbound Flow 1",
     input: Input::Skill,
@@ -119,20 +107,12 @@ static UNBOUND_FLOW1: Action = Action {
             }),
             ..MARK
         },
-        Bullet { at: At::Frame(3), at_hit: &[Change { gives: &[own(&UNBOUND_SWAP_WINDOW)], ..CHANGE }], ..MARK },
+        Bullet {
+            at: At::Frame(67),
+            at_hit: &[Change { when: Trigger::Not(&Trigger::Active), plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE }],
+            ..MARK
+        },
     ],
-    gear: Gear {
-        at_end: &[
-            Change { takes: &[own(&UNBOUND_SWAP_WINDOW)], ..CHANGE },
-            Change {
-                when: Trigger::Held(&UNBOUND_SWAP_QUEUED),
-                takes: &[own(&UNBOUND_SWAP_QUEUED)],
-                plays: &[&UNBOUND_FLOW2_SWAP],
-                ..CHANGE
-            },
-        ],
-        ..BUFF
-    },
     ..ACTION
 };
 const UNBOUND_FLOW2_DEF: Action = Action {

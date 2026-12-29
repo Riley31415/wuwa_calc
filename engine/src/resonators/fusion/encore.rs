@@ -170,16 +170,10 @@ static INHERENT_2: Gear = Gear {
     }],
     ..PIECE
 };
-static ANGRY_COSMOS: Gear = Gear {
-    name: "Inherent: Angry Cosmos",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(DmgBonus, 10.0, ANY)],
-    lost_after: Trigger::Action(&[&COSMOS_RUPTURE]),
-    ..BUFF
-};
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Angry Cosmos",
-    grants: &[Change { when: Trigger::Action(&[&COSMOS_RAVE_CAST]), gives: &[own(&ANGRY_COSMOS)], ..CHANGE }],
+    stats: &[(DmgBonus, 10.0, ANY)],
+    when: Trigger::Any(&[Trigger::Held(&COSMOS_RAVE), Trigger::Action(&[&COSMOS_RUPTURE])]),
     ..PIECE
 };
 
@@ -230,7 +224,7 @@ static S4_TEAM: Gear = Gear {
 static S5: Gear = Gear { name: "Encore S5", stats: &[(DmgBonus, 35.0, SKILL)], ..PIECE };
 static S6: Gear = Gear {
     name: "Encore S6",
-    at_hit: &[Change { when: Trigger::Held(&WOOLIES_CHEER_DANCE), gives: &[own(&LOST_LAMB)], ..CHANGE }],
+    at_hit: &[Change { when: Trigger::Held(&COSMOS_RAVE), gives: &[own(&LOST_LAMB)], ..CHANGE }],
     ..PIECE
 };
 static LOST_LAMB: Gear = Gear {

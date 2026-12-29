@@ -8,7 +8,7 @@ this.
 - the game's code and data, read with wuwa_extract, are the source of truth (# sources). wuwalab, iris and the kit text on
   encore or nanoka only support it: where one disagrees with the game, the game wins
 - what every resonator of the game is (element, weapon type, body, stats, talents, caps) comes from
-  `import/resonators.json`, and a kit writes none of it: `docs/rust.md` # resonators
+  `import/resonators.json`, and a kit writes none of it: `docs/engine/data.md` # resonators
 - the body picks their plain dodge and perfect dodge. a buff that puts them in another model (Cartethyia's Manifest,
   Aemeath's Mech) is a `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward dodge,
   Galbrena's back one) lists its own, built off `..GROUND`
@@ -55,7 +55,7 @@ this.
 ## conditions
 - a cast's condition is its condition fields, all of them met: `after`, `after_casts`, `cast_position` (`docs/rotations.md` #
   chains and positions), `holds`, `lacks`, and `needs`: `Need::Least(bar, n)` and `Need::Most(bar, n)`, both inclusive, on
-  `Forte1`.., `Concerto`, `Stamina` (a cost brings its own: `docs/engine.md` # stamina) or `Offtune` (the
+  `Forte1`.., `Concerto`, `Stamina` (a cost brings its own: `docs/engine/fight.md` # stamina) or `Offtune` (the
   target's bar: a Tune Break's full one). a press cast where they aren't met stops the fight
 - take a condition from text that gates the cast ("when X is full, Heavy Attack is replaced with...", "requires full
   Concerto", "with 4 Meta Vectors"), never off what it spends: "consumes all X" alone is a spend. Iuno's Absolute
@@ -99,7 +99,7 @@ this.
 - where the swap-in has frames of its own, or its damage row is no press's, it is an action of its own on
   `input: Input::SwapIn`, a form of the press it stands for where it stands for one (Baizhi, Carlotta, Verina)
 - a press that ends a performance on return (Lily's Wake Up) is no swap-in unless the client names it (Phrolova's
-  Curtain Call): it keeps its own input alone (`docs/transitions.md` # dodges and swaps)
+  Curtain Call): it keeps its own input alone (`docs/engine/transitions.md` # dodges and swaps)
 - a state the client has no branch for casts the plain swap-in, never the state's own press (Lingyang's Striding Lion,
   Jiyan's Qingloong Mode)
 
@@ -109,7 +109,7 @@ Break Skill" differs lists `tune_break(frames, motion stop, &[break_hit(at, comm
 break is on `Input::TuneBreak`, valid only on a full bar), one a form where it depends on the form, told apart by `holds` and
 `lacks` (Aemeath's Mech, Cartethyia's Fleurdelys)
 
-what a press does to the Tune Break button (`docs/engine.md` # the Tune Break button) comes with its data, as `clearsBreak`:
+what a press does to the Tune Break button (`docs/engine/fight.md` # the Tune Break button) comes with its data, as `clearsBreak`:
 the frame before which its hits don't bring the button back, or `false` where it leaves the button up. with none, a press with
 a `timestop` or a transform clears it and one without leaves it. the moves whose data differs:
 - `false`, a time stop with no cutscene camera: Lupa's Nowhere to Run!
@@ -125,7 +125,7 @@ an Outro has none: its tag lands once the character has left
 - forte deltas go on the bullet that banks them (its `gives`) or on the cast (`casts`), never via
   manual set calls. forte, concerto or energy a kit lists elsewhere for a cast goes directly on that action too
 - they can go negative when spent, so there is no floor. the *ceiling* is the import's cap, or the kit's `max_forte`
-  (`docs/rust.md` # resonators), and
+  (`docs/engine/data.md` # resonators), and
   only bites when a cast spends: the spend starts from the cap, not from the overrun. a gauge whose real ceiling moves
   with state (Zani's Blaze: 100, 150 in Inferno Mode) declares the higher one and clamps the lower itself
 - a cast that drains a gauge whole ("depletes all", "consumes the whole bar") sets `empties: &[Forte1]`: the gauge zeroes
@@ -135,7 +135,7 @@ an Outro has none: its tag lands once the character has left
   exactly at 0. never a bare `f.set_forte(1, 0.0)`
 
 # buffs
-- a buff's numbers can come from the game's row: `docs/rust.md` # buffs
+- a buff's numbers can come from the game's row: `docs/engine/data.md` # buffs
 - stats go in `stats: &[(DmgBonus, 20.0, AERO), ...]` (`ANY` where they have no tag): a buff's pay while held, a press's on its
   own hits, worn gear's always. `when` gives them a condition and `per_stack: true` multiplies them by the stacks, on any
   gear. stats that need more than one condition are `pays: &[Pay { when, stats, ..PAY }, ...]`
@@ -147,12 +147,12 @@ an Outro has none: its tag lands once the character has left
   plays: &[&PING], ..CHANGE }`, done in that order. a list of
   them goes one after the other, each reading its `when` as its turn comes
   - `own(&X)` is the holder's: one stack to give, all of it to take, `.n(15)` fifteen, `.each()` one for every stack its
-    trigger asks about. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine.md` # handoffs)
-  - which side each runs on, and the function beside it, is `docs/engine.md` # sides of a press
+    trigger asks about. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine/fight.md` # handoffs)
+  - which side each runs on, and the function beside it, is `docs/engine/fight.md` # sides of a press
 - a trigger that grants a buff is a `Change` in `grants`: asked after `at_cast`, and on every hit too where it asks what was
   inflicted
 - a buff that ends itself: `lost_on` a cast, `lost_after` the press that ends it (both a `Trigger`), `lost_on_swap`
-- anything the forms don't fit is a function (`apply` for stats, `on_cast`, ...: `docs/engine.md` # sides of a press)
+- anything the forms don't fit is a function (`apply` for stats, `on_cast`, ...: `docs/engine/fight.md` # sides of a press)
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
 - what the log writes for a buff whose stacks are no plain count is its `shows` (bits, slots, a name alone)
 
@@ -281,7 +281,7 @@ back empty.
 
 - `skill.damage[*]` = one hit: `rate_lv[9]` = level-10 MV ×100, `energy` ×100, `element_power` = concerto ×100, `weakness_lvl` = off-tune in engine units
 - match against `skill.level[*]` rows: `param[0][9]` is the row text ("22.06%*3+33.08%*2") — resolve each term to its damage entry, multiply, sum. an engine action = the 1-4 rows summing to its MV. more than one distinct answer = unmatched, don't guess
-- lv90 Base HP/ATK/DEF (the kits have them from `import/`: `docs/rust.md` # resonators) are `stats["6"]["90"]`'s `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
+- lv90 Base HP/ATK/DEF (the kits have them from `import/`: `docs/engine/data.md` # resonators) are `stats["6"]["90"]`'s `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
 - a buff's duration is never in `skill.desc` — it is a `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
 
 # frames
@@ -291,12 +291,12 @@ by hand, off wuwalab, iriscalcs or a frame table the user pastes (the same colum
 the press to `docs/kits.md` # by hand, with a reason. a field's own bullets and coordinated or response ones (no `cast`) take
 neither length. the engine field for each, with wuwalab's name for a press timed by hand:
 
-- `chain_frame`, `break_point` and `end_skill` (`docs/transitions.md` # the window and the end) come from wuwa_extract's frame
+- `chain_frame`, `break_point` and `end_skill` (`docs/engine/transitions.md` # the window and the end) come from wuwa_extract's frame
   export (`export/<build>/combat/frames/`, its docs/framecount.md): `next`, `breakPoint` and `end`, `length` where a play has
   no `end`; a window on or past the end is left out. only a play has a `break_point`. wuwalab's `total_frames` is one number
   for both, most often the window: with only that, write it as `end_skill` and say so in `docs/kits.md` # by hand, with a
   reason
-- `field_frames`, how long a swapped-out member stays (`docs/transitions.md` # dodges and swaps), is the export's `stay`.
+- `field_frames`, how long a swapped-out member stays (`docs/engine/transitions.md` # dodges and swaps), is the export's `stay`.
   it is `end_skill` by default: write it where the two are more than 3 frames apart
 - one bullet per hit, never merged: its `at: At::Frame(n)` = `hits[*].frame` and its `commit` = `hits[*].commit_frame` (left
   out where the two agree). its MV, Energy, Concerto, off-tune and Forte are the kit's own totals shared out by wuwalab's
@@ -312,7 +312,7 @@ neither length. the engine field for each, with wuwalab's name for a press timed
   the last frame stay, for the record
 - `cast_priority` = `skill_priority`; 0 over an all-0 timeline is missing, not 0. none on an off-field hit or an Outro with
   no animation. a press with no priority there takes the usual one for its kind (below), held its whole length
-- `blocks.swap` = `no_swap` (`docs/transitions.md` # blocks), left out where it is 0 or no longer than the `timestop`. a
+- `blocks.swap` = `no_swap` (`docs/engine/transitions.md` # blocks), left out where it is 0 or no longer than the `timestop`. a
   kit wuwalab lacks takes its `motion_stop`'s end
 - `cooldown: Some(60 * s)` off the ability's `cooldown` (frames) or the text's "... Cooldown" row; two presses on one button
   share a `static ...: Cooldown`, named in the `shared_cooldown` of each. its `upgrade` is what a Sequence makes of it

@@ -179,6 +179,12 @@ fn gain_blaze(f: &mut Fight, n: i32) {
     let gained = f.team_stacks(&BLAZE) - before;
     f.gain(&[(Forte2, gained as f64)]);
 }
+fn refill_low_blaze(f: &mut Fight) {
+    if f.is_held(&INFERNO_MODE) && f.is_held(&CLOCK_OUT_REFILL) && f.team_stacks(&BLAZE) < 70 {
+        gain_blaze(f, 70);
+        f.revoke(&CLOCK_OUT_REFILL);
+    }
+}
 
 static REKINDLE: Action = Action {
     label: "Rekindle",
@@ -192,7 +198,7 @@ static THE_LAST_STAND: Action = Action {
     plays: &[play(M1507, "1507502 AM_Burst02_1")],
     holds: &[&INFERNO_MODE],
     gear: Gear {
-        on_cast: Some(|f| {
+        on_end: Some(|f| {
             f.revoke(&INFERNO_MODE);
             f.revoke(&CLOCK_OUT_REFILL);
             let over = (f.team_stacks(&BLAZE) - 100).max(0);
@@ -216,10 +222,10 @@ static BEACON_FOR_THE_FUTURE: Action = Action {
     subtype: SPECTRO_FRAZZLE,
     end_skill: Some(0),
     plays: &[play(M1507, "bullet 150790103").apart()],
+    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
     gear: Gear {
         apply: Some(|f, row| row.add(DamageReduce, -10.0 * f.enemy_stacks(&EMBER) as f64, ANY)),
         at_cast: &[Change { gives: &[team(&BEACON)], ..CHANGE }],
-        at_end: &[Change { takes: &[enemy(&EMBER)], ..CHANGE }],
         ..BUFF
     },
     ..ZANI_ACTION
@@ -262,11 +268,13 @@ static BLAZE: Gear = Gear {
         if f.is_held(&S3) && f.is_held(&INFERNO_MODE) {
             f.apply(&BLAZE_SPENT, spend);
         }
+        refill_low_blaze(f);
     }),
     ..BUFF
 };
 static BEACON: Gear = Gear {
     name: "Zani: Outro",
+    duration: Duration::Frames(60 * 20),
     stats: &[(Amp, 20.0, SPECTRO)],
     when: Trigger::All(&[Trigger::Not(&Trigger::Held(&ZANI_RESONATOR.gear)), Trigger::Enemy(&EMBER)]),
     ..BUFF
@@ -291,7 +299,7 @@ static S2: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Zani S3: Each Day A New Commute",
-    at_end: &[Change { when: Trigger::Action(&[&THE_LAST_STAND]), takes: &[own(&BLAZE_SPENT)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&REKINDLE]), takes: &[own(&BLAZE_SPENT)], ..CHANGE }],
     ..PIECE
 };
 static BLAZE_SPENT: Gear = Gear {
@@ -318,15 +326,9 @@ static S5: Gear = Gear {
 static CLOCK_OUT_REFILL: Gear = BUFF;
 static S6: Gear = Gear {
     name: "Zani S6: First Things First? Clock Out!",
-    at_cast: &[Change { when: Trigger::Action(&[&REKINDLE]), gives: &[own(&CLOCK_OUT_REFILL)], ..CHANGE }],
     stats: &[(UniqueAmp1, 40.0, ANY)],
     when: Trigger::Action(SLASHES),
-    on_end: Some(|f| {
-        if f.is_held(&INFERNO_MODE) && f.is_held(&CLOCK_OUT_REFILL) && f.team_stacks(&BLAZE) < 70 {
-            gain_blaze(f, 70);
-            f.revoke(&CLOCK_OUT_REFILL);
-        }
-    }),
+    at_end: &[Change { when: Trigger::Action(&[&REKINDLE]), gives: &[own(&CLOCK_OUT_REFILL)], ..CHANGE }],
     ..PIECE
 };
 
@@ -361,6 +363,9 @@ pub static ZANI_RESONATOR: Resonator = Resonator {
             let blaze = (5 * turned).min(room).max(0);
             f.apply_on(f.team(), &BLAZE, blaze);
             f.set_forte(2, f.forte(2).max(0.0) + blaze as f64);
+            if blaze > 0 {
+                refill_low_blaze(f);
+            }
         }),
         ..PIECE
     },

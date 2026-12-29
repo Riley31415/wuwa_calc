@@ -100,7 +100,33 @@ taken as given about the fight or the player:
 | Brant | S2's blast answers a hit of the game's skill genre 2, taken as every teammate's `Cast::Skill`: not checked teammate by teammate |
 | Ciaccona | Solo Concert's Aero bonus starts on frame 80 of Basic Attack 4: the game renews it as a 0.5s buff (1407100014), and what first puts it on isn't exported. S6's first wave, on 72, comes before it |
 | Iuno | From Gloom to Gleam lands at the handoff, as when she leaves during Absolute Fullness (`GA_ExitSkill_Younuo`). left at any other time, as 14102's S6 rotation does, her own montage lands it on 41 (1410701) |
-| Luuk | S6's "ignores the max stack limit" is taken as +2 to the Interfered cap: the client holds only the 2 (1510010132, effect 109), the server runs it |
+| Luuk | S6's 2 extra Interfered stacks are counted in his own Tune Strain payout alone: 1510010132 (effect 109) is a further effect of 1510010131, and the text has only his damage count them. the server runs it |
+| Carlotta | Final Bow's 80% is from the text: 11070620020 and 11070610010 carry the state, but no buff row holds the 80%. her buff rows were searched, the damage formula was not |
+| Carlotta | Twilight Tango runs 10s from Era of New Wave: in the game the 4th Death Knell starts a fresh 10s (11070910004 into 11070910003) |
+| Zhezhi | Flourish's +15 Energy (1105001031) is taken on her Intro's cast: what gives it was not found in her montages, abilities, bullets or skills. the text gives it to the incoming resonator |
+| Lucilla | Reminiscence is taken as Letting It Go is cast: the game takes it at the skill's end (1109201002, `SkillEndBuff` of 1109103) |
+| Hiyuki | the Iai Stance is kept at 100 Frostheart or more: in the game it also ends when a stance dodge or an Iai runs out with nothing following. it only decides which press is valid |
+| Lupa | Set the Arena Ablaze (12076120001) is removed when the Dance (1207513, 1207612) ends with her on the field (`SkillEndBuff` 12076120004), so it stays only if she leaves during it. the kit always gives it: every rotation swaps out right after the Dance |
+| Lupa | Wildfire Banner's 8s run from the cast: the game's start 6 to 38 frames into it, by a montage notify |
+| Jingran | S2's Netherworld's Boon runs its 4s from the fight's first frame: the game's start on entering combat (1212900204) |
+| Aemeath | Instant Response's and Brilliance's Synchronization comes in the game as the released heavy starts (20000, 10000): the kit pays it at the press's cast, when the charge starts |
+| Aemeath | Unbound (60s) running out by itself also takes Instant Response in the game (`RemovalTagIgnores` of 1210021011): the kit doesn't |
+| Brant, Encore, Jingran | `expiresBy` 1 is in the import for 1206999013, 1203901002, 1203906002 and 1212900819 and not in their kits (`expires_by`): not measured |
+| Phrolova | Hecate's first attack after Waltz of Forsaken Depths comes at its end, 240. in the game the Waltz has her play 1608941 (`AM_Show`) from 232, whose priority drops from 5 only 30 frames in, so an attack (priority 2, enhanced 4) can't start before 262 unless the time stop holds that clock another way |
+| Phrolova | Hecate's montages (`BP_Fuluoluo_HekateBurst`, beta 4.0.3) drop their priority at 34 (1), 40 (2), 90 (Strings), 70 (Winds, Cadenza); the kit starts the next at 40, 49, 91, 71. how soon her behaviour tree starts one after that isn't known: the tree was not found in her skill table, montages or the config tables |
+| Danjin | S4's Crit. Rate needs 60 Ruby Blossom (1602310504, from 49.99% of the gauge), the kit asks for more than 60. Chaoscleave and Scatterbloom hold theirs as a `SkillBuff` (1602310506), so it goes at their end; the kit takes it on her next other cast |
+| Camellya | the 10 Pistil steps are counted from a full bar. in the game what is over carries through an Intro (SpecialEnergy3, reset by Ephemeral and Perennial alone) |
+| Camellya | S3's ATK and the -100% Energy stay 0.1s after Sweet Dream is emptied (1603000005): not modelled |
+| Lucielle | her Dodge Counter plays one of two montages at random (`GA_Luxier_QTE`, 50 in 101): the kit has `AM_LinitAttack`, 32 Forge Energy; `AM_LimitAttack_2` gives 15. no rotation uses it |
+| Lucy | Algorithm Compaction lasts 8s from Deadlock. in the game the state (1511200100) has no time of its own, and Multi-threading starts an 8s drain of Root Access that ends it (1511400000): only its Spectro bonus is 8s |
+| Lily | Woven left on a swap ends at once in the game (`GA_Lili_ChargeAttack01`, tag 前台不受控制). here it plays on to its end. no rotation does it |
+| Zani | her Outro's bonus (2002203220, 20s) also goes with a tag (角色.53770a07.ede64f4f.b0baaf55) found on none of her skills or buffs |
+| Vow for Tomorrow | the team's DMG Bonus is 0.01% for every 0.1% of the wearer's Energy Regen, 25% at most (31000040006-31000040011): the kit pays the full 25%, which takes 250% |
+| Cartethyia | S1's Crit. DMG (1409401008) pays only while she is Fleurdelys: the kit pays it in either form |
+| Cartethyia, Yinlin | the last two hits of Blade of Howling Squall (304 and 315, the skill ends on 302) and the last of Lightning Execution (97, ends on 94) land after the skill has ended: uncut or left on a swap, the kit still pays them the crown and Deadly Focus, as an uncut press ends on its last bullet (`docs/engine/fight.md` # sides of a press) |
+| Yinlin | S6's strike has a 0.2s cooldown (1302906010) the kit leaves out |
+| Jiyan | the Outro's lance answers Heavy Attack DMG (2002201211): the kit asks for a Heavy Attack cast |
+| every kit | a buff that pauses (`docs/engine/fight.md` # timers) also slows with its holder's hitlag, and the enemy's stands still in a motion stop: neither is modelled. what the server does with a buff's time under a stop (`RTimeStopPush`, `RTimeStopAnimPush`) isn't in the client |
 | Mortefi | S1's Marcato has a 0.35s cooldown (1204010002) the kit leaves out |
 | Mortefi | S2's Energy is also refused while he holds a tag whose source isn't found |
 | Roccia | Super Attractive Magic Box's 100 points of Havoc DMG are the text's: no damage row or buff of hers has them |
@@ -204,9 +230,13 @@ answers to an enemy's attack, which never comes here:
 
 ## hit order
 That the server settles a hit's damage ahead of the buffs sent behind it is read from the client's side only
-(`docs/engine.md` # sides of a press): its code isn't shipped. What points to it: requests and buffs share one ordered
+(`docs/engine/fight.md` # sides of a press): its code isn't shipped. What points to it: requests and buffs share one ordered
 batch (`CombatMessageModel.MessagePack`), into which `CombatNet` puts a message set aside ahead of the one that names it,
 and the client leaves a self-spending stat row's stack to the server. No recorded server damage log to test it with.
+
+That a bullet landing after its skill was cut no longer finds what the skill's end took is read from the client too: it
+ends the skill and tells the server of the buffs it removed before the hit's `DamageExecuteRequest` (`GetServerDamage`),
+and sends no attributes with it. Whether the server keeps a snapshot of its own for a skill isn't in the client.
 
 ## statuses
 The enemy's status rows are buffs 10011000 (Glacio Chafe), 10021000 (Fusion Burst), 10031000 (Electro Flare), 10041000
@@ -233,7 +263,7 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Collapsar Blade | predicted: 61 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. the last starts within a frame or two of the mode's end, so it may be 60. unseen in game |
 | Collapsar Blade, Nebulous Cannon | their pairing isn't modelled, since it needs a second equipped echo: each looks for the other's tag (buffs 200116, 200117001-7), for the alternating casts, Collapsar's Spectro and Dyad Origins (+10% a stack to 6, 8s). Nebulous Cannon has the pair's 2 charges all the same. Dyad Origins (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
 | Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
-| the rest | an echo with `"buffs": true` in `import/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/rust.md` # gear). wuwa_extract's `src/phrololab/gear.py --show <name>` says what it does |
+| the rest | an echo with `"buffs": true` in `import/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/engine/data.md` # gear). wuwa_extract's `src/phrololab/gear.py --show <name>` says what it does |
 
 ## weapons
 | weapon | gap |

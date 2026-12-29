@@ -196,7 +196,6 @@ static S6_TEAM_ATK: Gear = Gear {
     name: "Mortefi S6: Apoplectic Instrumental",
     duration: Duration::Frames(60 * 20),
     stats: &[(BonusAtk, 20.0, ANY)],
-    at_end: &[Change { when: Trigger::Action(&[&DISSONANCE]), takes: &[team(&S6_TEAM_ATK)], ..CHANGE }],
     ..BUFF
 };
 

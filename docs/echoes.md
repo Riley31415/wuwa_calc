@@ -1,7 +1,7 @@
 # echoes
 Echo casts (summons, transforms, pseudo-transforms, multi-stage chains), their frames and priorities, and where
 echo and sonata data comes from. The game-data findings behind the frames are wuwa_extract's `docs/echoes.md`; known
-gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` are read is `docs/rust.md` # gear.
+gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` are read is `docs/engine/data.md` # gear.
 
 # casts
 - an echo's casts come from `import/gear/echoes.json`, each of a `kind` that gives it its shape in `engine/src/echoes/echo.rs`:
@@ -31,7 +31,7 @@ gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` ar
 - a transform echo casts and holds at 5 (the role's skill 200001, IL 5) to its `end`: the morph tag's removal (the vision's
   `幻象.变身.正常结束` or its montage's end, hitlag played) plus the grounded StandUp's 10 frames (`STAND_UP`), or where its
   montage frees its summoner early (the child morph tag). its `morph` is the morph itself (what it refuses:
-  `docs/transitions.md` # blocks), so a dodge (6) cuts it and a swap is free. it holds its owner to `arrival`, the morph tag's
+  `docs/engine/transitions.md` # blocks), so a dodge (6) cuts it and a swap is free. it holds its owner to `arrival`, the morph tag's
   removal: a swap-in or Intro into them before then stops the fight (the game refuses both, and swapping out does not end the
   morph); their own next press, or an Outro with an animation, ends it there. `arrival` is `morph` where the entry names no
   other, and `field_frames` is `arrival` plus the StandUp, so only an echo with the child tag names it (Nebulous Cannon,
@@ -42,7 +42,7 @@ gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` ar
   never worth writing. an Outro without an animation, or a swap, cuts nothing: every hit lands
 - Collapsar Blade is a shooting mode, not an attack: its montage lets its owner act and be swapped back into from frame 0, so
   it holds nothing (priority 0, `arrival` 0) and any press on field ends it. swapped out of, it plays on, and a swap back
-  takes a press over it (`docs/transitions.md` # dodges and swaps). the frames come from wuwa_extract (`echoes.py anims`, its
+  takes a press over it (`docs/engine/transitions.md` # dodges and swaps). the frames come from wuwa_extract (`echoes.py anims`, its
   docs/echoes.md)
 - a multi-stage transform's next stage: the vision takes it from its skill's CooldownConfig window while the morph still holds
   every other input, so a stage with a next one drops to 4 from that `window` to its morph's end (`[(0, 5), (window, 4),
@@ -58,7 +58,7 @@ gaps are `docs/kits.md` # echoes and sonatas; how the files of `import/gear/` ar
 
 # data
 the numbers are the game's rows, written to `import/gear/` by wuwa_extract, and every buff is written in Rust
-(`docs/rust.md` # gear). what follows is for looking something up by hand.
+(`docs/engine/data.md` # gear). what follows is for looking something up by hand.
 
 a sonata's text and buffs, an echo's text and a weapon's rows are all in the client (`phantomfetter`, `phantomfettergroup`,
 `PhantomSkill`, `db_buff.db`), read with wuwa_extract: they are the source of truth, and the sources below only support them.

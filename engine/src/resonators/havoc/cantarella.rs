@@ -19,7 +19,7 @@ static MIRAGE: Gear = Gear {
     name: "Cantarella: Mirage",
     duration: Duration::Frames(60 * 8),
     pays: &[Pay { when: Trigger::Held(&S4), stats: &[(HealingBonus, 25.0, ANY)], by: Some(&S4), ..PAY }],
-    lost_after: Trigger::If(|f| f.forte(1) <= 0.0),
+    after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&MIRAGE)], ..CHANGE }],
     lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
     ..BUFF
 };
@@ -123,7 +123,8 @@ static GRACEFUL_STEP: Action = Action {
     casts: &[(Concerto, 1000.0)],
     ..KIT_ACTION
 };
-const LEAVES_DREAM: &[Change] = &[Change { gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
+const LEAVES_DREAM: &[Change] =
+    &[Change { when: Trigger::If(|f| f.on_bullet(-1)), gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
 static FLICKERING_REVERIE: Action = Action {
     label: "Flickering Reverie",
     subcast: Cast::Echo,
@@ -131,7 +132,7 @@ static FLICKERING_REVERIE: Action = Action {
     input_priority: 1,
     holds: &[&MIRAGE],
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
-    gear: Gear { at_end: LEAVES_DREAM, ..BUFF },
+    gear: Gear { after_hit: LEAVES_DREAM, ..BUFF },
     ..KIT_ACTION
 };
 static PERCEPTION_DRAIN: Action = Action {
@@ -144,7 +145,7 @@ static PERCEPTION_DRAIN: Action = Action {
     needs: &[Need::Least(Forte2, 3.0)],
     holds: &[&MIRAGE],
     casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
-    gear: Gear { at_cast: HEALS_SELF, at_end: LEAVES_DREAM, ..BUFF },
+    gear: Gear { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
     ..KIT_ACTION
 };
 
@@ -237,7 +238,7 @@ static HAZY_DREAM: Gear = Gear {
             return;
         }
         let cantarella = f.member_of(&CANTARELLA_RESONATOR);
-        let deep = f.stacks_on(cantarella, &S6) > 0 && !f.runs_any(INFLICTS_DREAM);
+        let deep = f.stacks_on(cantarella, &S6) > 0 && !(f.runs_any(INFLICTS_DREAM) && f.on_bullet(-1));
         let unbreakable = if deep { 72 } else { 12 };
         if DREAM_FRAMES - f.left(f.enemy(), &HAZY_DREAM) < unbreakable {
             return;

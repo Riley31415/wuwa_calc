@@ -193,9 +193,20 @@ static RUINS_OF_ANCIENT: Gear = Gear {
     name: "Xiangli Yao S3: Ruins of Ancient",
     max_stacks: 5,
     duration: Duration::Frames(60 * 24),
+    at_cast: &[Change {
+        when: RUINS_PAYS,
+        takes: &[own(&RUINS_OF_ANCIENT).n(1)],
+        gives: &[own(&RUINS_SPENT)],
+        ..CHANGE
+    }],
+    ..BUFF
+};
+static RUINS_SPENT: Gear = Gear {
+    name: "Xiangli Yao S3: Ruins of Ancient",
+    duration: Duration::Frames(90),
+    pauses: true,
     stats: &[(DmgBonus, 63.0, ANY)],
     when: RUINS_PAYS,
-    at_end: &[Change { when: RUINS_PAYS, takes: &[own(&RUINS_OF_ANCIENT).n(1)], ..CHANGE }],
     ..BUFF
 };
 static S4: Gear = Gear {

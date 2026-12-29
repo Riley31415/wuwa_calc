@@ -1,7 +1,7 @@
 # rotations
 Rotation markers, Intro chains, a loadout's rotation options, and what a press may follow and where it may stand. How a
 press's conditions and `input_priority` are declared is `docs/resonators.md` # presses; its written timing is
-`docs/transitions.md` # cuts. The names are those of `engine/src/engine/rotation.rs`.
+`docs/engine/transitions.md` # cuts. The names are those of `engine/src/engine/rotation.rs`.
 
 # writing a rotation
 a rotation is `rotation![...]`: presses, a press with a timing (`BA3.commit(0)`), markers (`DODGE`, `JUMP`, `SWAP`, `SWAP_IN`),
@@ -19,7 +19,7 @@ stretches are `Vec<Word>`s joined with `.concat()`
   that press, stopping the fight where none does (a lone chain stands, its first press checked as it is cast).
   `SWAP_IN_OPENER` is for the first time they come in, `START` and `START_LAST` for what is pressed before the first visit, up
   to a `SWAP` (by anybody, or by the last slot in place of that)
-- a member swapped back into while their last move still plays gets no swap-in (`docs/transitions.md` # dodges and
+- a member swapped back into while their last move still plays gets no swap-in (`docs/engine/transitions.md` # dodges and
   swaps). their chain is, of those whose first press is valid at that moment (`over_last_press()`): the one opening on a press
   no swap-in gives (Lily's `SWAP_IN, WAKE_UP_PHANTASM`), the one their swap-in would have picked, any other
 - an Intro chain opens on the kit's own Intro, or every Intro it could open on written back to back
@@ -47,8 +47,8 @@ stretches are `Vec<Word>`s joined with `.concat()`
   there. two ways of playing one build are two rotations of one loadout, never two loadouts
 - the solver picks one per team (`Search::best_gear()` in `solve/search.rs`): each combination of the members' options is
   scored on the best gear of its own, and the winner fills everyone's Energy bar first, then has the most DPS, as gear does
-  (damage only favours the longer fight). every combination tries all gear, in the order it ranked on the first, and
-  stops once `ROTATION_MARGIN` behind
+  (damage only favours the longer fight). every combination tries gear in the order it ranked on the first, skips
+  what is predicted to trail (`docs/engine/search.md` # rotations after the first)
 - an option that stops the fight or has no chain for its slot is skipped in that team, so an option may be written for some
   teams only. one that can stop it needs a sibling that never does (Lucielle's S3 opener beside her base rotation)
 - a compared row on other sequences than the team's own searches again at them, on the team's own weapons; every other
@@ -69,12 +69,12 @@ neither check nor count
   through a dodge) stands a press in for the one being cast, which the chain then never sees: `f.chain_as(MA1.press())`, or
   the last press (`f.me().last_press`) on the dodge's cast, never a later stage listing the dodge in its `after`. a
   summon echo (`keeps_chain`) leaves the press before it standing; arriving clears it. a window lasting past the
-  next press (Suoming's Engraved Heart) is the window's buff (`holds`), not a chain. the auto Tune Break stands
+  next press (Iuno's Closing Refrain) is the window's buff (`holds`), not a chain. the auto Tune Break stands
   itself in: a press the text says follows a Tune Break lists `&TUNE_BREAK`. a press the
   text says follows a dodge as such (Brant's mid-air Stage 3) lists the dodge
 - `cast_position` and `end_position` (`Grounded`/`Midair`): mid-air presses need
   the air, a plunge lands on the ground, a jump lifts and only from the ground
-  (`docs/transitions.md` # jumps and the glide), dodges change nothing; a stand only where
+  (`docs/engine/transitions.md` # jumps and the glide), dodges change nothing; a stand only where
   the text restricts a press. a press cut within `INPUT_PRECISION` (an insta cut) leaves them where they stood, a jump aside.
   an Intro ends grounded: write `end_position: Midair` where its text leaves them in the air
 - an Intro into one still on the field keeps their position, as does a swap back into one; one who has left takes the outgoing

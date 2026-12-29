@@ -14,8 +14,8 @@ const BLOSSOM: Action = Action { node: Node::Skill, holds: &[&BLOSSOM_MODE], ..K
 const WALTZ: Action = Action { input_priority: 3, ..BLOSSOM };
 const CONCERTO_FILLED: &[Need] = &[Need::Least(Concerto, FULL_CONCERTO)];
 
-static BLOSSOM_MODE: Gear =
-    Gear { name: "Camellya: Blossom Mode", lost_after: Trigger::Action(&[&FLORAL_RAVAGE, &VINING_RONDE]), ..BUFF };
+static BLOSSOM_MODE: Gear = Gear { name: "Camellya: Blossom Mode", ..BUFF };
+const LEAVES_BLOSSOM: Gear = Gear { at_cast: &[Change { takes: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF };
 static TWINING: Gear = Gear { name: "Camellya: Twining", ..BUFF };
 static PERENNIAL_WINDOW: Gear =
     Gear { name: "Camellya S6: Perennial Window", duration: Duration::Frames(60 * 15), ..BUFF };
@@ -102,8 +102,12 @@ static VW4: Action = Action {
     after: &[&VW3, &BLAZING_WALTZ],
     ..WALTZ
 };
-static VINING_RONDE: Action =
-    Action { label: "Vining Ronde", plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")], ..BLOSSOM };
+static VINING_RONDE: Action = Action {
+    label: "Vining Ronde",
+    plays: &[play(M1603, "1603012 AM_Attack05_Ex_Long")],
+    gear: LEAVES_BLOSSOM,
+    ..BLOSSOM
+};
 static ATONEMENT: Action = Action {
     label: "Atonement",
     plays: &[play(M1603, "1603500 AM_Attack02_Ex_LimitDodge")],
@@ -115,6 +119,7 @@ static FLORAL_RAVAGE: Action = Action {
     plays: &[play(M1603, "1603011 AM_Skill02"), play(M1603, "1603011 AM_Skill02_End")],
     input_priority: 1,
     holds: &[&BLOSSOM_MODE],
+    gear: LEAVES_BLOSSOM,
     ..KIT_ACTION
 };
 
@@ -187,22 +192,9 @@ static TWINING_EPHEMERAL: Action = Action {
     ..OUTRO_DEF
 };
 
-const SWEETENED: &[&Action] = &[
-    &BA1,
-    &BA2,
-    &BA3,
-    &BA4,
-    &BA5,
-    &VW1,
-    &VW2,
-    &VW3,
-    &VW4,
-    &BLAZING_WALTZ,
-    &VINING_RONDE,
-    &ATONEMENT,
-    &CRIMSON_BLOSSOM,
-    &FLORAL_RAVAGE,
-];
+fn pistils_spent(f: &Fight) -> f64 {
+    f.hit().map_or(0.0, |hit| -hit.gives[Forte1])
+}
 static SWEET_DREAM: Gear = Gear {
     name: "Camellya: Sweet Dream",
     shows: Shows::By(|_, stacks| format!("Camellya: Sweet Dream +{} Buds", stacks - 1)),
@@ -212,37 +204,22 @@ static SWEET_DREAM: Gear = Gear {
         if f.is_held(&S3) {
             row.credit(&S3, |row| row.add(BonusAtk, 58.0, ANY));
         }
-        if !f.runs_any(SWEETENED) {
+        if pistils_spent(f) <= 0.0 {
             return;
         }
+        row.add(HitEnergyMult, -100.0, ANY);
         row.add(MulMv, 45.0 + 5.0 * f.stacks as f64, ANY);
         if f.is_held(&S6) {
             row.credit(&S6, |row| row.add(MulMv, 150.0, ANY));
         }
     }),
     lost_on_swap: true,
-    lost_after: Trigger::All(&[
-        Trigger::Not(&Trigger::Action(&[&EPHEMERAL, &PERENNIAL])),
-        Trigger::If(|f| f.forte(1) <= 0.0),
-    ]),
+    after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&SWEET_DREAM)], ..CHANGE }],
     ..BUFF
 };
 static CRIMSON_BUD: Gear =
     Gear { name: "Camellya: Crimson Bud", max_stacks: 10, duration: Duration::Frames(60 * 15), ..BUFF };
-fn pistils_spent(f: &Fight) -> f64 {
-    f.press.gives[Forte1] + f.press.shots.iter().map(|s| s.gives[Forte1]).sum::<f64>()
-}
-static CONSUME_CRIMSON_PISTIL: Gear = Gear {
-    name: "Camellya: Consume Crimson Pistil",
-    max_stacks: 11,
-    apply: Some(|f, row| row.add(HitEnergyMult, if f.is_held(&SWEET_DREAM) { -100.0 } else { 150.0 }, ANY)),
-    at_end: &[Change {
-        when: Trigger::If(|f| pistils_spent(f) < 0.0),
-        takes: &[own(&CONSUME_CRIMSON_PISTIL)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
+static CONSUME_CRIMSON_PISTIL: Gear = Gear { name: "Camellya: Consume Crimson Pistil", ..BUFF };
 
 static SEEDBED: Gear = Gear { name: "Inherent: Seedbed", stats: &[(DmgBonus, 15.0, HAVOC)], ..PIECE };
 static EPIPHYTE: Gear = Gear { name: "Inherent: Epiphyte", stats: &[(DmgBonus, 15.0, BASIC)], ..PIECE };
@@ -299,22 +276,28 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
     name: "Camellya",
     gear: Gear {
         name: "Camellya",
-        on_cast: Some(|f| {
-            let spent = pistils_spent(f);
-            if spent >= 0.0 {
-                return;
-            }
-            let before = f.forte(1);
+        pays: &[Pay {
+            when: Trigger::All(&[
+                Trigger::If(|f| pistils_spent(f) > 0.0 && f.forte(1) > 0.0),
+                Trigger::Not(&Trigger::Held(&SWEET_DREAM)),
+            ]),
+            stats: &[(HitEnergyMult, 150.0, ANY)],
+            by: Some(&CONSUME_CRIMSON_PISTIL),
+            ..PAY
+        }],
+        on_hit: Some(|f| {
             // Counted down from the full bar: 100 to 95 gives none, where flooring the bar itself would give one.
             let thousands_spent = |left: f64| ((10000.0 - left) / 1000.0).floor();
-            let buds = (thousands_spent((before + spent).max(0.0)) - thousands_spent(before)).max(0.0);
-            if buds > 0.0 && !f.is_held(&SWEET_DREAM) {
+            let before = f.forte(1);
+            let after = (before - pistils_spent(f)).max(0.0);
+            let buds = thousands_spent(after) - thousands_spent(before);
+            if buds <= 0.0 {
+                return;
+            }
+            if !f.is_held(&SWEET_DREAM) {
                 f.apply(&CRIMSON_BUD, buds as i32);
             }
-            f.apply(&CONSUME_CRIMSON_PISTIL, 1 + buds as i32);
-            if buds > 0.0 {
-                f.gain(&[(Concerto, 400.0 * buds)]);
-            }
+            f.gain(&[(Concerto, 400.0 * buds)]);
         }),
         ..PIECE
     },

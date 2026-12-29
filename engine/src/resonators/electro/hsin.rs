@@ -235,7 +235,13 @@ static HEARTLOCK_PRIMED: Gear = Gear {
 };
 
 static HEART_OF_THUNDER: Gear = Gear { name: "Hsin: Heart of Thunder", max_stacks: 100, ..BUFF };
-const SPEND_HEART: Gear = Gear { at_end: &[Change { takes: &[team(&HEART_OF_THUNDER)], ..CHANGE }], ..BUFF };
+const SPENDS_HEART: Bullet = Bullet {
+    element: NONE,
+    kind: NONE,
+    subtype: NONE,
+    at_hit: &[Change { takes: &[team(&HEART_OF_THUNDER)], ..CHANGE }],
+    ..BULLET
+};
 fn heart_mv(f: &Fight, each: f64) -> f64 {
     each * f.team_stacks(&HEART_OF_THUNDER) as f64 - 100.0
 }
@@ -246,13 +252,15 @@ static ILLUMINING_THUNDER: Action = Action {
             let each = if f.is_held(&S1) && f.is_held(&MODE_FLARE) { 42.0 } else { 35.0 };
             row.add(MulMv, heart_mv(f, each), ANY);
         }),
-        ..SPEND_HEART
+        ..BUFF
     },
+    bullets: &[BULLET, Bullet { at: At::Frame(12), ..SPENDS_HEART }],
     ..FLARE_HIT
 };
 static ANSWERING_THUNDER: Action = Action {
     label: "Skill - Answering Form: Heart of Thunder",
-    gear: Gear { apply: Some(|f, row| row.add(MulMv, heart_mv(f, 35.0), ANY)), ..SPEND_HEART },
+    gear: Gear { apply: Some(|f, row| row.add(MulMv, heart_mv(f, 35.0), ANY)), ..BUFF },
+    bullets: &[BULLET, Bullet { at: At::Frame(11), ..SPENDS_HEART }],
     ..FLARE_HIT
 };
 fn detonate_heart(f: &mut Fight, thunder: &'static Action) {

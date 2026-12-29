@@ -71,7 +71,8 @@ static BA4: Action =
 static BA5: Action =
     Action { label: "Lone Lance 5", plays: &[play(M1404, "1404005 AM_attack5")], after: &[&BA4, &DC], ..NEXT_BASIC };
 
-static WINDQUELLER_BOUGHT: Gear = BUFF;
+static WINDQUELLER_BONUS: Gear =
+    Gear { name: "Jiyan: Windqueller", duration: Duration::Frames(60), stats: &[(DmgBonus, 20.0, SKILL)], ..BUFF };
 static WINDQUELLER_CD: Cooldown = Cooldown { frames: 60 * 7, charges: 1, upgrade: Some((&S1, 60 * 7, 2)) };
 static WINDQUELLER: Action = Action {
     label: "Windqueller",
@@ -80,14 +81,14 @@ static WINDQUELLER: Action = Action {
     gear: Gear {
         on_cast: Some(|f| {
             let cost = if f.is_held(&S1) { 15.0 } else { 30.0 };
-            if !f.is_held(&QINGLOONG_MODE) && f.forte(1) >= cost {
+            if !f.is_held(&QINGLOONG_MODE) {
+                if f.forte(1) < cost {
+                    return;
+                }
                 f.gain(&[(Forte1, -cost)]);
-                f.apply(&WINDQUELLER_BOUGHT, 1);
             }
+            f.apply(&WINDQUELLER_BONUS, 1);
         }),
-        stats: &[(DmgBonus, 20.0, ANY)],
-        when: Trigger::Any(&[Trigger::Held(&QINGLOONG_MODE), Trigger::Held(&WINDQUELLER_BOUGHT)]),
-        at_end: &[Change { takes: &[own(&WINDQUELLER_BOUGHT)], ..CHANGE }],
         ..BUFF
     },
     ..JIYAN_ACTION
@@ -196,10 +197,9 @@ static TEMPEST_TAMING: Gear = Gear {
     stats: &[(CritDmg, 12.0, ANY)],
     ..BUFF
 };
-const PRESSED: Trigger = Trigger::If(|f| !f.triggered && f.is_active());
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Tempest Taming",
-    at_end: &[Change { when: PRESSED, gives: &[own(&TEMPEST_TAMING)], ..CHANGE }],
+    after_hit: &[Change { gives: &[own(&TEMPEST_TAMING)], ..CHANGE }],
     ..PIECE
 };
 
@@ -242,7 +242,7 @@ static PRUDENCE: Gear =
 static S5: Gear = Gear {
     name: "Jiyan S5: Resolution",
     at_cast: &[Change { when: ON_INTRO, gives: &[own(&RESOLUTION).n(15)], ..CHANGE }],
-    at_end: &[Change { when: Trigger::All(&[Trigger::Not(&ON_INTRO), PRESSED]), gives: &[own(&RESOLUTION)], ..CHANGE }],
+    after_hit: &[Change { gives: &[own(&RESOLUTION)], ..CHANGE }],
     ..PIECE
 };
 static RESOLUTION: Gear = Gear {

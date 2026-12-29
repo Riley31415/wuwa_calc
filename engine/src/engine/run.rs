@@ -835,10 +835,8 @@ impl Fight {
         }
         if !swaps {
             self.drop_shots(w.row, cut.at);
-            let shots = self.timed.iter().filter(|t| t.row == Some(w.row) && !t.is_end());
-            let last = shots.fold(at, |last, t| last.max(t.due));
             if let Some(end) = self.timed.iter_mut().find(|t| t.row == Some(w.row) && t.is_end()) {
-                end.due = last;
+                end.due = at;
             }
             self.timed.sort_by_key(|t| t.due);
         }

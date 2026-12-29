@@ -223,15 +223,12 @@ static CRITICAL_PROTOCOL: Action = Action {
     label: "Critical Protocol",
     plays: &[play(M1209, "1209200 AM_Burst")],
     gear: Gear {
-        at_cast: &[
-            Change { gives: &[own(&CRITICAL_PROTOCOL_BUFF)], ..CHANGE },
-            Change {
-                when: IN_FIELD,
-                takes: &[team(&SYNTONY_FIELD), team(&SYNTONY_HEALS)],
-                gives: &[own(&HEALS), team(&HIGH_SYNTONY_FIELD), team(&SYNTONY_HEALS).n(HEALS_IN_FIELD)],
-                ..CHANGE
-            },
-        ],
+        at_cast: &[Change {
+            when: IN_FIELD,
+            takes: &[team(&SYNTONY_FIELD), team(&SYNTONY_HEALS)],
+            gives: &[own(&HEALS), team(&HIGH_SYNTONY_FIELD), team(&SYNTONY_HEALS).n(HEALS_IN_FIELD)],
+            ..CHANGE
+        }],
         ..BUFF
     },
     ..ACTION
@@ -288,15 +285,6 @@ static HIGH_SYNTONY_FIELD: Gear = Gear {
 static RECURSION_BUFF: Gear =
     Gear { name: "Mornye: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };
 const PROTOCOL: Trigger = Trigger::Action(&[&CRITICAL_PROTOCOL]);
-static CRITICAL_PROTOCOL_BUFF: Gear = Gear {
-    name: "Mornye: Critical Protocol",
-    converts: &[
-        Convert { when: PROTOCOL, over: 100.0, per: 0.5, most: 80.0, to: (CritRate, ANY), ..CONVERT },
-        Convert { when: PROTOCOL, over: 100.0, per: 1.0, most: 160.0, to: (CritDmg, ANY), ..CONVERT },
-    ],
-    lost_after: PROTOCOL,
-    ..BUFF
-};
 static OBSERVATION_MARKER: Gear = Gear {
     name: "Mornye: Observation Marker",
     duration: Duration::Frames(60 * 30),
@@ -375,6 +363,10 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
     name: "Mornye",
     gear: Gear {
         name: "Mornye",
+        converts: &[
+            Convert { when: PROTOCOL, over: 100.0, per: 0.5, most: 80.0, to: (CritRate, ANY), ..CONVERT },
+            Convert { when: PROTOCOL, over: 100.0, per: 1.0, most: 160.0, to: (CritDmg, ANY), ..CONVERT },
+        ],
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
         at_start: &[Change { gives: &[own(&MORNYE_STRAIN_PAYOUT)], ..CHANGE }],
         every_hit: Some(|f| {

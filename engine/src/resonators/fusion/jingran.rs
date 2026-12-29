@@ -324,10 +324,10 @@ static S1: Gear = Gear {
 };
 static NETHERWORLDS_BOON: Gear = Gear {
     name: "Jingran S2: Netherworld's Boon",
+    duration: Duration::Frames(60 * 4),
     at_cast: &[Change { when: FORTE_HEAVIES, gains: &[(Energy, 3125.0)], ..CHANGE }],
     stats: &[(Amp, 180.0, ANY)],
     when: FORTE_HEAVIES,
-    lost_after: FORTE_HEAVIES,
     ..BUFF
 };
 static S2: Gear = Gear {

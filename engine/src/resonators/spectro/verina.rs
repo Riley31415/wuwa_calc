@@ -213,11 +213,6 @@ static GIFT_OF_NATURE: Gear = Gear {
     name: "Inherent: Gift of Nature",
     duration: Duration::Frames(60 * 20),
     stats: &[(BonusAtk, 20.0, ANY)],
-    at_end: &[Change {
-        when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), Trigger::Held(&VERINA_RESONATOR.gear)]),
-        takes: &[team(&GIFT_OF_NATURE)],
-        ..CHANGE
-    }],
     ..BUFF
 };
 static INHERENT_1: Gear = Gear {

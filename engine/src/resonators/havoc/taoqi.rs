@@ -3,7 +3,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
-use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR};
+use crate::weapons::standard::DISCORD;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
@@ -223,7 +223,7 @@ pub static TAOQI_RESONATOR: Resonator = Resonator {
 pub static TAOQI: Loadout = Loadout {
     id: 16011,
     resonator: &TAOQI_RESONATOR,
-    weapons: &[&DISCORD, &LUSTROUS_RAZOR],
+    weapons: &[&DISCORD],
     sets: &[five(&HERON_MAINSLOT, &MOONLIT_CLOUDS)],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::ATK3, Main::Havoc3, Main::ATK1]),
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::AtkPct, Sub::Liberation, Sub::Basic, Sub::FlatAtk]),

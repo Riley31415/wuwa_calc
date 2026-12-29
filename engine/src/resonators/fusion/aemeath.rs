@@ -199,6 +199,16 @@ fn duet_lands(f: &mut Fight) {
         f.apply_on(f.enemy(), if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 10);
     }
 }
+fn releases_trail(f: &mut Fight) {
+    if !f.is_held(&MODE_RUPTURE) {
+        return;
+    }
+    let enemy = f.enemy();
+    f.apply_on(enemy, &RELEASED_TRAIL, f.enemy_stacks(&RUPTUROUS_TRAIL));
+    if f.stacks_of(&STARDUST_RESONANCE) != 2 {
+        f.revoke_on(enemy, &RUPTUROUS_TRAIL);
+    }
+}
 const IN_STARDUST: Trigger = Trigger::Held(&STARDUST_RESONANCE);
 const DUET_FLUMES: &[Change] = &[
     Change {
@@ -213,37 +223,40 @@ const DUET_FLUMES: &[Change] = &[
     },
 ];
 const DUET_DETONATES: &[Change] = &[Change { when: Trigger::Held(&MODE_BURST), plays: &[&DUET_BURST], ..CHANGE }];
+const FILLS_RATE: Change = Change {
+    when: Trigger::All(&[Trigger::Held(&UNBOUND), Trigger::If(|f| f.forte(3) == 3.0)]),
+    gives: &[own(&INSTANT_RESPONSE)],
+    ..CHANGE
+};
 const DUET: Action = Action {
     node: Node::Forte,
     input_priority: 1,
     needs: &[Need::Least(Forte2, 10000.0)],
-    casts: &[(Forte2, -10000.0)],
+    casts: &[(Forte2, -10000.0), (Forte3, 1.0)],
     ..AEMEATH_ACTION
 };
 static DUET_OVERTURE: Action = Action {
     label: "Seraphic Duet: Overture",
     plays: &[play(M1210, "12101103 AM_Skill04_GD")],
     bullets: &[
-        Bullet { at: At::Hit(13), gives: &[(Forte3, 1.0)], ..BULLET },
         Bullet { at: At::Frame(160), on_hit: Some(duet_lands), ..EVENT },
-        Bullet { at: At::Frame(166), at_hit: DUET_FLUMES, ..EVENT },
+        Bullet { at: At::Frame(166), on_hit: Some(releases_trail), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(180), at_hit: DUET_DETONATES, ..EVENT },
     ],
     holds: &[&SERAPHIC_DUO, &AEMEATH_FORM],
-    gear: Gear { at_cast: &[TO_MECH, SPENDS_DUO], ..BUFF },
+    gear: Gear { at_cast: &[TO_MECH, SPENDS_DUO, FILLS_RATE], ..BUFF },
     ..DUET
 };
 static DUET_ENCORE: Action = Action {
     label: "Seraphic Duet: Encore",
     plays: &[play(M1210, "12102103 AM_Skill03")],
     bullets: &[
-        Bullet { at: At::Hit(8), gives: &[(Forte3, 1.0)], ..BULLET },
         Bullet { at: At::Frame(135), on_hit: Some(duet_lands), ..EVENT },
-        Bullet { at: At::Frame(140), at_hit: DUET_FLUMES, ..EVENT },
+        Bullet { at: At::Frame(140), on_hit: Some(releases_trail), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(145), at_hit: DUET_DETONATES, ..EVENT },
     ],
     holds: &[&SERAPHIC_DUO, &MECH_FORM],
-    gear: Gear { at_cast: &[TO_AEMEATH, SPENDS_DUO], ..BUFF },
+    gear: Gear { at_cast: &[TO_AEMEATH, SPENDS_DUO, FILLS_RATE], ..BUFF },
     ..DUET
 };
 static SERAPHIC_DUET: Action = Action {
@@ -304,7 +317,15 @@ static OVERDRIVE: Action = Action {
     plays: &[play(M1210, "12101201 AM_Burst01")],
     casts: &[(Forte3, 1.0)],
     gear: Gear {
-        at_cast: &[TO_MECH, Change { gives: &[own(&UNBOUND), own(&STARDUST_RESONANCE).n(2)], ..CHANGE }],
+        at_cast: &[
+            TO_MECH,
+            Change { gives: &[own(&UNBOUND), own(&STARDUST_RESONANCE).n(2)], ..CHANGE },
+            Change {
+                when: Trigger::If(|f| f.forte(3) + if f.is_held(&STARLUME) { 2.0 } else { 1.0 } >= 4.0),
+                gives: &[own(&INSTANT_RESPONSE)],
+                ..CHANGE
+            },
+        ],
         ..BUFF
     },
     ..AEMEATH_ACTION
@@ -317,23 +338,16 @@ static FINALE: Action = Action {
     needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     casts: &[(Forte3, -4.0)],
     holds: &[&UNBOUND],
-    gear: Gear { at_cast: &[TO_AEMEATH, SPENDS_DUO], ..BUFF },
+    gear: Gear {
+        at_cast: &[TO_AEMEATH, SPENDS_DUO, Change { takes: &[own(&INSTANT_RESPONSE), own(&BRILLIANCE)], ..CHANGE }],
+        ..BUFF
+    },
     ..AEMEATH_ACTION
 };
-// Instant Response ends here, not in its own hook, so that can't race the re-entry below.
 static UNBOUND: Gear = Gear {
     name: "Aemeath: Heavenfall Edict - Unbound",
     duration: Duration::Frames(60 * 60),
-    on_end: Some(|f| {
-        if f.runs_any(&[&AHA2, &MHA2, &FINALE]) {
-            f.revoke(&INSTANT_RESPONSE);
-        }
-        if f.runs(&FINALE) {
-            f.revoke(&UNBOUND);
-        } else if f.forte(3) >= 4.0 {
-            f.apply(&INSTANT_RESPONSE, 1);
-        }
-    }),
+    lost_after: Trigger::Action(&[&FINALE]),
     ..BUFF
 };
 static STARDUST_RESONANCE: Gear = Gear {
@@ -345,7 +359,7 @@ static STARDUST_RESONANCE: Gear = Gear {
         Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 200.0, ANY)], by: Some(&S2), ..PAY },
     ],
     at_end: &[Change {
-        when: Trigger::Action(&[&DUET_RUPTURE, &DUET_BURST]),
+        when: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE]),
         takes: &[own(&STARDUST_RESONANCE).n(1)],
         ..CHANGE
     }],
@@ -359,7 +373,7 @@ static INSTANT_RESPONSE: Gear = Gear {
         gains: &[(Forte2, 20000.0)],
         ..CHANGE
     }],
-    lost_after: Trigger::All(&[Trigger::Not(&Trigger::Held(&UNBOUND)), Trigger::Action(&[&AHA2, &MHA2, &FINALE])]),
+    lost_after: SECOND_CHARGES,
     ..BUFF
 };
 
@@ -485,18 +499,15 @@ static MODE_RUPTURE: Gear = Gear {
     }),
     ..PIECE
 };
-static RUPTUROUS_TRAIL: Gear = Gear {
-    name: "Aemeath: Rupturous Trail",
-    max_stacks: 30,
-    duration: Duration::Frames(60 * 30),
+static RUPTUROUS_TRAIL: Gear =
+    Gear { name: "Aemeath: Rupturous Trail", max_stacks: 30, duration: Duration::Frames(60 * 30), ..BUFF };
+static RELEASED_TRAIL: Gear = Gear {
+    name: "Aemeath: Rupturous Trail (released)",
+    max_stacks: 60,
+    duration: Duration::Frames(60),
     stats: &[(MulMv, 4.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&DUET_RUPTURE]),
-    on_dealt: Some(|f| {
-        if f.runs(&DUET_RUPTURE) && f.last_hit() && f.stacks_of(&STARDUST_RESONANCE) != 2 {
-            f.revoke_on(f.enemy(), &RUPTUROUS_TRAIL);
-        }
-    }),
     ..BUFF
 };
 static MODE_BURST: Gear = Gear {
@@ -555,7 +566,7 @@ static BRILLIANCE: Gear = Gear {
         gains: &[(Forte2, 10000.0)],
         ..CHANGE
     }],
-    lost_after: Trigger::Action(&[&AHA2, &MHA2, &FINALE]),
+    lost_after: SECOND_CHARGES,
     ..BUFF
 };
 const INSTANT_HEAVY: Trigger = Trigger::All(&[
@@ -575,11 +586,7 @@ static S2: Gear = Gear {
     pays: &[
         Pay { when: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE]), stats: &[(MulMv, 100.0, ANY)], ..PAY },
         Pay { when: Trigger::Action(&[&DUET_RUPTURE]), stats: &[(MulMv, 40.0, ANY)], ..PAY },
-        Pay {
-            when: Trigger::All(&[Trigger::Action(&[&DUET_RUPTURE]), Trigger::Held(&STARDUST_RESONANCE)]),
-            stats: &[(MulMv, 30.0, ANY)],
-            ..PAY
-        },
+        Pay { when: Trigger::Action(&[&DUET_RUPTURE_STARDUST]), stats: &[(MulMv, 30.0, ANY)], ..PAY },
     ],
     ..PIECE
 };

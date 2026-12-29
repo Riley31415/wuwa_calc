@@ -1,0 +1,83 @@
+# data
+What the engine takes from `import/`, the game's data as wuwa_extract writes it: never edited by hand. Two ways in:
+
+| from | read by | when |
+| --- | --- | --- |
+| `actions/<resonator id>.json`, `buffs/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` and `B1310` | at compile time |
+| `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
+
+- a kit names a table's row with `play(M1310, "...")` and `buff(B1310, "...")`. both are looked up while compiling, so a
+  row that isn't there fails the build
+- `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `import/` into the program
+  (`SOURCES`), and the compiler's version (`TOOLCHAIN`): the precompute tells from them what a team's solves come from
+  (`docs/engine/precompute.md` # kept solves). the WASM has none of it
+- a new field in a row of `actions/` or `buffs/` is written out in `play` or `buff` of `build.rs`, and added to `Play`
+  (`engine/frames.rs`) or `Row` (`src/buffs.rs`). one `build.rs` doesn't know is ignored without a word, but for a name
+  in `onCast` or `effects`, which stops the build
+- what a row's frames mean is `docs/resonators.md` # frames, and how a press is made of its row and its kit
+  `docs/engine/fight.md`
+- reading the JSON at build time in place of the first use would save about 1 ms, 4 in a new page: not worth it
+
+# resonators
+- `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
+  type, body, max Energy, Forte caps, base stats and talents. a kit writes none of them: `r.element()`, `r.weapon()`,
+  `r.body()`, `r.max_energy()`, `r.max_forte()`, `r.stats()` and `r.talents()` read them (`src/gear.rs`). what a loadout
+  has past them goes on its gear (the Waybreaker's mechsuit level is its weapon)
+- a Forte cap there is 0 where no play fills or spends the gauge. a kit that counts a gauge in units of its own, or
+  leaves one out, gives its three caps as `max_forte: Some(..)`
+- `body: Some(..)` is for a kit that plays another body's moves than its id's (Spectro Rover, id 1501 with the female
+  1502's)
+- a play's hits bring their element, damage type, subtype and scaling, one each. a cast gives none: a hit the kit writes
+  by hand (`At::Frame`, `At::BehindEach`) needs them on its bullet or on its action. an action's also stand over its
+  plays', and a bullet's over its action's. a hit that deals damage and lacks one stops the program with the action's
+  label
+- a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
+
+# buffs
+`import/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which wuwa_extract writes
+(its `docs/gear.md` # Resonators: what each number is read from, and what is left out). what gives a buff, when it works
+and what ends it early are the kit's:
+```rust
+static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
+static CHANGLI_OUTRO: Gear = Gear {
+    name: "Changli: Outro",
+    stats: &[line(B1205, "2002202011"), line(B1205, "2002202012")],
+    ..buff(B1205, "2002202011")
+};
+```
+- `buff` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether a
+  swap ends it. a field the kit writes stands over the row's
+- `line` is a row's stat alone, for worn gear with a `when`, or for one of the several rows the game makes a buff of. a
+  row of several stats fails the build there
+- `"S5"` is what a sequence multiplies its moves' rates by, `"S3 12101201"` where each skill has its own. the engine
+  adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on a move no other `MulMv` is on
+- before using a row, read what it asks for: `src/phrololab/buffs.py <slug> --show` in wuwa_extract
+- only Sanhua and Changli are written this way so far
+
+# gear
+`import/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which wuwa_extract
+writes from the game's rows (its `docs/gear.md`: making the files, what each row means, what makes one special).
+`src/gear.rs` embeds the files, and makes what a name stands for the first time it is used, then keeps it. An entry is
+kept by the game's id, an echo's its monster's, and has its English `name`.
+
+A name in `src/echoes/` or `src/weapons/` is one line, with that id:
+```rust
+HERON_MAINSLOT [HERON] = echo_with(6000052, heron);        // its casts in brackets, in order
+MOONLIT_CLOUDS = sonata(8, MOONLIT_CLOUDS_FIVE);
+VERDANT_SUMMIT = weapon(Rarity::Limited, 21010016, VERDANT_SUMMIT_GEAR); // its tier is not in the game's data
+```
+
+- an entry has only what always holds: its stats, an echo's cost and casts, a sonata's echoes, a weapon's type. a list
+  of five numbers is one a refinement. every buff is written in Rust
+- `sonata` takes what its last piece does as `Gear`, `weapon` what it does at each of its five refinements (`ranks!`).
+  the entry's name and stats are added to it
+- `echo` is for one that only deals damage. an entry with `"buffs": true` does more, and using it through `echo` panics
+  with its name: `echo_with` takes a function that edits the mainslot and its casts. it also corrects any other echo
+- `readies_outro!` writes the edit of an echo that only readies a buff for the next Outro, `gives_at` has a cast give
+  its buffs that many frames in, whether it hits or not
+- `gaze!`, `CONCERTO_ON_SKILL` and `after_tune_break!` (a buff for each wearer as anybody's Tune Break ends) are effects
+  several weapons share (`weapons/shared.rs`)
+- a weapon only had at one refinement is another name: `MARCATO_R5 = only(&MARCATO[4])`
+- names are declared in `loaded!` and `echoes!`: the precompute reads each entry of those by itself, and any other macro
+  counts for every team (`DECLARING` in `src/site/reach.rs`)
+- `tests/gear.rs` makes every entry of the three files, used by a kit or not

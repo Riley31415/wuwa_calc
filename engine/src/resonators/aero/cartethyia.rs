@@ -362,7 +362,6 @@ static BLADE_OF_HOWLING_SQUALL: Action = Action {
                 } else {
                     f.consume(&EROSION, f.enemy_stacks(&EROSION));
                 }
-                f.revoke(&CROWN_OF_FATE);
             }),
             ..MARK
         },
@@ -439,16 +438,18 @@ static WINDS_DIVINE_BLESSING: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Cartethyia S1: Crown Destined by Fate",
-    on_end: Some(|f| {
-        let reached = ((f.forte(2) / 30.0) as i32).min(4);
-        let gained = reached - f.stacks_of(&CONVICTION_REACHED);
-        f.hold(&CONVICTION_REACHED, reached);
-        if gained > 0 {
-            f.apply(&CROWN_OF_FATE, gained);
-        }
-    }),
+    on_cast: Some(|f| crown(f, f.forte(2) + f.press.gives[Forte2])),
+    on_dealt: Some(|f| crown(f, f.forte(2))),
     ..PIECE
 };
+fn crown(f: &mut Fight, conviction: f64) {
+    let reached = ((conviction / 30.0) as i32).min(4);
+    let gained = reached - f.stacks_of(&CONVICTION_REACHED);
+    f.hold(&CONVICTION_REACHED, reached);
+    if gained > 0 {
+        f.apply(&CROWN_OF_FATE, gained);
+    }
+}
 static CONVICTION_REACHED: Gear = Gear { max_stacks: 4, ..BUFF };
 static CROWN_OF_FATE: Gear = Gear {
     name: "Cartethyia S1: Crown Destined by Fate",
@@ -459,6 +460,7 @@ static CROWN_OF_FATE: Gear = Gear {
     }),
     stats: &[(CritDmg, 25.0, ANY)],
     per_stack: true,
+    lost_after: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
     ..BUFF
 };
 static S2: Gear = Gear {

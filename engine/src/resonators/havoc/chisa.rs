@@ -178,9 +178,11 @@ const BLITZ: Action = Action {
     node: Node::Forte,
     holds: &[&CHAINSAW_MODE],
     gear: Gear {
-        on_cast: Some(|f| {
-            let spent: f64 = f.press.shots.iter().map(|s| -s.gives[Forte1]).sum();
-            f.apply(&RING_CONSUMED, spent as i32);
+        on_hit: Some(|f| {
+            let spent = f.hit().map_or(0.0, |hit| -hit.gives[Forte1]).min(f.forte(1));
+            if spent > 0.0 {
+                f.apply(&RING_CONSUMED, spent as i32);
+            }
         }),
         ..BUFF
     },
@@ -315,9 +317,10 @@ static WOVEN_MYRIAD_CONVERGENCE: Gear = Gear {
 static RING_CONSUMED: Gear = Gear {
     name: "Chisa: Ring of Chainsaw Consumed",
     max_stacks: 100,
-    stats: &[(AddMv, 259.0, ANY)],
-    per_stack: true,
-    when: Trigger::Bullet(&ERADICATION, -1),
+    pays: &[
+        Pay { when: Trigger::Bullet(&ERADICATION, 0), stats: &[(AddMv, 52.0, ANY)], per_stack: true, ..PAY },
+        Pay { when: Trigger::Bullet(&ERADICATION, -1), stats: &[(AddMv, 207.0, ANY)], per_stack: true, ..PAY },
+    ],
     lost_after: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };

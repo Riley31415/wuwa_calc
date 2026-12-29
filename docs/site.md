@@ -11,7 +11,7 @@ npm run solved                 # whether web/dist/ still matches engine/, import
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
 ```
-the Rust's own: [rust.md](rust.md) # commands.
+the Rust's own: [overview.md](engine/overview.md) # commands.
 
 # dev server
 `python tools/dev.py` (VS Code task "dev server") compiles, serves and hot-reloads at
@@ -39,7 +39,7 @@ GitHub Pages.
 
 - a change to `engine/` or `import/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
   the pages. it starts from the `engine/target/` of the last such run, which makes compiling faster, and from its solves,
-  so that only the teams the change can reach are solved again ([rust.md](rust.md) # kept solves)
+  so that only the teams the change can reach are solved again ([precompute.md](engine/precompute.md) # kept solves)
 - any other push takes the solves and WASM of the last run that succeeded, and runs `npm run build` for the pages alone
 - where a test fails, or a team has no valid build (it is named in the log), the deploy stops and leaves the site as it was
 - the same commands work here, on the `web/dist/` the dev server builds into and serves. they write

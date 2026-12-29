@@ -220,7 +220,6 @@ static CEASELESS_LANDSCAPE: Gear = Gear {
     name: "Suisui: Ceaseless Landscape",
     duration: Duration::Frames(60 * 30),
     every_hit: Some(void_tide),
-    on_end: Some(void_tide),
     ..BUFF
 };
 fn void_tide(f: &mut Fight) {
@@ -278,43 +277,22 @@ fn mist_earned(f: &Fight) -> bool {
             && (NEGATIVE_STATUSES.iter().any(|status| f.applied_by(status, f.active) > 0)
                 || LANDSCAPE_CAPS.iter().any(|cap| f.is_type(cap.tag)))
 }
-fn consume_mist(f: &mut Fight) {
-    f.revoke(&UNDULATING_MIST);
-    f.apply(&MIST_CONSUMED, 1);
-}
-// Asked at the press's end too, for what it spends as it ends.
 static UNDULATING_MIST: Gear = Gear {
     name: "Suisui: Undulating Mist",
     duration: Duration::Frames(60 * 14),
-    on_cast: Some(|f| {
-        if f.is_held(&MIST_CONSUMED) {
-            consume_mist(f);
-        }
-    }),
-    every_hit: Some(|f| {
-        if f.active == f.who && mist_earned(f) {
-            consume_mist(f);
-        }
-    }),
-    on_end: Some(|f| {
-        if mist_earned(f) {
-            consume_mist(f);
-        }
-    }),
-    lost_on_swap: true,
-    ..BUFF
-};
-static MIST_CONSUMED: Gear = Gear {
-    name: "Suisui: Undulating Mist (consumed)",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(BonusAtk, 50.0, ANY)],
     every_hit: Some(|f| {
         if f.active == f.who && mist_earned(f) {
             f.apply(&MIST_CONSUMED, 1);
         }
     }),
-    at_end: &[Change { when: Trigger::If(mist_earned), gives: &[own(&MIST_CONSUMED)], ..CHANGE }],
     lost_on_swap: true,
+    lost_with_it: &[&MIST_CONSUMED],
+    ..BUFF
+};
+static MIST_CONSUMED: Gear = Gear {
+    name: "Suisui: Undulating Mist (consumed)",
+    duration: Duration::Frames(60 * 6),
+    stats: &[(BonusAtk, 50.0, ANY)],
     ..BUFF
 };
 
@@ -330,18 +308,14 @@ static CLOUDS_POUR: Gear = Gear {
     stats: &[(CritDmg, 50.0, ANY)],
     ..BUFF
 };
-fn clouds_pour(f: &mut Fight, inflicted: bool) {
-    if f.team_stacks(&CEASELESS_LANDSCAPE) > 0 && (inflicted || f.consumed_by(&HAVOC_BANE, f.active) > 0) {
-        f.apply_on(f.active, &CLOUDS_POUR, 1);
-    }
-}
 static CLOUDS_POUR_WATCH: Gear = Gear {
     every_hit: Some(|f| {
         let inflicts = |cap: &RaisedCap| f.applied_by(cap.status, f.active) > 0 || f.is_type(cap.tag);
-        let inflicted = LANDSCAPE_CAPS.iter().any(inflicts);
-        clouds_pour(f, inflicted);
+        let earned = LANDSCAPE_CAPS.iter().any(inflicts) || f.consumed_by(&HAVOC_BANE, f.active) > 0;
+        if earned && f.team_stacks(&CEASELESS_LANDSCAPE) > 0 {
+            f.apply_on(f.active, &CLOUDS_POUR, 1);
+        }
     }),
-    on_end: Some(|f| clouds_pour(f, false)),
     ..BUFF
 };
 static S2: Gear = Gear {
@@ -352,10 +326,16 @@ static S2: Gear = Gear {
 static KINGFISHER: Gear = Gear {
     name: "Suisui S3: Kingfisher",
     lost_on_swap: true,
-    at_hit: &[Change { when: Trigger::Action(&[&FBA4]), gains: &[(Concerto, 2000.0), (Forte2, 350.0)], ..CHANGE }],
-    lost_after: Trigger::Action(&[&FBA4]),
+    at_cast: &[Change {
+        when: Trigger::All(&[Trigger::Action(&[&FBA4]), Trigger::Not(&Trigger::Held(&KINGFISHER_COOLDOWN))]),
+        takes: &[own(&KINGFISHER)],
+        gives: &[own(&KINGFISHER_COOLDOWN)],
+        gains: &[(Concerto, 2000.0), (Forte2, 350.0)],
+        ..CHANGE
+    }],
     ..BUFF
 };
+static KINGFISHER_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 25), ..BUFF };
 static S3: Gear = Gear {
     name: "Suisui S3: Sparse Curtains Invite Evening Glow",
     on_cast: Some(|f| {

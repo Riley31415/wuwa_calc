@@ -19,11 +19,15 @@ const THREAD_SHREDDING: Action = Action { input_priority: 1, ..IN_COMPACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Gear = Gear {
+    duration: Duration::Frames(60 * 8),
+    lost_on: Trigger::Cast(&[Cast::Liberation]),
+    lost_with_it: &[&OLD_NET_READY],
+    ..BUFF
+};
+static COMPACTION_SPECTRO: Gear = Gear {
     name: "Lucy: Algorithm Compaction",
     duration: Duration::Frames(60 * 8),
     stats: &[(DmgBonus, 65.0, SPECTRO)],
-    lost_after: Trigger::Action(&[&CRIPPLE_MOVEMENT]),
-    lost_with_it: &[&OLD_NET_READY],
     ..BUFF
 };
 static PULSE_READY: Gear = Gear { name: "Lucy: Pulse Interference Ready", ..BUFF };
@@ -281,7 +285,7 @@ static DEADLOCK: Action = Action {
     gear: Gear {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&ALGORITHM_COMPACTION)),
-            gives: &[own(&ALGORITHM_COMPACTION), own(&SQL)],
+            gives: &[own(&ALGORITHM_COMPACTION), own(&COMPACTION_SPECTRO), own(&SQL)],
             ..CHANGE
         }],
         ..BUFF
@@ -450,10 +454,11 @@ static S2_PULSE: Action = Action {
     label: "Skill - Pulse Interference (S2 Additional)",
     node: Node::Skill,
     plays: &[play(M1511, "damage 151103601").apart()],
-    gear: Gear {
-        at_end: &[Change { gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)], ..CHANGE }],
-        ..BUFF
-    },
+    bullets: &[Bullet {
+        at: At::Hit(1),
+        at_hit: &[Change { gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)], ..CHANGE }],
+        ..BULLET
+    }],
     ..LUCY_ACTION
 };
 static S3: Gear = Gear {

@@ -11,7 +11,6 @@ use crate::weapons::sword::{RED_SPRING, UNSPOKEN_RUE};
 
 static DEEP_MIND: Gear = Gear { name: "Suoming: Deep Mind", ..BUFF };
 static AWAKENED_MIND: Gear = Gear { name: "Suoming: Awakened Mind", ..BUFF };
-static ENGRAVED_HEART_READY: Gear = Gear { name: "Suoming: Engraved Heart Ready", ..BUFF };
 
 const FURLED: Action = Action { holds: &[&AWAKENED_MIND], ..ACTION };
 static BA1: Action = Action {
@@ -50,7 +49,6 @@ static DC: Action = Action { label: "Furled Canopy", plays: &[play(M1312, "13120
 static RIFT_CLEAVER: Action = Action {
     label: "Furled Canopy: Rift Cleaver",
     plays: &[play(M1312, "1312005 AM_Skill_02")],
-    lacks: &[&ENGRAVED_HEART_READY],
     gear: Gear {
         on_cast: Some(|f| {
             if !f.is_held(&UNISON) {
@@ -84,7 +82,6 @@ static UBA1: Action = Action {
     label: "Unfurled Canopy 1",
     plays: &[play(M1312, "1312011 AM_Attack_II_01")],
     cast_position: Grounded,
-    lacks: &[&ENGRAVED_HEART_READY],
     input_priority: 0,
     ..UNFURLED
 };
@@ -108,19 +105,18 @@ static UBA4: Action = Action {
     after: &[&UBA3, &CRIMSON_GLEAM_PARRY],
     ..UNFURLED
 };
-const WHIRLING_THUNDER: Action = Action { lacks: &[&ENGRAVED_HEART_READY], ..UNFURLED };
 static UHA1: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder 1",
     plays: &[play(M1312, "1312021 AM_Attack_III_01")],
     after: &[&UBA2, &UDC],
-    ..WHIRLING_THUNDER
+    ..UNFURLED
 };
 static UHA2: Action = Action {
     label: "Unfurled Canopy: Whirling Thunder 2",
     input: Input::BasicHold,
     plays: &[play(M1312, "1312022 AM_Attack_III_02")],
     after: &[&UHA1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
-    ..WHIRLING_THUNDER
+    ..UNFURLED
 };
 static UDC: Action = Action {
     label: "Unfurled Canopy",
@@ -212,8 +208,6 @@ static UNFORSAKEN_MIND: Action = Action {
     label: "Unfurled Canopy: Unforsaken Mind",
     plays: &[play(M1312, "1312030 AM_Skill_01_SP")],
     holds: &[&DEEP_MIND],
-    lacks: &[&ENGRAVED_HEART_READY],
-    gear: Gear { at_end: &[Change { gives: &[own(&ENGRAVED_HEART_READY)], ..CHANGE }], ..BUFF },
     ..FULL_FORTE
 };
 static ENGRAVED_HEART: Action = Action {
@@ -227,9 +221,9 @@ static ENGRAVED_HEART: Action = Action {
     input: Input::SkillHold,
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
     input_priority: 2,
-    holds: &[&ENGRAVED_HEART_READY],
+    after: &[&UNFORSAKEN_MIND],
     gear: Gear {
-        at_cast: &[Change { takes: &[own(&DEEP_MIND), own(&ENGRAVED_HEART_READY)], ..CHANGE }],
+        at_cast: &[Change { takes: &[own(&DEEP_MIND)], ..CHANGE }],
         at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }],
         ..BUFF
     },

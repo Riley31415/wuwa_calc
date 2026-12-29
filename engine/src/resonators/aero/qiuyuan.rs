@@ -139,22 +139,8 @@ static INKSPLASH_EXIT: Action = Action {
     ..ACTION
 };
 
-// Its three stages count as an Echo Skill once a visit.
-static BLADE_ECHO_SPENT: Gear = BUFF;
-fn drop_spent_echo(f: &mut Fight) {
-    if f.is_held(&BLADE_ECHO_SPENT) {
-        f.dropped = Cast::Echo;
-    }
-}
-const BLADE_ECHO: Gear = Gear { every_cast: Some(drop_spent_echo), ..BUFF };
-const BLADE: Action = Action {
-    subcast: Cast::Echo,
-    node: Node::Forte,
-    input_priority: 2,
-    holds: &[&INKSPLASH_OF_MIND],
-    gear: BLADE_ECHO,
-    ..ACTION
-};
+const BLADE: Action =
+    Action { subcast: Cast::Echo, node: Node::Forte, input_priority: 2, holds: &[&INKSPLASH_OF_MIND], ..ACTION };
 static TO_TEACH: Action = Action {
     label: "Thus Spoke the Blade: To Teach",
     plays: &[play(M1411, "1411110 AM_EX_Attack_Hold_01")],
@@ -174,11 +160,7 @@ static TO_SACRIFICE: Action = Action {
     plays: &[play(M1411, "1411130 AM_EX_Attack_Hold_03")],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }],
     after: &[&TO_SAVE],
-    gear: Gear {
-        at_cast: &[Change { takes: &[own(&INKSPLASH_OF_MIND)], ..CHANGE }],
-        at_end: &[Change { gives: &[own(&BLADE_ECHO_SPENT)], ..CHANGE }],
-        ..BLADE_ECHO
-    },
+    gear: Gear { at_cast: &[Change { takes: &[own(&INKSPLASH_OF_MIND)], ..CHANGE }], ..BUFF },
     ..BLADE
 };
 const BLADES: &[&Action] = &[&TO_TEACH, &TO_SAVE, &TO_SACRIFICE];
@@ -294,15 +276,9 @@ pub static QIUYUAN_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Qiuyuan",
         at_cast: &[
-            Change { when: Trigger::Cast(&[Cast::Intro]), takes: &[own(&BLADE_ECHO_SPENT)], ..CHANGE },
             Change { when: Trigger::If(|f| soliloquy_after(f) >= 400.0), gives: &[team(&BAMBOOS_SHADE)], ..CHANGE },
             Change { when: Trigger::If(fills_soliloquy), gives: &[own(&INKSPLASH_OF_MIND)], ..CHANGE },
         ],
-        on_hit: Some(|f| {
-            if f.runs_any(BLADES) {
-                drop_spent_echo(f);
-            }
-        }),
         ..PIECE
     },
     inherents: [&INHERENT_1, &INHERENT_2],

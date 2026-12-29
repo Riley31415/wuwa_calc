@@ -24,10 +24,7 @@ static CLOSING_REFRAIN_READY: Gear =
 const OUT_OF_CYCLE: Trigger = Trigger::Not(&Trigger::Held(&LUNAR_CYCLE));
 const READIES_REFRAIN: Gear =
     Gear { at_cast: &[Change { when: OUT_OF_CYCLE, gives: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF };
-const STARTS_CYCLE: &[Change] = &[
-    Change { when: OUT_OF_CYCLE, takes: &[own(&NEW_MOON)], ..CHANGE },
-    Change { gives: &[own(&LUNAR_CYCLE)], ..CHANGE },
-];
+const STARTS_CYCLE: Change = Change { gives: &[own(&LUNAR_CYCLE)], ..CHANGE };
 
 const fn sentience<const HIT: i32, const N: i32>() -> Bullet {
     Bullet {
@@ -141,7 +138,7 @@ static CLOSING_REFRAIN: Action = Action {
     plays: &[play(M1410, "1410202 AM_Skill02")],
     input_priority: 1,
     holds: &[&CLOSING_REFRAIN_READY],
-    gear: Gear { at_cast: &[Change { takes: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], at_end: STARTS_CYCLE, ..BUFF },
+    gear: Gear { at_cast: &[Change { takes: &[own(&CLOSING_REFRAIN_READY)], ..STARTS_CYCLE }], ..BUFF },
     ..ACTION
 };
 static ARC_COOLDOWN: Cooldown = Cooldown { frames: 60 * 10, charges: 2, ..COOLDOWN };
@@ -165,7 +162,7 @@ static ENHANCED_ARC: Action = Action {
 static BENEATH_LUNAR_TIDES: Action = Action {
     label: "Beneath Lunar Tides",
     plays: &[play(M1410, "1410300 AM_Burst01")],
-    gear: Gear { at_end: STARTS_CYCLE, ..BUFF },
+    gear: Gear { at_cast: &[STARTS_CYCLE], ..BUFF },
     ..ACTION
 };
 static ILLUMINATED_MANIFESTATION: Action = Action {

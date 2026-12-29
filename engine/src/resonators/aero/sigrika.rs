@@ -316,7 +316,22 @@ static ANY_DECIPHER_SKILL: Action = Action {
     ..ACTION
 };
 
-const RUNIC: Action = Action { node: Node::Forte, ..SIGRIKA_ACTION };
+const RUNIC: Action = Action {
+    node: Node::Forte,
+    gear: Gear {
+        on_cast: Some(|f| {
+            if f.stacks_of(&SOLISKIN_VITALITY) < 30 {
+                return;
+            }
+            spend_vitality(f, 30);
+            if f.is_held(&S3) || f.stacks_of(&INNATE_GIFT) < 2 {
+                f.apply(&INNATE_GIFT, 1);
+            }
+        }),
+        ..BUFF
+    },
+    ..SIGRIKA_ACTION
+};
 const fn runic_hit(at: i32, bullet: &str) -> Bullet {
     let hit = play(M1412, bullet).hits[0];
     Bullet { at: At::Frame(at), commit: Some(0), mv: Some(hit.mv), gives: hit.gives, ..BULLET }
@@ -372,6 +387,16 @@ const SCHEMATA: Action = Action {
     plays: &[play(M1412, "1412202 AM_SpSkill")],
     input_priority: 2,
     needs: &[Need::Least(Forte1, 2.0)],
+    gear: Gear {
+        on_cast: Some(|f| {
+            f.revoke(&VITALITY_SPENT);
+            let vitality = f.stacks_of(&SOLISKIN_VITALITY);
+            if (1..30).contains(&vitality) {
+                spend_vitality(f, vitality);
+            }
+        }),
+        ..BUFF
+    },
     ..SIGRIKA_ACTION
 };
 static SCHEMATA_OF_RUNES: Action = Action { input_priority: 1, bullets: &[SCHEMATA_HIT], ..SCHEMATA };
@@ -494,29 +519,24 @@ static INNATE_GIFT: Gear = Gear {
     lost_after: Trigger::All(&[Trigger::Action(&[&LEARN_MY_TRUE_NAME]), BEFORE_S3]),
     ..BUFF
 };
-static SOLISKIN_VITALITY: Gear = Gear {
-    name: "Sigrika: Soliskin Vitality",
-    max_stacks: 60,
-    at_cast: &[Change {
-        when: Trigger::All(&[
-            Trigger::Action(RUNICS),
-            Trigger::Stacks(30),
-            Trigger::If(|f| f.is_held(&S3) || f.stacks_of(&INNATE_GIFT) < 2),
-        ]),
-        gives: &[own(&INNATE_GIFT)],
-        ..CHANGE
-    }],
+static SOLISKIN_VITALITY: Gear = Gear { name: "Sigrika: Soliskin Vitality", max_stacks: 60, ..BUFF };
+fn spend_vitality(f: &mut Fight, vitality: i32) {
+    f.remove(&SOLISKIN_VITALITY, vitality);
+    f.apply(&VITALITY_SPENT, vitality / 10);
+}
+static VITALITY_SPENT: Gear = Gear {
+    name: "Sigrika: Soliskin Vitality Spent",
+    max_stacks: 3,
     apply: Some(|f, row| {
         if !f.runs_any(RUNICS) {
             return;
         }
-        if f.stacks >= 30 {
+        if f.stacks == 3 {
             row.add(MulMv, 50.0, ANY);
         } else {
-            row.add(Amp, 15.0 * (f.stacks / 10) as f64, ANY);
+            row.add(Amp, 15.0 * f.stacks as f64, ANY);
         }
     }),
-    at_end: &[Change { when: Trigger::Action(RUNICS), takes: &[own(&SOLISKIN_VITALITY).n(30)], ..CHANGE }],
     ..BUFF
 };
 static SOLISKIN_ECHOES: Gear = BUFF;

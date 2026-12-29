@@ -166,15 +166,16 @@ static S2: Gear = Gear { name: "Sanhua S2: Snowy Clarity", ..PIECE };
 static S3: Gear = Gear { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..PIECE };
 static S4: Gear = Gear {
     name: "Sanhua S4: Blade Mastery",
-    grants: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&S4_WINDOW)], ..CHANGE }],
+    grants: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&S4_WINDOW).n(2)], ..CHANGE }],
     ..PIECE
 };
 static S4_WINDOW: Gear = Gear {
     name: "Sanhua S4: Blade Mastery",
+    max_stacks: 2,
     duration: Duration::Frames(60 * 5),
     stats: &[(DmgBonus, 120.0, ANY)],
     when: Trigger::Action(&[&DETONATE]),
-    lost_after: Trigger::Action(&[&DETONATE]),
+    after_hit: &[Change { when: Trigger::Action(&[&DETONATE]), takes: &[own(&S4_WINDOW).n(1)], ..CHANGE }],
     ..BUFF
 };
 static S5: Gear = Gear {

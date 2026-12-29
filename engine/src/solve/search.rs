@@ -78,9 +78,12 @@ impl Bare {
     }
 }
 
-// How far a rotation may trail on the first one's best builds and still be searched.
-const ROTATION_MARGIN: f64 = 0.05;
-const SKIP_GEAR_PREDICTED_BEHIND_BY: f64 = 1.0;
+// How far a rotation may trail on the first one's best builds and still be searched. Not exact: its own best build
+// can be worth far more than the first one's (25% seen), so any share under 1.0 can drop the rotation that wins.
+const ROTATION_MARGIN: f64 = 0.2;
+// On a rotation after the first, gear predicted to trail the best so far by more than this share is not played.
+// Not exact: a prediction can be wrong by any amount, so any share under 1.0 can pick a worse build. 1.0 skips nothing.
+const SKIP_GEAR_PREDICTED_BEHIND_BY: f64 = 0.2;
 
 // Everything one team was found to do.
 pub struct Search<'a> {

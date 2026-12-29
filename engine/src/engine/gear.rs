@@ -261,6 +261,8 @@ pub struct Gear {
     pub duration: Duration,
     // How many stacks go as its time runs out, which starts again for the rest; 0: all of them.
     pub expires_by: i32,
+    // Its time stands still while a motion stop holds its holder, as the row's `BDurationAffectedByBulletTime` says.
+    pub pauses: bool,
     // Read on every hit; worn gear's are constant unless `when` or `per_stack` says otherwise.
     pub stats: &'static [StatLine],
     pub when: Trigger,
@@ -311,6 +313,7 @@ pub const BUFF: Gear = Gear {
     max_stacks: 1,
     duration: Duration::Frames(0),
     expires_by: 0,
+    pauses: false,
     stats: &[],
     when: Trigger::Always,
     per_stack: false,
@@ -387,6 +390,7 @@ pub mod phase {
     pub const TYPE: u32 = 1 << 11;
     pub const STEADY: u32 = 1 << 12;
     pub const UNEVEN: u32 = 1 << 13;
+    pub const PAUSES: u32 = 1 << 14;
 }
 
 // A dense number given on first use, for O(1) lookups; 0 is gear nobody ever held. Phases sit in its high bits.
@@ -453,6 +457,7 @@ impl Gear {
             (phase::TICK, self.tick.is_some()),
             (phase::UNEVEN, self.tick.is_some_and(|tick| !matches!(tick.every, Every::Frames(1..)))),
             (phase::TYPE, self.retypes.is_some()),
+            (phase::PAUSES, self.pauses),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
     }
@@ -659,6 +664,14 @@ impl Pool {
     pub fn extend(&mut self, gear: G, frames: i32, layer: usize) {
         if let Some(at) = self.place(gear, layer).filter(|&at| self.held[at].expires < NEVER) {
             self.held[at].expires += frames;
+        }
+    }
+    pub(super) fn pause(&mut self, frames: i32) {
+        if self.phases & phase::PAUSES == 0 {
+            return;
+        }
+        for h in self.held.iter_mut().filter(|h| h.phases & phase::PAUSES != 0 && h.expires < NEVER) {
+            h.expires += frames;
         }
     }
     pub(super) fn remove(&mut self, gear: G, layer: usize) {

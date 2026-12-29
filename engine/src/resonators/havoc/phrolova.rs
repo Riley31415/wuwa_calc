@@ -601,7 +601,13 @@ static APPARITION: Action = Action {
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: ECHO,
-    bullets: &[Bullet { at: At::Frame(70), commit: Some(0), mv: Some(APPARITION_HIT.mv), ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Frame(70),
+        commit: Some(0),
+        mv: Some(APPARITION_HIT.mv),
+        at_hit: &[Change { gives: &[own(&AFTERSOUND).n(8)], ..CHANGE }],
+        ..BULLET
+    }],
     ..ACTION
 };
 
@@ -653,7 +659,6 @@ static S5: Gear = Gear { name: "Phrolova S5: A Forked Road in Fate's Heartland",
 static S6: Gear = Gear {
     name: "Phrolova S6: A Night to Depart From Eternal Rest",
     at_cast: &[Change { when: REINCARNATED_ATTACKS, plays: &[&APPARITION], ..CHANGE }],
-    at_end: &[Change { when: Trigger::Action(&[&APPARITION]), gives: &[own(&AFTERSOUND).n(8)], ..CHANGE }],
     pays: &[
         Pay { when: Trigger::Action(NOTE_ATTACKS), stats: &[(MulMv, 24.0, ANY)], ..PAY },
         Pay {

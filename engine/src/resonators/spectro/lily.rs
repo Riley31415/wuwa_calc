@@ -101,13 +101,14 @@ const WOVEN: Action = Action {
             ..CHANGE
         }],
         on_end: Some(|f| {
-            if !f.press_cut() {
+            let on_field = f.is_active();
+            if on_field && !f.press_cut() {
                 let phantasm = f.runs_any(&[&WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3]);
                 f.queue_on_field(if phantasm { &PHANTASMS_END } else { &FAIRYTALES_FINALE });
                 return;
             }
             let left = f.forte(2);
-            if left > 0.0 && left < 300.0 {
+            if left > 0.0 && (left < 300.0 || !on_field) {
                 f.gain(&[(Forte1, left), (Forte2, -left)]);
             }
         }),

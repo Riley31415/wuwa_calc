@@ -1,0 +1,122 @@
+# speed
+How to tell whether a change made the engine faster and left its answers alone, what the last round of it came to, and
+what holds in every part. What was done in a part, and what a change there must keep true, is in that part's doc
+under # speed.
+
+# when a change is taken
+- its answers are the same bytes as before, or every number is within 0.01% where only the rounding of a sum moved. a
+  build picked in another's place counts as the same only where its DPS is within that too
+- a fix that moves answers is a change by itself, with what it moves written down. it never rides along with speed
+- what moves an answer for speed is the owner's to choose, with what it costs measured over every team:
+  `SKIP_GEAR_PREDICTED_BEHIND_BY` is one, `ROTATION_MARGIN` beside it an older one (`docs/engine/search.md` # rotations
+  after the first)
+- it has to pay for its lines. 1 to 3% of a run for a hundred lines and more was taken back or left out each time, and
+  a gain under 10% is not worth a change that every kit, or every kit's author, then has to follow
+- what it relies on is written in the part's doc, with the test that fails where it is broken
+
+# same answers
+Put a copy of the engine from before the change in a folder outside the repo, and build both the same way:
+```
+git archive HEAD engine import | tar -x -C <folder>    # from the repo's root, with the change not committed yet
+cargo build --profile solve --manifest-path <folder>/engine/Cargo.toml --target-dir <folder>/target
+```
+then compare byte for byte what the two write (the commands: `docs/engine/overview.md` # commands):
+
+| what | how | what it alone catches |
+| --- | --- | --- |
+| the whole precompute | `precompute <folder> x` with one stamp and no kept solves: 19 files | a kind of fight that few teams have |
+| page requests | `solve requests.txt`: every form in `docs/engine/pages.md`, with traces, comparisons on each axis, teams with planned Tune Breaks, the Matrix, and members of teams that are not listed | filters, reports, and what no DPS shows |
+| the same requests in another order | grouped by team, shuffled, and each in a process of its own | what the last request left behind |
+| the same through the WASM | the release build in Node, called as `web/src/state/rustworker.ts` does | the page's build |
+| `trace builds.txt`, `kits` | random builds | a press or a hit that moved where no total did |
+| the tests | `cargo test --profile quick` | |
+| kept solves, after a change to `src/site/` or `src/resonators/teams.rs` | `docs/engine/precompute.md` # speed | a team with another's solves |
+
+- a sample is not enough: one change passed 120 teams and 90 traces, then panicked in the whole precompute, on fights
+  that are refused
+- the listed teams are not enough: one moved the time to a buff's next tick in the traces of teams nobody listed, and
+  passed all else. 35 of 51,784 requests showed it
+- the tests are not enough: they hold the engine to itself, not to the one before it. for a rule that has a test, break
+  the rule on purpose in a copy and see the test fail
+- native and WASM gave the same bytes for every request tried
+- the copy and its build are deleted afterwards
+
+# how fast
+| what | how | says |
+| --- | --- | --- |
+| the precompute | as above: wall time, CPU time and peak memory, on all threads | the whole of it. it takes no number of threads |
+| page requests | `solve`, on one thread. each request alone in a process, then all in one | a first request, and one asked again |
+| the WASM | the same in Node, a new process for each first request | what a visitor waits for, but for the download |
+| one fight | `bench builds.txt 20`, one thread: a fight a build, with no layers and no search but for a planned Tune Break's, in the first round | the fight alone |
+
+- take turns: one engine, then the other, round by round, five rounds or more. look at the least and the median, and
+  call it a difference only where the two ranges don't touch
+- nothing else may run. with other work on every core the same precompute took 25 to 33 s in place of 12. its CPU time
+  moved by some 5%, so on a busy machine that is the one to compare
+- between two copies of one engine on a quiet machine, a total differs by up to 1.6%, a single request by 5%, and a
+  short run on one thread by 2 to 4%. a gain of 1.5% in 3 rounds was gone in 6
+- one thread and 16 answer different questions: what saves allocations showed 2% on one thread and 12% on 16
+- a count doesn't have noise: fights, presses, layers. no command prints them, so add a counter in the copy
+  (`Fought::played_fights` has a team's fights). it tells whether a change does what it was meant to where the clock
+  can't
+
+# before and after
+Commit be6ef00 against the engine 18 steps later, on a quiet machine: Ryzen 7 5800X3D (8 cores, 16 threads), Windows 11,
+Rust 1.98.1. two of the steps were still in that were taken back later. the least of the runs:
+
+| | before | after |
+| --- | --- | --- |
+| precompute, 16 threads: wall | 20.85 s | 10.78 s |
+| its CPU | 262.1 s | 166.2 s |
+| its peak memory | 665 MB | 292 MB |
+| every team on one thread | 140.4 s | 87.8 s |
+| 24 page requests, native, each the first of its process | 1395 ms | 779 ms |
+| the same asked again in one process | 747 ms | 309 ms |
+| 24 page requests, WASM, each the first of its process | 2712 ms | 1959 ms |
+| the same asked again in one instance | 862 ms | 379 ms |
+
+- all answers were the same bytes, but for the shown time to a buff's next tick in 2 traces of 148,268 requests: the fix
+  of an older fault (`docs/engine/fight.md`, timers that go by a buff)
+- after the fixes that followed: 11.77 s of wall, 169.2 s of CPU, 293 MB, the median of 6 on a busier machine
+- **not timed again on a quiet machine since**: the reused lists were taken out (1 to 2.5% more CPU), gear predicted to
+  trail is skipped (6.1% fewer fights), and 200 kept fights in place of 100
+- slower than before: the first request after another team's, by about 0.5 ms (`docs/engine/pages.md` # speed), and
+  loading the WASM, which is 2% larger, by 0.1 ms
+- the round before it is commits 9440005 and 05940dd: far more shared by layers, sums over many main stats at once,
+  solves kept from the last run, AVX2. all the docs recorded of it is what `every` took
+  (`docs/engine/search.md` # speed)
+
+# where to read what was done
+| doc | its # speed has |
+| --- | --- |
+| [fight.md](fight.md) | the clock's strides, the watch asking only on frames that count, tick clocks that move together |
+| [damage.md](damage.md) | steady gear summed once, sums over main stats and over hits, what other gear pays |
+| [shared-fights.md](shared-fights.md) | trials that go on from a fork, gear that steers, the room of the last fight, hits in flat tables |
+| [search.md](search.md) | builds said ahead, gear that is skipped, plans without repeats, gear lists as iterators |
+| [pages.md](pages.md) | fights kept between requests, names worded late, JSON to bytes, and what the pages could still gain |
+| [precompute.md](precompute.md) | teams kept from the last run, the largest first, what threads give |
+
+taken back or turned down, so nobody tries them again without a new reason:
+
+| what | why | doc |
+| --- | --- | --- |
+| rotations that differ only in an opener nobody plays share fights | taken back: about 0.5%, for a rule written in two places and a catalog 4 ms slower | [shared-fights.md](shared-fights.md) |
+| lists and buffers used again within a fight | taken back: 1 to 2% of the wall time for 106 lines | [shared-fights.md](shared-fights.md) |
+| layers that gained nothing left out of the sweep | no gain: 1.5% in a first race of 3 rounds, none in one of 6 | [shared-fights.md](shared-fights.md) |
+| layers with their own version of a buff | slower: 13% fewer fights, 8 to 10% more time on the precompute and 16% on a page | [shared-fights.md](shared-fights.md) |
+| gear that the press alone decides on asked once, not once a layer | no gain: 1.3% more CPU on the whole precompute | [damage.md](damage.md) |
+| remembering what gear that isn't steady pays | 2 to 3% on one thread, 0 to 2% on a page, for 288 lines over 32 files and a rule every kit would have to follow | [damage.md](damage.md) |
+| function hooks that say when they apply | 3 to 4% on one thread, for 74 files and four new triggers | [fight.md](fight.md) |
+
+# what holds in every part
+- **a rule is built in, not remembered.** a new field of `Fight` starts afresh by itself (`keeps_room!`), a `Pool`
+  counts its own changes, a new `Trigger` doesn't compile until `is_steady` says what it is, an `apply` hook gets a
+  `Payment` it can only add to. an optimization that needs whoever comes next to know of it breaks later without a word
+- **a wrong guess costs time, never a number.** what steers a fight, the order of teams, a build nobody announced: each
+  only picks what is tried first. one that could cost a number is the owner's choice
+- **ask only where the answer can change**: at the frames that decide, when what is held changed, when the next tick is
+  due. the loop already went from event to event, and most of what it asked there came out as before
+- **all that a fight goes by is on `Fight`**, or a copy of it goes another way
+- **nothing is worked out in words, lists or trees that nobody reads**: names, a report's rows, JSON
+- **an allocation is dear on many threads**: `docs/engine/precompute.md` # speed
+- **nothing goes by who the resonator or the team is.** what is only true of today's kits is not taken

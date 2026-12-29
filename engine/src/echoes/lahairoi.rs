@@ -233,16 +233,18 @@ const VOW_FOR_TOMORROW_FIVE: Gear = Gear {
     grants: &[
         Change { when: Trigger::Applied(&[&HEALS]), gives: &[own(&VOW_DUSK)], ..CHANGE },
         Change { when: Trigger::Applied(&[&HP_LOSS]), gives: &[own(&VOW_DAWN)], ..CHANGE },
+        Change {
+            when: Trigger::All(&[
+                Trigger::Applied(&[&HEALS, &HP_LOSS]),
+                Trigger::Held(&VOW_DUSK),
+                Trigger::Held(&VOW_DAWN),
+            ]),
+            takes: &[own(&VOW_DUSK), own(&VOW_DAWN)],
+            gives: &[team(&VOW_FOR_TOMORROW_TEAM)],
+            ..CHANGE
+        },
     ],
-    after_hit: &[VOW_DAWN_AND_DUSK],
-    at_end: &[VOW_DAWN_AND_DUSK],
     ..PIECE
-};
-const VOW_DAWN_AND_DUSK: Change = Change {
-    when: Trigger::All(&[Trigger::Held(&VOW_DUSK), Trigger::Held(&VOW_DAWN)]),
-    takes: &[own(&VOW_DUSK), own(&VOW_DAWN)],
-    gives: &[team(&VOW_FOR_TOMORROW_TEAM)],
-    ..CHANGE
 };
 static VOW_DUSK: Gear = Gear { name: "Vow for Tomorrow: Dusk", duration: Duration::Frames(60 * 3), ..BUFF };
 static VOW_DAWN: Gear = Gear { name: "Vow for Tomorrow: Dawn", duration: Duration::Frames(60 * 3), ..BUFF };

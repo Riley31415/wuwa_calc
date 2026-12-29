@@ -1,0 +1,106 @@
+# overview
+The engine, kits, gear, solver and precompute, in `engine/`: one Rust crate. Every page asks it for its teams, compiled
+to WASM (`web/src/state/ask.ts` and `rustworker.ts`, built by `npm run wasm` in `web/`), and the precompute runs it
+natively. The docs in this folder are about the program, a part each: what it does, how it is built, how it was made
+fast.
+
+# docs
+| doc | read before |
+| --- | --- |
+| [fight.md](fight.md) | changing how a press plays: hooks, gains, handoffs, timers, traces |
+| [transitions.md](transitions.md) | changing how one press gives way to the next: priority, blocks, cuts, swaps |
+| [damage.md](damage.md) | changing a stat, what a hit is paid, how its damage is worked out or summed |
+| [shared-fights.md](shared-fights.md) | adding state to `Fight`, or gear that changes how a fight goes |
+| [search.md](search.md) | changing how the best build is found, or `every` |
+| [data.md](data.md) | reading something new from `import/`, `build.rs`, `gear.rs`, `buffs.rs` |
+| [pages.md](pages.md) | changing a request, an answer, the report of a fight, the WASM's functions |
+| [precompute.md](precompute.md) | changing what is solved ahead, or what a team is solved again for |
+| [rules.md](rules.md) | switching a rule of the game on, or asking whether one is worth modelling |
+| [speed.md](speed.md) | any change meant to make the engine faster, and any that could make it slower |
+
+writing a kit is not here: `docs/resonators.md`, `docs/rotations.md`, `docs/echoes.md`.
+
+# layout
+in `engine/`:
+
+| path | what it holds |
+| --- | --- |
+| `src/engine/` | the simulation, one file by subject: the next table |
+| `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
+| `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
+| `src/solve/` | the build search, and what a fight scores: the table after |
+| `build.rs` | turns `import/actions/` and `import/buffs/` into tables at compile time, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
+| `src/buffs.rs` | what a kit takes from `import/buffs/` |
+| `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/`, and what each resonator is from `import/resonators.json` |
+| `src/site/` | what a page asks and is answered (`docs/engine/pages.md`), the precompute (`docs/engine/precompute.md`) and the `kits` command |
+| `src/wasm.rs` | the functions the WASM exports |
+| `src/main.rs` | the command line below |
+| `tests/` | every test: # tests |
+
+in `src/engine/`:
+
+| files | subject |
+| --- | --- |
+| `action.rs`, `gear.rs`, `resonator.rs`, `rotation.rs` | what a kit declares |
+| `frames.rs` | a press as the game's data has it (`Play`), and the tables `build.rs` makes of them |
+| `mechanics.rs` | the game's own rules |
+| `fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs` | the fight and its clock |
+| `gauges.rs`, `stamina.rs` | the bars, and how much ER a Liberation needs; the stamina bar |
+| `eval.rs`, `stats.rs`, `columns.rs`, `totals.rs` | the damage math: a hit's stats, then many main stats at once, then many hits too |
+| `layers.rs` | the gear a fight is played beside |
+| `room.rs` | what a fight takes over from the last one, emptied |
+| `trace.rs` | the record of a fight, for whoever shows it |
+
+in `src/solve/`:
+
+| files | subject |
+| --- | --- |
+| `search.rs`, `rows.rs`, `filters.rs`, `cost.rs` | the build search: the best build, the rows compared with it, what is compared, what a team may spend |
+| `breakplan.rs` | when to Tune Break |
+| `every.rs`, `forecast.rs`, `dealt.rs` | a team's best build at every price |
+| `fought.rs` | the fights a team was played in |
+| `team.rs`, `play.rs`, `blow.rs`, `outfits.rs`, `print.rs` | playing one, and what it scores |
+| `loadout.rs` | what a loadout may wear (`Loadout`) and one choice of it (`Pick`) |
+
+# commands
+from `engine/`:
+
+```
+cargo build --release                            # `--profile quick` while working on a kit, `solve` in the precompute
+cargo test --release
+cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
+cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
+cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
+cargo run --release -- kits                      # every press of every kit and echo as JSON, for wuwa_extract to check
+cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
+                                                 # folder too, only those not kept there (docs/engine/precompute.md)
+cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
+```
+
+`builds.txt` has a line `F ` per build, then a member each of
+`loadout:weapon.set.mainstat.sequence.refinement.rotation.high.matrix`: the loadout's id, places in its lists, and 0 or
+1 for high substats and for the matrix. what follows a `#` is a remark.
+
+- `trace` ends each fight on `T`, its DPS, its seconds, the damage of each section, each member's ER as worn/needed and
+  how many hits it had, or on `E` and why it can't be played
+- the profiles are in `Cargo.toml`: `release` is one codegen unit and what the site's WASM is built with, `quick`
+  compiles in a fraction of the time and is what the dev server builds, `solve` runs as fast as `release` and builds
+  again quickly
+- the requests of `solve` are `docs/engine/pages.md` # what a page asks
+
+# tests
+all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second
+time). 20 of them:
+
+| file | what it holds the engine to |
+| --- | --- |
+| `teams.rs` | team and loadout lists that hold together: each loadout an id of its own, every listed team with rotations that go together. every press has what the data lacks from its kit, comes out as the data has it, and takes a tag its kit writes on a hit |
+| `gear.rs` | `import/gear/` read whole |
+| `rated.rs` | builds scored from a shared fight against their own. gear that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each gear asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it |
+| `page.rs` | answers that don't turn on what was asked before |
+| `every.rs` | the best build at a price against every build tried by hand, for three kinds of team |
+| `reach.rs` | what each loadout has against what it is said to come from, and that no two loadouts come from the same |
+
+- `rated.rs` plays random teams from a fixed seed, so a run repeats. a new kit joins it by being in `LOADOUTS` or
+  `TEAMS`
+- no test compares an answer with an older engine's: that is by hand, `docs/engine/speed.md` # same answers

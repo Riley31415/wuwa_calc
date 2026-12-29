@@ -347,16 +347,16 @@ static S5: Gear = Gear {
 };
 static S6: Gear = Gear {
     name: "Luuk S6: Dawn Unfurling over Frostlands",
-    on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 2)),
     every_hit: Some(|f| {
         if f.runs(&TUNE_BREAK) {
             f.apply(&DAWN_UNFURLING, 1);
         }
     }),
-    at_end: &[Change {
-        when: Trigger::All(&[Trigger::Enemy(&STRAIN_INTERFERED), Trigger::If(|f| !f.press.shots.is_empty())]),
-        gives: &[enemy(&STRAIN_INTERFERED).n(2)],
-        ..CHANGE
+    converts: &[Convert {
+        when: Trigger::All(&[Trigger::Enemy(&STRAIN_INTERFERED), STRAIN_CONVERT.when]),
+        per: 2.0 * STRAIN_CONVERT.per,
+        each: None,
+        ..STRAIN_CONVERT
     }],
     apply: Some(|f, row| {
         if f.runs(&WINTERS_MARGINS) {

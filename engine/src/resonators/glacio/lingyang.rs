@@ -345,7 +345,17 @@ static DEMONS_TREMBLE: Gear = Gear {
     name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
     duration: Duration::Frames(60 * 3),
     stats: &[(DmgBonus, 100.0, BASIC)],
-    lost_after: Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::Not(&Trigger::Action(&[&POLE_HOP]))]),
+    lost_after: Trigger::Action(&[
+        &BA1,
+        &BA2,
+        &BA3,
+        &BA4,
+        &BA5,
+        &FERAL_ROARS,
+        &FERAL_GYRATE1,
+        &FERAL_GYRATE2,
+        &STORMY_KICKS,
+    ]),
     ..BUFF
 };
 static S6: Gear = Gear { name: "Lingyang S6: Demons Tremble, Divine Power Nigh", ..PIECE };

@@ -27,7 +27,7 @@ use crate::solve::rows;
 use crate::solve::search::{Member, Picks, Search};
 use crate::solve::team::Fights;
 
-const MOST_KEPT: usize = 100;
+const MOST_KEPT: usize = 200;
 
 struct Latest {
     team: Vec<Member>,
@@ -37,7 +37,8 @@ thread_local! {
     static LATEST: RefCell<Option<Latest>> = const { RefCell::new(None) };
 }
 
-// Every request is in docs/rust.md # what a page asks.
+// One JSON request, one JSON answer, `{"error": why}` where it can't be met. The fights of the team last asked for are
+// kept for its next request, up to `MOST_KEPT` of them: an answer never turns on what was asked before.
 pub fn solve(asked: &str, progress: &mut dyn FnMut(f64)) -> String {
     let reply = || -> request::Asked<Json> {
         let asked: Value = serde_json::from_str(asked).map_err(|e| e.to_string())?;

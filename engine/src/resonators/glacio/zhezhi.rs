@@ -222,8 +222,12 @@ static IVORY_HERALD: Gear = Gear {
 };
 static FLOURISH: Gear = Gear {
     name: "Inherent: Flourish",
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Intro]), gains: &[(Energy, 1500.0)], ..CHANGE }],
-    lost_after: Trigger::Cast(&[Cast::Intro]),
+    at_cast: &[Change {
+        when: Trigger::Cast(&[Cast::Intro]),
+        takes: &[own(&FLOURISH)],
+        gains: &[(Energy, 1500.0)],
+        ..CHANGE
+    }],
     ..BUFF
 };
 static INHERENT_2: Gear = Gear {

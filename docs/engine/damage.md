@@ -1,0 +1,199 @@
+# damage
+How a hit's stats are worked out and what it deals: the stats, what gear pays and in which order, the formula, and the
+two ways to work many hits out at once. When a hit lands and what its hooks do is `docs/engine/fight.md`, how hits are
+kept and builds scored from them `docs/engine/shared-fights.md`.
+
+| file in `engine/src/engine/` | what it holds |
+| --- | --- |
+| `stats.rs` | `Stat`, `Tag`, `Row`, `Paid`, and the formula: `Factors`, `Dealt` |
+| `gear.rs` | what gear pays (`Pay`, `Gear::pay`), `Convert`, `Trigger` |
+| `eval.rs` | `Fight::stats`: what everything held pays the running hit |
+| `columns.rs` | one hit's stats on many main stats at once, exact |
+| `totals.rs` | many hits on the same stats at once, not floored one by one |
+
+# stats
+A percent is written as itself (20.0 is 20%), a motion value in hundredths of one (10000 is 100%), as `AddMv` is.
+
+| stat | what it does |
+| --- | --- |
+| `BaseAtk`, `BonusAtk`, `FlatAtk`, and those of HP and DEF | what a hit scales with |
+| `CritRate`, `CritDmg`, `DmgBonus`, `Amp` | # the formula |
+| `UniqueAmp1`, `UniqueAmp2`, `DamageReduce`, `MatrixEqualizer` | a factor each. `DamageReduce` below 0 raises the damage |
+| `AddMv`, `MulMv` | added to the motion value, then what that is raised by. several `MulMv` add up |
+| `ResIgnore`, `ResReduce` | off the enemy's RES. it has 20% of every element, as a `ResReduce` of -20 (`BASE_RESISTANCE`) |
+| `DefReduce`, `DefPen`, `DefIgnore` | off the enemy's DEF |
+| `TBB` | Tune Break Boost: a factor of hits that scale as `Tune` or `Concord` |
+| `OfftuneBuildup`, `OfftuneMult`, `HitEnergyMult`, `ER` | no damage: `docs/engine/fight.md` # gauges |
+| `HealingBonus`, `HealingReceived` | shown, and read by nothing |
+| `SubtypeAmp`, `SubtypeCritRate` and the like, `BasicDmgBonus` | the share of a stat that came in on a subtype, or on Basic (`split`). the stat itself has it too |
+
+- a base stat stands for its bonus and flat wherever it is read (`Stat::folds`, `Row::read`)
+- `Stat::off_echoes`: no main stat or substat adds to it (`TBB`, `OfftuneBuildup`)
+- `Stat::steers`: a fight goes by it, not its damage alone (`OfftuneBuildup`, `OfftuneMult`, `HitEnergyMult`). gear
+  beside a fight can't pay one (`docs/engine/shared-fights.md` # what puts one out)
+
+## tags
+- a hit has one word: its element in bits 0 to 5, its type in 6 to 11, its subtype in 12 to 17 (`Tag::word`)
+- a line of stats is `(Stat, amount, Tag)`, and counts on a hit whose word has that tag in its place (`Tag::tags`).
+  `ANY` counts on all
+
+# a row
+A `Row` is a hit's stats: a number for each `Stat`, and the word that says which lines count.
+- `Row::add` leaves out a line whose tag isn't the hit's, and counts one with a subtype a second time in its share
+- a `Payment` is what a function of a gear's gets (`apply`): it can add, and not read. what was paid before it differs
+  between a fight, a shared one and a trace
+- `Row::log` keeps each line and whose it is, in a trace alone
+
+# what a hit is paid
+`Fight::stats` adds it all up, ahead of the hit's own hooks: what they put up comes too late for it
+(`docs/engine/fight.md` # sides of a press).
+1. constants: the member's base stats, what every resonator has (`INNATE`), the main echo's own stats, and worn gear
+   that pays always (`Gear::constant`)
+2. steady gear, which goes by its own stacks alone (# sums that are kept)
+3. the press's own gear, then all else held, by the member, the team and the enemy, each asked now
+4. what turns one stat into another (# converts)
+
+- main stats and substats are not in it: they never change a fight, so they go on after (`Paid::on`). only a fight that
+  is shown has them on the member (`Member::echoes`)
+- a trace asks steady gear in step 3, each by itself, as it shows who paid what. so a sum may come out a hair apart,
+  which `floored` takes in
+- gear reads its stacks as the phase started (`Fight::stacks`), and `Pay::by` puts a line down to another gear
+
+## another type
+A buff that turns its holder's hits into another type says so as data (`Gear::retypes`: a `Trigger` and a tag), as a
+hit's word has to be known before anything is paid. `Fight::retype` asks each in the order they are held, on hits with a
+motion value. the new tag takes the place of the old one of its kind (`Tag::over`).
+
+## converts
+A stat that turns into another is data, a `Convert` on the gear, never a hook: main stats go on after the fight, and it
+has to be worked out again with them.
+- `from` is read past `over`. `per` is given for every whole `step` of that, or for any part of one where `step` is 0,
+  up to `most`. it adds to `to`
+- it counts once, or with `each` as often as the member, the team and the enemy have stacks of that gear. `when` is
+  asked as the hit lands, like any gear's
+- a `late` one reads what the others gave. it goes after all that aren't
+- on a hit, those whose `from` no main stat adds to go first (`Paid::turned`), then the main stats and substats, then
+  the rest (`Paid::on`). so one that reads `TBB` or `OfftuneBuildup`, late or not, can't go by what one that reads ATK
+  or ER gives
+- a fight itself applies those of the first kind alone, to off-tune (`bank_part`)
+
+# the formula
+`Factors::new` makes everything but the motion value of a row, `Factors::dealt` a hit of it:
+
+```
+stat    = floored(whole(base) + floored(whole(base) * bonus) + flat)
+plain   = (mv + AddMv) * (1 + MulMv) / 10000
+        * stat * amp * bonus * boost * res * def * unique1 * unique2 * reduce * matrix
+average = whole(plain * (1 - rate + rate * crit))      with a rate of 100% or more: whole(plain * crit)
+```
+
+| | a hit on ATK, HP or DEF | `Dot` | `Tune` | `Concord` |
+| --- | --- | --- | --- | --- |
+| stat | its own | 3674 | 10027 | 10027 |
+| amp | `Amp` | `SubtypeAmp` | none | none |
+| bonus | `DmgBonus` | none | none | none |
+| boost | none | none | `TBB` | `TBB` |
+| res | both | `ResReduce` alone | both | both |
+| def | all three | `DefReduce` alone | all three | left out |
+| unique1, unique2, reduce | the stats | their subtype shares | the stats | the stats |
+| matrix | yes | no | yes | yes |
+| rate, crit | `CritRate`, `CritDmg` | `SubtypeCritRate`, `SubtypeCritDmg` | as `Dot` | as `Dot` |
+
+- `Fixed` deals its motion value over 100 and nothing more. `None` deals nothing
+- res: with x the RES left, `1 - x / 2` below 0, `1 - x` below 0.8, else `1 / (1 + 5x)`
+- def: `1520 / (1520 + left)`. left is the enemy's 1592 less `DefReduce`, floored, less `DefPen` of the 1592, times `1 -
+  DefIgnore`
+- reduce is `1 - DamageReduce`, 0 at least. matrix is `1 / (1 + MatrixEqualizer)`
+- a `SubtypeCritDmg` of 0 is worth no Crit at all
+- `floored` adds 1e-7 first, as percents summed in another order land a hair under the whole number they make. `whole`
+  does not
+- the factors are multiplied in one fixed order (`Factors::by`). another order rounds otherwise, and a floor turns that
+  into a point
+
+# many main stats at once
+`Columns::averages` works out what one hit's stats deal on every main stat of every way to dress, for any number of
+motion values. each hit is floored as `Factors::dealt` does it.
+- an `Added` is what main stats and substats add on hits of one word: a column for each stat, a place for each main
+  stat, padded to a multiple of 4 (`LANES`)
+- only stats that differ from the row have a column (`apart`). what all hits have in common is worked out once
+  (`Columns::settle`), and the enemy's part again only where it changes from one place to the next
+- a convert that can't reach the hit is left out (`reaching`), and so is a stat neither the formula nor a convert reads
+- the order is the one of # converts
+
+# many hits at once
+`Totals` is for `every`, which rates so many builds that hits can't be floored one by one. how it is used, and how far
+off it is, is `docs/engine/shared-fights.md` # every way to dress at once.
+- a `Together` is hits on the same stats: their motion values summed, and how many they are. each is taken to lose half
+  a point to its floor
+- `Counts` splits what is worn beside the fight. light is what only has to be added to the bonus and flat of the stat,
+  `DmgBonus`, the Crits or the motion value (`Light`). heavy is the rest, and all that has a convert. where a convert
+  reads what another gives, or where one or the main stats give what all of a hit is multiplied by, nothing is light
+- a `Stand` is where hits stand with all that is heavy: the same on every main stat, a number for each, or a loop to run
+  with the light on top (`Totals::add`)
+- where a convert reads what another gives, each main stat is worked out by itself (`one_by_one`)
+
+# sums that are kept
+What gear pays every hit of a kind the same is summed once for it, and again only once gear like that changed.
+- `Member::constants` has the sums of constants, `Member::steady` those with steady gear on top, one for each word
+- steady is gear that goes by nothing but its own stacks (`Trigger::is_steady`): it has no `apply`, and each `when` is
+  `Always`, `Never` or `Stacks`. anything else is asked on every hit
+- a `Pool` counts its own changes to gear of either kind, in `set` and `remove`, the only ways to change it. an `AsOf`
+  is a sum with the counts of the three pools it was made from, and holds while they stand
+- it keeps what each layer's steady gear paid too. a layer that has gone out of the fight since is left out as it is
+  paid (`Layers::pay`)
+- constant gear of a layer counts as steady there: `Member::constants` is the fight's own
+
+# adding to it
+- a new `Trigger` does not compile until `is_steady` says whether it goes by its own stacks alone. a steady one that
+  reads anything else pays old numbers
+- gear that pays in a new way needs its phase in `Gear::phases_used`: `CONSTANT`, `STEADY` or `APPLY`
+- a new `Stat` the formula reads goes into `Factors::new` and into `Factors::HELD`, `ON_STAT` or `OFF_STAT` as well:
+  `Columns` and `Totals` leave out what those don't name. sets of stats are 64 bits, and there are 38 stats. `STATS`
+  goes by the last one, and the pages have a list of their own in the same order (`web/src/game/stats.ts`)
+- one that main stats or substats add to must not be in `Stat::off_echoes`, one that a fight goes by has to be in
+  `Stat::steers`
+- a change to the formula or to the order of converts is made in all of `Paid`, `Factors`, `Columns` and `Totals`
+
+# speed
+"one thread" is the CPU of every 12th team, the least of 5 rounds, against the step before; "whole" is the CPU of the
+precompute on 16 threads. the tests are in `engine/tests/`.
+
+| what | what has to stay true | guarded by | measured |
+| --- | --- | --- | --- |
+| steady gear is summed once (`Trigger::is_steady`, `AsOf`) | # sums that are kept | `gear_that_comes_and_goes_pays_the_same_however_it_is_summed` in `rated.rs`: a made-up weapon puts one buff up as constant, steady and asked gear. it fails where a pool forgets to count a change, or an `If` is called steady. `a_fight_pays_every_hit_all_that_its_trace_lists` plays 342 teams plain and traced, and holds each hit's stats to the sum of the lines its trace lists: it alone fails where a worn piece's constant stats are left out of the sum. it plays no layers, and no kit puts up constant gear mid-fight, so those two are the other tests' | one thread -6.6%, whole -8.1%, its wall -5.3% |
+| a hit is worked out on all main stats at once (`Columns`) | the same order and the same floors as `Paid::on` and `Factors::dealt` | `every.rs` holds it to `Totals`, within 0.01% of a team's damage | not by itself |
+| hits on the same stats are one sum (`Totals`) | a loop with no branch over columns of one length (`on_stat`), or it is not made into vector instructions | `every.rs`, the same way | not by itself |
+| a floor without a call (`whole`) | only for numbers under 2^51 | no test of its own | not by itself |
+
+## where the time goes
+Before steady gear was kept, a precompute summed the stats of 44.4M hits, 692 a fight, with 19 payers each. 54% of the
+payers were steady, and 70% of the sums had the same payers and stacks as that member's last hit of the same word.
+
+What is left is asking the gear that isn't steady: 8.5% of one thread's time. in 84.5% of the sums none of it pays
+anything else than on that member's last hit of the same kind. over every 14th team, 2.69M sums:
+
+| what it goes by | asked | same answer as last time | pays nothing | share of the time (estimate) |
+| --- | --- | --- | --- | --- |
+| who holds what (`Held`, `Team`, `Enemy`) | 2.59M | 94% | 36% | 1.6% |
+| the press (`Action`, `Cast`, `SwapOut`) | 4.09M | 93% | 80% | 1.0% |
+| who is on field (`Active`) | 1.36M | 95% | 45% | 0.2% |
+| one bullet, or the hit's type | 0.33M | 95% | 86% | 0.1% |
+| the press's own gear with nothing to pay | 2.62M | always | always | 0.8% |
+| a function in `If` | 1.57M | 96% | 19% | 1.2% |
+| a function in `apply` | 3.59M | 95% | 43% | 1.7% |
+| collecting them, and the loop | | | | about 2% |
+
+## tried, and not taken
+**What gear that isn't steady pays, remembered.** Every question a payer asks went through a view of the fight that
+notes what the answer goes by, and a sum was kept for as long as none of that changed. all answers stayed the same
+bytes, but it is not worth it:
+- 2 to 3% of one thread's time on the precompute (every 28th team, 6 rounds), 0 to 2% on a page's requests. of the 7%
+  there is to gain, making keys and copying rows took about half, and only 58% of the sums were found again
+- 288 more lines over 32 files, and every kit's functions would have to ask through that view
+- whoever adds a question to the view has to say truly what it goes by. an earlier version was tried with one part of
+  the key left out on purpose, and every test passed
+- for declared conditions alone, with functions still asked on every hit, it gained nothing (1.006 of the time)
+
+**Gear the press alone decides on, asked once.** A trigger answered from the press and what the moment put up where
+those are enough, so that such gear was not asked again for each layer. no gain: 7.94 s against 7.89 without on one
+thread, and 1.3% more CPU on the whole precompute.

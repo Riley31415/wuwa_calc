@@ -1,8 +1,9 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::LazyLock;
 
 use phrololab::engine::action::Made;
 use phrololab::engine::prelude::*;
+use phrololab::engine::trace::{Moment, Trace};
 use phrololab::gear::{Weapons, weapon};
 use phrololab::resonators::LOADOUTS;
 use phrololab::resonators::teams::TEAMS;
@@ -200,6 +201,38 @@ fn a_timer_stands_still_from_the_frame_what_it_goes_by_runs_out() {
     assert!(played > 100, "{played} fights");
 }
 
+static WHILE_IT_HITS: Gear = Gear {
+    duration: Duration::By(|f, _| f.left(f.who, &WHILE_IT_HITS).max(f.press.last_hit + 1)),
+    pauses: true,
+    ..BUFF
+};
+thread_local!(static HELD_BACK: Cell<usize> = const { Cell::new(0) });
+fn finds_what_its_cast_put_up(f: &mut Fight) {
+    let (now, me) = (f.clock.real, f.me());
+    if me.playing == Some(f.row) && me.stands_at(now) {
+        assert!(f.is_held(&WHILE_IT_HITS), "{}: {} at {now}", f.name(f.who), f.press.name);
+        let lands_at = f.hit().unwrap().at;
+        HELD_BACK.set(HELD_BACK.get() + usize::from(now > f.cast_at + lands_at));
+    }
+}
+static PROBE: Weapons = LazyLock::new(|| {
+    const PROBES: Gear = Gear {
+        at_cast: &[Change { gives: &[own(&WHILE_IT_HITS)], ..CHANGE }],
+        on_hit: Some(finds_what_its_cast_put_up),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [PROBES; 5])
+});
+static PROBED: [&Weapons; 1] = [&PROBE];
+#[test]
+fn a_motion_stop_holds_a_buff_that_pauses_as_long_as_the_bullets_shot_under_it() {
+    let mut dice = Dice(0xc2b2ae3d27d4eb4f);
+    for _ in 0..400 {
+        let _ = run_team(&armed(&any_team(&mut dice), &PROBED, 0, 0), false);
+    }
+    assert!(HELD_BACK.get() > 50, "{} bullets", HELD_BACK.get());
+}
+
 type Rewrite = dyn Fn(usize, &mut Step);
 thread_local! {
     static WRITTEN: RefCell<(fn(usize) -> Vec<Vec<Word>>, Box<Rewrite>)> =
@@ -347,4 +380,76 @@ fn a_fight_goes_the_same_in_the_room_of_one_like_it() {
         }
     }
     assert!(played > 100, "{played} teams");
+}
+
+struct Struck {
+    at: i32,
+    row: usize,
+    stats: Row,
+    damage: f64,
+}
+fn as_summed(fight: &Fight, traced: &Fight) -> Vec<Struck> {
+    let struck = |hit: &Landed| {
+        let alike = &fight.alike[hit.alike];
+        let paid = fight.paid(alike);
+        let echoes = Row::paid(paid.row.word, &traced.members[alike.who].echoes);
+        let stats = paid.on(&paid.turned(), &echoes);
+        Struck { at: hit.at, row: hit.row, damage: dealt(alike.scaling, hit.mv, &stats).average(), stats }
+    };
+    fight.hits.iter().map(struck).filter(|hit| hit.damage > 0.0).collect()
+}
+fn as_listed(trace: &Trace) -> Vec<Struck> {
+    let struck = |m: &Moment| {
+        let lines: Vec<StatLine> = m.paid.iter().map(|paid| paid.line).collect();
+        let damage = m.dealt.as_ref().map_or(0.0, Dealt::average);
+        Struck { at: m.game, row: m.row, stats: Row::paid(m.stats.word, &lines), damage }
+    };
+    trace.moments.iter().map(struck).filter(|hit| hit.damage > 0.0).collect()
+}
+fn any_team_with(dice: &mut Dice, of: &'static Loadout, weapon: usize, set: usize) -> Vec<Build> {
+    let mut team = if dice.below(2) == 0 { any_team(dice) } else { any_listed(dice) };
+    let own = team.iter().position(|(other, _)| std::ptr::eq(other.resonator, of.resonator));
+    let is_it = |(_, pick): &Build| (pick.weapon, pick.set) == (weapon, set);
+    team[own.unwrap_or(dice.below(3))] = std::iter::repeat_with(|| any_build(dice, of)).find(is_it).unwrap();
+    for (of, pick) in &mut team {
+        pick.matrix = of.resonator.matrix.is_some() && dice.below(2) == 0;
+    }
+    team
+}
+#[test]
+fn a_fight_pays_every_hit_all_that_its_trace_lists() {
+    let mut dice = Dice(0x5851f42d4c957f2d);
+    let mut played = 0;
+    for of in LOADOUTS {
+        for nth in 0..of.weapons.len().max(of.sets.len()) {
+            let play = |_| {
+                let team = any_team_with(&mut dice, of, nth % of.weapons.len(), nth % of.sets.len());
+                let mut fight = Fight::default();
+                let scored = Fights::default().play(&team, &[], &mut fight).scored(&team, &[], &mut averages(&team));
+                scored.ok().map(|scored| (team, fight, scored))
+            };
+            let Some((team, fight, scored)) = (0..200).find_map(play) else { continue };
+            let traced = Fights { traced: true, ..Fights::default() }.replayed(&team, &scored).unwrap().traced.unwrap();
+            let (summed, listed) = (as_summed(&fight, &traced), as_listed(traced.trace.as_ref().unwrap()));
+            let build = || team.iter().map(|(of, pick)| (of.id, pick)).collect::<Vec<_>>();
+            assert_eq!(summed.len(), listed.len(), "{:?}", build());
+            for (a, b) in summed.iter().zip(&listed) {
+                let stats = a.stats.of.iter().zip(&b.stats.of).enumerate();
+                let apart: Vec<_> = stats.filter(|(_, (a, b))| (*a - *b).abs() > 1e-6).collect();
+                let same_hit = (a.at, a.row, a.stats.word) == (b.at, b.row, b.stats.word);
+                let is_alike = same_hit && apart.is_empty() && (a.damage - b.damage).abs() <= 1.0;
+                let press = &fight.rows[a.row].press.name;
+                assert!(
+                    is_alike,
+                    "{press} at {}: {} against {}, stats {apart:?}, {:?}",
+                    a.at,
+                    a.damage,
+                    b.damage,
+                    build()
+                );
+            }
+            played += 1;
+        }
+    }
+    assert!(played > 200, "{played} fights");
 }

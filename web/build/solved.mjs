@@ -70,7 +70,7 @@ async function wasm() {
   await cargo(["rustc", "--release", "--target", "wasm32-unknown-unknown", "--lib", "--crate-type", "cdylib"]);
   cpSync(`${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`, `${SITE}/wasm/phrololab.wasm`);
 }
-// Only the teams that what changed can reach: docs/rust.md # kept solves.
+// Solves only the teams that what changed since the last run can reach, and takes the others from `KEPT`.
 async function solves(stamp) {
   if (process.argv.includes("fresh")) rmSync(KEPT, { recursive: true, force: true });
   await cargo(["test", "--profile", "solve"], flags());

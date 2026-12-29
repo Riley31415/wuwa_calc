@@ -24,7 +24,8 @@ type Names = BTreeSet<String>;
 #[derive(Default)]
 struct Refs {
     names: Names,
-    // Whom an echo set `requires` on the team, who are only compared with who is there (`EchoSet::fits`).
+    // Whom an echo set `requires` on the team, who are only compared with who is there (`EchoSet::fits`), so they are
+    // not followed. Anything else that reads `requires` in a solve has to be followed here.
     required: Names,
     // Each two in a row in a path or a `use`: anything of another file is named so, by its module, unless that is in
     // `globs`.
@@ -137,7 +138,8 @@ impl File {
     }
 }
 
-// What each loadout's solves come from: docs/rust.md # kept solves.
+// What each loadout's solves come from, told from the sources the program was built with (`SOURCES`). It panics at
+// what it can't tell, as a guess would keep a solve that is stale.
 #[derive(Default)]
 pub struct Reach {
     files: Vec<File>,
@@ -181,6 +183,8 @@ fn declared_by(entry: &[TokenTree]) -> Names {
 impl Reach {
     pub fn new() -> Reach {
         let mut reach = Reach::default();
+        // Counts for every team: the compiler, a file of `import/` not read by entry, what is outside `src/` as text
+        // (its comments too), and a file of `src/` not read by item as its tokens.
         let mut whole: Vec<(&str, String)> = vec![("toolchain", env!("TOOLCHAIN").into())];
         for &(path, text) in SOURCES {
             if let Some(data) = path.strip_prefix("../import/") {
@@ -242,6 +246,7 @@ impl Reach {
         run.iter().map(|f| f.path).collect()
     }
 
+    // What has no name to be reached by (an `impl`, a macro not in `DECLARING`) counts for every team.
     fn declare(&mut self, names: Names, declared: Declared) {
         let at = self.all.len();
         if names.is_empty() {
@@ -250,7 +255,8 @@ impl Reach {
         names.into_iter().for_each(|name| self.by_name.entry(name).or_default().push(at));
         self.all.push(declared);
     }
-    // Whether it knows how the file is read: a resonator's by the name of its table, an entry by its id.
+    // Whether it knows how the file is read: a resonator's by the name of its table, an entry by its id. A sonata is
+    // named as `sonata 8`, and brings the name and cost of each echo that carries it.
     fn import(&mut self, path: &str, text: &str) -> bool {
         let data = |text| Declared { file: None, refs: Refs::default(), is_macro: false, is_resonator: false, text };
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
@@ -372,7 +378,8 @@ impl Reach {
         };
         self.loadout(loadout).into_iter().map(text).collect()
     }
-    // A name for each team's solves: the same for the same team, solved from the same sources by the same compiler.
+    // A name for each team's solves: the same for the same team, sources and compiler. Its members in order, their ids
+    // (so no two teams share one), who is the main DPS and whether it is shown count; its place in the list does not.
     pub fn keys<'a>(&self, teams: impl Iterator<Item = (&'a Team, bool)>) -> Vec<String> {
         let mut known: HashMap<u32, u64> = HashMap::new();
         let mut of = |m: &Member| *known.entry(m.of.id).or_insert_with(|| hash(self.texts(m.of.id)));

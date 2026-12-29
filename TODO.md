@@ -1,6 +1,11 @@
-# before final push
-goatcounter
-update push setting in github
+
+#
+Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together
+Ship the precompute's plans to the page	first Mornye solve in WASM 181 ms to 75 ms	+2.2 kB gzip; touches precompute, web/kept/ and the page
+Insights page sends the picks it already has	369 ms to 78 ms on the slowest team	a few lines; the page is currently disabled
+Strip symbols, start with 32 MB of memory	download −5.2%, about 10 ms cold on traces	browser profiles lose function names
+Warm-up in a second worker	next small request about 55 ms to 10–20 ms	needs checking in real browsers; do last
+
 
 # llm
 finish static pages
@@ -10,8 +15,14 @@ test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
 
 #
+stat buff imports
 fix all kits.md gaps
 move iris moe and wuwalab references to a credits/about page
+
+
+# before final push
+goatcounter
+update push setting in github
 
 # summon input
 more realistic summon echoes
@@ -21,10 +32,3 @@ light mode or other themes/custom
 
 # maybe api
 add a stat/buff/kit/frame api
-
-#
-Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together
-Ship the precompute's plans to the page	first Mornye solve in WASM 181 ms to 75 ms	+2.2 kB gzip; touches precompute, web/kept/ and the page
-Insights page sends the picks it already has	369 ms to 78 ms on the slowest team	a few lines; the page is currently disabled
-Strip symbols, start with 32 MB of memory	download −5.2%, about 10 ms cold on traces	browser profiles lose function names
-Warm-up in a second worker	next small request about 55 ms to 10–20 ms	needs checking in real browsers; do last

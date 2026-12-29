@@ -155,11 +155,6 @@ static LUPA_MARK: Gear = Gear {
     duration: Duration::Frames(60 * 8),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&FERAL_FANG]),
-    at_end: &[Change {
-        when: Trigger::Action(&[&FERAL_FANG, &FIRE_KISSED_GLORY]),
-        takes: &[enemy(&LUPA_MARK)],
-        ..CHANGE
-    }],
     ..BUFF
 };
 
@@ -312,13 +307,8 @@ static LUPA_OUTRO: Gear = Gear {
     lost_on_swap: true,
     ..BUFF
 };
-static WILDFIRE_BANNER: Gear = Gear {
-    name: "Lupa: Wildfire Banner",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(BonusAtk, 12.0, ANY)],
-    lost_after: Trigger::Action(&[&SET_THE_ARENA_ABLAZE]),
-    ..BUFF
-};
+static WILDFIRE_BANNER: Gear =
+    Gear { name: "Lupa: Wildfire Banner", duration: Duration::Frames(60 * 8), stats: &[(BonusAtk, 12.0, ANY)], ..BUFF };
 
 static INHERENT_1: Gear = Gear { name: "Inherent: Remember My Name", ..PIECE };
 static INHERENT_2: Gear = Gear {

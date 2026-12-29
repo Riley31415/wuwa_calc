@@ -252,11 +252,6 @@ static S6_TEAM: Gear = Gear {
     name: "Danjin S6: Bloodied Jade",
     duration: Duration::Frames(60 * 20),
     stats: &[(BonusAtk, 20.0, ANY)],
-    at_end: &[Change {
-        when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), Trigger::Held(&DANJIN_RESONATOR.gear)]),
-        takes: &[team(&S6_TEAM)],
-        ..CHANGE
-    }],
     ..BUFF
 };
 

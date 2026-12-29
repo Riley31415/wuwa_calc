@@ -277,7 +277,8 @@ impl Solver<'_, '_> {
         let of_member = |(who, own): (usize, &Vec<usize>)| {
             let of = self.search.team[who].of;
             let key = |on: &Dressed| {
-                let echo = std::ptr::from_ref(of.sets[on.pick.set].mainslot).addr();
+                let mainslot = of.sets[on.pick.set].mainslot;
+                let echo = of.sets.iter().position(|set| std::ptr::eq(set.mainslot, mainslot));
                 (of.kit().written[on.pick.sequence][on.pick.rotation], echo)
             };
             sorted_by(own.iter().copied(), |&at| key(&self.dressed[who][at]))

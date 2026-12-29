@@ -169,14 +169,22 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     plays: &[play(M1304, "1304310 AM_Skill02")],
     input_priority: 1,
     holds: &[&ORDINATION_GLOW],
-    gear: Gear { at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], ..CHANGE }], ..BUFF },
+    gear: Gear {
+        on_cast: Some(release_incandescence),
+        at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], ..CHANGE }],
+        ..BUFF
+    },
     ..ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
     input_priority: 2,
     cooldown: Some(60 * 25),
-    gear: Gear { at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
+    gear: Gear {
+        on_cast: Some(release_incandescence),
+        at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], gives: &[own(&UNISON)], ..CHANGE }],
+        ..BUFF
+    },
     ..ILLUMINOUS_EPIPHANY_DEF
 };
 const EPIPHANY: Trigger = Trigger::Action(&[&ILLUMINOUS_EPIPHANY, &ILLUMINOUS_EPIPHANY_UNISON]);
@@ -244,15 +252,23 @@ static ERAS_IN_UNITY: Gear = Gear {
     }),
     ..BUFF
 };
-static INCANDESCENCE: Gear = Gear {
-    name: "Jinhsi: Incandescence",
+static INCANDESCENCE: Gear = Gear { name: "Jinhsi: Incandescence", max_stacks: 50, ..BUFF };
+static RELEASED_INCANDESCENCE: Gear = Gear {
+    name: "Jinhsi: Incandescence (Released)",
     max_stacks: 50,
     stats: &[(AddMv, 4454.0, ANY)],
     per_stack: true,
     when: Trigger::Any(&[Trigger::Bullet(&ILLUMINOUS_EPIPHANY, -1), Trigger::Bullet(&ILLUMINOUS_EPIPHANY_UNISON, -1)]),
-    at_end: &[Change { when: EPIPHANY, takes: &[team(&INCANDESCENCE)], ..CHANGE }],
+    lost_after: EPIPHANY,
     ..BUFF
 };
+fn release_incandescence(f: &mut Fight) {
+    let gathered = f.team_stacks(&INCANDESCENCE);
+    if gathered > 0 {
+        f.remove_on(f.team(), &INCANDESCENCE, gathered);
+        f.apply(&RELEASED_INCANDESCENCE, gathered);
+    }
+}
 
 static RADIANT_SURGE: Gear = Gear { name: "Inherent: Radiant Surge", stats: &[(DmgBonus, 20.0, SPECTRO)], ..PIECE };
 static CONVERGED_FLASH: Gear = Gear {

@@ -26,10 +26,18 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | [resonators.md](docs/resonators.md) | adding, changing or re-syncing a kit |
 | [kits.md](docs/kits.md) | trusting or replacing a number: what is by hand, and the known gaps |
 | [rotations.md](docs/rotations.md) | writing or changing a rotation |
-| [engine.md](docs/engine.md) | writing hooks, gains, stats or timers |
-| [transitions.md](docs/transitions.md) | setting a press's input or priority, writing timings |
 | [echoes.md](docs/echoes.md) | adding or changing an echo |
-| [rust.md](docs/rust.md) | working in `engine/` |
+| [engine/overview.md](docs/engine/overview.md) | working in `engine/`: its layout, commands and tests |
+| [engine/fight.md](docs/engine/fight.md) | writing hooks, gains, stats or timers; changing how a press plays, or the trace |
+| [engine/transitions.md](docs/engine/transitions.md) | setting a press's input or priority, writing timings; changing blocks, cuts or swaps |
+| [engine/damage.md](docs/engine/damage.md) | changing a stat, what a hit is paid, or how its damage is worked out |
+| [engine/shared-fights.md](docs/engine/shared-fights.md) | adding state to `Fight`, or gear that changes how a fight goes |
+| [engine/search.md](docs/engine/search.md) | changing how the best build is found, or `every` |
+| [engine/data.md](docs/engine/data.md) | reading something new from `import/` |
+| [engine/pages.md](docs/engine/pages.md) | changing a request, an answer, the report of a fight or the WASM's functions |
+| [engine/precompute.md](docs/engine/precompute.md) | changing what is solved ahead, or what a team is solved again for |
+| [engine/rules.md](docs/engine/rules.md) | switching a rule of the game on, or asking what one is worth |
+| [engine/speed.md](docs/engine/speed.md) | any change meant to make the engine faster, or that could make it slower |
 | [site.md](docs/site.md) | building or publishing the site, adding a page |
 | [assets.md](docs/assets.md) | adding or changing an icon, a gif or a font |
 | [banners.md](docs/banners.md) | adding or changing a resonator's art |

@@ -169,11 +169,23 @@ static DEADLY_FOCUS: Gear = Gear {
     ..BUFF
 };
 const EXECUTES_MARKED: Trigger = Trigger::All(&[Trigger::Action(&[&LIGHTNING_EXECUTION]), MARKED]);
+static FOCUSED_EXECUTION: Gear = Gear {
+    name: "Inherent: Deadly Focus",
+    pays: &[
+        Pay { when: EXECUTES_MARKED, stats: &[(DmgBonus, 10.0, ANY)], ..PAY },
+        Pay {
+            when: Trigger::All(&[Trigger::Bullet(&LIGHTNING_EXECUTION, 0), MARKED]),
+            stats: &[(BonusAtk, 10.0, ANY)],
+            ..PAY
+        },
+    ],
+    after_hit: &[Change { when: EXECUTES_MARKED, gives: &[own(&DEADLY_FOCUS)], ..CHANGE }],
+    lost_after: Trigger::Action(&[&LIGHTNING_EXECUTION]),
+    ..BUFF
+};
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Deadly Focus",
-    stats: &[(DmgBonus, 10.0, ANY)],
-    when: EXECUTES_MARKED,
-    at_end: &[Change { when: EXECUTES_MARKED, gives: &[own(&DEADLY_FOCUS)], ..CHANGE }],
+    grants: &[Change { when: Trigger::Action(&[&LIGHTNING_EXECUTION]), gives: &[own(&FOCUSED_EXECUTION)], ..CHANGE }],
     ..PIECE
 };
 

@@ -192,7 +192,7 @@ static ANNIHILATED_SILENCE: Gear = Gear {
 };
 static S4: Gear = Gear {
     name: "Havoc Rover S4: Annihilated Silence",
-    at_end: &[Change {
+    after_hit: &[Change {
         when: Trigger::Action(&[&DEVASTATION, &DEADENING_ABYSS]),
         gives: &[enemy(&ANNIHILATED_SILENCE)],
         ..CHANGE

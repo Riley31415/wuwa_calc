@@ -26,7 +26,9 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
   headers, section dividers and docstrings. better names come before a comment
 - never remove a `TODO` or commented-out code that is parked on purpose (a team row, a rotation, a loadout), unless I ask
 - an enum member may have a one-line description where its name does not explain it
-- what a comment used to record goes in `docs/`: a kit's placeholder, predicted or unconfirmed numbers in
+- a comment never only points to a doc: what is about that one file or function is said there, in the comment, and
+  `docs/` does not repeat it
+- what a comment used to record about a kit goes in `docs/`: its placeholder, predicted or unconfirmed numbers in
   `docs/kits.md` # gaps
 - `.ts`: no line over 120 columns (an import stays on one line, however long), no file over 1000 lines, no cycle of
   value imports (`npm run check`)
@@ -45,7 +47,9 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 
 # docs and memory
 - do not use memories: never write or rely on them. a lasting rule goes in this file, a lasting fact in `docs/`
-- every fact lives in one place; anywhere else links to it (`docs/engine.md` # timers) instead of repeating it
+- every fact lives in one place; anywhere else links to it (`docs/engine/fight.md` # timers) instead of repeating it
+- docs hold what spans files: how the parts fit, what a kit's author has to know, what was measured, what was tried and
+  dropped. what one file or function does is in its code and comments, not in a doc
 - a new doc gets a row in the README's index
 
 # web pages

@@ -166,18 +166,13 @@ static S4: Gear = Gear { name: "Spectro Rover S4: Resonating Lamella", ..PIECE }
 static S5: Gear = Gear { name: "Spectro Rover S5: Temporal Virtuoso", stats: &[(DmgBonus, 40.0, LIBERATION)], ..PIECE };
 static S6: Gear = Gear {
     name: "Spectro Rover S6: Echoes of Wanderlust",
-    at_end: &[Change { when: SKILLS, gives: &[enemy(&S6_RES_SHRED)], ..CHANGE }],
+    after_hit: &[Change { when: SKILLS, gives: &[enemy(&S6_RES_SHRED)], ..CHANGE }],
     ..PIECE
 };
 static S6_RES_SHRED: Gear = Gear {
     name: "Spectro Rover S6: Echoes of Wanderlust",
     duration: Duration::Frames(60 * 20),
     stats: &[(ResReduce, 10.0, SPECTRO)],
-    at_end: &[Change {
-        when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), Trigger::Held(&ROVER_SPECTRO_RESONATOR.gear)]),
-        takes: &[enemy(&S6_RES_SHRED)],
-        ..CHANGE
-    }],
     ..BUFF
 };
 

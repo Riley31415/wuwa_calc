@@ -140,17 +140,24 @@ const FLOW: Action = Action {
     node: Node::Forte,
     needs: &[Need::Most(Forte1, 0.0)],
     casts: &[(Forte2, 1.0)],
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| f.consume(&HAVOC_BANE, 1)), ..BULLET }],
+    bullets: &[
+        Bullet {
+            at: At::Frame(3),
+            commit: Some(0),
+            element: NONE,
+            kind: NONE,
+            subtype: NONE,
+            at_hit: &[Change {
+                when: Trigger::Held(&ONE_WITH_THE_WIND),
+                takes: &[own(&ONE_WITH_THE_WIND)],
+                gives: &[enemy(&HAVOC_BANE).n(6)],
+                ..CHANGE
+            }],
+            ..BULLET
+        },
+        Bullet { at: At::Hit(1), on_hit: Some(|f| f.consume(&HAVOC_BANE, 1)), ..BULLET },
+    ],
     ..XUANLING_ACTION
-};
-const FLOW_GEAR: Gear = Gear {
-    at_hit: &[Change {
-        when: Trigger::Held(&ONE_WITH_THE_WIND),
-        takes: &[own(&ONE_WITH_THE_WIND)],
-        gives: &[enemy(&HAVOC_BANE).n(6)],
-        ..CHANGE
-    }],
-    ..BUFF
 };
 const ECHO_VOICE: Change = Change {
     when: Trigger::Held(&VOICE_UPON_VOICE),
@@ -162,14 +169,14 @@ static FLOW_AZURE: Action = Action {
     label: "Sword Stance Flow: Azure",
     plays: &[play(M1610, "1610152 AM_Skill01_Sp")],
     holds: &[&FEATHER_STANCE],
-    gear: Gear { at_cast: &[TO_AZURE, ECHO_VOICE], ..FLOW_GEAR },
+    gear: Gear { at_cast: &[TO_AZURE, ECHO_VOICE], ..BUFF },
     ..FLOW
 };
 static FLOW_FEATHER: Action = Action {
     label: "Sword Stance Flow: Feather",
     plays: &[play(M1610, "1610052 AM_Skill02_Sp")],
     holds: &[&AZURE_STANCE],
-    gear: Gear { at_cast: &[TO_FEATHER, ECHO_VOICE], ..FLOW_GEAR },
+    gear: Gear { at_cast: &[TO_FEATHER, ECHO_VOICE], ..BUFF },
     ..FLOW
 };
 
@@ -333,7 +340,7 @@ static FEATHERED_OATH: Gear = Gear {
     duration: Duration::Frames(60 * 4),
     stats: &[(CritDmg, 25.0, ANY)],
     per_stack: true,
-    when: OATH_ACTIONS,
+    when: Trigger::All(&[OATH_ACTIONS, Trigger::Active]),
     ..BUFF
 };
 static BATED_BREATH_CD: Gear = Gear { duration: Duration::Frames(60 * 25), ..BUFF };
@@ -341,7 +348,7 @@ static STREAMING_STORM_CD: Gear = Gear { duration: Duration::Frames(60 * 25), ..
 static BATED_BREATH: Gear = Gear {
     name: "Xuanling: Bated Breath",
     stats: &[(CritDmg, 160.0, ANY)],
-    when: Trigger::Action(&[&HEAVY_AZURE]),
+    when: Trigger::All(&[Trigger::Action(&[&HEAVY_AZURE]), Trigger::Active]),
     lost_after: Trigger::Action(&[&HEAVY_AZURE]),
     ..BUFF
 };
@@ -349,7 +356,10 @@ static STREAMING_STORM: Gear = Gear {
     name: "Xuanling: Streaming Storm",
     duration: Duration::Frames(60 * 15),
     stats: &[(CritDmg, 160.0, ANY)],
-    when: Trigger::Action(&[&HEAVY_FEATHER, &FEATHER_FALL, &HAVOC_IN_BLOOM1, &HAVOC_IN_BLOOM2, &HAVOC_IN_BLOOM3]),
+    when: Trigger::All(&[
+        Trigger::Action(&[&HEAVY_FEATHER, &FEATHER_FALL, &HAVOC_IN_BLOOM1, &HAVOC_IN_BLOOM2, &HAVOC_IN_BLOOM3]),
+        Trigger::Active,
+    ]),
     lost_after: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
     ..BUFF
 };
@@ -501,8 +511,7 @@ static S6: Gear = Gear {
     name: "Xuanling S6: Let the Azure Keep Its Light",
     // Not `Inflicts`: Chisa's marker takes the credit for the Bane laid on her hits.
     grants: &[Change { when: Trigger::Applied(&[&HAVOC_BANE]), gives: &[own(&VOICE_FLUX)], ..CHANGE }],
-    // At the end, so the Flow that opens it doesn't spend a charge on its own Bane.
-    at_end: &[Change {
+    at_cast: &[Change {
         when: Trigger::All(&[FLOWS, Trigger::Not(&Trigger::Held(&WITHERED_WOOD_CD))]),
         gives: &[own(&WITHERED_WOOD).n(5), own(&WITHERED_WOOD_CD)],
         ..CHANGE

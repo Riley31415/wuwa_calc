@@ -88,7 +88,12 @@ static UBA1: Action = Action {
     input_priority: 0,
     bullets: &[Bullet {
         at: At::Hit(1),
-        at_hit: &[Change { when: Trigger::Held(&SPRINGLESS_1), gives: &[enemy(&CHAFE)], ..CHANGE }],
+        at_hit: &[Change {
+            when: Trigger::Held(&SPRINGLESS_1),
+            takes: &[own(&SPRINGLESS_1)],
+            gives: &[enemy(&CHAFE)],
+            ..CHANGE
+        }],
         ..BULLET
     }],
     ..FORECLAIMED_BASIC
@@ -99,7 +104,12 @@ static UBA2: Action = Action {
     after: &[&UBA1, &UHA, &FORECLAIMED_INTRO],
     bullets: &[Bullet {
         at: At::Hit(1),
-        at_hit: &[Change { when: Trigger::Held(&SPRINGLESS_2), gives: &[enemy(&CHAFE)], ..CHANGE }],
+        at_hit: &[Change {
+            when: Trigger::Held(&SPRINGLESS_2),
+            takes: &[own(&SPRINGLESS_2)],
+            gives: &[enemy(&CHAFE)],
+            ..CHANGE
+        }],
         ..BULLET
     }],
     ..FORECLAIMED_BASIC
@@ -270,7 +280,12 @@ static IAI: Action = Action {
     needs: FULL_FROSTHEART,
     bullets: &[Bullet {
         at: At::Hit(1),
-        at_hit: &[Change { when: Trigger::Held(&FROSTHARDEN_IAI), gives: &[enemy(&CHAFE).n(3)], ..CHANGE }],
+        at_hit: &[Change {
+            when: Trigger::Held(&FROSTHARDENED),
+            takes: &[own(&FROSTHARDENED)],
+            gives: &[enemy(&CHAFE).n(3)],
+            ..CHANGE
+        }],
         on_hit: Some(frostbind),
         ..BULLET
     }],
@@ -334,10 +349,16 @@ static FINE_SNOW_BITE: Action = Action {
 static FROSTHARDEN_IAI: Gear = Gear {
     name: "Hiyuki: Frostharden Iai",
     max_stacks: 3,
-    at_cast: &[Change { when: Trigger::Action(&[&IAI]), gains: &[(Forte3, 1.0)], ..CHANGE }],
-    at_end: &[Change { when: Trigger::Action(&[&IAI]), takes: &[own(&FROSTHARDEN_IAI).n(1)], ..CHANGE }],
+    at_cast: &[Change {
+        when: Trigger::Action(&[&IAI]),
+        takes: &[own(&FROSTHARDEN_IAI).n(1)],
+        gives: &[own(&FROSTHARDENED)],
+        gains: &[(Forte3, 1.0)],
+        ..CHANGE
+    }],
     ..BUFF
 };
+static FROSTHARDENED: Gear = BUFF;
 static SNOWFORGED_BLADE: Gear = Gear {
     name: "Hiyuki: Snowforged Blade",
     max_stacks: 3,
@@ -356,8 +377,12 @@ static SNOWFORGED_BLADE: Gear = Gear {
 static FROSTBLIGHT_ENHANCED: Gear = Gear {
     name: "Hiyuki: Frostblight (Stage 3)",
     lost_on_swap: true,
-    at_cast: &[Change { when: Trigger::Action(&[&BA3]), gains: &[(Forte1, 100.0)], ..CHANGE }],
-    lost_after: Trigger::Action(&[&BA3]),
+    at_cast: &[Change {
+        when: Trigger::Action(&[&BA3]),
+        takes: &[own(&FROSTBLIGHT_ENHANCED)],
+        gains: &[(Forte1, 100.0)],
+        ..CHANGE
+    }],
     ..BUFF
 };
 
@@ -422,51 +447,8 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 
-static CONVERTED: Gear = Gear { max_stacks: i32::MAX / 2, ..BUFF };
-fn turn_to_bite(f: &mut Fight, n: i32) {
-    f.revoke_on(f.enemy(), &CHAFE);
-    f.apply_on(f.enemy(), &GLACIO_BITE, n);
-}
-// Chafe laid as a press ends comes after her own conversion. The enemy holds this, so it runs last.
-static LATE_BITE: Gear = Gear {
-    on_end: Some(|f| {
-        let late = f.enemy_stacks(&CHAFE);
-        if late == 0 {
-            return;
-        }
-        turn_to_bite(f, late);
-        let rung = CHAFE_RUNGS[f.enemy_max(&CHAFE) as usize - 1];
-        let hiyuki = f.member_of(&HIYUKI_RESONATOR);
-        if f.on_field == Some(hiyuki) {
-            for _ in 0..late {
-                f.queue_on(hiyuki, rung);
-            }
-            if snow_rust(f.stacks_of(&SNOW_RUST)) >= 2 {
-                for _ in 0..late {
-                    f.queue_on(hiyuki, &FINE_SNOW_BITE);
-                }
-            }
-            return;
-        }
-        let mut rest = late;
-        for i in 0..f.team() {
-            let n = rest.min(f.applied_by(&CHAFE, i) - f.stacks_on(i, &CONVERTED)).max(0);
-            for _ in 0..n {
-                f.queue_on(i, rung);
-            }
-            rest -= n;
-        }
-        for _ in 0..rest {
-            f.queue_on(f.active, rung);
-        }
-    }),
-    ..BUFF
-};
-
-static SPRINGLESS_1: Gear =
-    Gear { name: "Hiyuki S1: Springless (Stage 1)", lost_after: Trigger::Action(&[&UBA1]), ..BUFF };
-static SPRINGLESS_2: Gear =
-    Gear { name: "Hiyuki S1: Springless (Stage 2)", lost_after: Trigger::Action(&[&UBA2]), ..BUFF };
+static SPRINGLESS_1: Gear = Gear { name: "Hiyuki S1: Springless (Stage 1)", ..BUFF };
+static SPRINGLESS_2: Gear = Gear { name: "Hiyuki S1: Springless (Stage 2)", ..BUFF };
 static S1: Gear = Gear {
     name: "Hiyuki S1: Springless",
     stats: &[(MulMv, 120.0, ANY)],
@@ -482,8 +464,12 @@ const FORECLAIMED_SKILLS: Trigger = Trigger::Action(&[&JADE_CLEAVE, &PETALFALL])
 static FROSTHEART_SURGE: Gear = Gear {
     name: "Hiyuki S2: To Burn Cold in Silence",
     max_stacks: 2,
-    at_cast: &[Change { when: FORECLAIMED_SKILLS, gains: &[(Forte2, 50.0)], ..CHANGE }],
-    at_end: &[Change { when: FORECLAIMED_SKILLS, takes: &[own(&FROSTHEART_SURGE).n(1)], ..CHANGE }],
+    at_cast: &[Change {
+        when: FORECLAIMED_SKILLS,
+        takes: &[own(&FROSTHEART_SURGE).n(1)],
+        gains: &[(Forte2, 50.0)],
+        ..CHANGE
+    }],
     ..BUFF
 };
 static S2: Gear = Gear {
@@ -531,7 +517,7 @@ pub static HIYUKI_RESONATOR: Resonator = Resonator {
     name: "Hiyuki",
     gear: Gear {
         name: "Hiyuki",
-        at_start: &[Change { gives: &[enemy(&LATE_BITE), own(&PRESENT_SELF)], ..CHANGE }],
+        at_start: &[Change { gives: &[own(&PRESENT_SELF)], ..CHANGE }],
         on_cast: Some(|f| {
             if let Some(last) = f.me().last_press
                 && (f.after(&UMA1) || f.after(&UMA2))
@@ -541,14 +527,12 @@ pub static HIYUKI_RESONATOR: Resonator = Resonator {
             }
         }),
         every_hit: Some(|f| {
-            for i in 0..f.team() {
-                f.hold_on(i, &CONVERTED, f.applied_by(&CHAFE, i));
-            }
             let laid = f.applied(&CHAFE);
             if laid == 0 {
                 return;
             }
-            turn_to_bite(f, laid);
+            f.revoke_on(f.enemy(), &CHAFE);
+            f.apply_on(f.enemy(), &GLACIO_BITE, laid);
             let k = f.enemy_max(&CHAFE) as usize - 1;
             let applier = f.active;
             let own = f.members[applier].resonator.chafe.filter(|_| f.on_field == Some(applier));

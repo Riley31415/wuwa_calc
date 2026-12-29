@@ -129,6 +129,9 @@ impl Fight {
     // From one game frame to another, `real_from` being the first on the real clock.
     pub(super) fn run_ticks(&mut self, from: i32, to: i32, motion_stop: i32, real_from: i32) {
         self.expire(from);
+        if motion_stop > 0 {
+            self.pause_held(motion_stop);
+        }
         let has_expiry = self.next_expiry < to;
         let mut due = std::mem::take(&mut self.ticked);
         for on in 0..self.pools.len() {
@@ -211,6 +214,14 @@ impl Fight {
         self.tick_at = None;
         self.who = self.active;
         (self.gear, self.layer) = (&NOTHING, FIGHT);
+    }
+    // Whoever left the field is no longer held, and neither are their buffs.
+    fn pause_held(&mut self, frames: i32) {
+        for on in (0..self.team()).filter(|&on| Some(on) != self.presser) {
+            if self.members[on].stands_at(self.clock.real) {
+                self.pools[on].pause(frames);
+            }
+        }
     }
     fn tick_span(&self, tick: &Tick, ticks: i32) -> f64 {
         match (tick.first.filter(|_| ticks == 0), tick.every) {
