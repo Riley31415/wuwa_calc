@@ -3,14 +3,20 @@ What an agent on a kit, a check or the engine reaches for, so that a brief point
 rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints them.
 
 # looking the game up
-- `python -I extract/look.py <resonator> <what> ...` first. it answers, one call a question: a buff, passive, skill,
-  bullet or damage row; the kit's text; who gives, takes or asks for an id or a tag; what input starts a skill; a
-  skill's plays; a tag's id and names; an ability's or a blueprint's bytecode; a montage's notifies; a class of the
-  client's C#. every line names the row, asset or offset it is from: cite that
-- its answers are capped. narrow the ask (fewer ids, a regex, one function) before lifting the cap with `--all`
+- `python -I extract/look.py <resonator> <what> ...` first. it answers: a buff, passive, skill, bullet or damage row; the
+  kit's text; who gives, takes or asks for an id or a tag; a skill's plays; a tag's id and names; an ability's or a
+  blueprint's bytecode; a montage's notifies; a class of the client's C#. every line names the row, asset or offset it
+  is from: cite that
+- and of the calculator's side: `inputs` (each button's branches in `extract/data/inputs/`), `play` (a skill's plays in
+  `extract/data/actions/`; two side by side), `kit` (the kit's presses by input and priority, and what each asks). a
+  kit's static, const or function is read with `look.py <slug> kit <name>`, not with a regex of one's own
+- several look-ups go in one call with a `,` between them: `look.py anna kit BA1 , play 1213001 , inputs "Basic press"`
+- its answers are capped. narrow them in the tool (`--grep`, `--drop`, `--max`, `--width`, `--short`), not with a pipe,
+  and ask for less (fewer ids, a regex, one function) before lifting the cap with `--all`
 - a whole kit to write: `python -I extract/engine/fullkit.py <build> <slug>` (`docs/extract/actions.md` # A new kit)
 - what a buff row asks for, and each row left out of `extract/data/buffs/` with why: `extract/engine/buffs.py <slug>
-  --show`. an echo, a sonata or a weapon: `extract/engine/gear.py --show <name>` (`docs/extract/gear.md`)
+  --show`. an echo, a sonata or a weapon: `extract/look.py - gear <name>` for its rows, `extract/engine/gear.py --show
+  <name>` for what is made of them (`docs/extract/gear.md`)
 - a kit's frames against the game's: `extract/engine/check.py <build> <resonator>` (`docs/extract/actions.md` # Checking
   against the calculator)
 - where none of these answers: wuwa_extract's own docs and readers (its README has the index), then a script in the
@@ -32,7 +38,11 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
 - `python tools/solves.py base` before a change, `diff` after it: every team solved by both and compared. how many
   solves moved and by how much, in which teams, by resonator, whose picks changed, what failed, and both CPU times.
   `base --head` takes the last commit as the before, where the change is already made
-- `trace <team> [state]` plays that team's best build in both, and prints the rows around the first that differs
+- `trace <team> [state]` plays that team's best build in both, and prints the rows around the first that differs. `casts
+  <team> [name] [state]` has both sides' casts of it beside each other
+- `keep`, or `diff --keep`, makes the tree just measured the before of the next change: `base` is only for the first.
+  `diff --to <file>` saves what it says
+- a measure (`base`, `diff`, a build, the tests) is run in the foreground with a long timeout, never polled with `sleep`
 - a side is the whole precompute, about 180 s of CPU. `clean` when done: the copy, its build and both sets of answers
   are outside the repo, and are scratch
 - one fight: `cargo run --profile quick -- trace builds.txt` (`docs/engine/overview.md` # commands)

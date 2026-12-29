@@ -8,6 +8,7 @@ use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::resonators::electro::hsin::HSIN_RESONATOR;
 use crate::resonators::electro::suoming::SUOMING_RESONATOR;
+use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
@@ -81,7 +82,16 @@ const TRIGRAM_HEAVY: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte1, 2.0)],
     bullets: &[Bullet { on_hit: Some(|f| bank_minor(f, &MINOR_YANG, &MINOR_YIN)), ..SPENDS_TRIGRAMS }],
+    effect: Effect { at_cast: &[Change { gives: &[own(&NO_GAIN)], ..CHANGE }], ..BUFF },
     ..ACTION
+};
+const TRIGRAM_HEAVIES: &[&Action] =
+    &[&HA_MOUNTAIN_OVER_THUNDER, &HA_THUNDER_OVER_MOUNTAIN, &HA_TWIN_MOUNTAINS, &HA_TWIN_THUNDERS];
+static NO_GAIN: Effect = Effect {
+    rows: rows(&[buff(1307101021)]),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(TRIGRAM_HEAVIES)),
+    ..BUFF
 };
 const SPENDS_TRIGRAMS: Bullet =
     Bullet { at: At::Frame(40), gives: &[(Concerto, 1500.0), (Forte1, -2.0)], element: NONE, kind: NONE, ..BULLET };
@@ -134,20 +144,16 @@ static TWIN_THUNDERS_HEALS: Effect = Effect {
 };
 static GHOST_GATE_OMEN: Action = Action {
     label: "Ghost Gate Omen",
-    input: Input::BasicHold,
-    cast: Cast::Heavy,
-    casts: &[(Stamina, -2000.0)],
-    cast_priority: 2,
-    empties: &[Forte1],
-    effect: Effect { on_cast: Some(|f| set_trigrams(f, NO_TRIGRAMS)), ..BUFF },
+    plays: &[play(M1307, "1307015 AM_Attack_Hold03")],
+    cast_position: Grounded,
+    bullets: &[Bullet { at: At::Frame(30), element: NONE, kind: NONE, on_hit: Some(lose_newest), ..BULLET }],
     ..ACTION
 };
 static HA: Action = Action {
     label: "Heavy - Trigram",
     resolve: Some(|f, _| {
-        let heavies = [&HA_MOUNTAIN_OVER_THUNDER, &HA_THUNDER_OVER_MOUNTAIN, &HA_TWIN_MOUNTAINS, &HA_TWIN_THUNDERS];
-        let ready = heavies.into_iter().find(|heavy| heavy.holds.iter().all(|state| f.is_held(state)));
-        Some(ready.unwrap_or(&GHOST_GATE_OMEN))
+        let ready = TRIGRAM_HEAVIES.iter().find(|heavy| heavy.holds.iter().all(|state| f.is_held(state)));
+        Some(ready.unwrap_or(&&GHOST_GATE_OMEN))
     }),
     ..ACTION
 };
@@ -336,7 +342,18 @@ fn newest_two(word: i32) -> i32 {
         _ => 0,
     }
 }
+fn lose_newest(f: &mut Fight) {
+    let trigrams = f.stacks_of(&TRIGRAMS);
+    let n = count_trigrams(trigrams);
+    if n > 0 {
+        f.gain(&[(Forte1, -1.0)]);
+        set_trigrams(f, NO_TRIGRAMS | trigrams & ((1 << (2 * (n - 1))) - 1));
+    }
+}
 fn gain_trigram(f: &mut Fight, kind: i32) {
+    if f.is_held(&NO_GAIN) {
+        return;
+    }
     let mut trigrams = f.stacks_of(&TRIGRAMS) & 0xff;
     let mut n = count_trigrams(trigrams);
     if n == 4 {

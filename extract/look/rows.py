@@ -149,13 +149,15 @@ def bullet(row):
 
 def blueprint_rows(page, kit, asked, modes, pattern, parts, kind):
     exact, _, test = wanted(asked)
-    seen = set()
+    seen, shown = set(), set()
     for package, i, row in tables(kit, pattern, modes or bool(exact)):
-        if i in seen or not (test(i, row) if asked else i.startswith(kit.id)):
+        owner = package.split("/Data/")[0]
+        if (i, owner) in shown or not (test(i, row) if asked else i.startswith(kit.id)):
             continue
         if package.endswith("CDT_CommonBulletData") and i not in exact:
             continue
         seen.add(i)
+        shown.add((i, owner))
         page.row(f"{kind} {i} ({'/'.join(package.split('/')[-3:]).replace('/Data', '')}):", parts(row))
     if exact - seen:
         page.add(f"no {kind} row of {kit.slug} or the shared table: {' '.join(sorted(exact - seen))}")

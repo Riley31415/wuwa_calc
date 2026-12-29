@@ -125,7 +125,7 @@ static IRON_WILL: Action = Action {
 };
 
 fn shield_life(f: &Fight) -> Time {
-    Time::frames(if f.is_held(&S3) { 60 * 30 } else { 60 * 12 })
+    if f.is_held(&S3) { const { B1601.time(1601030022) } } else { const { B1601.time(1601030002) } }
 }
 static ROCKSTEADY: Effect = Effect {
     name: "Taoqi: Rocksteady Shield",

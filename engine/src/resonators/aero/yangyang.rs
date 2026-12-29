@@ -3,6 +3,7 @@ use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
@@ -46,14 +47,28 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
+// A held Basic gives nothing while one plays.
+static HEAVY_PLAYS: Effect = Effect {
+    rows: rows(&[tag(42957609)]),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&HA, &DC])),
+    ..BUFF
+};
+const REFUSES_HOLDS: Effect = Effect { at_cast: &[Change { gives: &[own(&HEAVY_PLAYS)], ..CHANGE }], ..BUFF };
 static HA: Action = Action {
     label: "Feather as Blade",
     plays: &[play(M1402, "1402100 AM_Skill02")],
     cast_position: Grounded,
+    lacks: &[&HEAVY_PLAYS],
+    effect: REFUSES_HOLDS,
     ..ACTION
 };
-static DC: Action =
-    Action { label: "Feather as Blade", plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")], ..ACTION };
+static DC: Action = Action {
+    label: "Feather as Blade",
+    plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")],
+    effect: REFUSES_HOLDS,
+    ..ACTION
+};
 static ZEPHYR_SONG: Action =
     Action { label: "Zephyr Song", plays: &[play(M1402, "1402007 AM_Attack06")], after: &[&HA, &DC], ..BASIC_ATTACK };
 static MA: Action = Action {
@@ -73,6 +88,7 @@ static STORMY_STRIKE: Action = Action {
     input_priority: 1,
     end_position: Midair,
     cast_position: Grounded,
+    lacks: &[&HEAVY_PLAYS],
     ..FULL_MELODIES
 };
 static STORMY_STRIKE_COUNTER: Action = Action {

@@ -122,6 +122,7 @@ const UPPERCUT_DEF: Action = Action {
     label: "Thunderoar: Uppercut",
     plays: &[play(M1306, "1306311 AM_RiseKick_Zero")],
     input: Input::Jump,
+    in_window: true,
     needs: &[FULL_PROWESS],
     lacks: &[&S6],
     ..ACTION
@@ -271,6 +272,7 @@ static SUBLIME_IS_THE_SUN: Action = Action {
         sun(9),
     ],
     needs: &[Need::Least(Forte3, 2.0)],
+    blocks: Blocks { swap: Some(SUN_END), jump: Some(SUN_END), ..BLOCKS },
     timestop: Some((0, SUN_END)),
     motion_stop: Some((0, SUN_END)),
     casts: &[(Forte3, -2.0)],

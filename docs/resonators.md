@@ -77,8 +77,8 @@ beside this.
   `BA2_START`)
 - a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Fight::ready()`), and a
   written press waits it out
-- a press the game takes only in the window of the skill playing is `in_window: true`
-  (`docs/engine/transitions.md` # priority): every path to it in the role's input blueprint asks `GetSkillAcceptInput()`
+- a press the game takes only in the window of the skill playing, or once that has ended, is `in_window: true`
+  (`docs/engine/transitions.md` # priority): every path to it in the role's input blueprint asks `window` or `ended`
   (wuwa_extract's `combat/inputs.json`). write it where its `cast_priority` would cut the press it follows before that
   one's `chain_frame`: Hiyuki's Iai casts at 7 and holds 3 from frame 8, so one Iai would cut another there and not at
   its window, 41. a chain at one priority needs none, as equal priorities wait for the window already. no flag given at
@@ -224,7 +224,9 @@ an Outro has none: its tag lands once the character has left
 - an action's `label` is the bare name: `Press::name()` puts the prefix on it from the press's `cast`, as in
   `Basic - Umbra 1` or `Dodge Counter - Moonbow`, with `Forte` in front of any press in `Node::Forte`. a kit's own dodge
   or jump press is `Cast::GroundDodge`/`Cast::AirDodge`/`Cast::Jump`, whatever damage type it deals
-- the log joins the stages of one move played in a row by their labels: `Umbra 1` to `Umbra 3` read `Umbra 123`
+- the log joins the stages of one move played in a row by their labels: `Umbra 1` to `Umbra 3` read `Umbra 123`. a
+  bracketed note after the number takes no stage out of its run, and the joined line says each note of its stages
+  once: `Umbra 3 (After Skill)` and `Umbra 4` read `Umbra 34 (After Skill)`
 - mid-air presses are Basic Attacks: `Cast::Basic` with `cast_position: Midair` reads `Mid-air` (no "(Mid-Air)"
   suffix), so `Trigger::Cast(&[Cast::Basic])` already covers them; there is no mid-air cast type, so a "mid-air attack"
   clause names its presses with `Trigger::Action`; mid-air heavies/dodge counters keep their own cast and carry
@@ -369,8 +371,8 @@ response ones (no `cast`) take neither length. the engine field for each, with w
   past the last frame stay, for the record
 - `cast_priority` = `skill_priority`; 0 over an all-0 timeline is missing, not 0. none on an off-field hit or an Outro
   with no animation. a press with no priority there takes the usual one for its kind (below), held its whole length
-- `blocks.swap` = `no_swap` (`docs/engine/transitions.md` # blocks), left out where it is 0 or no longer than the
-  `timestop`. a kit wuwalab lacks takes its `motion_stop`'s end
+- `blocks.swap` = `no_swap` (`docs/engine/transitions.md` # blocks), left out where it is 0. a `timestop` holds no swap
+  by itself. a kit wuwalab lacks takes its `motion_stop`'s end
 - a press's cooldown comes with its play. two presses on one button share a `static ...: Cooldown`, named in the
   `shared_cooldown` of each and read from the skill, as is its `upgrade`, what a Sequence makes of it; a gap between two
   answers, a tick and a next stage's window are read too (`docs/engine/data.md` # periods and cooldowns).
@@ -469,8 +471,9 @@ predictions for the game's own numbers once a client has them (`actions.py --bui
   in the released kits
 - every hit lands at the end of the animation: each bullet is `at: At::Frame(60)`, no `commit`. a multi-hit press keeps
   one bullet per hit the text lists, all on frame 60; a summon echo's hits too (`commit: Some(0)`, as every summon)
-- a Liberation adds `timestop: Some((0, 60))` and `motion_stop: Some((0, 60))`; no other press gets either. a press
-  whose text says she "cannot be switched out" while casting it takes `blocks: Blocks { swap: Some(60), ..BLOCKS }`
+- a Liberation adds `timestop: Some((0, 60))`, `motion_stop: Some((0, 60))` and `blocks: Blocks { swap: Some(60),
+  ..BLOCKS }`; no other press gets either stop. one whose text says she "cannot be switched out" while casting it takes
+  the block too
 - set the usual `cast_priority` (# frames) only, never `anim_priority`
 - a predicted on-hit gain goes on a marker bullet at frame 60 (`element`, `kind` and `subtype` all `NONE`), so it banks
   with the press it belongs to

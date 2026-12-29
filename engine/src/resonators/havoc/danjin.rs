@@ -7,6 +7,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{MIDNIGHT_VEIL, NM_HERON, NM_HERON_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
@@ -15,22 +16,19 @@ use crate::weapons::sword::{BLAZING_BRILLIANCE, EMERALD_SENTENCE};
 static EROSION_READY: Effect = Effect {
     name: "Danjin: Crimson Erosion Ready",
     rows: rows(&[tag(-1528562531), tag(-615981271), tag(1674960297), tag(1094300609), tag(-181273132)]),
-    lost_at_cast: Trigger::Not(&Trigger::Any(&[
-        Trigger::Cast(&[Cast::TuneBreak]),
-        Trigger::Action(&[&BA2, &RUBY_SHADES, &VINDICATION, &CRIMSON_EROSION1]),
-    ])),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&BA2, &RUBY_SHADES, &VINDICATION, &CRIMSON_EROSION1])),
     ..BUFF
 };
 static SANGUINE_READY: Effect = Effect {
     name: "Danjin: Sanguine Pulse Ready",
     rows: rows(&[tag(-1545340150), tag(-1277919854), tag(-1294697473)]),
-    lost_at_cast: Trigger::Not(&Trigger::Any(&[
-        Trigger::Cast(&[Cast::TuneBreak]),
-        Trigger::Action(&[&BA3, &SANGUINE_PULSE1, &SANGUINE_PULSE2]),
-    ])),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&BA3, &SANGUINE_PULSE1, &SANGUINE_PULSE2])),
     ..BUFF
 };
 const READIES_EROSION: Effect = Effect { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
+const READIES_SANGUINE: Effect = Effect { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF };
 
 static BA1: Action = Action {
     label: "Execution 1",
@@ -52,7 +50,7 @@ static BA3: Action = Action {
     plays: &[play(M1602, "1602003 AM_Attack03")],
     input_priority: 1,
     after: &[&BA2],
-    effect: Effect { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF },
+    effect: READIES_SANGUINE,
     ..ACTION
 };
 static MA: Action = Action {
@@ -84,12 +82,14 @@ static CRIMSON_EROSION1: Action = Action {
     label: "Crimson Erosion 1",
     plays: &[play(M1602, "1602202 AM_NewSkill02_1")],
     after: &[&BA2, &VINDICATION],
+    effect: READIES_EROSION,
     ..CRIMSON_EROSION
 };
 static CRIMSON_EROSION1_COUNTER: Action = Action {
     label: "Crimson Erosion 1 (Ruby Shades)",
     plays: &[play(M1602, "1602025 AM_NewSkill02_1")],
     after: &[&RUBY_SHADES],
+    effect: READIES_EROSION,
     form_of: Some(&CRIMSON_EROSION1),
     ..CRIMSON_EROSION
 };
@@ -117,12 +117,14 @@ static SANGUINE_PULSE1: Action = Action {
     label: "Sanguine Pulse 1",
     plays: &[play(M1602, "1602204 AM_NewSkill03_1")],
     after: &[&BA3],
+    effect: READIES_SANGUINE,
     ..SANGUINE_PULSE
 };
 static SANGUINE_PULSE2: Action = Action {
     label: "Sanguine Pulse 2",
     plays: &[play(M1602, "1602205 AM_NewSkill03_2")],
     after: &[&SANGUINE_PULSE1],
+    effect: READIES_SANGUINE,
     ..SANGUINE_PULSE
 };
 const RUBY_BLOSSOM: Bullet = Bullet { at: At::Effect(Forte1), ..BULLET };

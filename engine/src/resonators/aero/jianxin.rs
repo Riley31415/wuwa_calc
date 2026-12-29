@@ -73,7 +73,7 @@ static SPECIAL_CHI_COUNTER: Action = Action {
     label: "Special Chi Counter",
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
-    effect: Effect { on_hit: Some(gain_shield), ..BUFF },
+    bullets: &[shield(36)],
     cast_position: Grounded,
     ..ACTION
 };
@@ -91,16 +91,37 @@ static PURIFICATION_FORCE_FIELD: Action = Action {
     ..ACTION
 };
 
-// One hold, split where each ring closes; the kit takes its Forte at once and gives its shield itself
+// One hold, split where each ring closes; the kit takes its Forte at once.
 const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
 const FORTE_HEAVY: Action = Action { node: Node::Forte, ..ACTION };
 const RING: Action = Action { renames: &[(Forte1, Kind::None), (Heal, Kind::None)], ..FORTE_HEAVY };
-const SHIELDS: Effect =
-    Effect { on_hit: Some(gain_shield), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BUFF };
+const fn shield(at: i32) -> Bullet {
+    Bullet { at: At::Frame(at), element: NONE, kind: NONE, subtype: NONE, on_hit: Some(gain_shield), ..BULLET }
+}
+static SHIELD_HEALING: Effect = Effect {
+    name: "Jianxin: Shield Healing",
+    rows: rows(&[buff(1405011001)]),
+    duration: B1405.lasts(1405011001),
+    tick: Some(Tick { fire: Fire::Do(heal), owner: Some(&JIANXIN_RESONATOR), ..B1405.ticks(1405011001) }),
+    ..BUFF
+};
 static ZHOUTIAN_PROGRESS: Effect = Effect {
     name: "Jianxin: Zhoutian Progress",
     rows: rows(&[buff(1405001008)]),
-    lost_at_cast: Trigger::Action(&[&OUTER_SHOCK, &YIELDING_PULL]),
+    duration: B1405.lasts(1405001008),
+    lost_at_cast: Trigger::Any(&[
+        Trigger::Action(&[&YIELDING_PULL]),
+        Trigger::Cast(&[
+            Cast::Basic,
+            Cast::DodgeCounter,
+            Cast::Skill,
+            Cast::Liberation,
+            Cast::GroundDodge,
+            Cast::PerfectDodge,
+            Cast::Jump,
+        ]),
+    ]),
+    lost_at_end: Trigger::Action(&[&OUTER_SHOCK]),
     ..BUFF
 };
 static PRIMORDIAL_CHI_SPIRAL: Action = Action {
@@ -110,7 +131,11 @@ static PRIMORDIAL_CHI_SPIRAL: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte1, 120.0)],
     casts: &[(Forte1, -120.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&ZHOUTIAN_PROGRESS)], ..CHANGE }], ..BUFF },
+    bullets: &[shield(7)],
+    effect: Effect {
+        at_cast: &[Change { gives: &[own(&ZHOUTIAN_PROGRESS), team(&SHIELD_HEALING)], ..CHANGE }],
+        ..BUFF
+    },
     ..RING
 };
 // The release before Minor Zhoutian, on its own as Yielding Pull is; no rotation plays it.
@@ -134,14 +159,14 @@ static PRIMORDIAL_CHI_SPIRAL: Action = Action {
 //             Change { takes: &[own(&ZHOUTIAN_PROGRESS)], ..CHANGE },
 //             Change { when: Trigger::Held(&S6), gives: &[own(&SPECIAL_CHI_COUNTER_READY)], ..CHANGE },
 //         ],
-//         ..SHIELDS
+//         ..BUFF
 //     },
 //     ..FORTE_HEAVY
 // };
 static MINOR_SHOCK: Action = Action {
     label: "Minor Zhoutian: Shock",
     plays: &[SPIRAL.during(99, 113)],
-    bullets: ON_CONCERTO,
+    bullets: &[ON_CONCERTO[0], shield(12)],
     input_priority: 2,
     after: &[&PRIMORDIAL_CHI_SPIRAL],
     holds: &[&ZHOUTIAN_PROGRESS],
@@ -150,6 +175,7 @@ static MINOR_SHOCK: Action = Action {
 static INNER_SHOCK: Action = Action {
     label: "Major Zhoutian (Inner): Shock",
     plays: &[SPIRAL.during(113, 241)],
+    bullets: &[ON_CONCERTO[0], shield(127)],
     input_priority: 4,
     after: &[&MINOR_SHOCK],
     holds: &[&ZHOUTIAN_PROGRESS],
@@ -158,20 +184,19 @@ static INNER_SHOCK: Action = Action {
 static OUTER_SHOCK: Action = Action {
     label: "Major Zhoutian (Outer): Shock",
     plays: &[SPIRAL.from(241)],
+    bullets: &[ON_CONCERTO[0], shield(61)],
     chain_frame: Some(62),
     input_priority: 5,
     after: &[&INNER_SHOCK],
     holds: &[&ZHOUTIAN_PROGRESS],
-    effect: SHIELDS,
     ..RING
 };
 static YIELDING_PULL: Action = Action {
     label: "Yielding Pull",
     plays: &[play(M1405, "1405009 AM_Attack08_2")],
     input: Input::Auto,
-    after: &[&MINOR_SHOCK, &INNER_SHOCK],
+    after: &[&MINOR_SHOCK, &INNER_SHOCK, &OUTER_SHOCK],
     holds: &[&ZHOUTIAN_PROGRESS],
-    effect: SHIELDS,
     ..FORTE_HEAVY
 };
 

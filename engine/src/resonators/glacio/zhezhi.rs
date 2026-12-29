@@ -17,7 +17,7 @@ static PHANTASMIC_IMPRINT: Effect = Effect {
     name: "Zhezhi: Phantasmic Imprint",
     rows: rows(&[tag(-1285044114)]),
     max_stacks: 3,
-    duration: Duration::Frames(60 * 15),
+    duration: Duration::Frames(IMPRINT_GONE - IMPRINT_READY),
     at_cast: &[Change {
         when: Trigger::Action(&[&STROKE_OF_GENIUS, &CREATIONS_ZENITH]),
         takes: &[own(&PHANTASMIC_IMPRINT).n(1)],
@@ -25,6 +25,42 @@ static PHANTASMIC_IMPRINT: Effect = Effect {
     }],
     ..BUFF
 };
+// Of the imprint's own montages (`AM_Att05`, `AM_Skill01_L` and the like): its tag stands between the two.
+const IMPRINT_READY: i32 = 28;
+const IMPRINT_GONE: i32 = 940;
+static IMPRINT_CALLED: Effect =
+    Effect { rows: rows(&[buff(1105001020), buff(1105001021)]), duration: Duration::Frames(60), ..BUFF };
+const fn calls_imprint(at: i32, calls: &'static [Change]) -> Bullet {
+    Bullet { at: At::Frame(at), at_hit: calls, ..MARK }
+}
+const fn imprint_stands(called_at: i32, stands: &'static [Change]) -> Bullet {
+    Bullet { at: At::Frame(called_at + IMPRINT_READY), commit: Some(called_at), at_hit: stands, ..MARK }
+}
+const MARK: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
+const CALLS_TWO: &[Change] = &[Change {
+    when: Trigger::If(|f| f.forte(1) >= 6000.0),
+    gives: &[own(&IMPRINT_CALLED)],
+    gains: &[(Forte1, -6000.0)],
+    ..CHANGE
+}];
+const TWO_STAND: &[Change] = &[Change {
+    when: Trigger::Held(&IMPRINT_CALLED),
+    takes: &[own(&IMPRINT_CALLED)],
+    gives: &[own(&PHANTASMIC_IMPRINT).n(2)],
+    ..CHANGE
+}];
+const CALLS_ONE: &[Change] = &[Change {
+    when: Trigger::If(|f| f.forte(1) >= 3000.0),
+    gives: &[own(&IMPRINT_CALLED)],
+    gains: &[(Forte1, -3000.0)],
+    ..CHANGE
+}];
+const ONE_STANDS: &[Change] = &[Change {
+    when: Trigger::Held(&IMPRINT_CALLED),
+    takes: &[own(&IMPRINT_CALLED)],
+    gives: &[own(&PHANTASMIC_IMPRINT)],
+    ..CHANGE
+}];
 
 static BA1: Action = Action {
     label: "Dimming Brush 1",
@@ -95,16 +131,16 @@ static HA: Action = Action {
 static MANIFESTATION: Action = Action {
     label: "Manifestation",
     plays: &[play(M1105, "1105101 AM_Skill01")],
-    casts: &[(Forte1, -6000.0)],
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::If(|f| f.forte(1) >= 6000.0),
-            gives: &[own(&PHANTASMIC_IMPRINT).n(2)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
+    bullets: &[calls_imprint(18, CALLS_TWO), imprint_stands(18, TWO_STAND)],
     cast_position: Grounded,
+    ..ACTION
+};
+static MIDAIR_MANIFESTATION: Action = Action {
+    label: "Manifestation (Mid-Air)",
+    plays: &[play(M1105, "1105103 AM_Skill02_Air")],
+    bullets: &[calls_imprint(24, CALLS_TWO), imprint_stands(24, TWO_STAND)],
+    cast_position: Midair,
+    form_of: Some(&MANIFESTATION),
     ..ACTION
 };
 const IMPRINT_SKILL: Action = Action { node: Node::Forte, holds: &[&PHANTASMIC_IMPRINT], ..ACTION };
@@ -117,9 +153,16 @@ const STROKE: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0])], ..CHANGE }], ..BUFF },
     ..IMPRINT_SKILL
 };
-static STROKE_OF_GENIUS: Action = Action { plays: &[play(M1105, "1105110 AM_Skill03")], ..STROKE };
-static STROKE_OF_GENIUS2: Action = Action {
-    plays: &[play(M1105, "1105111 AM_Skill04")],
+static STROKE_OF_GENIUS: Action =
+    Action { plays: &[play(M1105, "1105110 AM_Skill03")], cast_position: Grounded, ..STROKE };
+static MIDAIR_STROKE: Action = Action {
+    label: "Stroke of Genius (Mid-Air)",
+    plays: &[play(M1105, "1105120 AM_Skill03_Air")],
+    cast_position: Midair,
+    form_of: Some(&STROKE_OF_GENIUS),
+    ..STROKE
+};
+const SECOND_STROKE: Action = Action {
     input_priority: 1,
     holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[0]],
     effect: Effect {
@@ -129,9 +172,15 @@ static STROKE_OF_GENIUS2: Action = Action {
     form_of: Some(&STROKE_OF_GENIUS),
     ..STROKE
 };
-static CREATIONS_ZENITH: Action = Action {
-    label: "Creation's Zenith",
-    plays: &[play(M1105, "1105112 AM_Skill05")],
+static STROKE_OF_GENIUS2: Action =
+    Action { plays: &[play(M1105, "1105111 AM_Skill04")], cast_position: Grounded, ..SECOND_STROKE };
+static MIDAIR_STROKE2: Action = Action {
+    label: "Stroke of Genius (Mid-Air)",
+    plays: &[play(M1105, "1105121 AM_Skill04_Air")],
+    cast_position: Midair,
+    ..SECOND_STROKE
+};
+const ZENITH: Action = Action {
     input_priority: 2,
     holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[1]],
     effect: Effect {
@@ -144,31 +193,55 @@ static CREATIONS_ZENITH: Action = Action {
     },
     ..IMPRINT_SKILL
 };
+static CREATIONS_ZENITH: Action = Action {
+    label: "Creation's Zenith",
+    plays: &[play(M1105, "1105112 AM_Skill05")],
+    cast_position: Grounded,
+    ..ZENITH
+};
+static MIDAIR_ZENITH: Action = Action {
+    label: "Creation's Zenith (Mid-Air)",
+    plays: &[play(M1105, "1105122 AM_Skill05_Air")],
+    cast_position: Midair,
+    form_of: Some(&CREATIONS_ZENITH),
+    ..ZENITH
+};
 static CONJURATION: Action = Action {
     label: "Conjuration",
     input: Input::BasicHold,
     plays: &[play(M1105, "1105015 AM_Attack05")],
+    bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)],
     input_priority: 1,
     after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA1, &MA2],
-    after_casts: &[Cast::AirDodge, Cast::PerfectDodge, Cast::Jump],
+    after_casts: &[Cast::PerfectDodge],
+    cast_position: Grounded,
     node: Node::Forte,
-    casts: &[(Forte1, -3000.0)],
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::If(|f| f.forte(1) >= 3000.0),
-            gives: &[own(&PHANTASMIC_IMPRINT)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
     ..ACTION
 };
-static CONJURATION_TAP: Action =
-    Action { after: &[&MANIFESTATION], in_window: true, ..on_input(&CONJURATION, Input::Basic) };
+static CONJURATION_TAP: Action = Action {
+    after: &[&MANIFESTATION],
+    cast_position: Grounded,
+    in_window: true,
+    ..on_input(&CONJURATION, Input::Basic)
+};
+static MIDAIR_CONJURATION: Action = Action {
+    label: "Conjuration (Mid-Air)",
+    input: Input::BasicHold,
+    plays: &[play(M1105, "1105016 AM_Attack05_Air")],
+    bullets: &[calls_imprint(30, CALLS_ONE), imprint_stands(30, ONE_STANDS)],
+    cast_position: Midair,
+    node: Node::Forte,
+    form_of: Some(&CONJURATION),
+    ..ACTION
+};
+static MIDAIR_CONJURATION_TAP: Action = Action {
+    after: &[&MIDAIR_MANIFESTATION],
+    input_priority: 2,
+    cast_position: Midair,
+    ..on_input(&MIDAIR_CONJURATION, Input::Basic)
+};
 
-static LIVING_CANVAS: Action = Action {
-    label: "Living Canvas",
-    plays: &[play(M1105, "1105040 AM_Burst01")],
+const CANVAS: Action = Action {
     effect: Effect {
         on_cast: Some(|f| {
             let spirits = if f.is_held(&S2) { 27 } else { 21 };
@@ -177,6 +250,15 @@ static LIVING_CANVAS: Action = Action {
         ..BUFF
     },
     ..ACTION
+};
+static LIVING_CANVAS: Action =
+    Action { label: "Living Canvas", plays: &[play(M1105, "1105040 AM_Burst01")], cast_position: Grounded, ..CANVAS };
+static MIDAIR_CANVAS: Action = Action {
+    label: "Living Canvas (Mid-Air)",
+    plays: &[play(M1105, "1105041 AM_Burst01_Air")],
+    cast_position: Midair,
+    form_of: Some(&LIVING_CANVAS),
+    ..CANVAS
 };
 const COORDINATED_SPIRIT: Action = Action { node: Node::Liberation, field: true, ..ACTION };
 static INKLIT_SPIRIT: Action =
@@ -243,18 +325,14 @@ static IVORY_HERALD: Effect = Effect { name: "Zhezhi: Ivory Herald", ..B1105.buf
 static FLOURISH: Effect = Effect {
     name: "Inherent: Flourish",
     rows: rows(&[buff(1105001031)]),
-    at_cast: &[Change {
-        when: Trigger::Cast(&[Cast::Intro]),
-        takes: &[own(&FLOURISH)],
-        gains: &[(Energy, 1500.0)],
-        ..CHANGE
-    }],
+    duration: Duration::Frames(1),
+    tick: Some(Tick { every: Every::Frames(1), fire: Fire::Now(|f| f.gain(&[(Energy, 1500.0)])), ..TICK }),
     ..BUFF
 };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Flourish",
     rows: rows(&[buff(2002202110)]),
-    at_cast: &[Change { when: Trigger::Action(&[&CARVE_AND_DRAW]), gives: &[next(&FLOURISH)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&CARVE_AND_DRAW]), gives: &[qte(&FLOURISH)], ..CHANGE }],
     ..PIECE
 };
 
@@ -355,9 +433,9 @@ pub static ZHEZHI: Loadout = Loadout {
             CONJURATION,
             STROKE_OF_GENIUS.commit(0),
             JUMP,
-            STROKE_OF_GENIUS2.commit(0),
+            MIDAIR_STROKE2.commit(0),
             JUMP,
-            CREATIONS_ZENITH.insta(),
+            MIDAIR_ZENITH.insta(),
             CARVE_AND_DRAW,
         ]]
     },

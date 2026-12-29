@@ -18,9 +18,6 @@ fn span(of: (i32, i32)) -> Option<(i32, i32)> {
 }
 fn action(p: P) -> Value {
     let bullets = p.shots.iter().filter(|s| s.mv > 0.0);
-    // Its time stop bars a swap by itself: that is no block of its data.
-    let stopped = (p.timestop.0 + p.timestop.1).min(p.end_skill);
-    let swap = if p.swap == stopped { 0 } else { p.swap };
     json!({
         "name": p.name,
         "midair": p.action.cast_position == Position::Midair,
@@ -29,7 +26,7 @@ fn action(p: P) -> Value {
         "castPriority": p.cast_priority,
         "animPriority": p.anim_priority,
         "blocks": {
-            "swap": swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
+            "swap": p.swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
             "morph": p.morph, "arrival": p.arrival,
         },
         "timestop": span(p.timestop),

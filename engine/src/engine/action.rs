@@ -173,7 +173,7 @@ pub struct Action {
     pub holds: &'static [E],
     pub lacks: &'static [E],
     pub needs: &'static [Need],
-    // Taken only in the chaining window of the press it comes out of, whatever their priorities.
+    // Taken only in the chaining window of the press it comes out of or past its end, whatever their priorities.
     pub in_window: bool,
     pub end_position: Position,
     pub keeps_chain: bool,
@@ -431,10 +431,6 @@ impl Press {
             own.or(of(last)).or(of(first)).unwrap_or(0)
         };
         let morph = a.blocks.morph.unwrap_or(0);
-        let mut swap = blocked(a.blocks.swap, |p| p.swap);
-        if timestop.1 > 0 {
-            swap = swap.max((timestop.0 + timestop.1).min(end_skill));
-        }
         let hides_break = matches!(cast, Cast::Liberation | Cast::Intro);
         let default_clears = if timestop.1 > 0 { Some(timestop.0) } else { (morph > 0).then_some(0) };
 
@@ -484,7 +480,7 @@ impl Press {
             field_frames: a.field_frames.or(last.and_then(|p| p.field_frames)).unwrap_or(end_skill),
             anim_priority,
             cast_priority: if a.cast_priority != 0 { a.cast_priority } else { first.map_or(0, |p| p.cast_priority) },
-            swap,
+            swap: blocked(a.blocks.swap, |p| p.swap),
             morph,
             arrival: a.blocks.arrival.unwrap_or(morph),
             common: blocked(a.blocks.input, |p| p.input),
@@ -681,7 +677,7 @@ impl Press {
         frame >= self.blocked_until(next) && self.gives_way_to(next, frame)
     }
     pub fn gives_way_to(&self, next: &Press, frame: i32) -> bool {
-        if next.in_window && frame < self.chain_frame {
+        if next.in_window && frame < self.chain_frame.min(self.end_skill) {
             return false;
         }
         let cuts = next.input != Input::None && !next.swap_out;

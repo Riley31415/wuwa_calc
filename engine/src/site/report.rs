@@ -90,6 +90,11 @@ const HALF: f64 = 1e-9;
 fn wait_name(wait: &Wait) -> String {
     format!("Wait {:.2}s for {}", wait.frames as f64 / 60.0, wait.why)
 }
+// `Move 1 (Hold)` to `("Move 1", " (Hold)")`.
+fn noted(name: &str) -> (&str, &str) {
+    let note = name.strip_suffix(')').and_then(|name| name.rfind(" ("));
+    name.split_at(note.unwrap_or(name.len()))
+}
 // Energy, Concerto, the three Forte bars and Offtune.
 const SHOWN: usize = Kind::Offtune as usize + 1;
 // What a moment did to the bars: a gain on one below 0 starts from 0.
@@ -147,13 +152,13 @@ impl<'a> Report<'a> {
         rows.map(settled).collect()
     }
 
-    // `Move 1` to `("Move", 1)`.
+    // `Move 1` to `("Move", 1)`, whatever its note.
     fn stage(&self, row: usize) -> Option<(&'static str, u32)> {
         let (played, press) = (&self.f.rows[row], self.press(row));
         if played.queued || press.triggered || press.wait.is_some() {
             return None;
         }
-        let (stem, last) = played.press.action.label.rsplit_once(' ')?;
+        let (stem, last) = noted(played.press.action.label).0.rsplit_once(' ')?;
         Some((stem, last.parse().ok().filter(|n| *n < 10)?))
     }
     // A press by itself, or the stages of one move pressed in a row with what they queued themselves.
@@ -205,9 +210,18 @@ impl<'a> Report<'a> {
             own_rows.push(row);
         }
         let first = self.name(head);
+        let (first, _) = noted(&first);
+        let mut notes: Vec<&str> = Vec::new();
+        for &row in &stages {
+            let note = noted(self.f.rows[row].press.action.label).1;
+            if !note.is_empty() && !notes.contains(&note) {
+                notes.push(note);
+            }
+        }
+        let note = notes.concat().replace(") (", ", ");
         let digits: String =
             (0..stages.len() as u32).map(|n| (last + 1 + n - stages.len() as u32).to_string()).collect();
-        let name = format!("{}{digits}", &first[..first.len() - 1]);
+        let name = format!("{}{digits}{note}", &first[..first.len() - 1]);
         let shown = *stages.last().unwrap();
         let all = Line { name, parts, rows: [stages, own_rows].concat(), shown, ..alone(head, false) };
         std::iter::once(all).chain(spilled.into_iter().map(|row| alone(row, true))).collect()

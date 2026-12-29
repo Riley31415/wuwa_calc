@@ -224,6 +224,8 @@ static CURTAIN_CALL_SKIPPING_WALTZ: Action =
 static CURTAIN_CALL_SWAP_IN: Action =
     Action { input_priority: 2, holds: &[&CURTAIN_CALL_READY], ..on_input(&CURTAIN_CALL, Input::SwapIn) };
 
+static CURTAIN_CALL_BY_ITSELF: Action = on_input(&CURTAIN_CALL, Input::Auto);
+
 static SUITE_OF_QUIETUS: Action = Action {
     label: "Suite of Quietus",
     plays: &[play(M1608, "1608401 AM_SkillQte")],
@@ -441,16 +443,19 @@ fn set_notes(f: &mut Fight, word: i32) {
     }
 }
 // A full store drops its leftmost Strings or Winds and slides the later notes down for the new one; six Cadenzas drop
-// nothing, and the gain is lost.
+// nothing, and the gain is lost. Resolving Chord locks a full store, and Accidental sleeps while it holds.
 fn gain_note(f: &mut Fight, note: i32) {
-    let accidental = f.is_held(&ACCIDENTAL);
-    f.revoke(&ACCIDENTAL);
+    let locked = f.is_held(&RESOLVING_CHORD);
+    let accidental = !locked && f.is_held(&ACCIDENTAL);
+    if accidental {
+        f.revoke(&ACCIDENTAL);
+    }
     let note = if accidental { CADENZA_NOTE } else { note };
     let word = f.stacks_of(&NOTES);
     let slot = |met: fn(i32) -> bool| (0..12).step_by(2).find(|shift| met((word >> shift) & 3));
     if let Some(free) = slot(|held| held == 0) {
         set_notes(f, word | (note << free));
-    } else if let Some(dropped) = slot(|held| held != CADENZA_NOTE) {
+    } else if let Some(dropped) = slot(|held| held != CADENZA_NOTE).filter(|_| !locked) {
         let notes = word & NOTE_BITS;
         let slid = (notes >> (dropped + 2)) << dropped;
         set_notes(f, (word & !NOTE_BITS) | (notes & ((1 << dropped) - 1)) | slid | (note << 10));
@@ -465,6 +470,9 @@ fn consume_note(f: &mut Fight) {
     set_notes(f, (word & !NOTE_BITS) | left);
     if left == 0 {
         end_maestro(f, false);
+        if !off_field(f) {
+            f.queue_on_field(&CURTAIN_CALL_BY_ITSELF);
+        }
     }
 }
 

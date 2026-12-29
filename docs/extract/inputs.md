@@ -7,7 +7,7 @@ blueprints are run is wuwa_extract's `docs/game/skills.md` "Inputs".
 | --- | --- |
 | `inputs/<resonator id>.json`, `inputs/shared.json` | `python -I extract/engine/inputs.py [slug or id ...] [--to <folder>]` |
 | the conditions it has no words for | `python -I extract/engine/inputs.py --unread` |
-| the comparison with the kits | `python -I extract/engine/inputcheck.py [slug or id ...]`: it builds and runs the `kits` command itself |
+| the comparison with the kits | `python -I extract/engine/inputcheck.py [slug or id ...]`: it runs the `kits` command itself where the calculator is newer than its last answer |
 
 Before them: wuwa_extract's `export/combat/kit/inputs.py`, and its kit build and frame export for all.
 

@@ -1,4 +1,5 @@
 use super::echo::*;
+use crate::buffs::{B10, B11, B12, B13, B16, B17};
 use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
@@ -41,7 +42,8 @@ static MIDNIGHT_VEIL_BURST: Action = Action {
 };
 static MIDNIGHT_VEIL_OUTRO: Effect = Effect {
     name: "Midnight Veil 5pc (outro)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000012003)]),
+    duration: B12.lasts(31000012003),
     stats: &[(DmgBonus, 15.0, HAVOC)],
     ..BUFF
 };
@@ -55,7 +57,8 @@ const EMPYREAN_ANTHEM_FIVE: Effect = Effect {
 };
 static EMPYREAN_ANTHEM_TEAM: Effect = Effect {
     name: "Empyrean Anthem 5pc (team)",
-    duration: Duration::Frames(60 * 4),
+    rows: rows(&[buff(31000013003)]),
+    duration: B13.lasts(31000013003),
     stats: &[(BonusAtk, 20.0, ANY)],
     when: Trigger::Active,
     ..BUFF
@@ -72,13 +75,15 @@ const ETERNAL_RADIANCE_FIVE: Effect = Effect {
 };
 static ETERNAL_RADIANCE_CRIT: Effect = Effect {
     name: "Eternal Radiance 5pc (frazzle)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000011002)]),
+    duration: B11.lasts(31000011002),
     stats: &[(CritRate, 20.0, ANY)],
     ..BUFF
 };
 static ETERNAL_RADIANCE_SPECTRO: Effect = Effect {
     name: "Eternal Radiance 5pc (10 stacks)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000011004)]),
+    duration: B11.lasts(31000011004),
     stats: &[(DmgBonus, 15.0, SPECTRO)],
     ..BUFF
 };
@@ -122,14 +127,16 @@ const FROSTY_RESOLVE_FIVE: Effect = Effect {
 static FROSTY_RESOLVE_LIBERATION: Effect = Effect {
     name: "Frosty Resolve 5pc (liberation)",
     max_stacks: 2,
-    duration: Duration::Frames(60 * 5),
+    rows: rows(&[buff(31000010002)]),
+    duration: B10.lasts(31000010002),
     stats: &[(DmgBonus, 18.0, SKILL)],
     per_stack: true,
     ..BUFF
 };
 static FROSTY_RESOLVE_SKILL: Effect = Effect {
     name: "Frosty Resolve 5pc (skill)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000010004)]),
+    duration: B10.lasts(31000010004),
     stats: &[(DmgBonus, 22.5, GLACIO)],
     ..BUFF
 };
@@ -143,13 +150,15 @@ const GUSTS_OF_WELKIN_FIVE: Effect = Effect {
 };
 static GUSTS_OF_WELKIN_BUFF: Effect = Effect {
     name: "Gusts of Welkin 5pc",
-    duration: Duration::Frames(60 * 20),
+    rows: rows(&[buff(31000016002)]),
+    duration: B16.lasts(31000016002),
     stats: &[(DmgBonus, 15.0, AERO)],
     ..BUFF
 };
 static GUSTS_OF_WELKIN_TEAM: Effect = Effect {
     name: "Gusts of Welkin 5pc (team)",
-    duration: Duration::Frames(60 * 20),
+    rows: rows(&[buff(31000016003)]),
+    duration: B16.lasts(31000016003),
     stats: &[(DmgBonus, 15.0, AERO)],
     ..BUFF
 };
@@ -160,7 +169,8 @@ const WINDWARD_FIVE: Effect = Effect {
 };
 static WINDWARD_BUFF: Effect = Effect {
     name: "Windward Pilgrimage 5pc",
-    duration: Duration::Frames(60 * 10),
+    rows: rows(&[buff(31000017002), buff(31000017003)]),
+    duration: B17.lasts(31000017002),
     stats: &[(CritRate, 10.0, ANY), (DmgBonus, 30.0, AERO)],
     ..BUFF
 };

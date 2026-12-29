@@ -8,14 +8,13 @@ use crate::weapons::gauntlet::{BLAZING_JUSTICE, TRAGICOMEDY};
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const ZANI_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ZANI_ACTION };
+const BASIC_ATTACK: Action = Action { input_priority: 1, lacks: &[&INFERNO_MODE], ..ZANI_ACTION };
+const INFERNO_BASIC: Action = Action { input_priority: 1, holds: &[&INFERNO_MODE], ..ZANI_ACTION };
 
 static INFERNO_MODE: Effect = Effect {
     name: "Zani: Inferno Mode",
     rows: rows(&[buff(1507501005)]),
     duration: B1507.lasts(1507501005),
-    stats: &[(MulMv, 25.0, ANY)],
-    when: Trigger::Action(&[&BA1, &BA2, &BA3, &BA3_FOLLOW_UP, &BREAKTHROUGH, &BA4]),
     lost_at_end: Trigger::Action(&[&THE_LAST_STAND]),
     lost_with_it: &[&CLOCK_OUT_REFILL],
     ..BUFF
@@ -23,7 +22,7 @@ static INFERNO_MODE: Effect = Effect {
 static BLOCK_STANCE: Effect = Effect {
     name: "Zani: Block Stance",
     rows: rows(&[skill(1507701)]),
-    lost_at_cast: Trigger::Action(&[&BA3_FOLLOW_UP]),
+    lost_at_cast: Trigger::Action(&[&BA3_FOLLOW_UP, &INFERNO_BA3_FOLLOW_UP]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -33,6 +32,16 @@ static MA: Action = Action {
     plays: &[play(M1507, "1507601 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    lacks: &[&INFERNO_MODE],
+    also: &[Input::SwapIn],
+    ..ZANI_ACTION
+};
+static INFERNO_MA: Action = Action {
+    label: "Routine Negotiation (Inferno Mode)",
+    plays: &[play(M1507, "1507602 AM_AirAttack_End_2 midair")],
+    cast_position: Midair,
+    end_position: Grounded,
+    holds: &[&INFERNO_MODE],
     also: &[Input::SwapIn],
     ..ZANI_ACTION
 };
@@ -43,8 +52,18 @@ static HA: Action = Action {
     cast_position: Grounded,
     ..ZANI_ACTION
 };
-static DC: Action =
-    Action { label: "Routine Negotiation", plays: &[play(M1507, "1507013 AM_Attack03_2")], ..ZANI_ACTION };
+static DC: Action = Action {
+    label: "Routine Negotiation",
+    plays: &[play(M1507, "1507013 AM_Attack03_2")],
+    lacks: &[&INFERNO_MODE],
+    ..ZANI_ACTION
+};
+static INFERNO_DC: Action = Action {
+    label: "Routine Negotiation (Inferno Mode)",
+    plays: &[play(M1507, "1507809 AM_AttackNormalSP_3_2")],
+    holds: &[&INFERNO_MODE],
+    ..ZANI_ACTION
+};
 static STANDARD_DEFENSE_PROTOCOL: Action = Action {
     label: "Standard Defense Protocol",
     plays: &[play(M1507, "1507701 AM_SkillE_1")],
@@ -89,7 +108,8 @@ static BA2: Action = Action {
     after: &[&BA1, &TARGETED_ACTION],
     ..BASIC_ATTACK
 };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
+static BA2_SWAP_IN: Action =
+    Action { cast_position: Grounded, lacks: &[&INFERNO_MODE], ..on_input(&BA2, Input::SwapIn) };
 static BA3: Action = Action {
     label: "Routine Negotiation 3",
     plays: &[play(M1507, "1507003 AM_Attack03")],
@@ -114,6 +134,46 @@ static BA4: Action = Action {
     plays: &[play(M1507, "1507005 AM_Attack04_2")],
     after: &[&BREAKTHROUGH],
     ..BASIC_ATTACK
+};
+static INFERNO_BA1: Action = Action {
+    label: "Routine Negotiation 1 (Inferno Mode)",
+    plays: &[play(M1507, "1507801 AM_AttackNormalSP_1")],
+    cast_position: Grounded,
+    input_priority: 0,
+    ..INFERNO_BASIC
+};
+static INFERNO_BA2: Action = Action {
+    label: "Routine Negotiation 2 (Inferno Mode)",
+    plays: &[play(M1507, "1507802 AM_AttackNormalSP_2")],
+    after: &[&INFERNO_BA1, &TARGETED_ACTION, &NIGHTFALL],
+    ..INFERNO_BASIC
+};
+static INFERNO_BA2_SWAP_IN: Action =
+    Action { cast_position: Grounded, holds: &[&INFERNO_MODE], ..on_input(&INFERNO_BA2, Input::SwapIn) };
+static INFERNO_BA3: Action = Action {
+    label: "Routine Negotiation 3 (Inferno Mode)",
+    plays: &[play(M1507, "1507803 AM_AttackNormalSP_3")],
+    after: &[&INFERNO_BA2, &INFERNO_MA],
+    ..INFERNO_BASIC
+};
+static INFERNO_BA3_FOLLOW_UP: Action = Action {
+    label: "Routine Negotiation 3 (Follow-Up, Inferno Mode)",
+    plays: &[play(M1507, "1507808 AM_AttackNormalSP_3_1")],
+    after: &[&STANDARD_DEFENSE_PROTOCOL],
+    holds: &[&BLOCK_STANCE, &INFERNO_MODE],
+    ..INFERNO_BASIC
+};
+static INFERNO_BREAKTHROUGH: Action = Action {
+    label: "Breakthrough (Inferno Mode)",
+    plays: &[play(M1507, "1507804 AM_AttackNormalSP_4")],
+    after: &[&INFERNO_BA3, &INFERNO_BA3_FOLLOW_UP, &INFERNO_DC],
+    ..INFERNO_BASIC
+};
+static INFERNO_BA4: Action = Action {
+    label: "Routine Negotiation 4 (Inferno Mode)",
+    plays: &[play(M1507, "1507807 AM_AttackNormalSP_5_1")],
+    after: &[&INFERNO_BREAKTHROUGH],
+    ..INFERNO_BASIC
 };
 
 const HEAVY_SLASH: Action = Action { node: Node::Forte, holds: &[&INFERNO_MODE], ..ZANI_ACTION };
@@ -425,7 +485,7 @@ pub static ZANI: Loadout = Loadout {
                 rotation![IMMEDIATE_EXECUTION.previsit(), TARGETED_ACTION, REKINDLE],
                 first,
                 slashes.clone(),
-                rotation![BEACON_FOR_THE_FUTURE, SWAP_IN, BA2.insta()],
+                rotation![BEACON_FOR_THE_FUTURE, SWAP_IN, INFERNO_BA2.insta()],
                 slashes.clone(),
                 rotation![THE_LAST_STAND, STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP.insta(), CAPITANEUS, SWAP],
                 rotation![IMMEDIATE_EXECUTION],

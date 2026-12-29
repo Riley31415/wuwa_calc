@@ -1,4 +1,5 @@
 use super::echo::*;
+use crate::buffs::{B18, B20, B21, B22, B23, B6000167};
 use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
@@ -48,7 +49,8 @@ const CROWN_OF_VALOR_THREE: Effect = Effect {
 static CROWN_STACKS: Effect = Effect {
     name: "Crown of Valor",
     max_stacks: 5,
-    duration: Duration::Frames(60 * 4),
+    rows: rows(&[buff(31000020007), buff(31000020008)]),
+    duration: B20.lasts(31000020007),
     stats: &[(BonusAtk, 6.0, ANY), (CritDmg, 4.0, ANY)],
     per_stack: true,
     ..BUFF
@@ -83,13 +85,15 @@ const FLAMEWING_SHADOW_THREE: Effect = Effect {
 };
 static FLAMEWING_SHADOW_ECHO: Effect = Effect {
     name: "Flamewing's Shadow 3pc (echo)",
-    duration: Duration::Frames(60 * 6),
+    rows: rows(&[buff(31000022014)]),
+    duration: B22.lasts(31000022014),
     stats: &[(CritRate, 20.0, HEAVY)],
     ..BUFF
 };
 static FLAMEWING_SHADOW_HEAVY: Effect = Effect {
     name: "Flamewing's Shadow 3pc (heavy)",
-    duration: Duration::Frames(60 * 6),
+    rows: rows(&[buff(31000022015)]),
+    duration: B22.lasts(31000022015),
     stats: &[(CritRate, 20.0, ECHO)],
     ..BUFF
 };
@@ -106,12 +110,18 @@ const LAW_OF_HARMONY_THREE: Effect = Effect {
     grants: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&LAW_OF_HARMONY_SELF)], ..CHANGE }],
     ..PIECE
 };
-static LAW_OF_HARMONY_SELF: Effect =
-    Effect { name: "Law of Harmony", duration: Duration::Frames(60 * 4), stats: &[(DmgBonus, 30.0, HEAVY)], ..BUFF };
+static LAW_OF_HARMONY_SELF: Effect = Effect {
+    name: "Law of Harmony",
+    rows: rows(&[buff(31000021022)]),
+    duration: B21.lasts(31000021022),
+    stats: &[(DmgBonus, 30.0, HEAVY)],
+    ..BUFF
+};
 static LAW_OF_HARMONY_TEAM: Effect = Effect {
     name: "Law of Harmony (team)",
     max_stacks: 4,
-    duration: Duration::Frames(60 * 30),
+    rows: rows(&[buff(31000021023)]),
+    duration: B21.lasts(31000021023),
     apply: Some(|f, row| row.add(DmgBonus, 4.0 * f.team_stacks(&LAW_OF_HARMONY_TEAM) as f64, ECHO)),
     lost_with_it: &[&LAW_OF_HARMONY_ECHOES],
     ..BUFF
@@ -124,7 +134,8 @@ fn threnodian_leviathan(_: &mut Mainslot, casts: &mut Vec<Action>) {
 static CORE_OF_COLLAPSE: Effect = Effect {
     name: "Core of Collapse",
     max_stacks: 8,
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(280033010)]),
+    duration: B6000167.lasts(280033010),
     every_hit: Some(|f| {
         let struck = f.hit().is_some_and(|s| s.mv > 0.0) && !f.is_type(STATUS);
         if struck && f.is_active() && !f.is_held(&CORE_GAP) {
@@ -135,7 +146,8 @@ static CORE_OF_COLLAPSE: Effect = Effect {
     }),
     ..BUFF
 };
-static CORE_GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
+static CORE_GAP: Effect =
+    Effect { rows: rows(&[buff(280033001), buff(280033004)]), duration: B6000167.cooldown(280033001), ..BUFF };
 static COLLAPSE: Action = Action {
     label: "Echo - Core of Collapse",
     element: HAVOC,
@@ -157,7 +169,8 @@ const THREAD_OF_SEVERED_FATE_THREE: Effect = Effect {
 };
 static THREAD_OF_SEVERED_FATE_BUFF: Effect = Effect {
     name: "Thread of Severed Fate",
-    duration: Duration::Frames(60 * 5),
+    rows: rows(&[buff(31000023002), buff(31000023003)]),
+    duration: B23.lasts(31000023002),
     stats: &[(BonusAtk, 20.0, ANY), (DmgBonus, 30.0, LIBERATION)],
     ..BUFF
 };
@@ -171,13 +184,15 @@ const CLAWPRINT_FIVE: Effect = Effect {
 };
 static CLAWPRINT_TEAM: Effect = Effect {
     name: "Flaming Clawprint 5pc (team)",
-    duration: Duration::Frames(60 * 35),
+    rows: rows(&[buff(31000018002)]),
+    duration: B18.lasts(31000018002),
     stats: &[(DmgBonus, 15.0, FUSION)],
     ..BUFF
 };
 static CLAWPRINT_BUFF: Effect = Effect {
     name: "Flaming Clawprint 5pc",
-    duration: Duration::Frames(60 * 35),
+    rows: rows(&[buff(31000018003)]),
+    duration: B18.lasts(31000018003),
     stats: &[(DmgBonus, 20.0, LIBERATION)],
     ..BUFF
 };

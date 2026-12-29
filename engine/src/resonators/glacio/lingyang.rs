@@ -5,6 +5,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::BLAZING_JUSTICE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
@@ -60,7 +61,8 @@ static FURIOUS_READY: Effect = Effect {
 static ROARS_READY: Effect = Effect {
     name: "Lingyang: Feral Roars Ready",
     rows: rows(&[tag(-1862737472)]),
-    lost_at_cast: Trigger::Action(&[&FERAL_ROARS]),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&FURIOUS_PUNCHES])),
     ..BUFF
 };
 static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.buff(1104101050) };
@@ -148,7 +150,12 @@ static MA: Action = Action {
     ..BASIC_ATTACK
 };
 static MA_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA, Input::SwapIn) };
-static DC: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104080 AM_LimitAtt")], ..LINGYANG_ACTION };
+static DC: Action = Action {
+    label: "Majestic Fists",
+    plays: &[play(M1104, "1104080 AM_LimitAtt")],
+    bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
+    ..LINGYANG_ACTION
+};
 
 static ANCIENT_ARTS: Action = Action {
     label: "Ancient Arts",
@@ -181,7 +188,7 @@ static FURIOUS_PUNCHES: Action = Action {
                 f.chain_as(if f.after(&FERAL_ROARS) { BA2.press() } else { last });
             }
         }),
-        at_cast: &[Change { gives: &[own(&ROARS_READY)], ..CHANGE }],
+        at_cast: &[Change { when: Trigger::If(|f| f.after(&BA4)), gives: &[own(&ROARS_READY)], ..CHANGE }],
         ..BUFF
     },
     ..LINGYANG_ACTION

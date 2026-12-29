@@ -22,11 +22,12 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   by the watch; the game's `DoCheckInterrupt`). one with no priority (0) is weighed against nothing. a press on no input
   (`Input::None`) is weighed by none either, and nor is a swap or an Outro: only the press's `swap` block holds those
   off
-- an `in_window` press comes out of another only from that one's `chain_frame` on, whatever the two priorities, and
-  never out of one with no window (`Press::gives_way_to()`). the game's input blueprint asks `GetSkillAcceptInput()`
-  before it names such a skill: `BaseSkillComponent.IsMainSkillEasyInterrupt`, up from the start of `S:NextAtt` to its
-  end or the skill's (`TsAnimNotifyStateNextAtt`, `DoSkillEnd`). only a cut is held to it: with nothing playing (after
-  a wait, as a visit opens) the game refuses the press and the engine does not
+- an `in_window` press comes out of another only from that one's `chain_frame` on or once it has ended, whatever the
+  two priorities (`Press::gives_way_to()`): out of one with no window, at its `end_skill`. the game's input blueprint
+  asks `GetSkillAcceptInput()` before it names such a skill (`BaseSkillComponent.IsMainSkillEasyInterrupt`, up from the
+  start of `S:NextAtt` to its end or the skill's: `TsAnimNotifyStateNextAtt`, `DoSkillEnd`), or `IsMainSkillReadyEnd()`,
+  which is true past the skill's end and with nothing playing. a branch that asks the first alone is refused there in
+  the game, and not in the engine
 - a dodge or a jump is weighed like any press. the plain grounded dodge casts at 6 and holds 6, 20 frames back (MaleXL
   18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward (window at 20, end at 54), no swap
   through 12; the jump casts at 8, the game's `jump_priority`, holds nothing and blocks input for its 7-frame take-off
@@ -61,13 +62,15 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
 # blocks
 - `Blocks` are the game's tags a press puts on its owner that refuse other presses, each its frames from
   the cast; a press one refuses waits it out (`blocked_until()`), past the skill's end too, and a cut ends them:
-  - `swap`, 不能切人: an Outro or a swap (`no_swap_until`), the only thing that holds one back, raised by the
-    engine to a `timestop`'s end (capped at `end_skill`). the tag is `S:AddTag`'s or `S:Burst`'s
-    (`TsAnimNotifyStateBurst`), and most Liberations hold it to their time stop's end
-    - the game refuses a swap by the tag (`CooperationController.TryCooperate`) and, for the keys, while a cutscene
-      camera plays (`BlockInputDistribute`), not by the time stop. the engine holds one longer than the game on
-      Xiangli Yao's Liberation (tag and camera to 180, stop to 260), Carlotta's first (204, 234) and Shorekeeper's
-      (180, 208)
+  - `swap`, 不能切人: an Outro or a swap (`no_swap_until`), the only thing that holds one back. the tag is
+    `S:AddTag`'s, `S:Burst`'s (`TsAnimNotifyStateBurst`) or the skill's own row's, and most Liberations hold it to their
+    time stop's end
+    - a time stop holds no swap: the game refuses one by the tag (`CooperationController.TryCooperate`; its handlers and
+      `SceneTeamItem.CanGoBattle` ask nothing of a stop) and, for the keys, while a cutscene camera plays (below).
+      `TimeController.StartTimeStopRequest` pauses buffs, cooldowns and the team's bars alone. so a swap comes out
+      inside the stop of Xiangli Yao's Liberation (180 of 260), Carlotta's first (204 of 234), Shorekeeper's (179 of
+      208), Galbrena's (207 of 210) and Cartethyia's (300 of 302). read from the client: the server's answer to it is
+      not
     - the next press ends it as it cuts the montage (`TsAnimNotifyStateBurst.K2_NotifyEnd`), unless that press is a
       `Summon`, which plays beside the montage: Mortefi's Liberation holds 3 frames on past Hecate, none past a
       transform
@@ -80,11 +83,12 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   - `dodge`, 不可闪避/禁止闪避: the dodge inputs; a perfect dodge's runs 22-39 frames, past its window on most bodies
   - `jump`, 禁止跳跃: the jump input
   - `echo`: the Echo input, from a cutscene camera alone
-  - a cutscene camera refuses the swap, dodge, jump and echo keys alike (`BlockInputDistribute` lets `CharacterSkillInput`
-    through alone: basic, skill and Liberation), so its last frame is in those four blocks where no tag stands longer:
-    Jiyan's Liberation to 149 (tag 109), Verina's 135 (106), Lynae's 247 (240). it runs in the caster's game time, a
-    skill that interrupts the press ends it, and no player setting turns it off. a key pressed while it plays is
-    dropped, not kept: an echo out of Lynae's Liberation, whose window opens at 240, is pressed at 247 and out at 257
+  - a cutscene camera refuses the swap, dodge, jump and echo keys alike (`BlockInputDistribute` lets
+    `CharacterSkillInput` through alone: basic, skill and Liberation), so its last frame is in those four blocks where
+    no tag stands longer: Jiyan's Liberation to 149 (tag 109), Verina's 135 (106), Lynae's 247 (240). it runs in the
+    caster's game time, a skill that interrupts the press ends it, and no player setting turns it off. a key pressed
+    while it plays is dropped, not kept: an echo out of Lynae's Liberation, whose window opens at 240, is pressed at 247
+    and out at 257
   - the Tune Break alone, worked out by the engine: a Liberation's and an Intro's `end_skill`, as the game hides the
     button until the skill ends (`docs/engine/fight.md` # the Tune Break button), its window and priority drops aside
 - the dodge lockout (below) is a buff, not a block: it outlives the press
@@ -178,7 +182,9 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
 - not a held input: instant, hit and commit aim at 0 / the nth hit / the nth commit (the last by default) and take the
   first frame f from the target either way makes, searched past the animation's end (to the last hit still landing)
   (`tapped_out()`):
-  - precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through every frame from the aim to f
+  - precise, aimed at f - `INPUT_PRECISION` (from the target on), castable through every frame from the aim to f. so a
+    press the game refuses on a tag comes out 10 frames after the tag goes, the player's part and not the game's:
+    Xuanling's Feather Fall out of her Heavy, refused for its first 67 frames
   - buffered (never a swap), only on the frame the game replays it (# the window and the end), and only where it was
     shut on the frame before the press's last commit, as a press open there would come out as it is pressed (Suoming's
     Basic 1 into Skill, open throughout: precise). or, past the skill's end, castable at f after `INPUT_PRECISION`
@@ -211,8 +217,8 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
   mainslot echoes takes one swap after it
 - a swap waits for the cooldown of the press the next one opens on, and an Outro for that of the Intro it hands to;
   nothing else of the next visit is planned ahead (a press short of a charge waits it out inside that visit), but for a
-  kit's own hold (`hold_before`, giving a `Wait`: Phrolova's Hecate). the arriving Intro is picked once the Outro
-  handing to it is cast, its `holds` reading what that Outro handed over
+  kit's own hold (`hold_before`, giving a `Wait`: Phrolova's Hecate, Rebecca's Hot Hand, which her rotations open
+  on). the arriving Intro is picked once the Outro handing to it is cast, its `holds` reading what that Outro handed over
 - a written `SWAP` has no frames and no cast, a dimmed row, read as `Swap - Grounded` / `Swap - Mid-air` for where the
   one swapped in will stand. it closes its chain or section, never right before an Outro. the cast of a `SWAP` or of an
   Outro is the only thing that takes a resonator off the field (lost on swap, the field handed on); the press before it

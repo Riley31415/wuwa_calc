@@ -1,25 +1,23 @@
 use super::ranks;
+use crate::buffs::B21010024;
 use crate::engine::prelude::*;
 
-static CONCERTO_GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
-pub fn concerto_on(f: &mut Fight, cast: Cast, amount: f64) {
-    if f.casting(cast) && !f.is_held(&CONCERTO_GAP) {
+pub fn concerto_on(f: &mut Fight, cast: Cast, amount: f64, gap: E) {
+    if f.casting(cast) && !f.is_held(gap) {
         f.gain(&[(Concerto, amount)]);
-        f.apply(&CONCERTO_GAP, 1);
+        f.apply(gap, 1);
     }
 }
 
-static WINDOW: Effect =
-    Effect { duration: Duration::Frames(60 * 10), lost_on_swap: true, lost_with_it: &[&COUNTED, &ECHOES], ..BUFF };
-static WINDOW_GAP: Effect = Effect { duration: Duration::Frames(60 * 10), ..BUFF };
+pub const ECHO_WINDOW: Effect = Effect { lost_on_swap: true, lost_with_it: &[&COUNTED, &ECHOES], ..BUFF };
 static COUNTED: Effect = Effect { max_stacks: 2, ..BUFF };
 static ECHOES: Effect = BUFF;
-pub fn stack_per_echo(f: &mut Fight, stacks: E) {
-    if (f.casting(Cast::Intro) || f.casting(Cast::Basic)) && !f.is_held(&WINDOW_GAP) {
-        f.apply(&WINDOW, 1);
-        f.apply(&WINDOW_GAP, 1);
+pub fn stack_per_echo(f: &mut Fight, window: E, gap: E, stacks: E) {
+    if (f.casting(Cast::Intro) || f.casting(Cast::Basic)) && !f.is_held(gap) {
+        f.apply(window, 1);
+        f.apply(gap, 1);
     }
-    let counts = f.casting(Cast::Echo) && f.is_held(&WINDOW) && f.stacks_of(&COUNTED) < 2;
+    let counts = f.casting(Cast::Echo) && f.is_held(window) && f.stacks_of(&COUNTED) < 2;
     if counts && f.first_echo(&ECHOES) {
         f.apply(&COUNTED, 1);
         f.apply(stacks, 1);
@@ -48,7 +46,7 @@ macro_rules! after_tune_break {
 pub(super) use after_tune_break;
 
 pub const CONCERTO_ON_SKILL: [Effect; 5] = ranks!(R => {
-    static GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
+    static GAP: Effect = Effect { rows: rows(&[buff(110002102)]), duration: B21010024.cooldown(110002102), ..BUFF };
     Effect {
         grants: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Not(&Trigger::Held(&GAP))]),
@@ -61,16 +59,21 @@ pub const CONCERTO_ON_SKILL: [Effect; 5] = ranks!(R => {
 });
 
 macro_rules! gaze {
-    ($weapon:literal) => {
+    ($of:ident, $weapon:literal) => {
         const {
             ranks!(R => {
                 static INTERGALACTIC_GAZE: Effect = Effect {
                     name: concat!($weapon, ": Intergalactic Gaze"),
-                    duration: Duration::Frames(60 * 16),
+                    rows: rows(&[buff(110007103)]),
+                    duration: $of.lasts(110007103),
                     stats: &[(BonusAtk, [10.0, 12.5, 15.0, 17.5, 20.0][R], ANY)],
                     ..BUFF
                 };
-                static GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
+                static GAP: Effect = Effect {
+                    rows: rows(&[buff(110007101)]),
+                    duration: $of.cooldown(110007101),
+                    ..BUFF
+                };
                 Effect {
                     grants: &[Change {
                         when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Not(&Trigger::Held(&GAP))]),

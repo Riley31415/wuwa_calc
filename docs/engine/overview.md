@@ -30,9 +30,9 @@ in `engine/`:
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and what a fight scores: the table after |
 | `build.rs` | turns `actions/`, `buffs/`, `passives/` and `bullets/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
-| `src/buffs.rs` | what a kit takes from `extract/data/buffs/` |
+| `src/buffs.rs` | what a kit takes from `extract/data/buffs/`, and a piece of gear from its entry's `rows` |
 | `src/bullets.rs` | what it takes from `extract/data/bullets/`: how long a bullet lives, when it hits and fires others |
-| `src/cooldowns.rs` | what it takes from `extract/data/passives/`, and of a skill from `actions/`: cooldowns, charges, the next stage's window |
+| `src/cooldowns.rs` | what they take from `extract/data/passives/` and an entry's `passives`, and of a skill from `actions/`: cooldowns, charges, the next stage's window |
 | `src/gear/seconds.rs` | the one place that reads the data's seconds, as an exact `Time` (`engine/time.rs`) or as frames |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `extract/data/gear/`, and what each resonator is from `extract/data/resonators.json` |
 | `src/site/` | what a page asks and is answered (`docs/engine/pages.md`), the precompute (`docs/engine/precompute.md`) and the `kits` command |
@@ -74,7 +74,7 @@ cargo test --release
 cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
-cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/engine/check.py and inputcheck.py
+cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/look.py, extract/engine/check.py and inputcheck.py
 cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
                                                  # folder too, only those not kept there (docs/engine/precompute.md)
 cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib

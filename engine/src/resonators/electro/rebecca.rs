@@ -225,6 +225,7 @@ const fn volley(frames: i32) -> Action {
         kind: BASIC,
         cast_priority: 10,
         end_skill: Some(frames),
+        blocks: Blocks { swap: Some(frames), ..BLOCKS },
         timestop: Some((0, frames)),
         motion_stop: Some((0, frames)),
         holds: LOADED,
@@ -261,8 +262,6 @@ const BOOM_DEF: Action = Action {
 static BOOM: Action = Action { input: Input::Auto, after: &[&VOLLEY3], ..BOOM_DEF };
 static BOOM_EARLY: Action = Action { input: Input::LiberationHold, form_of: Some(&BOOM), ..BOOM_DEF };
 
-// Not in the kit: keeps her from arriving before Hot Hand has refilled.
-static INTRO_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60 * 24), ..COOLDOWN };
 static YO_COOLDOWN: Effect = Effect {
     name: "Rebecca: Yo, It's Big Boomin' Time! (Hack cooldown)",
     ..hack_cooldown(rows(&[passive(1308700016)]))
@@ -270,7 +269,6 @@ static YO_COOLDOWN: Effect = Effect {
 static YO_BIG_BOOMIN_TIME: Action = Action {
     label: "Yo, It's Big Boomin' Time!",
     plays: &[play(M1308, "1308511 AM_QTE_S")],
-    shared_cooldown: Some(&INTRO_COOLDOWN),
     lacks: &[&GUTS],
     bullets: &[changes_gun(58, TO_GUTS)],
     effect: Effect { on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
@@ -283,7 +281,6 @@ static HEY_COOLDOWN: Effect = Effect {
 static HEY_LEADHEAD: Action = Action {
     label: "Hey, Leadhead, Come 'n' Get Me!",
     plays: &[play(M1308, "1308501 AM_QTE_M_Start01")],
-    shared_cooldown: Some(&INTRO_COOLDOWN),
     bullets: &[changes_gun(32, TO_HUNTRESS)],
     effect: Effect { on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..IN_GUTS
@@ -472,13 +469,37 @@ static HOT_HAND: Effect = Effect {
     tick: Some(Tick {
         fire: Fire::Now(|f| {
             if refills(f) {
-                f.gain(&[(Forte2, 2.0)]);
+                f.gain(&[(Forte2, HOT_HAND_A_TICK)]);
             }
         }),
         ..B1308.ticks(1308102001)
     }),
     ..BUFF
 };
+const HOT_HAND_A_TICK: f64 = 2.0;
+const HOT_HAND_EVERY: Time = B1308.period(1308102001);
+// Her rotations open on a full Hot Hand. S3's Intros fill it, once the last one is spent.
+fn until_hot_hand(f: &Fight, next: P) -> Option<Wait> {
+    if next.cast != Cast::Intro {
+        return None;
+    }
+    let her = f.member_of(&REBECCA_RESONATOR);
+    let spending = f.stacks_on(her, &A_GIRL) > 0;
+    let missing = if f.stacks_on(her, &S3) > 0 {
+        0.0
+    } else if spending {
+        FULL_HOT_HAND
+    } else {
+        FULL_HOT_HAND - f.members[her].bars[Forte2]
+    };
+    let ticks = (missing / HOT_HAND_A_TICK).ceil() as i32;
+    let mut full_in = f.left(her, &A_GIRL);
+    if ticks > 0 {
+        full_in += Time::units(HOT_HAND_EVERY.in_units() * ticks) - f.progress(&f.held(her, &HOT_HAND)?);
+    }
+    let frames = f.clock.game + full_in.due() - f.clock.game_of(f.free_at());
+    (full_in.is_some() && frames > 0).then(|| Wait::game(frames, Reason::Named("Hot Hand")))
+}
 
 static TAG_YOURE_IT: Effect = Effect { name: "Inherent: Tag, You're It!", ..B1308.buff(1308800002) };
 static TAG_YOURE_IT_TBB: Effect = Effect { name: "Inherent: Tag, You're It! (team)", ..B1308.buff(1308800005) };
@@ -595,7 +616,8 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
         at_start: &[Change { gives: &[own(&HUNTRESS), own(&HOT_HAND), enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
         on_cast: Some(|f| {
             let intro = f.casting(Cast::Intro);
-            if f.forte(2) < FULL_HOT_HAND || f.is_held(&A_GIRL) || !intro && !f.casting(Cast::Skill) {
+            let full = f.forte(2) >= FULL_HOT_HAND || intro && f.is_held(&S3);
+            if !full || f.is_held(&A_GIRL) || !intro && !f.casting(Cast::Skill) {
                 return;
             }
             f.apply(&A_GIRL, 1);
@@ -614,6 +636,7 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
+    hold_before: Some(until_hot_hand),
     max_forte: Some([12000.0, FULL_HOT_HAND, 0.0]),
     ..resonator!(1308, "Rebecca")
 };

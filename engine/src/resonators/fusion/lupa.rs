@@ -165,6 +165,13 @@ static WOLFS_CLAW: Action = Action {
     casts: FOR_WOLFAITH,
     ..ACTION
 };
+static WOLFS_CLAW_TAP: Action = Action {
+    input_priority: 2,
+    after: &[&FIRESTRIKE, &SECOND_FIRESTRIKE, &WOLFS_GNAWING],
+    cast_position: Grounded,
+    needs: SECOND_WOLFAITH,
+    ..on_input(&WOLFS_CLAW, Input::Basic)
+};
 
 const HUNT_SKILL: Action = Action { bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }], ..ACTION };
 static SHEWOLFS_HUNT: Action = Action {

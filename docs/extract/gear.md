@@ -50,6 +50,8 @@ the calculator refuses it until its Rust is written; every sonata and weapon doe
 
 ## Times
 
+The calculator reads each time from here by its row (`docs/engine/data.md` # gear).
+
 `rows` has the times of every buff row an entry's effects lead to, by its id, and `passives` the cooldowns of the passives
 among them: the keys of a resonator's row (# resonators) less what it pays. A row with none is not there.
 
@@ -57,7 +59,7 @@ among them: the keys of a resonator's row (# resonators) less what it pays. A ro
   by rank would be `{"ranks": [..]}`: none does
 - `extends` is how much longer a row makes what is left of the buffs it names, `upTo` the most it leaves
 - `unread` says why a row or a passive was not read: a passive that does something other than give a buff, or a row that
-  is named and is not in the export. The export does not follow a weapon's `OverflowEffects`, nor what a passive's
+  is named and is not in the export. The calculator has such a time by hand (`docs/kits.md` # weapons). The export does not follow a weapon's `OverflowEffects`, nor what a passive's
   `Customize` script gives, so those rows' times are missing
 - What a row pays is not there, only in `--show`: an entry's `buffs`
 

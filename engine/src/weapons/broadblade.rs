@@ -1,4 +1,5 @@
 use super::ranks;
+use crate::buffs::{B21010016, B21010026, B21010036, B21010046, B21010056, B21010066, B21010076};
 use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
@@ -15,14 +16,16 @@ loaded! { [Weapon]:
 const THUNDERFLARE_DOMINION_GEAR: [Effect; 5] = ranks!(R => {
     static HEAVY_DMG: Effect = Effect {
         name: "Thunderflare Dominion: Thunderblaze Eminence (intro/skill)",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110027016)]),
+        duration: B21010046.lasts(110027016),
         stats: &[(DmgBonus, [20.0, 25.0, 30.0, 35.0, 40.0][R], HEAVY)],
         ..BUFF
     };
     static DEF_IGNORE: Effect = Effect {
         name: "Thunderflare Dominion: Thunderblaze Eminence (shield)",
         max_stacks: 5,
-        duration: Duration::Frames(60 * 7),
+        rows: rows(&[buff(110027026)]),
+        duration: B21010046.lasts(110027026),
         stats: &[(DefIgnore, [7.2, 8.4, 9.6, 10.8, 12.0][R], HEAVY)],
         per_stack: true,
         ..BUFF
@@ -39,18 +42,20 @@ const THUNDERFLARE_DOMINION_GEAR: [Effect; 5] = ranks!(R => {
 const WILDFIRE_MARK_GEAR: [Effect; 5] = ranks!(R => {
     static TEAM: Effect = Effect {
         name: "Wildfire Mark: Blazing Starfire (team)",
-        duration: Duration::Frames(60 * 30),
+        rows: rows(&[buff(110024014)]),
+        duration: B21010036.lasts(110024014),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], FUSION)],
         ..BUFF
     };
-    static EXTENDED: Effect = BUFF;
+    static EXTENDED: Effect = Effect { rows: rows(&[buff(110024012), buff(110024013)]), ..BUFF };
     static BLAZING_STARFIRE: Effect = Effect {
         name: "Wildfire Mark: Blazing Starfire",
-        duration: Duration::Frames(60 * 6),
+        rows: rows(&[buff(110024011)]),
+        duration: B21010036.lasts(110024011),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], LIBERATION)],
         on_hit: Some(|f| {
             if f.is_type(HEAVY) && !f.is_held(&EXTENDED) {
-                f.extend(&BLAZING_STARFIRE, Time::frames(60 * 4));
+                f.extend(&BLAZING_STARFIRE, const { B21010036.extends(110024013) });
                 f.apply(&EXTENDED, 1);
                 f.apply_on(f.team(), &TEAM, 1);
             }
@@ -72,7 +77,8 @@ const JINGRAN_SIG_GEAR: [Effect; 5] = ranks!(R => {
     static NATURES_ORDER: Effect = Effect {
         name: "Thousandfold Deliverance: Nature's Order",
         max_stacks: 6,
-        duration: Duration::Frames(60 * 7),
+        rows: rows(&[buff(110053105)]),
+        duration: B21010076.lasts(110053105),
         lost_on_swap: true,
         stats: &[(CritDmg, [4.0, 5.0, 6.0, 7.0, 8.0][R], ANY)],
         per_stack: true,
@@ -87,7 +93,8 @@ const JINGRAN_SIG_GEAR: [Effect; 5] = ranks!(R => {
     static CRADLE_SPENT: Effect = Effect {
         name: "Thousandfold Deliverance: Cradle of Life (spent)",
         max_stacks: 2,
-        duration: Duration::Frames(60 * 2),
+        rows: rows(&[buff(110053103)]),
+        duration: B21010076.lasts(110053103),
         stats: &[(DefIgnore, [15.0, 17.5, 20.0, 22.5, 25.0][R], HEAVY)],
         per_stack: true,
         ..BUFF
@@ -95,7 +102,8 @@ const JINGRAN_SIG_GEAR: [Effect; 5] = ranks!(R => {
     static CRADLE_OF_LIFE: Effect = Effect {
         name: "Thousandfold Deliverance: Cradle of Life",
         max_stacks: 6,
-        duration: Duration::Frames(60 * 7),
+        rows: rows(&[buff(110053003)]),
+        duration: B21010076.lasts(110053003),
         lost_on_swap: true,
         on_cast: Some(|f| {
             if f.casting(Cast::Heavy) {
@@ -129,14 +137,16 @@ const KUMOKIRI_GEAR: [Effect; 5] = ranks!(R => {
     }
     static TEAM: Effect = Effect {
         name: "Kumokiri: Thread of Fate (team)",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110036109), buff(110036110), buff(110036111), buff(110036112), buff(110036113), buff(110036114)]),
+        duration: B21010056.lasts(110036109),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], ANY)],
         ..BUFF
     };
     static THREAD_OF_FATE: Effect = Effect {
         name: "Kumokiri: Thread of Fate",
         max_stacks: 3,
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110036104)]),
+        duration: B21010056.lasts(110036104),
         stats: &[(DmgBonus, [8.0, 10.0, 12.0, 14.0, 16.0][R], LIBERATION)],
         per_stack: true,
         every_hit: Some(|f| {
@@ -165,7 +175,8 @@ const VERDANT_SUMMIT_GEAR: [Effect; 5] = ranks!(R => {
     static SWORDSWORN: Effect = Effect {
         name: "Verdant Summit: Swordsworn",
         max_stacks: 2,
-        duration: Duration::Frames(60 * 14),
+        rows: rows(&[buff(110004211)]),
+        duration: B21010016.lasts(110004211),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], HEAVY)],
         per_stack: true,
         ..BUFF
@@ -183,13 +194,15 @@ const VERDANT_SUMMIT_GEAR: [Effect; 5] = ranks!(R => {
 const AGES_OF_HARVEST_GEAR: [Effect; 5] = ranks!(R => {
     static DIVINE_BLESSING_INTRO: Effect = Effect {
         name: "Ages of Harvest: Divine Blessing (intro)",
-        duration: Duration::Frames(60 * 12),
+        rows: rows(&[buff(110006906)]),
+        duration: B21010026.lasts(110006906),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], SKILL)],
         ..BUFF
     };
     static DIVINE_BLESSING_SKILL: Effect = Effect {
         name: "Ages of Harvest: Divine Blessing (skill)",
-        duration: Duration::Frames(60 * 12),
+        rows: rows(&[buff(110006921)]),
+        duration: B21010026.lasts(110006921),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], SKILL)],
         ..BUFF
     };
@@ -205,11 +218,12 @@ const AGES_OF_HARVEST_GEAR: [Effect; 5] = ranks!(R => {
 const STARFIELD_CALIBRATOR_GEAR: [Effect; 5] = ranks!(R => {
     static DEFINITE_SOLUTION_TEAM: Effect = Effect {
         name: "Starfield Calibrator: Definite Solution (team)",
-        duration: Duration::Frames(60 * 4),
+        rows: rows(&[buff(110038111)]),
+        duration: B21010066.lasts(110038111),
         stats: &[(CritDmg, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)],
         ..BUFF
     };
-    static GAP: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
+    static GAP: Effect = Effect { rows: rows(&[buff(110038210)]), duration: B21010066.cooldown(110038210), ..BUFF };
     Effect {
         grants: &[
             Change { when: Trigger::Applied(&[&HEALS]), gives: &[team(&DEFINITE_SOLUTION_TEAM)], ..CHANGE },

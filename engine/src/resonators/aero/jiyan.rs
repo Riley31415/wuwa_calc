@@ -61,8 +61,12 @@ static MA2: Action = Action {
     lacks: &[&QINGLOONG_MODE],
     ..NEXT_BASIC
 };
-static DC: Action =
-    Action { label: "Lone Lance", plays: &[play(M1404, "1404407 AM_attack4_LimitDodge")], ..JIYAN_ACTION };
+static DC: Action = Action {
+    label: "Lone Lance",
+    plays: &[play(M1404, "1404407 AM_attack4_LimitDodge")],
+    cast_position: Grounded,
+    ..JIYAN_ACTION
+};
 
 static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: B1404.lasts(1404300001), ..BUFF };
 
@@ -165,11 +169,20 @@ static LANCE1: Action = Action {
 };
 static LANCE1_HOLD: Action =
     Action { cast_position: Grounded, holds: &[&QINGLOONG_MODE], ..on_input(&LANCE1, Input::BasicHold) };
+static LANCE_DC: Action = Action {
+    label: "Lance of Qingloong",
+    cast: Cast::DodgeCounter,
+    subcast: Cast::Heavy,
+    plays: &[play(M1404, "1404408 AM_Burst_NewAttack03_LimitDodge")],
+    input_priority: 11,
+    cast_position: Grounded,
+    ..LANCE_OF_QINGLOONG
+};
 static LANCE2: Action = Action {
     label: "Lance of Qingloong 2",
     also: &[Input::BasicHold],
     plays: &[play(M1404, "1404302 AM_Burst_NewAttack01")],
-    after: &[&LANCE1],
+    after: &[&LANCE1, &LANCE_DC],
     ..LANCE_OF_QINGLOONG
 };
 static LANCE3: Action = Action {

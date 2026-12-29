@@ -38,19 +38,21 @@ pub fn gives_at(cast: &mut Action, at: i32, gives: &'static [Change]) {
     let mark = Bullet { at: At::Frame(at), commit: Some(0), element: NONE, kind: NONE, at_hit: gives, ..BULLET };
     cast.bullets = [&[mark], cast.bullets].concat().leak();
 }
-// Its cast readies a buff, handed to whoever comes in on each Outro of the next 15s.
+// Its cast readies `$ready`: on each Outro while it lasts, whoever comes in is handed the rows after it.
 macro_rules! readies_outro {
-    ($edit:ident, $name:literal, $stat:expr) => {
+    ($edit:ident, $name:literal, $of:ident, $ready:literal => $given:literal $(, $also:literal)*; $stat:expr) => {
         fn $edit(_: &mut Mainslot, casts: &mut Vec<Action>) {
             static OUTRO: Effect = Effect {
                 name: concat!($name, " (outro)"),
-                duration: Duration::Frames(60 * 15),
+                rows: rows(&[buff($given) $(, buff($also))*]),
+                duration: $of.lasts($given),
                 stats: &[$stat],
                 ..BUFF
             };
             static READY: Effect = Effect {
                 name: $name,
-                duration: Duration::Frames(60 * 15),
+                rows: rows(&[buff($ready)]),
+                duration: $of.lasts($ready),
                 grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[next(&OUTRO)], ..CHANGE }],
                 ..BUFF
             };

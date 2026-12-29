@@ -407,23 +407,6 @@ pub const fn coordinated(name: &'static str, stacks: i32, every: i32, owner: &'s
     let tick = Tick { every: Every::Frames(every), fire, owner: Some(owner), spends: true, ..TICK };
     Effect { name, max_stacks: stacks, tick: Some(tick), ..BUFF }
 }
-// Held through its holder's visit, then on until the next one's first press past their Intro.
-pub const HANDOFF: Effect = Effect {
-    shows: Shows::Name,
-    max_stacks: 2,
-    duration: Duration::Frames(60 * 15),
-    every_cast: Some(|f| {
-        let mine = f.active == f.who;
-        if f.stacks_of(f.effect) < 2 {
-            if mine && f.casting(Cast::Outro) {
-                f.apply(f.effect, 1);
-            }
-        } else if !mine && !f.casting(Cast::Intro) {
-            f.revoke(f.effect);
-        }
-    }),
-    ..BUFF
-};
 pub const PIECE: Effect = BUFF.worn();
 // What a cast part or a bullet's own hooks run as.
 pub static NOTHING: Effect = BUFF;

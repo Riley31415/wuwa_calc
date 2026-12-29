@@ -60,11 +60,27 @@ static HA: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
+// How many mid-air Basics since she left the ground, three at most: held from the first, and which comes next, 2 or 3.
+static MIDAIR_BASICS: Effect = Effect {
+    rows: rows(&[buff(1503011001)]),
+    lost_at_cast: Trigger::If(|f| f.me().position != Midair),
+    lost_on_swap: true,
+    lost_with_it: &[&MIDAIR_NEXT[0], &MIDAIR_NEXT[1]],
+    ..BUFF
+};
+static MIDAIR_NEXT: [Effect; 2] =
+    [Effect { rows: rows(&[buff(1503011001)]), ..BUFF }, Effect { rows: rows(&[buff(1503011001)]), ..BUFF }];
+const COUNTS_FIRST: Change = Change { gives: &[own(&MIDAIR_BASICS), own(&MIDAIR_NEXT[0])], ..CHANGE };
+const COUNTS_SECOND: Change = Change { takes: &[own(&MIDAIR_NEXT[0])], gives: &[own(&MIDAIR_NEXT[1])], ..CHANGE };
+const COUNTS_THIRD: Change = Change { takes: &[own(&MIDAIR_NEXT[1])], ..CHANGE };
+const FIRST_MIDAIR: Effect = Effect { at_cast: &[COUNTS_FIRST], ..BUFF };
 static MA1: Action = Action {
     label: "Cultivation 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01")],
     cast_position: Midair,
     needs: NO_FORTE,
+    lacks: &[&MIDAIR_BASICS],
+    effect: FIRST_MIDAIR,
     input_priority: 0,
     ..BASIC_ATTACK
 };
@@ -74,23 +90,29 @@ static MA1_SWAP_IN: Action = Action {
     cast_position: Midair,
     input: Input::SwapIn,
     form_of: Some(&MA1),
+    lacks: &[&MIDAIR_BASICS],
+    effect: FIRST_MIDAIR,
     input_priority: 0,
     ..BASIC_ATTACK
 };
 static MA2: Action = Action {
     label: "Cultivation 2",
     plays: &[play(M1503, "1503012 AM_AirAttack02")],
-    after: &[&MA1, &STARFLOWER_MIDAIR1],
+    in_window: true,
+    holds: &[&MIDAIR_NEXT[0]],
     cast_position: Midair,
     needs: NO_FORTE,
+    effect: Effect { at_cast: &[COUNTS_SECOND], ..BUFF },
     ..BASIC_ATTACK
 };
 static MA3: Action = Action {
     label: "Cultivation 3",
     plays: &[play(M1503, "1503013 AM_AirAttack03")],
-    after: &[&MA2, &STARFLOWER_MIDAIR2],
+    in_window: true,
+    holds: &[&MIDAIR_NEXT[1]],
     cast_position: Midair,
     needs: NO_FORTE,
+    effect: Effect { at_cast: &[COUNTS_THIRD], ..BUFF },
     ..BASIC_ATTACK
 };
 static MHA: Action = Action {
@@ -140,20 +162,25 @@ static STARFLOWER_MIDAIR1: Action = Action {
     label: "Starflower Blooms 1",
     plays: &[play(M1503, "1503011 AM_AirAttack01 强化空中攻击1")],
     input_priority: 0,
+    lacks: &[&MIDAIR_BASICS],
+    effect: Effect { at_cast: &[COUNTS_FIRST], ..STARFLOWER_MIDAIR.effect },
     ..STARFLOWER_MIDAIR
 };
 static STARFLOWER_MIDAIR2: Action = Action {
     label: "Starflower Blooms 2",
     plays: &[play(M1503, "1503012 AM_AirAttack02 强化空中攻击2")],
-    after: &[&STARFLOWER_MIDAIR1, &MA1],
+    in_window: true,
+    holds: &[&MIDAIR_NEXT[0]],
+    effect: Effect { at_cast: &[COUNTS_SECOND], ..STARFLOWER_MIDAIR.effect },
     ..STARFLOWER_MIDAIR
 };
 static STARFLOWER_MIDAIR3: Action = Action {
     label: "Starflower Blooms 3",
     plays: &[play(M1503, "1503013 AM_AirAttack03 强化空中攻击3")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
-    after: &[&STARFLOWER_MIDAIR2, &MA2],
-    effect: BUFF,
+    in_window: true,
+    holds: &[&MIDAIR_NEXT[1]],
+    effect: Effect { at_cast: &[COUNTS_THIRD], ..BUFF },
     ..STARFLOWER_MIDAIR
 };
 const STARFLOWERS: Trigger =
@@ -302,14 +329,6 @@ pub static VERINA_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS0,
     effect: Effect {
         name: "Verina",
-        on_cast: Some(|f| {
-            let stages = [&MA1, &MA2, &STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2];
-            if f.press.cast == Cast::AirDodge
-                && let Some(stage) = stages.into_iter().find(|stage| f.after(stage))
-            {
-                f.chain_as(stage.press());
-            }
-        }),
         at_cast: &[Change { when: Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&BLOSSOM])]), ..HEALS_SELF[0] }],
         ..PIECE
     },

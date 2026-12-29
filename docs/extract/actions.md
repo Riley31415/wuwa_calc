@@ -134,6 +134,8 @@ frame data so far. What is not read yet is marked TODO in its output.
 - Jinhsi's Overflowing Radiance would settle in the game whether a short hitlag costs whole ticks or a fraction more
 - Lady of the Sea's tornadoes fly off sideways, so an average enemy is hit by only some of each one's ticks; the kit
   counts all, which takes a very wide target
+- A notify state that starts a hair before frame 0 is dropped by the exporter: Mortefi's `AM_Execute01` holds a swap to
+  96, its tag from -0.0003 s on, and the data says 77. The kit's own 96 is right
 - The number of shots in Twin Nova: Collapsar Blade's mode is one off at most: the last starts right as `VisionDisable`
   falls
 

@@ -78,21 +78,35 @@ static BA1: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-static DC: Action =
-    Action { label: "Sword to Carve My Forms", plays: &[play(M1409, "1409013 AM_Attack03_limitdodge")], ..ACTION };
-static HA: Action = Action {
+static DC: Action = Action {
     label: "Sword to Carve My Forms",
-    plays: &[play(M1409, "1409041 AM_Hattack")],
+    plays: &[play(M1409, "1409013 AM_Attack03_limitdodge")],
     cast_position: Grounded,
+    ..ACTION
+};
+const HEAVY_ATTACK: Action = Action {
     bullets: &[
         Bullet { at: At::Hit(1), at_hit: TAKES_DISCORD, ..BULLET },
         Bullet { at: At::Hit(4), at_hit: LEAVES_DISCORD, ..BULLET },
     ],
     ..ACTION
 };
+static HA: Action = Action {
+    label: "Sword to Carve My Forms",
+    plays: &[play(M1409, "1409041 AM_Hattack")],
+    cast_position: Grounded,
+    ..HEAVY_ATTACK
+};
+static MIDAIR_HA: Action = Action {
+    label: "Sword to Carve My Forms (Mid-Air)",
+    plays: &[play(M1409, "1409042 AM_Hattack_Air")],
+    cast_position: Midair,
+    ..HEAVY_ATTACK
+};
 
-const RECALL: Effect = Effect {
-    on_cast: Some(|f| {
+const RECALL: Bullet = Bullet {
+    at: At::Frame(8),
+    on_hit: Some(|f| {
         let recalled = SWORDS.iter().filter(|sword| f.is_held(sword)).count() as i32;
         if f.is_held(&S2) && recalled > 0 {
             f.reduce_cooldown(&SWORD_TO_BEAR, Time::frames(60 * recalled));
@@ -104,14 +118,15 @@ const RECALL: Effect = Effect {
             }
         }
     }),
-    ..BUFF
+    ..MARK
 };
 const PLUNGE: Action = Action {
+    in_window: true,
     cast_position: Midair,
     end_position: Grounded,
     lacks: &[&MANIFEST],
     also: &[Input::SwapIn],
-    effect: RECALL,
+    bullets: &[RECALL],
     ..BASIC_ATTACK
 };
 static PLUNGE0: Action = Action {
@@ -224,6 +239,7 @@ static TEMPEST_DODGE_COUNTER: Action = Action {
     label: "Tempest",
     plays: &[play(M1409, "1409208 AM_Attack03_limitdodge")],
     input_priority: 11,
+    cast_position: Grounded,
     ..IN_MANIFEST
 };
 static UPWARD_CUT: Action = Action {
@@ -255,7 +271,6 @@ static MIDAIR_TEMPEST3: Action = Action {
     label: "Tempest 3",
     plays: &[play(M1409, "1409272 AM_AirAttack02_End midair")],
     input: Input::BasicHold,
-    input_priority: 0,
     cast_position: Midair,
     end_position: Grounded,
     ..IN_MANIFEST
@@ -278,6 +293,7 @@ static TEMPEST_ENHANCED: Action = Action {
     label: "Tempest (Enhanced)",
     plays: &[play(M1409, "1409212 AM_AttackH_chracter")],
     after: &[&TEMPEST_HEAVY],
+    cast_position: Grounded,
     in_window: true,
     bullets: &[FLEURDELYS_EROSION],
     ..IN_MANIFEST
@@ -303,6 +319,7 @@ static MAY_TEMPEST: Action = Action {
     plays: &[play(M1409, "1409252 AM_DAttack03_End")],
     input_priority: 2,
     holds: &[&MAY_TEMPEST_READY],
+    end_position: Grounded,
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(5), ..EROSION_BURST }],
     ..IN_MANIFEST
 };
@@ -316,12 +333,14 @@ static TEMPEST2: Action = Action {
     label: "Tempest 2",
     plays: &[play(M1409, "1409202 AM_Attack02")],
     after: &[&TEMPEST1, &SWORD_TO_CALL],
+    cast_position: Grounded,
     ..IN_MANIFEST
 };
 static TEMPEST3: Action = Action {
     label: "Tempest 3",
     plays: &[play(M1409, "1409203 AM_Attack03")],
     after: &[&TEMPEST2, &MIDAIR_TEMPEST3, &MAY_TEMPEST],
+    cast_position: Grounded,
     ..IN_MANIFEST
 };
 static TEMPEST3_SWAP_IN: Action =
@@ -330,12 +349,14 @@ static TEMPEST4: Action = Action {
     label: "Tempest 4",
     plays: &[play(M1409, "1409204 AM_Attack04")],
     after: &[&TEMPEST3, &TEMPEST_DODGE_COUNTER],
+    cast_position: Grounded,
     ..IN_MANIFEST
 };
 static TEMPEST5: Action = Action {
     label: "Tempest 5",
     plays: &[play(M1409, "1409225 AM_Attack05_plus")],
     after: &[&TEMPEST4],
+    cast_position: Grounded,
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(2), ..EROSION_BURST }],
     ..IN_MANIFEST
 };

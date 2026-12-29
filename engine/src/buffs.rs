@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// The numbers of one of a resonator's buffs, as `extract/engine/buffs.py` writes them to `extract/data/`.
+// The numbers of one of a resonator's or a piece's buffs, as `extract/engine/` writes them to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Row {
     stats: Option<&'static [StatLine]>,
@@ -13,6 +13,7 @@ pub struct Row {
     period: Time,
     ticks_at_once: bool,
     cooldown: Time,
+    extends: Time,
 }
 
 impl Row {
@@ -21,7 +22,7 @@ impl Row {
     }
 }
 
-// A resonator's buffs, by row: a buff's number, or a `sequence`.
+// A resonator's buffs or a piece's, by row: a buff's number, or a `sequence`.
 #[derive(Clone, Copy)]
 pub struct Table(&'static [(u64, Row)]);
 
@@ -99,6 +100,12 @@ impl Table {
         let cooldown = self.at(id).1.cooldown;
         assert!(cooldown.is_some(), "a buff with no cooldown");
         cooldown
+    }
+    // How much longer it makes what it extends.
+    pub const fn extends(self, id: u64) -> Time {
+        let by = self.at(id).1.extends;
+        assert!(by.is_some(), "a buff that extends none");
+        by
     }
     // The first of them, where all of them last alike.
     pub const fn alike(self, ids: &[u64]) -> Effect {

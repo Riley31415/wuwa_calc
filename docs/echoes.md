@@ -59,6 +59,19 @@ gear.
 - the entries' frames come from the frame export's `echoes.json` (`extract/engine/check.py live echoes` compares them),
   but for those two and Dragon of Dirge, which ends in the air with no StandUp
 
+# rows
+what each buff of a piece names (`docs/engine/data.md` # gear), and how its row is found:
+- `python -I extract/look.py - gear <name or id>` prints every buff and passive a piece leads to, in the order they are
+  reached: what gives it, what it pays, its time. the row an effect names is the one that pays what the effect pays, or
+  that its trigger gives. two rows with one time are told apart so, never by the time
+- a gap between two answers is the time of the row or passive that answers: `B21010074.cooldown(110005701)`,
+  `P30.cooldown(31000030003)`
+- rows that one trigger gives together are one effect here, which names them all and reads the first
+- a state that ends a bullet at its end (`DestroyBullet`) has the time of what stands in that bullet: Frostburn's and
+  Blooming Jadehaven's auras
+- an echo's cooldown is its cast's, in the entry. one whose casts are written anew takes it from there
+  (`casts[0].cooldown`)
+
 # data
 the numbers are the game's rows, written to `extract/data/gear/` by `extract/engine/gear.py`, and every buff is written in Rust
 (`docs/engine/data.md` # gear). what follows is for looking something up by hand.

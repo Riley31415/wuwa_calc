@@ -19,8 +19,39 @@ static HARK_THE_WIND: Effect = Effect {
     rows: rows(&[buff(1610004020)]),
     duration: B1610.lasts(1610004020),
     lost_at_cast: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
+    lost_with_it: &[&BLOOM_NEXT[0], &BLOOM_NEXT[1]],
     ..BUFF
 };
+// Which Havoc in Bloom comes next, 2 or 3.
+static BLOOM_NEXT: [Effect; 2] =
+    [Effect { rows: rows(&[buff(1610001011)]), ..BUFF }, Effect { rows: rows(&[buff(1610001011)]), ..BUFF }];
+// The last Basic's stage of either stance, which a stance switch hands to the other's.
+static STRING_STAGE: Effect = Effect { rows: rows(&[buff(1610001001)]), max_stacks: 4, ..BUFF };
+// The stage handed over is no Basic to switch out of.
+static SWITCHED: Effect =
+    Effect { rows: rows(&[tag(670610243), tag(689632629)]), lost_at_cast: Trigger::Not(&SWITCHES), ..BUFF };
+const SWITCHES: Trigger = Trigger::Action(&[&SWITCH_AZURE, &SWITCH_FEATHER, &FLOW_AZURE, &FLOW_FEATHER]);
+fn count_string(f: &mut Fight) {
+    let azure = [&BA_A1, &BA_A2, &BA_A3, &BA_A4];
+    let feather = [&BA_F1, &BA_F2, &BA_F3, &BA_F4];
+    let counted = (0..4).find(|&n| f.runs_any(&[azure[n], feather[n]]));
+    if let Some(n) = counted.or_else(|| f.runs_any(&[&DC_A, &DC_F]).then_some(1)) {
+        f.revoke(&STRING_STAGE);
+        f.apply(&STRING_STAGE, n as i32 + 1);
+        return;
+    }
+    let stance = if f.runs_any(&[&SWITCH_AZURE, &FLOW_AZURE]) {
+        azure
+    } else if f.runs_any(&[&SWITCH_FEATHER, &FLOW_FEATHER]) {
+        feather
+    } else {
+        return;
+    };
+    f.apply(&SWITCHED, 1);
+    if let stage @ 1..=3 = f.stacks_of(&STRING_STAGE) {
+        f.chain_as(stance[stage as usize - 1].press());
+    }
+}
 
 const LAST_STAGE_BANE: Bullet = Bullet {
     at: At::Hit(3),
@@ -136,6 +167,7 @@ static SWITCH_AZURE: Action = Action {
     label: "Sword Stance Switch: Azure",
     plays: &[play(M1610, "1610151 AM_Skill01")],
     after: &[&BA_F1, &BA_F2, &BA_F3, &BA_F4, &DC_F],
+    lacks: &[&SWITCHED],
     needs: &[Need::Least(Forte1, 1.0)],
     effect: Effect { at_cast: &[TO_AZURE], ..BUFF },
     ..FEATHER
@@ -144,6 +176,7 @@ static SWITCH_FEATHER: Action = Action {
     label: "Sword Stance Switch: Feather",
     plays: &[play(M1610, "1610051 AM_Skill02")],
     after: &[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &DC_A],
+    lacks: &[&SWITCHED],
     needs: &[Need::Least(Forte1, 1.0)],
     effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
     ..AZURE
@@ -253,7 +286,7 @@ static FEATHER_FALL: Action = Action {
     needs: FULL_FLOW,
     lacks: &[&AZURE_STANCE, &FEATHER_RISE, &HARK_THE_WIND],
     casts: &[(Forte2, -2.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&HARK_THE_WIND)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: BLOOM_COUNT, gives: &[own(&HARK_THE_WIND)], ..CHANGE }], ..BUFF },
     ..FEATHER_BASIC
 };
 static FEATHER_FALL_SWAP_IN: Action = Action {
@@ -263,26 +296,56 @@ static FEATHER_FALL_SWAP_IN: Action = Action {
     lacks: &[&AZURE_STANCE],
     ..on_input(&FEATHER_FALL, Input::SwapIn)
 };
+const BLOOM_COUNT: &[Stacks] = &[own(&BLOOM_NEXT[0]), own(&BLOOM_NEXT[1])];
+const COUNTS_ONE: Effect =
+    Effect { at_cast: &[Change { takes: BLOOM_COUNT, gives: &[own(&BLOOM_NEXT[0])], ..CHANGE }], ..BUFF };
+const COUNTS_TWO: Effect =
+    Effect { at_cast: &[Change { takes: BLOOM_COUNT, gives: &[own(&BLOOM_NEXT[1])], ..CHANGE }], ..BUFF };
 const HAVOC_IN_BLOOM: Action =
     Action { node: Node::Forte, input_priority: 1, holds: &[&HARK_THE_WIND], ..XUANLING_ACTION };
 static HAVOC_IN_BLOOM1: Action = Action {
     label: "Havoc in Bloom 1",
     plays: &[play(M1610, "1610133 AM_Attack02_Sp01")],
     cast_position: Grounded,
-    lacks: &[&AZURE_STANCE],
+    lacks: &[&AZURE_STANCE, &BLOOM_NEXT[0], &BLOOM_NEXT[1]],
     input_priority: 0,
+    effect: COUNTS_ONE,
+    ..HAVOC_IN_BLOOM
+};
+static HAVOC_IN_BLOOM1_COUNTER: Action = Action {
+    label: "Havoc in Bloom 1",
+    plays: &[play(M1610, "1610142 AM_Attack02_Sp01")],
+    lacks: &[&BLOOM_NEXT[0], &BLOOM_NEXT[1]],
+    form_of: Some(&HAVOC_IN_BLOOM1),
+    effect: COUNTS_ONE,
     ..HAVOC_IN_BLOOM
 };
 static HAVOC_IN_BLOOM2: Action = Action {
     label: "Havoc in Bloom 2",
     plays: &[play(M1610, "1610134 AM_Attack02_Sp02")],
-    after: &[&HAVOC_IN_BLOOM1],
+    holds: &[&HARK_THE_WIND, &BLOOM_NEXT[0]],
+    effect: COUNTS_TWO,
+    ..HAVOC_IN_BLOOM
+};
+static HAVOC_IN_BLOOM2_COUNTER: Action = Action {
+    label: "Havoc in Bloom 2",
+    plays: &[play(M1610, "1610143 AM_Attack02_Sp02")],
+    holds: &[&HARK_THE_WIND, &BLOOM_NEXT[0]],
+    form_of: Some(&HAVOC_IN_BLOOM2),
+    effect: COUNTS_TWO,
     ..HAVOC_IN_BLOOM
 };
 static HAVOC_IN_BLOOM3: Action = Action {
     label: "Havoc in Bloom 3",
     plays: &[play(M1610, "1610135 AM_Attack02_Sp03")],
-    after: &[&HAVOC_IN_BLOOM2],
+    holds: &[&HARK_THE_WIND, &BLOOM_NEXT[1]],
+    ..HAVOC_IN_BLOOM
+};
+static HAVOC_IN_BLOOM3_COUNTER: Action = Action {
+    label: "Havoc in Bloom 3",
+    plays: &[play(M1610, "1610144 AM_Attack02_Sp03")],
+    holds: &[&HARK_THE_WIND, &BLOOM_NEXT[1]],
+    form_of: Some(&HAVOC_IN_BLOOM3),
     ..HAVOC_IN_BLOOM
 };
 
@@ -340,7 +403,7 @@ static AS_THE_WIND_WILLS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&TONAL_SWITCH)], ..CHANGE }], ..BUFF },
     ..XUANLING_ACTION
 };
-static BREAK: Action = Action { blocks: Blocks { swap: Some(89), ..BLOCKS }, ..tune_break(90, 70, SWORD_BREAK) };
+static BREAK: Action = tune_break(90, 70, SWORD_BREAK);
 
 const OATH_ACTIONS: Trigger = Trigger::Action(&[
     &HEAVY_AZURE,
@@ -567,14 +630,7 @@ pub static XUANLING_RESONATOR: Resonator = Resonator {
             stats: &[(ER, 20.0, ANY)],
             ..PAY
         }],
-        on_cast: Some(|f| {
-            if f.press.cast.is_dodge()
-                && f.is_held(&HARK_THE_WIND)
-                && let Some(last) = f.me().last_press
-            {
-                f.chain_as(last);
-            }
-        }),
+        on_cast: Some(count_string),
         every_hit: Some(|f| {
             if !f.is_held(&OATH_ICD) && f.applied(&HAVOC_BANE) > 0 {
                 f.apply(&OATH_ICD, 1);

@@ -297,7 +297,6 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/game/skill
   buffs land (`gives: &[qte(&X)]`), their durations starting there; `qte_team(&X)` lands one on the whole team
   (Hiyuki's). every other handoff (a sonata's, an echo's, a sequence's or inherent's riding the outro, a marker) is
   `next(&X)`, landing as the Intro is cast
-- a buff held through its holder's visit and on until the next one's first press past their Intro is `..HANDOFF`
 
 # timers
 - the clock is whole frames, 60 a second, because the game only acts on its ticks: `Time.Tick` runs once a rendered

@@ -283,8 +283,9 @@ const ERAS_CHANNEL: Effect = Effect {
     max_stacks: 1_000_000_000,
     ..BUFF
 };
-static ERAS_ANY: [Effect; 6] = [ERAS_CHANNEL; 6];
-static ERAS_COORDINATED: [Effect; 6] = [ERAS_CHANNEL; 6];
+// The 3s passives, then Temporal Bender's 1s ones.
+static ERAS_ANY: [[Effect; 6]; 2] = [const { [ERAS_CHANNEL; 6] }; 2];
+static ERAS_COORDINATED: [[Effect; 6]; 2] = [const { [ERAS_CHANNEL; 6] }; 2];
 static ERAS_IN_UNITY: Effect = Effect {
     name: "Jinhsi: Eras in Unity",
     rows: rows(&[
@@ -319,13 +320,15 @@ static ERAS_IN_UNITY: Effect = Effect {
             return;
         };
         let now = f.clock.game;
-        let shut = now + if f.is_held(&TEMPORAL_BENDER) { 60 } else { 180 };
-        if f.stacks_of(&ERAS_ANY[element]) <= now {
-            f.hold(&ERAS_ANY[element], shut);
+        let bent = f.is_held(&TEMPORAL_BENDER);
+        let shut = now + if bent { 60 } else { 180 };
+        let (any, coordinated) = (&ERAS_ANY[usize::from(bent)][element], &ERAS_COORDINATED[usize::from(bent)][element]);
+        if f.stacks_of(any) <= now {
+            f.hold(any, shut);
             f.apply_on(f.team(), &INCANDESCENCE, 1);
         }
-        if f.is_type(COORDINATED) && f.stacks_of(&ERAS_COORDINATED[element]) <= now {
-            f.hold(&ERAS_COORDINATED[element], shut);
+        if f.is_type(COORDINATED) && f.stacks_of(coordinated) <= now {
+            f.hold(coordinated, shut);
             f.apply_on(f.team(), &INCANDESCENCE, 2);
         }
     }),

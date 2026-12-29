@@ -208,6 +208,17 @@ static QUIETUDE_WITHIN: Effect = Effect {
     lost_on_swap: true,
     ..BUFF
 };
+static QUIETUDE_COOLDOWN: Effect = Effect { name: "Inherent: Quietude Within Cooldown", ..B1411.buff(1411800103) };
+static QUIETUDE_WAIT: Action = Action {
+    label: "Quietude Within Wait",
+    waits: Some(|f| Wait::game(f.left(f.who, &QUIETUDE_COOLDOWN).due(), Reason::Named("Quietude Within"))),
+    ..ACTION
+};
+static QUIETUDE_WAIT_RESOLVER: Action = Action {
+    label: "Quietude Within Wait Resolver",
+    resolve: Some(|f, _| f.is_held(&QUIETUDE_COOLDOWN).then_some(&QUIETUDE_WAIT)),
+    ..ACTION
+};
 static SUNDERING_STRIKE: Effect = Effect {
     name: "Qiuyuan: Sundering Strike",
     rows: rows(&[buff(1411500003)]),
@@ -228,8 +239,12 @@ static INHERENT_1: Effect = Effect {
     name: "Inherent: Quietude Within",
     rows: rows(&[buff(1411000010)]),
     at_cast: &[Change {
-        when: Trigger::All(&[Trigger::If(fills_soliloquy), Trigger::Not(&Trigger::Held(&STRAW_CAPE))]),
-        gives: &[own(&QUIETUDE_WITHIN)],
+        when: Trigger::All(&[
+            Trigger::If(fills_soliloquy),
+            Trigger::Not(&Trigger::Held(&STRAW_CAPE)),
+            Trigger::Not(&Trigger::Held(&QUIETUDE_COOLDOWN)),
+        ]),
+        gives: &[own(&QUIETUDE_WITHIN), own(&QUIETUDE_COOLDOWN)],
         ..CHANGE
     }],
     ..PIECE
@@ -370,6 +385,7 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
         vec![rotation![
             ATTACK_THE_MUST_DEFEND,
             EBA3,
+            QUIETUDE_WAIT_RESOLVER,
             EBA4,
             FENRICO,
             HERON,

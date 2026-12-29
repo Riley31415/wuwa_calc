@@ -256,8 +256,8 @@ impl Reach {
         names.into_iter().for_each(|name| self.by_name.entry(name).or_default().push(at));
         self.all.push(declared);
     }
-    // Whether it knows how the file is read: a resonator's by the name of its table, an entry by its id. A sonata is
-    // named as `sonata 8`, and brings the name and cost of each echo that carries it.
+    // Whether it knows how the file is read: a resonator's by the name of its table, an entry by its id or its tables'
+    // names. A sonata is named as `sonata 8`, and brings the name and cost of each echo that carries it.
     fn declare_data(&mut self, path: &str, text: &str) -> bool {
         let data = |text| Declared { file: None, refs: Refs::default(), is_macro: false, is_resonator: false, text };
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
@@ -273,7 +273,11 @@ impl Reach {
                     let carried = value["echoes"].as_array().into_iter().flatten().map(|id| &echoes[id.to_string()]);
                     let carriers: Vec<_> = carried.map(|echo| format!("{} {}", echo["name"], echo["cost"])).collect();
                     let name = if id == "sonatas" { format!("sonata {entry}") } else { entry.clone() };
-                    self.declare([name].into(), data(format!("{path} {entry} {value} {}", carriers.join(" "))));
+                    let tables = ["B", "P"].map(|of| format!("{of}{entry}")).into_iter().filter(|_| folder == "gear");
+                    self.declare(
+                        tables.chain([name]).collect(),
+                        data(format!("{path} {entry} {value} {}", carriers.join(" "))),
+                    );
                 }
             }
             _ => return false,

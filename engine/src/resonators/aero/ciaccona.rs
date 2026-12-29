@@ -35,7 +35,7 @@ static BA3: Action = Action {
     ..BASIC_ATTACK
 };
 static BA3_HOLD_AFTER_INTRO: Action =
-    Action { input_priority: 2, after: &[&ROAMING_WITH_THE_WIND], ..on_input(&BA3, Input::BasicHold) };
+    Action { input_priority: 2, after: &[&ROAMING_WITH_THE_WIND], in_window: true, ..on_input(&BA3, Input::BasicHold) };
 static BA4: Action = Action {
     label: "Quadruple Time Steps 4",
     plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 2").apart()],
@@ -132,6 +132,7 @@ static QUADRUPLE_DOWNBEAT: Action = Action {
     label: "Quadruple Downbeat",
     node: Node::Forte,
     plays: &[play(M1407, "1407111 AM_Skill03")],
+    in_window: true,
     input_priority: 1,
     needs: &[Need::Least(Forte1, 3.0)],
     casts: &[(Forte1, -3.0)],
@@ -212,11 +213,8 @@ static WINDCALLING_TUNE_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&WINDCALLING_TUNE)], ..CHANGE }], ..BUFF },
     ..CIACCONA_ACTION
 };
-static TUNE_BREAK: Action = Action {
-    blocks: Blocks { swap: Some(96), ..BLOCKS },
-    anim_priority: &[(0, 11), (97, 3)],
-    ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)])
-};
+static TUNE_BREAK: Action =
+    Action { anim_priority: &[(0, 11), (97, 3)], ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)]) };
 
 static SOLO_CONCERT: Effect = Effect {
     name: "Ciaccona: Solo Concert",

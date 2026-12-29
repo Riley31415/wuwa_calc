@@ -111,16 +111,9 @@ static ACROBATIC_TRICK: Action = Action {
 };
 
 const LANDING: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| f.revoke(&BEYOND_IMAGINATION)), ..BULLET };
-const RELAUNCH: Bullet = Bullet {
-    on_hit: Some(|f| {
-        if f.forte(1) >= 100.0 {
-            f.apply(&BEYOND_IMAGINATION, 1);
-        }
-    }),
-    ..MARK
-};
 const GOLDEN_RELAUNCH: Bullet =
     Bullet { at: At::Frame(24), at_hit: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..MARK };
+const RELAUNCH: Bullet = Bullet { at: At::Frame(52), ..GOLDEN_RELAUNCH };
 const FANTASY: Action = Action {
     node: Node::Forte,
     cast_position: Midair,
@@ -128,18 +121,29 @@ const FANTASY: Action = Action {
     holds: &[&BEYOND_IMAGINATION],
     ..BASIC_ATTACK
 };
+const LANDS: i32 = 31;
+const BOUNCES: &[Need] = &[Need::Least(Forte1, 200.0)];
 static REAL_FANTASY1: Action = Action {
     label: "Real Fantasy 1",
-    plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
-    input_priority: 0,
-    bullets: &[LANDING, Bullet { at: At::Frame(54), ..RELAUNCH }],
+    plays: &[
+        play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair").during(0, LANDS),
+        play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1").later(LANDS),
+    ],
+    input_priority: 1,
+    needs: BOUNCES,
+    bullets: &[LANDING, RELAUNCH],
     ..FANTASY
 };
 static REAL_FANTASY2: Action = Action {
     label: "Real Fantasy 2",
-    plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
+    plays: &[
+        play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair").during(0, LANDS),
+        play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2").later(LANDS),
+    ],
+    input_priority: 2,
     after: &[&REAL_FANTASY1],
-    bullets: &[LANDING, Bullet { at: At::Frame(52), ..RELAUNCH }],
+    needs: BOUNCES,
+    bullets: &[LANDING, RELAUNCH],
     ..FANTASY
 };
 static REAL_FANTASY3: Action = Action {
@@ -171,26 +175,22 @@ static REAL_FANTASY3_BOUNCE: Action = Action {
     bullets: &[LANDING, GOLDEN_RELAUNCH],
     ..TOUCHDOWN
 };
-// const FANTASY_FAIL: Action = Action {
-//     end_position: Grounded,
-//     end_skill: Some(83),
-//     anim_priority: &[(39, 2)],
-//     cast_priority: 6,
-//     bullets: &[LANDING],
-//     ..FANTASY
-// };
-// static REAL_FANTASY1_FAIL: Action = Action {
-//     label: "Real Fantasy 1 (Fail)",
-//     plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
-//     input_priority: 0,
-//     ..FANTASY_FAIL
-// };
-// static REAL_FANTASY2_FAIL: Action = Action {
-//     label: "Real Fantasy 2 (Fail)",
-//     plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
-//     after: &[&REAL_FANTASY1],
-//     ..FANTASY_FAIL
-// };
+static REAL_FANTASY1_FAIL: Action = Action {
+    label: "Real Fantasy 1 (Fail)",
+    plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
+    input_priority: 0,
+    end_position: Grounded,
+    bullets: &[LANDING],
+    ..FANTASY
+};
+static REAL_FANTASY2_FAIL: Action = Action {
+    label: "Real Fantasy 2 (Fail)",
+    plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
+    after: &[&REAL_FANTASY1],
+    end_position: Grounded,
+    bullets: &[LANDING],
+    ..FANTASY
+};
 static REALITY_RECREATION: Action = Action {
     label: "Reality Recreation (S6)",
     node: Node::Forte,
@@ -220,8 +220,15 @@ static RECREATION_LANDING: Action = Action {
     bullets: &[LANDING],
     ..TOUCHDOWN
 };
-const ANY_REAL_FANTASY: Trigger =
-    Trigger::Action(&[&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3, &REAL_FANTASY3_DIVE, &REAL_FANTASY3_BOUNCE]);
+const ANY_REAL_FANTASY: Trigger = Trigger::Action(&[
+    &REAL_FANTASY1,
+    &REAL_FANTASY1_FAIL,
+    &REAL_FANTASY2,
+    &REAL_FANTASY2_FAIL,
+    &REAL_FANTASY3,
+    &REAL_FANTASY3_DIVE,
+    &REAL_FANTASY3_BOUNCE,
+]);
 
 static COMMEDIA_IMPROVVISO: Action = Action {
     label: "Commedia Improvviso!",

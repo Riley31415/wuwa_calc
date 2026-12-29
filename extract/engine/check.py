@@ -11,11 +11,11 @@ import itertools
 import json
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from wuwa_extract import ROOT, provider  # noqa: E402
+import look.calculator  # noqa: E402
+from wuwa_extract import provider  # noqa: E402
 
 LEVEL = 9  # the skill level a kit's multipliers are written at, from 0
 LEVELS = {"mech": (0, 2, 4)}  # its Intro, Exploration and Annihilation skills at their caps
@@ -196,8 +196,7 @@ def match(action, plays):
 
 
 def calculator(folder, calc=None):
-    crate = os.path.join(calc or str(ROOT), "engine")
-    out = json.loads(subprocess.run(["cargo", "run", "--quiet", "--profile", "quick", "--", "kits"], cwd=crate, stdout=subprocess.PIPE, check=True, encoding="utf-8").stdout)
+    out = look.calculator.kits(calc)
     names = {}
     for path in glob.glob(os.path.join(folder, "frames", "*.json")):
         with open(path, encoding="utf-8") as file:

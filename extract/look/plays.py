@@ -60,21 +60,21 @@ def said(condition, shipped):
     return (condition if shipped else game.names().text(condition)).replace("not tag ", "no ").replace("tag ", "").replace("GetAttributeCurrentValue", "attribute").replace("角色.", "")
 
 
-def inputs(page, kit, asked):
+def ways(page, kit, asked):
     page.narrow = "name a skill id"
     with open(game.combat("inputs.json"), encoding="utf-8") as f:
         every = json.load(f)
     own = {i for i in kit.frames["skills"] if not kit.frames["skills"][i]["table"].startswith("common")}
     test = rows.wanted(asked)[2]
-    chosen = {i: ways for i, ways in every.items() if (test(i, i) if asked else i in own or i.startswith(kit.id))}
+    chosen = {i: found for i, found in every.items() if (test(i, i) if asked else i in own or i.startswith(kit.id))}
     for i, buttons in chosen.items():
         name = kit.frames["skills"].get(i, {}).get("name", "")
-        for button, ways in buttons.items():
-            page.add(f"{i} {name} <- {button}, {len(ways)} ways" if len(ways) > 1 else f"{i} {name} <- {button}")
-            for way in ways if asked else ways[:3]:
+        for button, found in buttons.items():
+            page.add(f"{i} {name} <- {button}, {len(found)} ways" if len(found) > 1 else f"{i} {name} <- {button}")
+            for way in found if asked else found[:3]:
                 page.add(f"  {way['on']}: {' & '.join(said(c, page.shipped) for c in way['when']) or 'always'}")
-            if not asked and len(ways) > 3:
-                page.add(f"  ... {len(ways) - 3} more: inputs {i}")
+            if not asked and len(found) > 3:
+                page.add(f"  ... {len(found) - 3} more: inputs {i} --ways")
     for i in (a for a in asked if a.isdigit() and a not in every):
         page.add(f"no button starts {i} (combat/inputs.json); `who {i}` finds the ability, passive or timed check that does")
 
@@ -86,7 +86,7 @@ def hits(play):
         at = str(hit["hitFrame"]) + (f"({hit['commitFrame']})" if hit.get("commitFrame", hit["hitFrame"]) != hit["hitFrame"] else "")
         groups.setdefault((hit.get("bullet"), hit.get("damage"), rows.pretty(rest) if rest else ""), []).append(at)
     for (bullet, damage, rest), frames in groups.items():
-        yield f"    hit {' '.join(frames)}: bullet {bullet} damage {damage} {rest}"
+        yield f"    hit {' '.join(frames)}: " + " ".join(of for of in (bullet and f"bullet {bullet}", damage and f"damage {damage}", rest) if of)
 
 
 def frames(page, kit, asked):

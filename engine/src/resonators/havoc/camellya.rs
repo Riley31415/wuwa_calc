@@ -49,14 +49,15 @@ static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, 
 static BA3: Action =
     Action { label: "Burgeoning 3", plays: &[play(M1603, "1603003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action = Action {
-    label: "Burgeoning 4 (Hold)",
+    label: "Burgeoning 4",
     plays: &[play(M1603, "1603004 AM_Attack04")],
     input: Input::BasicHold,
     after: &[&BA3, &DC, &PRUNING],
     lacks: &[&BLOSSOM_MODE],
     ..BASIC_ATTACK
 };
-static BA4_TAP: Action = Action { after: &[&BA3, &DC], lacks: &[&BLOSSOM_MODE], ..on_input(&BA4, Input::Basic) };
+static BA4_TAP: Action =
+    Action { after: &[&BA3, &DC, &PRUNING], lacks: &[&BLOSSOM_MODE], ..on_input(&BA4, Input::Basic) };
 static BA5: Action =
     Action { label: "Burgeoning 5", plays: &[play(M1603, "1603005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
 static MA: Action = Action {

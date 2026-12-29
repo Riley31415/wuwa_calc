@@ -309,7 +309,9 @@ const INTERFERED: Trigger = Trigger::Any(&[Trigger::Enemy(&RUPTURE_INTERFERED), 
 static INTERFERED_MARKER: Effect = Effect {
     name: "Mornye: Interfered Marker",
     rows: rows(&[buff(1209300002), buff(1209300004), buff(1209300008), passive(1209300007)]),
-    duration: Duration::By(|f, _| Time::frames(if she_holds(f, &S1) { 60 * 20 } else { 60 * 8 })),
+    duration: Duration::By(|f, _| {
+        if she_holds(f, &S1) { const { B1209.time(1209300004) } } else { const { B1209.time(1209300002) } }
+    }),
     pays: &[
         Pay { when: INTERFERED, stats: &[(DmgBonus, 40.0, ANY)], ..PAY },
         Pay {

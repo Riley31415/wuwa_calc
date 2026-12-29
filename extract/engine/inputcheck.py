@@ -3,19 +3,19 @@ place among the presses of that input; docs/extract/inputs.md "Checking against 
 
 usage: python -I inputcheck.py [<slug or id> ...] [--build live|beta|<build>] [--data <folder>] [--calc <a copy of this repo>] [--kits <file>]
   (from extract/engine/)   no name: a line per resonator; with names: every press of theirs, and each tag their inputs ask for
-  --data: in place of extract/data; --kits: what the calculator's `kits` command wrote, in place of running it"""
+  --data: in place of extract/data; --kits: what the calculator's `kits` command wrote, in place of engine/target/kits.json,
+  which is built again where a source of the calculator is newer"""
 import argparse
 import collections
 import functools
 import json
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from engine import inputs  # noqa: E402
-from look import game, rows  # noqa: E402
+from look import calculator, game, rows  # noqa: E402
 from wuwa_extract import ROOT  # noqa: E402
 
 BUTTONS = {"Basic": "Basic", "BasicHold": "Basic", "Skill": "Skill", "SkillHold": "Skill", "Liberation": "Liberation",
@@ -315,29 +315,8 @@ def bridged(role, data, source):
     return out
 
 
-def calculator(calc):
-    crate = os.path.join(calc or str(ROOT), "engine")
-    return json.loads(subprocess.run(["cargo", "run", "--quiet", "--profile", "quick", "--", "kits"], cwd=crate, stdout=subprocess.PIPE, check=True, encoding="utf-8").stdout)
-
-
 def sources(calc):
-    out = {}
-    for folder, _, files in os.walk(os.path.join(calc or str(ROOT), "engine", "src", "resonators")):
-        for file in files:
-            with open(os.path.join(folder, file), encoding="utf-8") as f:
-                text = f.read()
-            for number in re.findall(r"\bresonator!\(\s*(\d+)", text):
-                out[number] = text
-    return out
-
-
-def by_plays(kits, ids):
-    """Each kit's entry by the resonator most of its plays are of: a Rover's kit has the id of one body and may play the other's."""
-    out = {}
-    for own, entry in kits.items():
-        played = collections.Counter(n for p in entry.get("presses", []) for key in p["plays"] for n in ids if key.startswith(n))
-        out[max(played, key=lambda n: (played[n], n == own), default=own)] = own, entry
-    return out
+    return {number: text for text in calculator.files(calc).values() for number in re.findall(r"\bresonator!\(\s*(\d+)", text)}
 
 
 def main():
@@ -350,7 +329,7 @@ def main():
     parser.add_argument("--kits")
     args = parser.parse_args()
     game.use(args.build)
-    kits = (json.load(open(args.kits, encoding="utf-8")) if args.kits else calculator(args.calc))["kits"]
+    kits = calculator.kits(args.calc, args.kits)["kits"]
 
     def read(name):
         with open(os.path.join(args.data, "inputs", f"{name}.json"), encoding="utf-8") as f:
@@ -358,7 +337,7 @@ def main():
     shared, source = read("shared"), sources(args.calc)
     total, why, bridge = collections.Counter(), collections.Counter(), collections.Counter()
     known = [k["slug"] for k in game.kits() if str(k["role"]) not in inputs.LEFT_OUT]
-    kits = by_plays(kits, [str(game.Kit(slug).id) for slug in known])
+    kits = calculator.by_plays(kits, [str(game.Kit(slug).id) for slug in known])
     for slug in args.slugs or known:
         kit = game.Kit(slug)
         number = str(kit.id)

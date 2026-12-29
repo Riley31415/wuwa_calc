@@ -1,6 +1,9 @@
 use crate::buffs::{B1503, Table};
 use crate::engine::prelude::*;
 
+// A tag the skill holds as it runs: what gives it renews it, and any other cast ends it (`lost_at_cast`).
+pub const WHILE_IT_PLAYS: Duration = Duration::By(|f, _| Time::frames(f.press.end_skill));
+
 // An attack that answers damage from the field: at once, then every second until 3s pass without any. Each spends a
 // charge, `spent` running after it.
 pub const fn answering(of: Table, row: u64, owner: &'static Resonator, answer: &'static Action, spent: Hook) -> Effect {

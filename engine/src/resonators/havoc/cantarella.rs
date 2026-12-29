@@ -261,7 +261,11 @@ static HAZY_DREAM: Effect = Effect {
         }
         let cantarella = f.member_of(&CANTARELLA_RESONATOR);
         let deep = f.stacks_on(cantarella, &S6) > 0 && !(f.runs_any(INFLICTS_DREAM) && f.on_bullet(-1));
-        let unbreakable = Time::frames(if deep { 72 } else { 12 });
+        let unbreakable = if deep {
+            const { B1607.time(1607210201).plus(B1607.time(1607210202)) }
+        } else {
+            const { B1607.time(1607210101) }
+        };
         if Time::frames(DREAM_FRAMES) - f.left(f.enemy(), &HAZY_DREAM) < unbreakable {
             return;
         }

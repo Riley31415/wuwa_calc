@@ -116,6 +116,17 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   the readers run as the engine is compiled, so the fourth plays the very fights of the third with the same code: two
   builds of one engine can be 2% apart by where the compiler puts things. what a stride asks stays in whole frames
   (`Spent::next_at`, `Pool::known_tick`): a time is made a frame as its timer is set
+- the no-swap hold ending with its play, the camera's blocks (`jump` and `echo` beside `swap` and `dodge`), no swap
+  hold through a time stop and the window rule past a play's end (`docs/engine/transitions.md`) cost nothing to be seen.
+  whole precomputes in turns, medians, other work taking 16 to 97% of the machine:
+
+  | | runs in turns | its CPU before, after | its cycles before, after |
+  | --- | --- | --- | --- |
+  | a cut ends the no-swap hold | 6 | 192.8, 192.6 s | 654.2, 652.4 G |
+  | the camera's blocks | 6 | 193.8, 192.6 s | 659.0, 653.7 G |
+  | no hold through a time stop | 6 | 192.6, 195.4 s | 653.7, 661.5 G |
+  | the window rule | 6 | 195.4, 196.0 s | 661.5, 666.0 G |
+  | the last two again: before, one, both | 8 | 193.8, 193.2, 194.3 s | 658.2, 655.9, 659.9 G |
 
 # where to read what was done
 | doc | its # speed has |

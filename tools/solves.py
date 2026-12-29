@@ -3,14 +3,23 @@
     python tools/solves.py base            # before the change: the tree as it is, copied, built and solved
     python tools/solves.py base --head     # or the last commit, where the change is already made
     python tools/solves.py diff [--top 20] # after: the tree built and solved, then what moved, by how much, and both CPU times
+    python tools/solves.py diff --keep     # then the tree it measured is the before of the next change, with no `base` in between
+    python tools/solves.py keep            # the same afterwards, once `trace` or `casts` has shown why it moved
+    python tools/solves.py diff --to <file>      # what it prints goes to the file too
     python tools/solves.py trace <team> [state]  # that team's best build traced by both, around the first row that differs
+    python tools/solves.py casts <team> [name] [state]  # both sides' casts of it, or of one resonator, from the first that differs
+    python tools/solves.py teams <name> ...      # the numbers of the teams those resonators are all in, once a side is built
     python tools/solves.py clean           # deletes the copy, its build and every answer (docs: scratch builds are deleted)
 
-<team> is its number in `diff`'s list, [state] a file of the precompute (default `default`). --cores N: how many processors
+<team> is its number in `diff`'s list, [state] a file of the precompute (default `default`). `casts` leaves out
+a cast that is as far behind the other side's as the one before it; --top N: its lines too (default 40). --cores N: how many processors
 to use (default all but 4), at below-normal priority. It works on the repo it is in, so a copy of the repo measures itself;
-everything it makes is outside the repo, in the folder `clean` names. The tree itself is built in engine/target."""
+everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it: the tree can
+be edited once `diff` is done. The tree itself is built in engine/target."""
 import argparse
+import contextlib
 import ctypes
+import difflib
 import json
 import os
 import shutil
@@ -23,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_solves" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
-BASE, OUT = SCRATCH / "base", {"base": SCRATCH / "out_base", "work": SCRATCH / "out_work"}
+TREE, OUT = ({side: SCRATCH / f"{start}{side}" for side in ("base", "work")} for start in ("", "out_"))
 EXE = "phrololab.exe" if os.name == "nt" else "phrololab"
 STEPS = (0.0001, 0.001, 0.01, 0.03)
 
@@ -57,29 +66,50 @@ def built(tree: Path, target: Path) -> Path:
     return target / "solve" / EXE
 
 
-def solved(tree: Path, exe: Path, which: str) -> None:
+def cleared(which: str) -> None:
+    (SCRATCH / f"{which}.json").unlink(missing_ok=True)
+    shutil.rmtree(TREE[which], ignore_errors=True)
+    TREE[which].mkdir(parents=True)
+
+
+def copied(which: str) -> None:
+    cleared(which)
+    for folder in ("engine", "extract/data"):
+        # as new files: cargo builds again only what is newer than its last build, which may have been of a later tree
+        shutil.copytree(ROOT / folder, TREE[which] / folder, ignore=shutil.ignore_patterns("target"), copy_function=shutil.copy)
+
+
+def solved(built_exe: Path, which: str) -> None:
+    exe = Path(shutil.copy(built_exe, TREE[which] / EXE))
     shutil.rmtree(OUT[which], ignore_errors=True)
     start = time.time()
-    process = subprocess.Popen([str(exe), "precompute", str(OUT[which]), "harness"], cwd=tree / "engine", stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, encoding="utf-8")
+    process = subprocess.Popen([str(exe), "precompute", str(OUT[which]), "harness"], cwd=TREE[which] / "engine",
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
     said = process.communicate()[0].splitlines()
     cpu = cpu_seconds(process)
     if process.returncode:
         print("\n".join(said[-12:]))
-    (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": time.time() - start, "exe": str(exe), "tree": str(tree)}))
+    (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": time.time() - start}))
     print(f"{which}: {said[-1] if said else ''}, {time.time() - start:.0f} s, cpu {cpu:.1f} s")
 
 
 def base(head: bool) -> None:
-    shutil.rmtree(BASE, ignore_errors=True)
-    BASE.mkdir(parents=True)
     if head:
+        cleared("base")
         archive = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD", "engine", "extract/data"], stdout=subprocess.PIPE)
-        subprocess.run(["tar", "-x", "-C", str(BASE)], stdin=archive.stdout, check=True)
+        subprocess.run(["tar", "-xm", "-C", str(TREE["base"])], stdin=archive.stdout, check=True)
     else:
-        for folder in ("engine", "extract/data"):
-            shutil.copytree(ROOT / folder, BASE / folder, ignore=shutil.ignore_patterns("target"))
-    solved(BASE, built(BASE, SCRATCH / "target"), "base")
+        copied("base")
+    solved(built(TREE["base"], SCRATCH / "target"), "base")
+
+
+def keep() -> None:
+    run_of("work")
+    for of in (TREE, OUT):
+        shutil.rmtree(of["base"])
+        of["work"].rename(of["base"])
+    (SCRATCH / "work.json").replace(SCRATCH / "base.json")
+    print("kept: the next diff is against this tree")
 
 
 def run_of(which: str) -> dict:
@@ -89,14 +119,20 @@ def run_of(which: str) -> dict:
     return json.loads(path.read_text())
 
 
+def answered(which: str, command: str, file: Path) -> str:
+    return subprocess.run([str(TREE[which] / EXE), command, str(file)], cwd=TREE[which] / "engine", stdout=subprocess.PIPE,
+                          encoding="utf-8").stdout
+
+
 def catalog() -> tuple[list, dict]:
     path = SCRATCH / "catalog.json"
     if not path.is_file():
-        run, request = run_of("work"), SCRATCH / "catalog.req"
+        run_of("work")
+        request = SCRATCH / "catalog.req"
         request.write_text('{"catalog":true}\n')
-        asked = subprocess.run([run["exe"], "solve", str(request)], cwd=Path(run["tree"]) / "engine", stdout=subprocess.PIPE,
-                               encoding="utf-8", check=True)
-        path.write_text(asked.stdout, encoding="utf-8")
+        said = answered("work", "solve", request)
+        json.loads(said)
+        path.write_text(said, encoding="utf-8")
     cat = json.loads(path.read_text(encoding="utf-8"))
     return cat["teams"], {loadout["id"]: loadout["resonator"]["name"] for loadout in cat["loadouts"]}
 
@@ -143,7 +179,8 @@ def mean(rows: list) -> str:
 def diff(top: int) -> None:
     run_of("base")
     (SCRATCH / "catalog.json").unlink(missing_ok=True)
-    solved(ROOT, built(ROOT, ROOT / "engine" / "target"), "work")
+    copied("work")
+    solved(built(ROOT, ROOT / "engine" / "target"), "work")
     rows, count = compared()
     teams, of = catalog()
     up, down = [row for row in rows if row["moved"] > 0], [row for row in rows if row["moved"] < 0]
@@ -165,6 +202,13 @@ def diff(top: int) -> None:
               f"{100 * row['moved']:+.3f}%{' other build' if row['other'] else ''}")
 
 
+def teams_of(asked: list[str]) -> None:
+    teams, of = catalog()
+    for at, team in enumerate(teams):
+        if all(any(ask.lower() in name.lower() for name in names(team, of)) for ask in asked):
+            print(f"{at:5d} {' / '.join(names(team, of))}")
+
+
 def build_line(team: int, state: str, teams: list) -> str:
     picks = dict(json.loads((OUT["base"] / f"{state}.json").read_text(encoding="utf-8"))["picks"])
     flat = next((pick for key, pick in picks.items() if int(key[1:].split("|")[0]) == team), None)
@@ -177,21 +221,25 @@ def build_line(team: int, state: str, teams: list) -> str:
     return "F " + " ".join(members)
 
 
-def trace(team: int, state: str, around: int) -> None:
+def traced(team: int, state: str) -> dict:
+    run_of("base"), run_of("work")
     teams, of = catalog()
     builds = SCRATCH / "builds.txt"
     builds.write_text(build_line(team, state, teams) + "\n")
     print(f"{team} {' / '.join(names(teams[team], of))} | {state} | {builds.read_text().strip()}")
     lines = {}
     for which in ("base", "work"):
-        run = run_of(which)
-        done = subprocess.run([run["exe"], "trace", str(builds)], cwd=Path(run["tree"]) / "engine", stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, encoding="utf-8")
-        lines[which] = done.stdout.splitlines()
-        (SCRATCH / f"trace_{which}.txt").write_text(done.stdout, encoding="utf-8")
+        said = answered(which, "trace", builds)
+        lines[which] = said.splitlines()
+        (SCRATCH / f"trace_{which}.txt").write_text(said, encoding="utf-8")
+    return lines
+
+
+def trace(team: int, state: str, around: int) -> None:
+    lines = traced(team, state)
     first = next((at for at, (a, b) in enumerate(zip(lines["base"], lines["work"])) if a != b), None)
     if first is None and len(lines["base"]) == len(lines["work"]):
-        print("the two traces are the same")
+        print(f"the two traces are the same ({SCRATCH / 'trace_work.txt'})")
         return
     first = min(len(lines["base"]), len(lines["work"])) if first is None else first
     for which in ("base", "work"):
@@ -201,16 +249,61 @@ def trace(team: int, state: str, around: int) -> None:
         print(f"  {lines[which][-1][:170]}")
 
 
+def casts_of(lines: list, name: str) -> list[tuple[int, str]]:
+    rows = [[part.strip() for part in line.split("|")] for line in lines]
+    found = [(row[0].split(" ", 2), row[1]) for row in rows if len(row) > 2 and row[2] == "cast"]
+    return [(int(frame), f"{who}: {press}") for (frame, _, who), press in found if name.lower() in who.lower()]
+
+
+def casts(team: int, name: str, state: str, top: int) -> None:
+    lines = traced(team, state)
+    was, now = (casts_of(lines[which], name) for which in ("base", "work"))
+    if not was and not now:
+        sys.exit(f"no cast of {name or 'anyone'} in either: not a state, nor in the team")
+    rows, behind, same = [], 0, 0
+    for tag, a, b, c, d in difflib.SequenceMatcher(None, [said for _, said in was], [said for _, said in now], autojunk=False).get_opcodes():
+        if tag == "equal":
+            for (old, said), (new, _) in zip(was[a:b], now[c:d]):
+                if new - old != behind:
+                    rows.append(f"{old:6d} {new:6d} {new - old:+5d}  {said}")
+                same += new - old == behind
+                behind = new - old
+        else:
+            rows += [f"{old:6d}      -        {said}" for old, said in was[a:b]] + [f"     - {new:6d}        {said}" for new, said in now[c:d]]
+    print(f"{len(was)} casts before, {len(now)} after; {same} as far behind as the one before them, left out")
+    print("\n".join(["before  after", *rows[:top]]) if rows else "no cast differs")
+    if len(rows) > top:
+        print(f"... {len(rows) - top} more: --top")
+    for which in ("base", "work"):
+        print(f"  {lines[which][-1][:170]}")
+
+
+class Both:
+    def __init__(self, *files) -> None:
+        self.files = files
+
+    def write(self, text: str) -> None:
+        for file in self.files:
+            file.write(text)
+
+    def flush(self) -> None:
+        for file in self.files:
+            file.flush()
+
+
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("base", "diff", "trace", "clean"))
-    parser.add_argument("team", nargs="?", type=int)
-    parser.add_argument("state", nargs="?", default="default")
+    parser.add_argument("command", choices=("base", "diff", "keep", "trace", "casts", "teams", "clean"))
+    parser.add_argument("team", nargs="?")
+    parser.add_argument("of", nargs="*", help="[name] [state]")
     parser.add_argument("--head", action="store_true")
-    parser.add_argument("--top", type=int, default=15)
+    parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--to", type=Path)
+    parser.add_argument("--top", type=int)
     parser.add_argument("--around", type=int, default=18)
     parser.add_argument("--cores", type=int, default=max(1, (os.cpu_count() or 8) - 4))
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()
     if args.command == "clean":
         shutil.rmtree(SCRATCH, ignore_errors=True)
         print(f"deleted {SCRATCH}")
@@ -220,11 +313,26 @@ def main() -> None:
     if args.command == "base":
         base(args.head)
     elif args.command == "diff":
-        diff(args.top)
-    elif args.team is None:
-        sys.exit("trace <team> [state]")
+        with open(args.to or os.devnull, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(Both(sys.stdout, file)):
+            diff(args.top or 15)
+        if args.keep:
+            keep()
+    elif args.command == "keep":
+        keep()
+    elif args.command == "teams" and args.team:
+        teams_of([args.team, *args.of])
+    elif not (args.team or "").isdigit():
+        sys.exit(f"{args.command} <team>: its number, which `teams <name>` lists")
     else:
-        trace(args.team, args.state, args.around)
+        states = [of for of in args.of if (OUT["base"] / f"{of}.json").is_file()]
+        rest = " ".join(of for of in args.of if of not in states)
+        state = states[-1] if states else "default"
+        if args.command == "casts":
+            casts(int(args.team), rest, state, args.top or 40)
+        elif rest:
+            sys.exit(f"no state {rest}")
+        else:
+            trace(int(args.team), state, args.around)
 
 
 if __name__ == "__main__":

@@ -66,10 +66,27 @@ static BA2: Action = Action {
     after: &[&BA1, &MA, &COMPENSATE, &SPOTLIGHT],
     ..BASIC_ATTACK
 };
+// Let go before the pointer (`DT_Qta` 11090011) the shot goes off on 26; the pointer (11090012) starts there and is in
+// its first zone from 0.257s on (`DA_Qta_LimitedHold_Lusela`: 0.12 + 0.38t >= 0.25 - 0.125t).
+const LET_GO: i32 = 26;
+const FOCUSED: i32 = LET_GO + 16;
 static BA3: Action = Action {
     label: "Snapshot 3 - Commendable",
     input: Input::BasicHold,
-    plays: &[play(M1109, "1109003 AM_Attack03_Start"), play(M1109, "1109005 AM_Attack03_End2")],
+    plays: &[
+        play(M1109, "1109003 AM_Attack03_Start").during(0, FOCUSED),
+        play(M1109, "1109005 AM_Attack03_End2").later(FOCUSED),
+    ],
+    after: &[&BA2, &DC],
+    in_window: true,
+    ..BASIC_ATTACK
+};
+static BA3_TAP: Action = Action {
+    label: "Snapshot 3",
+    plays: &[
+        play(M1109, "1109003 AM_Attack03_Start").during(0, LET_GO),
+        play(M1109, "1109004 AM_Attack03_End1").later(LET_GO),
+    ],
     after: &[&BA2, &DC],
     in_window: true,
     ..BASIC_ATTACK
@@ -149,11 +166,18 @@ static UBA2: Action = Action {
     after: &[&UBA1, &UMA],
     ..TRACING_FORMS
 };
+static UDC: Action = Action {
+    label: "Tracing Forms",
+    plays: &[play(M1109, "1109502 AM_Attack_Sp02_LimitDodge")],
+    holds: &[&REMINISCENCE],
+    node: Node::Liberation,
+    ..ACTION
+};
 static UBA3: Action = Action {
     label: "Tracing Forms 3",
     plays: &[play(M1109, "1109103 AM_Attack_Sp03")],
     input_priority: 2,
-    after: &[&UBA2, &HARD_CUT],
+    after: &[&UBA2, &UDC, &HARD_CUT],
     bullets: &[Bullet {
         at: At::Hit(1),
         on_hit: Some(|f| {

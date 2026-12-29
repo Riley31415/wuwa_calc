@@ -1,4 +1,7 @@
 use super::ranks;
+use crate::buffs::{
+    B21010074, B21010104, B21020074, B21020104, B21030074, B21030104, B21040074, B21040104, B21050074, B21050104,
+};
 use crate::engine::prelude::*;
 use crate::gear::{loaded, weapon};
 
@@ -19,12 +22,13 @@ const AUTUMNTRACE_GEAR: [Effect; 5] = ranks!(R => {
     static EDGE_DIRECTION: Effect = Effect {
         name: "Autumntrace: Edge Direction",
         max_stacks: 5,
-        duration: Duration::Frames(60 * 7),
+        rows: rows(&[buff(110005706)]),
+        duration: B21010074.lasts(110005706),
         stats: &[(BonusAtk, [4.0, 6.2, 8.4, 10.6, 12.8][R], ANY)],
         per_stack: true,
         ..BUFF
     };
-    static GAP: Effect = Effect { duration: Duration::Frames(60 * 1), ..BUFF };
+    static GAP: Effect = Effect { rows: rows(&[buff(110005701)]), duration: B21010074.cooldown(110005701), ..BUFF };
     Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Type(&[BASIC, HEAVY]), Trigger::Not(&Trigger::Held(&GAP))]),
@@ -38,7 +42,8 @@ const AUTUMNTRACE_GEAR: [Effect; 5] = ranks!(R => {
 const AUREATE_ZENITH_GEAR: [Effect; 5] = ranks!(R => {
     static OATH_OF_TIDE_HUNTERS: Effect = Effect {
         name: "Aureate Zenith: Oath of Tide Hunters",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110029006), buff(110029011)]),
+        duration: B21010104.lasts(110029006),
         stats: &[
             (BonusAtk, [7.2, 11.16, 15.12, 19.08, 23.04][R], ANY),
             (DmgBonus, [10.8, 16.74, 22.68, 28.62, 34.56][R], HEAVY),
@@ -54,14 +59,15 @@ const AUREATE_ZENITH_GEAR: [Effect; 5] = ranks!(R => {
 const LUMINGLOSS_GEAR: [Effect; 5] = ranks!(R => {
     static PALE_GALE: Effect = Effect {
         name: "Lumingloss: Pale Gale",
-        duration: Duration::Frames(60 * 10),
+        rows: rows(&[buff(110005806), buff(110005811)]),
+        duration: B21020074.lasts(110005806),
         stats: &[
             (DmgBonus, [20.0, 31.0, 42.0, 53.0, 64.0][R], BASIC),
             (DmgBonus, [20.0, 31.0, 42.0, 53.0, 64.0][R], HEAVY),
         ],
         ..BUFF
     };
-    static GAP: Effect = Effect { duration: Duration::Frames(60 * 1), ..BUFF };
+    static GAP: Effect = Effect { rows: rows(&[buff(110005801)]), duration: B21020074.cooldown(110005801), ..BUFF };
     Effect {
         grants: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Skill]), Trigger::Not(&Trigger::Held(&GAP))]),
@@ -75,7 +81,8 @@ const LUMINGLOSS_GEAR: [Effect; 5] = ranks!(R => {
 const FEATHER_EDGE_GEAR: [Effect; 5] = ranks!(R => {
     static OATH_OF_TIDE_HUNTERS: Effect = Effect {
         name: "Feather Edge: Oath of Tide Hunters",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110030006), buff(110030011)]),
+        duration: B21020104.lasts(110030006),
         stats: &[
             (BonusAtk, [7.2, 11.16, 15.12, 19.08, 23.04][R], ANY),
             (DmgBonus, [10.8, 16.74, 22.68, 28.62, 34.56][R], LIBERATION),
@@ -92,12 +99,13 @@ const THUNDERBOLT_GEAR: [Effect; 5] = ranks!(R => {
     static UNSTOPPABLE: Effect = Effect {
         name: "Thunderbolt: Unstoppable",
         max_stacks: 3,
-        duration: Duration::Frames(60 * 10),
+        rows: rows(&[buff(110005906)]),
+        duration: B21030074.lasts(110005906),
         stats: &[(DmgBonus, [7.0, 11.0, 15.0, 19.0, 23.0][R], SKILL)],
         per_stack: true,
         ..BUFF
     };
-    static GAP: Effect = Effect { duration: Duration::Frames(60 * 1), ..BUFF };
+    static GAP: Effect = Effect { rows: rows(&[buff(110005901)]), duration: B21030074.cooldown(110005901), ..BUFF };
     Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Type(&[BASIC, HEAVY]), Trigger::Not(&Trigger::Held(&GAP))]),
@@ -112,7 +120,8 @@ const SOLAR_FLAME_GEAR: [Effect; 5] = ranks!(R => {
     static OATH_OF_TIDE_HUNTERS: Effect = Effect {
         name: "Solar Flame: Oath of Tide Hunters",
         max_stacks: 4,
-        duration: Duration::Frames(60 * 7),
+        rows: rows(&[buff(110031006), buff(110031011)]),
+        duration: B21030104.lasts(110031006),
         stats: &[
             (BonusAtk, [2.25, 3.48, 4.72, 5.96, 7.2][R], ANY),
             (DmgBonus, [2.25, 3.48, 4.72, 5.96, 7.2][R], HEAVY),
@@ -120,7 +129,7 @@ const SOLAR_FLAME_GEAR: [Effect; 5] = ranks!(R => {
         per_stack: true,
         ..BUFF
     };
-    static GAP: Effect = Effect { duration: Duration::Frames(60 * 1), ..BUFF };
+    static GAP: Effect = Effect { rows: rows(&[buff(110031001)]), duration: B21030104.cooldown(110031001), ..BUFF };
     Effect {
         after_hit: &[Change {
             when: Trigger::All(&[Trigger::Type(&[BASIC, HEAVY]), Trigger::Not(&Trigger::Held(&GAP))]),
@@ -134,7 +143,8 @@ const SOLAR_FLAME_GEAR: [Effect; 5] = ranks!(R => {
 const STONARD_GEAR: [Effect; 5] = ranks!(R => {
     static WALLBREAKER: Effect = Effect {
         name: "Stonard: Wallbreaker",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110006006)]),
+        duration: B21040074.lasts(110006006),
         stats: &[(DmgBonus, [18.0, 27.0, 36.0, 45.0, 54.0][R], LIBERATION)],
         ..BUFF
     };
@@ -144,7 +154,8 @@ const STONARD_GEAR: [Effect; 5] = ranks!(R => {
 const AETHER_STRIKE_GEAR: [Effect; 5] = ranks!(R => {
     static OATH_OF_TIDE_HUNTERS: Effect = Effect {
         name: "Aether Strike: Oath of Tide Hunters",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110032006), buff(110032011)]),
+        duration: B21040104.lasts(110032006),
         stats: &[
             (BonusAtk, [7.2, 11.16, 15.12, 19.08, 23.04][R], ANY),
             (DmgBonus, [10.8, 16.74, 22.68, 28.62, 34.56][R], LIBERATION),
@@ -160,7 +171,8 @@ const AETHER_STRIKE_GEAR: [Effect; 5] = ranks!(R => {
 const AUGMENT_GEAR: [Effect; 5] = ranks!(R => {
     static FORGIVING_RESILIENCE: Effect = Effect {
         name: "Augment: Forgiving Resilience",
-        duration: Duration::Frames(60 * 15),
+        rows: rows(&[buff(110006106)]),
+        duration: B21050074.lasts(110006106),
         stats: &[(BonusAtk, [15.0, 23.25, 31.5, 39.75, 48.0][R], ANY)],
         ..BUFF
     };
@@ -173,7 +185,8 @@ const AUGMENT_GEAR: [Effect; 5] = ranks!(R => {
 const RADIANT_DAWN_GEAR: [Effect; 5] = ranks!(R => {
     static OATH_OF_TIDE_HUNTERS: Effect = Effect {
         name: "Radiant Dawn: Oath of Tide Hunters",
-        duration: Duration::Frames(60 * 10),
+        rows: rows(&[buff(110033006), buff(110033011)]),
+        duration: B21050104.lasts(110033006),
         stats: &[
             (BonusAtk, [9.0, 13.95, 18.9, 23.85, 28.8][R], ANY),
             (DmgBonus, [9.0, 13.95, 18.9, 23.85, 28.8][R], BASIC),

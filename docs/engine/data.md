@@ -5,6 +5,7 @@ edited by hand. Two ways in:
 | from | read by | when |
 | --- | --- | --- |
 | `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json`, `bullets/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310`, `F1310` | at compile time |
+| `rows` and `passives` of each entry in `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `build.rs`, into the same tables by the entry's id: `B8`, `B6000052`, `B21010016`, `P30` | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
 
 - a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
@@ -151,6 +152,17 @@ VERDANT_SUMMIT = weapon(Rarity::Limited, 21010016, VERDANT_SUMMIT_GEAR); // its 
   the entry's name and stats are added to it
 - `echo` is for one that only deals damage. an entry with `"buffs": true` does more, and using it through `echo` panics
   with its name: `echo_with` takes a function that edits the mainslot and its casts. it also corrects any other echo
+- **a buff names its row and reads its time from it, as a kit's does** (# buffs, # periods and cooldowns). the table is
+  the entry's: `rows: rows(&[buff(110004211)]), duration: B21010016.lasts(110004211)`. its rows have times and no stats,
+  so `.buff`, `.line` and `buffs!` stop the build. `docs/echoes.md` # rows has how to find the row
+- a weapon's row goes by the id it has at the first refinement, which is how the file writes it: an effect is written
+  once for the five (`ranks!`), and none of its times differs by refinement
+- how much longer a row makes another: `f.extend(&SNOWFALL_CRIT, const { B30.extends(31000030013) })`
+- `tests/rows.rs` refuses a time a piece's effect writes by hand where a row it names has it, and one of an effect that
+  names no row. a time the import lacks stays by hand, with its row named and a line in `docs/kits.md` # echoes and
+  sonatas or # weapons
+- a team is solved again where an entry a piece's tables are of changes: `Reach` knows `B8` and `P8` as names of
+  sonata 8's entry
 - `readies_outro!` writes the edit of an echo that only readies a buff for the next Outro, `gives_at` has a cast give
   its buffs that many frames in, whether it hits or not
 - `gaze!`, `CONCERTO_ON_SKILL` and `after_tune_break!` (a buff for each wearer as anybody's Tune Break ends) are effects

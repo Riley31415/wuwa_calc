@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// How long until a resonator's passive answers again, by its row, as `extract/engine/buffs.py` writes it.
+// How long until a resonator's or a piece's passive answers again, by its row, as `extract/engine/` writes it.
 #[derive(Clone, Copy)]
 pub struct Passives(&'static [(u64, Time)]);
 

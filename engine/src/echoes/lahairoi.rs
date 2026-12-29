@@ -1,4 +1,8 @@
 use super::echo::*;
+use crate::buffs::{
+    B24, B25, B26, B27, B28, B29, B30, B31, B32, B39, B40, B6000189, B6000195, B6000198, B6000200, B6000244,
+};
+use crate::cooldowns::P30;
 use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
 
@@ -58,16 +62,19 @@ const QUIET_SNOWFALL_FIVE: Effect = Effect {
     ],
     ..PIECE
 };
-static SNOWFALL_COOLDOWN: Effect = Effect { duration: Duration::Frames(60 * 25), ..BUFF };
+static SNOWFALL_COOLDOWN: Effect =
+    Effect { rows: rows(&[passive(31000030003)]), duration: P30.cooldown(31000030003), ..BUFF };
 static QUIET_SNOWFALL_GLACIO: Effect = Effect {
     name: "Wishes of Quiet Snowfall 5pc (chafe)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000030002)]),
+    duration: B30.lasts(31000030002),
     stats: &[(DmgBonus, 10.0, GLACIO)],
     ..BUFF
 };
 static SNOWFALL: Effect = Effect {
     name: "Wishes of Quiet Snowfall 5pc: Snowfall",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000030004)]),
+    duration: B30.lasts(31000030004),
     at_cast: &[Change {
         when: Trigger::Cast(&[Cast::Outro]),
         takes: &[own(&SNOWFALL)],
@@ -84,22 +91,25 @@ static SNOWFALL: Effect = Effect {
 };
 static SNOWFALL_CRIT: Effect = Effect {
     name: "Wishes of Quiet Snowfall 5pc (liberation)",
-    duration: Duration::Frames(60 * 6),
+    rows: rows(&[buff(31000030008)]),
+    duration: B30.lasts(31000030008),
     stats: &[(CritRate, 25.0, ANY)],
     on_after_hit: Some(|f| {
         if f.is_type(LIBERATION) && !f.is_held(&SNOWFALL_EXTEND_GAP) && f.stacks_of(&SNOWFALL_EXTENDS) < 6 {
-            f.extend(&SNOWFALL_CRIT, Time::frames(60 * 4));
+            f.extend(&SNOWFALL_CRIT, const { B30.extends(31000030013) });
             f.apply(&SNOWFALL_EXTENDS, 1);
             f.apply(&SNOWFALL_EXTEND_GAP, 1);
         }
     }),
     ..BUFF
 };
-static SNOWFALL_EXTENDS: Effect = Effect { max_stacks: 6, ..BUFF };
-static SNOWFALL_EXTEND_GAP: Effect = Effect { duration: Duration::Frames(30), ..BUFF };
+static SNOWFALL_EXTENDS: Effect = Effect { rows: rows(&[buff(31000030013), buff(31000030014)]), max_stacks: 6, ..BUFF };
+static SNOWFALL_EXTEND_GAP: Effect =
+    Effect { rows: rows(&[buff(31000030012)]), duration: B30.cooldown(31000030012), ..BUFF };
 static SNOWFALL_OUTRO: Effect = Effect {
     name: "Wishes of Quiet Snowfall 5pc (outro)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000030006)]),
+    duration: B30.lasts(31000030006),
     stats: &[(DmgBonus, 25.0, GLACIO)],
     ..BUFF
 };
@@ -111,7 +121,8 @@ const NEONLIGHT_LEAP_FIVE: Effect = Effect {
 static NEONLIGHT_LEAP_HANDOFF: Effect = Effect {
     name: "Pact of Neonlight Leap 5pc (outro)",
     lost_on_swap: true,
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000024011), buff(31000024012)]),
+    duration: B24.lasts(31000024011),
     stats: &[(BonusAtk, 15.0, ANY)],
     // Late: Denia grants Tune Break Boost from her own `convert`, which this would race.
     converts: &[Convert { from: TBB, per: 0.3, most: 15.0, to: (BonusAtk, ANY), late: true, ..CONVERT }],
@@ -124,7 +135,8 @@ const STARRY_RADIANCE_FIVE: Effect = Effect {
 };
 static STARRY_RADIANCE_TEAM: Effect = Effect {
     name: "Halo of Starry Radiance 5pc",
-    duration: Duration::Frames(60 * 4),
+    rows: rows(&[buff(31000025017)]),
+    duration: B25.lasts(31000025017),
     converts: &[Convert { from: OfftuneBuildup, per: 0.2, most: 25.0, to: (BonusAtk, ANY), ..CONVERT }],
     ..BUFF
 };
@@ -135,14 +147,16 @@ const CHROMATIC_FOAM_FIVE: Effect = Effect {
 };
 static CHROMATIC_FOAM_BUFF: Effect = Effect {
     name: "Chromatic Foam 5pc",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000028002)]),
+    duration: B28.lasts(31000028002),
     stats: &[(DmgBonus, 10.0, FUSION)],
     grants: &[Change { when: Trigger::Cast(&[Cast::Outro]), gives: &[next(&CHROMATIC_FOAM_HANDOFF)], ..CHANGE }],
     ..BUFF
 };
 static CHROMATIC_FOAM_HANDOFF: Effect = Effect {
     name: "Chromatic Foam 5pc (outro)",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000028003)]),
+    duration: B28.lasts(31000028003),
     stats: &[(DmgBonus, 25.0, FUSION)],
     ..BUFF
 };
@@ -154,7 +168,8 @@ const GILDED_REVELATION_FIVE: Effect = Effect {
 static GILDED_REVELATION_STACKS: Effect = Effect {
     name: "Rite of Gilded Revelation 5pc",
     max_stacks: 3,
-    duration: Duration::Frames(60 * 5),
+    rows: rows(&[buff(31000026011)]),
+    duration: B26.lasts(31000026011),
     stats: &[(DmgBonus, 10.0, SPECTRO)],
     per_stack: true,
     pays: &[Pay {
@@ -170,7 +185,7 @@ fn collapsar_blade(slot: &mut Mainslot, casts: &mut Vec<Action>) {
     *casts = vec![Action {
         label: "Twin Nova: Collapsar Blade",
         anim_priority: &[(0, 0), (300, 5)],
-        cooldown: Some(Time::frames(60 * 8)),
+        cooldown: casts[0].cooldown,
         element: ELECTRO,
         scaling: Scaling::Atk,
         bullets: &COLLAPSAR_SHOTS,
@@ -219,12 +234,23 @@ const THORNS_OF_AMBITION_FIVE: Effect = Effect {
     ],
     ..PIECE
 };
-static THORNS_TRUCE: Effect = Effect { name: "Thorns of Ambition: Truce", duration: Duration::Frames(60 * 10), ..BUFF };
-static THORNS_GREED: Effect = Effect { name: "Thorns of Ambition: Greed", duration: Duration::Frames(60 * 10), ..BUFF };
+static THORNS_TRUCE: Effect = Effect {
+    name: "Thorns of Ambition: Truce",
+    rows: rows(&[buff(31000039005)]),
+    duration: B39.lasts(31000039005),
+    ..BUFF
+};
+static THORNS_GREED: Effect = Effect {
+    name: "Thorns of Ambition: Greed",
+    rows: rows(&[buff(31000039004)]),
+    duration: B39.lasts(31000039004),
+    ..BUFF
+};
 static THORNS_OF_AMBITION_HANDOFF: Effect = Effect {
     name: "Thorns of Ambition 5pc (outro)",
     lost_on_swap: true,
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000039003)]),
+    duration: B39.lasts(31000039003),
     stats: &[(BonusAtk, 40.0, ANY)],
     ..BUFF
 };
@@ -246,11 +272,29 @@ const VOW_FOR_TOMORROW_FIVE: Effect = Effect {
     ],
     ..PIECE
 };
-static VOW_DUSK: Effect = Effect { name: "Vow for Tomorrow: Dusk", duration: Duration::Frames(60 * 3), ..BUFF };
-static VOW_DAWN: Effect = Effect { name: "Vow for Tomorrow: Dawn", duration: Duration::Frames(60 * 3), ..BUFF };
+static VOW_DUSK: Effect = Effect {
+    name: "Vow for Tomorrow: Dusk",
+    rows: rows(&[buff(31000040003)]),
+    duration: B40.lasts(31000040003),
+    ..BUFF
+};
+static VOW_DAWN: Effect = Effect {
+    name: "Vow for Tomorrow: Dawn",
+    rows: rows(&[buff(31000040004)]),
+    duration: B40.lasts(31000040004),
+    ..BUFF
+};
 static VOW_FOR_TOMORROW_TEAM: Effect = Effect {
     name: "Vow for Tomorrow 5pc",
-    duration: Duration::Frames(60 * 30),
+    rows: rows(&[
+        buff(31000040006),
+        buff(31000040007),
+        buff(31000040008),
+        buff(31000040009),
+        buff(31000040010),
+        buff(31000040011),
+    ]),
+    duration: B40.lasts(31000040006),
     stats: &[(DmgBonus, 25.0, ANY)],
     ..BUFF
 };
@@ -265,7 +309,8 @@ const TRAILBLAZING_STAR_FIVE: Effect = Effect {
 };
 static TRAILBLAZING_STAR_BUFF: Effect = Effect {
     name: "Trailblazing Star 5pc",
-    duration: Duration::Frames(60 * 8),
+    rows: rows(&[buff(31000027003), buff(31000027004)]),
+    duration: B27.lasts(31000027003),
     stats: &[(CritRate, 20.0, ANY), (DmgBonus, 20.0, FUSION)],
     ..BUFF
 };
@@ -276,7 +321,8 @@ const SOUND_OF_TRUE_NAME_FIVE: Effect = Effect {
 };
 static SOUND_OF_TRUE_NAME_BUFF: Effect = Effect {
     name: "Sound of True Name 5pc",
-    duration: Duration::Frames(60 * 5),
+    rows: rows(&[buff(31000029002), buff(31000029003)]),
+    duration: B29.lasts(31000029002),
     stats: &[(CritRate, 20.0, ECHO), (DmgBonus, 15.0, AERO)],
     ..BUFF
 };
@@ -291,7 +337,8 @@ const REEL_FIVE: Effect = Effect {
 };
 static REEL_TEAM: Effect = Effect {
     name: "Reel of Spliced Memories 5pc (team)",
-    duration: Duration::Frames(60 * 30),
+    rows: rows(&[buff(31000031002)]),
+    duration: B31.lasts(31000031002),
     stats: &[(TBB, 20.0, ANY)],
     ..BUFF
 };
@@ -302,17 +349,22 @@ const SHATTERED_DREAMS_ONE: Effect = Effect {
 };
 static SHATTERED_DREAMS_BUFF: Effect = Effect {
     name: "Shadow of Shattered Dreams 1pc",
-    duration: Duration::Frames(60 * 15),
+    rows: rows(&[buff(31000032003), buff(31000032004)]),
+    duration: B32.lasts(31000032003),
     stats: &[(DmgBonus, 35.0, BASIC), (DmgBonus, 35.0, HEAVY)],
     ..BUFF
 };
 
-readies_outro! { hyvatia, "Hyvatia", (DmgBonus, 10.0, ANY) }
+readies_outro! {
+    hyvatia, "Hyvatia", B6000189,
+    280036001 => 280036002, 280036003, 280036004, 280036005, 280036006, 280036007;
+    (DmgBonus, 10.0, ANY)
+}
 
-readies_outro! { glommoth, "Glommoth", (DmgBonus, 12.0, GLACIO) }
+readies_outro! { glommoth, "Glommoth", B6000195, 200131001 => 200131002; (DmgBonus, 12.0, GLACIO) }
 
-readies_outro! { voidwing_moth, "Voidwing Moth", (BonusAtk, 12.0, ANY) }
+readies_outro! { voidwing_moth, "Voidwing Moth", B6000198, 200134001 => 200134002; (BonusAtk, 12.0, ANY) }
 
-readies_outro! { trickster, "Reminiscence: Denia", (DmgBonus, 12.0, FUSION) }
+readies_outro! { trickster, "Reminiscence: Denia", B6000200, 280040001 => 280040002; (DmgBonus, 12.0, FUSION) }
 
-readies_outro! { polemos, "Polemos", (BonusAtk, 10.0, ANY) }
+readies_outro! { polemos, "Polemos", B6000244, 280047001 => 280047002; (BonusAtk, 10.0, ANY) }

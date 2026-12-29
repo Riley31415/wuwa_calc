@@ -142,7 +142,7 @@ fn buff(name: &str, v: &Value) -> String {
     let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
         "({}, Row {{ stats: {stats}, raises: {}, lasts: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
-         ticks_at_once: {}, cooldown: {} }})",
+         ticks_at_once: {}, cooldown: {}, extends: {} }})",
         row_id(name),
         list(v["raises"].as_array().into_iter().flatten().map(line)),
         or_none(exact(&v["seconds"])),
@@ -152,6 +152,7 @@ fn buff(name: &str, v: &Value) -> String {
         or_none(exact(&v["period"])),
         v["ticksAtOnce"] == true,
         cooldown(v),
+        or_none(exact(&v["extends"])),
     )
 }
 fn passive(id: &str, v: &Value) -> String {
@@ -196,18 +197,30 @@ fn row_id(name: &str) -> String {
     }
 }
 
-// A table for each resonator's file in `from`, named by its id.
-type Wrap = (&'static str, &'static str, &'static str);
-fn tables(from: &str, to: &str, prefix: &str, of: Wrap, row: fn(&str, &Value) -> String) {
-    let folder = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../extract/data").join(from);
-    let mut out = String::new();
-    let mut files: Vec<_> = fs::read_dir(&folder).unwrap().map(|f| f.unwrap().path()).collect();
+fn data(path: impl AsRef<Path>) -> Value {
+    let from = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../extract/data").join(path);
+    serde_json::from_str(&fs::read_to_string(from).unwrap()).unwrap()
+}
+type Tables = Vec<(String, Value)>;
+// What each resonator's file in `from` has, by its id.
+fn resonators(from: &str) -> Tables {
+    let mut files = files_in(&Path::new("../extract/data").join(from));
     files.sort();
-    for file in &files {
-        let id = file.file_stem().unwrap().to_str().unwrap();
-        let data: Value = serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
+    let named = |file: &PathBuf| file.file_stem().unwrap().to_str().unwrap().to_string();
+    files.iter().map(|file| (named(file), data(Path::new(from).join(file.file_name().unwrap())))).collect()
+}
+// The `rows` or `passives` of each echo, sonata and weapon that has any, by its id.
+fn gear(of: &str) -> Tables {
+    let entries = ["echoes", "sonatas", "weapons"].map(|kind| data(format!("gear/{kind}.json")));
+    let has = |(id, entry): (&String, &Value)| Some((id.clone(), entry.get(of)?.clone()));
+    entries.iter().flat_map(|entries| pairs(entries).filter_map(has)).collect()
+}
+type Wrap = (&'static str, &'static str, &'static str);
+fn tables(from: Tables, to: &str, prefix: &str, of: Wrap, row: fn(&str, &Value) -> String) {
+    let mut out = String::new();
+    for (id, data) in &from {
         writeln!(out, "pub const {prefix}{id}: {} = {}[", of.0, of.1).unwrap();
-        let mut rows: Vec<_> = pairs(&data).map(|(name, v)| row(name, v)).filter(|row| !row.is_empty()).collect();
+        let mut rows: Vec<_> = pairs(data).map(|(name, v)| row(name, v)).filter(|row| !row.is_empty()).collect();
         rows.dedup();
         rows.iter().for_each(|row| writeln!(out, "{row},").unwrap());
         writeln!(out, "]{};", of.2).unwrap();
@@ -285,9 +298,15 @@ fn kits() {
 fn main() {
     sources();
     kits();
-    tables("actions", "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
-    tables("actions", "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
-    tables("buffs", "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
-    tables("bullets", "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
-    tables("passives", "passives.rs", "P", ("Passives", "Passives(&", ")"), passive);
+    tables(resonators("actions"), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
+    tables(resonators("actions"), "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
+    tables([resonators("buffs"), gear("rows")].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
+    tables(resonators("bullets"), "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
+    tables(
+        [resonators("passives"), gear("passives")].concat(),
+        "passives.rs",
+        "P",
+        ("Passives", "Passives(&", ")"),
+        passive,
+    );
 }

@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
-use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use quote::ToTokens;
 use serde_json::{Map, Value};
 use syn::{BinOp, Expr, Item, Lit, Member, Type};
@@ -38,10 +39,21 @@ fn imported(code: TokenStream) -> HashMap<String, Value> {
     };
     named_in(code).into_iter().flat_map(rows).collect()
 }
+fn read(file: &str) -> Map<String, Value> {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data").join(file);
+    serde_json::from_str(&fs::read_to_string(file).unwrap_or("{}".into())).unwrap()
+}
+static GEAR: LazyLock<Map<String, Value>> =
+    LazyLock::new(|| ["echoes", "sonatas", "weapons"].iter().flat_map(|of| read(&format!("gear/{of}.json"))).collect());
+// A resonator's of that folder, or those a piece has beside its stats.
 fn rows_in(folder: &str, id: &str) -> impl Iterator<Item = (String, Value)> + use<> {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data");
-    let file = fs::read_to_string(data.join(folder).join(format!("{id}.json"))).unwrap_or("{}".into());
-    serde_json::from_str::<Map<String, Value>>(&file).unwrap().into_iter()
+    let of_gear = |rows: &str| GEAR.get(id).and_then(|piece| piece[rows].as_object()).cloned().unwrap_or_default();
+    let beside = match folder {
+        "buffs" => of_gear("rows"),
+        "passives" => of_gear("passives"),
+        _ => Map::new(),
+    };
+    read(&format!("{folder}/{id}.json")).into_iter().chain(beside)
 }
 // Every time here is in the units of `Time`.
 fn time_of(row: &Value, time: &str) -> Option<i32> {
@@ -53,7 +65,9 @@ fn lasting(row: &Value) -> Vec<(i32, &'static str)> {
         row["nextWindow"].as_array().map(|on| (on[1].as_i64().unwrap() - on[0].as_i64().unwrap()) as i32 * FRAME);
     let cooldowns =
         ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].map(|kind| (time_of(row, kind), "cooldown"));
-    let times = [(time_of(row, "seconds"), "lasts"), (open, "stays_open")].into_iter().chain(cooldowns);
+    let times = [(time_of(row, "seconds"), "lasts"), (time_of(row, "extends"), "extends"), (open, "stays_open")]
+        .into_iter()
+        .chain(cooldowns);
     times.filter_map(|(time, reader)| Some((time?, reader))).collect()
 }
 
@@ -200,6 +214,12 @@ impl Says {
                                 .map(|frames| frames * FRAME),
                         );
                     }
+                    "frames"
+                        if is_of("Time")
+                            && let Some(TokenTree::Group(sum)) = trees.get(at + 1) =>
+                    {
+                        self.lasts.extend(worths(sum.stream(), consts).iter().map(|frames| frames * FRAME));
+                    }
                     other => {
                         if let Some(code) = consts.get(other)
                             && self.heard.insert(other.into())
@@ -224,14 +244,16 @@ fn wrong_with(
     effect: &Expr,
     consts: &HashMap<String, TokenStream>,
     imported: &HashMap<String, Value>,
+    of_a_piece: bool,
 ) -> Option<String> {
     if does_nothing(effect) {
         return None;
     }
     let mut says = Says::default();
     says.hear(effect.to_token_stream(), consts);
+    let writes_a_time = says.lasts.iter().chain(&says.ticks).any(|time| *time > 0);
     let Some(rows) = says.rows else {
-        return Some("names no `rows`".into());
+        return (writes_a_time || !of_a_piece).then(|| "names no `rows`".into());
     };
     if says.names_no_kind {
         return Some("names a row without its kind: `buff(..)`, `passive(..)`, `tag(..)`".into());
@@ -326,7 +348,7 @@ fn every_gear_says_what_it_stands_for() {
         for item in &items {
             if let Item::Static(of) = item
                 && is_gear(&of.ty)
-                && let Some(why) = wrong_with(&of.expr, &consts, &imported)
+                && let Some(why) = wrong_with(&of.expr, &consts, &imported, false)
             {
                 wrong.push(format!("{} {} {why}", path.file_name().unwrap().display(), of.ident));
             }
@@ -340,4 +362,64 @@ fn every_gear_says_what_it_stands_for() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+// Without the `$` of a macro's names, so that they read as any, and without what it repeats.
+fn plain(code: TokenStream) -> TokenStream {
+    let is = |tree: &TokenTree, signs: &str| matches!(tree, TokenTree::Punct(p) if signs.contains(p.as_char()));
+    let mut trees = code.into_iter().peekable();
+    let mut out = Vec::new();
+    while let Some(tree) = trees.next() {
+        match tree {
+            sign if is(&sign, "$") => {
+                if matches!(trees.peek(), Some(TokenTree::Group(_))) {
+                    trees.find(|tree| is(tree, "*+?"));
+                }
+            }
+            TokenTree::Group(group) => out.push(Group::new(group.delimiter(), plain(group.stream())).into()),
+            other => out.push(other),
+        }
+    }
+    out.into_iter().collect()
+}
+// What some code declares by that word, inside macros too: its name, type and value.
+fn declared(word: &str, code: TokenStream) -> Vec<(String, TokenStream, TokenStream)> {
+    let is = |tree: &TokenTree, sign: char| matches!(tree, TokenTree::Punct(p) if p.as_char() == sign);
+    let trees: Vec<TokenTree> = code.into_iter().collect();
+    let within = trees.iter().filter_map(|tree| match tree {
+        TokenTree::Group(group) => Some(group.stream()),
+        _ => None,
+    });
+    let mut found: Vec<_> = within.flat_map(|code| declared(word, code)).collect();
+    for (at, _) in trees.iter().enumerate().filter(|(_, tree)| tree.to_string() == word) {
+        let of: Vec<TokenTree> = trees[at + 1..].iter().take_while(|tree| !is(tree, ';')).cloned().collect();
+        if let Some(equals) = of.iter().position(|tree| is(tree, '='))
+            && of.get(1).is_some_and(|tree| is(tree, ':'))
+        {
+            let part = |trees: &[TokenTree]| trees.iter().cloned().collect();
+            found.push((of[0].to_string(), part(&of[2..equals]), part(&of[equals + 1..])));
+        }
+    }
+    found
+}
+#[test]
+fn every_piece_reads_its_times() {
+    let (mut wrong, mut read) = (Vec::new(), 0);
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for path in ["weapons", "echoes"].iter().flat_map(|of| files_in(&source.join(of))) {
+        let code = plain(fs::read_to_string(&path).unwrap().parse().unwrap());
+        let imported = imported(code.clone());
+        let consts = declared("const", code.clone()).into_iter().map(|(name, _, value)| (name, value)).collect();
+        for (name, of, value) in declared("static", code) {
+            if !syn::parse2(of).is_ok_and(|of| is_gear(&of)) {
+                continue;
+            }
+            read += 1;
+            let effect = syn::parse2(value).unwrap_or_else(|why| panic!("{name}: {why}"));
+            if let Some(why) = wrong_with(&effect, &consts, &imported, true) {
+                wrong.push(format!("{} {name} {why}", path.file_name().unwrap().display()));
+            }
+        }
+    }
+    assert!(read > 0 && wrong.is_empty(), "{read} read\n{}", wrong.join("\n"));
 }
