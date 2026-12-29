@@ -1,4 +1,5 @@
 pub mod buffs;
+pub mod bullets;
 pub mod cooldowns;
 pub mod echoes;
 pub mod engine;

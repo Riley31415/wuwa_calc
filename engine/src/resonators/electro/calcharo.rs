@@ -1,4 +1,5 @@
 use crate::buffs::B1301;
+use crate::bullets::F1301;
 use crate::cooldowns::K1301;
 use crate::echoes::jinzhou::{NM_MEPHIS, NM_MEPHIS_MAINSLOT, VOID_THUNDER};
 use crate::echoes::mainstats::{Main, main_options};
@@ -262,7 +263,10 @@ static SHADOWY_RAID: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    plays: &[play(M1301, "bullet 1301600007").later(21), play(M1301, "bullet 1301600008").later(42)],
+    plays: &[
+        play(M1301, "bullet 1301600007").later(F1301.after(1301600005, 1301600007)),
+        play(M1301, "bullet 1301600008").later(F1301.after(1301600005, 1301600008)),
+    ],
     ..CALCHARO_ACTION
 };
 

@@ -275,12 +275,13 @@ const DEMON_FORM: &[&Action] = &[
     &PURGATORY_SCOURGE,
 ];
 
+const BURNING_DRIVE_S2: f64 = B1208.line(1208003423).1 - B1208.line(1208001009).1;
 static BURNING_DRIVE: Effect = Effect {
     name: "Galbrena: Burning Drive",
     rows: rows(&[buff(1208001009), buff(1208003423)]),
-    duration: Duration::Frames(60 * 4),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    pays: &[Pay { when: Trigger::Held(&S2), stats: &[(BonusAtk, 70.0, ANY)], by: Some(&S2), ..PAY }],
+    duration: B1208.lasts(1208001009),
+    stats: &[B1208.line(1208001009)],
+    pays: &[Pay { when: Trigger::Held(&S2), stats: &[(BonusAtk, BURNING_DRIVE_S2, ANY)], by: Some(&S2), ..PAY }],
     ..BUFF
 };
 const fn fated_end_gap(rows: Rows) -> Effect {

@@ -39,6 +39,7 @@
   "1103430312": {"stats": [], "seconds": 2, "period": 1.5},
   "1103430313": {"stats": [], "seconds": 5, "period": 4.5},
   "1103430512": {"stats": [], "seconds": 5},
+  "1103430513": {"stats": [], "attributes": [{"attribute": "AutoAttackSpeed", "rate": 3000}], "seconds": 10},
   "1103430610": {"stats": [], "seconds": 3},
   "1103801001": {"stats": []},
   "1103802001": {"stats": []},

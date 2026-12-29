@@ -477,7 +477,7 @@ const FINALITY_AMP: f64 = B1508.line(1508956003).1;
 static SNARE_FINALITY: Effect = Effect {
     name: "Chisa S6: Unseen Snare - Finality",
     rows: rows(&[buff(1508300103), buff(1508956003), buff(1508956002)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1508.lasts(1508300103),
     stats: &[
         (Amp, FINALITY_AMP, SPECTRO_FRAZZLE),
         (Amp, FINALITY_AMP, FUSION_BURST),

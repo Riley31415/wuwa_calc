@@ -551,7 +551,7 @@ static RELEASED_TRAIL: Effect = Effect {
     name: "Aemeath: Rupturous Trail (released)",
     rows: rows(&[buff(1210072021)]),
     max_stacks: 60,
-    duration: Duration::Frames(60),
+    duration: B1210.lasts(1210072021),
     stats: &[(MulMv, 4.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&DUET_RUPTURE]),
@@ -578,7 +578,6 @@ static MODE_BURST: Effect = Effect {
 static BURST_CHECK: Effect = Effect {
     rows: rows(&[buff(1210072005)]),
     tick: Some(Tick {
-        every: Every::Frames(12),
         fire: Fire::Now(|f| {
             if f.enemy_stacks(&BURST) <= 5 {
                 return;
@@ -588,7 +587,7 @@ static BURST_CHECK: Effect = Effect {
             f.apply_on(f.enemy(), &BURST, 1);
             f.apply_on(f.enemy(), &FUSION_TRAIL, if f.is_held(&S6) { 2 } else { 1 });
         }),
-        ..TICK
+        ..B1210.ticks(1210072005)
     }),
     ..BUFF
 };

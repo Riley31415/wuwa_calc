@@ -1,4 +1,5 @@
 use crate::buffs::B1102;
+use crate::bullets::F1102;
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -135,13 +136,15 @@ static BURST_GLACIER: Action = Action {
     ..ICE_BURST
 };
 const BURSTS: Trigger = Trigger::Action(&[&BURST_THORN, &BURST_PRISM, &BURST_GLACIER]);
-static THORN: Effect = Effect { name: "Sanhua: Ice Thorn", rows: rows(&[bullet(1102040001)]), ..BUFF };
-static PRISM: Effect = Effect { name: "Sanhua: Ice Prism", rows: rows(&[bullet(1102020002)]), ..BUFF };
+static THORN: Effect =
+    Effect { name: "Sanhua: Ice Thorn", rows: rows(&[bullet(1102040001)]), duration: F1102.lasts(1102040001), ..BUFF };
+static PRISM: Effect =
+    Effect { name: "Sanhua: Ice Prism", rows: rows(&[bullet(1102020002)]), duration: F1102.lasts(1102020002), ..BUFF };
 static GLACIER: Effect = Effect {
     name: "Sanhua: Glacier",
     rows: rows(&[bullet(1102030001)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 5),
+    duration: F1102.lasts(1102030001),
     ..BUFF
 };
 
@@ -187,7 +190,7 @@ static S4_WINDOW: Effect = Effect {
     name: "Sanhua S4: Blade Mastery",
     rows: rows(&[buff(1102904003)]),
     max_stacks: 2,
-    duration: Duration::Frames(60 * 5),
+    duration: B1102.lasts(1102904003),
     stats: &[(DmgBonus, 120.0, ANY)],
     when: Trigger::Action(&[&DETONATE]),
     after_hit: &[Change { when: Trigger::Action(&[&DETONATE]), takes: &[own(&S4_WINDOW).n(1)], ..CHANGE }],

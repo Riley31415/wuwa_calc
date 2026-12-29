@@ -14,11 +14,10 @@ import os
 import re
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.dirname(HERE)]
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from look import game  # noqa: E402
 from wuwa_extract import ROOT, provider  # noqa: E402
-from rows import IDS, RATIOS, STATS, number  # noqa: E402
+from engine.rows import IDS, RATIOS, STATS, number  # noqa: E402
 
 HIDES_BREAK = {"战斗状态.技能限制.5713a400", "功能.逻辑状态标识.6067066e.af898fe9"}
 HOLDS = {"角色.Common.BUFF通用标识.不能切人": "swap", "角色.BaseRole.状态通用标识.输入硬直": "input", "战斗状态.输入限制.禁止闪避": "dodge"}

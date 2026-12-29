@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1105;
+use crate::bullets::F1105;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{EMPYREAN_ANTHEM, NM_LAMPY, NM_LAMPY_MAINSLOT};
@@ -158,7 +159,8 @@ static INKLIT_SPIRIT: Action =
     Action { label: "Liberation - Inklit Spirit", plays: &[play(M1105, "1105042").apart()], ..COORDINATED_SPIRIT };
 const SPIRIT_S5_PLAY: Play = play(M1105, "bullet 110504102");
 // Its hit counts from the damage bullet, which the summoning one (110504101) puts out half a second in.
-const SPIRIT_S5_HIT: Hit = Hit { at: SPIRIT_S5_PLAY.hits[0].at + 30, ..SPIRIT_S5_PLAY.hits[0] };
+const SPIRIT_S5_HIT: Hit =
+    Hit { at: SPIRIT_S5_PLAY.hits[0].at + F1105.after(110504101, 110504102), ..SPIRIT_S5_PLAY.hits[0] };
 static INKLIT_SPIRIT_S5: Action = Action {
     label: "Liberation - Inklit Spirit (S5)",
     plays: &[Play { hits: &[SPIRIT_S5_HIT], ..SPIRIT_S5_PLAY }.apart()],

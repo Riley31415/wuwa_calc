@@ -148,7 +148,7 @@ static WALTZ4: Action = Action {
     plays: &[play(M1213, "1213105 AM_AttackAlter05")],
     input: Input::BasicHold,
     after: &[&WALTZ3],
-    bullets: &[devours::<3>(1), devours::<3>(2), devours::<3>(3), devours::<3>(4), devours::<28>(5)],
+    bullets: &[devours::<4>(1), devours::<4>(2), devours::<4>(3), devours::<4>(4), devours::<28>(5)],
     effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST).min(40);
@@ -165,7 +165,7 @@ static FINALE: Action = Action {
     label: "Crescent Moon Waltz: Finale",
     plays: &[play(M1213, "1213106 AM_AttackAlter05_EX")],
     after: &[&WALTZ3],
-    bullets: &[devours::<12>(1), devours::<12>(2), devours::<16>(3)],
+    bullets: &[devours::<14>(1), devours::<14>(2), devours::<16>(3)],
     ..WALTZ
 };
 static PHANTOM_PLUNGE: Action = Action {
@@ -368,7 +368,7 @@ const FROM_BUILDUP: Convert = Convert { from: OfftuneBuildup, over: 100.0, step:
 static BLOODBATHED_TBB: Effect = Effect {
     name: "Anna: Bloodbathed (Tune Break Boost)",
     rows: rows(&[buff(1213602019), buff(1213604005)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1213.lasts(1213602019),
     // After every Buildup Rate source, ahead of what reads Tune Break Boost late.
     converts: &[
         Convert { per: 8.0, most: 40.0, ..FROM_BUILDUP },

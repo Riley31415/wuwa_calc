@@ -28,6 +28,9 @@ section lists what a kit writes itself. The hand times came from wuwalab or iris
 | Waybreaker | Exploration's held Heavy: 3 rounds fired on 29, 37 and 45, then the release | how long the player holds is assumed. the spacing is the game's (`GA_7101_Explore_HoldAttack_Start`: from the start montage's blend-out on, one every 0.12s and the frame it is re-armed in) |
 | Zani | Scorching Light's 30 for a tap, 78 for a hold | how long the player holds |
 | Zani | Targeted Action's swap block, 29 | no counterpart in the export |
+| Aemeath | Fusion Burst is looked at every 12 frames (`BURST_CHECK`) | 1210072005 does every 0.2s, but its effect (121) is the server's alone, and such rows are left out of the import |
+| Taoqi | Rocksteady Shield's tick: a frame before the shield ends | no period of the game's: 1601030002 and 1601030022 only last |
+| Luuk | S5's 6s and 3 charges of Golden Reflux | effects of buffs, which the import has not: 1510010090 takes 2s off 1510601's cooldown (`ModifyCd`), 1510010091 adds a charge (`AddSkillLimitCount`) |
 | Verina | the 30-frame wait of the Photosynthesis Mark | its bullet 1503031112 is a child of 1503031111, 0.5s behind it |
 | Zhezhi | the 30-frame wait of S5's Inklit Spirit | its bullet is a child of 110504101, 0.5s behind it |
 
@@ -99,6 +102,7 @@ taken as given about the fight or the player:
 | kit | value |
 |---|---|
 | Aalto, Mortefi | the charged shot's 50 and 47 frames: the charge completes about 44 and 42 frames after the aim starts (bullets 1403040022 and 1204008022 send the event), and the rest, release to shot, isn't traced |
+| Lucielle | Wave Chaser 3's hit on 98 rests on wuwa_extract's `overrides.json`, which has bullet 1513105004 fly 11 frames (from iris). the 4.0.8 hotfix changed its speed (6500 to 21666, now on a curve) and its life (1.25s to 0.35s), so the 11 is in doubt |
 | Calcharo, Encore, Iuno | their Outros' hits launch when the next Intro hands over (its `qteFrames` in the import): the engine counts them from the Outro's own cast |
 | Aemeath | S2's +20% a Tune Rupture instance, 5 stacks for 1s, runs on the server (1210062003, effect 128): it is averaged over the instances, 40% for 5 and 70% for 10. it is added to Rupturous Trail's 4% a stack, though the two have keys of their own (3 and 2, 1210072021): whether the server adds or multiplies them is not in the client |
 | Aemeath | the Mech dodges (`Body.FemaleZ2`) end at 13 back and 12 forward, right out of a skill (12102801, 12102802). Outside one (12102815, 12102816) they run to 17 and 16: no rotation uses one |
@@ -172,6 +176,8 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 |---|---|
 | Zhezhi | Flourish's +15 Energy (1105001031) is taken on the next Intro's cast: the game gives it with the Outro's buffs (2002202110), as that Intro lands |
 | Rebecca | both Intros share a 24s cooldown the game does not have (1308501 and 1308511 list none): it keeps her from arriving before Hot Hand is back at 120, which her rotations count on. Only five teams at S6R5 ever meet it |
+| Iuno, Rebecca | Full Moon Domain's stamina (1410010103), S1's Energy (1410010314) and Edgerunner Bonds' Overlimit (2002204609) first tick 0.02s after they start in the game: the kits wait one period |
+| Lingyang | Lion's Spirit gives its Concerto every 0.14s (1104101040, 1104101043 in Lion's Vigor), which is 8.4 frames: the kit gives what came due with the next drain, up to 5 frames late |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
 | Jianxin | a release of the Spiral gives Yielding Pull (1405009) at any frame past 108 of its next-attack window, 0 to 297 (`BP_Input_Jianxin`, 攻击抬起): the kit has none from 241 on, once Outer Shock has begun |
 | Jianxin | the game gives a shield as each ring closes (the montage's notifies near frames 7, 111 and 239 of `AM_Attack07_Shield`): the kit gives one on the hits of Outer Shock or Yielding Pull |

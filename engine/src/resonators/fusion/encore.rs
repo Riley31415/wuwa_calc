@@ -1,4 +1,5 @@
 use crate::buffs::B1203;
+use crate::bullets::F1203;
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -144,6 +145,7 @@ static COSMOS_RUPTURE: Action = Action {
 static WOOLIES_HELPERS: Action =
     Action { label: "Woolies Helpers", plays: &[play(M1203, "1203601 AM_SkillQte")], ..ACTION };
 const FIELD_TICK: Bullet = Bullet { mv: Some(play(M1203, "bullet 1203601006").hits[0].mv), ..BULLET };
+const FIELD_TICKS_APART: i32 = F1203.every(1203601005, 1203601006);
 static THERMAL_FIELD: Action = Action {
     label: "Thermal Field",
     input: Input::SwapOut,
@@ -154,9 +156,9 @@ static THERMAL_FIELD: Action = Action {
     end_skill: Some(0),
     bullets: &[
         FIELD_TICK,
-        Bullet { at: At::Frame(90), ..FIELD_TICK },
-        Bullet { at: At::Frame(180), ..FIELD_TICK },
-        Bullet { at: At::Frame(270), ..FIELD_TICK },
+        Bullet { at: At::Frame(FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(2 * FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(3 * FIELD_TICKS_APART), ..FIELD_TICK },
     ],
     ..ACTION
 };

@@ -189,7 +189,7 @@ an Outro has none: its tag lands once the character has left
 | a bullet's buffs on hit | that bullet's `at_hit` |
 | a montage's notify | a `Bullet` at its frame, `element`, `kind` and `subtype` `NONE` |
 | a gauge passing a value | whoever asks reads the bar (`needs`, `Trigger::If`). where the state stays on, it is given at the next cast |
-| a time | `duration` |
+| a time, a period, a cooldown | read from the row: `docs/engine/data.md` # periods and cooldowns |
 | a permanent row that asks for a damage id or a type | no buff: `stats` and `when` on the piece |
 | used up by the next X, or removed as X starts | on the buff: `lost_at_cast` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
 | one state for another, or what a bullet's row removes | one `Change` that `takes` and `gives` |
@@ -370,9 +370,10 @@ response ones (no `cast`) take neither length. the engine field for each, with w
   with no animation. a press with no priority there takes the usual one for its kind (below), held its whole length
 - `blocks.swap` = `no_swap` (`docs/engine/transitions.md` # blocks), left out where it is 0 or no longer than the
   `timestop`. a kit wuwalab lacks takes its `motion_stop`'s end
-- `cooldown: Some(60 * s)` off the ability's `cooldown` (frames) or the text's "... Cooldown" row; two presses on one
-  button share a `static ...: Cooldown`, named in the `shared_cooldown` of each. its `upgrade` is what a Sequence makes
-  of it
+- a press's cooldown comes with its play. two presses on one button share a `static ...: Cooldown`, named in the
+  `shared_cooldown` of each and read from the skill, as is its `upgrade`, what a Sequence makes of it; a gap between two
+  answers, a tick and a next stage's window are read too (`docs/engine/data.md` # periods and cooldowns).
+  `cooldown: Some(60 * s)` only for one the data lacks, off the text's "... Cooldown" row
 - an effect's "once every Ns" that enhances a cast with its own damage rows (Suisui's Sky Over Water) is that cast's
   own enhanced action drawing on a shared `Cooldown`, written into the rotation so the cooldown is
   enforced. an Intro's cooldown holds the handoff into it, never a wait row

@@ -29,8 +29,9 @@ in `engine/`:
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and what a fight scores: the table after |
-| `build.rs` | turns `extract/data/actions/` and `extract/data/buffs/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
+| `build.rs` | turns `actions/`, `buffs/` and `passives/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
 | `src/buffs.rs` | what a kit takes from `extract/data/buffs/` |
+| `src/cooldowns.rs` | what it takes from `extract/data/passives/`, and of a skill from `actions/`: cooldowns, charges, the next stage's window |
 | `src/gear/seconds.rs` | the one place that makes frames of the data's seconds |
 | `src/gear.rs` | reads the echoes, sonatas and weapons of `extract/data/gear/`, and what each resonator is from `extract/data/resonators.json` |
 | `src/site/` | what a page asks and is answered (`docs/engine/pages.md`), the precompute (`docs/engine/precompute.md`) and the `kits` command |

@@ -1,0 +1,18 @@
+{
+  "151240031": {"seconds": 0.5, "delay": 0.1, "fires": [{"bullet": 151240032, "atEnd": true}]},
+  "151240032": {"seconds": 1},
+  "151250018": {"seconds": 0.5},
+  "151250021": {"seconds": 5},
+  "151290013": {"seconds": 1},
+  "151290015": {"interval": 3},
+  "151290016": {"seconds": 1},
+  "151290017": {"seconds": 1},
+  "1512400312": {"seconds": 0.5, "delay": 0.1, "fires": [{"bullet": 1512400322, "atEnd": true}]},
+  "1512400313": {"seconds": 0.5, "delay": 0.1, "fires": [{"bullet": 1512400323, "atEnd": true}]},
+  "1512400322": {"seconds": 1},
+  "1512400323": {"seconds": 1},
+  "1512500182": {"seconds": 1},
+  "11030100502": {"seconds": 0.1},
+  "15124003123": {"seconds": 0.5, "delay": 0.1, "fires": [{"bullet": 15124003223, "atEnd": true}]},
+  "15124003223": {"seconds": 1}
+}

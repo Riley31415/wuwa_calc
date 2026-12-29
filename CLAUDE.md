@@ -54,4 +54,6 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
   answer, dig deeper: the decompiled C#, the assets, the native exe. do what the code does and name the class or asset
 - where a supporting source and the game disagree, dig until the difference is explained, and never change a number to
   match one against the game
+- where a kit differs from the game's code or data, fix it to match without asking: as a step of its own, with what it
+  moved measured and reported
 - only what is still open after that is unknown: say what was tried, and list it in `docs/kits.md` # gaps

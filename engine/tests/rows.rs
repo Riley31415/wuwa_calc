@@ -14,21 +14,28 @@ fn files_in(path: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(path).unwrap().map(|file| file.unwrap().path());
     entries.flat_map(|at| if at.is_dir() { files_in(&at) } else { vec![at] }).collect()
 }
-// The rows of whoever the code reads the data of (`M1105`, `B1105`, `K1105`, `P1105`), a skill's from any of its plays.
-fn imported(code: TokenStream) -> HashMap<String, Value> {
-    let rows = |tree: TokenTree| match tree {
-        TokenTree::Group(group) => imported(group.stream()),
+// Whoever the code reads the data of (`M1105`, `B1105`, `K1105`, `P1105`, `F1105`).
+fn named_in(code: TokenStream) -> HashSet<String> {
+    let names = |tree: TokenTree| match tree {
+        TokenTree::Group(group) => named_in(group.stream()),
         other => {
             let name = other.to_string();
-            let id = name.trim_start_matches(['M', 'B', 'K', 'P']);
-            let buffs = rows_in("buffs", id);
-            let passives = rows_in("passives", id).map(|(row, of)| (format!("passive {row}"), of));
-            let skill = |play: String| format!("skill {}", play.split(' ').next().unwrap());
-            let skills = rows_in("actions", id).map(|(play, of)| (skill(play), of));
-            buffs.chain(passives).chain(skills).collect()
+            let id = name.strip_prefix(['M', 'B', 'K', 'P', 'F']).filter(|id| id.parse::<u32>().is_ok());
+            id.map(String::from).into_iter().collect()
         }
     };
-    code.into_iter().flat_map(rows).collect()
+    code.into_iter().flat_map(names).collect()
+}
+// Their rows, a skill's from any of its plays.
+fn imported(code: TokenStream) -> HashMap<String, Value> {
+    let rows = |id: String| {
+        let passives = rows_in("passives", &id).map(|(row, of)| (format!("passive {row}"), of));
+        let skill = |play: String| format!("skill {}", play.split(' ').next().unwrap());
+        let skills = rows_in("actions", &id).map(|(play, of)| (skill(play), of));
+        let bullets = rows_in("bullets", &id).map(|(row, of)| (format!("bullet {row}"), of));
+        rows_in("buffs", &id).chain(passives).chain(skills).chain(bullets).collect::<Vec<_>>()
+    };
+    named_in(code).into_iter().flat_map(rows).collect()
 }
 fn rows_in(folder: &str, id: &str) -> impl Iterator<Item = (String, Value)> + use<> {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data");
@@ -220,8 +227,9 @@ fn wrong_with(
         if let Some((_, reader)) = lasting(of).iter().find(|(frames, _)| says.lasts.contains(frames)) {
             return Some(format!("writes by hand a time of {row}, which `extract/data/` has: read it with `{reader}`"));
         }
-        if frames_of(of, "period").is_some_and(|period| says.ticks.contains(&period)) {
-            return Some(format!("writes by hand how often {row} ticks: read it with `ticks` or `period`"));
+        let by_hand = |time: &str| frames_of(of, time).is_some_and(|every| says.ticks.contains(&every));
+        if by_hand("period") || by_hand("interval") {
+            return Some(format!("writes by hand how often {row} ticks: read it with `ticks`, `period` or `interval`"));
         }
     }
     // A stat the import has is read from it: from the row, or from another that pays the very same.

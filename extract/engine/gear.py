@@ -11,10 +11,10 @@ import os
 import re
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.dirname(HERE)]
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from wuwa_extract import ROOT, provider  # noqa: E402
-from rows import ELEMENTS, STATS, IDS, RATIOS, TYPES, Piece, number  # noqa: E402
+from engine.buffs import Kit  # noqa: E402
+from engine.rows import ELEMENTS, STATS, IDS, RATIOS, TYPES, Piece, number, passive_cooldown  # noqa: E402
 
 KINDS = {1: "Broadblade", 2: "Sword", 3: "Pistols", 4: "Gauntlets", 5: "Rectifier"}
 SCALINGS = {2: "Hp", 7: "Atk", 10: "Def"}
@@ -40,7 +40,73 @@ HARMLESS = {"Hecate": "a passive that clears its own bullets", "Nightmare: Infer
             "Inferno Rider": "a camera row", "Sentry Construct": "its Liberation passives are the summon's own state",
             "Twin Nova: Nebulous Cannon": "its pairing with Collapsar Blade (docs/kits.md)"}
 
+TIMES = "unread", "seconds", "stacks", "expiresBy", "lostOnSwap", "period", "ticksAtOnce", "cooldown", "cooldownPerTarget"
+
 TRIGGERED = re.compile(r"\b(?:when|whenever|casting|cast|using|upon|after|within|dealing|providing|obtaining|inflicting|every)\b", re.I)
+
+
+GIVES = "RelatedExtraEffectBuffId", "RelatedAttributeBuffId", "OverflowEffects", "RoutineExpirationEffects", "PrematureExpirationEffects"
+ADD_PASSIVE = "35"
+EXTEND = "26"
+
+
+def extension(row):
+    """How much longer it makes what is left of the buffs it names, and the most it leaves (ExtendBuffDurationExecution)."""
+    if str(row.get("ExtraEffectID")).split(":")[0] != EXTEND:
+        return {}
+    least, most = [*map(int, "".join(row["ExtraEffectParameters"][2:]).split("#")), 0][:2] if len(row["ExtraEffectParameters"]) > 2 else (0, 0)
+    if row.get("ExtraEffectParametersGrow1") or least:
+        return {"unread": "extends by more than a time"}
+    return {"extends": number(row["ExtraEffectParametersGrow2"][0] / 1000)} | ({"upTo": number(most / 1000)} if most else {})
+
+
+def reached(tables, effects):
+    """The times of every row a piece's effects lead to, read or not, in the order they are met: [(buffs or passives, id, times)]."""
+    buffs, passives = tables
+    reader, left, seen = Kit(buffs), [("buffs", str(row)) for row in effects], set()
+    while left:
+        of = kind, id_ = left.pop(0)
+        if of in seen or id_ not in (buffs if kind == "buffs" else passives):
+            continue
+        seen.add(of)
+        if kind == "passives":
+            row = passives[id_]
+            does = row.get("SkillAction")
+            yield *of, ({} if does == "AddBuff" else {"unread": f"does {does}"}) | passive_cooldown(row)
+            given = row.get("SkillActionParams") or []
+        else:
+            row = buffs[id_]
+            pays, _ = reader.entry(row)
+            yield *of, {key: value for key, value in pays.items() if key in TIMES} | extension(row)
+            given = row.get("ExtraEffectParameters") or []
+            also = [str(i) for field in GIVES for i in row.get(field) or []]
+            for i in also:
+                if i not in buffs and ("buffs", i) not in seen:
+                    seen.add(("buffs", i))
+                    yield "buffs", i, {"unread": "not in the export"}
+            left += [("buffs", i) for i in also]
+            kind = "passives" if str(row.get("ExtraEffectID")).split(":")[0] == ADD_PASSIVE else "buffs"
+        left += [(kind if of[0] == "buffs" else "buffs", i) for i in re.findall(r"\d{8,}", "#".join(map(str, given)))]
+
+
+def timed(rows):
+    out = {"rows": {}, "passives": {}}
+    for kind, id_, of in rows:
+        if of:
+            out["rows" if kind == "buffs" else kind][id_] = of
+    return {kind: dict(sorted(of.items(), key=lambda row: int(row[0]))) for kind, of in out.items() if of}
+
+
+def timed_by_rank(ranks):
+    """The five ranks' rows as one, by the first's id, where they are the same rows but for their numbers."""
+    ranks = [list(reached(*of)) for of in ranks]
+    if len({tuple((kind, *of) for kind, _, of in rank) for rank in ranks}) != 1:
+        raise ValueError("ranks of different rows")
+    rows = []
+    for row in zip(*ranks):
+        (kind, id_, of), ids = row[0], [int(i) for _, i, _ in row]
+        rows.append((kind, id_, of and ({"ids": ids} if len(set(ids)) > 1 else {}) | ranked([of for *_, of in row])))
+    return timed(rows)
 
 
 def line(stat, tag, value):
@@ -60,6 +126,7 @@ def sonatas(gear, tables, echoes):
             entry[count] = worn | ({"stats": stats + worn.get("stats", [])} if stats else {})
             buffs |= given
             unread += read.unread
+        entry["timed"] = timed(reached(tables, [row for piece in sonata["pieces"].values() for row in piece["effects"] or []]))
         out[id_] = entry | ({"buffs": buffs} if buffs else {}) | ({"unread": unread} if unread else {})
     return out
 
@@ -108,7 +175,8 @@ def weapons(rows):
             piece = ranked(ranks)
         except ValueError as e:
             piece, unread = ranks[0], unread + [str(e)]
-        out[str(weapon["id"])] = {"name": name, "kind": KINDS[weapon["type"]], "quality": weapon["quality"]} | piece["worn"] \
+        by_rank = timed_by_rank([((weapon["buffs"], passives), rank["effects"]) for rank in weapon["ranks"]])
+        out[str(weapon["id"])] = {"name": name, "kind": KINDS[weapon["type"]], "quality": weapon["quality"], "timed": by_rank} | piece["worn"] \
             | ({"buffs": piece["buffs"]} if piece["buffs"] else {}) | ({"unread": sorted(set(unread))} if unread else {})
     return out
 
@@ -175,9 +243,10 @@ def echoes(gear, frames, tables):
         skills = [frames["skills"][str(s)] for s in echo["chain"]]
         fired = {h["bullet"] for s in skills for p in s["plays"] for h in p.get("hits", [])}
         read = Piece(tables, row["effects"], echo["cast"], fired, len(skills))
-        actions = []
+        actions, given = [], list(row["effects"])
         for i, skill in enumerate(skills):
             action, hits, up, worn, mixed = stage(skill, i, len(skills), echo, gear["damage"])
+            given += up
             for buff, at in up.items():
                 game = tables[0].get(str(buff), {})
                 if (game.get("FormationPolicy") or 0) in (1, 4, 5) or buff in worn:
@@ -197,7 +266,7 @@ def echoes(gear, frames, tables):
         worn, casts, buffs = read.finish(row["name"], row["name"])
         actions = [action | cast for action, cast in zip(actions, casts)]
         read.unread += untold(row["text"], [b for a in actions + answers for b in a["bullets"]], [worn, *casts, *buffs.values()], answers)
-        out[id_] = {"name": row["name"], "cost": row["cost"], "sets": row["sets"]} | worn | {"actions": actions} \
+        out[id_] = {"name": row["name"], "cost": row["cost"], "sets": row["sets"], "timed": timed(reached(tables, given))} | worn | {"actions": actions} \
             | ({"answers": answers} if answers else {}) | ({"buffs": buffs} if buffs else {}) | ({"unread": read.unread} if read.unread else {})
     return out
 
@@ -211,7 +280,7 @@ def ranks_only(v):
 
 
 def constant_only(part):
-    return {k: ranks_only(v) for k, v in part.items() if k not in ("changes", "pays", "answers", "buffs", "unread")}
+    return {k: ranks_only(v) for k, v in part.items() if k not in ("changes", "pays", "answers", "buffs", "unread", "timed")}
 
 
 def triggered(entry, parts):
@@ -230,6 +299,10 @@ def cast(action):
 
 
 def written(kind, entry):
+    return constants(kind, entry) | entry["timed"]
+
+
+def constants(kind, entry):
     if kind == "echoes":
         parts = [entry, *map(cast, entry["actions"])]
         worn, *casts = map(constant_only, parts)
@@ -246,6 +319,7 @@ def main():
     parser.add_argument("--to")
     parser.add_argument("--show")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
     build = provider.build(args.build)
     combat, to = os.path.join(provider.EXPORTS, build, "combat"), args.to or os.path.join(args.calc, "extract", "data", "gear")
 

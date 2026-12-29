@@ -1,4 +1,5 @@
 use crate::buffs::B1604;
+use crate::bullets::F1604;
 use crate::cooldowns::K1604;
 use crate::echoes::jinzhou::{HAVOC_ECLIPSE, NM_CROWNLESS, NM_CROWNLESS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -146,6 +147,7 @@ static INSTANT_OF_ANNIHILATION: Action = Action {
 };
 const FIELD_HIT: Hit = play(M1604, "bullet 1604009010").hits[0];
 const FIELD_TICK: Bullet = Bullet { commit: Some(0), mv: Some(FIELD_HIT.mv), ..BULLET };
+const FIELD_TICKS_APART: i32 = F1604.every(1604009009, 1604009010);
 static SOUNDWEAVER: Action = Action {
     label: "Soundweaver",
     input: Input::SwapOut,
@@ -155,9 +157,9 @@ static SOUNDWEAVER: Action = Action {
     kind: OUTRO,
     bullets: &[
         FIELD_TICK,
-        Bullet { at: At::Frame(60), ..FIELD_TICK },
-        Bullet { at: At::Frame(120), ..FIELD_TICK },
-        Bullet { at: At::Frame(180), ..FIELD_TICK },
+        Bullet { at: At::Frame(FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(2 * FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(3 * FIELD_TICKS_APART), ..FIELD_TICK },
     ],
     ..ACTION
 };

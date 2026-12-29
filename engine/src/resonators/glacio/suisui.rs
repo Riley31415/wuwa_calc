@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1110;
+use crate::bullets::F1110;
 use crate::cooldowns::K1110;
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -251,7 +252,7 @@ fn landscape_caps(f: &mut Fight) {
 static CEASELESS_LANDSCAPE: Effect = Effect {
     name: "Suisui: Ceaseless Landscape",
     rows: rows(&[bullet(1110010111), passive(1110100650)]),
-    duration: Duration::Frames(60 * 30),
+    duration: F1110.lasts(1110010111),
     every_hit: Some(void_tide),
     ..BUFF
 };
@@ -269,8 +270,8 @@ static VOID_TIDE: Effect = Effect {
 
 static ROAMING_TRANSCENDENT: Effect = Effect {
     name: "Suisui: Roaming Transcendent",
-    rows: rows(&[buff(1110100730)]),
-    duration: Duration::Frames(60 * 30),
+    rows: rows(&[buff(1110100730), bullet(1110010111)]),
+    duration: F1110.lasts(1110010111),
     stats: &[(DmgBonus, 12.0, ANY)],
     when: Trigger::Active,
     ..BUFF

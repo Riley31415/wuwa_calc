@@ -7,6 +7,7 @@ usage: python -I buffs.py [<slug or id> ...] [--build live|beta|<build>] [--calc
   first: frames.exe <build> all, kitbuild <build> all, kitbuild <build> gear"""
 import argparse
 import collections
+import functools
 import glob
 import json
 import math
@@ -14,28 +15,39 @@ import os
 import re
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.dirname(HERE)]
-from wuwa_extract import ROOT, provider  # noqa: E402
-from actions import dealt, holds, leveled  # noqa: E402
-from rows import AMPLIFIES, PLAIN, READ, STATES, Piece, Unread, lost_on_swap, number  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from wuwa_extract import EXTRACT, ROOT, provider  # noqa: E402
+sys.path.append(str(EXTRACT / "export" / "combat" / "read"))
+from csenum import enum  # noqa: E402
+from engine.actions import dealt, holds, leveled  # noqa: E402
+from engine.rows import AMPLIFIES, LASTS, PLAIN, RATES, READ, STATES, STATS, WHOLE, Piece, Unread, number, passive_cooldown, times  # noqa: E402
 
-# what a row says that changes none of the numbers written
-BESIDES = {"StackAppendCount", "BDurationAffectedByBulletTime", "OverflowEffects", "BDenyOverflowApplication"}
+# what a row says that changes none of the numbers written, or that is read here and not for gear
+BESIDES = {"StackAppendCount", "BDurationAffectedByBulletTime", "OverflowEffects", "BDenyOverflowApplication", "BClearStackOnOverflow"}
+KNOWN = READ | PLAIN | BESIDES | {"origin", "ModifierMagnitude2", "ExtraEffectParametersGrow2", "RelatedAttributeBuffId", "ExtraEffectProbability"}
+BY_LEVEL = "ModifierMagnitude", "ModifierMagnitude2", "ExtraEffectParametersGrow1", "ExtraEffectParametersGrow2"
+# the stats a resonator's row pays that no gear does. EAttributeType calls the Off-Tune Buildup Rate BreakWeaknessRatio
+KIT_STATS = STATS | {"HealedChange": ("HealingReceived", None), "BreakWeaknessRatio": ("OfftuneBuildup", None)}
+# the owner's, which the calculator has no use for
+NO_STAT = {"DamageReduce"}
+TOTALS = {"Atk": "Atk", "LifeMax": "Hp", "Def": "Def"}
+GAUGES = {f"SpecialEnergy{n}": f"Forte{n}" for n in range(1, 5)}
+# EAttributeType's old names, as EPropertyIndex has them
+RENAMED = {"ReactionChange1": "SpecialEnergy5Max", "ReactionChange2": "SpecialEnergy5"}
+# ECalculationPolicyType. It lacks 10, which only Rebecca's S6 has: its text multiplies the whole bonus, and the file has it as a plain line
+ADD, RATE, FROM, SET, SET_FROM, RATE_FROM, SERVER_ONLY = 0, 1, 2, 3, 4, 9, 10
+# EAttributeBasedFloatCalculationType, of what a value is taken; ESnapAttributeSourceType, whose
+VALUE = {0: "base", 1: None, 2: "bonus"}
+WHOSE = {0: "giver", 1: None, 2: "attacker", 3: "target"}
 ASKS = ("ApplicationTagRequirements", "ApplicationTagIgnores", "ApplicationSourceTagRequirements", "ApplicationSourceTagIgnores", "OngoingTagRequirements", "OngoingTagIgnores",
         "RemovalTagRequirements", "RemovalTagIgnores", "BuffAction", "ExtraEffectCD", "DefaultStackCount", "GrantedTags")
 MODES = re.compile(r"肉鸽|Rogue|RoleTower|角色爬塔|系统\.活动|主线专用|任务玩法|副本")
 ASKS_FOR = ("GrantedTags", "ApplicationTagRequirements", "ApplicationSourceTagRequirements", "OngoingTagRequirements", "RemovalTagIgnores")
 # EBuffActionType: gone or asleep without the tags
 WITHOUT = {"3", "4", "7", "8", "103", "104", "107", "108"}
-# ExtraEffectDefine: the effects that change a hit or a stat in a way the calculator's stats don't say
-CHANGES = {"9", "12", "27", "44", "45", "46", "55", "63", "93", "96", "123", "137"}
-LASTS = {"DurationMagnitude2", "DurationCalculationPolicy"}
-RESET_AND_EXECUTE = 2
-# ExtraEffectLibrary: the effect that launches a bullet has at least this cooldown, whatever its row says
-ADD_BULLET, BULLET_COOLDOWN = "3", 0.5
-# CDType: whose cooldown a passive's is (CharacterPassiveSkillComponent.GetCdEntityId)
-COOLDOWN_OF = {"Owner": "cooldown", "Victim": "cooldownPerTarget", "Attacker": "cooldownPerAttacker"}
+# ExtraEffectDefine: the effects that change a hit or a stat in a way that has no rule here, and those that have one
+CHANGES = {"9", "12", "27", "45", "46", "55", "63", "93", "123"}
+TOUGH, SQUAD, BINDS = "44", "96", "137"
 
 
 class Kit(Piece):
@@ -52,58 +64,169 @@ class Kit(Piece):
         return [["any", *parts]] if row.get("ExtraEffectReqSetting") == 1 and len(parts) > 1 else parts
 
     def entry(self, row):
-        lines, asks = self.paid(row) if pays(row) else self.unpaid(row)
-        seconds = max((row.get("DurationMagnitude") or [0])[0], 0) if row.get("DurationPolicy") == 2 else 0
-        most = row.get("StackLimitCount") or 1
-        entry = {"stats": [[stat, value] + ([tag] if tag else []) for stat, value, tag in lines]}
-        if seconds:
-            entry["seconds"] = number(seconds)
-        if most > 1:
-            entry["stacks"] = most
-            if seconds and 0 < (gone := row.get("StackExpirationRemoveNumber", 1)) < most:
-                entry["expiresBy"] = gone
-        if lost_on_swap(row):
-            entry["lostOnSwap"] = True
-        return entry | ticks(row) | cooldown(row), asks
+        """All the file has of a row, and what it asks for. One that can't be read says why in place of what it pays."""
+        try:
+            pays_, asks = self.part(row)
+        except Unread as e:
+            pays_, asks = {"unread": str(e)}, []
+        return pays_ | times(row), asks
 
-    def unpaid(self, row):
-        """A state that pays nothing by itself. One that changes a stat no entry can say is left out."""
-        if unknown := LASTS & set(row):
-            raise Unread(", ".join(sorted(unknown)))
-        effect = str(row.get("ExtraEffectID") or "")
-        if effect.split(":")[0] in CHANGES or effect.endswith("server-only"):
-            raise Unread(f"effect {effect}")
-        related = [str(i) for field in ("RelatedExtraEffectBuffId", "RelatedAttributeBuffId") for i in row.get(field) or []]
-        if by := [i for i in related if pays(self.buffs.get(i) or {})]:
-            raise Unread(f"pays by {', '.join(by)}")
-        return [], []
-
-    def paid(self, row):
-        if unknown := [k for k in row if k not in READ | PLAIN | BESIDES | {"origin"}]:
+    def part(self, row):
+        """What it pays. No `stats` where they are not all of it."""
+        if pays(row) and (unknown := [k for k in row if k not in KNOWN]) or (unknown := sorted(LASTS & set(row))):
             raise Unread(", ".join(unknown))
-        for field in ("ModifierMagnitude", "ExtraEffectParametersGrow1"):
-            if len(set(row.get(field) or [])) > 1:
-                raise Unread(f"{field} by level")
-        lines, asks = self.stat(row)
-        if any(stat == "DmgReduction" for stat, *_ in lines):
-            raise Unread("the calculator has no such stat")
-        return lines, asks
+        if pays(row) and row.get("ExtraEffectProbability"):
+            raise Unread("a chance")
+        levels = max(len(row.get(field) or []) if len(set(row.get(field) or [])) > 1 else 1 for field in BY_LEVEL)
+        if levels > 1:
+            parts = [self.part(row | {field: [row[field][min(level, len(row[field]) - 1)]] for field in BY_LEVEL if row.get(field)}) for level in range(levels)]
+            return {"levels": [part for part, _ in parts]}, parts[0][1]
+        out, asks = collections.defaultdict(list), []
+        if pays(row) and (attribute := row.get("GameAttributeID")):
+            policy = row.get("CalculationPolicy") or [ADD]
+            self.modifier(out, name_of(attribute), policy, *((row.get(field) or [0])[0] for field in ("ModifierMagnitude", "ModifierMagnitude2")))
+        effect, params = str(row.get("ExtraEffectID") or "").split(":")[0], row.get("ExtraEffectParameters") or []
+        if effect == "1":
+            asks = self.changed(out, row)
+        elif effect in AMPLIFIES:
+            (_, value, *tag), asks = self.tagged("Amp", row["ExtraEffectParametersGrow1"][0] / 100, None, self.requirements(row, True))
+            tag = [tag[0]] if tag[0] else []
+            if (key := "#".join(params) or "0") == "0":
+                out["stats"].append(["Amp", value, *tag])
+            else:
+                out["amps"].append([int(key), value, *tag])
+        elif effect == TOUGH:
+            out["attributes"].append({"attribute": "ToughReduce", "times": number(float(params[0]) / 10000)})
+        elif effect == SQUAD and len(params) == 2 and params[1] == "0":
+            out["squad"] = {"attribute": int(params[0]), "add": number(row["ExtraEffectParametersGrow1"][0])}
+        elif effect == BINDS and params[0] == "0":
+            out["binds"] = {"squad": int(params[1]), "buffs": [int(i) for i in params[2].split("#") if i]}
+        elif effect in CHANGES | {SQUAD, BINDS} or str(row.get("ExtraEffectID")).endswith("server-only"):
+            raise Unread(f"effect {row['ExtraEffectID']}")
+        related = [str(i) for field in ("RelatedExtraEffectBuffId", "RelatedAttributeBuffId") for i in row.get(field) or []]
+        if by := [int(i) for i in related if pays(self.buffs.get(i) or {})]:
+            out["with"] = by
+        partly = {"converts", "sets", "amps", "once", "stacksOf"} & set(out) or "with" in out and not out["stats"]
+        if partly and out["stats"]:
+            out["besides"] = out.pop("stats")
+        return ({} if partly else {"stats": out["stats"]}) | {key: of for key, of in out.items() if key != "stats"}, asks
+
+    def modifier(self, out, name, policy, value, plus):
+        """BaseAttributeComponent.EvaluateModifiers, its policy as ActiveBuffInternal.SetNonStateModifier takes it."""
+        kind = policy[0]
+        plain = name in KIT_STATS and name not in NO_STAT
+        # a share of its holder's own base value is RATE
+        if kind == FROM and name_of(policy[1]) == name in RATES and policy[2:4] == [0, 0] and len(policy) < 6:
+            kind, policy = RATE, [RATE]
+        if kind in (ADD, RATE, SET, SERVER_ONLY) and len(policy) == 1:
+            if not plain:
+                out["attributes"].append({"attribute": name, {RATE: "rate", SET: "set"}.get(kind, "add"): number(value)})
+            elif kind == SET:
+                out["sets"].append([f"Base{TOTALS[name]}" if name in RATES else KIT_STATS[name][0], *worth(name, value, False)[1:]])
+            elif kind == RATE and name not in RATES:
+                self.convert(out, name, name, value / 10000, value_of=0)
+            else:
+                out["stats"].append(worth(name, value, kind == RATE))
+        elif kind in (FROM, SET_FROM, RATE_FROM) and len(policy) >= 4:
+            least, ratio, most, floors = (policy[5:] + [0] * 4)[:4]
+            self.convert(out, name, name_of(policy[1]), value / 10000 / (ratio or 1), least, most, plus, step=ratio if floors == 1 else 0,
+                         value_of=policy[3], whose=WHOSE[1 - policy[2]], fixed=any(policy[4:5]), kind=kind)
+        else:
+            raise Unread(f"attribute {name} by {policy}")
+
+    def changed(self, out, row):
+        """CommonSnapshotModify, ModifierCalculator.CalculateValue: what a hit reads in place of the attribute."""
+        params, asks = row["ExtraEffectParameters"], self.requirements(row, True)
+        counts, stacks = (params[6:7] or [""])[0].split("#"), row.get("StackLimitCount") or 1
+        into = out if counts[0] == "1" or counts[0] != "2" and stacks == 1 else collections.defaultdict(list)
+        try:
+            (line, *_), asks = self.snapshot(row | {"ExtraEffectParameters": params[:6], "StackLimitCount": 1})
+            into["stats"].append([part for part in line if part is not None])
+        except Unread:
+            asks = self.taken(into, row, asks)
+        if into is not out:
+            into = dict(into)
+            if counts[0] == "2":
+                out["stacksOf"] = {"buff": int(counts[2])} | ({} if counts[1] == "0" else {"of": "target"}) | into
+            else:
+                out["once"] = into
+        return asks
+
+    def taken(self, out, row, asks):
+        who, attribute, policy, limits, source, value_of = (row["ExtraEffectParameters"] + ["0"] * 6)[:6]
+        name, value = name_of(int(attribute)), row["ExtraEffectParametersGrow1"][0]
+        plus = (row.get("ExtraEffectParametersGrow2") or [0])[0]
+        from_, least, most = ([int(n) for n in limits.split("#") if n] + [0] * 3)[:3]
+        # ESnapTargetType: 0 and 2 change the attacker's attribute, 1 and 3 the target's
+        attackers = who in ("0", "2")
+        if attackers and name in KIT_STATS and name not in NO_STAT:
+            to = None
+        elif not attackers and name == "DamageReduce" and (who == "1" or value < 0):
+            to = "DamageReduce", None
+        elif name in KIT_STATS and name not in NO_STAT or attackers and name == "DamageReduce":
+            raise Unread(f"snapshot {'#'.join(row['ExtraEffectParameters'])}")
+        else:
+            to = ()
+        if policy == "0":
+            if to is None:
+                stat, value, *tag = worth(name, value, False)
+                (*line, tag), asks = self.tagged(stat, value, tag[0] if tag else None, asks)
+                out["stats"].append(line + ([tag] if tag else []))
+            elif to:
+                raise Unread(f"snapshot {'#'.join(row['ExtraEffectParameters'])}")
+            else:
+                out["attributes"].append({"attribute": name, "add": number(value)})
+        elif policy in ("1", "2"):
+            asks = self.convert(out, name, name if policy == "1" else name_of(from_), value / 10000, least, most, plus if policy == "2" else 0,
+                                value_of=int(value_of), whose=WHOSE[int(source)], to=to, asks=asks)
+        else:
+            raise Unread(f"snapshot {'#'.join(row['ExtraEffectParameters'])}")
+        return asks
+
+    def convert(self, out, name, source, per, least=0, most=0, plus=0, step=0, value_of=1, whose=None, fixed=False, kind=FROM, to=None, asks=()):
+        """One attribute made of another. In the calculator's stats where it has both, else in the game's own numbers."""
+        asks = list(asks)
+        if to is None and name in KIT_STATS and name not in NO_STAT:
+            stat, tag = KIT_STATS[name]
+            to = (f"Flat{TOTALS[name]}", None) if name in RATES and kind != RATE_FROM else (stat, tag)
+        if to:
+            read = [f"Base{TOTALS[source]}"] if source in RATES else [GAUGES[source]] if source in GAUGES else [part for part in KIT_STATS.get(source, ()) if part and source not in NO_STAT]
+            if not read or kind == SET_FROM:
+                raise Unread(f"{name} from {source}")
+            (stat, _, tag), asks = self.tagged(to[0], 0, to[1], asks)
+            of, into = 1 if source in RATES | WHOLE or source in GAUGES else 100, 1 if stat.startswith("Flat") or stat == "TBB" else 100
+            if stat == "ResReduce":
+                into = -into
+            entry = {"to": [stat] + ([tag] if tag else []), "from": read}
+        else:
+            of, into = 1, 1
+            entry = {"attribute": name, "from": source} | ({SET_FROM: {"by": "set"}, RATE_FROM: {"by": "rate"}}.get(kind) or {})
+        per *= of / into * (step / of if step else 1)
+        numbers = {"over": least / of, "step": step / of, "per": per, "most": most / into, "plus": plus / into}
+        entry |= {key: number(n) for key, n in numbers.items() if n or key == "per"}
+        entry |= {key: of for key, of in (("value", VALUE[value_of]), ("of", whose), ("fixed", fixed)) if of}
+        out["converts" if to else "attributes"].append(entry)
+        return asks
 
 
-def ticks(row):
-    """Its period, and whether the first tick comes as it is applied, 0.02 s in (BaseBuffComponent.OnBuffAdded,
-    ActiveBuffInternal.SetActivate)."""
-    if (period := row.get("Period") or 0) <= 0:
-        return {}
-    at_once = row.get("BExecutePeriodicEffectOnApplication", True) or row.get("PeriodicInhibitionPolicy") == RESET_AND_EXECUTE
-    return {"period": number(period)} | ({"ticksAtOnce": True} if at_once else {})
+@functools.cache
+def attributes():
+    return enum(provider.build("live"), "EAttributeType")
 
 
-def cooldown(row):
-    own, per_target = ((row.get(field) or [0])[0] for field in ("ExtraEffectCD", "ExtraEffectCdForTarget"))
-    if str(row.get("ExtraEffectID") or "").split(":")[0] == ADD_BULLET:
-        own = max(own, BULLET_COOLDOWN)
-    return {name: number(seconds) for name, seconds in (("cooldown", own), ("cooldownPerTarget", per_target)) if seconds > 0}
+def name_of(attribute):
+    """An attribute of a row or its number, by its name: the number again where the enum has none."""
+    return RENAMED.get(name := attributes().get(attribute, str(attribute)), name)
+
+
+def worth(name, value, rate):
+    """A line of the calculator's, of an attribute's raw value."""
+    stat, tag = KIT_STATS[name]
+    if name in RATES and not rate:
+        stat, value = f"Flat{TOTALS[name]}", value
+    elif name not in WHOLE:
+        value = -value / 100 if stat == "ResReduce" else value / 100
+    return [stat, number(value)] + ([tag] if tag else [])
 
 
 def pays(row):
@@ -203,7 +326,7 @@ def main():
         with open(os.path.join(folder, f"{id_}.json"), "w", encoding="utf-8", newline="\n") as f:
             f.write("{\n" + ",\n".join(f'  "{key}": {json.dumps(row)}' for key, row in rows.items()) + "\n}\n")
 
-    outros, written, left = load("gear.json")["outros"], 0, 0
+    outros, written, left = load("gear.json")["outros"], 0, collections.Counter()
     passives = os.path.join(os.path.dirname(os.path.abspath(to)), "passives")
     if not args.show:
         for folder in (to, passives):
@@ -221,22 +344,18 @@ def main():
         for number_, row in sorted(reader.buffs.items(), key=lambda of: int(of[0])):
             if not (pays(row) or held(row)) or for_modes(row):
                 continue
-            try:
-                out[number_], asks = reader.entry(row)
-            except Unread as e:
-                left += 1
-                if args.show:
-                    print(slug, number_, "not read:", e)
-                continue
+            out[number_], asks = reader.entry(row)
+            if why := out[number_].get("unread"):
+                left[re.sub(r"(snapshot| by| from) .*", r"\1", why)] += 1
             if args.show:
                 rest = {field: row[field] for field in ASKS if row.get(field)}
                 print(slug, number_, json.dumps(out[number_]), *[" ".join(map(str, a)) for a in asks], json.dumps(rest, ensure_ascii=False) if rest else "", row.get("GeDesc") or "")
         written += len(out)
         if not args.show:
             write(to, id_, out)
-            gaps = {row["Id"]: {COOLDOWN_OF[row["CDType"]]: number(row["CDTime"])} for row in kit["passives"] if row["CDTime"] > 0 and row.get("origin", {}).get("owner", id_) == id_}
+            gaps = {row["Id"]: passive_cooldown(row) for row in kit["passives"] if passive_cooldown(row) and row.get("origin", {}).get("owner", id_) == id_}
             write(passives, id_, dict(sorted(gaps.items())))
-    print(f"{written} rows from {build}, {left} not read")
+    print(f"{written} rows from {build}, {left.total()} of them not read", *(f"  {n} {why}" for why, n in left.most_common()), sep="\n")
 
 
 if __name__ == "__main__":

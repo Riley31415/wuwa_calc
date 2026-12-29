@@ -303,7 +303,7 @@ static FORTUNE_IN_DISGUISE: Effect = Effect {
     name: "Jingran: Fortune in Disguise",
     rows: rows(&[buff(1212900806)]),
     max_stacks: 50,
-    duration: Duration::Frames(60 * 15),
+    duration: B1212.lasts(1212900806),
     lost_on_swap: true,
     converts: &[Convert { each: Some(&FORTUNE_IN_DISGUISE), ..per_hp(0.05, (DmgBonus, FUSION)) }],
     ..BUFF
@@ -365,7 +365,7 @@ static S2: Effect = Effect {
 static YIN_YANG_EVERFLOW: Effect = Effect {
     name: "Jingran S3: Yin-Yang Everflow",
     rows: rows(&[buff(1212900707)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B1212.lasts(1212900707),
     ..BUFF
 };
 static S3: Effect = Effect {

@@ -204,7 +204,7 @@ static QUIETUDE_WITHIN: Effect = Effect {
 static SUNDERING_STRIKE: Effect = Effect {
     name: "Qiuyuan: Sundering Strike",
     rows: rows(&[buff(1411500003)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1411.lasts(1411500003),
     stats: &[(CritDmg, 30.0, ANY)],
     when: Trigger::Active,
     ..BUFF

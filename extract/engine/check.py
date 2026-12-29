@@ -14,8 +14,7 @@ import re
 import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from wuwa_extract import ROOT, provider  # noqa: E402
 
 LEVEL = 9  # the skill level a kit's multipliers are written at, from 0

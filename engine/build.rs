@@ -17,6 +17,10 @@ fn time(v: &Value) -> Option<i32> {
 fn number(v: Option<&Value>) -> String {
     format!("{:?}", v.and_then(Value::as_f64).unwrap_or(0.0))
 }
+// Whole or not: the reader refuses one it can't take.
+fn ticks(v: &Value) -> String {
+    format!("{:?}", v.as_f64().unwrap_or(0.0) * seconds::FRAMES)
+}
 fn list<'a>(rows: impl Iterator<Item = String> + 'a) -> String {
     format!("&[{}]", rows.collect::<Vec<_>>().join(", "))
 }
@@ -117,10 +121,14 @@ fn cooldown(v: &Value) -> i32 {
     ["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].iter().find_map(|kind| time(&v[*kind])).unwrap_or(0)
 }
 fn buff(name: &str, v: &Value) -> String {
-    let stats = list(v["stats"].as_array().unwrap().iter().map(|s| {
-        let of = s[0].as_str().unwrap();
-        format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
-    }));
+    // None: it pays by what the file has beside, or was not read.
+    let stats = v["stats"].as_array().map(|stats| {
+        list(stats.iter().map(|s| {
+            let of = s[0].as_str().unwrap();
+            format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
+        }))
+    });
+    let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
         "({}, Row {{ stats: {stats}, frames: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
          ticks_at_once: {}, cooldown: {} }})",
@@ -129,13 +137,30 @@ fn buff(name: &str, v: &Value) -> String {
         v["stacks"].as_i64().unwrap_or(1),
         v["expiresBy"].as_i64().unwrap_or(0),
         v["lostOnSwap"] == true,
-        time(&v["period"]).unwrap_or(0),
+        ticks(&v["period"]),
         v["ticksAtOnce"] == true,
         cooldown(v),
     )
 }
 fn passive(id: &str, v: &Value) -> String {
     format!("(passive({id}), {})", cooldown(v))
+}
+fn bullet(id: &str, v: &Value) -> String {
+    let fires = list(v["fires"].as_array().into_iter().flatten().map(|of| {
+        format!(
+            "Fired {{ bullet: {}, after: {}, every: {}, at_end: {} }}",
+            of["bullet"],
+            time(&of["after"]).unwrap_or(0),
+            ticks(&of["every"]),
+            of["atEnd"] == true,
+        )
+    }));
+    format!(
+        "({id}, Flight {{ frames: {}, delay: {}, interval: {}, fires: {fires} }})",
+        time(&v["seconds"]).unwrap_or(0),
+        time(&v["delay"]).unwrap_or(0),
+        ticks(&v["interval"]),
+    )
 }
 // Each of its plays has its times. Nothing of a play that is no skill's.
 fn skill(play: &str, m: &Value) -> String {
@@ -252,5 +277,6 @@ fn main() {
     tables("actions", "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
     tables("actions", "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
     tables("buffs", "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
+    tables("bullets", "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
     tables("passives", "passives.rs", "P", ("Passives", "Passives(&", ")"), passive);
 }

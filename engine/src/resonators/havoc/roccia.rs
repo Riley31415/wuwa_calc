@@ -220,7 +220,7 @@ static COMMEDIA_IMPROVVISO: Action = Action {
 static COMMEDIA_ATK: Effect = Effect {
     name: "Roccia: Commedia Improvviso!",
     rows: rows(&[buff(1606009907)]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1606.lasts(1606009907),
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
 };

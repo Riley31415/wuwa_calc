@@ -1,4 +1,5 @@
 use crate::buffs::B1503;
+use crate::bullets::F1503;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -173,7 +174,12 @@ static PHOTOSYNTHESIS_TICK: Action = Action {
     node: Node::Liberation,
     kind: LIBERATION,
     subtype: COORDINATED,
-    bullets: &[Bullet { at: At::Frame(30), mv: Some(MARK_HIT.mv), at_hit: HEALS_SELF, ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Frame(F1503.after(1503031111, 1503031112)),
+        mv: Some(MARK_HIT.mv),
+        at_hit: HEALS_SELF,
+        ..BULLET
+    }],
     field: true,
     ..ACTION
 };
@@ -184,7 +190,13 @@ static PHOTOSYNTHESIS_TICK_S6: Action = Action {
     node: Node::Liberation,
     kind: LIBERATION,
     subtype: COORDINATED,
-    bullets: &[Bullet { at: At::Frame(32), commit: Some(0), mv: Some(MARK_HIT.mv), at_hit: HEALS_SELF, ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Frame(F1503.after(1503031121, 1503031122)),
+        commit: Some(0),
+        mv: Some(MARK_HIT.mv),
+        at_hit: HEALS_SELF,
+        ..BULLET
+    }],
     ..ACTION
 };
 
@@ -249,7 +261,16 @@ static S5: Effect = Effect { name: "Verina S5: Miraculous Blooms", ..PIECE };
 static S6: Effect = Effect {
     name: "Verina S6: Joyous Harvest",
     rows: rows(&[buff(1503906001), buff(1503906002), buff(1503906004), buff(1503906008)]),
-    at_cast: &[Change { when: STARFLOWERS, plays: &[&PHOTOSYNTHESIS_TICK_S6], ..CHANGE }],
+    at_hit: &[Change {
+        when: Trigger::Any(&[
+            Trigger::Bullet(&STARFLOWER_HEAVY, 0),
+            Trigger::Bullet(&STARFLOWER_MIDAIR1, 0),
+            Trigger::Bullet(&STARFLOWER_MIDAIR2, 0),
+            Trigger::Bullet(&STARFLOWER_MIDAIR3, 0),
+        ]),
+        plays: &[&PHOTOSYNTHESIS_TICK_S6],
+        ..CHANGE
+    }],
     pays: &[
         Pay { when: Trigger::Action(&[&STARFLOWER_HEAVY]), stats: &[B1503.line(1503906004)], ..PAY },
         Pay {

@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1409;
+use crate::bullets::F1409;
 use crate::cooldowns::K1409;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FLEURDELYS, FLEURDELYS_MAINSLOT, WINDWARD};
@@ -13,21 +14,23 @@ use crate::weapons::sword::{DEFIERS_THORN, RED_SPRING};
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 
-const SWORD_SHADOW: Effect = Effect { duration: Duration::Frames(60 * 20), ..BUFF };
 static SWORD_OF_DIVINITY: Effect = Effect {
     name: "Cartethyia: Sword of Divinity's Shadow",
     rows: rows(&[buff(1409001022), bullet(140901001)]),
-    ..SWORD_SHADOW
+    duration: F1409.lasts(140901001),
+    ..BUFF
 };
 static SWORD_OF_DISCORD: Effect = Effect {
     name: "Cartethyia: Sword of Discord's Shadow",
     rows: rows(&[buff(1409001023), bullet(140901003)]),
-    ..SWORD_SHADOW
+    duration: F1409.lasts(140901003),
+    ..BUFF
 };
 static SWORD_OF_VIRTUE: Effect = Effect {
     name: "Cartethyia: Sword of Virtue's Shadow",
     rows: rows(&[buff(1409001021), bullet(140901002)]),
-    ..SWORD_SHADOW
+    duration: F1409.lasts(140901002),
+    ..BUFF
 };
 const SWORDS: [E; 3] = [&SWORD_OF_VIRTUE, &SWORD_OF_DIVINITY, &SWORD_OF_DISCORD];
 const LEAVES_DISCORD: &[Change] = &[Change { gives: &[own(&SWORD_OF_DISCORD)], ..CHANGE }];
@@ -422,7 +425,7 @@ const ROVER_AERO: u32 = 1406;
 static TRUEST_WISHES: Effect = Effect {
     name: "Inherent: A Heart's Truest Wishes",
     rows: rows(&[buff(1409401095), buff(1409401098), buff(1409200004)]),
-    stats: &[(HealingReceived, 20.0, ANY)],
+    stats: &[B1409.line(1409401095)],
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Liberation]), Trigger::If(|f| f.me().resonator.id == ROVER_AERO)]),
         gains: &[(Forte2, 25.0)],

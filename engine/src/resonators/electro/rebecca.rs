@@ -395,8 +395,12 @@ static EDGERUNNER_BONDS: Effect = Effect {
     }],
     tick: Some(Tick {
         every: Every::By(|f| if f.stacks_of(&OVERLIMIT) >= 70 { 0 } else { const { B1308.period(2002204609) } }),
-        fire: Fire::Now(|f| f.apply(&OVERLIMIT, 1)),
-        ..TICK
+        fire: Fire::Now(|f| {
+            if f.stacks_of(&OVERLIMIT) < 70 {
+                f.apply(&OVERLIMIT, 1);
+            }
+        }),
+        ..B1308.ticks(2002204609)
     }),
     lost_with_it: &[&OVERLIMIT],
     ..B1308.buff(2002204602)
@@ -434,7 +438,7 @@ static A_GIRL: Effect = Effect {
             f.gain(&[(Forte2, -hot_hand)]);
         }
     }),
-    tick: Some(Tick { every: Every::Frames(6), fire: Fire::Now(|f| f.gain(&[(Forte2, -1.0)])), ..TICK }),
+    tick: Some(Tick { fire: Fire::Now(|f| f.gain(&[(Forte2, -2.0)])), ..B1308.ticks(1308102002) }),
     ..BUFF
 };
 fn refills(f: &Fight) -> bool {
@@ -444,13 +448,12 @@ static HOT_HAND: Effect = Effect {
     name: "Rebecca: Hot Hand (regen)",
     rows: rows(&[buff(1308102001)]),
     tick: Some(Tick {
-        every: Every::By(|f| if refills(f) { 6 } else { 0 }),
         fire: Fire::Now(|f| {
             if refills(f) {
-                f.gain(&[(Forte2, 1.0)]);
+                f.gain(&[(Forte2, 2.0)]);
             }
         }),
-        ..TICK
+        ..B1308.ticks(1308102001)
     }),
     ..BUFF
 };

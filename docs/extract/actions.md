@@ -30,7 +30,7 @@ One line a play of the export:
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
   Liberation's Energy is the whole bar. A spend of a gauge's whole maximum or more is written `all`. A healer and their
   team heal by two buffs up to a frame apart, written as one
-- `cooldown` is in frames, rounded by the frame export. `cooldownSeconds` is the game's own number, with `charges`
+- `cooldownSeconds` is the skill's cooldown, the game's own number, with `charges`
   (above one), `cooldownDelay`, the time until it starts, and `cooldownGroup`, which the skills that share one cooldown have in
   common. The later stages of a skill of several have `cooldownSeconds` 0: the game gives them none, whatever their row
   says (**C#** `CharacterSkillCdComponent.InitSkillCdBySkillInfo`)
@@ -134,3 +134,27 @@ frame data so far. What is not read yet is marked TODO in its output.
   counts all, which takes a very wide target
 - The number of shots in Twin Nova: Collapsar Blade's mode is one off at most: the last starts right as `VisionDisable`
   falls
+
+## Bullets
+
+`python -I extract/engine/bullets.py` writes `extract/data/bullets/<resonator id>.json`: the times of the bullets that are no
+hit of a play, by the game's row, in its seconds. A field, a summon or a sword left on the ground lasts as long as its bullet lives.
+
+- **Which**: every bullet of the resonator's own tables, their summons' included, that deals no damage, and every one
+  such a bullet fires by itself, damage or not: the wait of a hit is its parent's `after` and its own `delay`. Another
+  bullet that deals damage has its hits in `actions/`. Those of other game modes are left out, and those with no time
+- `seconds` is its life. None is one that ends by something else alone. What ends one sooner is not in the file: a skill that ends
+  or destroys it (**C#** `BulletController.DestroySpecifiedBullet`) or a buff that does (effect 59, `DestroyBullet`)
+- `delay` is the time until it can hit, `interval` the time between its hits on one target, and `hits` the most of them. An `interval`
+  with no `hits` goes on for its life, the first hit at once: 3 s in a life of 25 s is 9
+- `fires` has what it launches: `after` its own launch (none is at once), `times` in all, `every` so long, or `atEnd`,
+  as its life runs out. `times` counts those its life leaves room for: one due as it ends never comes (**C#**
+  `BulletActionChild.UpdateSummonChildBullet`). The delays of two children both count from the parent. A child the
+  rows put past the life (999 s) is launched only by a skill that destroys the bullet, and is left out
+- A life is over on the first tick at or past it (**C#** `BulletActionUpdateLiveTime.AfterTick`), as a buff's time is, so the
+  same rounding holds (`docs/engine/data.md` # seconds). It runs on the bullet's own clock: hitlag on the bullet slows it
+- A buff can lengthen a life or stretch an interval (effects 73 and 74, **C#** `BulletModel.InitAddition`). None does so to a
+  resonator's bullet
+- An entity launches from its own table (**C#** `BaseSkillComponent.FindBulletDataMain`), so a number can be two bullets: where a
+  summon has another by the same one (three of Ciaccona's), the resonator's is written
+- The engine doesn't read the file yet

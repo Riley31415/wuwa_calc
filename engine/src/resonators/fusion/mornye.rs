@@ -1,4 +1,5 @@
 use crate::buffs::B1209;
+use crate::bullets::F1209;
 use crate::echoes::lahairoi::{
     REACTOR_HUSK, REACTOR_HUSK_MAINSLOT, SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE,
 };
@@ -157,6 +158,7 @@ static INVERSION: Action = Action {
 };
 
 const FIELD_BLAST: Bullet = Bullet { commit: Some(0), mv: Some(SHIFT_PLAY.hits[1].mv), ..BULLET };
+const BLASTS_APART: i32 = F1209.interval(120900503);
 static SYNTONY_FIELD_HIT: Action = Action {
     label: "Forte - Syntony Field",
     element: FUSION,
@@ -166,10 +168,10 @@ static SYNTONY_FIELD_HIT: Action = Action {
     kind: LIBERATION,
     bullets: &[
         FIELD_BLAST,
-        Bullet { at: At::Frame(27), ..FIELD_BLAST },
-        Bullet { at: At::Frame(54), ..FIELD_BLAST },
-        Bullet { at: At::Frame(81), ..FIELD_BLAST },
-        Bullet { at: At::Frame(108), ..FIELD_BLAST },
+        Bullet { at: At::Frame(BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(2 * BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(3 * BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(4 * BLASTS_APART), ..FIELD_BLAST },
     ],
     effect: Effect {
         on_cast: Some(|f| {
@@ -191,10 +193,11 @@ const RAISES_FIELD: Bullet = Bullet {
     }),
     ..EVENT
 };
-const HEALS_IN_FIELD: i32 = 8;
+const HEALS_APART: i32 = F1209.interval(120900508);
+const HEALS_IN_FIELD: i32 = F1209.frames(120900508) / HEALS_APART;
 static SYNTONY_HEALS: Effect = Effect {
     rows: rows(&[bullet(120900508), bullet(120920003), buff(1209200004)]),
-    ..coordinated("Mornye: Syntony Field (heals)", HEALS_IN_FIELD, 180, &MORNYE_RESONATOR, Fire::Do(heal))
+    ..coordinated("Mornye: Syntony Field (heals)", HEALS_IN_FIELD, HEALS_APART, &MORNYE_RESONATOR, Fire::Do(heal))
 };
 
 // The data has the field's own blasts among its hits.
@@ -276,20 +279,15 @@ fn she_holds(f: &Fight, effect: E) -> bool {
 const SYNTONY: Effect = Effect {
     rows: rows(&[buff(120900201), buff(1209005002), buff(1209200005), buff(1209200006)]),
     duration: B1209.lasts(120900201),
-    stats: &[(OfftuneBuildup, 50.0, ANY)],
-    pays: &[Pay {
-        when: Trigger::If(|f| she_holds(f, &S2)),
-        stats: &[(OfftuneBuildup, 20.0, ANY)],
-        by: Some(&S2),
-        ..PAY
-    }],
+    stats: &[B1209.line(1209200005)],
+    pays: &[Pay { when: Trigger::If(|f| she_holds(f, &S2)), stats: &[B1209.line(1209200006)], by: Some(&S2), ..PAY }],
     ..BUFF
 };
 static SYNTONY_FIELD: Effect = Effect { name: "Mornye: Syntony Field", ..SYNTONY };
 static HIGH_SYNTONY_FIELD: Effect = Effect {
     name: "Mornye: High Syntony Field",
     rows: rows(&[bullet(120920002), buff(1209005004), buff(1209200005), buff(1209200006), buff(1209200008)]),
-    stats: &[(OfftuneBuildup, 50.0, ANY), B1209.line(1209200008)],
+    stats: &[B1209.line(1209200005), B1209.line(1209200008)],
     ..SYNTONY
 };
 static RECURSION_BUFF: Effect = Effect { name: "Mornye: Outro", ..B1209.buff(2002203902) };

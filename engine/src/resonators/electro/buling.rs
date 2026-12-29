@@ -1,4 +1,5 @@
 use crate::buffs::B1307;
+use crate::bullets::F1307;
 use crate::cooldowns::{K1307, P1307};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::mainstats::Main;
@@ -189,8 +190,16 @@ static LIB: Action = Action {
 };
 
 const ARRAY_PULL: Hit = play(M1307, "damage 1307019002").hits[0];
+// The array is launched on 235, and it the bullets that pull.
+const FIRST_PULL: i32 = 235 + F1307.after(1307019002, 1307019006) + F1307.delay(1307019011);
+const PULLS_APART: i32 = F1307.every(1307019006, 1307019011);
 const fn pull(nth: i32) -> Bullet {
-    Bullet { at: At::Frame(301 + 120 * nth), mv: Some(ARRAY_PULL.mv), on_hit: Some(|f| inflict_flare(f, 2)), ..BULLET }
+    Bullet {
+        at: At::Frame(FIRST_PULL + PULLS_APART * nth),
+        mv: Some(ARRAY_PULL.mv),
+        on_hit: Some(|f| inflict_flare(f, 2)),
+        ..BULLET
+    }
 }
 static ARRAY_PULLS: Action = Action {
     label: "Liberation - Five Thunders Spell Array",
@@ -270,19 +279,19 @@ static YIN_AND_YANG: Effect = Effect {
     name: "Buling: Thunder Spell - Yin and Yang",
     rows: rows(&[buff(1307600004), buff(1307600006)]),
     every_cast: Some(|f| turn_spell(f, Some(&HEAVEN_EARTH_MIND))),
-    stats: &[(DmgBonus, 10.0, SKILL)],
+    stats: &[B1307.line(1307600006)],
     when: Trigger::Active,
     ..BUFF
 };
 static HEAVEN_EARTH_MIND: Effect = Effect {
     name: "Buling: Thunder Spell - Heaven, Earth, Mind",
-    rows: rows(&[buff(1307600005), buff(1307600007), buff(1307600009)]),
+    rows: rows(&[buff(1307600005), buff(1307600006), buff(1307600007), buff(1307600009)]),
     every_cast: Some(|f| turn_spell(f, None)),
-    stats: &[(DmgBonus, 25.0, SKILL)],
+    stats: &[B1307.line(1307600006), B1307.line(1307600007)],
     when: Trigger::Active,
     pays: &[Pay {
         when: Trigger::All(&[Trigger::Active, Trigger::If(|f| f.holds(f.member_of(&BULING_RESONATOR), &S6))]),
-        stats: &[(DmgBonus, 25.0, SKILL)],
+        stats: &[B1307.line(1307600009)],
         by: Some(&S6),
         ..PAY
     }],

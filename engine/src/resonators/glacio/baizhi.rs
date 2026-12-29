@@ -1,5 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1103;
+use crate::bullets::F1103;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -168,7 +169,8 @@ static REMNANT: Action = Action {
 };
 static REMNANT_ENTITIES: Effect = Effect {
     rows: rows(&[bullet(11030130001)]),
-    ..coordinated("Baizhi: Remnant Entities", 5, 150, &BAIZHI_RESONATOR, Fire::Play(&REMNANT)).in_field()
+    ..coordinated("Baizhi: Remnant Entities", 5, F1103.frames(110360401), &BAIZHI_RESONATOR, Fire::Play(&REMNANT))
+        .in_field()
 };
 static MOMENTARY_UNION: Action = Action {
     label: "Momentary Union",

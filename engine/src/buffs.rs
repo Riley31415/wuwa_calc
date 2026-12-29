@@ -3,14 +3,21 @@ use crate::engine::prelude::*;
 // The numbers of one of a resonator's buffs, as `extract/engine/buffs.py` writes them to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Row {
-    stats: &'static [StatLine],
+    stats: Option<&'static [StatLine]>,
     frames: i32,
     stacks: i32,
     expires_by: i32,
     lost_on_swap: bool,
-    period: i32,
+    // In frames, whole or not.
+    period: f64,
     ticks_at_once: bool,
     cooldown: i32,
+}
+
+impl Row {
+    const fn pays(&self) -> &'static [StatLine] {
+        self.stats.expect("a buff that pays by more than its own stats")
+    }
 }
 
 // The game's 0.02 s, in frames: a tick's clock keeps the part of a frame it is past.
@@ -39,14 +46,14 @@ impl Table {
             max_stacks: row.stacks,
             duration: Duration::Frames(row.frames),
             expires_by: row.expires_by,
-            stats: row.stats,
+            stats: row.pays(),
             per_stack: row.stacks > 1,
             lost_on_swap: row.lost_on_swap,
             ..BUFF
         }
     }
     pub const fn line(self, id: u64) -> StatLine {
-        let stats = self.at(id).1.stats;
+        let stats = self.at(id).1.pays();
         assert!(stats.len() == 1, "a buff of several stats");
         stats[0]
     }
@@ -59,11 +66,23 @@ impl Table {
         assert!(frames > 0, "a buff for good");
         frames
     }
+    const fn every(self, id: u64) -> f64 {
+        let every = self.at(id).1.period;
+        assert!(every > 0.0, "a buff with no ticks");
+        every
+    }
     // Between two ticks.
     pub const fn period(self, id: u64) -> i32 {
-        let period = self.at(id).1.period;
-        assert!(period > 0, "a buff with no ticks");
-        period
+        let (every, whole) = (self.every(id), self.every(id).round());
+        assert!(
+            (every - whole).abs() < 1e-6,
+            "no whole frames: the game keeps the rest for the next tick (`ticks_by`)"
+        );
+        whole as i32
+    }
+    // How often it has ticked so many frames after its first.
+    pub const fn ticks_by(self, id: u64, frames: i32) -> i32 {
+        (frames as f64 / self.every(id) + 1e-6).floor() as i32 + 1
     }
     pub const fn ticks(self, id: u64) -> Tick {
         let first = if self.at(id).1.ticks_at_once { Some(AT_ONCE) } else { None };

@@ -65,6 +65,17 @@ EVENTS = {"1": ["hit taken"], "4": ["swapped in"], "6": ["kill"], "10": ["cast",
 KEPT = "keepsTime", "expiresBy", "endsWith", "shield"
 
 
+LASTS = {"DurationMagnitude2", "DurationCalculationPolicy"}
+RESET_AND_EXECUTE = 2
+# ExtraEffectLibrary: the effect that launches a bullet has at least this cooldown, whatever its row says
+ADD_BULLET, BULLET_COOLDOWN = "3", 0.5
+# ActiveBuffInternal.RefreshPeriodInternal: the shortest periods, the first for ExtraEffectIdSets.periodExecutionIds
+EXECUTION_PERIOD, SHORTEST_PERIOD = 0.2, 0.034
+EXECUTIONS = {"4", "5", "13", "26", "28", "29", "30", "34", "58", "65", "67", "69", "90", "101", "102", "104", "106", "111", "122", "123", "1102"}
+# CDType: whose cooldown a passive's is (CharacterPassiveSkillComponent.GetCdEntityId)
+COOLDOWN_OF = {"Owner": "cooldown", "Victim": "cooldownPerTarget", "Attacker": "cooldownPerAttacker"}
+
+
 class Unread(Exception):
     pass
 
@@ -96,6 +107,52 @@ def lost_on_swap(row):
         return True
     asked = [action.split("#") for action in row.get("BuffAction") or []]
     return any((ends := actions.get(kind[-1] if kind in ("101", "102", "103", "104") else kind)) and ends(tags) for kind, *tags in asked)
+
+
+def times(row):
+    """What any row has: how long it lasts, its stacks and how they go, its period and its cooldowns."""
+    out = {}
+    seconds = max((row.get("DurationMagnitude") or [0])[0], 0) if row.get("DurationPolicy") == 2 and not LASTS & set(row) else 0
+    most = row.get("StackLimitCount") or 1
+    if seconds:
+        out["seconds"] = number(seconds)
+    if most > 1:
+        out["stacks"] = most
+        if seconds and 0 < (gone := row.get("StackExpirationRemoveNumber", 1)) < most:
+            out["expiresBy"] = gone
+    if lost_on_swap(row):
+        out["lostOnSwap"] = True
+    return out | ticks(row) | cooldown(row)
+
+
+def effect_of(row):
+    return str(row.get("ExtraEffectID") or "").split(":")[0]
+
+
+def period(row):
+    if (own := row.get("Period") or 0) <= 0:
+        return 0
+    return max(own, EXECUTION_PERIOD if effect_of(row) in EXECUTIONS else SHORTEST_PERIOD)
+
+
+def ticks(row):
+    """Its period, and whether the first tick comes as it is applied, 0.02 s in (BaseBuffComponent.OnBuffAdded,
+    ActiveBuffInternal.SetActivate)."""
+    if not (every := period(row)):
+        return {}
+    at_once = row.get("BExecutePeriodicEffectOnApplication", True) or row.get("PeriodicInhibitionPolicy") == RESET_AND_EXECUTE
+    return {"period": number(every)} | ({"ticksAtOnce": True} if at_once else {})
+
+
+def cooldown(row):
+    own, per_target = ((row.get(field) or [0])[0] for field in ("ExtraEffectCD", "ExtraEffectCdForTarget"))
+    if str(row.get("ExtraEffectID") or "").split(":")[0] == ADD_BULLET:
+        own = max(own, BULLET_COOLDOWN)
+    return {name: number(seconds) for name, seconds in (("cooldown", own), ("cooldownPerTarget", per_target)) if seconds > 0}
+
+
+def passive_cooldown(row):
+    return {COOLDOWN_OF[row["CDType"]]: number(row["CDTime"])} if (row.get("CDTime") or 0) > 0 else {}
 
 
 def both(kind, parts):
@@ -370,7 +427,7 @@ class Piece:
         params = row.get("ExtraEffectParameters") or []
         if not str(row.get("ExtraEffectID")).startswith("5:") or params[0] != "0" or set("".join(params[2:]).split("#")) - {"", "1"}:
             raise Unread(f"{row['Id']} ticks {row.get('ExtraEffectID')}")
-        self.change(gear, "at once and tick" if row.get("BExecutePeriodicEffectOnApplication", True) else "tick", [when] if when else [], params[1].split("#"), "own", 0, period=row["Period"])
+        self.change(gear, "at once and tick" if row.get("BExecutePeriodicEffectOnApplication", True) else "tick", [when] if when else [], params[1].split("#"), "own", 0, period=period(row))
 
     def passive(self, row, when, gear):
         kind, preset, formula = row["TriggerType"], json.loads(row["TriggerPreset"].replace('"["', '["')), re.sub(r"\s+", "", row["TriggerFormula"])

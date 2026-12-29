@@ -1,4 +1,5 @@
 use crate::buffs::B1211;
+use crate::bullets::F1211;
 use crate::cooldowns::{K1211, P1211};
 use crate::echoes::lahairoi::*;
 use crate::echoes::mainstats::{Main, main_options};
@@ -322,11 +323,12 @@ static FINAL_ACT_BREAKDOWN: Action = Action {
     ..IN_BREAKDOWN
 };
 const EROSION_PULL: Hit = play(M1211, "damage 1211990011").hits[0];
-const fn erosion_pulls<const BULLETS: usize>(every: i32) -> [Bullet; BULLETS] {
+const fn erosion_pulls<const BULLETS: usize>(field: u64) -> [Bullet; BULLETS] {
     let mut out = [laid(LAY_EROSION_FIELD); BULLETS];
+    let (first, every) = (145 + F1211.after(field, 1211990011), F1211.every(field, 1211990011));
     let mut i = 0;
     while i < BULLETS - 1 {
-        out[i] = Bullet { at: At::Frame(157 + every * i as i32), mv: Some(EROSION_PULL.mv), ..BULLET };
+        out[i] = Bullet { at: At::Frame(first + every * i as i32), mv: Some(EROSION_PULL.mv), ..BULLET };
         i += 1;
     }
     out
@@ -339,9 +341,9 @@ const EROSION_FIELD_DEF: Action = Action {
     kind: LIBERATION,
     ..DENIA_ACTION
 };
-static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(240), ..EROSION_FIELD_DEF };
+static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(1211990001), ..EROSION_FIELD_DEF };
 static EROSION_FIELD_S4: Action =
-    Action { bullets: &erosion_pulls::<11>(180), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
+    Action { bullets: &erosion_pulls::<11>(1211990002), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
 static EROSION_BURST: Action = Action {
     label: "Forte - Erosion Field: Fusion Burst",
     element: FUSION,

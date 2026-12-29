@@ -141,9 +141,23 @@ static CHAMUELS_STAR_COUNTER: Action = Action {
     ..PHOEBE_ACTION
 };
 
+static TELEPORT_OPEN: Effect = Effect {
+    rows: rows(&[skill(1506101)]),
+    duration: Duration::Frames(K1506.stays_open(1506101)),
+    lost_at_cast: Trigger::Action(&[&TELEPORT]),
+    ..BUFF
+};
 static TO_WHERE_LIGHT_SHINES: Action = Action {
     label: "To Where Light Shines",
     plays: &[play(M1506, "1506101 AM_Skill01")],
+    bullets: &[Bullet {
+        at: At::Frame(K1506.opens(1506101)),
+        commit: Some(0),
+        element: NONE,
+        kind: NONE,
+        at_hit: &[Change { gives: &[own(&TELEPORT_OPEN)], ..CHANGE }],
+        ..BULLET
+    }],
     effect: Effect { at_cast: &[Change { gives: &[own(&RING_OF_MIRRORS), own(&RING_RISING)], ..CHANGE }], ..BUFF },
     ..PHOEBE_ACTION
 };
@@ -151,9 +165,7 @@ static TELEPORT: Action = Action {
     label: "To Where Light Shines (Teleport)",
     plays: &[play(M1506, "1506102 AM_Skill05")],
     input_priority: 1,
-    after: &[&TO_WHERE_LIGHT_SHINES],
-    holds: &[&RING_OF_MIRRORS],
-    cooldown: Some(K1506.opens(1506101)),
+    holds: &[&TELEPORT_OPEN],
     ..PHOEBE_ACTION
 };
 
@@ -366,7 +378,7 @@ static SILENT_PRAYER: Effect = Effect {
     rows: rows(&[buff(1506000111), buff(1506000112), buff(1506000113)]),
     duration: B1506.lasts(1506000111),
     stats: &[B1506.line(1506000113)],
-    pays: &[Pay { stats: &[(ResReduce, 10.0, SPECTRO)], ..PAY }],
+    pays: &[Pay { stats: &[B1506.line(1506000112)], ..PAY }],
     ..BUFF
 };
 static SILENT_PRAYER_S2: Effect = Effect {

@@ -304,7 +304,7 @@ static SILVERED_DREAM: Effect = Effect {
         buff(1512310006),
         buff(1512310007),
     ]),
-    duration: Duration::Frames(60 * 30),
+    duration: B1512.lasts(1512310001),
     stats: &[(CritRate, 10.0, ECHO), (CritDmg, 20.0, ECHO)],
     when: Trigger::Active,
     apply: Some(|f, row| {

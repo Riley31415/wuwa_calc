@@ -1,4 +1,5 @@
 use crate::buffs::B1403;
+use crate::bullets::F1403;
 use crate::cooldowns::K1403;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
@@ -56,8 +57,13 @@ static HAZEY_DC: Action = Action {
     ..HAZEY_TRANSITION
 };
 
-static MIST: Effect =
-    Effect { name: "Aalto: Mist", rows: rows(&[bullet(1403004003)]), duration: Duration::Frames(174), ..BUFF };
+const MIST_OPENS: i32 = F1403.delay(1403004003);
+static MIST: Effect = Effect {
+    name: "Aalto: Mist",
+    rows: rows(&[bullet(1403004003)]),
+    duration: Duration::Frames(F1403.frames(1403004003) - MIST_OPENS),
+    ..BUFF
+};
 const SPREADS_MIST: Bullet =
     Bullet { element: NONE, kind: NONE, subtype: NONE, at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }], ..BULLET };
 
@@ -92,7 +98,7 @@ static BA4: Action = Action {
     bullets: &[
         Bullet { at: At::Hit(1), ..BA4_SHOT },
         Bullet { at: At::Hit(2), ..BA4_SHOT },
-        Bullet { at: At::Frame(30), commit: Some(24), ..SPREADS_MIST },
+        Bullet { at: At::Frame(24 + MIST_OPENS), commit: Some(24), ..SPREADS_MIST },
     ],
     after: &[&BA3],
     ..BASIC_ATTACK
@@ -129,7 +135,7 @@ static SHIFT_TRICK_COOLDOWN: Cooldown = Cooldown { upgrade: K1403.upgrade(&S1, 1
 static SHIFT_TRICK: Action = Action {
     label: "Shift Trick",
     plays: &[play(M1403, "1403010 AM_Skill01_Self")],
-    bullets: &[Bullet { at: At::Frame(14), commit: Some(8), ..SPREADS_MIST }],
+    bullets: &[Bullet { at: At::Frame(8 + MIST_OPENS), commit: Some(8), ..SPREADS_MIST }],
     shared_cooldown: Some(&SHIFT_TRICK_COOLDOWN),
     effect: Effect { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
     ..ACTION

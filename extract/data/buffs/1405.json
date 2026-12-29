@@ -24,6 +24,7 @@
   "1405009003": {"stats": [], "seconds": 0.06},
   "1405010001": {"stats": []},
   "1405010002": {"stats": [], "seconds": 10},
+  "1405011000": {"stats": [], "attributes": [{"attribute": "DamageReduce", "add": 5000}]},
   "1405011001": {"stats": [], "seconds": 30, "period": 6},
   "1405020001": {"stats": []},
   "1405030001": {"stats": []},

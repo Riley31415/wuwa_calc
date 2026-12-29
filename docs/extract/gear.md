@@ -1,8 +1,9 @@
 # Gear and buffs for the calculator
 
 How the mainslot echoes, sonata sets and weapons get from the client into `extract/data/gear/`, and the numbers of the
-resonators' own buffs into `extract/data/buffs/`. The calculator writes every buff's behaviour in Rust: the files only have what
-always holds. How the engine reads them: `docs/engine/data.md`. The scripts are in `extract/engine/`.
+resonators' own buffs into `extract/data/buffs/`. The calculator writes every buff's behaviour in Rust: the files have
+what always holds, and each buff's numbers without its conditions. How the engine reads them: `docs/engine/data.md`. The
+scripts are in `extract/engine/`.
 
 What a row means is a rule of the game: wuwa_extract's `docs/game/buffs.md`. This doc is about writing the files.
 
@@ -29,9 +30,9 @@ Each script says at its top what has to run first.
 ## Buffs and unread
 
 Entries are written by id (an echo's `MonsterId`, a sonata's `PhantomFetterGroup`, a weapon's `WeaponConf`) with their
-English name. An entry has its constant stats, an echo also its cost and casts. Every buff, trigger and condition is
-read and none is written. An echo that does more than deal damage has `"buffs": true`, so the calculator refuses it
-until its Rust is written; every sonata and weapon does more, so they have no mark.
+English name. An entry has its constant stats, an echo also its cost and casts, and the times of its buffs (# times).
+Every trigger and condition is read and none is written. An echo that does more than deal damage has `"buffs": true`, so
+the calculator refuses it until its Rust is written; every sonata and weapon does more, so they have no mark.
 
 - **Nothing is dropped silently.** A row field, trigger, requirement or effect that `rows.py` has no rule for is noted
   as unread, naming the row and the field, and gives an echo its `"buffs": true`. `READ` and `PLAIN` in `rows.py` list
@@ -44,15 +45,53 @@ until its Rust is written; every sonata and weapon does more, so they have no ma
   source. What only holding the echo key does is left out of the check
 - **The one number that does come from text** is a weapon's always-on stat: it is in no client row, so `ALWAYS` in
   `gear.py` reads it from the first sentence of each rank
-- A shield trigger's own cooldown is not published: the calculator counts one shield per that time for whatever listens
-  (`SHIELD_COOLDOWN` in `rows.py`)
+- The calculator counts one shield per `SHIELD_COOLDOWN` (`rows.py`) for whatever listens, in place of a shield trigger's
+  own cooldown
+
+## Times
+
+`rows` has the times of every buff row an entry's effects lead to, by its id, and `passives` the cooldowns of the passives
+among them: the keys of a resonator's row (# resonators) less what it pays. A row with none is not there.
+
+- A weapon has a row for each rank. It is there once, by the first rank's id, with all five in `ids`. A time that differs
+  by rank would be `{"ranks": [..]}`: none does
+- `extends` is how much longer a row makes what is left of the buffs it names, `upTo` the most it leaves
+- `unread` says why a row or a passive was not read: a passive that does something other than give a buff, or a row that
+  is named and is not in the export. The export does not follow a weapon's `OverflowEffects`, nor what a passive's
+  `Customize` script gives, so those rows' times are missing
+- What a row pays is not there, only in `--show`: an entry's `buffs`
 
 ## Resonators
 
-`extract/data/buffs/<resonator id>.json` has one entry for each buff row that gives a stat the calculator has: `stats` (`[stat,
+`extract/data/buffs/<resonator id>.json` has one entry for each buff row that stays on somebody or gives a stat: `stats` (`[stat,
 value]`, with the one type of hit it is for), `seconds`, `stacks`, `expiresBy` and `lostOnSwap`, each only where it says
 something. With `stacks`, the stat is paid for each. A row that pays none but stays on somebody (a state, a mark, a
 trigger) is there with `"stats": []`.
+
+**`stats` is there only where it is all that the row itself pays the calculator.** Where it is not, the row has its times
+and one or more of these in its place:
+
+| key | what it pays |
+| --- | --- |
+| `converts` | by another stat: `to` and `from` (`[stat, tag]`), `per` for each `step` of `from` past `over`, up to `most`, and `plus` beside. `value` is `base` or `bonus` where it is only that part of `from`, `of` whose it is where not its holder's (`giver`, `attacker`, `target`), `fixed` where it is read once, as the row is given. A `from` of `Forte1` to `Forte4` is in the game's units of the gauge |
+| `sets` | the stat becomes this |
+| `amps` | `[bucket, value, tag]`: an amplify that multiplies apart from the others (wuwa_extract's `docs/game/skills.md` # Amplify) |
+| `once` | paid once, whatever its stacks |
+| `stacksOf` | paid for each stack of another `buff`, its holder's or `of` the target |
+| `levels` | a list, one for each level the row can be given at |
+| `with` | ids of its related rows: what they pay is its own too. It can stand beside `stats` |
+| `besides` | plain stats beside those |
+| `unread` | nothing: why the row was not read. What it does is not known, so it is never `[]` |
+
+Three more say what a row changes that is none of the calculator's stats, in the game's units: `attributes` (`add`, `rate`,
+`times`, `set`, or `from` another), `squad` (a property of the team) and `binds` (a property of the team that is the stacks of
+some buffs). They stand beside `stats`.
+
+- How the game works out a value from another is **C#** `BaseAttributeComponent.EvaluateModifiers` for a row's own policy
+  and `ModifierCalculator.CalculateValue` for a snapshot. `most` is the row's own number: the client holds all of a row's
+  stacks to it together and leaves it out for the rate policy (9), where the texts have it for each stack and for that
+  policy too
+- An effect the client has no class for (`server-only`) is `unread`, as is a chance
 
 - No `seconds` is for good, no `stacks` is one, no `expiresBy` beside `seconds` and `stacks` is all of them at once
 - `period` is the time between its ticks, with `ticksAtOnce` where the first comes as it is applied instead of a period
@@ -69,14 +108,9 @@ trigger) is there with `"stats": []`.
   `lost_on_swap`). A row that is only put to sleep does not count. Some go later than the swap itself (wuwa_extract's
   `docs/game/buffs.md` # when it ends): `--show` has the tags
 - **The file has numbers and no conditions**: the calculator's kit writes what gives the buff and when it works.
-  `--show` prints what each row asks for, and every row left out, with why
-- Left out:
-  - a row whose value depends on a level, on another stat or on another buff's stacks, or whose stacks do not add to its
-    value
-  - a chance, an amplify with a bucket of its own, and the rows of other game modes, told by their tags
-  - one that pays none of the calculator's stats but does change one, a hit or a skill's level (`CHANGES` in `buffs.py`,
-    a server-only effect, a gauge's cap, stats by its related rows): `[]` would say that it changes nothing
-  - an instant row, which is on nobody, but where it pays a stat
+  `--show` prints what each row asks for, and a run ends with how many were not read, by why
+- Left out: the rows of other game modes, told by their tags, and an instant row, which is on nobody, but where it pays
+  a stat
 - An unkeyed amplify on its target (`DamageAmplifyOnBeHit`) is an `Amp`, as one on the attacker is (wuwa_extract's
   `docs/game/skills.md`)
 - **A sequence that has its moves deal by other damage rows** is `"S5": MulMv`: the one percentage that gives every such

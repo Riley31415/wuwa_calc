@@ -10,6 +10,7 @@
   "10061000": {"stats": [], "seconds": 25, "stacks": 3},
   "1406101001": {"stats": []},
   "1406101002": {"stats": []},
+  "1406101003": {"stats": [], "attributes": [{"attribute": "ToughReduce", "times": 0.75}], "seconds": 3},
   "1406102001": {"stats": []},
   "1406102002": {"stats": [], "seconds": 30, "period": 3, "ticksAtOnce": true},
   "1406102004": {"stats": [], "seconds": 10},

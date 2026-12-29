@@ -1,4 +1,5 @@
 use crate::buffs::B1505;
+use crate::bullets::F1505;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -72,8 +73,12 @@ static CONSUMED_STARS: [Action; 5] = [
 
 const COLLAPSED_CORE: Effect = Effect {
     rows: rows(&[bullet(1505099001)]),
-    duration: Duration::Frames(60 * 6),
-    tick: Some(Tick { every: Every::Frames(60 * 6), fire: Fire::Play(&BUTTERFLY), ..TICK }),
+    duration: F1505.lasts(1505099001),
+    tick: Some(Tick {
+        every: Every::Frames(F1505.after(1505099001, 1505009980)),
+        fire: Fire::Play(&BUTTERFLY),
+        ..TICK
+    }),
     ..BUFF
 };
 static CORES: [Effect; 5] = [

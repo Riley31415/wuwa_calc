@@ -250,7 +250,8 @@ static S6: Effect = Effect {
     }],
     ..PIECE
 };
-static PURSUIT_GAP: Effect = Effect { rows: rows(&[buff(1302906010)]), duration: Duration::Frames(12), ..BUFF };
+static PURSUIT_GAP: Effect =
+    Effect { rows: rows(&[buff(1302906010)]), duration: Duration::Frames(B1302.cooldown(1302906010)), ..BUFF };
 static PURSUIT_OF_JUSTICE: Effect = Effect {
     name: "Yinlin S6: Pursuit of Justice",
     rows: rows(&[buff(1302906010)]),

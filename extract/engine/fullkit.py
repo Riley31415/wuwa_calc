@@ -16,8 +16,7 @@ import subprocess
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from wuwa_extract import EXTRACT, provider  # noqa: E402
 
 SRC = os.path.join(EXTRACT, "export")

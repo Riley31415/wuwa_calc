@@ -1,4 +1,5 @@
 use crate::buffs::B1513;
+use crate::bullets::F1513;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{
     SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE, VOW_FOR_TOMORROW, VOW_FOR_TOMORROW_ECHO,
@@ -196,7 +197,7 @@ static WC3: Action = Action {
     after: &[&WC2],
     holds: &[&STORM],
     bullets: &[
-        Bullet { on_hit: Some(|f| restore_heartforge(f, false)), ..RESTORES_FOR_HP },
+        Bullet { at: At::Effect(Forte2), on_hit: Some(|f| restore_heartforge(f, false)), ..RESTORES_FOR_HP },
         Bullet { at: At::Effect(Forte2), ..RESTORES_FOR_HP },
     ],
     ..NEXT_WAVE
@@ -283,7 +284,7 @@ static MOBY_AID_SHOT: Action = Action {
     label: "Outro - Moby Jr.'s Aid",
     field: true,
     end_skill: Some(0),
-    plays: &[play(M1513, "bullet 1513901002").later(54)],
+    plays: &[play(M1513, "bullet 1513901002").later(F1513.after(1513901001, 1513901002))],
     effect: Effect {
         at_cast: &[Change {
             when: Trigger::Held(&WATCH),
@@ -327,7 +328,6 @@ static LUCIELLE_BREAK: Action = Action {
 static FORGE_CLOCK: Effect = Effect {
     rows: rows(&[buff(1513105001), buff(1513101005), buff(1513111005), buff(1513102001), buff(1513102002)]),
     tick: Some(Tick {
-        every: Every::Frames(60),
         fire: Fire::Now(|f| {
             let left = f.forte(1);
             if left <= 0.0 {
@@ -338,13 +338,13 @@ static FORGE_CLOCK: Effect = Effect {
             if kept {
                 return;
             }
-            let loss = if storm { 10.0 } else { 5.0 };
+            let loss = if storm { 2.0 } else { 1.0 };
             f.gain(&[(Forte1, -left.min(loss))]);
             if storm && left <= loss {
                 f.revoke(&STORM);
             }
         }),
-        ..TICK
+        ..B1513.ticks(1513111005)
     }),
     at_cast: &[Change {
         when: Trigger::Action(&[&BA1, &BA2, &BA3, &DC, &ROD_SKILL, &HIGH_NOON]),
@@ -382,12 +382,12 @@ static HEARTFORGE_CLOCK: Effect = Effect {
 static REEL_IN_READY: Effect = Effect {
     name: "Lucielle: Reel-In Ready",
     rows: rows(&[buff(1513807003)]),
-    duration: Duration::Frames(60 * 30),
-    stats: &[(OfftuneBuildup, 50.0, ANY)],
+    duration: B1513.lasts(1513807003),
+    stats: &[B1513.line(1513807003)],
     ..BUFF
 };
 const HEARTFORGE: Effect = Effect {
-    duration: Duration::Frames(60 * 30),
+    duration: B1513.lasts(1513808013),
     stats: &[(BonusAtk, 20.0, ANY)],
     when: Trigger::Team(&REEL_IN_READY),
     ..BUFF
@@ -399,7 +399,8 @@ static PURSUIT: Effect =
 static AMBUSH: Effect = Effect {
     name: "Lucielle S2: Heartforge - Ambush",
     rows: rows(&[buff(1513818001), buff(1513818002)]),
-    stats: &[(CritDmg, 40.0, ANY), (OfftuneBuildup, 20.0, ANY)],
+    stats: &[(CritDmg, 40.0, ANY), B1513.line(1513818002)],
+    duration: B1513.lasts(1513818001),
     ..HEARTFORGE
 };
 fn grant_heartforge(f: &mut Fight) {

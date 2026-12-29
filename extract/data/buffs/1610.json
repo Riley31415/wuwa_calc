@@ -74,6 +74,8 @@
   "1610007308": {"stats": [], "seconds": 20},
   "1610007401": {"stats": []},
   "1610007402": {"stats": [["BonusAtk", 20]], "seconds": 20},
+  "1610007501": {"unread": "effect 39:server-only", "cooldown": 600},
+  "1610007502": {"unread": "effect 39:server-only", "cooldown": 600},
   "1610007503": {"stats": [], "seconds": 3},
   "1610007504": {"stats": []},
   "1610007601": {"stats": [], "cooldown": 25},

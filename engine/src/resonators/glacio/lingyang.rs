@@ -12,21 +12,21 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 const LINGYANG_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..LINGYANG_ACTION };
 
+// The Concerto has a clock of its own, every 0.14 s: each drain gives what came due since the last.
 static LIONS_SPIRIT_DRAIN: Effect = Effect {
     name: "Lingyang: Lion's Spirit (drain)",
     rows: rows(&[buff(1104101040), buff(1104101041), buff(1104101042), buff(1104101043)]),
     tick: Some(Tick {
-        every: Every::Frames(B1104.period(1104101041)),
         fire: Fire::Now(|f| {
-            let n = f.forte(1).min(if f.is_held(&LIONS_VIGOR) { 1.0 } else { 2.0 });
-            if n > 0.0 {
-                f.gain(&[(Forte1, -n), (Concerto, 35.0 * n)]);
-            }
+            let ran = B1104.period(1104101041) * (f.tick_nth - 1);
+            let restored = B1104.ticks_by(1104101040, ran) - B1104.ticks_by(1104101040, ran - B1104.period(1104101041));
+            let (drained, concerto) = if f.is_held(&LIONS_VIGOR) { (1.0, 49.0) } else { (2.0, 98.0) };
+            f.gain(&[(Forte1, -drained), (Concerto, concerto * restored as f64)]);
             if f.forte(1) <= 0.0 {
                 f.revoke(&LIONS_SPIRIT_DRAIN);
             }
         }),
-        ..TICK
+        ..B1104.ticks(1104101041)
     }),
     lost_with_it: &[&STRIDING_LION],
     ..BUFF

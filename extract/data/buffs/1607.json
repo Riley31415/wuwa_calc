@@ -67,6 +67,7 @@
   "1607777000": {"stats": []},
   "1607999101": {"stats": []},
   "1607999104": {"stats": [], "stacks": 2},
+  "1607999201": {"amps": [[1, 50]]},
   "2002202910": {"stats": []},
   "2002202911": {"stats": [["Amp", 20, "Havoc"]], "seconds": 14, "lostOnSwap": true},
   "2002202912": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true}
