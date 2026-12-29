@@ -213,7 +213,7 @@ const DANCE: Action = Action {
     node: Node::Forte,
     needs: &[Need::Least(Forte2, 2.0)],
     casts: &[(Forte2, -2.0)],
-    effect: Effect { at_cast: &[Change { gives: &[team(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static DANCE_WITH_THE_WOLF: Action =
@@ -236,11 +236,11 @@ static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     name: "Lupa: Set the Arena Ablaze",
     rows: rows(&[buff(12076120001), passive(12076120001)]),
     duration: B1207.lasts(12076120001),
-    on_cast: Some(|f| {
-        let lupa = f.member_of(&LUPA_RESONATOR);
-        if f.casting(Cast::Liberation) && f.active != lupa {
-            f.queue_on(lupa, &SET_THE_ARENA_ABLAZE);
-            f.revoke_on(f.team(), &SET_THE_ARENA_ABLAZE_READY);
+    sleeps: B1207.sleeps(12076120001),
+    every_cast: Some(|f| {
+        if f.casting(Cast::Liberation) {
+            f.queue(&SET_THE_ARENA_ABLAZE);
+            f.revoke(&SET_THE_ARENA_ABLAZE_READY);
         }
     }),
     ..BUFF

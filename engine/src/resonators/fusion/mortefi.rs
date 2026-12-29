@@ -186,7 +186,8 @@ static S3: Effect = Effect {
     name: "Mortefi S3: Flaming Recitativo",
     rows: rows(&[buff(1204030002), buff(1204030003)]),
     stats: &[B1204.line(1204030003)],
-    when: Trigger::All(&[MARCATOS, Trigger::Team(&BURNING_RHAPSODY)]),
+    when: MARCATOS,
+    sleeps: B1204.sleeps(1204030003),
     ..PIECE
 };
 static S4: Effect = Effect { name: "Mortefi S4: Cathartic Waltz", ..PIECE };

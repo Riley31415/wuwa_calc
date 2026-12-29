@@ -39,6 +39,7 @@ MARKS = {"战斗状态.异常状态.基础元素异常.光噪效应": "Frazzle",
          "战斗状态.异常状态.基础元素异常.聚爆效应": "Burst", "战斗状态.异常状态.基础元素异常.虚湮效应": "HavocBane",
          "功能.逻辑状态标识.6067066e.0cbeb185.67679883.c922517b": "StrainInterfered"}
 ON_FIELD, OFF_FIELD, LEAVING = "行为状态.逻辑状态.前台", "行为状态.逻辑状态.后台", "行为状态.逻辑状态.前台不受控制"
+FIELD = {ON_FIELD: "onField", OFF_FIELD: "offField", LEAVING: "leaving"}
 # what marks one resonator, by a row of their own kit, or those of one element
 RESONATORS = {"角色.Common.角色标识.协奏类型.气动": "Aero",
               "角色.BaseRole.技能通用标识.主角": "Rover", "角色.Katixiya": "Cartethyia", "角色.AimisiMd10011.状态.爱弥斯专属": "Aemeath",
@@ -66,7 +67,13 @@ KEPT = "keepsTime", "expiresBy", "endsWith", "shield"
 
 
 LASTS = {"DurationMagnitude2", "DurationCalculationPolicy"}
-RESET_AND_EXECUTE = 2
+# EBuffPeriodicInhibitionPolicy: what waking does to its next tick. None leaves it to its rhythm
+RESET, RESET_AND_EXECUTE = 1, 2
+WAKING = {RESET: "restarts", RESET_AND_EXECUTE: "atOnce"}
+# EBuffActionType, those that put a buff to sleep (BaseBuffComponent.CheckInactivateAction): what it asks for to work, of
+# its giver's tags or its giver's buffs, and a hundred on of its holder's
+WORKS = {5: "none", 6: "notAll", 7: "all", 8: "any"}
+WORKS |= {kind + 8: asks for kind, asks in WORKS.items()}
 # ExtraEffectLibrary: the effect that launches a bullet has at least this cooldown, whatever its row says
 ADD_BULLET, BULLET_COOLDOWN = "3", 0.5
 # ActiveBuffInternal.RefreshPeriodInternal: the shortest periods, the first for ExtraEffectIdSets.periodExecutionIds
@@ -123,6 +130,20 @@ def times(row):
     if lost_on_swap(row):
         out["lostOnSwap"] = True
     return out | ticks(row) | cooldown(row)
+
+
+def works(row, told):
+    """What has to be so for it to work: without, it is held and asleep (BaseBuffComponent.CheckActivate). `told`: a tag as
+    the file has it."""
+    asked = [(asks, row.get(field) or [], None, False) for asks, field in (("all", "OngoingTagRequirements"), ("none", "OngoingTagIgnores"))]
+    for kind, *of in (action.split("#") for action in row.get("BuffAction") or []):
+        if asks := WORKS.get(int(kind) % 100):
+            asked.append((asks, of, "giver" if int(kind) < 100 else None, int(kind) % 100 > 8))
+    out = [{asks: [int(i) for i in of] if buffs else [FIELD.get(tag) or told(tag) for tag in dict.fromkeys(of)]} | ({"of": whose} if whose else {}) for asks, of, whose, buffs in asked if of]
+    if not out:
+        return {}
+    waking = WAKING.get(row.get("PeriodicInhibitionPolicy")) if period(row) else None
+    return {"works": out} | ({"waking": waking} if waking else {})
 
 
 def effect_of(row):

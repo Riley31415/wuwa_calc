@@ -372,17 +372,13 @@ static OUTDATED_HALLUCINATION: Effect = Effect {
 static DIGITAL_HANDSHAKE: Effect = Effect {
     name: "Lucy: Digital Handshake",
     rows: rows(&[buff(1511102000)]),
+    sleeps: B1511.sleeps(1511102000),
     tick: Some(Tick {
-        every: Every::By(|f| {
-            if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) {
-                const { B1511.period(1511102000) }
-            } else {
-                Time::NONE
-            }
-        }),
         fire: Fire::Now(|f| {
-            f.set_forte(1, f.forte(1) + 60.0);
-            shake_hands(f);
+            if !f.is_held(&ALGORITHM_COMPACTION) {
+                f.set_forte(1, f.forte(1) + 60.0);
+                shake_hands(f);
+            }
         }),
         ..B1511.ticks(1511102000)
     }),

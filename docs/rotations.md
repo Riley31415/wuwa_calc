@@ -40,7 +40,24 @@ stretches are `Vec<Word>`s joined with `.concat()`
   `.previsit()` (the pre-visit) and `.first_previsit()` (the first pre-visit) on an Intro open
   the special chains; a first-arrival or position chain stands in only for the Intros it lists
 - a team led by the only member with a `.previsit()` is refused: nobody ahead of them hands over to it
+- `X.wait_for(...)`: # waiting for something
 - `.every_other()` plays a press every other time its step is reached
+
+# waiting for something
+`X.wait_for(...)` has the player see something before they press X, where the game would let them press it sooner:
+`YO_ITS_BIG_BOOMIN_TIME.wait_for(full(Forte2).named("Hot Hand"))`. how the wait goes, and the frames the player takes on
+top, is `docs/engine/transitions.md` # written waits. a cooldown of X's own is waited out unwritten
+
+| written | seen |
+| --- | --- |
+| `full(Forte2)` | the bar at its cap. a bar of their own or off-tune, never Energy: no fight knows it |
+| `at_least(Forte1, 50.0)`, `at_most(...)` | the bar at that or past it |
+| `held(&X)`, `gone(&X)` | the buff on them, the team or the enemy, or on none of those |
+| `back(&X)` | a charge of that press ready |
+
+- the log names the wait by the bar, the buff or the press; `.named("...")` names it another way
+- on a `Group` it goes on the first press. of Intros written back to back, one with none has that of the first
+- a wait is the player's choice, so it is in the rotation: never in a press's conditions or a kit's hook
 
 # several rotations on one loadout
 - `rotations: |sequence| vec![...]` gives every rotation there is to pick from at a sequence, none where it can't be played

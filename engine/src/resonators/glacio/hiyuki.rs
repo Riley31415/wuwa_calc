@@ -427,9 +427,9 @@ static SNOW_RUST: Effect = Effect {
             by: Some(&S3),
             ..PAY
         },
-        Pay { when: Trigger::Active, stats: &[(Amp, B1108.line(1108501122).1, GLACIO_CHAFE)], ..PAY },
+        Pay { when: B1108.works(1108501122), stats: &[(Amp, B1108.line(1108501122).1, GLACIO_CHAFE)], ..PAY },
         Pay {
-            when: Trigger::All(&[Trigger::Active, Trigger::If(|f| snow_rust(f.stacks) >= 3)]),
+            when: Trigger::All(&[B1108.works(1108501142), Trigger::If(|f| snow_rust(f.stacks) >= 3)]),
             stats: &[(Amp, B1108.line(1108501142).1, GLACIO_CHAFE)],
             ..PAY
         },

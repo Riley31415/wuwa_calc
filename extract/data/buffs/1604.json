@@ -23,10 +23,10 @@
   "1604009001": {"stats": [["CritRate", 25]]},
   "1604912100": {"stats": [], "cooldown": 1},
   "1604912110": {"stats": [], "seconds": 10, "cooldown": 1},
-  "1604912320": {"stats": [["DmgBonus", 75, "Havoc"]]},
+  "1604912320": {"stats": [["DmgBonus", 75, "Havoc"]], "works": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态", "buffs": [1604001004]}]}]},
   "1604912420": {"stats": []},
   "1604912421": {"stats": [["BonusAtk", 1]], "seconds": 15, "stacks": 99},
-  "1604912510": {"stats": [], "cooldown": 0.2},
+  "1604912510": {"stats": [], "cooldown": 0.2, "works": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态", "buffs": [1604001004]}]}]},
   "1604912520": {"stats": [], "cooldown": 0.5},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002201810": {"stats": []}

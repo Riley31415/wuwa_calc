@@ -59,8 +59,8 @@ static EMPYREAN_ANTHEM_TEAM: Effect = Effect {
     name: "Empyrean Anthem 5pc (team)",
     rows: rows(&[buff(31000013003)]),
     duration: B13.lasts(31000013003),
+    sleeps: B13.sleeps(31000013003),
     stats: &[(BonusAtk, 20.0, ANY)],
-    when: Trigger::Active,
     ..BUFF
 };
 

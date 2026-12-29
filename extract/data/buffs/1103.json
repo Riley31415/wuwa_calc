@@ -13,7 +13,7 @@
   "1103100011": {"stats": []},
   "1103100013": {"stats": [], "period": 0.2},
   "1103100014": {"stats": [], "period": 0.2, "ticksAtOnce": true},
-  "1103100015": {"stats": []},
+  "1103100015": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1BaiLianMd10011.状态标识.魂兽变身中", "plays": [1103001001]}]}]},
   "1103100016": {"stats": []},
   "1103100017": {"stats": []},
   "1103100018": {"stats": []},
@@ -51,7 +51,7 @@
   "1103906001": {"stats": [], "cooldown": 600},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002200410": {"stats": []},
-  "2002200412": {"stats": [], "seconds": 30, "period": 3},
-  "2002200413": {"stats": [], "seconds": 30, "period": 3},
+  "2002200412": {"stats": [], "seconds": 30, "period": 3, "works": [{"all": ["onField"]}]},
+  "2002200413": {"stats": [], "seconds": 30, "period": 3, "works": [{"all": ["onField"]}]},
   "2002200414": {"stats": [["Amp", 15]], "seconds": 6}
 }

@@ -465,21 +465,21 @@ static INHERENT_2: Effect = Effect {
     at_start: &[Change { gives: &[team(&ETCHED_COLORS_BURST), team(&ETCHED_COLORS_STRAIN)], ..CHANGE }],
     ..PIECE
 };
-fn denia_shifts_in(f: &Fight, mode: E) -> bool {
-    let denia = f.member_of(&DENIA_RESONATOR);
-    f.holds(denia, mode) && (f.holds(denia, &ENTROPY_BREAKDOWN) || f.holds(denia, &ENTROPY_STAGECRAFT))
+fn denia_is_in(f: &Fight, mode: E) -> bool {
+    f.holds(f.member_of(&DENIA_RESONATOR), mode)
 }
-const SHIFTS_IN_BURST: Trigger = Trigger::If(|f| denia_shifts_in(f, &MODE_BURST));
-const SHIFTS_IN_STRAIN: Trigger = Trigger::If(|f| denia_shifts_in(f, &MODE_STRAIN));
+const DENIA_IN_BURST: Trigger = Trigger::If(|f| denia_is_in(f, &MODE_BURST));
+const DENIA_IN_STRAIN: Trigger = Trigger::If(|f| denia_is_in(f, &MODE_STRAIN));
 static ETCHED_COLORS_BURST: Effect =
-    Effect { name: "Inherent: Etched Colors (burst)", when: SHIFTS_IN_BURST, ..B1211.buff(1211700202) };
+    Effect { name: "Inherent: Etched Colors (burst)", when: DENIA_IN_BURST, ..B1211.buff(1211700202) };
 static ETCHED_COLORS_STRAIN: Effect = Effect {
     name: "Inherent: Etched Colors (strain)",
     rows: rows(&[buff(1211700203)]),
+    sleeps: B1211.sleeps(1211700203),
     stats: &[(TBB, 10.0, ANY)],
-    when: SHIFTS_IN_STRAIN,
+    when: DENIA_IN_STRAIN,
     converts: &[Convert {
-        when: SHIFTS_IN_STRAIN,
+        when: DENIA_IN_STRAIN,
         from: OfftuneBuildup,
         over: 100.0,
         per: 0.8,

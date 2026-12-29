@@ -180,7 +180,8 @@ impl Fight {
         let trace = self.trace.as_ref().unwrap();
         [who, self.team(), self.enemy()].map(|on| {
             let worn = |g: E| trace.equipped.iter().any(|(by, w)| *by == on && std::ptr::eq(*w, g));
-            let held = self.pools[on].held().iter().filter(|h| !h.effect.name.is_empty() && !worn(h.effect));
+            let shows = |h: &&Held| !h.effect.name.is_empty() && !worn(h.effect) && h.works(who);
+            let held = self.pools[on].held().iter().filter(shows);
             let by = |h: &Held| Source {
                 name: self.called(h.effect, h.stacks),
                 owner: self.owner(h.effect),

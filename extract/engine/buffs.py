@@ -19,8 +19,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from wuwa_extract import EXTRACT, ROOT, provider  # noqa: E402
 sys.path.append(str(EXTRACT / "export" / "combat" / "read"))
 from csenum import enum  # noqa: E402
+from engine import inputs  # noqa: E402
 from engine.actions import dealt, holds, leveled  # noqa: E402
-from engine.rows import AMPLIFIES, LASTS, PLAIN, RATES, READ, STATES, STATS, WHOLE, Piece, Unread, number, passive_cooldown, times  # noqa: E402
+from look import game  # noqa: E402
+from engine.rows import AMPLIFIES, LASTS, PLAIN, RATES, READ, STATES, STATS, WHOLE, Piece, Unread, number, passive_cooldown, times, works  # noqa: E402
 
 # what a row says that changes none of the numbers written, or that is read here and not for gear
 BESIDES = {"StackAppendCount", "BDurationAffectedByBulletTime", "OverflowEffects", "BDenyOverflowApplication", "BClearStackOnOverflow"}
@@ -51,9 +53,41 @@ TOUGH, SQUAD, BINDS = "44", "96", "137"
 MODIFY_CD, ADD_LIMIT_COUNT = "49", "71"
 
 
+# the tags any resonator's rows can give, and not only their own
+COMMON = "角色.Common.", "角色.BaseRole."
+PLURAL = {"ability": "abilities", "elsewhere": "elsewhere"}
+
+
+@functools.cache
+def granted(tag):
+    """Every row of the game that grants a tag or one under it."""
+    return {row for name, rows_ in all_granted().items() if f"{name}.".startswith(f"{tag}.") for row in rows_}
+
+
+@functools.cache
+def all_granted():
+    out = collections.defaultdict(set)
+    for row in game.ask("buff", "1", []).values():
+        for tag in row.get("GrantedTags") or []:
+            out[game.names().name(tag)].add(int(row["Id"]))
+    return out
+
+
 class Kit(Piece):
-    def __init__(self, buffs):
+    def __init__(self, buffs, givers=None, nodes=()):
         self.buffs, self.bullets, self.press = buffs, set(), None
+        self.givers, self.nodes = givers or inputs.Givers(), dict(nodes)
+        for row in buffs.values():
+            self.givers.add("buff", row["Id"], row.get("GrantedTags") or [])
+
+    @functools.cache  # noqa: B019
+    def told(self, tag):
+        """A tag, by its name, and what gives it."""
+        givers = self.givers.under(name := game.names().name(tag))
+        if name.startswith(COMMON) and (others := sorted(granted(name) - {int(i) for i in givers["buff"]})):
+            givers["elsewhere"] = others
+        node = next((node for of, node in self.nodes.items() if f"{game.names().name(of)}.".startswith(f"{name}.")), None)
+        return {"tag": name} | ({"node": node} if node else {}) | {PLURAL.get(kind, f"{kind}s"): sorted(of) for kind, of in sorted(givers.items())}
 
     def requirements(self, row, hit):
         parts = []
@@ -70,7 +104,7 @@ class Kit(Piece):
             pays_, asks = self.part(row)
         except Unread as e:
             pays_, asks = {"unread": str(e)}, []
-        return pays_ | times(row), asks
+        return pays_ | times(row) | works(row, self.told), asks
 
     def part(self, row):
         """What it pays. No `stats` where they are not all of it."""
@@ -261,6 +295,13 @@ def for_modes(row):
     return "origin" in row or any(map(MODES.search, tags))
 
 
+def nodes(kit):
+    """The sequence each tag of one stands for."""
+    for node in kit["kitText"]["chain"]:
+        for buff in node.get("buffs") or []:
+            yield from ((tag, f"S{node['index']}") for tag in (kit["buffs"].get(str(buff)) or {}).get("GrantedTags") or [])
+
+
 def simplest(low, high):
     for digits in range(4):
         if (value := math.ceil(low * 10**digits) / 10**digits) <= high:
@@ -332,6 +373,7 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     build = provider.build(args.build)
+    game.use(args.build)
     combat, to = os.path.join(provider.EXPORTS, build, "combat"), args.to or os.path.join(args.calc, "extract", "data", "buffs")
 
     def load(*path):
@@ -340,7 +382,7 @@ def main():
 
     def write(folder, id_, rows):
         with open(os.path.join(folder, f"{id_}.json"), "w", encoding="utf-8", newline="\n") as f:
-            f.write("{\n" + ",\n".join(f'  "{key}": {json.dumps(row)}' for key, row in rows.items()) + "\n}\n")
+            f.write("{\n" + ",\n".join(f'  "{key}": {json.dumps(row, ensure_ascii=False)}' for key, row in rows.items()) + "\n}\n")
 
     outros, written, left = load("gear.json")["outros"], 0, collections.Counter()
     passives = os.path.join(os.path.dirname(os.path.abspath(to)), "passives")
@@ -355,7 +397,7 @@ def main():
         id_ = str(role["role"])
         if args.slugs and not {slug, id_} & set(args.slugs):
             continue
-        reader = Kit({**outros[id_], **kit["buffs"]})
+        reader = Kit({**outros[id_], **kit["buffs"]}, inputs.Givers(game.Kit(slug)), nodes(kit))
         out = raised(role, kit)
         for number_, row in sorted(reader.buffs.items(), key=lambda of: int(of[0])):
             if not (pays(row) or held(row)) or for_modes(row):

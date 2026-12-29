@@ -1,6 +1,5 @@
 use super::action::{ACTION, Action, BLOCKS, Blocks, NEVER, Need, P};
 use super::effect::*;
-use super::fight::{Fight, Wait};
 use super::frames::Kind;
 use super::mechanics::class_break;
 use super::rotation::SWAP;
@@ -18,8 +17,6 @@ pub struct Resonator {
     pub forms: &'static [(E, Body)],
     // Sent off the field by somebody else's press.
     pub sent_off: Option<Hook>,
-    // Holds whoever has the field ahead of a press of its own.
-    pub hold_before: Option<fn(&Fight, P) -> Option<Wait>>,
     // Its own damage for each stack of Glacio Chafe, while it holds the field.
     pub chafe: Option<&'static [Action]>,
     pub matrix: Option<E>,
@@ -38,7 +35,6 @@ pub const RESONATOR: Resonator = Resonator {
     effect: BUFF,
     forms: &[],
     sent_off: None,
-    hold_before: None,
     chafe: None,
     matrix: None,
     inherents: [&NOTHING; 2],

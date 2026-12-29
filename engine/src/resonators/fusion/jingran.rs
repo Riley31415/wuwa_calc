@@ -259,8 +259,13 @@ static FIRE_OF_LIFE: Effect = Effect {
 
 static GHOST_SHROUD: Effect =
     Effect { name: "Jingran: Ghost Shroud", rows: rows(&[buff(1212900800)]), max_stacks: 50, ..BUFF };
-static EARTH_CHARM: Effect =
-    Effect { name: "Jingran: Earth Charm", rows: rows(&[buff(1212900702)]), duration: B1212.lasts(1212900702), ..BUFF };
+static EARTH_CHARM: Effect = Effect {
+    name: "Jingran: Earth Charm",
+    rows: rows(&[buff(1212900702)]),
+    duration: B1212.lasts(1212900702),
+    sleeps: B1212.sleeps(1212900702),
+    ..BUFF
+};
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Hark the Dust",
     rows: rows(&[buff(1212900701)]),
@@ -370,9 +375,10 @@ static PARADE_OF_THOUSAND_SOULS: Effect = Effect {
     rows: rows(&[buff(1212000021), buff(1212000023), buff(1212000030)]),
     max_stacks: 8,
     duration: B1212.lasts(1212000021),
+    sleeps: B1212.sleeps(1212000021),
     on_after_hit: Some(|f| {
         let ghost = f.runs_any(&[&BURIAL_OF_THOUSAND_SOULS, &CHIMEI_WANGLIANG, &PARADE_CHIMEI_WANGLIANG]);
-        if ghost || !f.is_active() || f.is_held(&PARADE_GAP) {
+        if ghost || f.is_held(&PARADE_GAP) {
             return;
         }
         f.queue(&PARADE_CHIMEI_WANGLIANG);
@@ -406,7 +412,7 @@ pub static JINGRAN_RESONATOR: Resonator = Resonator {
             ..CHANGE
         }],
         on_hit: Some(|f| {
-            if f.is_active() && f.is_held(&EARTH_CHARM) {
+            if f.is_held(&EARTH_CHARM) {
                 gain_shield(f);
             }
         }),

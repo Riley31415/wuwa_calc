@@ -390,31 +390,25 @@ const OATH_ACTIONS: Trigger = Trigger::Action(&[
 ]);
 const FLOWS: Trigger = Trigger::Action(&[&SWORD_STANCE_FLOW_AZURE, &SWORD_STANCE_FLOW_FEATHER]);
 
-static FEATHERED_OATH: Effect = Effect {
-    name: "Xuanling: Feathered Oath",
-    when: Trigger::All(&[OATH_ACTIONS, Trigger::Active]),
-    ..B1610.buff(1610006082)
-};
+static FEATHERED_OATH: Effect =
+    Effect { name: "Xuanling: Feathered Oath", when: OATH_ACTIONS, ..B1610.buff(1610006082) };
 static BATED_BREATH_CD: Effect = Effect { rows: rows(&[buff(1610006025)]), duration: B1610.lasts(1610006025), ..BUFF };
 static STREAMING_STORM_CD: Effect =
     Effect { rows: rows(&[buff(1610006026)]), duration: B1610.lasts(1610006026), ..BUFF };
 static BATED_BREATH: Effect = Effect {
     name: "Xuanling: Bated Breath",
-    when: Trigger::All(&[Trigger::Action(&[&HA]), Trigger::Active]),
+    when: Trigger::Action(&[&HA]),
     lost_at_end: Trigger::Action(&[&HA]),
     ..B1610.buff(1610006021)
 };
 static STREAMING_STORM: Effect = Effect {
     name: "Xuanling: Streaming Storm",
-    when: Trigger::All(&[
-        Trigger::Action(&[
-            &FEATHER_SWORD_STANCE_HA,
-            &FEATHER_FALL,
-            &HAVOC_IN_BLOOM1,
-            &HAVOC_IN_BLOOM2,
-            &HAVOC_IN_BLOOM3,
-        ]),
-        Trigger::Active,
+    when: Trigger::Action(&[
+        &FEATHER_SWORD_STANCE_HA,
+        &FEATHER_FALL,
+        &HAVOC_IN_BLOOM1,
+        &HAVOC_IN_BLOOM2,
+        &HAVOC_IN_BLOOM3,
     ]),
     lost_at_end: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
     ..B1610.buff(1610006023)
@@ -575,7 +569,7 @@ static WITHERED_WOOD: Effect = Effect {
     duration: B1610.lasts(1610007602),
     // Never off its own Shadow: a marker that inflicts on any hit (Chisa's Snare) would chain them.
     every_hit: Some(|f| {
-        if !f.is_active()
+        if f.on_field != Some(f.active)
             || f.is_held(&WITHERED_WOOD_ICD)
             || f.runs(&SHADOW_WITHERED_WOOD)
             || !NEGATIVE_STATUSES.iter().any(|status| f.applied(status) > 0)

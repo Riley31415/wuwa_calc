@@ -277,6 +277,7 @@ static S1: Effect = Effect {
         Change { when: FULLNESS, gives: &[own(&S1_REGEN)], ..CHANGE },
     ],
     when: Trigger::Held(&LUNAR_CYCLE),
+    sleeps: SLEEPLESS,
     ..B1410.buff(1410010311).worn()
 };
 static S2: Effect =
@@ -295,6 +296,7 @@ static S3: Effect = Effect {
         }
     }),
     when: Trigger::All(&[Trigger::Any(&[Trigger::Action(&MOONBOWS), Trigger::Action(ARCS)]), Trigger::Held(&NEW_MOON)]),
+    sleeps: SLEEPLESS,
     ..B1410.buff(1410010330).worn()
 };
 static S4: Effect = Effect { name: "Iuno S4: Rainy Season Dwell in My Eyes", ..PIECE };

@@ -1,7 +1,7 @@
 use super::action::Action;
 use super::fight::Fight;
 use super::frames::Kind;
-use super::layers::FIGHT;
+use super::layers::{FIGHT, Layers};
 use super::resonator::Resonator;
 use super::room::keeps_room;
 use super::stats::*;
@@ -30,6 +30,8 @@ pub enum Trigger {
     // Its own stacks as the phase started: one that revoked itself still pays its full count.
     Stacks(i32),
     Active,
+    // A row's own rule, for what an effect pays by it beside what it pays by others: `Sleeps` is of the whole effect.
+    Works(&'static [Ask]),
     SwapOut,
     Not(&'static Trigger),
     All(&'static [Trigger]),
@@ -60,7 +62,7 @@ impl Trigger {
             Trigger::Always | Trigger::Never | Trigger::Stacks(_) => true,
             Trigger::Cast(_) | Trigger::Action(_) | Trigger::Bullet(..) | Trigger::Type(_) | Trigger::SwapOut => false,
             Trigger::Inflicts(_) | Trigger::Applied(_) | Trigger::Inflicting(_) | Trigger::If(_) => false,
-            Trigger::Held(_) | Trigger::Team(_) | Trigger::Enemy(_) | Trigger::Active => false,
+            Trigger::Held(_) | Trigger::Team(_) | Trigger::Enemy(_) | Trigger::Active | Trigger::Works(_) => false,
             Trigger::Not(_) | Trigger::All(_) | Trigger::Any(_) => false,
         }
     }
@@ -75,10 +77,11 @@ impl Trigger {
             Trigger::Inflicts(effects) => effects.iter().any(|g| f.applied_by(g, f.who) > 0),
             Trigger::Applied(effects) => effects.iter().any(|g| f.applied(g) > 0),
             Trigger::Held(g) => f.is_held(g),
-            Trigger::Team(g) => f.stacks_on(f.team(), g) > 0,
-            Trigger::Enemy(g) => f.stacks_on(f.enemy(), g) > 0,
+            Trigger::Team(g) => f.works_on(f.team(), g),
+            Trigger::Enemy(g) => f.works_on(f.enemy(), g),
             Trigger::Stacks(n) => f.stacks >= n,
             Trigger::Active => f.is_active(),
+            Trigger::Works(needs) => f.has_all(needs, f.effect, f.layer, f.who),
             Trigger::SwapOut => f.press.swap_out,
             Trigger::Not(t) => !t.met(f),
             Trigger::All(parts) => parts.iter().all(|t| t.met(f)),
@@ -310,6 +313,45 @@ pub fn row_text(row: u64) -> String {
     }
 }
 
+// Where a holder stands, or which of the game's rows it holds: by an effect that works and names any of them.
+#[derive(Clone, Copy)]
+pub enum Asks {
+    OnField,
+    OffField,
+    Any(Rows),
+    Every(Rows),
+    NoneOf(Rows),
+    NotEvery(Rows),
+}
+#[derive(Clone, Copy)]
+pub struct Ask {
+    pub what: Asks,
+    // Of whoever gave it, not of its holder.
+    pub of_giver: bool,
+}
+// What waking does to a tick: nothing, as its rhythm ran on; a period from then; at once.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Waking {
+    RunsOn,
+    Restarts,
+    AtOnce,
+}
+// All an effect needs to work. Without, it is held and asleep: only its time runs, and what ends it still does.
+#[derive(Clone, Copy)]
+pub struct Sleeps {
+    pub needs: &'static [Ask],
+    pub waking: Waking,
+}
+pub const SLEEPLESS: Sleeps = Sleeps { needs: &[], waking: Waking::RunsOn };
+pub const fn sleeps(needs: &'static [Ask]) -> Sleeps {
+    Sleeps { needs, ..SLEEPLESS }
+}
+pub const ON_FIELD: Ask = ask(Asks::OnField);
+pub const OFF_FIELD: Ask = ask(Asks::OffField);
+pub const fn ask(what: Asks) -> Ask {
+    Ask { what, of_giver: false }
+}
+
 #[derive(Clone)]
 pub struct Effect {
     pub name: &'static str,
@@ -351,6 +393,7 @@ pub struct Effect {
     pub lost_on_swap: bool,
     pub lost_with_it: &'static [E],
     pub barred_by: Option<E>,
+    pub sleeps: Sleeps,
     pub tick: Option<Tick>,
     pub id: Id,
 }
@@ -399,6 +442,7 @@ pub const BUFF: Effect = Effect {
     lost_on_swap: false,
     lost_with_it: &[],
     barred_by: None,
+    sleeps: SLEEPLESS,
     tick: None,
     id: Id(AtomicU32::new(0)),
 };
@@ -433,6 +477,11 @@ pub mod phase {
     pub const STEADY: u32 = 1 << 12;
     pub const UNEVEN: u32 = 1 << 13;
     pub const PAUSES: u32 = 1 << 14;
+    pub const SLEEPS: u32 = 1 << 15;
+    // Of what is held, not of its effect: asleep; and the team's, awake for those whose bit is set from `FOR_FIRST` on.
+    pub const ASLEEP: u32 = 1 << 16;
+    pub const BY_WHO: u32 = 1 << 17;
+    pub const FOR_FIRST: u32 = 1 << 18;
 }
 
 // A dense number given on first use, for O(1) lookups; 0 is one nobody ever held. Phases sit in its high bits.
@@ -469,7 +518,7 @@ impl Effect {
         let _ = self.id.0.compare_exchange(0, id | self.phases_used() << ID_BITS, Relaxed, Relaxed);
     }
     pub fn constant(&self) -> bool {
-        self.worn && !self.per_stack && matches!(self.when, Trigger::Always)
+        self.worn && !self.per_stack && matches!(self.when, Trigger::Always) && self.sleeps.needs.is_empty()
     }
     pub(super) fn phases_used(&self) -> u32 {
         let own_stats = !self.stats.is_empty();
@@ -503,6 +552,7 @@ impl Effect {
             (phase::UNEVEN, self.tick.is_some_and(|tick| matches!(tick.every, Every::By(_) | Every::Frames(0)))),
             (phase::TYPE, self.retypes.is_some()),
             (phase::PAUSES, self.pauses),
+            (phase::SLEEPS, !self.sleeps.needs.is_empty()),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
     }
@@ -543,8 +593,8 @@ impl Effect {
             phase::END => (self.on_end, self.at_end),
             _ => (None, &[][..]),
         };
-        if at == phase::CAST && (self.lost_on_swap && f.press.swap_out || self.lost_at_cast.met(f)) {
-            f.revoke(self);
+        if at == phase::CAST {
+            self.end(f, at);
         }
         if let Some(hook) = hook {
             hook(f);
@@ -559,7 +609,18 @@ impl Effect {
         if at == phase::INFLICT {
             self.grant(f, true);
         }
-        if at == phase::END && self.lost_at_end.met(f) {
+        if at == phase::END {
+            self.end(f, at);
+        }
+    }
+    // All of it that still runs asleep.
+    pub fn end(&'static self, f: &mut Fight, at: u32) {
+        let is_lost = match at {
+            phase::CAST => self.lost_on_swap && f.press.swap_out || self.lost_at_cast.met(f),
+            phase::END => self.lost_at_end.met(f),
+            _ => false,
+        };
+        if is_lost {
             f.revoke(self);
         }
     }
@@ -597,6 +658,24 @@ impl Held {
             nth: 0,
             layer: FIGHT,
         }
+    }
+    // What of it runs awake: the constants a member has worked out are the fight's alone.
+    fn awake(&self) -> u32 {
+        let mut phases = self.effect.phases();
+        if self.layer != FIGHT && phases & phase::CONSTANT != 0 {
+            let pays = if phases & phase::APPLY != 0 { phase::APPLY } else { phase::STEADY };
+            phases = phases & !phase::CONSTANT | pays;
+        }
+        phases
+    }
+    // Whether it works for this one, who holds it themselves or with the team.
+    #[inline]
+    pub(super) fn works(&self, who: usize) -> bool {
+        self.phases & (phase::ASLEEP | phase::BY_WHO) == 0
+            || self.phases & phase::BY_WHO != 0 && self.phases & phase::FOR_FIRST << who != 0
+    }
+    pub(super) fn asleep(&self) -> u32 {
+        self.phases & (phase::SLEEPS | phase::PAUSES | phase::CAST | phase::END) | phase::ASLEEP
     }
 }
 
@@ -684,8 +763,15 @@ impl Pool {
         self.held[from..].iter().find(|h| h.phases & phases != 0).copied()
     }
 
-    // `expires`: none leaves its time as it was.
-    pub(super) fn set(&mut self, effect: E, stacks: i32, expires: Option<Time>, clock_from: Time, layer: usize) {
+    // `expires`: none leaves its time as it was. Whether it is new here.
+    pub(super) fn set(
+        &mut self,
+        effect: E,
+        stacks: i32,
+        expires: Option<Time>,
+        clock_from: Time,
+        layer: usize,
+    ) -> bool {
         effect.register();
         let known = self.place(effect, layer);
         let at = known.unwrap_or_else(|| {
@@ -697,11 +783,7 @@ impl Pool {
             list[k] = if layer == FIGHT { self.held.len() as u16 + 1 } else { list[k] + 1 };
             self.puts += 1;
             let mut held = Held { nth: self.puts, layer, clock_from, ..Held::new(effect, stacks) };
-            // The constants a member has worked out are the fight's alone.
-            if layer != FIGHT && held.phases & phase::CONSTANT != 0 {
-                let pays = if held.phases & phase::APPLY != 0 { phase::APPLY } else { phase::STEADY };
-                held.phases = held.phases & !phase::CONSTANT | pays;
-            }
+            held.phases = held.awake();
             self.phases |= held.phases;
             self.held.push(held);
             self.held.len() - 1
@@ -714,6 +796,33 @@ impl Pool {
         if known.is_none() || was != stacks {
             self.changes(phases);
         }
+        known.is_none()
+    }
+    // What of it runs in these phases for one of the team, where some of it is asleep for some of them.
+    #[inline(never)]
+    pub(super) fn collect_for(&self, who: usize, phases: u32, layers: &Layers, hooks: &mut Vec<Held>) {
+        for h in self.held.iter().filter(|h| h.phases & phases != 0 && !layers.is_out(h.layer)) {
+            if h.works(who) {
+                hooks.push(*h);
+            } else if h.asleep() & phases != 0 {
+                hooks.push(Held { phases: h.asleep(), ..*h });
+            }
+        }
+    }
+    pub(super) fn put_to_sleep(&mut self, at: usize) {
+        self.changes(self.held[at].phases);
+        self.held[at].phases = self.held[at].asleep();
+        self.sum_phases();
+    }
+    // `whose`: of the team's, a bit for each it works for.
+    pub(super) fn wake(&mut self, at: usize, whose: Option<u32>) {
+        self.held[at].phases =
+            self.held[at].awake() | whose.map_or(0, |whose| phase::BY_WHO | phase::FOR_FIRST * whose);
+        self.changes(self.held[at].phases);
+        self.sum_phases();
+    }
+    fn sum_phases(&mut self) {
+        self.phases = self.held.iter().fold(0, |all, h| all | h.phases);
     }
     pub fn extend(&mut self, effect: E, by: Time, layer: usize) {
         if let Some(at) = self.place(effect, layer).filter(|&at| self.held[at].expires < Time::NEVER) {
@@ -741,7 +850,7 @@ impl Pool {
         for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {
             self.at[h.effect.index()] -= 1;
         }
-        self.phases = self.held.iter().fold(0, |all, h| all | h.phases);
+        self.sum_phases();
     }
     pub fn ticking(&self) -> bool {
         self.phases & phase::TICK != 0

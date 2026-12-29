@@ -126,8 +126,8 @@ const LULLABY_GEAR: [Effect; 5] = ranks!(R => {
         name: "Lullaby: Dreamland Solace (echo)",
         rows: rows(&[buff(110060231)]),
         duration: B21030076.lasts(110060231),
+        sleeps: B21030076.sleeps(110060231),
         stats: &[(DmgBonus, [24.0, 30.0, 36.0, 42.0, 48.0][R], ECHO)],
-        when: Trigger::Active,
         ..BUFF
     };
     static CONCERTO_GAP: Effect = Effect {

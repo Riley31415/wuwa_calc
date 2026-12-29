@@ -225,18 +225,18 @@ static REJUVENATING_FLOW: Action = Action {
 };
 static FLOW_HEALS: Effect = Effect {
     rows: rows(&[buff(2002200412)]),
+    sleeps: B1103.sleeps(2002200412),
     ..coordinated("Baizhi: Rejuvenating Flow (heals)", 9, 180, &BAIZHI_RESONATOR, Fire::Do(heal))
 };
 static FLOW_AMP: Effect = Effect { name: "Baizhi: Rejuvenating Flow", ..B1103.buff(2002200414) };
 static FLOW_FIELD: Effect = Effect {
     rows: rows(&[buff(2002200413)]),
     duration: B1103.lasts(2002200413),
+    sleeps: B1103.sleeps(2002200413),
     tick: Some(Tick {
         fire: Fire::Now(|f| {
-            if let Some(on) = f.on_field
-                && f.tick_nth <= 9
-            {
-                f.apply_on(on, &FLOW_AMP, 1);
+            if f.tick_nth <= 9 {
+                f.apply(&FLOW_AMP, 1);
             }
         }),
         ..B1103.ticks(2002200413)

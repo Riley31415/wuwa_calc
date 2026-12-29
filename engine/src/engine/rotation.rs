@@ -281,6 +281,7 @@ impl Rotation {
             if let Does::Press(a) = steps[0].does
                 && a.mainslot.is_some_and(|echo| !std::ptr::eq(echo, mainslot))
             {
+                after_intro = false;
                 continue;
             }
             for &step in steps {
@@ -295,8 +296,7 @@ impl Rotation {
                 match step.does {
                     Does::Press(a) if a.press().cast == Cast::Intro => {
                         after_intro = true;
-                        if follows_intro {
-                            assert!(step.wait_for.is_none(), "Intros written together wait for what the first does");
+                        if follows_intro && step.wait_for.is_none() {
                             built[open.unwrap()].opens.last_mut().unwrap().2.push(a.press());
                             continue;
                         }
@@ -488,10 +488,7 @@ impl Step {
     }
     // Whether what it stands for can change while the press before it plays.
     pub fn varies(&self) -> bool {
-        !matches!(self.does, Does::Press(a) if a.resolve.is_none())
-            || self.every_other
-            || self.rides.is_some()
-            || self.wait_for.is_some()
+        !matches!(self.does, Does::Press(a) if a.resolve.is_none()) || self.every_other || self.rides.is_some()
     }
 }
 

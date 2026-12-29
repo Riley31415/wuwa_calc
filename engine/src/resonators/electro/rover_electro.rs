@@ -356,11 +356,7 @@ static S4: Effect = Effect {
     when: Trigger::Action(&[&ULTIMATE_TACTICS]),
     ..PIECE
 };
-static S5: Effect = Effect {
-    name: "Electro Rover S5: Principle of Change",
-    when: Trigger::Held(&APEX_RESONANCE),
-    ..B1309.buff(1309860001).worn()
-};
+static S5: Effect = Effect { name: "Electro Rover S5: Principle of Change", ..B1309.buff(1309860001).worn() };
 static S6: Effect = Effect {
     name: "Electro Rover S6: Mind's Depths in a Casket",
     rows: rows(&[sequence(6)]),

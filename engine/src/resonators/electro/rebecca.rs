@@ -454,6 +454,7 @@ fn refills(f: &Fight) -> bool {
 static HOT_HAND: Effect = Effect {
     name: "Rebecca: Hot Hand (regen)",
     rows: rows(&[buff(1308102001)]),
+    sleeps: B1308.sleeps(1308102001),
     tick: Some(Tick {
         fire: Fire::Now(|f| {
             if refills(f) {
@@ -465,29 +466,6 @@ static HOT_HAND: Effect = Effect {
     ..BUFF
 };
 const HOT_HAND_A_TICK: f64 = 2.0;
-const HOT_HAND_EVERY: Time = B1308.period(1308102001);
-// Her rotations open on a full Hot Hand. S3's Intros fill it, once the last one is spent.
-fn until_hot_hand(f: &Fight, next: P) -> Option<Wait> {
-    if next.cast != Cast::Intro {
-        return None;
-    }
-    let her = f.member_of(&REBECCA_RESONATOR);
-    let spending = f.stacks_on(her, &A_GIRL) > 0;
-    let missing = if f.stacks_on(her, &S3) > 0 {
-        0.0
-    } else if spending {
-        FULL_HOT_HAND
-    } else {
-        FULL_HOT_HAND - f.members[her].bars[Forte2]
-    };
-    let ticks = (missing / HOT_HAND_A_TICK).ceil() as i32;
-    let mut full_in = f.left(her, &A_GIRL);
-    if ticks > 0 {
-        full_in += Time::units(HOT_HAND_EVERY.in_units() * ticks) - f.progress(&f.held(her, &HOT_HAND)?);
-    }
-    let frames = f.clock.game + full_in.due() - f.clock.game_of(f.free_at());
-    (full_in.is_some() && frames > 0).then(|| Wait::game(frames, Reason::Named("Hot Hand")))
-}
 
 static TAG_YOURE_IT: Effect = Effect { name: "Inherent: Tag, You're It!", ..B1308.buff(1308800002) };
 static TAG_YOURE_IT_TBB: Effect = Effect { name: "Inherent: Tag, You're It! (team)", ..B1308.buff(1308800005) };
@@ -634,7 +612,6 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    hold_before: Some(until_hot_hand),
     max_forte: Some([12000.0, FULL_HOT_HAND, 0.0]),
     ..resonator!(1308, "Rebecca")
 };
@@ -678,7 +655,9 @@ pub static REBECCA: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Basic, Sub::AtkPct, Sub::FlatAtk, Sub::Heavy, Sub::Skill])
     },
-    rotations: |_| {
+    rotations: |sequence| {
+        // From S3 on her Intros fill Hot Hand themselves, once the last one is spent.
+        let hot_hand = if sequence < 3 { full(Forte2) } else { gone(&A_GIRL) }.named("Hot Hand");
         let finish = rotation![
             BANG_BANG_BANG_GUTS,
             HA,
@@ -694,7 +673,7 @@ pub static REBECCA: Loadout = Loadout {
             PREEM_CHOOM,
         ];
         let first = rotation![
-            YO_ITS_BIG_BOOMIN_TIME.first_intro(),
+            YO_ITS_BIG_BOOMIN_TIME.first_intro().wait_for(hot_hand),
             HEY_LEADHEAD_COME_N_GET_ME.first_intro(),
             BA1.hit(1),
             DODGE,
@@ -703,7 +682,7 @@ pub static REBECCA: Loadout = Loadout {
             HA,
         ];
         let second = rotation![
-            YO_ITS_BIG_BOOMIN_TIME,
+            YO_ITS_BIG_BOOMIN_TIME.wait_for(hot_hand),
             HEY_LEADHEAD_COME_N_GET_ME.commit(0).then(JUMP),
             HUNTRESS_PLUNGE,
             ITS_BIG_BOOMIN_TIME.commit(0).then(DODGE),

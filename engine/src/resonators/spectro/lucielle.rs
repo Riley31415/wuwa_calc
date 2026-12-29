@@ -330,12 +330,6 @@ static FORGE_CLOCK: Effect = Effect {
     }],
     on_cast: Some(|f| {
         forge(f, f.press.gives[Forte1]);
-        if f.press.swap_out {
-            f.revoke(&HEARTFORGE_CLOCK);
-            f.apply(&HEARTFORGE_CLOCK, 1);
-        } else if f.is_active() {
-            f.revoke(&HEARTFORGE_CLOCK);
-        }
     }),
     on_hit: Some(|f| {
         let gained = f.hit().map_or(0.0, |hit| hit.gives[Forte1]);
@@ -345,6 +339,7 @@ static FORGE_CLOCK: Effect = Effect {
 };
 static HEARTFORGE_CLOCK: Effect = Effect {
     rows: rows(&[buff(1513103004)]),
+    sleeps: B1513.sleeps(1513103004),
     tick: Some(Tick {
         fire: Fire::Now(|f| {
             if f.forte(2) > 0.0 {
@@ -366,7 +361,7 @@ static REEL_IN_READY: Effect = Effect {
 const HEARTFORGE: Effect = Effect {
     duration: B1513.lasts(1513808013),
     stats: &[(BonusAtk, 20.0, ANY)],
-    when: Trigger::Team(&REEL_IN_READY),
+    sleeps: B1513.sleeps(1513808013),
     ..BUFF
 };
 static SYNCHRONY: Effect =
@@ -530,7 +525,7 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Moby Jr.'s Blessing", ..PI
 pub static LUCIELLE_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Lucielle",
-        at_start: &[Change { gives: &[own(&CONCORD_RESPONDER), own(&FORGE_CLOCK)], ..CHANGE }],
+        at_start: &[Change { gives: &[own(&CONCORD_RESPONDER), own(&FORGE_CLOCK), own(&HEARTFORGE_CLOCK)], ..CHANGE }],
         every_hit: Some(|f| {
             if broke_into(f, &RUPTURE_INTERFERED) {
                 f.queue(&CHAMBERED_RUPTURE);

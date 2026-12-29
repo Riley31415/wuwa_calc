@@ -169,7 +169,8 @@ static FLOWING_PANACEA: Effect = Effect { name: "Qiuyuan: Flowing Panacea", ..B1
 static BAMBOOS_SHADE: Effect = Effect {
     name: "Qiuyuan: Bamboo's Shade",
     rows: rows(&[buff(1411600005), buff(1411931002)]),
-    when: Trigger::Active,
+    sleeps: SLEEPLESS,
+    when: B1411.works(1411600005),
     pays: &[Pay {
         when: Trigger::If(|f| f.stacks_on(f.member_of(&QIUYUAN_RESONATOR), &S2) > 0),
         stats: &[B1411.line(1411931002)],
@@ -203,8 +204,8 @@ static SUNDERING_STRIKE: Effect = Effect {
     name: "Qiuyuan: Sundering Strike",
     rows: rows(&[buff(1411500003)]),
     duration: B1411.lasts(1411500003),
+    sleeps: B1411.sleeps(1411500003),
     stats: &[(CritDmg, 30.0, ANY)],
-    when: Trigger::Active,
     ..BUFF
 };
 static QIUYUAN_OUTRO: Effect = Effect { name: "Qiuyuan: Outro", ..B1411.buff(2002203411) };

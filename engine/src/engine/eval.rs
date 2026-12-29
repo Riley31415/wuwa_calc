@@ -48,10 +48,15 @@ pub struct Steady {
 
 impl Fight {
     // Puts what is held that runs in these phases on top of `hooks`: `run_from` there runs it.
+    #[inline(always)]
     pub(super) fn collect(&mut self, on: &[usize], phases: u32) -> usize {
         let from = self.hooks.len();
         let layers = &self.layers;
         for pool in on.iter().map(|&on| &self.pools[on]).filter(|pool| pool.phases() & phases != 0) {
+            if pool.phases() & phase::BY_WHO != 0 {
+                pool.collect_for(self.who, phases, layers, &mut self.hooks);
+                continue;
+            }
             self.hooks.extend(pool.held().iter().filter(|h| h.phases & phases != 0 && !layers.is_out(h.layer)));
         }
         from
@@ -66,10 +71,13 @@ impl Fight {
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
             self.take_up(&h);
-            h.effect.run(self, at);
+            self.run_held(&h, at);
         }
         self.hooks.truncate(from);
         (self.effect, self.layer) = (&NOTHING, FIGHT);
+    }
+    fn run_held(&mut self, h: &Held, at: u32) {
+        if h.phases & phase::ASLEEP != 0 { h.effect.end(self, at) } else { h.effect.run(self, at) }
     }
     // The press's own, then what was held before those ran.
     fn run_phase(&mut self, at: u32) {
@@ -89,7 +97,7 @@ impl Fight {
                 last = h.nth;
                 if !self.layers.is_out(h.layer) {
                     self.take_up(&h);
-                    h.effect.run(self, at);
+                    self.run_held(&h, at);
                 }
             }
         }

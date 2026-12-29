@@ -316,11 +316,7 @@ static S3: Effect = Effect {
     at_cast: &[Change { when: Trigger::All(&[ON_LIBERATION, Trigger::Not(&Trigger::Held(&MIRAGE))]), ..ENTERS_MIRAGE }],
     ..PIECE
 };
-static S4: Effect = Effect {
-    name: "Cantarella S4: Behold Your Own Soul",
-    when: Trigger::Held(&MIRAGE),
-    ..B1607.buff(1607554001).worn()
-};
+static S4: Effect = Effect { name: "Cantarella S4: Behold Your Own Soul", ..B1607.buff(1607554001).worn() };
 static S5: Effect = Effect { name: "Cantarella S5: Rest in Your Reflection", ..PIECE };
 static FALL_DEEPER: Effect =
     Effect { name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream", ..B1607.buff(1607556002) };

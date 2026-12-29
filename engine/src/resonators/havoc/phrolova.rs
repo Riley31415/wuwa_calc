@@ -5,7 +5,6 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{NM_HECATE, NM_HECATE_MAINSLOT};
 use crate::echoes::septimont::DREAM_OF_THE_LOST;
 use crate::echoes::substats::{Sub, high_subs, substats};
-use crate::engine::fight::{Due, Part};
 use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, NO_SET, mixed};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
@@ -451,6 +450,8 @@ fn consume_note(f: &mut Fight) {
 
 // Packed: bits 0-5 the enhanced attacks queued, 6-7 what she is playing, 16 always set so it stays held.
 static HECATE_QUEUE: Effect = Effect { rows: rows(&[buff(1608301001)]), max_stacks: 0x1ffff, ..BUFF };
+// Held while she plays one of the enhanced attacks.
+static HECATE_ENHANCED: Effect = Effect { rows: rows(&[buff(1608301001)]), ..BUFF };
 const QUEUE_HELD: i32 = 1 << 16;
 const ENHANCED_BITS: i32 = 63;
 const PLAYING_NOTHING: i32 = 0;
@@ -459,44 +460,13 @@ const PLAYING_HECATE_2: i32 = 2;
 const PLAYING_ENHANCED: i32 = 3;
 fn set_queue(f: &mut Fight, enhanced: i32, playing: i32) {
     f.hold(&HECATE_QUEUE, QUEUE_HELD | enhanced | (playing << 6));
+    f.hold(&HECATE_ENHANCED, i32::from(playing == PLAYING_ENHANCED));
 }
 fn off_field(f: &Fight) -> bool {
     f.on_field != Some(f.who) || f.active == f.who && f.press.swap_out
 }
 fn ends_maestro(p: P) -> bool {
     p.cast != Cast::None && !is_hecate(p) && !is_any(p, &[&HECATE_DODGE, &WALTZ_OF_FORSAKEN_DEPTHS, &UNFINISHED_PIECE])
-}
-
-static HECATE_HOLD: Action = Action { name: named("Hecate Hold"), ..ACTION };
-fn hecate_hold(f: &Fight, next: P) -> Option<Wait> {
-    let her = f.member_of(&PHROLOVA_RESONATOR);
-    let queue = f.stacks_on(her, &HECATE_QUEUE);
-    let maestro = f.held(her, &MAESTRO)?;
-    if !ends_maestro(next) || (queue >> 6) & 3 != PLAYING_ENHANCED {
-        return None;
-    }
-    let attacks = f.timed.iter().filter_map(|t| match t.does {
-        Due::Play(p, Part::End) if is_any(p, NOTE_ATTACKS) => Some((t.due, p)),
-        _ => None,
-    });
-    let (mut end, last) = attacks.max_by_key(|(due, _)| *due)?;
-    // Then the queued ones back to back, each on the note in front by then: a note goes every tick, and the last one
-    // ends Maestro and the attacks with it.
-    let notes = f.stacks_on(her, &NOTES) & NOTE_BITS;
-    let every = MAESTRO_TICK.due();
-    let first_tick = f.clock.real_of(f.clock.game + (MAESTRO_TICK - f.progress(&maestro)).due());
-    let stored = (0..6).take_while(|k| notes >> (2 * k) > 0).count() as i32;
-    let maestro_ends = if stored > 0 { first_tick + (stored - 1) * every } else { f.clock.real };
-    for _ in 0..queue & ENHANCED_BITS {
-        let consumed = if end < first_tick { 0 } else { (end - first_tick) / every + 1 };
-        let note = if end < maestro_ends { (notes >> (2 * consumed)) & 3 } else { 0 };
-        if note == 0 {
-            break;
-        }
-        end += NOTE_MOVES[note as usize - 1].press().end_skill;
-    }
-    let frames = end.min(maestro_ends) - f.free_at();
-    (frames > 0).then(|| Wait { press: HECATE_HOLD.press(), ..Wait::real(frames, Reason::Hit(last)) })
 }
 
 fn hecate_ended(f: &mut Fight) {
@@ -695,7 +665,6 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     sent_off: Some(|f| end_maestro(f, true)),
-    hold_before: Some(hecate_hold),
     // matrix: Some(&MATRIX),
     max_forte: Some([6.0, 0.0, 0.0]),
     ..resonator!(1608, "Phrolova")
@@ -718,9 +687,10 @@ fn rotations(sequence: usize) -> Vec<Vec<Word>> {
     let quick_basics = || rotation![BA1, BA2, BA3.insta(), DODGE];
     let quick_fate = || rotation![FATE_AND_FINALITY.commit(0), DODGE];
     let fate_and_echo = || rotation![FATE_AND_FINALITY, NM_HECATE];
+    let hecate_done = gone(&HECATE_ENHANCED).named("Enhanced Hecate");
     let visit = |middle: Vec<Vec<Word>>| {
-        let opener = rotation![SWAP_IN, BA2, early, NM_HECATE];
-        let intro = rotation![SUITE_OF_QUIETUS, SUITE_OF_IMMORTALITY];
+        let opener = rotation![SWAP_IN, BA2.wait_for(hecate_done), early, NM_HECATE];
+        let intro = rotation![SUITE_OF_QUIETUS.wait_for(hecate_done), SUITE_OF_IMMORTALITY];
         let start = [opener, quick_fate(), rotation![BA1, BA2, early, DODGE], finish(), intro].concat();
         [start, middle.concat(), finish()].concat()
     };

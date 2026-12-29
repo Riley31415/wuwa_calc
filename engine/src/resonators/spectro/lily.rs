@@ -285,10 +285,10 @@ static SILVERED_DREAM: Effect = Effect {
         buff(1512310007),
     ]),
     duration: B1512.lasts(1512310001),
+    sleeps: B1512.sleeps(1512310001),
     stats: &[(CritRate, 10.0, ECHO), (CritDmg, 20.0, ECHO)],
-    when: Trigger::Active,
     apply: Some(|f, row| {
-        if f.is_active() && f.is_held(&BOON_REACTOR) {
+        if f.is_held(&BOON_REACTOR) {
             row.add(BonusAtk, 7.0 * f.stacks_of(&UNISON_BOON).min(4) as f64, ANY);
         }
     }),

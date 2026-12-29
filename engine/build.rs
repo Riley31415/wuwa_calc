@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::{env, fmt::Write, fs};
+use std::sync::LazyLock;
+use std::{collections::HashSet, env, fmt::Write, fs};
 
 use proc_macro2::TokenStream;
 use serde_json::Value;
@@ -151,6 +152,57 @@ fn name(v: &Value) -> String {
 fn cooldown(v: &Value) -> String {
     or_none(["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].iter().find_map(|kind| exact(&v[*kind])))
 }
+// Every number written in a kit or a piece: the rows that something there stands for are among them.
+static NAMED: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let files = ["src/resonators", "src/weapons", "src/echoes"].iter().flat_map(|from| files_in(Path::new(from)));
+    let numbers = |file: PathBuf| {
+        let text = fs::read_to_string(file).unwrap();
+        text.split(|c: char| !c.is_ascii_digit()).filter(|n| n.len() > 7).map(String::from).collect::<Vec<_>>()
+    };
+    files.flat_map(numbers).collect()
+});
+// The rows by which the calculator knows what a row asks after. None where they don't say all of it: a sequence's own is
+// the kit's, and what a press holds, or something no kit has, is nobody's.
+fn givers(asked: &Value) -> Option<String> {
+    let is_more = ["node", "skills", "plays", "abilities", "elsewhere"].iter().any(|of| asked.get(of).is_some());
+    let of = asked["buffs"].as_array().map_or(std::slice::from_ref(asked), Vec::as_slice);
+    let rows: Vec<_> = of.iter().map(Value::to_string).filter(|row| NAMED.contains(row)).collect();
+    (!is_more && !rows.is_empty()).then(|| rows.join(", "))
+}
+fn sleeps(v: &Value) -> String {
+    let mut needs = Vec::new();
+    for clause in v["works"].as_array().into_iter().flatten() {
+        let of_giver = clause.get("of").is_some();
+        let mut ask = |what: String| needs.push(format!("Ask {{ what: Asks::{what}, of_giver: {of_giver} }}"));
+        for (kind, asked) in pairs(clause).filter(|(kind, _)| *kind != "of") {
+            let (fields, others): (Vec<_>, Vec<_>) = asked.as_array().unwrap().iter().partition(|one| one.is_string());
+            for field in fields {
+                match (kind.as_str(), field.as_str().unwrap()) {
+                    ("all", "onField") | ("none", "offField") => ask("OnField".into()),
+                    ("all", "offField") | ("none", "onField") => ask("OffField".into()),
+                    _ => (),
+                }
+            }
+            let rows: Vec<_> = others.iter().map(|one| givers(one)).collect();
+            match kind.as_str() {
+                "all" => rows.into_iter().flatten().for_each(|of| ask(format!("Any(&[{of}])"))),
+                "none" => rows.into_iter().flatten().for_each(|of| ask(format!("NoneOf(&[{of}])"))),
+                "notAll" if let [Some(of)] = &rows[..] => ask(format!("NoneOf(&[{of}])")),
+                _ if !rows.is_empty() && rows.iter().all(Option::is_some) => {
+                    let what = if kind == "any" { "Any" } else { "NotEvery" };
+                    ask(format!("{what}(&[{}])", rows.into_iter().flatten().collect::<Vec<_>>().join(", ")));
+                }
+                _ => (),
+            }
+        }
+    }
+    let waking = match v["waking"].as_str() {
+        Some("restarts") => "Restarts",
+        Some("atOnce") => "AtOnce",
+        _ => "RunsOn",
+    };
+    format!("Sleeps {{ needs: &[{}], waking: Waking::{waking} }}", needs.join(", "))
+}
 fn buff(name: &str, v: &Value) -> String {
     // None: it pays by what the file has beside, or was not read.
     let line = |s: &Value| {
@@ -161,7 +213,7 @@ fn buff(name: &str, v: &Value) -> String {
     let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
         "({}, Row {{ stats: {stats}, raises: {}, lasts: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
-         ticks_at_once: {}, cooldown: {}, extends: {} }})",
+         ticks_at_once: {}, cooldown: {}, extends: {}, sleeps: {} }})",
         row_id(name),
         list(v["raises"].as_array().into_iter().flatten().map(line)),
         or_none(exact(&v["seconds"])),
@@ -172,6 +224,7 @@ fn buff(name: &str, v: &Value) -> String {
         v["ticksAtOnce"] == true,
         cooldown(v),
         or_none(exact(&v["extends"])),
+        sleeps(v),
     )
 }
 fn passive(id: &str, v: &Value) -> String {

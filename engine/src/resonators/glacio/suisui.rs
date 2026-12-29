@@ -160,6 +160,7 @@ static TINKLING_JADE_SKY_OVER_WATER: Action = Action {
 static ENRICHMENT: Effect = Effect {
     name: "Suisui: Enrichment",
     rows: rows(&[buff(1110100101)]),
+    sleeps: B1110.sleeps(1110100101),
     max_stacks: 2,
     every_cast: Some(|f| {
         let suisui = f.member_of(&SUISUI_RESONATOR);
@@ -262,8 +263,8 @@ static ROAMING_TRANSCENDENT: Effect = Effect {
     name: "Suisui: Roaming Transcendent",
     rows: rows(&[buff(1110100730), bullet(1110010111)]),
     duration: F1110.lasts(1110010111),
+    sleeps: B1110.sleeps(1110100730),
     stats: &[(DmgBonus, 12.0, ANY)],
-    when: Trigger::Active,
     ..BUFF
 };
 static PLUME_STEP: Action = Action {

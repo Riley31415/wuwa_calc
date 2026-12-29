@@ -167,7 +167,7 @@ static S6: Effect = Effect {
     name: "Taoqi S6: Defender of Peace",
     rows: rows(&[buff(1601030029), buff(1601030028)]),
     stats: &[B1601.line(1601030029), B1601.line(1601030028)],
-    when: Trigger::Held(&ROCKSTEADY),
+    sleeps: B1601.sleeps(1601030029),
     ..PIECE
 };
 

@@ -212,6 +212,7 @@ static AEOLIAN_REALM: Effect = Effect {
 static S1: Effect = Effect { name: "Aero Rover S1: Storm Subsides in the Void", ..PIECE };
 static S2_HEALS: Effect = Effect {
     rows: rows(&[buff(1406102002)]),
+    sleeps: B1406.sleeps(1406102002),
     ..coordinated(
         "Aero Rover S2: Glimmers Fade into the Dark (heals)",
         10,

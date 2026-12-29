@@ -13,7 +13,7 @@
   "1503031013": {"stats": []},
   "1503607001": {"stats": [], "seconds": 1},
   "1503901001": {"stats": []},
-  "1503901002": {"stats": [], "seconds": 30, "period": 5, "ticksAtOnce": true},
+  "1503901002": {"stats": [], "seconds": 30, "period": 5, "ticksAtOnce": true, "works": [{"all": ["onField"]}]},
   "1503902001": {"stats": []},
   "1503903001": {"stats": []},
   "1503904001": {"stats": []},

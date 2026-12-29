@@ -122,6 +122,8 @@ struct Says {
     lasts: Vec<i32>,
     ticks: Vec<i32>,
     names_no_kind: bool,
+    asks_the_field: bool,
+    leaves_on_swap: bool,
     heard: HashSet<String>,
 }
 // What a sum of numbers and the file's own consts comes to.
@@ -197,6 +199,10 @@ impl Says {
                     "buffs" => {
                         self.rows.get_or_insert_default();
                     }
+                    "Active" | "is_active" => self.asks_the_field = true,
+                    "lost_on_swap" => {
+                        self.leaves_on_swap |= trees.get(at + 2).is_some_and(|value| value.to_string() == "true");
+                    }
                     "Frames" | "By"
                         if is_of("Every")
                             && let Some(TokenTree::Group(ticks)) = trees.get(at + 1) =>
@@ -233,6 +239,12 @@ impl Says {
         }
     }
 }
+// Whether where its holder stands is all it takes for the game to put it to sleep, or to wake it.
+fn sleeps_by_field(row: &Value) -> bool {
+    let clauses = row["works"].as_array().into_iter().flatten().filter(|clause| clause.get("of").is_none());
+    let asked = clauses.flat_map(|clause| ["all", "none"].map(|kind| clause[kind].as_array())).flatten().flatten();
+    asked.into_iter().any(|one| one == "onField" || one == "offField")
+}
 fn does_nothing(effect: &Expr) -> bool {
     let Expr::Struct(effect) = effect else { return false };
     let is_named = |field: &Member| matches!(field, Member::Named(name) if name == "name");
@@ -265,6 +277,9 @@ fn wrong_with(
         let by_hand = |time: &str| time_of(of, time).is_some_and(|every| says.ticks.contains(&every));
         if by_hand("period") || by_hand("interval") {
             return Some(format!("writes by hand how often {row} ticks: read it with `ticks`, `period` or `interval`"));
+        }
+        if sleeps_by_field(of) && (says.asks_the_field || says.leaves_on_swap && of["lostOnSwap"] != true) {
+            return Some(format!("writes by hand where {row} works: read it with `buff`, `sleeps` or `works`"));
         }
     }
     // A stat the import has is read from it: from the row, or from another that pays the very same.

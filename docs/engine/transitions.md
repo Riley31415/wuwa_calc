@@ -216,13 +216,30 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
   (Jingran's Soul Raid lost 80% that way), so `X.insta(), OUTRO` is written where a kit means the early swap. a run of
   mainslot echoes takes one swap after it
 - a swap waits for the cooldown of the press the next one opens on, and an Outro for that of the Intro it hands to;
-  nothing else of the next visit is planned ahead (a press short of a charge waits it out inside that visit), but for a
-  kit's own hold (`hold_before`, giving a `Wait`: Phrolova's Hecate, Rebecca's Hot Hand, which her rotations open
-  on). the arriving Intro is picked once the Outro handing to it is cast, its `holds` reading what that Outro handed over
+  nothing else of the next visit is planned ahead (a press short of a charge waits it out inside that visit), but for
+  what its first press is written to wait for (# written waits). the arriving Intro is picked once the Outro handing to
+  it is cast, its `holds` reading what that Outro handed over
 - a written `SWAP` has no frames and no cast, a dimmed row, read as `Swap - Grounded` / `Swap - Mid-air` for where the
   one swapped in will stand. it closes its chain or section, never right before an Outro. the cast of a `SWAP` or of an
   Outro is the only thing that takes a resonator off the field (lost on swap, the field handed on); the press before it
   plays on behind the swap to its own end, until its owner presses again, which ends it there
+
+## written waits
+`X.wait_for(...)` (`docs/rotations.md` # waiting for something) holds what leads into X until that is seen: the Outro
+ahead of an Intro, a teammate right behind the `SWAP` into X, else the press before it, cut as ever, with the wait behind
+it.
+- it ends on the event, not at a frame worked out ahead: the clock already stops wherever a bar, a buff or a cooldown can
+  change, so it is exact, and needs no rule for each thing waited for. before that, a function of the kit's worked the
+  frames out: Phrolova's was a frame late for each enhanced attack still queued
+- the player's part (`Fight::takes`): where the input would have given a press just before that (X itself too, only
+  worse), they have to see it first, and X comes out `INPUT_PRECISION` after it (a hold, `HOLD_BUFFER` more). where it
+  gave none they mash it, and it comes out on that frame. a swap is always given, so Rebecca's and Phrolova's come 10
+  frames after Hot Hand is full and Hecate is done
+- it is asked as the press before X has ended: what is seen by then is not waited for, even if it came within the 10
+  frames before
+- where X can't come out of the press before it at all until then (X itself asks for that bar), the watch hands over to
+  the wait at its horizon in place of stopping the fight
+- not seen after a minute (`LONGEST_WAIT`), it stops the fight
 
 ## the Tune Break
 - it is a candidate press of the watch's own: whenever it is asked, `break_for()` says whether it could come out (a full

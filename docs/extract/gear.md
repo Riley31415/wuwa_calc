@@ -118,7 +118,23 @@ some buffs) and `recharges`. They stand beside `stats`.
 - `lostOnSwap`: its giver or its holder leaving the field is enough to end it, whatever else they hold (`rows.py`
   `lost_on_swap`). A row that is only put to sleep does not count. Some go later than the swap itself (wuwa_extract's
   `docs/game/buffs.md` # when it ends): `--show` has the tags
-- **The file has numbers and no conditions**: the calculator's kit writes what gives the buff and when it works.
+- **`works`: what has to be so for it to work.** Without, the game keeps it held and asleep (`docs/engine/fight.md` #
+  asleep): **C#** `BaseBuffComponent.CheckActivate`, from the row's ongoing tags and the kinds 5 to 8 and 13 to 16 of its
+  `BuffAction` (`CheckInactivateAction`). A list whose every entry has to hold, each with one of `all`, `any`, `none` or
+  `notAll` and what it asks after, of its holder, or `"of": "giver"`:
+
+  | what | |
+  | --- | --- |
+  | `onField`, `offField`, `leaving` | where its holder stands (`RoleTeamComponent.RefreshTeamTag`). Leaving is an Outro that plays on |
+  | a number | a buff, by its row |
+  | `{"tag": ..}` | any other tag by its name, with whatever gives it or a tag under it: `buffs`, the `skills` that have it as their own, `plays` that hold it a while, `abilities`, and `node` where it is what a sequence is known by. With none of these, nothing the export of this resonator or piece reaches gives it. `elsewhere` are the other rows of the game that give one any resonator's can |
+
+  `"1308102001": {.., "period": 0.2, "works": [{"none": [{"tag": "..强化切枪开启中", "buffs": [1308102002]}]}]}` is asleep while
+  1308102002 is held. A gear row's are the first rank's. It is there on every row that asks for something, and a gear
+  row that has only that is there for it
+- `waking`: what its ticks do as it wakes (`PeriodicInhibitionPolicy`): one 0.02 s later (`atOnce`) or a period later
+  (`restarts`). Without it a tick comes when it would have all the same: the rhythm runs on asleep
+- **The file has no other condition**: the calculator's kit writes what gives the buff and when it works.
   `--show` prints what each row asks for, and a run ends with how many were not read, by why
 - Left out: the rows of other game modes, told by their tags, and an instant row, which is on nobody, but where it pays
   a stat

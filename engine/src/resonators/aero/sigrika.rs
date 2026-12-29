@@ -511,7 +511,12 @@ static BLESSING_OF_RUNES: Effect = Effect {
             stats: &[B1412.line(1412607010), B1412.line(1412607011)],
             ..PAY
         },
-        Pay { when: Trigger::Active, stats: &[B1412.line(1412607003), B1412.line(1412607004)], per_stack: true, ..PAY },
+        Pay {
+            when: B1412.works(1412607003),
+            stats: &[B1412.line(1412607003), B1412.line(1412607004)],
+            per_stack: true,
+            ..PAY
+        },
     ],
     ..BUFF
 };

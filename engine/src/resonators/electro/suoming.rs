@@ -281,7 +281,7 @@ static ALIGNED_SEALS: Effect = Effect {
 static SEAL_LOCK: Effect = Effect { rows: rows(&[buff(1312010027)]), duration: B1312.lasts(1312010027), ..BUFF };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Sunken Seal, Forged Lock",
-    rows: rows(&[buff(1312010022), buff(1312010027)]),
+    rows: rows(&[buff(1312010027)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&MIASMA_LOCK, &ENGRAVED_HEART_HOLD]),
         gives: &[own(&SEAL_LOCK)],

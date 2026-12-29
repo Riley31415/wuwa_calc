@@ -441,7 +441,6 @@ static INHERENT_2: Effect = Effect {
 static WINDS_DIVINE_BLESSING: Effect = Effect {
     name: "Cartethyia: Outro",
     when: Trigger::All(&[
-        Trigger::Active,
         Trigger::Not(&Trigger::Held(&CARTETHYIA_RESONATOR.effect)),
         Trigger::If(Fight::has_negative_status),
     ]),

@@ -211,11 +211,11 @@ static MECH_ABOMINATION_ATK: Effect = Effect {
 };
 
 const LINGERING_TUNES_FIVE: Effect =
-    Effect { grants: &[Change { when: Trigger::Active, gives: &[own(&LINGERING_TUNES_CLOCK)], ..CHANGE }], ..PIECE };
+    Effect { at_start: &[Change { gives: &[own(&LINGERING_TUNES_CLOCK)], ..CHANGE }], ..PIECE };
 static LINGERING_TUNES_CLOCK: Effect = Effect {
     rows: rows(&[buff(30000009001)]),
+    sleeps: B9.sleeps(30000009001),
     tick: Some(Tick { fire: Fire::Now(|f| f.apply(&LINGERING_TUNES_STACKS, 1)), ..B9.ticks(30000009001) }),
-    lost_on_swap: true,
     ..BUFF
 };
 static LINGERING_TUNES_STACKS: Effect = Effect {

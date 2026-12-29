@@ -187,19 +187,14 @@ static AFLAME: Effect = Effect {
 static THEATRICAL_MOMENT: Effect = Effect {
     name: "Brant: Theatrical Moment",
     rows: rows(&[buff(1206000400)]),
-    converts: &[Convert {
-        when: Trigger::Not(&Trigger::Held(&AFLAME)),
-        over: 150.0,
-        per: 12.0,
-        most: 1560.0,
-        to: (FlatAtk, ANY),
-        ..CONVERT
-    }],
+    sleeps: B1206.sleeps(1206000400),
+    converts: &[Convert { over: 150.0, per: 12.0, most: 1560.0, to: (FlatAtk, ANY), ..CONVERT }],
     ..BUFF
 };
 static MY_MOMENT: Effect = Effect {
     name: "Brant: \"My\" Moment",
     rows: rows(&[buff(1206000401)]),
+    sleeps: B1206.sleeps(1206000401),
     converts: &[Convert { over: 150.0, per: 20.0, most: 2600.0, to: (FlatAtk, ANY), ..CONVERT }],
     ..BUFF
 };

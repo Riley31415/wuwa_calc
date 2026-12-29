@@ -258,6 +258,7 @@ static EXORCISM_SPELL: Action = Action {
 };
 static EXORCISM_HEALS: Effect = Effect {
     rows: rows(&[buff(2002203704)]),
+    sleeps: B1307.sleeps(2002203704),
     ..coordinated("Buling: Outro (heals)", 16, 60, &BULING_RESONATOR, Fire::Do(heal))
 };
 static BULING_OUTRO: Effect = Effect { name: "Buling: Outro", ..B1307.buff(2002203706) };
@@ -279,16 +280,16 @@ static YIN_AND_YANG: Effect = Effect {
     rows: rows(&[buff(1307600004), buff(1307600006)]),
     every_cast: Some(|f| turn_spell(f, &HEAVEN_EARTH_MIND)),
     stats: &[B1307.line(1307600006)],
-    when: Trigger::Active,
+    when: B1307.works(1307600006),
     ..BUFF
 };
 static HEAVEN_EARTH_MIND: Effect = Effect {
     name: "Buling: Thunder Spell - Heaven, Earth, Mind",
     rows: rows(&[buff(1307600005), buff(1307600006), buff(1307600007), buff(1307600009)]),
     stats: &[B1307.line(1307600006), B1307.line(1307600007)],
-    when: Trigger::Active,
+    when: B1307.works(1307600007),
     pays: &[Pay {
-        when: Trigger::All(&[Trigger::Active, Trigger::If(|f| f.holds(f.member_of(&BULING_RESONATOR), &S6))]),
+        when: Trigger::All(&[B1307.works(1307600009), Trigger::If(|f| f.holds(f.member_of(&BULING_RESONATOR), &S6))]),
         stats: &[B1307.line(1307600009)],
         by: Some(&S6),
         ..PAY

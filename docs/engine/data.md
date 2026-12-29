@@ -53,9 +53,10 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
 ```
 - `B1102` is a resonator's table, `extract/data/buffs/1102.json`: a row is not always in the table its number starts with
   (an Outro's is 2002...)
-- `.buff(id)` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether
-  a swap ends it. a field the kit writes stands over the row's. a state that pays nothing is a row too, with no stats:
-  what it is for is the kit's to write over it
+- `.buff(id)` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, whether a
+  swap ends it, and what it needs to work (`works` and `waking`: `docs/engine/fight.md` # asleep). a field the kit
+  writes stands over the row's. a state that pays nothing is a row too, with no stats: what it is for is the kit's to
+  write over it
 - a row with no `stats` in the file pays by something else it has there (`converts`, `amps`, `levels`, ...), which the engine
   doesn't read but for `raises` (`.raises(id)`), or was not read (`unread`): its times are read as any row's, and `.buff`, `.line` and `buffs!` fail the build
 - `buffs!` is several rows that come and go together, as one. the build fails where their times, stacks or swaps
@@ -68,6 +69,11 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.time(id)` is the same as
   a `Time`, for a press the game bars with a buff in place of a cooldown (# periods and cooldowns), and
   `.lasts_in_turn(&[ids])` the time of rows that follow one another
+- `.sleeps(id)` is what a row needs to work and nothing else, and `.works(id)` the same as a `Trigger`. of a row's
+  `works`, `build.rs` takes the lists it can tie: the field, a row, and a tag that rows of the same table give and nothing else
+  does. a tag a skill, a play or a sequence gives, or a row of someone else's, is left out, and is the kit's to write. a
+  row with nothing tied fails the build in both
+- a row that is asked after is told by the effect that names it in its `rows`: one no kit names is left out too
 - what an effect names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced
   fight says them for the page (`docs/engine/pages.md` # the report of a fight). a stat the import has is read from it
   with one of these three, in the effect or in a const or function of its file the effect names: from the row, or from

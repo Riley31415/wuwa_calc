@@ -246,6 +246,7 @@ static INHERENT_2: Effect = Effect { name: "Inherent: Grace of Life", ..PIECE };
 static S1: Effect = Effect { name: "Verina S1: Moment of Emergence", ..PIECE };
 static S1_HEALS: Effect = Effect {
     rows: rows(&[buff(1503901002)]),
+    sleeps: B1503.sleeps(1503901002),
     ..coordinated("Verina S1: Moment of Emergence (heals)", 5, 300, &VERINA_RESONATOR, Fire::Do(heal))
 };
 static S2: Effect = Effect {

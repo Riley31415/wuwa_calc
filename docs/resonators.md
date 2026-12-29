@@ -200,7 +200,8 @@ an Outro has none: its tag lands once the character has left
 | used up by the next X, or removed as X starts | on the buff: `lost_at_cast` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
 | a tag a montage holds on some of its frames, which shuts another press | an effect given at that press's cast, `rows` the `tag`, `duration` those frames; the shut press `lacks` it. `lost_at_cast` names what stops the montage (`Trigger::If`: a dodge, a Skill, the Tune Break): a `Not` of her presses would take a proc, an Echo or a queued play for one |
 | one state for another, or what a bullet's row removes | one `Change` that `takes` and `gives` |
-| goes with another buff; off the field | `lost_with_it` on the other; `lost_on_swap` |
+| goes with another buff; is removed off the field | `lost_with_it` on the other; `lost_on_swap` |
+| works only on field, off it, in a form or out of one (an ongoing tag, `BuffAction` 5 to 8 and 13 to 16) | nothing: `.buff(id)` has it. for an effect that writes the rest itself `sleeps: B1105.sleeps(id)`, for a part of one `when: B1105.works(id)` (`docs/engine/fight.md` # asleep) |
 | set off by a status laid | `grants`, with a trigger that asks what was inflicted. nothing else goes there |
 
 - anything the forms don't fit is a function (`apply` for stats, `on_cast`, ...: `docs/engine/fight.md` # sides of a
@@ -210,7 +211,9 @@ an Outro has none: its tag lands once the character has left
 
 ## wording
 - "lost on swap / switching out" = `lost_on_swap: true`: lost on the swap-out action, the Outro's cast or the `SWAP`
-  after a swap form (the swap form itself pays in full); "while on field" = `Trigger::Active`
+  after a swap form (the swap form itself pays in full); "while on field" = the row's own rule (`works` in
+  `extract/data/buffs/`), `Trigger::Active` only where no row has one: `tests/rows.rs` refuses it beside a row that has. a
+  hook that asks `f.is_active()` asks where whoever acts is, not its holder
 - a buff lasts its stated `duration`; with none stated it is permanent
 - "DMG Multiplier increased by X%" is read off the damage rows, never off the text, which words a multiplied and an
   added amount alike. compare the plain row with the one the state picks (`branches`, a play's `held`, or a bullet

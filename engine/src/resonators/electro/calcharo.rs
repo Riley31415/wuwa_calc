@@ -285,11 +285,7 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static S3: Effect = Effect {
-    name: "Calcharo S3: Iron Fist Diplomacy",
-    when: Trigger::Held(&DEATHBLADE_GEAR),
-    ..B1301.buff(1301600004).worn()
-};
+static S3: Effect = Effect { name: "Calcharo S3: Iron Fist Diplomacy", ..B1301.buff(1301600004).worn() };
 static DARK_ALLIANCE: Effect = Effect { name: "Calcharo S4: Dark Alliance", ..B1301.buff(1301600007) };
 static S4: Effect = Effect {
     name: "Calcharo S4: Dark Alliance",

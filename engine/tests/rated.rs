@@ -487,3 +487,96 @@ fn a_fight_pays_every_hit_all_that_its_trace_lists() {
     }
     assert!(played > 200, "{played} fights");
 }
+
+static SIGN: Effect = BUFF;
+thread_local!(static SHOWN_AT: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) });
+macro_rules! signs {
+    ($($frames:literal),+) => {
+        [$({
+            static SIGNS: Effect = Effect {
+                tick: Some(Tick {
+                    every: Every::Frames($frames),
+                    fire: Fire::Now(|f| {
+                        if f.tick_nth % 2 == 0 {
+                            f.revoke_on(f.team(), &SIGN);
+                        } else {
+                            f.apply_on(f.team(), &SIGN, 1);
+                            SHOWN_AT.with_borrow_mut(|all| all.push(f.tick_at.unwrap()));
+                        }
+                    }),
+                    ..TICK
+                }),
+                ..BUFF
+            };
+            const PUTS_UP: Effect = Effect { at_start: &[Change { gives: &[own(&SIGNS)], ..CHANGE }], ..PIECE };
+            PUTS_UP
+        }),+]
+    };
+}
+static SIGNING: Weapons = LazyLock::new(|| weapon(Rarity::Limited, 21010074, signs!(31, 43, 59, 83, 127)));
+static SIGNS: [&Weapons; 1] = [&SIGNING];
+#[test]
+fn a_press_that_waits_comes_out_once_what_it_waits_for_was_seen() {
+    let mut dice = Dice(0x2127599bf4325c37);
+    let mut waits = [0; 3];
+    for _ in 0..1500 {
+        let mut team = armed(&any_listed(&mut dice), &SIGNS, 0, dice.below(5));
+        let seed = dice.0;
+        for (of, _) in &mut team {
+            *of = rewritten(of, move |into_chain, step| {
+                let mut dice = Dice(seed ^ (into_chain as u64 + 1).wrapping_mul(0x9e3779b97f4a7c15));
+                if dice.below(6) == 0 {
+                    step.wait_for = Some(held(&SIGN).named("a sign"));
+                }
+            });
+        }
+        SHOWN_AT.take();
+        let Ok(run) = (Fights { traced: true, ..Fights::default() }).run(&team) else { continue };
+        let (fight, shown) = (run.traced.unwrap(), SHOWN_AT.take());
+        let presses = &fight.trace.as_ref().unwrap().presses;
+        for (row, press) in presses.iter().enumerate() {
+            let Some(wait) = press.wait.filter(|wait| wait.why == Reason::Named("a sign")) else { continue };
+            let (from, to) = (fight.rows[row].at, fight.rows[row].at + wait.frames);
+            let Some(seen) = shown.iter().copied().filter(|&at| at <= to).max().filter(|&at| at > from) else {
+                panic!("a wait from {from} to {to} with no sign in it")
+            };
+            let delays = [0, INPUT_PRECISION, INPUT_PRECISION + HOLD_BUFFER];
+            let delay = delays.iter().position(|&delay| to - seen == delay);
+            waits[delay.unwrap_or_else(|| panic!("{} frames past the sign", to - seen))] += 1;
+            assert_eq!(press.frames, wait.frames);
+        }
+    }
+    assert!(waits[1] > 200 && waits[2] > 5, "{waits:?}");
+}
+#[test]
+fn a_press_that_waits_for_its_own_cooldown_goes_as_one_that_is_not_told_to() {
+    let mut dice = Dice(0x9fb21c651e98df25);
+    let mut played = 0;
+    for _ in 0..1000 {
+        let team = any_listed(&mut dice);
+        let told: Vec<Build> = team
+            .iter()
+            .map(|&(of, pick)| {
+                let waits = |_: usize, step: &mut Step| {
+                    if let Does::Press(a) = step.does
+                        && step.wait_for.is_none()
+                        && a.resolve.is_none()
+                        && !a.press().input.held()
+                        && a.press().cast != Cast::Intro
+                    {
+                        step.wait_for = Some(back(a));
+                    }
+                };
+                (rewritten(of, waits), pick)
+            })
+            .collect();
+        match (Fights::default().run(&team), Fights::default().run(&told)) {
+            (Ok(own), Ok(told)) => {
+                assert_alike(&told, &own, &team);
+                played += 1;
+            }
+            (own, told) => assert_eq!(own.err(), told.err()),
+        }
+    }
+    assert!(played > 100, "{played} teams");
+}

@@ -129,7 +129,8 @@ impl Fight {
         Time::frames(self.ticks_ran_to()) - held.clock_from
     }
     // From one game frame to another, `real_from` being the first on the real clock.
-    pub(super) fn run_ticks(&mut self, from: i32, to: i32, motion_stop: i32, real_from: i32) {
+    #[inline(always)]
+    pub fn run_ticks(&mut self, from: i32, to: i32, motion_stop: i32, real_from: i32) {
         self.expire(from);
         if motion_stop > 0 {
             self.pause_held(motion_stop);
@@ -188,11 +189,11 @@ impl Fight {
         for Ticked { at, on, effect, nth, layer } in due.drain(..) {
             self.expire(at - 1);
             self.layer = layer;
-            let stacks = self.stacks_on(on, effect);
+            self.who = if on < self.team() { on } else { self.active };
+            let stacks = self.held(on, effect).filter(|h| h.works(self.who)).map_or(0, |h| h.stacks);
             if stacks == 0 {
                 continue;
             }
-            self.who = if on < self.team() { on } else { self.active };
             (self.effect, self.stacks) = (effect, stacks);
             (self.tick_at, self.tick_nth) = (Some(real_from + at - from), nth);
             self.clock.game = at;
@@ -226,7 +227,7 @@ impl Fight {
             }
         }
     }
-    fn tick_span(&self, tick: &Tick, ticks: i32) -> Time {
+    pub(super) fn tick_span(&self, tick: &Tick, ticks: i32) -> Time {
         match (tick.first.filter(|_| ticks == 0), tick.every) {
             (Some(first), _) => first,
             (None, Every::Frames(frames)) => Time::frames(frames),

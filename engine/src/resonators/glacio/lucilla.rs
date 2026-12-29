@@ -243,9 +243,9 @@ static ZOOM: Effect = Effect {
     rows: rows(&[buff(1109501014), buff(1109501015)]),
     max_stacks: 4,
     duration: B1109.lasts(1109501014),
+    sleeps: B1109.sleeps(1109501015),
     stats: &[B1109.line(1109501007)],
     per_stack: true,
-    when: Trigger::Active,
     ..BUFF
 };
 static FILM_ROLL: Effect = Effect {

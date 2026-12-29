@@ -382,7 +382,7 @@ static ATTENTIVE_HEART: Action = Action {
 
 const IN_MODE: Trigger = Trigger::Any(&[Trigger::Held(&ABSOLUTION), Trigger::Held(&CONFESSION)]);
 static INHERENT_1: Effect = Effect { name: "Inherent: Presence", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Revelation", when: IN_MODE, ..B1506.buff(1506000020).worn() };
+static INHERENT_2: Effect = Effect { name: "Inherent: Revelation", ..B1506.buff(1506000020).worn() };
 static SILENT_PRAYER: Effect = Effect {
     name: "Phoebe: Silent Prayer",
     rows: rows(&[buff(1506000111), buff(1506000112), buff(1506000113)]),

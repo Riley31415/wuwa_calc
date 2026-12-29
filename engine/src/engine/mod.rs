@@ -13,6 +13,7 @@ mod room;
 pub mod rotation;
 pub mod run;
 pub mod schedule;
+pub mod sleep;
 pub mod stamina;
 pub mod stats;
 pub mod time;

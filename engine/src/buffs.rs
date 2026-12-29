@@ -14,6 +14,7 @@ pub struct Row {
     ticks_at_once: bool,
     cooldown: Time,
     extends: Time,
+    sleeps: Sleeps,
 }
 
 impl Row {
@@ -48,8 +49,19 @@ impl Table {
             stats: row.pays(),
             per_stack: row.stacks > 1,
             lost_on_swap: row.lost_on_swap,
+            sleeps: row.sleeps,
             ..BUFF
         }
+    }
+    // What it asks for to work, for an effect that is not made of the whole row.
+    pub const fn sleeps(self, id: u64) -> Sleeps {
+        let sleeps = self.at(id).1.sleeps;
+        assert!(!sleeps.needs.is_empty(), "a buff that asks for nothing a kit has");
+        sleeps
+    }
+    // The same, for a part of an effect.
+    pub const fn works(self, id: u64) -> Trigger {
+        Trigger::Works(self.sleeps(id).needs)
     }
     pub const fn line(self, id: u64) -> StatLine {
         let stats = self.at(id).1.pays();

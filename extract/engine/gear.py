@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from wuwa_extract import ROOT, provider  # noqa: E402
 from engine.buffs import Kit  # noqa: E402
+from look import game  # noqa: E402
 from engine.rows import ELEMENTS, STATS, IDS, RATIOS, TYPES, Piece, number, passive_cooldown  # noqa: E402
 
 KINDS = {1: "Broadblade", 2: "Sword", 3: "Pistols", 4: "Gauntlets", 5: "Rectifier"}
@@ -40,7 +41,7 @@ HARMLESS = {"Hecate": "a passive that clears its own bullets", "Nightmare: Infer
             "Inferno Rider": "a camera row", "Sentry Construct": "its Liberation passives are the summon's own state",
             "Twin Nova: Nebulous Cannon": "its pairing with Collapsar Blade (docs/kits.md)"}
 
-TIMES = "unread", "seconds", "stacks", "expiresBy", "lostOnSwap", "period", "ticksAtOnce", "cooldown", "cooldownPerTarget"
+TIMES = "unread", "seconds", "stacks", "expiresBy", "lostOnSwap", "period", "ticksAtOnce", "cooldown", "cooldownPerTarget", "works", "waking"
 
 TRIGGERED = re.compile(r"\b(?:when|whenever|casting|cast|using|upon|after|within|dealing|providing|obtaining|inflicting|every)\b", re.I)
 
@@ -105,7 +106,9 @@ def timed_by_rank(ranks):
     rows = []
     for row in zip(*ranks):
         (kind, id_, of), ids = row[0], [int(i) for _, i, _ in row]
-        rows.append((kind, id_, of and ({"ids": ids} if len(set(ids)) > 1 else {}) | ranked([of for *_, of in row])))
+        # by the first's own marks and buffs, as its id is
+        works = {"works": of["works"]} if "works" in of else {}
+        rows.append((kind, id_, of and ({"ids": ids} if len(set(ids)) > 1 else {}) | ranked([rank | works for *_, rank in row])))
     return timed(rows)
 
 
@@ -321,6 +324,7 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     build = provider.build(args.build)
+    game.use(args.build)
     combat, to = os.path.join(provider.EXPORTS, build, "combat"), args.to or os.path.join(args.calc, "extract", "data", "gear")
 
     def load(*path):

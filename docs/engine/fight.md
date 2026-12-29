@@ -69,6 +69,7 @@ The clock is not stepped frame by frame. `Fight::walk` strides to the first fram
 - the next thing due on `Fight::timed`, and the frame the last press ends on (`plays_to`)
 - the start of a time stop or of a motion stop still to come
 - the next frame the watch looks at (`Watch::strides_to`)
+- in a wait a rotation wrote, the next frame anything held runs out on or a charge comes back (`quiet_for`)
 - the next tick of anything held (`Fight::ticks_in`), with what is left of the time stop on top, as no tick can fall in
   it
 
@@ -97,7 +98,7 @@ How to write a kit is `docs/resonators.md`, a rotation `docs/rotations.md`. This
 
 | type | what it is |
 | --- | --- |
-| `Resonator` | a resonator's presses, own effects, inherents, sequences and Matrix. `forms` are the buffs that change its body, `sent_off` runs as another's press takes it off the field (`send_others_off`), `hold_before` has whoever is on the field wait for it, `chafe` is its own Glacio Chafe damage |
+| `Resonator` | a resonator's presses, own effects, inherents, sequences and Matrix. `forms` are the buffs that change its body, `sent_off` runs as another's press takes it off the field (`send_others_off`), `chafe` is its own Glacio Chafe damage |
 | `Action` | a press as the kit writes it: # how a press is made |
 | `Effect` | anything held: a buff, a status, a weapon, a node. what it does is data (`stats`, `Change`, `Convert`, `Tick`) or a hook |
 | `Change` | what a hook would do, as data: takes, gives, gains, plays, in that order, where its `when` is met |
@@ -150,8 +151,9 @@ action has no motion value of its own: every one is a bullet's. most bullets com
 (`docs/resonators.md` # generated frames)
 
 - every press is worked out once from its `Action`, and is the same in every fight: # how a press is made
-- a wait is a step of its own, with its length and reason (`Wait`, `Reason`). a kit's own press that waits declares
-  `waits: Some(|f| Wait::real(frames, Reason::Named("...")))`
+- a wait is a step of its own, with its length and reason (`Wait`, `Reason`). one a rotation wrote (`.wait_for()`) has no
+  length until it ends: `Fight::awaited`, asked wherever the clock stops (`ends_wait`). a kit's own press that waits
+  declares `waits: Some(|f| Wait::real(frames, Reason::Named("...")))`
 - "each different echo once" is `f.first_echo(&RECORD)`: whether the running echo is new to that record, which the
   holder keeps while they hold the buff
 
@@ -239,7 +241,8 @@ held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one
     it by then
 - the hooks of a cast, a hit or an end run for what was held before the press's own hooks ran: what those put up is not
   asked on the same side. `every_cast` and `every_hit` are, as the hooks before leave each member's effects
-- `lost_at_cast` and `lost_on_swap` take an effect off ahead of its own cast hooks, and those still run
+- `lost_at_cast` and `lost_on_swap` take an effect off ahead of its own cast hooks, and those still run. what ends an
+  effect ends it asleep too (# asleep)
 
 # gains and stats
 - stats pay into hits only. what a cast banks (`casts`, a cast hook's gain) is flat
@@ -298,6 +301,33 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/game/skill
   (Hiyuki's). every other handoff (a sonata's, an echo's, a sequence's or inherent's riding the outro, a marker) is
   `next(&X)`, landing as the Intro is cast
 
+# asleep
+what the game does with a buff as its holder leaves the field, or goes into a state it doesn't work in, is one of three,
+and its row says which:
+
+| the row | the effect |
+| --- | --- |
+| asks for nothing | works on, wherever its holder is |
+| is removed (`lostOnSwap`, a removal tag) | `lost_on_swap`, `lost_at_cast`: gone, its time and stacks with it |
+| has a requirement (`works`) | `sleeps`: held and asleep, until what it asks for is so again |
+
+- asleep (**C#** `ActiveBuffInternal.SetActivate`), its stats don't count, the states it stands for aren't held, its hooks
+  and grants don't run and its ticks don't fire. its time runs on, its stacks stay, giving it again renews it, and
+  what ends it still does
+- `Trigger::Held`, `Team` and `Enemy`, `is_held` and `holds` ask for one that works, as the game's tags and `HasActiveBuff`
+  do. `stacks_of`, `stacks_on` and `held` count a sleeping one, as `GetBuffTotalStackById` does
+- a tick as its buff wakes goes by the row's `waking` (`PeriodicInhibitionPolicy`): `RunsOn`, when it would have come all
+  the same, `Restarts`, a period from then, or `AtOnce`. a first tick at once comes only where the buff is put up awake
+- what it asks is `Sleeps { needs, waking }`, a list whose every `Ask` has to hold: `ON_FIELD`, `OFF_FIELD`, or the
+  game's rows of which any, all, none or not all are held, by its holder or by whoever gave it (`of_giver`). a row is
+  held where an effect that names it in its `rows` is held and works, by them or by the team
+- `.buff(id)` takes it from the row, `.sleeps(id)` for an effect that writes the rest itself, `.works(id)` as the `when` of one
+  part of an effect that does more than the row (`docs/engine/data.md` # buffs)
+- it is asked where the answer can change alone: as someone takes or leaves the field, and as an effect is put up
+  or lost that names a row one of them asks after (`Fight::settle`). what the team holds is one effect here and one a
+  member in the game, so it is asked for whoever it would pay
+- a trace leaves out who holds one asleep, as the game takes its icon down
+
 # timers
 - the clock is whole frames, 60 a second, because the game only acts on its ticks: `Time.Tick` runs once a rendered
   frame, and `TimerSystemInstance.Tick` fires what is due by then. but the game's timers keep their exact time, so what
@@ -343,9 +373,8 @@ client's, in its own units, and its rules are in wuwa_extract's `docs/game/skill
   - a repeating one (Zhezhi's spirits, Cantarella's Diffusion, Hsin's Edict, Suoming's Blight Rain) is two buffs: the
     charges, and the 3s one that whoever is on field puts up by dealing damage, an Echo's aside. it attacks at once,
     then every second for a charge each; an answer renews its 3s and never its rhythm (`answering`, `answer_field`)
-    Lucielle's Moby Jr. is one too, every 4s for 10s. a shot due while Lucielle is on field is skipped and costs no
-    charge, the rhythm running on (buff 1513406004, whose `PeriodicInhibitionPolicy` is None:
-    `ActiveBuffInternal.PeriodCallback`)
+    Lucielle's Moby Jr. is one too, every 4s for 10s: asleep while Lucielle is on field, so a shot due then is skipped and
+    costs no charge (buff 1513406004). the team holds it here, so its hook asks where she is
   - a mark attacks once for each answer, whoever hits the target, on field or off. Yinlin's (`GlobalDamageTrigger`
     1302101064) answers any damage, Verina's (`AddBulletTrigger`, buff 1503031001) all but a status's: what a buff deals
     fires no `ForAfterDamageAsVictim` (`BaseDamageComponent.ExecPostDamageExtraEffect`)

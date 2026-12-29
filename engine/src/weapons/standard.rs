@@ -58,8 +58,8 @@ pub static BLOODPACT_AERO_AMP: [Effect; 5] = ranks!(R => {
         name: "Bloodpact's Pledge: Harmonious Vibrancy",
         rows: rows(&[buff(110019013)]),
         duration: B21020046.lasts(110019013),
+        sleeps: B21020046.sleeps(110019013),
         stats: &[(Amp, [10.0, 14.0, 18.0, 22.0, 26.0][R], AERO)],
-        when: Trigger::Active,
         ..BUFF
     }
 });

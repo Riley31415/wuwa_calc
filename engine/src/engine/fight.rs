@@ -310,11 +310,15 @@ pub struct Fight {
     raises: Vec<(E, &'static str, i32)>,
     // The echoes each record a holder has counts as cast.
     echoes: Vec<(usize, E, &'static Action, usize)>,
+    // Whether anything held can sleep, whose the field was as all that was last seen to, and every row it asks after.
+    pub(super) has_sleepers: bool,
+    pub(super) settled_for: Option<Option<usize>>,
+    pub(super) asked_after: Vec<u64>,
 }
 const NOBODY: u8 = u8::MAX;
 keeps_room!(
     Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, ticked, landing, counts, raises,
-    echoes; each of pools
+    echoes, asked_after; each of pools
 );
 
 impl Fight {
@@ -466,12 +470,16 @@ impl Fight {
         self.stacks_on(self.who, effect)
     }
     pub fn is_held(&self, effect: E) -> bool {
-        self.seen(self.who, effect).is_some()
+        self.works_on(self.who, effect)
+    }
+    // Held there and awake, for whoever acts.
+    pub fn works_on(&self, on: usize, effect: E) -> bool {
+        self.seen(on, effect).is_some_and(|h| h.works(self.who))
     }
 
     // On them, the team or the enemy.
     pub fn holds(&self, who: usize, effect: E) -> bool {
-        [who, self.team(), self.enemy()].iter().any(|&on| self.seen(on, effect).is_some())
+        [who, self.team(), self.enemy()].iter().any(|&on| self.seen(on, effect).is_some_and(|h| h.works(who)))
     }
     pub fn held(&self, on: usize, effect: E) -> Option<Held> {
         self.seen(on, effect).copied()
@@ -587,7 +595,13 @@ impl Fight {
     }
     fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<Time>) {
         let clock_from = Time::frames(self.ticks_ran_to());
-        self.pools[on].set(effect, stacks, expires, clock_from, self.layer);
+        let is_new = self.pools[on].set(effect, stacks, expires, clock_from, self.layer);
+        if is_new && effect.phases() & phase::SLEEPS != 0 {
+            self.lay_down(on, effect);
+        }
+        if is_new && !self.asked_after.is_empty() {
+            self.stir_by(effect);
+        }
     }
     // Its time starting on game frame `from`.
     pub(super) fn hold_from(&mut self, on: usize, effect: E, stacks: i32, from: i32) {
@@ -626,7 +640,7 @@ impl Fight {
         }
     }
     pub fn extend(&mut self, effect: E, by: Time) {
-        if self.is_held(effect) && self.may_change(self.who, effect) {
+        if self.stacks_of(effect) > 0 && self.may_change(self.who, effect) {
             self.pools[self.who].extend(effect, by, self.layer);
         }
     }
@@ -635,6 +649,9 @@ impl Fight {
             return;
         }
         self.pools[on].remove(effect, self.layer);
+        if !self.asked_after.is_empty() {
+            self.stir_by(effect);
+        }
         for lost in effect.lost_with_it {
             self.revoke_on(on, lost);
         }

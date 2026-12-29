@@ -27,8 +27,8 @@ const RIME_DRAPED_SPROUTS_GEAR: [Effect; 5] = ranks!(R => {
         name: "Rime-Draped Sprouts: Panorama (outro)",
         rows: rows(&[buff(110007007)]),
         duration: B21050026.lasts(110007007),
+        sleeps: B21050026.sleeps(110007007),
         stats: &[(DmgBonus, [52.0, 65.0, 78.0, 91.0, 104.0][R], BASIC)],
-        when: Trigger::Not(&Trigger::Active),
         ..BUFF
     };
     static PANORAMA: Effect = Effect {
@@ -37,7 +37,7 @@ const RIME_DRAPED_SPROUTS_GEAR: [Effect; 5] = ranks!(R => {
         rows: rows(&[buff(110007005)]),
         duration: B21050026.lasts(110007005),
         stats: &[(DmgBonus, [12.0, 15.0, 18.0, 21.0, 24.0][R], BASIC)],
-        when: Trigger::Active,
+        when: B21050026.works(110007005),
         per_stack: true,
         at_cast: &[Change {
             when: Trigger::All(&[Trigger::Cast(&[Cast::Outro]), Trigger::Stacks(3)]),
@@ -60,10 +60,14 @@ const STRINGMASTER_GEAR: [Effect; 5] = ranks!(R => {
         max_stacks: 2,
         rows: rows(&[buff(110004402), buff(110004403)]),
         duration: B21050016.lasts(110004402),
-        apply: Some(|f, row| {
-            let share = if f.is_active() { 1.0 } else { 2.0 };
-            row.add(BonusAtk, ATK * f.stacks as f64 * share, ANY);
-        }),
+        stats: &[(BonusAtk, ATK, ANY)],
+        per_stack: true,
+        pays: &[Pay {
+            when: B21050016.works(110004403),
+            stats: &[(BonusAtk, ATK, ANY)],
+            per_stack: true,
+            ..PAY
+        }],
         ..BUFF
     };
     Effect {

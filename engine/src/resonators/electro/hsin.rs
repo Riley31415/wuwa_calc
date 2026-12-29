@@ -598,12 +598,11 @@ static LANTERNS_UNISON: Action = Action {
 static NIGHTGLOW: Effect = Effect { name: "Hsin: Nightglow", rows: rows(&[buff(1311400010)]), ..BUFF };
 static OUTRO_FLARE: Effect = Effect {
     name: "Hsin: Outro (flare)",
-    when: Trigger::All(&[Trigger::Active, Trigger::Not(&Trigger::Held(&HSIN_RESONATOR.effect))]),
+    when: Trigger::Not(&Trigger::Held(&HSIN_RESONATOR.effect)),
     ..B1311.buff(2002205302)
 };
 static SHARED_LIGHT: Effect = Effect { name: "Hsin: Shared Light", rows: rows(&[buff(1311400205)]), ..BUFF };
-static OUTRO_UNISON: Effect =
-    Effect { name: "Hsin: Outro (unison)", when: Trigger::Held(&SHARED_LIGHT), ..B1311.buff(2002205303) };
+static OUTRO_UNISON: Effect = Effect { name: "Hsin: Outro (unison)", ..B1311.buff(2002205303) };
 
 static MODE_FLARE: Effect = Effect {
     name: "Resonance Mode - Electro Flare",
