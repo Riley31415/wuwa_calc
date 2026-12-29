@@ -13,7 +13,7 @@ fn files_in(path: &Path) -> Vec<PathBuf> {
 }
 // The rows of whoever the code reads the data of (`M1105`, `B1105`), and the stats each pays.
 fn imported(code: TokenStream) -> HashMap<String, Value> {
-    let buffs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../import/buffs");
+    let buffs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data/buffs");
     let rows = |tree: TokenTree| match tree {
         TokenTree::Group(group) => imported(group.stream()),
         other => fs::read_to_string(buffs.join(format!("{}.json", other.to_string().trim_start_matches(['M', 'B']))))
@@ -34,7 +34,7 @@ fn is_gear(of: &Type) -> bool {
         _ => false,
     }
 }
-// A row of a kind of its own, as `import/` names it.
+// A row of a kind of its own, as `extract/data/` names it.
 fn formed(kind: &str, of: &[String]) -> Option<String> {
     match (kind, of) {
         ("buff", [id]) => Some(id.clone()),
@@ -151,7 +151,7 @@ fn wrong_with(
     let paid = |row: &String| imported.get(row).filter(|stats| stats.as_array().is_some_and(|stats| !stats.is_empty()));
     let is_read = |stats: &Value| says.read.iter().any(|read| imported.get(read) == Some(stats));
     let row = rows.iter().find(|row| paid(row).is_some_and(|stats| !is_read(stats)))?;
-    Some(format!("writes {row} by hand, whose stat `import/` has: read it with `buff`, `buffs!` or `line`"))
+    Some(format!("writes {row} by hand, whose stat `extract/data/` has: read it with `buff`, `buffs!` or `line`"))
 }
 
 #[test]

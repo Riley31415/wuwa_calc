@@ -3,9 +3,9 @@ What each kit still has by hand and why, where the game's code and its text diff
 trusting or replacing a number; how each source is read: `docs/resonators.md` # sources.
 
 # frame data
-Every kit's timing and hits come from `import/`, written from the live 4.0.0 client (`docs/resonators.md` # generated
-frames). Plain and successful dodges are read from the client too, by body (`engine/src/engine/resonator.rs`). This section
-lists what a kit writes itself. The hand times came from wuwalab or iris, unless the row says otherwise.
+Every kit's timing and hits come from `extract/data/`, written from the live 4.0.0 client (`docs/resonators.md` # generated
+frames). Plain and successful dodges are read from the client too, by body (`engine/src/engine/resonator.rs`). This
+section lists what a kit writes itself. The hand times came from wuwalab or iris, unless the row says otherwise.
 
 ## by hand, with a reason
 | kit | what | why |
@@ -50,15 +50,16 @@ multipliers the kit writes itself though they aren't fixed damage:
 | Phrolova | Hecate's moves | Hecate is an entity of its own, whose skills the exporter doesn't follow |
 | Roccia | Super Attractive Magic Box, 10000 | only in the text: # open |
 
-lengths alone: Electro Rover (Parry Stance), Hiyuki (Iai Stance), Roccia (Pero, Easy and its loop); dodges of their own: Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
+lengths alone: Electro Rover (Parry Stance), Hiyuki (Iai Stance), Roccia (Pero, Easy and its loop); dodges of their own:
+Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
 
-Lucy's rotation waits before Deadlock so that Old Net Deep Dive: Override comes as its cooldown ends. it goes by 315 game
-frames between the two, measured in the trace (305 with an auto Tune Break between them): the game keeps the cooldown and
-nothing of the wait.
+Lucy's rotation waits before Deadlock so that Old Net Deep Dive: Override comes as its cooldown ends. it goes by 315
+game frames between the two, measured in the trace (305 with an auto Tune Break between them): the game keeps the
+cooldown and nothing of the wait.
 
 ## Tune Breaks
-written in the engine by weapon class (`engine/src/engine/mechanics.rs`), within 3 frames of the import. one number stands
-for the end, the swap block and the time stop. what that leaves off:
+written in the engine by weapon class (`engine/src/engine/mechanics.rs`), within 3 frames of the import. one number
+stands for the end, the swap block and the time stop. what that leaves off:
 
 | kit | difference from the import |
 |---|---|
@@ -161,7 +162,8 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
   stage with its damage does; Baizhi's into Basic 1
 - Carlotta's banks no Moldable Crystals, as its damage rows have none: not seen in game
 - Waybreaker's is predicted: the client has no blueprint for a mech
-- a move's stay on the field (`field_frames`, `docs/resonators.md` # frames) is `end_skill` where the press names no play
+- a move's stay on the field (`field_frames`, `docs/resonators.md` # frames) is `end_skill` where the press names no
+  play
 - one who swaps out after the next-attack window closes but before the move ends stays to its end, not to
   `field_frames`: one number a press can't say both
 
@@ -268,7 +270,7 @@ answers to an enemy's attack, which never comes here:
 ## stamina
 | kit | gap |
 |---|---|
-| all | entering the air within 1.2s of a forward dodge drains 1000 a second for 1.5s and stops the regen until the landing (wuwa_extract `docs/skills.md` # Stamina): not modelled, no rotation jumps out of one. How long an emptied bar stays shut is taken as 2s: buff 3023 scales its length by attribute 72, whose value isn't traced |
+| all | entering the air within 1.2s of a forward dodge drains 1000 a second for 1.5s and stops the regen until the landing (wuwa_extract `docs/game/skills.md` # Stamina): not modelled, no rotation jumps out of one. How long an emptied bar stays shut is taken as 2s: buff 3023 scales its length by attribute 72, whose value isn't traced |
 | Camellya | suspended in mid-air, her Blossom Mode drains 500 a second between presses, and each press costs 500 (skills 1603211 to 1603215): not modelled. Only Crimson Blossom cast in mid-air gets there, which no rotation does |
 | Cantarella | mid-air Phantom Sting pays its 500 from a hook, so it doesn't hold the regen as the cost of its own skills (1607021 to 1607023) does |
 | Iuno, Mornye | Meandering's 1000 and Wide Field Observation's 500 a second drain only while moving between presses: not modelled |
@@ -276,9 +278,10 @@ answers to an enemy's attack, which never comes here:
 
 ## hit order
 That the server settles a hit's damage ahead of the buffs sent behind it is read from the client's side only
-(`docs/engine/fight.md` # sides of a press): its code isn't shipped. What points to it: requests and buffs share one ordered
-batch (`CombatMessageModel.MessagePack`), into which `CombatNet` puts a message set aside ahead of the one that names it,
-and the client leaves a self-spending stat row's stack to the server. No recorded server damage log to test it with.
+(`docs/engine/fight.md` # sides of a press): its code isn't shipped. What points to it: requests and buffs share one
+ordered batch (`CombatMessageModel.MessagePack`), into which `CombatNet` puts a message set aside ahead of the one that
+names it, and the client leaves a self-spending stat row's stack to the server. No recorded server damage log to test it
+with.
 
 That a bullet landing after its skill was cut no longer finds what the skill's end took is read from the client too: it
 ends the skill and tells the server of the buffs it removed before the hit's `DamageExecuteRequest` (`GetServerDamage`),
@@ -286,9 +289,9 @@ and sends no attributes with it. Whether the server keeps a snapshot of its own 
 
 ## statuses
 The enemy's status rows are buffs 10011000 (Glacio Chafe), 10021000 (Fusion Burst), 10031000 (Electro Flare), 10041000
-(Aero Erosion), 10051000 (Spectro Frazzle) and 10061000 (Havoc Bane): every ladder, cap, length and period in `mechanics.rs`
-matches them. What they trigger runs on the server (the C# `Abnormal*` effects are empty), so the rest is read from the
-rows, `BaseBuffComponent` and the glossary (Term850008-850013).
+(Aero Erosion), 10051000 (Spectro Frazzle) and 10061000 (Havoc Bane): every ladder, cap, length and period in
+`mechanics.rs` matches them. What they trigger runs on the server (the C# `Abnormal*` effects are empty), so the rest is
+read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 
 | status | gap |
 |---|---|
@@ -300,7 +303,7 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | echo or set | gap |
 |---|---|
 | Capitaneus | hits with two of its four blades: the import has the other two fly away from the target |
-| Myriad Snare: Rustfire Chassis | crushes 5 times of the import's 19: the box follows the echo's root motion off the target (wuwa_extract `docs/echoes.md`) |
+| Myriad Snare: Rustfire Chassis | crushes 5 times of the import's 19: the box follows the echo's root motion off the target (wuwa_extract `docs/game/echoes.md`) |
 | Lady of the Sea | the ten small hits, 13.68% each, are two tornadoes that start at the echo and fly sideways, timed by hand: all ten need a target about 10 m wide |
 | Nightmare: Feilian Beringal | the five small hits, 21.88% each on 107, 228, 347, 466 and 588, come from a second entity's skill (1405003, `AM_FeilianZhu_Tafang_Loop_Yingzi`), which the exporter doesn't follow: read by hand |
 | Tempest Mephis | takes the import's 10 hits, some from notifies whose trigger chance is 0, as on Baizhi's basics, which do hit. no kit wears it |
@@ -309,7 +312,7 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Collapsar Blade | predicted: 61 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. the last starts within a frame or two of the mode's end, so it may be 60. unseen in game |
 | Collapsar Blade, Nebulous Cannon | their pairing isn't modelled, since it needs a second equipped echo: each looks for the other's tag (buffs 200116, 200117001-7), for the alternating casts, Collapsar's Spectro and Dyad Origins (+10% a stack to 6, 8s). Nebulous Cannon has the pair's 2 charges all the same. Dyad Origins (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
 | Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
-| the rest | an echo with `"buffs": true` in `import/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/engine/data.md` # gear). wuwa_extract's `src/phrololab/gear.py --show <name>` says what it does |
+| the rest | an echo with `"buffs": true` in `extract/data/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/engine/data.md` # gear). `extract/engine/gear.py --show <name>` says what it does |
 
 ## weapons
 | weapon | gap |
@@ -319,8 +322,8 @@ rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 
 # vigor
 What the Account page's best lineup spends (`web/src/state/lineup.ts`), from Endstate Matrix, in live 4.0.8:
-- `NewTowerParam` gives a resonator 1 Vigor (`DefaultMaxEnergy`) and lists those with 2 (`MaxEnergy`). A fight costs each
-  member 1 (`DefaultCostEnergy`), and Singularity Expansion has no limit on teams (`NewTowerLevel.TeamLimit` 0)
+- `NewTowerParam` gives a resonator 1 Vigor (`DefaultMaxEnergy`) and lists those with 2 (`MaxEnergy`). A fight costs
+  each member 1 (`DefaultCostEnergy`), and Singularity Expansion has no limit on teams (`NewTowerLevel.TeamLimit` 0)
 - the forms of Rover share one Vigor: `WheelTowerData.CheckMainCharacterCorrect` turns the id of any form into the one
   in use
 - left out: the 1 extra Vigor a phase lends one resonator (`SpecialUpRoleIds`, Rebecca in cycle 10), since it changes

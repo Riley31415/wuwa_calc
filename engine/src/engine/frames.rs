@@ -29,7 +29,7 @@ pub struct Hit {
     pub scaling: Scaling,
     pub gives: &'static [(Kind, f64)],
 }
-// One montage of the game's, as wuwa_extract writes it to `import/`.
+// One montage of the game's, as `extract/engine/actions.py` writes it to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Play {
     // `Any` where the game names none: the kit does.
@@ -205,7 +205,7 @@ pub const fn play(of: &[(&str, Play)], name: &str) -> Play {
         }
         i += 1;
     }
-    panic!("import/ has no such move")
+    panic!("extract/data/ has no such move")
 }
 
 include!(concat!(env!("OUT_DIR"), "/frames.rs"));

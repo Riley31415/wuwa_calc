@@ -5,6 +5,9 @@ use std::{env, fmt::Write, fs};
 use proc_macro2::TokenStream;
 use serde_json::Value;
 
+#[path = "src/gear/seconds.rs"]
+mod seconds;
+
 fn option(v: &Value) -> String {
     v.as_i64().map_or("None".into(), |n| format!("Some({n})"))
 }
@@ -112,7 +115,7 @@ fn buff(v: &Value) -> String {
     }));
     format!(
         "Row {{ stats: {stats}, frames: {}, stacks: {}, expires_by: {}, lost_on_swap: {} }}",
-        (v["seconds"].as_f64().unwrap_or(0.0) * 60.0).round(),
+        seconds::frames(v["seconds"].as_f64().unwrap_or(0.0)),
         v["stacks"].as_i64().unwrap_or(1),
         v["expiresBy"].as_i64().unwrap_or(0),
         v["lostOnSwap"] == true,
@@ -133,9 +136,9 @@ fn row_id(name: &str) -> String {
 // A table for each resonator's file in `from`, named by its id.
 type Wrap = (&'static str, &'static str, &'static str);
 fn tables(from: &str, to: &str, prefix: &str, of: Wrap, key: fn(&str) -> String, write: fn(&Value) -> String) {
-    let import = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../import").join(from);
+    let folder = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../extract/data").join(from);
     let mut out = String::new();
-    let mut files: Vec<_> = fs::read_dir(&import).unwrap().map(|f| f.unwrap().path()).collect();
+    let mut files: Vec<_> = fs::read_dir(&folder).unwrap().map(|f| f.unwrap().path()).collect();
     files.sort();
     for file in &files {
         let id = file.file_stem().unwrap().to_str().unwrap();
@@ -159,7 +162,7 @@ fn files_in(path: &Path) -> Vec<PathBuf> {
 fn sources() {
     let root = env::var("CARGO_MANIFEST_DIR").unwrap();
     let mut out = String::from("static SOURCES: &[(&str, &str)] = &[");
-    for from in ["build.rs", "Cargo.toml", "Cargo.lock", "src", "../import"] {
+    for from in ["build.rs", "Cargo.toml", "Cargo.lock", "src", "../extract/data"] {
         println!("cargo:rerun-if-changed={from}");
         let mut files = files_in(&Path::new(&root).join(from));
         files.sort();

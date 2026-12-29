@@ -9,10 +9,11 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 - DO NOT stage changes, commit changes, or push changes to git
 - never `git checkout --`, `git restore`, `git stash` or `git reset --hard`, not even on one file: the tree carries
   uncommitted work. read committed content with `git show HEAD:<path>`
-- run `npm run precompute` only when I ask; stale solves between edits are fine.
 - never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
   up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
-- use opus as the model for coding agents unless directed otherwise.
+- orchestrators and fable: use opus agents on medium for coding and parallelization unless directed otherwise.
+- an agent's brief points to `docs/agents.md` for how to look the game up, measure a change and keep scratch, and
+  says only what that doc does not
 - scratch builds are deleted, not left: a cargo `--target-dir`, a copy of the engine or generated answers made outside
   the repo goes as soon as it is no longer needed, and all of them before the task ends. only patches, reports and
   scripts stay. an agent deletes its own; whoever coordinates agents puts this rule in each brief and checks it was done
@@ -25,7 +26,8 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 - no cycles of value imports (`npm run check`)
 - `.rs`: `rustfmt` clean, and `cargo test --profile quick` in `engine/` passes
 - LF newlines, not CRLF
-- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
+- no images under `tools/` or `extract/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
+- `extract/data/` is written by `extract/engine/`, never by hand
 
 # documentation
 - do not use memories: never write or rely on them. a lasting rule goes in this file, a lasting fact in `docs/`
@@ -37,6 +39,8 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
   headers, section dividers and docstrings. better names come before a comment
 - never remove a `TODO` or commented-out code that is parked on purpose (a team row, a rotation, a loadout), unless I ask
 - an enum member may have a one-line description where its name does not explain it
+- a script in `tools/` or `extract/` starts with what it does, its commands and what it writes: its usage is there,
+  not in a doc
 - a comment never only points to a doc: what is about that one file or function is said there, in the comment, and
   `docs/` does not repeat it
 - what a comment used to record about a kit goes in `docs/`: its placeholder, predicted or unconfirmed numbers in
@@ -45,7 +49,8 @@ Read the doc in `docs/` for an area before working in it, and update it when wha
 # unknowns
 - never infer anything, dig deeper: a value or rule filled in from what is usual, similar or likely is not an answer
 - how the game behaves is never a guess or a question for me: confirm it in the game's own code and data with
-  `C:/Users/Riley/Documents/python/wuwa_extract` (read its `CLAUDE.md` and README first). where its docs and exports don't
+  `C:/Users/Riley/Documents/python/wuwa_extract` (read its `CLAUDE.md` and README first), `python -I extract/look.py`
+  before any script of your own (`docs/agents.md`). where its docs and exports don't
   answer, dig deeper: the decompiled C#, the assets, the native exe. do what the code does and name the class or asset
 - where a supporting source and the game disagree, dig until the difference is explained, and never change a number to
   match one against the game

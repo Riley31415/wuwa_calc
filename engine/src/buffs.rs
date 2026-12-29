@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// The numbers of one of a resonator's buffs, as wuwa_extract writes them to `import/`.
+// The numbers of one of a resonator's buffs, as `extract/engine/buffs.py` writes them to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Row {
     stats: &'static [StatLine],
@@ -23,7 +23,7 @@ impl Table {
             }
             i += 1;
         }
-        panic!("import/ has no such buff")
+        panic!("extract/data/ has no such buff")
     }
     // Its stats are paid for each stack where it has more than one.
     pub const fn buff(self, id: u64) -> Effect {

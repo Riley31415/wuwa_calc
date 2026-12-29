@@ -7,7 +7,7 @@ from `web/`, the only part with Node packages (`npm install` there once):
 npm run build                  # check the types, then build the pages into web/dist/: about 10 seconds
 npm run wasm                   # build engine/ into web/dist/wasm/
 npm run precompute             # all of web/dist/, as published: test the Rust, solve the teams that changed, build the WASM and the pages
-npm run solved                 # whether web/dist/ still matches engine/, import/ and web/src/
+npm run solved                 # whether web/dist/ still matches engine/, extract/data/ and web/src/
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
 ```
@@ -21,7 +21,7 @@ port ends.
 
 - logs: type errors in `web/dist/logs/tsc.log`, the bundler's in `web/dist/logs/esbuild.log`, the Rust's in
   `engine/target/cargo.log`
-- it rebuilds the WASM whenever `engine/` or `import/` changes, with the `quick` profile: 5 to 10 seconds from save to
+- it rebuilds the WASM whenever `engine/` or `extract/data/` changes, with the `quick` profile: 5 to 10 seconds from save to
   page, after a first build of about a minute. the solves it serves are those of the last precompute; without one the
   pages solve their teams themselves
 - the pages have to be served, not opened off disk: browsers block module imports on `file://`
@@ -37,7 +37,7 @@ adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs`
 a push to `main` runs `.github/workflows/deploy.yml`, which makes the site and puts it, with `assets/` but its `raw/`, on
 GitHub Pages.
 
-- a change to `engine/` or `import/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
+- a change to `engine/` or `extract/data/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
   the pages. it starts from the `engine/target/` of the last such run, which makes compiling faster, and from its solves,
   so that only the teams the change can reach are solved again ([precompute.md](engine/precompute.md) # kept solves)
 - any other push takes the solves and WASM of the last run that succeeded, and runs `npm run build` for the pages alone

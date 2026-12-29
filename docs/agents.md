@@ -1,0 +1,69 @@
+# agents
+What an agent on a kit, a check or the engine reaches for, so that a brief points here instead of saying it again. The
+rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints them.
+
+# looking the game up
+- `python -I extract/look.py <resonator> <what> ...` first. it answers, one call a question: a buff, passive, skill,
+  bullet or damage row; the kit's text; who gives, takes or asks for an id or a tag; what input starts a skill; a
+  skill's plays; a tag's id and names; an ability's or a blueprint's bytecode; a montage's notifies; a class of the
+  client's C#. every line names the row, asset or offset it is from: cite that
+- its answers are capped. narrow the ask (fewer ids, a regex, one function) before lifting the cap with `--all`
+- a whole kit to write: `python -I extract/engine/fullkit.py <build> <slug>` (`docs/extract/actions.md` # A new kit)
+- what a buff row asks for, and each row left out of `extract/data/buffs/` with why: `extract/engine/buffs.py <slug>
+  --show`. an echo, a sonata or a weapon: `extract/engine/gear.py --show <name>` (`docs/extract/gear.md`)
+- a kit's frames against the game's: `extract/engine/check.py <build> <resonator>` (`docs/extract/actions.md` # Checking
+  against the calculator)
+- where none of these answers: wuwa_extract's own docs and readers (its README has the index), then a script in the
+  agent's scratch folder that gets them through `extract/wuwa_extract.py`, as the tools of `extract/engine/` do. a
+  lookup worth a second use becomes a command of `look.py`, not a script left in scratch
+- wuwa_extract is a repo with rules of its own (its `CLAUDE.md`): the game's files are read-only, a pak is opened only
+  through its `provider`, nothing is staged. never grep or walk its whole tree, as `export/out/` and `client/` take
+  minutes: `git grep` there, or open the one file
+- the calculator is built from the live client: `--build beta` only where live lacks the data
+
+# reading the docs
+- the README's index says which doc an area needs: read that one, and the section named, not all of `docs/`
+- `docs/kits.md` and `docs/resonators.md` are 40k characters each, and `docs/kits.md` is rows by resonator: grep the
+  resonator's name for what is by hand, departs or is open, and read the section it is in
+- a finished kit of the same kind beside the one being written says more than the docs do: `docs/resonators.md` names
+  which
+
+# measuring a change
+- `python tools/solves.py base` before a change, `diff` after it: every team solved by both and compared. how many
+  solves moved and by how much, in which teams, by resonator, whose picks changed, what failed, and both CPU times.
+  `base --head` takes the last commit as the before, where the change is already made
+- `trace <team> [state]` plays that team's best build in both, and prints the rows around the first that differs
+- a side is the whole precompute, about 180 s of CPU. `clean` when done: the copy, its build and both sets of answers
+  are outside the repo, and are scratch
+- one fight: `cargo run --profile quick -- trace builds.txt` (`docs/engine/overview.md` # commands)
+- a claim about speed is measured as `docs/engine/speed.md` says, not by `diff`'s two CPU times alone
+
+# scratch and load
+- one agent works in the tree. several at once each work in a copy of the repo and hand back a patch
+  (`git diff` of the copy) and a report, which whoever coordinates applies. `solves.py` works on the repo it is in, so
+  a copy measures itself
+- one heavy job (a build, a precompute) at a time for each agent. `solves.py` leaves four processors free and runs
+  below normal priority; anything started by hand does the same
+- what is deleted and when is `CLAUDE.md` # scope
+
+# a brief
+a brief has what only its writer knows:
+- the goal, what is already ruled out, and the files it is about
+- what to hand back: the patch, what was confirmed in the game with the class or asset named, what `diff` said, what
+  is still open
+- the two things `CLAUDE.md` wants said in each: that scratch builds are deleted, and wuwa_extract's rule for the
+  game's files
+- this doc, for the rest
+
+# what it cost before
+fifteen agents that checked kits against the game were read back (December 2026), which is where the tools above come
+from:
+- 1,580 tool calls and 12.7M characters of answers; 729 of the calls and 5.2M of the characters were lookups in
+  wuwa_extract
+- each rebuilt the same dozen lookups, about 40 one-off scripts in all, and several printed 50 to 90k characters at
+  once, which then had to be read back from a file
+- docs read whole were 9% of what they read, kit files 14%, their own scripts' output 10%, decompiled C# 8%
+- measuring what a change moved was put together by hand each time: a copy, two builds, two precomputes, a comparison
+- eight of the questions they answered with scripts are now one `look.py` call each: 215 to 3,700 characters, 0.3 to
+  1.7 s. a role's assets are exported the first time one is asked for (about 20 s), into wuwa_extract's
+  `export/out/<build>/look/`: 838 MB for the live build with every resonator's

@@ -12,7 +12,7 @@ How a page asks the engine and what it gets back: `engine/src/site/` but for the
 | `pack.rs` | a solve in few characters |
 | `json.rs` | JSON straight to bytes |
 | `catalog.rs` | all there is to pick from |
-| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, for wuwa_extract to hold against the game. not in the WASM |
+| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, for `extract/engine/check.py` to hold against the game. not in the WASM |
 
 # what a page asks
 one JSON request, one JSON answer, `{"error": why}` where it can't be met. picks have to be one a member, each a place

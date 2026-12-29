@@ -104,9 +104,9 @@ impl Refs {
     }
 }
 
-// Something declared at the top of a file, or an entry of `import/`.
+// Something declared at the top of a file, or an entry of `extract/data/`.
 struct Declared {
-    // None: of `import/`, which every file sees.
+    // None: of `extract/data/`, which every file sees.
     file: Option<usize>,
     refs: Refs,
     is_macro: bool,
@@ -184,12 +184,12 @@ fn declared_by(entry: &[TokenTree]) -> Names {
 impl Reach {
     pub fn new() -> Reach {
         let mut reach = Reach::default();
-        // Counts for every team: the compiler, a file of `import/` not read by entry, what is outside `src/` as text
-        // (its comments too), and a file of `src/` not read by item as its tokens.
+        // Counts for every team: the compiler, a file of `extract/data/` not read by entry, what is outside `src/` as
+        // text (its comments too), and a file of `src/` not read by item as its tokens.
         let mut whole: Vec<(&str, String)> = vec![("toolchain", env!("TOOLCHAIN").into())];
         for &(path, text) in SOURCES {
-            if let Some(data) = path.strip_prefix("../import/") {
-                if !reach.import(data, text) {
+            if let Some(file) = path.strip_prefix("../extract/data/") {
+                if !reach.declare_data(file, text) {
                     whole.push((path, text.into()));
                 }
                 continue;
@@ -258,7 +258,7 @@ impl Reach {
     }
     // Whether it knows how the file is read: a resonator's by the name of its table, an entry by its id. A sonata is
     // named as `sonata 8`, and brings the name and cost of each echo that carries it.
-    fn import(&mut self, path: &str, text: &str) -> bool {
+    fn declare_data(&mut self, path: &str, text: &str) -> bool {
         let data = |text| Declared { file: None, refs: Refs::default(), is_macro: false, is_resonator: false, text };
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
         let id = name.trim_end_matches(".json");
@@ -266,7 +266,7 @@ impl Reach {
             ("actions", _) => self.declare([format!("M{id}")].into(), data(text.into())),
             ("buffs", _) => self.declare([format!("B{id}")].into(), data(text.into())),
             ("gear", "echoes" | "sonatas" | "weapons") | ("", "resonators") => {
-                let (entries, echoes) = (read(text), read(source("../import/gear/echoes.json")));
+                let (entries, echoes) = (read(text), read(source("../extract/data/gear/echoes.json")));
                 for (entry, value) in entries.as_object().unwrap() {
                     let carried = value["echoes"].as_array().into_iter().flatten().map(|id| &echoes[id.to_string()]);
                     let carriers: Vec<_> = carried.map(|echo| format!("{} {}", echo["name"], echo["cost"])).collect();

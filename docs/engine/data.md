@@ -1,5 +1,6 @@
 # data
-What the engine takes from `import/`, the game's data as wuwa_extract writes it: never edited by hand. Two ways in:
+What the engine takes from `extract/data/`, the game's data as `extract/engine/` writes it from wuwa_extract's exports: never
+edited by hand. Two ways in:
 
 | from | read by | when |
 | --- | --- | --- |
@@ -8,7 +9,7 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 
 - a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
   row that isn't there fails the build
-- `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `import/` into the program
+- `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `extract/data/` into the program
   (`SOURCES`), and the compiler's version (`TOOLCHAIN`): the precompute tells from them what a team's solves come from
   (`docs/engine/precompute.md` # kept solves). the WASM has none of it
 - `build.rs` reads the kits as well: `resonator!` has an arm for each kit that uses it, of what the kit declares
@@ -21,7 +22,7 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 - reading the JSON at build time in place of the first use would save about 1 ms, 4 in a new page: not worth it
 
 # resonators
-- `import/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
+- `extract/data/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
   type, body, max Energy, Forte caps, base stats and talents. a kit writes none of them: `r.element()`, `r.weapon()`,
   `r.body()`, `r.max_energy()`, `r.max_forte()`, `r.stats()` and `r.talents()` read them (`src/gear.rs`). what a loadout
   has past them goes on its gear (the Waybreaker's mechsuit level is its weapon)
@@ -36,15 +37,15 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
 
 # buffs
-`import/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which wuwa_extract writes
-(its `docs/gear.md` # Resonators: what each number is read from, and what is left out). what gives a buff, when it works
-and what ends it early are the kit's:
+`extract/data/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which
+`extract/engine/buffs.py` writes (`docs/extract/gear.md` # Resonators: what each number is read from, and what is left
+out). what gives a buff, when it works and what ends it early are the kit's:
 ```rust
 static S1_CRIT: Effect = Effect { name: "Sanhua S1: Solitude's Embrace", ..B1102.buff(1102901002) };
 static ZHEZHI_OUTRO: Effect = Effect { name: "Zhezhi: Outro", ..buffs!(B1105, 2002202111, 2002202112) };
 static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, ..B1102.buff(1102905001).worn() };
 ```
-- `B1102` is a resonator's table, `import/buffs/1102.json`: a row is not always in the table its number starts with
+- `B1102` is a resonator's table, `extract/data/buffs/1102.json`: a row is not always in the table its number starts with
   (an Outro's is 2002...)
 - `.buff(id)` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether
   a swap ends it. a field the kit writes stands over the row's. a state that pays nothing is a row too, with no stats:
@@ -67,11 +68,11 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   and `sequence_bullet(5, 120999004)` where a skill or a bullet has its own: the import's `"S5"`, `"S3 12101201"` and
   `"S5 bullet 120999004"`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
   a move no other `MulMv` is on
-- before using a row, read what it asks for: `src/phrololab/buffs.py <slug> --show` in wuwa_extract
+- before using a row, read what it asks for: `python -I extract/engine/buffs.py <slug> --show`
 
 # gear
-`import/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which wuwa_extract
-writes from the game's rows (its `docs/gear.md`: making the files, what each row means, what makes one special).
+`extract/data/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which
+`extract/engine/gear.py` writes from the game's rows (`docs/extract/gear.md`: making the files, what makes one special).
 `src/gear.rs` embeds the files, and makes what a name stands for the first time it is used, then keeps it. An entry is
 kept by the game's id, an echo's its monster's, and has its English `name`.
 

@@ -12,7 +12,7 @@ fast.
 | [damage.md](damage.md) | changing a stat, what a hit is paid, how its damage is worked out or summed |
 | [shared-fights.md](shared-fights.md) | adding state to `Fight`, or gear that changes how a fight goes |
 | [search.md](search.md) | changing how the best build is found, or `every` |
-| [data.md](data.md) | reading something new from `import/`, `build.rs`, `gear.rs`, `buffs.rs` |
+| [data.md](data.md) | reading something new from `extract/data/`, `build.rs`, `gear.rs`, `buffs.rs` |
 | [pages.md](pages.md) | changing a request, an answer, the report of a fight, the WASM's functions |
 | [precompute.md](precompute.md) | changing what is solved ahead, or what a team is solved again for |
 | [rules.md](rules.md) | switching a rule of the game on, or asking whether one is worth modelling |
@@ -29,9 +29,9 @@ in `engine/`:
 | `src/resonators/` | one file per resonator, in a folder per attribute; `mod.rs` lists every loadout, `teams.rs` every team, and `shared.rs` has what several kits do alike |
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and what a fight scores: the table after |
-| `build.rs` | turns `import/actions/` and `import/buffs/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
-| `src/buffs.rs` | what a kit takes from `import/buffs/` |
-| `src/gear.rs` | reads the echoes, sonatas and weapons of `import/gear/`, and what each resonator is from `import/resonators.json` |
+| `build.rs` | turns `extract/data/actions/` and `extract/data/buffs/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
+| `src/buffs.rs` | what a kit takes from `extract/data/buffs/` |
+| `src/gear.rs` | reads the echoes, sonatas and weapons of `extract/data/gear/`, and what each resonator is from `extract/data/resonators.json` |
 | `src/site/` | what a page asks and is answered (`docs/engine/pages.md`), the precompute (`docs/engine/precompute.md`) and the `kits` command |
 | `src/wasm.rs` | the functions the WASM exports |
 | `src/main.rs` | the command line below |
@@ -71,7 +71,7 @@ cargo test --release
 cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
-cargo run --release -- kits                      # every press of every kit and echo as JSON, for wuwa_extract to check
+cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/engine/check.py
 cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
                                                  # folder too, only those not kept there (docs/engine/precompute.md)
 cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
@@ -87,6 +87,7 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
   compiles in a fraction of the time and is what the dev server builds, `solve` runs as fast as `release` and builds
   again quickly
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks
+- what a change moves in every team's solves: `python tools/solves.py` (`docs/agents.md` # measuring a change)
 
 # tests
 all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second
@@ -95,7 +96,7 @@ time). 20 of them:
 | file | what it holds the engine to |
 | --- | --- |
 | `teams.rs` | team and loadout lists that hold together: each loadout an id of its own, every listed team with rotations that go together. every press has what the data lacks from its kit, comes out as the data has it, and takes a tag its kit writes on a hit |
-| `gear.rs` | `import/gear/` read whole |
+| `gear.rs` | `extract/data/gear/` read whole |
 | `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it |
 | `page.rs` | answers that don't turn on what was asked before |
 | `every.rs` | the best build at a price against every build tried by hand, for three kinds of team |

@@ -3,16 +3,14 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-EXTRACT = ROOT.parent / "wuwa_extract"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from wuwa_extract import EXTRACT, ROOT, provider  # noqa: E402, F401
+
 SETS = Path(__file__).with_name("sets.json")
-if str(EXTRACT / "src") not in sys.path:
-    sys.path.append(str(EXTRACT / "src"))
 
 
 def set_files(folder: str) -> dict[str, Path]:
     """A client set's skel, atlas and page, by extension, from the newest build that has it."""
-    import provider
     found = Path(provider.served_file("live", "out", os.path.join("convene", "spine", folder)))
     files = {ext: list(found.glob(f"*{ext}")) for ext in (".skel", ".atlas", ".png")}
     if any(len(f) != 1 for f in files.values()):

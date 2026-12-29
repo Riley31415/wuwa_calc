@@ -1,4 +1,4 @@
-"""Static banners: python tools/banners/static.py [id ...] (all without ids) writes assets/webp/banners/static/<id>/,
+"""Static banners: python extract/banners/static.py [id ...] (all without ids) writes assets/webp/banners/static/<id>/,
 for the standard resonators, who have no animated set: art.webp, their see-through convene art, and backdrop.webp, one
 of the game's convene backdrops to lay it over, both the whole 16:9 screen."""
 import base64
@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 import numpy as np
 from PIL import Image
 
-from client import EXTRACT, ROOT
+from client import EXTRACT, ROOT, provider
 
 BACKDROPS = "convene/raw/Client/Content/Aki/UI/UIResources/Common/Image/BgCgBig"
 PAST_ENTRANCE = 6
@@ -26,8 +26,6 @@ STANDARD = {
 
 
 def viewer_server() -> http.server.ThreadingHTTPServer:
-    import provider
-
     class Viewer(http.server.SimpleHTTPRequestHandler):
         def translate_path(self, path):
             parts = path.split("/")
@@ -41,7 +39,7 @@ def viewer_server() -> http.server.ThreadingHTTPServer:
         def log_message(self, *args):
             pass
 
-    handler = functools.partial(Viewer, directory=str(EXTRACT / "src"))
+    handler = functools.partial(Viewer, directory=str(EXTRACT / "export"))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server

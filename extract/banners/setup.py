@@ -1,7 +1,7 @@
 """A resonator's banner art, static and animated, from download to what the page ships (docs/banners.md).
 
-    python tools/banners/setup.py all 1213:C_AnNa_01  # every step below, in order, for Anna off her client set
-    python tools/banners/setup.py banner 1104 1302    # one step; shrink/fit/frame take every set when no id given
+    python extract/banners/setup.py all 1213:C_AnNa_01  # every step below, in order, for Anna off her client set
+    python extract/banners/setup.py banner 1104 1302    # one step; shrink/fit/frame take every set when no id given
 
 The steps, in order: banner, set, shrink, fit, frame. What each does: docs/banners.md.
 """
@@ -182,7 +182,7 @@ def needs_server(step: str) -> None:
 def canvas(browser, query: str) -> Image.Image:
     page = browser.new_page(viewport={"width": 1280, "height": 1280})
     page.add_init_script(GRAB)
-    page.goto(f"{SERVER}tools/banners/animtest.html?{query}")
+    page.goto(f"{SERVER}extract/banners/animtest.html?{query}")
     page.wait_for_function("!!window.__shot", timeout=90000)
     side, data = page.evaluate("window.__shot")
     page.close()

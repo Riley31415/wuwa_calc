@@ -6,13 +6,15 @@ use serde_json::Value;
 use crate::echoes::echo::*;
 use crate::engine::prelude::*;
 
-// Read from `import/gear/` on first use, then kept.
+mod seconds;
+
+// Read from `extract/data/gear/` on first use, then kept.
 pub type Loaded<T> = LazyLock<&'static T>;
 pub type Weapons = Loaded<[Weapon]>;
 
 macro_rules! import {
     ($file:literal) => {
-        LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../import/", $file))).unwrap())
+        LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../extract/data/", $file))).unwrap())
     };
 }
 // By the game's ids.
@@ -73,7 +75,7 @@ fn whole(v: &Value) -> Option<i32> {
     v.as_i64().map(|n| n as i32)
 }
 fn frames(v: &Value) -> Option<i32> {
-    v.as_f64().map(|seconds| (seconds * 60.0).round() as i32)
+    v.as_f64().map(seconds::frames)
 }
 
 macro_rules! named {

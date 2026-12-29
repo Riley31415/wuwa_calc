@@ -6,7 +6,7 @@ web/kept/
 
 engine/target/
 
-tools/banners/models/
+extract/banners/models/
 
 .vscode/*
 !.vscode/tasks.json

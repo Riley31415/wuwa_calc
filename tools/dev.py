@@ -12,9 +12,10 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from banners.client import full_page
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "export" / "banners"))
+from client import full_page  # noqa: E402
+
 WEB = ROOT / "web"
 CRATE = ROOT / "engine"
 SITE = WEB / "dist"
@@ -180,8 +181,8 @@ def _watch_loop() -> None:
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    # what isn't in the built site is served off the repo: assets, tools.
-    # spine/<id>.png is a banner set's full-size page, for tools/banners/
+    # what isn't in the built site is served off the repo: assets, tools, export.
+    # spine/<id>.png is a banner set's full-size page, for extract/banners/
     def translate_path(self, path):
         built = super().translate_path(path)
         within = Path(built).relative_to(SITE)
@@ -332,7 +333,7 @@ def start_watcher(name: str, bin_path: Path, args: list[str]) -> subprocess.Pope
 
 
 def _rust_edited() -> float:
-    sources = [CRATE / "build.rs", CRATE / "Cargo.toml", *(CRATE / "src").rglob("*.rs"), *(ROOT / "import").rglob("*.json")]
+    sources = [CRATE / "build.rs", CRATE / "Cargo.toml", *(CRATE / "src").rglob("*.rs"), *(ROOT / "extract" / "data").rglob("*.json")]
     try:
         return max(p.stat().st_mtime for p in sources)
     except OSError:

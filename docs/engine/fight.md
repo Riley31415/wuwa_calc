@@ -116,7 +116,7 @@ How to write a kit is `docs/resonators.md`, a rotation `docs/rotations.md`. This
 A `Press` is what a fight plays. `Press::new` makes it of the game's rows (`plays`) and what the kit writes over them
 (the `Action` and its `bullets`).
 - all an `Action` leaves out is as its rows have it. a row is a `Play`, one montage of the game's, from a table
-  `build.rs` makes of each file of `import/actions/` (`docs/engine/data.md`). `play(M1310, "...")` finds it by name as
+  `build.rs` makes of each file of `extract/data/actions/` (`docs/engine/data.md`). `play(M1310, "...")` finds it by name as
   the crate compiles, and fails the build where there is no such move
 - it is made once and kept for good (`Made`, `Action::press`), so it can't depend on the fight. what neither the rows
   nor the kit have, such as a hit's element or a press's input, panics there
@@ -276,7 +276,7 @@ its Energy bars hold only what is flat: no condition may ask for Energy, and a L
 off (`rules::STAMINA`: # rules that are off). a kit still writes it: nothing reads it until the switch is on.
 
 one bar for the whole team (`stamina.rs`), as in the game; no row or log shows it. the numbers are the
-client's, in its own units, and its rules are in wuwa_extract's `docs/skills.md` # Stamina
+client's, in its own units, and its rules are in wuwa_extract's `docs/game/skills.md` # Stamina
 - 14000 at most and at the fight's start, 2400 back a second, on the game timer
 - a press's cost is `(Stamina, -n)` in its `casts`, paid as it is cast. a cost needs only 2 on the bar and spends what
   is there, down to 0

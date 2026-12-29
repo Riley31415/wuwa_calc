@@ -52,7 +52,8 @@ fn dodges(moves: &Moves) -> Value {
     [Input::Dodge, Input::PerfectDodge].iter().flat_map(|&on| moves.on(on)).filter_map(named).collect()
 }
 
-// Every press that hits, for wuwa_extract to hold against the game: by the resonator's id, and by the mainslot's.
+// Every press that hits, for `extract/engine/check.py` to hold against the game: by the resonator's id, and by the
+// mainslot's.
 pub fn kits() -> Value {
     let (mut kits, mut echoes) = (Map::new(), Map::new());
     for of in LOADOUTS {

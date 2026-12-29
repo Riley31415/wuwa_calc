@@ -42,19 +42,19 @@ jobs:
             web/dist/solves
             web/dist/wasm
             web/dist/hashes.json
-          key: solves-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**', 'web/build/solved.mjs') }}
+          key: solves-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'extract/data/**', 'web/build/solved.mjs') }}
       # every team's solve in the last run that succeeded, each kept by what it came from
       - if: steps.solves.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: web/kept
-          key: kept-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**') }}
+          key: kept-${{ env.SOLVES }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'extract/data/**') }}
           restore-keys: kept-${{ env.SOLVES }}-
       - if: steps.solves.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: engine/target
-          key: rust-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'import/**') }}
+          key: rust-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('engine/**', 'extract/data/**') }}
           restore-keys: rust-${{ env.RUSTUP_TOOLCHAIN }}-
       - if: steps.solves.outputs.cache-hit != 'true'
         run: |
