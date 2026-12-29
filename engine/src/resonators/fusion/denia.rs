@@ -98,16 +98,15 @@ const LAY_BREAKDOWN_3: Hook = |f| lay_every_2s(f, &BREAKDOWN_3_GAP, 1);
 const LAY_MIDAIR_3: Hook = |f| lay_every_2s(f, &MIDAIR_3_GAP, 1);
 const LAY_EROSION_FIELD: Hook = |f| lay_every_2s(f, &EROSION_FIELD_GAP, 2);
 
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Stagecraft Form 1",
     plays: &[play(M1211, "1211001 AM_AttackI-01")],
     cast_position: Grounded,
     lacks: &[&BREAKDOWN_FORM],
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..STAGECRAFT_BASIC
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Stagecraft Form 2",
     plays: &[play(M1211, "1211002 AM_AttackI-02")],
@@ -129,29 +128,27 @@ static BA4: Action = Action {
     ..STAGECRAFT_BASIC
 };
 static HA: Action = Action { label: "Stagecraft Form", plays: &[play(M1211, "1211011 AM_Hold01")], ..IN_STAGECRAFT };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Stagecraft Form Plunge",
     plays: &[play(M1211, "1211021 AM_AirAttack_Start"), play(M1211, "1211021 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     lacks: &[&BREAKDOWN_FORM],
+    also: &[Input::SwapIn],
     ..IN_STAGECRAFT
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action =
     Action { label: "Stagecraft Form 3", plays: &[play(M1211, "1211031 AM_AttackI-03_limit")], ..IN_STAGECRAFT };
 
-const UBA1_DEF: Action = Action {
+static UBA1: Action = Action {
     label: "Breakdown Form 1",
     plays: &[play(M1211, "1211005 AM_AttackII_01")],
     casts: &[(Forte1, -18.0)],
     cast_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..BREAKDOWN_BASIC
 };
-static UBA1: Action = UBA1_DEF;
-static UBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&UBA1), ..UBA1_DEF };
 static UBA2: Action = Action {
     label: "Breakdown Form 2",
     plays: &[play(M1211, "1211006 AM_AttackII_02")],
@@ -216,16 +213,15 @@ static UHA: Action = Action {
     cast_position: Grounded,
     ..IN_BREAKDOWN
 };
-const UMHA_DEF: Action = Action {
+static UMHA: Action = Action {
     label: "Breakdown Form",
     plays: &[play(M1211, "1211022 AM_AirAttack_Start02"), play(M1211, "1211022 AM_AirAttack_End02 midair")],
     casts: &[(Forte1, -37.0)],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..IN_BREAKDOWN
 };
-static UMHA: Action = UMHA_DEF;
-static UMHA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&UMHA), ..UMHA_DEF };
 const BREAKDOWN_COUNTER: Action = Action { casts: &[(Forte1, -52.0)], ..IN_BREAKDOWN };
 static UDC: Action = Action {
     label: "Breakdown Form 3",
@@ -620,54 +616,16 @@ static S6_STRAIN: Gear = Gear {
 };
 
 pub static DENIA_RESONATOR: Resonator = Resonator {
-    id: 1211,
-    name: "Denia",
     gear: Gear {
         name: "Denia",
         at_start: &[Change { gives: &[own(&STAGECRAFT_FORM), own(&DARK_CORE_REGEN)], ..CHANGE }],
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([100.0, 100.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &UBA1,
-        &UBA1_SWAP_IN,
-        &UBA2,
-        &UBA3,
-        &UBA4,
-        &UMBA1,
-        &UMBA2,
-        &UMBA3,
-        &UMBA4,
-        &UHA,
-        &UMHA,
-        &UMHA_SWAP_IN,
-        &UDC,
-        &UMDC,
-        &PHANTOM_BUBBLE,
-        &BECKON,
-        &BANISH1,
-        &BANISH2,
-        &FINAL_ACT_STAGECRAFT,
-        &FINAL_ACT_BREAKDOWN,
-        &ITS_BEEN_A_WHILE,
-        &KNOCK_KNOCK,
-        &UNFINISHED_LIES,
-    ],
-    ..RESONATOR
+    ..resonator!(1211, "Denia")
 };
 
 const WEAPONS: &[&Weapons] = &[&FORGED_DWARF_STAR, &COSMIC_RIPPLES, &BOSON_ASTROLABE, &STRINGMASTER, &AUGMENT];
-const SEQUENCES: &[G] = &[&S1, &S2, &S3, &S4, &S5, &S6];
 fn visit(basics: Vec<Word>, echoes: Vec<Word>) -> Vec<Word> {
     let nuke = rotation![BANISH1, BANISH2, FINAL_ACT_BREAKDOWN];
     [rotation![FINAL_ACT_STAGECRAFT], basics, nuke, echoes, rotation![UNFINISHED_LIES]].concat()
@@ -709,7 +667,6 @@ pub static DENIA_BURST: Loadout = Loadout {
             vec![[opener(), short].concat(), [opener(), long].concat()]
         }
     },
-    sequences: SEQUENCES,
     mode: Some(&MODE_BURST),
     ..LOADOUT
 };
@@ -736,7 +693,6 @@ pub static DENIA_STRAIN: Loadout = Loadout {
             [rotation![SWAP_IN, BA1, ITS_BEEN_A_WHILE], main].concat()
         }]
     },
-    sequences: SEQUENCES,
     mode: Some(&MODE_STRAIN),
     ..LOADOUT
 };

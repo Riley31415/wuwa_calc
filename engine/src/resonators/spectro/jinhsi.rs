@@ -270,8 +270,8 @@ fn release_incandescence(f: &mut Fight) {
     }
 }
 
-static RADIANT_SURGE: Gear = Gear { name: "Inherent: Radiant Surge", stats: &[(DmgBonus, 20.0, SPECTRO)], ..PIECE };
-static CONVERGED_FLASH: Gear = Gear {
+static INHERENT_1: Gear = Gear { name: "Inherent: Radiant Surge", stats: &[(DmgBonus, 20.0, SPECTRO)], ..PIECE };
+static INHERENT_2: Gear = Gear {
     name: "Inherent: Converged Flash",
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&LOONGS_HALO]),
@@ -340,8 +340,6 @@ static S6: Gear = Gear { name: "Jinhsi S6: Thawing Triumph", stats: &[(MulMv, 45
 
 static MATRIX: Gear = Gear { name: "Jinhsi: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static JINHSI_RESONATOR: Resonator = Resonator {
-    id: 1304,
-    name: "Jinhsi",
     gear: Gear {
         name: "Jinhsi",
         at_start: &[Change { gives: &[own(&ERAS_IN_UNITY)], ..CHANGE }],
@@ -359,37 +357,7 @@ pub static JINHSI_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&RADIANT_SURGE, &CONVERGED_FLASH],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &DC,
-        &TRAILING_LIGHTS_OF_EONS,
-        &OVERFLOWING_RADIANCE,
-        &INCARNATION1,
-        &INCARNATION2,
-        &INCARNATION3,
-        &INCARNATION4,
-        &INCARNATION2_SWAP_IN,
-        &INCARNATION3_SWAP_IN,
-        &INCARNATION4_SWAP_IN,
-        &INCARNATION_HEAVY,
-        &INCARNATION_HEAVY_SWAP_IN,
-        &INCARNATION_COUNTER,
-        &CRESCENT_DIVINITY,
-        &ILLUMINOUS_EPIPHANY,
-        &PURGE_OF_LIGHT,
-        &LOONGS_HALO,
-        &TEMPORAL_BENDER_CAST,
-        &ILLUMINOUS_EPIPHANY_UNISON,
-        &TEMPORAL_BENDER_UNISON,
-    ],
-    ..RESONATOR
+    ..resonator!(1304, "Jinhsi")
 };
 
 fn incarnation() -> Vec<Word> {
@@ -430,7 +398,6 @@ const JINHSI_LOADOUT: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Skill, Sub::FlatAtk, Sub::Liberation, Sub::Basic])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static JINHSI: Loadout = Loadout {

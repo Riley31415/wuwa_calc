@@ -26,16 +26,15 @@ static GUTS: Gear = Gear { name: "Rebecca: Guts", stats: &[(DefIgnore, 15.0, ANY
 const TO_GUTS: &[Change] = &[Change { takes: &[own(&HUNTRESS)], gives: &[own(&GUTS)], ..CHANGE }];
 const TO_HUNTRESS: &[Change] = &[Change { takes: &[own(&GUTS)], gives: &[own(&HUNTRESS)], ..CHANGE }];
 
-const HBA1_DEF: Action = Action {
+static HBA1: Action = Action {
     label: "Huntress 1",
     plays: &[play(M1308, "1308101 AM_Attack01_S")],
     cast_position: Grounded,
     lacks: &[&GUTS],
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..HUNTRESS_BASIC
 };
-static HBA1: Action = HBA1_DEF;
-static HBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&HBA1), ..HBA1_DEF };
 static HBA2: Action =
     Action { label: "Huntress 2", plays: &[play(M1308, "1308102 AM_Attack02_S")], after: &[&HBA1], ..HUNTRESS_BASIC };
 static HBA3: Action = Action {
@@ -64,40 +63,37 @@ static EAT_LEAD: Action = Action {
     after: &[&HHA],
     ..IN_HUNTRESS
 };
-const HMA_DEF: Action = Action {
+static HMA: Action = Action {
     label: "Huntress Plunge",
     plays: &[play(M1308, "1308131 AM_AirAttack_End_S midair")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..HUNTRESS_BASIC
 };
-static HMA: Action = HMA_DEF;
-static HMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&HMA), ..HMA_DEF };
 
-const GBA1_DEF: Action = Action {
+static GBA1: Action = Action {
     label: "Guts 1",
     plays: &[play(M1308, "1308001 AM_Attack01_M")],
     cast_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..GUTS_BASIC
 };
-static GBA1: Action = GBA1_DEF;
-static GBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&GBA1), ..GBA1_DEF };
 static GBA2: Action =
     Action { label: "Guts 2", plays: &[play(M1308, "1308002 AM_Attack02_M")], after: &[&GBA1], ..GUTS_BASIC };
 static GBA3: Action =
     Action { label: "Guts 3", plays: &[play(M1308, "1308003 AM_Attack03_M")], after: &[&GBA2], ..GUTS_BASIC };
 static GHA: Action = Action { label: "Guts", plays: &[play(M1308, "1308011 AM_Attack_Hold_M")], ..IN_GUTS };
-const GMA_DEF: Action = Action {
+static GMA: Action = Action {
     label: "Guts Plunge",
     plays: &[play(M1308, "1308031 AM_AirAttack_End_M midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..GUTS_BASIC
 };
-static GMA: Action = GMA_DEF;
-static GMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&GMA), ..GMA_DEF };
 
 static SKILL_COOLDOWN: Cooldown = Cooldown { frames: 60, ..COOLDOWN };
 static BIG_BOOMIN_TIME: Action = Action {
@@ -550,8 +546,6 @@ static BANG_BANG_BANG_STRIKE: Action = Action {
 };
 
 pub static REBECCA_RESONATOR: Resonator = Resonator {
-    id: 1308,
-    name: "Rebecca",
     gear: Gear {
         name: "Rebecca",
         on_start: Some(|f| f.set_forte(2, FULL_HOT_HAND)),
@@ -577,44 +571,8 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([12000.0, FULL_HOT_HAND, 0.0]),
-    actions: &[
-        &HBA1,
-        &HBA1_SWAP_IN,
-        &HBA2,
-        &HBA3,
-        &HHA,
-        &EAT_LEAD,
-        &HMA,
-        &HMA_SWAP_IN,
-        &HUNTRESS_DODGE,
-        &HUNTRESS_DODGE_FORWARD,
-        &COMIN_IN_HOT,
-        &GBA1,
-        &GBA1_SWAP_IN,
-        &GBA2,
-        &GBA3,
-        &GHA,
-        &GMA,
-        &GMA_SWAP_IN,
-        &GUTS_DODGE,
-        &GUTS_DODGE_FORWARD,
-        &BIG_BOOMIN_TIME,
-        &COME_N_GET_ME,
-        &RAT_TAT_TAT,
-        &BANG_BANG_BANG,
-        &PARTY_TIL_DAWN,
-        &VOLLEY1,
-        &VOLLEY2,
-        &VOLLEY3,
-        &BOOM,
-        &BOOM_EARLY,
-        &YO_BIG_BOOMIN_TIME,
-        &HEY_LEADHEAD,
-        &PREEM_CHOOM,
-    ],
-    ..RESONATOR
+    ..resonator!(1308, "Rebecca")
 };
 
 static ADAM_SMASHER_REBECCA: Loaded<Action> = Loaded::new(|| {
@@ -689,6 +647,5 @@ pub static REBECCA: Loadout = Loadout {
         ];
         vec![[first, finish.clone(), second, finish].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

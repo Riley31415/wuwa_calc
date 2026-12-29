@@ -271,7 +271,7 @@ static RAIN_SOAKED_COVENANT: Gear = Gear {
     stats: &[(DmgBonus, 50.0, ELECTRO)],
     ..BUFF
 };
-static RAIN_SOAKED_INHERENT: Gear = Gear {
+static INHERENT_1: Gear = Gear {
     name: "Inherent: Rain-Soaked Covenant",
     grants: &[Change { when: INTROS, gives: &[own(&RAIN_SOAKED_COVENANT)], ..CHANGE }],
     at_cast: &[Change {
@@ -304,7 +304,7 @@ static SEAL_MASTER: Gear = Gear {
 
 static ALIGNED_SEALS: Gear = Gear { name: "Suoming: Aligned Seals", duration: Duration::Frames(60 * 30), ..BUFF };
 static SEAL_LOCK: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
-static SUNKEN_SEAL: Gear = Gear {
+static INHERENT_2: Gear = Gear {
     name: "Inherent: Sunken Seal, Forged Lock",
     grants: &[Change {
         when: Trigger::Action(&[&LIBERATION_CAST, &ENGRAVED_HEART]),
@@ -385,8 +385,6 @@ static S6: Gear = Gear {
 static FREQUENCY_BREAK: Action =
     Action { blocks: Blocks { swap: Some(92), ..BLOCKS }, timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 pub static SUOMING_RESONATOR: Resonator = Resonator {
-    id: 1312,
-    name: "Suoming",
     gear: Gear {
         name: "Suoming",
         at_start: &[Change { gives: &[own(&BOON_REACTOR), own(&AWAKENED_MIND)], ..CHANGE }],
@@ -397,38 +395,7 @@ pub static SUOMING_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&RAIN_SOAKED_INHERENT, &SUNKEN_SEAL],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &UBA1,
-        &UBA1_SWAP_IN,
-        &UBA2,
-        &UBA3,
-        &UBA4,
-        &UHA1,
-        &UHA2,
-        &UDC,
-        &RIFT_CLEAVER,
-        &CRIMSON_GLEAM_PARRY,
-        &LIBERATION_CAST,
-        &INTRO_FLASH_RIFT,
-        &INTRO_SEALED_DELUSION,
-        &INTRO_THUNDER_RENDING,
-        &INTRO_WHIRLING_THUNDER,
-        &SEALED_DELUSION,
-        &UNFORSAKEN_MIND,
-        &ENGRAVED_HEART,
-        &CANOPY_RUMBLE_CAST,
-        &CANOPY_RUMBLE_UNISON,
-        &FREQUENCY_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1312, "Suoming")
 };
 
 fn mainstats() -> Vec<Vec<Main>> {
@@ -441,7 +408,6 @@ const SUOMING_LOADOUT: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static SUOMING: Loadout = Loadout {

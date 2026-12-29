@@ -23,6 +23,8 @@ pub struct Resonator {
     pub chafe: Option<&'static [Action]>,
     pub matrix: Option<G>,
     pub inherents: [G; 2],
+    // None, or all six.
+    pub sequences: &'static [G],
     // In place of the import's: its presses are another body's, or it counts a gauge its own way.
     pub body: Option<Body>,
     pub max_forte: Option<[f64; 3]>,
@@ -39,10 +41,20 @@ pub const RESONATOR: Resonator = Resonator {
     chafe: None,
     matrix: None,
     inherents: [&NOTHING; 2],
+    sequences: &[],
     body: None,
     max_forte: None,
     actions: &[],
 };
+impl Resonator {
+    // What it can be told to press: not what comes of a press, nor what stands in for one where it is written.
+    pub fn presses(&self) -> impl Iterator<Item = &'static Action> {
+        self.actions.iter().copied().filter(|a| a.resolve.is_none() && a.press().input != Input::None)
+    }
+}
+// `resonator!(id, name)`: a kit's `INHERENT_1` and `_2`, its `S1` to `S6` and every `Action` it declares, by `build.rs`.
+include!(concat!(env!("OUT_DIR"), "/kits.rs"));
+pub(crate) use resonator;
 // What every resonator has of its own.
 pub const INNATE: &[StatLine] = &[
     (Stat::CritRate, 5.0, ANY),
@@ -98,7 +110,7 @@ pub struct Moves {
 impl Moves {
     pub fn new(resonator: &'static Resonator, mainslot: &'static Mainslot) -> Moves {
         let mut by: [Vec<P>; INPUTS] = std::array::from_fn(|_| Vec::new());
-        for a in resonator.actions {
+        for a in resonator.presses() {
             for p in std::iter::once(a.press()).chain(a.also.iter().map(|&input| a.also_on(input).press())) {
                 by[p.input as usize].push(p);
             }
@@ -113,8 +125,8 @@ impl Moves {
         for list in &mut by {
             list.sort_by_key(|p| -p.input_priority);
         }
-        let pays = |a: &&'static Action| a.press().cast == Cast::Liberation && a.press().gives[Kind::Concerto] > 0.0;
-        Moves { by, liberation_pays: resonator.actions.iter().any(pays) }
+        let pays = |a: &'static Action| a.press().cast == Cast::Liberation && a.press().gives[Kind::Concerto] > 0.0;
+        Moves { by, liberation_pays: resonator.presses().any(pays) }
     }
     pub fn on(&self, input: Input) -> &[P] {
         &self.by[input as usize]

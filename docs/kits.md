@@ -102,16 +102,19 @@ taken as given about the fight or the player:
 | Iuno | From Gloom to Gleam lands at the handoff, as when she leaves during Absolute Fullness (`GA_ExitSkill_Younuo`). left at any other time, as 14102's S6 rotation does, her own montage lands it on 41 (1410701) |
 | Luuk | S6's 2 extra Interfered stacks are counted in his own Tune Strain payout alone: 1510010132 (effect 109) is a further effect of 1510010131, and the text has only his damage count them. the server runs it |
 | Carlotta | Final Bow's 80% is from the text: 11070620020 and 11070610010 carry the state, but no buff row holds the 80%. her buff rows were searched, the damage formula was not |
-| Carlotta | Twilight Tango runs 10s from Era of New Wave: in the game the 4th Death Knell starts a fresh 10s (11070910004 into 11070910003) |
-| Zhezhi | Flourish's +15 Energy (1105001031) is taken on her Intro's cast: what gives it was not found in her montages, abilities, bullets or skills. the text gives it to the incoming resonator |
-| Lucilla | Reminiscence is taken as Letting It Go is cast: the game takes it at the skill's end (1109201002, `SkillEndBuff` of 1109103) |
 | Hiyuki | the Iai Stance is kept at 100 Frostheart or more: in the game it also ends when a stance dodge or an Iai runs out with nothing following. it only decides which press is valid |
 | Lupa | Set the Arena Ablaze (12076120001) is removed when the Dance (1207513, 1207612) ends with her on the field (`SkillEndBuff` 12076120004), so it stays only if she leaves during it. the kit always gives it: every rotation swaps out right after the Dance |
 | Lupa | Wildfire Banner's 8s run from the cast: the game's start 6 to 38 frames into it, by a montage notify |
 | Jingran | S2's Netherworld's Boon runs its 4s from the fight's first frame: the game's start on entering combat (1212900204) |
 | Aemeath | Instant Response's and Brilliance's Synchronization comes in the game as the released heavy starts (20000, 10000): the kit pays it at the press's cast, when the charge starts |
 | Aemeath | Unbound (60s) running out by itself also takes Instant Response in the game (`RemovalTagIgnores` of 1210021011): the kit doesn't |
-| Brant, Encore, Jingran | `expiresBy` 1 is in the import for 1206999013, 1203901002, 1203906002 and 1212900819 and not in their kits (`expires_by`): not measured |
+| every kit | `import/buffs` has `expiresBy` 1 on 48 rows that store 0 (`StackExpirationRemoveNumber`): wuwa_extract's `configkit.json` predates a fix in `kitbuild/Kit.cs`. a kit that reads one writes `expires_by: 0` over it until the import is written again; Brant's, Encore's and Jingran's (1206999013, 1203901002, 1203906002, 1212900819) are not read yet |
+| Suisui | Roaming Transcendent's 12% is paid for 30s. in the game it asks for Reflecting Shadows (1110100730), 6s from the Outro and again from each Plume Step (12s from the third with S1), so without S1 it can end about 6s sooner. when a Plume Step's touch lands was not traced |
+| Suisui | Enrichment is 2 stacks the team shares: in the game each teammate holds one (1110100101) |
+| Lingyang | what readies Feral Roars was not found: 1104044002 looks like it, but nothing names it and it goes as Furious Punches' state does. his rows, skills, bullets, passives, montages and abilities were searched |
+| Zhezhi | Phantasmic Imprint's 3 stacks and 15s are from the text: the imprint is a summoned body, and no buff row holds it |
+| Sanhua | the Glacier lasts 5s and the Thorn and Prism until detonated: their bullets last 6.5s (1102030001), 8.1s (1102040001) and 5.7s (1102020002) |
+| Carlotta, Zhezhi | the Matrix buffs' rows were not looked for |
 | Phrolova | Hecate's first attack after Waltz of Forsaken Depths comes at its end, 240. in the game the Waltz has her play 1608941 (`AM_Show`) from 232, whose priority drops from 5 only 30 frames in, so an attack (priority 2, enhanced 4) can't start before 262 unless the time stop holds that clock another way |
 | Phrolova | Hecate's montages (`BP_Fuluoluo_HekateBurst`, beta 4.0.3) drop their priority at 34 (1), 40 (2), 90 (Strings), 70 (Winds, Cadenza); the kit starts the next at 40, 49, 91, 71. how soon her behaviour tree starts one after that isn't known: the tree was not found in her skill table, montages or the config tables |
 | Danjin | S4's Crit. Rate needs 60 Ruby Blossom (1602310504, from 49.99% of the gauge), the kit asks for more than 60. Chaoscleave and Scatterbloom hold theirs as a `SkillBuff` (1602310506), so it goes at their end; the kit takes it on her next other cast |
@@ -145,6 +148,7 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 ## departures from the game
 | kit | what differs |
 |---|---|
+| Zhezhi | Flourish's +15 Energy (1105001031) is taken on the next Intro's cast: the game gives it with the Outro's buffs (2002202110), as that Intro lands |
 | Rebecca | both Intros share a 24s cooldown the game does not have (1308501 and 1308511 list none): it keeps her from arriving before Hot Hand is back at 120, which her rotations count on. Only five teams at S6R5 ever meet it |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
 

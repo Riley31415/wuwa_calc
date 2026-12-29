@@ -29,10 +29,13 @@ static SANGUINE_READY: Gear = Gear {
 };
 const READIES_EROSION: Gear = Gear { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
 
-const BA1_DEF: Action =
-    Action { label: "Execution 1", plays: &[play(M1602, "1602001 AM_Attack01")], cast_position: Grounded, ..ACTION };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
+static BA1: Action = Action {
+    label: "Execution 1",
+    plays: &[play(M1602, "1602001 AM_Attack01")],
+    cast_position: Grounded,
+    also: &[Input::SwapIn],
+    ..ACTION
+};
 static BA2: Action = Action {
     label: "Execution 2",
     plays: &[play(M1602, "1602002 AM_Attack02")],
@@ -49,15 +52,14 @@ static BA3: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Execution Plunge",
     plays: &[play(M1602, "1602021 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static HA: Action = Action { label: "Execution", plays: &[play(M1602, "1602100 AM_Burst_Attack01")], ..ACTION };
 static RUBY_SHADES: Action =
     Action { label: "Ruby Shades", plays: &[play(M1602, "1602024 AM_LimitAttack")], gear: READIES_EROSION, ..ACTION };
@@ -256,38 +258,7 @@ static S6_TEAM: Gear = Gear {
 };
 
 static DANJIN_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
-pub static DANJIN_RESONATOR: Resonator = Resonator {
-    id: 1602,
-    name: "Danjin",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Danjin", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &HA,
-        &RUBY_SHADES,
-        &CARMINE_GLEAM,
-        &CRIMSON_EROSION1,
-        &CRIMSON_EROSION2,
-        &SANGUINE_PULSE1,
-        &SANGUINE_PULSE2,
-        &SANGUINE_PULSE3,
-        &CHAOSCLEAVE,
-        &SCATTERBLOOM,
-        &FULL_CHAOSCLEAVE,
-        &FULL_SCATTERBLOOM,
-        &CRIMSON_BLOOM,
-        &VINDICATION,
-        &DUALITY,
-        &DANJIN_BREAK,
-    ],
-    ..RESONATOR
-};
+pub static DANJIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1602, "Danjin") };
 
 pub static DANJIN: Loadout = Loadout {
     id: 16021,
@@ -326,6 +297,5 @@ pub static DANJIN: Loadout = Loadout {
             DUALITY,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

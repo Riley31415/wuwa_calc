@@ -25,7 +25,7 @@ pub fn deals(f: &Fight) -> bool {
 }
 
 // Whether whoever put up the running gear has answered nothing for a second, which this then does.
-static ANSWERED: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
+static ANSWERED: Gear = Gear { duration: Duration::Frames(60), ..MARKER };
 pub fn once_a_second(f: &mut Fight) -> bool {
     let who = f.source_of(f.gear).unwrap_or(f.who);
     let ready = f.stacks_on(who, &ANSWERED) == 0;

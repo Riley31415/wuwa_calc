@@ -31,15 +31,14 @@ static BA4: Action =
 static BA5: Action =
     Action { label: "Probe 5", plays: &[play(M1305, "1305005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action { label: "Probe", plays: &[play(M1305, "1305021 AM_Attack11")], ..ACTION };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Probe Plunge",
     plays: &[play(M1305, "1305043 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action { label: "Probe", plays: &[play(M1305, "1305020 AM_Attack05_LimitDodge")], ..ACTION };
 static DEDUCTION: Action = Action { label: "Deduction", plays: &[play(M1305, "1305051 AM_Skill01_Ground")], ..ACTION };
 static DECIPHER: Action = Action {
@@ -58,16 +57,15 @@ static COGITATION_MODEL: Action = Action {
     ..ACTION
 };
 const PIVOT: Action = Action { node: Node::Liberation, holds: &[&INTUITION], ..BASIC_ATTACK };
-const PIVOT1_DEF: Action = Action {
+static PIVOT1: Action = Action {
     label: "Pivot: Impale 1",
     plays: &[play(M1305, "1305011 AM_Attack03_Pro")],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
     cast_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..PIVOT
 };
-static PIVOT1: Action = PIVOT1_DEF;
-static PIVOT1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&PIVOT1), ..PIVOT1_DEF };
 static PIVOT2: Action =
     Action { label: "Pivot: Impale 2", plays: &[play(M1305, "1305012 AM_Attack04_Pro")], after: &[&PIVOT1], ..PIVOT };
 static PIVOT3: Action = Action {
@@ -234,39 +232,7 @@ static S6: Gear = Gear {
 };
 
 static MATRIX: Gear = Gear { name: "Xiangli Yao: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
-pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator {
-    id: 1305,
-    name: "Xiangli Yao",
-    gear: Gear { name: "Xiangli Yao", ..PIECE },
-    matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &BA5,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &DEDUCTION,
-        &DECIPHER,
-        &COGITATION_MODEL,
-        &PIVOT1,
-        &PIVOT1_SWAP_IN,
-        &PIVOT2,
-        &PIVOT3,
-        &UNFATHOMED,
-        &DIVERGENCE,
-        &LAW_OF_REIGNS,
-        &REVAMP,
-        &PRINCIPLE,
-        &CHAIN_RULE,
-    ],
-    ..RESONATOR
-};
+pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1305, "Xiangli Yao") };
 
 pub static XIANGLI_YAO: Loadout = Loadout {
     id: 13051,
@@ -296,6 +262,5 @@ pub static XIANGLI_YAO: Loadout = Loadout {
             CHAIN_RULE,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

@@ -307,43 +307,7 @@ static S4: Gear = Gear {
 static S5: Gear = Gear { name: "Calcharo S5: Unconventional Compact", stats: &[(DmgBonus, 50.0, INTRO)], ..PIECE };
 static S6: Gear = Gear { name: "Calcharo S6: The Ultimatum", ..PIECE };
 
-pub static CALCHARO_RESONATOR: Resonator = Resonator {
-    id: 1301,
-    name: "Calcharo",
-    tier: Rarity::FreeS0,
-    gear: Gear { name: "Calcharo", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &DC,
-        &EXTERMINATION_ORDER1,
-        &EXTERMINATION_ORDER2,
-        &EXTERMINATION_ORDER3,
-        &MERCY,
-        &PHANTOM_ETCHING,
-        &HOUNDS_ROAR1,
-        &HOUNDS_ROAR2,
-        &HOUNDS_ROAR3,
-        &HOUNDS_ROAR4,
-        &HOUNDS_ROAR5,
-        &DEATHBLADE_HEAVY,
-        &DEATHBLADE_COUNTER,
-        &DEATH_MESSENGER,
-        &WANTED_OUTLAW,
-        &INTERRUPTED_INTRO,
-        &NECESSARY_MEANS,
-        &SHADOWY_RAID,
-        &DODGED,
-        &DODGED_FORWARD,
-    ],
-    ..RESONATOR
-};
+pub static CALCHARO_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1301, "Calcharo") };
 
 pub static CALCHARO: Loadout = Loadout {
     id: 13011,
@@ -379,6 +343,5 @@ pub static CALCHARO: Loadout = Loadout {
         let close = rotation![MERCY, NM_MEPHIS.insta(), SHADOWY_RAID];
         vec![[opening, to_messenger.clone(), to_messenger, close].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

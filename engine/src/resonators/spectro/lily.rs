@@ -367,8 +367,6 @@ static INHERENT_2: Gear = Gear { name: "Inherent: Flowers for You", ..PIECE };
 
 const BOTH_ENDS: Trigger = Trigger::Any(&[FINALES, ETERNALS]);
 pub static LILY_RESONATOR: Resonator = Resonator {
-    id: 1512,
-    name: "Lily",
     gear: Gear {
         name: "Lily",
         converts: &[
@@ -377,34 +375,8 @@ pub static LILY_RESONATOR: Resonator = Resonator {
         ],
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([300.0, 300.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &NIGHTMARE_BLEND,
-        &REVERIE_BLEND,
-        &WOVEN_FAIRYTALE_BASE,
-        &WOVEN_FAIRYTALE_S3,
-        &WOVEN_PHANTASM_BASE,
-        &WOVEN_PHANTASM_S3,
-        &FAIRYTALES_FINALE,
-        &PHANTASMS_END,
-        &INTO_THE_DREAM_CRADLE,
-        &FIRST_BLOOM,
-        &BLOOMING_FRAGRANCE,
-        &ETERNAL_BLOOM_PHANTASM,
-        &ETERNAL_BLOOM_FAIRYTALE,
-        &WAKE_UP_PHANTASM,
-        &WAKE_UP_FAIRYTALE,
-    ],
-    ..RESONATOR
+    ..resonator!(1512, "Lily")
 };
 
 fn visit(opening: Vec<Word>, fairytale: bool) -> Vec<Word> {
@@ -466,6 +438,5 @@ pub static LILY: Loadout = Loadout {
         .concat();
         vec![s3, base]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

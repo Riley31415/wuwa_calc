@@ -38,7 +38,7 @@ impl Cost {
     }
     // None where they can't be played at a sequence that low.
     pub fn sequence(&self, of: &'static Loadout, holds: bool) -> Option<usize> {
-        let most = of.sequences.len();
+        let most = of.resonator.sequences.len();
         let at = base_sequence(of).max(self.of(holds).0).min(most);
         (at >= of.min_sequence()).then_some(at)
     }
@@ -56,5 +56,5 @@ pub fn base_sequence(of: &Loadout) -> usize {
         Rarity::FreeS6 => 6,
         Rarity::FreeS2 => 2,
     };
-    given.min(of.sequences.len())
+    given.min(of.resonator.sequences.len())
 }

@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1105, buff};
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{EMPYREAN_ANTHEM, NM_LAMPY, NM_LAMPY_MAINSLOT};
@@ -10,8 +12,18 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, VARIATION};
 
-static PHANTASMIC_IMPRINT: Gear =
-    Gear { name: "Zhezhi: Phantasmic Imprint", max_stacks: 3, duration: Duration::Frames(60 * 15), ..BUFF };
+static PHANTASMIC_IMPRINT: Gear = Gear {
+    name: "Zhezhi: Phantasmic Imprint",
+    rows: rows(&[]),
+    max_stacks: 3,
+    duration: Duration::Frames(60 * 15),
+    at_cast: &[Change {
+        when: Trigger::Action(&[&STROKE_OF_GENIUS, &CREATIONS_ZENITH]),
+        takes: &[own(&PHANTASMIC_IMPRINT).n(1)],
+        ..CHANGE
+    }],
+    ..BUFF
+};
 
 static BA1: Action = Action {
     label: "Dimming Brush 1",
@@ -42,14 +54,13 @@ static BA3: Action = Action {
     ..ACTION
 };
 
-const MA1_DEF: Action = Action {
+static MA1: Action = Action {
     label: "Dimming Brush 1",
     plays: &[play(M1105, "1105007 AM_Attack02_Air")],
     cast_position: Midair,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA1: Action = MA1_DEF;
-static MA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA1), ..MA1_DEF };
 static MA2: Action = Action {
     label: "Dimming Brush 2",
     plays: &[play(M1105, "1105004 AM_Airattack_End midair")],
@@ -99,7 +110,6 @@ static STROKE_OF_GENIUS: Action = Action {
     plays: &[play(M1105, "1105110 AM_Skill03")],
     end_position: Grounded,
     casts: &[(Forte2, 1.0)],
-    gear: Gear { at_cast: &[Change { takes: &[own(&PHANTASMIC_IMPRINT).n(1)], ..CHANGE }], ..BUFF },
     ..IMPRINT_SKILL
 };
 static CREATIONS_ZENITH: Action = Action {
@@ -108,10 +118,7 @@ static CREATIONS_ZENITH: Action = Action {
     input_priority: 1,
     needs: &[Need::Least(Forte2, 2.0)],
     casts: &[(Forte2, -2.0)],
-    gear: Gear {
-        at_cast: &[Change { takes: &[own(&PHANTASMIC_IMPRINT).n(1)], gives: &[own(&IVORY_HERALD)], ..CHANGE }],
-        ..BUFF
-    },
+    gear: Gear { at_cast: &[Change { gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF },
     ..IMPRINT_SKILL
 };
 static CONJURATION: Action = Action {
@@ -166,19 +173,23 @@ const ZENITH_HERALD_PLAY: Play = Play { hits: &[ZENITH_S6_PLAY.hits[1]], ..ZENIT
 static ZENITH_HERALD: Action = Action { plays: &[ZENITH_HERALD_PLAY.apart()], ..IVORY_HERALD_S6 };
 static INKLIT_SPIRITS: Gear = Gear {
     name: "Zhezhi: Inklit Spirits",
+    rows: rows(&["1105040011", "1105040014"]),
     max_stacks: 27,
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| answer_field(f, &SPIRIT_ANSWERS, &[&INKLIT_SPIRIT, &INKLIT_SPIRIT_S5])),
     lost_with_it: &[&SPIRIT_ANSWERS],
     ..BUFF
 };
-static SPIRIT_ANSWERS: Gear = answering(&ZHEZHI_RESONATOR, &INKLIT_SPIRIT, |f| {
-    f.remove_on(f.team(), &INKLIT_SPIRITS, 1);
-    let zhezhi = f.member_of(&ZHEZHI_RESONATOR);
-    if f.team_stacks(&INKLIT_SPIRITS) % 3 == 0 && f.stacks_on(zhezhi, &S5) > 0 {
-        f.queue_on(zhezhi, &INKLIT_SPIRIT_S5);
-    }
-});
+static SPIRIT_ANSWERS: Gear = Gear {
+    rows: rows(&["1105040013"]),
+    ..answering(&ZHEZHI_RESONATOR, &INKLIT_SPIRIT, |f| {
+        f.remove_on(f.team(), &INKLIT_SPIRITS, 1);
+        let zhezhi = f.member_of(&ZHEZHI_RESONATOR);
+        if f.team_stacks(&INKLIT_SPIRITS) % 3 == 0 && f.stacks_on(zhezhi, &S5) > 0 {
+            f.queue_on(zhezhi, &INKLIT_SPIRIT_S5);
+        }
+    })
+};
 
 static RADIANT_RUIN: Action = Action { label: "Radiant Ruin", plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ACTION };
 static CARVE_AND_DRAW: Action = Action {
@@ -189,24 +200,13 @@ static CARVE_AND_DRAW: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[qte(&ZHEZHI_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static ZHEZHI_OUTRO: Gear = Gear {
-    name: "Zhezhi: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 20.0, GLACIO), (Amp, 25.0, SKILL)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static ZHEZHI_OUTRO: Gear = Gear { name: "Zhezhi: Outro", ..buffs!(B1105, "2002202111", "2002202112") };
 
-static CALLIGRAPHERS_TOUCH: Gear = Gear {
-    name: "Inherent: Calligrapher's Touch",
-    max_stacks: 3,
-    duration: Duration::Frames(60 * 27),
-    stats: &[(BonusAtk, 6.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
+static CALLIGRAPHERS_TOUCH: Gear =
+    Gear { name: "Inherent: Calligrapher's Touch", expires_by: 0, ..buff(B1105, "1105001028") };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Calligrapher's Touch",
+    rows: rows(&["1105001027"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&STROKE_OF_GENIUS, &CREATIONS_ZENITH]),
         gives: &[own(&CALLIGRAPHERS_TOUCH)],
@@ -214,14 +214,10 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static IVORY_HERALD: Gear = Gear {
-    name: "Zhezhi: Ivory Herald",
-    duration: Duration::Frames(60 * 27),
-    stats: &[(DmgBonus, 18.0, BASIC)],
-    ..BUFF
-};
+static IVORY_HERALD: Gear = Gear { name: "Zhezhi: Ivory Herald", ..buff(B1105, "1105001033") };
 static FLOURISH: Gear = Gear {
     name: "Inherent: Flourish",
+    rows: rows(&["1105001031"]),
     at_cast: &[Change {
         when: Trigger::Cast(&[Cast::Intro]),
         takes: &[own(&FLOURISH)],
@@ -232,25 +228,27 @@ static FLOURISH: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Flourish",
+    rows: rows(&["2002202110"]),
     at_cast: &[Change { when: Trigger::Action(&[&CARVE_AND_DRAW]), gives: &[next(&FLOURISH)], ..CHANGE }],
     ..PIECE
 };
 
 static S1: Gear = Gear {
     name: "Zhezhi S1: Brushwork's Finish",
-    at_cast: &[Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), gains: &[(Energy, 1500.0)], ..CHANGE }],
-    grants: &[Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), gives: &[own(&BRUSHWORKS_FINISH)], ..CHANGE }],
+    rows: rows(&["1105009201"]),
+    at_cast: &[Change {
+        when: Trigger::Action(&[&CREATIONS_ZENITH]),
+        gives: &[own(&BRUSHWORKS_FINISH)],
+        gains: &[(Energy, 1500.0)],
+        ..CHANGE
+    }],
     ..PIECE
 };
-static BRUSHWORKS_FINISH: Gear = Gear {
-    name: "Zhezhi S1: Brushwork's Finish",
-    duration: Duration::Frames(60 * 27),
-    stats: &[(CritRate, 10.0, ANY)],
-    ..BUFF
-};
+static BRUSHWORKS_FINISH: Gear = Gear { name: "Zhezhi S1: Brushwork's Finish", ..buff(B1105, "1105009220") };
 static S2: Gear = Gear { name: "Zhezhi S2: Vivid Strokes", ..PIECE };
 static S3: Gear = Gear {
     name: "Zhezhi S3: Reflection's Grace",
+    rows: rows(&["1105009301"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH]),
         gives: &[own(&REFLECTIONS_GRACE)],
@@ -258,28 +256,19 @@ static S3: Gear = Gear {
     }],
     ..PIECE
 };
-static REFLECTIONS_GRACE: Gear = Gear {
-    name: "Zhezhi S3: Reflection's Grace",
-    max_stacks: 3,
-    duration: Duration::Frames(60 * 27),
-    stats: &[(BonusAtk, 15.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
+static REFLECTIONS_GRACE: Gear =
+    Gear { name: "Zhezhi S3: Reflection's Grace", expires_by: 0, ..buff(B1105, "1105009310") };
 static S4: Gear = Gear {
     name: "Zhezhi S4: Hue's Spectrum",
-    grants: &[Change { when: Trigger::Action(&[&LIVING_CANVAS]), gives: &[team(&HUES_SPECTRUM)], ..CHANGE }],
+    rows: rows(&["1105009401"]),
+    at_cast: &[Change { when: Trigger::Action(&[&LIVING_CANVAS]), gives: &[team(&HUES_SPECTRUM)], ..CHANGE }],
     ..PIECE
 };
-static HUES_SPECTRUM: Gear = Gear {
-    name: "Zhezhi S4: Hue's Spectrum",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static HUES_SPECTRUM: Gear = Gear { name: "Zhezhi S4: Hue's Spectrum", ..buff(B1105, "1105009410") };
 static S5: Gear = Gear { name: "Zhezhi S5: Composition's Clue", ..PIECE };
 static S6: Gear = Gear {
     name: "Zhezhi S6: Infinite Legacy",
+    rows: rows(&["1105009601"]),
     at_cast: &[
         Change { when: Trigger::Action(&[&STROKE_OF_GENIUS]), plays: &[&STROKE_HERALD], ..CHANGE },
         Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), plays: &[&ZENITH_HERALD], ..CHANGE },
@@ -289,44 +278,21 @@ static S6: Gear = Gear {
 
 static MATRIX: Gear = Gear {
     name: "Zhezhi: Matrix Buff",
+    rows: rows(&[]),
     stats: matrix_stats!(20.0),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };
 static MATRIX_TEAM: Gear = Gear {
     name: "Zhezhi: Matrix Buff",
+    rows: rows(&[]),
     duration: Duration::Frames(60 * 30),
     stats: &[(DmgBonus, 30.0, SKILL)],
     ..BUFF
 };
 
-pub static ZHEZHI_RESONATOR: Resonator = Resonator {
-    id: 1105,
-    name: "Zhezhi",
-    gear: Gear { name: "Zhezhi", ..PIECE },
-    matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    max_forte: Some([9000.0, 2.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA2,
-        &DC,
-        &HA,
-        &MANIFESTATION,
-        &CONJURATION,
-        &STROKE_OF_GENIUS,
-        &CREATIONS_ZENITH,
-        &LIVING_CANVAS,
-        &RADIANT_RUIN,
-        &CARVE_AND_DRAW,
-    ],
-    ..RESONATOR
-};
+pub static ZHEZHI_RESONATOR: Resonator =
+    Resonator { matrix: Some(&MATRIX), max_forte: Some([9000.0, 2.0, 0.0]), ..resonator!(1105, "Zhezhi") };
 
 pub static ZHEZHI: Loadout = Loadout {
     id: 11051,
@@ -371,6 +337,5 @@ pub static ZHEZHI: Loadout = Loadout {
             CARVE_AND_DRAW,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

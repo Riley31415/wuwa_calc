@@ -376,8 +376,6 @@ static DAWN_UNFURLING: Gear = Gear {
 static LUUK_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
 
 pub static LUUK_RESONATOR: Resonator = Resonator {
-    id: 1510,
-    name: "Luuk Herssen",
     gear: Gear {
         name: "Luuk Herssen",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
@@ -395,36 +393,7 @@ pub static LUUK_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &HA,
-        &DC,
-        &MA1,
-        &MA2,
-        &MA2_SWAP_IN,
-        &MA3,
-        &MA2R,
-        &MA3R,
-        &MA4,
-        &MA4_HOLD,
-        &MDC,
-        &GOLDEN_REFLUX,
-        &RING,
-        &BREACH,
-        &GLARE,
-        &GOLDEN_IMPALE,
-        &GAVEL_OF_EARTHSHAKER,
-        &WINTERS_MARGINS,
-        &BEFORE_INJECTION_OF_DAWN,
-        &BOW_TO_THE_LAST_LIGHT,
-        &MIDAIR_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1510, "Luuk Herssen")
 };
 
 pub static LUUK: Loadout = Loadout {
@@ -453,6 +422,5 @@ pub static LUUK: Loadout = Loadout {
             [opener, judge, dissection, rotation![RING.insta(), BOW_TO_THE_LAST_LIGHT]].concat(),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

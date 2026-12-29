@@ -19,7 +19,11 @@ this.
 - a resonator with no kit yet (Chixia, Lumi, Youhu, Yuanwu) has a file with a bare `Resonator` and no loadout. the
   resonators page greys them out (`KITLESS`, `web/src/resonators.ts`)
 - implement every Sequence, S1-S6, whatever the kit's `tier` (`Limited`, `FreeS0`, `FreeS2`, `FreeS6`): a free or
-  costed-from-S0 kit still lists all six in `sequences`, an effect with nothing to read a named do-nothing piece
+  costed-from-S0 kit still has all six, an effect with nothing to read a named do-nothing piece
+- `Resonator { ..resonator!(1601, "Taoqi") }` fills in what the file declares, by its type and name, so no kit lists it:
+  every `static X: Action`, the inherents `INHERENT_1` and `INHERENT_2`, and the sequences `S1` to `S6`, all six or none.
+  its `gear` is a bare one with its name: a kit whose own gear does something writes `gear`. a press is live as soon as
+  it is declared: to park one, comment it out
 - a loadout's `weapons` list its best signature first and its best standard weapon second: with the weapons box closed
   the solver runs only that one
 - what only the pages show of a resonator (colour, release, a gauge shown in hundredths) is in `web/src/game/looks.ts` and
@@ -36,15 +40,15 @@ this.
   to follow and `input_priority` of 10, and an Outro's `(Concerto, -10000.0)`, which it needs; a Unison one, which spends
   none, writes `(Concerto, 0.0)`. write one of these only where it differs: `node: Node::Forte`
 - `Cast` mirrors the game's skill genre (`ESkillGenreName`): ground dodge 6, perfect 7, air 11. `Cast::is_dodge()` is true for all three
-- the `Resonator` lists every pressed action in `actions` (an echo's are its mainslot's). its `input`
-  follows the button the text presses: write it where that is not the data's, as for a press the text says is held
-  ("hold Normal Attack in the air", a held Liberation) or one "the next Normal Attack triggers" whatever it is cast as
+- a kit's presses are the actions it declares, but for those on `Input::None` or with a `resolve` (an echo's are its
+  mainslot's). a press's `input` follows the button the text presses: write it where that is not the data's, as for a
+  press the text says is held ("hold Normal Attack in the air", a held Liberation) or one "the next Normal Attack triggers" whatever it is cast as
 - a press the text gives several buttons lists the others in `also` (`also: &[Input::Basic]`, Lupa's Foebreaker), its `input`
   the one a rotation presses first: it is then what the game gives on each of them. a button that works only sometimes
-  is an entry of its own, `Action { after: ..., ..on_input(&X, Input::Skill) }` with that button's whole condition, listed in
-  `actions` beside `X` (Augusta's Uppercut after Warrior's Blade)
-- a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) is `Input::None`, and
-  stays out of `actions`. with no `cast` and no play that is what it gets; with either, write `input: Input::None`. one that brings its owner
+  is a press of its own, `Action { after: ..., ..on_input(&X, Input::Skill) }` with that button's whole condition
+  (Augusta's Uppercut after Warrior's Blade)
+- a press nobody makes (a coordinated or field hit, a status tick, a summon, a queued Oblivion) is `Input::None`.
+  with no `cast` and no play that is what it gets; with either, write `input: Input::None`. one that brings its owner
   onto the field or plays on it by itself (Brant's flips, Lupa's Set the Arena Ablaze, Hecate's own attacks, a counter
   the parried hit sets off) is `Input::Auto`.
   one that a field left on the ground plays has `field: true`: the log puts its hits under the field
@@ -74,7 +78,8 @@ this.
 
 ## which press an input makes
 - `input_priority` (default 0): of the presses on an input whose conditions hold with a charge ready, the highest comes
-  out, and any below it is invalid there. no two may be valid at one priority
+  out, and any below it is invalid there. no two may be valid at one priority. nothing checks that: where two are, the
+  one declared first in the file comes out, so moving a press can change which
 - a press the text says replaces another ("when X is full, Heavy Attack is replaced with Y", a stage that follows stage
   n−1, a stance's Basic over the plain one, Carlotta's Imminent Oblivion over Containment Tactics while ready) sits one
   above it. the replaced press names none of it: no `lacks` of the stance, no
@@ -84,7 +89,7 @@ this.
   `Need::Most(Forte1, 0.0)`
 - a special follow-up ("Basic Attack after the Liberation casts ..."), every dodge counter included, lists what it follows in
   `after` and sits well above the plain press there (10)
-- the defaults (the plain dodges, the jump, the glide, `SWAP`) are -1 or lower on every list and never listed by a
+- the defaults (the plain dodges, the jump, the glide, `SWAP`) are -1 or lower on every list and never declared by a
   kit. a kit's own dodge or break is 0
 
 ## swap-ins
@@ -105,7 +110,7 @@ this.
 
 ## tune break
 each weapon class has its own default (`class_break()` in `mechanics.rs`), used where the kit has none. a kit whose "Tune
-Break Skill" differs lists `tune_break(frames, motion stop, &[break_hit(at, commit, mv), ...])` in its `actions` (every
+Break Skill" differs declares `tune_break(frames, motion stop, &[break_hit(at, commit, mv), ...])` (every
 break is on `Input::TuneBreak`, valid only on a full bar), one a form where it depends on the form, told apart by `holds` and
 `lacks` (Aemeath's Mech, Cartethyia's Fleurdelys)
 
@@ -135,7 +140,14 @@ an Outro has none: its tag lands once the character has left
   exactly at 0. never a bare `f.set_forte(1, 0.0)`
 
 # buffs
-- a buff's numbers can come from the game's row: `docs/engine/data.md` # buffs
+- every `static` gear says what it stands for (`tests/rows.rs`):
+  - the game's row, its numbers read from the import: `..buff(B1105, "1105001033")` (`docs/engine/data.md` # buffs)
+  - rows the import lacks, or whose numbers the kit writes: `rows: rows(&["11070510001"])`. a bullet, skill or passive
+    says so (`"bullet 1102040001"`), and `rows(&[])` is one not found, listed in `docs/kits.md` # gaps
+  - `..MARKER`: the kit's own, with no row in the game
+  - a piece that does nothing names none. a press's own `gear` isn't asked
+- a field written over `buff()` is a difference on purpose. where it departs from the game it is in `docs/kits.md`
+  ## departures from the game
 - stats go in `stats: &[(DmgBonus, 20.0, AERO), ...]` (`ANY` where they have no tag): a buff's pay while held, a press's on its
   own hits, worn gear's always. `when` gives them a condition and `per_stack: true` multiplies them by the stacks, on any
   gear. stats that need more than one condition are `pays: &[Pay { when, stats, ..PAY }, ...]`
@@ -149,9 +161,25 @@ an Outro has none: its tag lands once the character has left
   - `own(&X)` is the holder's: one stack to give, all of it to take, `.n(15)` fifteen, `.each()` one for every stack its
     trigger asks about. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine/fight.md` # handoffs)
   - which side each runs on, and the function beside it, is `docs/engine/fight.md` # sides of a press
-- a trigger that grants a buff is a `Change` in `grants`: asked after `at_cast`, and on every hit too where it asks what was
-  inflicted
-- a buff that ends itself: `lost_on` a cast, `lost_after` the press that ends it (both a `Trigger`), `lost_on_swap`
+- one form for each thing the game does:
+
+| the game | the kit |
+| --- | --- |
+| on a skill's start: `SkillStartBuff`, a trigger on it | `at_cast`: the press's own, or the piece's with `when: Trigger::Action` or `Cast` |
+| on a skill's end: `SkillEndBuff`, a trigger on it | `at_end` |
+| a buff gone at a skill's end: `EndRemoveBuffIds`, `SkillBuff`, a row its `SkillEndBuff` removes | `lost_after` on the buff |
+| the same, where it pays that skill alone | no buff: `stats` with a `when` |
+| a trigger past the damage, a row that spends itself (`ExtraEffectRemoveStackNum`) | `after_hit` |
+| a bullet's buffs on hit | that bullet's `at_hit` |
+| a montage's notify | a `Bullet` at its frame, `element`, `kind` and `subtype` `NONE` |
+| a gauge passing a value | whoever asks reads the bar (`needs`, `Trigger::If`). where the state stays on, it is given at the next cast |
+| a time | `duration` |
+| a permanent row that asks for a damage id or a type | no buff: `stats` and `when` on the piece |
+| used up by the next X, or removed as X starts | on the buff: `lost_on` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
+| one state for another, or what a bullet's row removes | one `Change` that `takes` and `gives` |
+| goes with another buff; off the field | `lost_with_it` on the other; `lost_on_swap` |
+| set off by a status laid | `grants`, with a trigger that asks what was inflicted. nothing else goes there |
+
 - anything the forms don't fit is a function (`apply` for stats, `on_cast`, ...: `docs/engine/fight.md` # sides of a press)
 - an inherent that applies only to specific actions = a buff added and removed on just those actions
 - what the log writes for a buff whose stacks are no plain count is its `shows` (bits, slots, a name alone)

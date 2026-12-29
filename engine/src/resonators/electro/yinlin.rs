@@ -276,8 +276,6 @@ static MATRIX_TEAM: Gear = Gear {
 };
 
 pub static YINLIN_RESONATOR: Resonator = Resonator {
-    id: 1302,
-    name: "Yinlin",
     gear: Gear {
         name: "Yinlin",
         at_hit: &[Change {
@@ -291,25 +289,7 @@ pub static YINLIN_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &MAGNETIC_ROAR,
-        &LIGHTNING_EXECUTION,
-        &THUNDERING_WRATH,
-        &CHAMELEON_CIPHER,
-        &RAGING_STORM,
-        &STRATEGIST,
-    ],
-    ..RESONATOR
+    ..resonator!(1302, "Yinlin")
 };
 
 pub static YINLIN: Loadout = Loadout {
@@ -338,6 +318,5 @@ pub static YINLIN: Loadout = Loadout {
             STRATEGIST,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

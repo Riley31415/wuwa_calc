@@ -377,8 +377,6 @@ static S6: Gear = Gear {
 };
 
 pub static AUGUSTA_RESONATOR: Resonator = Resonator {
-    id: 1306,
-    name: "Augusta",
     gear: Gear {
         name: "Augusta",
         every_cast: Some(|f| {
@@ -397,38 +395,8 @@ pub static AUGUSTA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([650.0, 5000.0, 2.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &MIDAIR_DC,
-        &HA,
-        &BACKSTEP,
-        &SPINSLASH,
-        &SPINSLASH_S6,
-        &UPPERCUT,
-        &UPPERCUT_S6,
-        &UPPERCUT_AFTER_HEAVY,
-        &UPPERCUT_AFTER_HEAVY_S6,
-        &UPPERCUT_AFTER_SKILL,
-        &UPPERCUT_AFTER_SKILL_S6,
-        &WARRIORS_BLADE,
-        &STRIKE,
-        &LEAP,
-        &PLUNGE,
-        &ETERNAL_OATH,
-        &SUBLIME_IS_THE_SUN,
-        &STRIDE_OF_GOLDENFLARE,
-        &BATTLESONG,
-    ],
-    ..RESONATOR
+    ..resonator!(1306, "Augusta")
 };
 
 pub static AUGUSTA: Loadout = Loadout {
@@ -468,6 +436,5 @@ pub static AUGUSTA: Loadout = Loadout {
             BATTLESONG,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

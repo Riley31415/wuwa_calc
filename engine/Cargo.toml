@@ -23,6 +23,7 @@ quote = "1"
 syn = { version = "2", default-features = false, features = ["full", "parsing", "printing"] }
 
 [build-dependencies]
+proc-macro2 = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [lints.clippy]

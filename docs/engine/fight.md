@@ -96,7 +96,7 @@ How to write a kit is `docs/resonators.md`, a rotation `docs/rotations.md`. This
 
 | type | what it is |
 | --- | --- |
-| `Resonator` | a resonator's presses, own gear, inherents and Matrix. `forms` are the buffs that change its body, `sent_off` runs as another's press takes it off the field (`send_others_off`), `hold_before` has whoever is on the field wait for it, `chafe` is its own Glacio Chafe damage |
+| `Resonator` | a resonator's presses, own gear, inherents, sequences and Matrix. `forms` are the buffs that change its body, `sent_off` runs as another's press takes it off the field (`send_others_off`), `hold_before` has whoever is on the field wait for it, `chafe` is its own Glacio Chafe damage |
 | `Action` | a press as the kit writes it: # how a press is made |
 | `Gear` | anything held: a buff, a status, a weapon, a node. what it does is data (`stats`, `Change`, `Convert`, `Tick`) or a hook |
 | `Change` | what a hook would do, as data: takes, gives, gains, plays, in that order, where its `when` is met |
@@ -182,13 +182,14 @@ timer. charges come back one after another. `Cooldown::upgrade` has other frames
 | --- | --- | --- | --- |
 | start of combat | `at_start` | `on_start` | once, as it is worn |
 | cast, everybody's gear | | `every_cast` | first, on or off field |
-| cast | `at_cast`, then `grants` | `on_cast` | the press's own, then what the caster, the team and the enemy hold |
+| cast | `at_cast` | `on_cast` | the press's own, then what the caster, the team and the enemy hold |
 | hit | `at_hit` | `on_hit` | the press's own and the bullet's, then what those three hold |
 | hit, everybody's gear | | `every_hit` | after those |
 | hit, once it has put up all it does | `grants` that ask what was inflicted | | after those |
 | past the damage | `after_hit` | `on_dealt` | on a hit that has a motion value |
 | end | `at_end`, then `lost_after` | `on_end` | where the press stops |
 
+- `grants` that ask nothing inflicted run right after `at_cast`: kits no longer write them, weapons and echoes still do
 - cast: stance switches, spends on cast, Outro handoffs (# handoffs), `respond_to_unison`. a cast has no type: never ask
   `is_type()` or `Trigger::Type` there. a press with no bullets is a cast alone: none of the hit's hooks run for it, so
   what it does (a heal marker, a gain) goes on its cast, and a status it lays on a bullet that deals nothing (`Bullet {

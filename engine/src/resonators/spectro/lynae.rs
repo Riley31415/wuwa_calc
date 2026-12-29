@@ -17,16 +17,15 @@ const OVERFLOW: &[Bullet] = &[Bullet { at: At::Effect(Forte2), ..BULLET }];
 static KALEIDOSCOPIC_PARADE: Gear = Gear { name: "Lynae: Kaleidoscopic Parade", ..BUFF };
 static VIVID_TOMORROW_READY: Gear = Gear { name: "Lynae: To a Vivid Tomorrow! Ready", ..BUFF };
 
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Chroma Drift 1",
     plays: &[play(M1509, "1509001 AM_Attack01")],
     cast_position: Grounded,
     lacks: &[&KALEIDOSCOPIC_PARADE],
     bullets: OVERFLOW,
+    also: &[Input::SwapIn],
     ..LYNAE_ACTION
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Chroma Drift 2",
     plays: &[play(M1509, "1509002 AM_Attack02")],
@@ -48,16 +47,15 @@ static DC: Action = Action {
     bullets: OVERFLOW,
     ..LYNAE_ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Chroma Drift Plunge",
     plays: &[play(M1509, "1509007 AM_AirAttack_Start"), play(M1509, "1509007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     bullets: OVERFLOW,
+    also: &[Input::SwapIn],
     ..LYNAE_ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 const SPARK_HIT: Hit = play(M1509, "damage 15090230012").hits[0];
 const SPARK_LV3: Bullet = Bullet { mv: Some(SPARK_HIT.mv), gives: SPARK_HIT.gives, ..BULLET };
@@ -78,15 +76,14 @@ static SPARK_COLLISION: Action = Action {
 };
 
 const IN_PARADE: Action = Action { holds: &[&KALEIDOSCOPIC_PARADE], input_priority: 3, ..LYNAE_ACTION };
-const KBA1_DEF: Action = Action {
+static KBA1: Action = Action {
     label: "Kaleidoscopic Parade 1",
     plays: &[play(M1509, "1509031 AM_Attack06")],
     input_priority: 2,
     cast_position: Grounded,
+    also: &[Input::SwapIn],
     ..IN_PARADE
 };
-static KBA1: Action = KBA1_DEF;
-static KBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&KBA1), ..KBA1_DEF };
 static KBA2: Action = Action {
     label: "Kaleidoscopic Parade 2",
     plays: &[play(M1509, "1509032 AM_Attack07")],
@@ -343,43 +340,8 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-pub static LYNAE_RESONATOR: Resonator = Resonator {
-    id: 1509,
-    name: "Lynae",
-    gear: Gear { name: "Lynae", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    max_forte: Some([120.0, 12000.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &DC,
-        &MA,
-        &MA_SWAP_IN,
-        &SPARK_COLLISION,
-        &KBA1,
-        &KBA1_SWAP_IN,
-        &KBA2,
-        &KBA3,
-        &KBA4,
-        &KBA5,
-        &KHA,
-        &POLYCHROME_LEAP1,
-        &POLYCHROME_LEAP2,
-        &POLYCHROME_LEAP3,
-        &IRIDESCENT_SPLASH,
-        &VISUAL_IMPACT,
-        &LYNAE_STYLE_PALETTES,
-        &LYNAE_STYLE_PALETTES_HOLD,
-        &ADDITIVE_COLOR,
-        &PRISMATIC_OVERBLAST_CAST,
-        &VIVID_TOMORROW,
-        &TIME_TO_SHOW_SOME_COLORS,
-        &LETS_HIT_THE_ROAD,
-    ],
-    ..RESONATOR
-};
+pub static LYNAE_RESONATOR: Resonator =
+    Resonator { max_forte: Some([120.0, 12000.0, 0.0]), ..resonator!(1509, "Lynae") };
 
 static SETS: [EchoSet; 4] = [
     five(&VOIDWING_MOTH_MAINSLOT, &REEL).requires(&[&AEMEATH_RESONATOR, &LUUK_RESONATOR, &QINGXIAO_RESONATOR]),
@@ -415,7 +377,6 @@ const LYNAE: Loadout = Loadout {
         let parade = rotation![TIME_TO_SHOW_SOME_COLORS, KBA1, KBA2, KHA, ADDITIVE_COLOR];
         vec![[opener, first, leaps_on.clone(), parade, leaps_on].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static LYNAE_RUPTURE: Loadout = Loadout { id: 15091, mode: Some(&MODE_RUPTURE), ..LYNAE };

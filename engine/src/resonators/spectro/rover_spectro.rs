@@ -43,15 +43,14 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Vibration Manifestation Plunge",
     plays: &[play(M1502, "1502009 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Vibration Manifestation",
     plays: &[play(M1502, "1502007 AM_LimitAttack_01")],
@@ -177,35 +176,8 @@ static S6_RES_SHRED: Gear = Gear {
 };
 
 static ROVER_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
-pub static ROVER_SPECTRO_RESONATOR: Resonator = Resonator {
-    id: 1501,
-    name: "Spectro Rover",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Spectro Rover", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    body: Some(Body::FemaleM),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &HA,
-        &RESONANCE,
-        &AFTERTUNE,
-        &RESONATING_SLASHES,
-        &RESONATING_SPIN,
-        &RESONATING_ECHOES,
-        &ECHOING_ORCHESTRA,
-        &WAVESHOCK,
-        &INSTANT,
-        &ROVER_BREAK,
-    ],
-    ..RESONATOR
-};
+pub static ROVER_SPECTRO_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS6, body: Some(Body::FemaleM), ..resonator!(1501, "Spectro Rover") };
 
 static OUTRO_OR_SWAP: Action = Action {
     label: "Outro Or Swap Resolver",
@@ -244,6 +216,5 @@ pub static ROVER_SPECTRO: Loadout = Loadout {
         ];
         vec![[opener, ending.clone(), intro, ending].concat(), fast]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

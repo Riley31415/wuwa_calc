@@ -47,15 +47,14 @@ static BA4: Action = Action {
     after: &[&BA3, &LIGHT_WATCH],
     ..YANG_BASIC
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Edge of Life and Death Plunge",
     plays: &[play(M1212, "12120501 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DRINK_SOUL1: Action = Action {
     label: "Drink Soul 1",
     plays: &[play(M1212, "12120201 AM_Attack_N_01")],
@@ -277,7 +276,7 @@ static FIRE_OF_LIFE: Gear = Gear {
 
 static GHOST_SHROUD: Gear = Gear { name: "Jingran: Ghost Shroud", max_stacks: 50, ..BUFF };
 static EARTH_CHARM: Gear = Gear { name: "Jingran: Earth Charm", duration: Duration::Frames(60 * 15), ..BUFF };
-static HARK_THE_DUST: Gear = Gear {
+static INHERENT_1: Gear = Gear {
     name: "Inherent: Hark the Dust",
     at_cast: &[Change {
         when: Trigger::Action(&[&QUESTION_THE_TOMBS, &SCORCHING_YANG, &ENCROACHING_YIN]),
@@ -308,7 +307,7 @@ fn leave_vestige(f: &mut Fight) {
         f.apply_on(team, &GHOST_SHROUD, 15);
     }
 }
-static TRACE_THE_VESTIGE: Gear = Gear {
+static INHERENT_2: Gear = Gear {
     name: "Inherent: Trace the Vestige",
     at_start: &[Change { gives: &[team(&VESTIGE), team(&FIXATION), team(&GHOST_SHROUD).n(25)], ..CHANGE }],
     grants: &[Change { when: Trigger::Action(&[&RISING_FORTUNE]), gives: &[team(&FIXATION)], ..CHANGE }],
@@ -395,8 +394,6 @@ static S6: Gear = Gear {
 static JINGRAN_BREAK: Action =
     tune_break(94, 64, &[break_hit(4, 4, 17334.0), break_hit(26, 26, 22666.0), break_hit(80, 80, 120000.0)]);
 pub static JINGRAN_RESONATOR: Resonator = Resonator {
-    id: 1212,
-    name: "Jingran",
     gear: Gear {
         name: "Jingran",
         at_start: &[Change {
@@ -411,35 +408,7 @@ pub static JINGRAN_RESONATOR: Resonator = Resonator {
         grants: &[Change { when: Trigger::Applied(&[&SHIELD]), gives: &[team(&GHOST_SHROUD).each()], ..CHANGE }],
         ..PIECE
     },
-    inherents: [&HARK_THE_DUST, &TRACE_THE_VESTIGE],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DRINK_SOUL1,
-        &DRINK_SOUL2,
-        &DRINK_SOUL2_SWAP_IN,
-        &DRINK_SOUL3,
-        &DRINK_SOUL4,
-        &LIGHT_WATCH,
-        &NETHER_DIVE,
-        &SCORCHING_YANG,
-        &AFTERLIFES_GUIDE,
-        &ENCROACHING_YIN,
-        &NETHERWORLD_TRAVERSE,
-        &BURIAL_OF_THOUSAND_SOULS,
-        &QUESTION_THE_TOMBS,
-        &RISING_FORTUNE,
-        &STARDOME_MEANDER,
-        &SOUL_RAID,
-        &SHADOW_STEP,
-        &JINGRAN_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1212, "Jingran")
 };
 
 pub static JINGRAN: Loadout = Loadout {
@@ -503,6 +472,5 @@ pub static JINGRAN: Loadout = Loadout {
             ]
         }]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

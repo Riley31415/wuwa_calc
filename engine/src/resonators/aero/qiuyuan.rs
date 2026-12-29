@@ -14,10 +14,13 @@ use crate::weapons::sword::EMERALD_SENTENCE;
 static INKSPLASH_OF_MIND: Gear =
     Gear { name: "Qiuyuan: Inksplash of Mind", duration: Duration::Frames(60 * 8), ..BUFF };
 
-const BA1_DEF: Action =
-    Action { label: "Inkwash 1", plays: &[play(M1411, "1411001 AM_Attack01")], cast_position: Grounded, ..ACTION };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
+static BA1: Action = Action {
+    label: "Inkwash 1",
+    plays: &[play(M1411, "1411001 AM_Attack01")],
+    cast_position: Grounded,
+    also: &[Input::SwapIn],
+    ..ACTION
+};
 static BA2: Action = Action {
     label: "Inkwash 2",
     plays: &[play(M1411, "1411002 AM_Attack02")],
@@ -35,28 +38,26 @@ static BA3: Action = Action {
     ..ACTION
 };
 static HA: Action = Action { label: "Inkwash", plays: &[play(M1411, "1411100 AM_Attack_Hold")], ..ACTION };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Inkwash Plunge",
     plays: &[play(M1411, "1411010 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 const THUS_SPOKE: Action = Action { input_priority: 2, ..ACTION };
 const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
-const EBA1_DEF: Action = Action {
+static EBA1: Action = Action {
     label: "Thus Spoke the Blade: Inkwash 1",
     plays: &[play(M1411, "1411020 AM_EX_Attack01")],
     input_priority: 1,
     needs: ENOUGH_SOLILOQUY,
     cast_position: Grounded,
+    also: &[Input::SwapIn],
     ..THUS_SPOKE
 };
-static EBA1: Action = EBA1_DEF;
-static EBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&EBA1), ..EBA1_DEF };
 static EBA2: Action = Action {
     label: "Thus Spoke the Blade: Inkwash 2",
     plays: &[play(M1411, "1411030 AM_EX_Attack02")],
@@ -271,8 +272,6 @@ static THUS_I_SPOKE: Gear = Gear {
 };
 
 pub static QIUYUAN_RESONATOR: Resonator = Resonator {
-    id: 1411,
-    name: "Qiuyuan",
     gear: Gear {
         name: "Qiuyuan",
         at_cast: &[
@@ -281,32 +280,7 @@ pub static QIUYUAN_RESONATOR: Resonator = Resonator {
         ],
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &HA,
-        &EBA1,
-        &EBA1_SWAP_IN,
-        &EBA2,
-        &EBA3,
-        &EBA4,
-        &THROUGH_THE_GROVES,
-        &UNDAUNTED_WAYFARER,
-        &SUNDERING_STRIKE_CAST,
-        &ATTACK_THE_MUST_DEFEND,
-        &STRIKE_BEFORE_READY,
-        &STRAW_CAPE_IN_DRIZZLY_RAIN,
-        &SHEATH_FALLEN,
-        &TO_TEACH,
-        &TO_SAVE,
-        &TO_SACRIFICE,
-    ],
-    ..RESONATOR
+    ..resonator!(1411, "Qiuyuan")
 };
 
 const QIUYUAN_DEF: Loadout = Loadout {
@@ -318,7 +292,6 @@ const QIUYUAN_DEF: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Heavy, Sub::FlatAtk, Sub::Basic, Sub::Liberation])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static QIUYUAN: Loadout = Loadout {

@@ -30,15 +30,14 @@ static BA3: Action =
 static BA4: Action =
     Action { label: "Fengyiquan 4", plays: &[play(M1405, "1405004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
 static HA: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405005 AM_Attack06")], ..ACTION };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Fengyiquan Plunge",
     plays: &[play(M1405, "1405014 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action { label: "Fengyiquan", plays: &[play(M1405, "1405017 AM_Limit_Attack")], ..ACTION };
 
 static CALMING_AIR_CD: Cooldown = Cooldown { frames: 60 * 12, charges: 1, upgrade: Some((&S2, 60 * 12, 2)) };
@@ -227,35 +226,7 @@ static S4_REFLECTION: Gear = Gear {
 static S5: Gear = Gear { name: "Jianxin S5", ..PIECE };
 static S6: Gear = Gear { name: "Jianxin S6", ..PIECE };
 
-pub static JIANXIN_RESONATOR: Resonator = Resonator {
-    id: 1405,
-    name: "Jianxin",
-    tier: Rarity::FreeS2,
-    gear: Gear { name: "Jianxin", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &CHI_PARRY,
-        &PURIFICATION_FORCE_FIELD,
-        &PRIMORDIAL_CHI_SPIRAL,
-        &MINOR_SHOCK,
-        &INNER_SHOCK,
-        &OUTER_SHOCK,
-        &YIELDING_PULL,
-        &ESSENCE_OF_TAO,
-        &TRANSCENDENCE,
-        &SPECIAL_CHI_COUNTER,
-    ],
-    ..RESONATOR
-};
+pub static JIANXIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS2, ..resonator!(1405, "Jianxin") };
 
 pub static JIANXIN: Loadout = Loadout {
     id: 14051,
@@ -284,6 +255,5 @@ pub static JIANXIN: Loadout = Loadout {
             TRANSCENDENCE,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

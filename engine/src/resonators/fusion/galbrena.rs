@@ -63,8 +63,7 @@ const MA_DEF: Action = Action {
     end_position: Grounded,
     ..GALBRENA_ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
+static MA: Action = Action { also: &[Input::SwapIn], ..MA_DEF };
 static MA_SUSTAINED: Action = Action {
     label: "Ashfall Barrage (Sustained Fire)",
     input: Input::BasicHold,
@@ -147,6 +146,16 @@ static ENCROACH: Action = Action {
     gear: DRIVE,
     ..GALBRENA_ACTION
 };
+static ASCENT_OF_MALICE: Action = Action {
+    label: "Ascent of Malice",
+    plays: &[play(M1208, "1208101 AM_Skill01")],
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 100.0)],
+    casts: &[(Forte2, 100.0)],
+    empties: &[Forte2],
+    gear: Gear { at_cast: &[Change { gives: &[own(&BURNING_DRIVE), own(&DEMON_HYPOSTASIS)], ..CHANGE }], ..BUFF },
+    ..GALBRENA_ACTION
+};
 static RAVAGE: Action = Action {
     label: "Ravage",
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start 0c77b016"), play(M1208, "1208007 AM_Attack_Jump_next 0c77b016")],
@@ -159,16 +168,6 @@ static RAVAGE: Action = Action {
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
     gear: DRIVE,
     ..IN_DEMON
-};
-static ASCENT_OF_MALICE: Action = Action {
-    label: "Ascent of Malice",
-    plays: &[play(M1208, "1208101 AM_Skill01")],
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 100.0)],
-    casts: &[(Forte2, 100.0)],
-    empties: &[Forte2],
-    gear: Gear { at_cast: &[Change { gives: &[own(&BURNING_DRIVE), own(&DEMON_HYPOSTASIS)], ..CHANGE }], ..BUFF },
-    ..GALBRENA_ACTION
 };
 
 static SERAPHIC_EXECUTION1: Action = Action {
@@ -225,17 +224,15 @@ static PURGATORY_SCOURGE: Action = Action {
     input_priority: 11,
     ..EXECUTION
 };
-const HELLSENT_BARRAGE_DEF: Action = Action {
+static HELLSENT_BARRAGE: Action = Action {
     label: "Hellsent Barrage (Plunge)",
     plays: &[play(M1208, "1208008 AM_AirAttack_End 0c77b016")],
     input_priority: 2,
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..EXECUTION
 };
-static HELLSENT_BARRAGE: Action = HELLSENT_BARRAGE_DEF;
-static HELLSENT_BARRAGE_SWAP_IN: Action =
-    Action { input: Input::SwapIn, form_of: Some(&HELLSENT_BARRAGE), ..HELLSENT_BARRAGE_DEF };
 
 static HELLFIRE_ABSOLUTION: Action = Action {
     label: "Hellfire Absolution",
@@ -369,8 +366,6 @@ static S6: Gear = Gear {
 };
 
 pub static GALBRENA_RESONATOR: Resonator = Resonator {
-    id: 1208,
-    name: "Galbrena",
     gear: Gear {
         name: "Galbrena",
         every_cast: Some(|f| {
@@ -380,44 +375,8 @@ pub static GALBRENA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([100.0, 100.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &DC,
-        &MA,
-        &MA_SWAP_IN,
-        &MA_SUSTAINED,
-        &MA_RELEASE,
-        &HA1,
-        &HA2,
-        &HA3,
-        &ENCROACH,
-        &ASCENT_OF_MALICE,
-        &SERAPHIC_EXECUTION1,
-        &SERAPHIC_EXECUTION2,
-        &SERAPHIC_EXECUTION2_SWAP_IN,
-        &SERAPHIC_EXECUTION3,
-        &SERAPHIC_EXECUTION4,
-        &SERAPHIC_EXECUTION5,
-        &FLAMEWING_VERDICT1,
-        &FLAMEWING_VERDICT2,
-        &FLAMEWING_VERDICT3,
-        &RAVAGE,
-        &PURGATORY_SCOURGE,
-        &HELLSENT_BARRAGE,
-        &HELLSENT_BARRAGE_SWAP_IN,
-        &HELLFIRE_ABSOLUTION,
-        &HELLFLARE_OVERLOAD,
-        &ASHEN_PURSUIT,
-        &HELLSTRIDE,
-        &DEMON_INTRO,
-    ],
-    ..RESONATOR
+    ..resonator!(1208, "Galbrena")
 };
 
 pub static GALBRENA: Loadout = Loadout {
@@ -464,6 +423,5 @@ pub static GALBRENA: Loadout = Loadout {
             .concat(),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

@@ -522,8 +522,6 @@ static S6: Gear = Gear {
 };
 
 pub static XUANLING_RESONATOR: Resonator = Resonator {
-    id: 1610,
-    name: "Xuanling",
     gear: Gear {
         name: "Xuanling",
         on_start: Some(|f| {
@@ -551,43 +549,8 @@ pub static XUANLING_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([10000.0, 2.0, 0.0]),
-    actions: &[
-        &BA_A1,
-        &BA_A1_SWAP_IN,
-        &BA_A2,
-        &BA_A3,
-        &BA_A4,
-        &MA_A,
-        &MA_A_SWAP_IN,
-        &DC_A,
-        &BA_F1,
-        &BA_F1_SWAP_IN,
-        &BA_F2,
-        &BA_F3,
-        &BA_F4,
-        &MA_F,
-        &MA_F_SWAP_IN,
-        &DC_F,
-        &SWITCH_AZURE,
-        &SWITCH_FEATHER,
-        &FLOW_AZURE,
-        &FLOW_FEATHER,
-        &HEAVY_AZURE,
-        &HEAVY_FEATHER,
-        &FEATHER_FALL,
-        &FEATHER_FALL_SWAP_IN,
-        &HAVOC_IN_BLOOM1,
-        &HAVOC_IN_BLOOM2,
-        &HAVOC_IN_BLOOM3,
-        &HUSH_OF_A_THOUSAND_VOICES,
-        &INTRO_AZURE,
-        &INTRO_FEATHER,
-        &AS_THE_WIND_WILLS,
-        &BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1610, "Xuanling")
 };
 
 pub static XUANLING: Loadout = Loadout {
@@ -626,6 +589,5 @@ pub static XUANLING: Loadout = Loadout {
         ];
         vec![[start, visit].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

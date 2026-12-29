@@ -328,8 +328,6 @@ static S6: Gear = Gear {
 
 static MATRIX: Gear = Gear { name: "Brant: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 static BRANT_RESONATOR: Resonator = Resonator {
-    id: 1206,
-    name: "Brant",
     gear: Gear {
         name: "Brant",
         at_start: &[Change { gives: &[own(&THEATRICAL_MOMENT)], ..CHANGE }],
@@ -351,35 +349,7 @@ static BRANT_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &APPLAUD_FOR_ME,
-        &THE_COURSE_IS_SET,
-        &ANCHORS_AWEIGH,
-        &TO_THE_HORIZON,
-        &RETURNED_FROM_ASHES,
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &HA,
-        &RHAPSODIC_RIFF,
-        &DC,
-        &PLUNGE,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA1_CHARGED,
-        &MA2,
-        &MA2_CHARGED,
-        &MA3,
-        &MA4,
-        &MA1_FLIP,
-        &MA2_FLIP,
-        &MA3_FLIP,
-        &BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1206, "Brant")
 };
 
 const BRANT_BUILD: Loadout = Loadout {
@@ -391,7 +361,6 @@ const BRANT_BUILD: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Er, Sub::Basic, Sub::AtkPct, Sub::FlatAtk, Sub::Liberation])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static BRANT: Loadout = Loadout {

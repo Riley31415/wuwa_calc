@@ -120,6 +120,36 @@ static PLUNGE0: Action = Action {
     input_priority: 0,
     ..PLUNGE
 };
+static BA2: Action = Action {
+    label: "Sword to Carve My Forms 2",
+    plays: &[play(M1409, "1409002 AM_Attack02")],
+    after: &[&BA1, &PLUNGE0, &PLUNGE1, &PLUNGE2, &PLUNGE3, &SWORD_TO_MARK],
+    ..BASIC_ATTACK
+};
+static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&MANIFEST], ..on_input(&BA2, Input::SwapIn) };
+static BA3: Action = Action {
+    label: "Sword to Carve My Forms 3",
+    plays: &[play(M1409, "1409003 AM_Attack03")],
+    after: &[&BA2],
+    ..BASIC_ATTACK
+};
+static BA4: Action = Action {
+    label: "Sword to Carve My Forms 4",
+    plays: &[play(M1409, "1409004 AM_Attack04")],
+    after: &[&BA3],
+    bullets: &[
+        Bullet {
+            at: At::Hit(4),
+            on_hit: Some(|f| {
+                f.apply_on(f.enemy(), &EROSION, 1);
+                take_sword(f, &SWORD_OF_DIVINITY);
+            }),
+            ..BULLET
+        },
+        Bullet { at: At::Frame(47), commit: Some(11), on_hit: Some(|f| leave_sword(f, &SWORD_OF_DIVINITY)), ..MARK },
+    ],
+    ..BASIC_ATTACK
+};
 static PLUNGE1: Action = Action {
     label: "Plunging Attack (1 Sword Shadow)",
     plays: &[play(M1409, "1409021 AM_AirAttack_End2")],
@@ -170,36 +200,6 @@ static SWORD_TO_MARK: Action = Action {
     ],
     gear: TAKES_BLESSING,
     ..ACTION
-};
-static BA2: Action = Action {
-    label: "Sword to Carve My Forms 2",
-    plays: &[play(M1409, "1409002 AM_Attack02")],
-    after: &[&BA1, &PLUNGE0, &PLUNGE1, &PLUNGE2, &PLUNGE3, &SWORD_TO_MARK],
-    ..BASIC_ATTACK
-};
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&MANIFEST], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    label: "Sword to Carve My Forms 3",
-    plays: &[play(M1409, "1409003 AM_Attack03")],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    label: "Sword to Carve My Forms 4",
-    plays: &[play(M1409, "1409004 AM_Attack04")],
-    after: &[&BA3],
-    bullets: &[
-        Bullet {
-            at: At::Hit(4),
-            on_hit: Some(|f| {
-                f.apply_on(f.enemy(), &EROSION, 1);
-                take_sword(f, &SWORD_OF_DIVINITY);
-            }),
-            ..BULLET
-        },
-        Bullet { at: At::Frame(47), commit: Some(11), on_hit: Some(|f| leave_sword(f, &SWORD_OF_DIVINITY)), ..MARK },
-    ],
-    ..BASIC_ATTACK
 };
 
 const IN_MANIFEST: Action = Action { holds: &[&MANIFEST], node: Node::Forte, input_priority: 1, ..ACTION };
@@ -546,50 +546,10 @@ static S6: Gear = Gear {
 
 // static MATRIX: Gear = Gear { name: "Cartethyia: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CARTETHYIA_RESONATOR: Resonator = Resonator {
-    id: 1409,
-    name: "Cartethyia",
     forms: &[(&MANIFEST, Body::FemaleZ)],
     gear: Gear { name: "Cartethyia", on_cast: Some(sync_shadows), ..PIECE },
     // matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &DC,
-        &HA,
-        &PLUNGE0,
-        &PLUNGE1,
-        &PLUNGE2,
-        &PLUNGE3,
-        &SWORD_TO_BEAR,
-        &SWORD_TO_MARK,
-        &TEMPEST1,
-        &TEMPEST2,
-        &TEMPEST3,
-        &TEMPEST3_SWAP_IN,
-        &TEMPEST4,
-        &TEMPEST5,
-        &TEMPEST_DODGE_COUNTER,
-        &UPWARD_CUT,
-        &UPWARD_CUT_AFTER_HEAVY,
-        &MIDAIR_TEMPEST1,
-        &MIDAIR_TEMPEST2,
-        &MIDAIR_TEMPEST3,
-        &TEMPEST_HEAVY,
-        &TEMPEST_ENHANCED,
-        &SWORD_TO_ANSWER,
-        &MAY_TEMPEST,
-        &SWORD_TO_CALL,
-        &KNIGHTS_PRAYERS,
-        &BLADE_OF_HOWLING_SQUALL,
-        &OUTRO_SKILL,
-        &CARTETHYIA_BREAK,
-        &FLEURDELYS_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1409, "Cartethyia")
 };
 
 pub static CARTETHYIA: Loadout = Loadout {
@@ -625,6 +585,5 @@ pub static CARTETHYIA: Loadout = Loadout {
             OUTRO_SKILL,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

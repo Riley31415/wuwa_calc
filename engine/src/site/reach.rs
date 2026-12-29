@@ -9,6 +9,7 @@ use syn::{Item, Type, UseTree, Visibility};
 use crate::solve::search::{Member, Team};
 
 include!(concat!(env!("OUT_DIR"), "/sources.rs"));
+include!(concat!(env!("OUT_DIR"), "/listed.rs"));
 
 // Read item by item, each counting only for who names it. The rest of `src/` counts for everybody, whole.
 const BY_ITEM: [&str; 3] = ["src/resonators/", "src/weapons/", "src/echoes/"];
@@ -280,12 +281,15 @@ impl Reach {
     fn item(&mut self, file: usize, item: Item) {
         let path = self.files[file].path;
         let code = item.to_token_stream();
-        let declared = |code: TokenStream| Declared {
-            file: Some(file),
-            text: format!("{path} {code}"),
-            refs: Refs::of(code),
-            is_macro: matches!(&item, Item::Macro(m) if m.ident.is_some()),
-            is_resonator: matches!(&item, Item::Static(s) if matches!(&*s.ty, Type::Path(t) if t.path.is_ident("Resonator"))),
+        let is_resonator =
+            matches!(&item, Item::Static(s) if matches!(&*s.ty, Type::Path(t) if t.path.is_ident("Resonator")));
+        // Its kit names none of what `resonator!` lists.
+        let listed = LISTED.iter().filter(|(kit, _)| is_resonator && *kit == path).flat_map(|(_, names)| *names);
+        let declared = |code: TokenStream| {
+            let mut refs = Refs::of(code.clone());
+            refs.names.extend(listed.clone().map(|name| name.to_string()));
+            let is_macro = matches!(&item, Item::Macro(m) if m.ident.is_some());
+            Declared { file: Some(file), text: format!("{path} {code}"), refs, is_macro, is_resonator }
         };
         let name = match &item {
             Item::Use(of) => {

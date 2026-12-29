@@ -42,17 +42,16 @@ static BA4: Action = Action {
 };
 static BA5: Action =
     Action { label: "Burgeoning 5", plays: &[play(M1603, "1603005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Plunging Attack",
     plays: &[play(M1603, "1603100 AM_AirAttack_Start"), play(M1603, "1603100 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
     lacks: &[&BLOSSOM_MODE],
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action =
     Action { label: "Burgeoning", plays: &[play(M1603, "1603500 AM_Attack03_LimitDodge")], ..KIT_ACTION };
 static PRUNING: Action =
@@ -81,10 +80,13 @@ static CRIMSON_BLOSSOM: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
     ..KIT_ACTION
 };
-const VW1_DEF: Action =
-    Action { label: "Vining Waltz 1", plays: &[play(M1603, "1603111 AM_Attack01_Ex")], input_priority: 2, ..WALTZ };
-static VW1: Action = VW1_DEF;
-static VW1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&VW1), ..VW1_DEF };
+static VW1: Action = Action {
+    label: "Vining Waltz 1",
+    plays: &[play(M1603, "1603111 AM_Attack01_Ex")],
+    input_priority: 2,
+    also: &[Input::SwapIn],
+    ..WALTZ
+};
 static VW2: Action =
     Action { label: "Vining Waltz 2", plays: &[play(M1603, "1603112 AM_Attack02_Ex")], after: &[&VW1], ..WALTZ };
 static VW3: Action =
@@ -221,8 +223,8 @@ static CRIMSON_BUD: Gear =
     Gear { name: "Camellya: Crimson Bud", max_stacks: 10, duration: Duration::Frames(60 * 15), ..BUFF };
 static CONSUME_CRIMSON_PISTIL: Gear = Gear { name: "Camellya: Consume Crimson Pistil", ..BUFF };
 
-static SEEDBED: Gear = Gear { name: "Inherent: Seedbed", stats: &[(DmgBonus, 15.0, HAVOC)], ..PIECE };
-static EPIPHYTE: Gear = Gear { name: "Inherent: Epiphyte", stats: &[(DmgBonus, 15.0, BASIC)], ..PIECE };
+static INHERENT_1: Gear = Gear { name: "Inherent: Seedbed", stats: &[(DmgBonus, 15.0, HAVOC)], ..PIECE };
+static INHERENT_2: Gear = Gear { name: "Inherent: Epiphyte", stats: &[(DmgBonus, 15.0, BASIC)], ..PIECE };
 static MATRIX: Gear = Gear { name: "Camellya: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 
 const ON_INTRO: Trigger = Trigger::Action(&[&EVERBLOOMING]);
@@ -272,8 +274,6 @@ static S6: Gear = Gear { name: "Camellya S6: Bloom For You Thousand Times Over",
 
 static CAMELLYA_BREAK: Action = Action { end_skill: Some(89), ..tune_break(91, 70, SWORD_BREAK) };
 static CAMELLYA_RESONATOR: Resonator = Resonator {
-    id: 1603,
-    name: "Camellya",
     gear: Gear {
         name: "Camellya",
         pays: &[Pay {
@@ -302,40 +302,8 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&SEEDBED, &EPIPHYTE],
     max_forte: Some([10000.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &BA5,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &PRUNING,
-        &CRIMSON_BLOSSOM,
-        &VW1,
-        &VW1_SWAP_IN,
-        &VW2,
-        &VW3,
-        &BLAZING_WALTZ,
-        &VW4,
-        &VINING_RONDE,
-        &ATONEMENT,
-        &FLORAL_RAVAGE,
-        &EPHEMERAL,
-        &PERENNIAL,
-        &FERVOR_EFFLORESCENT,
-        &EVERBLOOMING,
-        &TWINING_OUTRO,
-        &TWINING_EPHEMERAL,
-        &BLOSSOM_DODGE,
-        &BLOSSOM_AIR_DODGE,
-        &CAMELLYA_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1603, "Camellya")
 };
 
 fn always_outro(sequence: usize) -> Vec<Word> {
@@ -411,7 +379,6 @@ pub static CAMELLYA_DOUBLE_ALWAYS: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
     rotations: |sequence| vec![if sequence >= 6 { double_s6() } else { double_fast_sup() }],
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 */
@@ -429,7 +396,6 @@ pub static CAMELLYA_DOUBLE_123S6: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
     rotations: |sequence| vec![if sequence >= 6 { always_outro(6) } else { double() }],
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 */
@@ -445,6 +411,5 @@ pub static CAMELLYA_123_ALWAYS_OUTRO: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
     rotations: |sequence| vec![always_outro(sequence)],
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

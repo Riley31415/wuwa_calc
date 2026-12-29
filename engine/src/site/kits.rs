@@ -60,7 +60,7 @@ pub fn kits() -> Value {
         let slots = || of.sets.iter().map(|set| -> &'static Mainslot { set.mainslot });
         kits.entry(r.id.to_string()).or_insert_with(|| {
             let moves = Moves::new(r, slots().next().unwrap());
-            let hits = r.actions.iter().map(|a| a.press()).filter(|p| p.end_skill > 0);
+            let hits = r.presses().map(|a| a.press()).filter(|p| p.end_skill > 0);
             json!({
                 "name": r.name,
                 "actions": hits.filter(|p| p.shots.iter().any(|s| s.mv > 0.0)).map(action).collect::<Value>(),

@@ -243,8 +243,6 @@ static S6: Gear = Gear {
 
 static MATRIX: Gear = Gear { name: "Changli: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CHANGLI_RESONATOR: Resonator = Resonator {
-    id: 1205,
-    name: "Changli",
     gear: Gear {
         name: "Changli",
         at_cast: &[Change {
@@ -255,33 +253,7 @@ pub static CHANGLI_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &DC,
-        &HA,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA2,
-        &MA3,
-        &MA4,
-        &MHA,
-        &CONQUEST,
-        &CONQUEST_SWAP_IN,
-        &CHARGE,
-        &MIDAIR_CHARGE,
-        &MIDAIR_CHARGE_SWAP_IN,
-        &TRIPARTITE_FLAMES,
-        &FLAMING_SACRIFICE,
-        &RADIANCE_OF_FEALTY,
-        &OBEDIENCE_OF_RULES,
-        &STRATEGY_OF_DUALITY,
-    ],
-    ..RESONATOR
+    ..resonator!(1205, "Changli")
 };
 
 pub static CHANGLI: Loadout = Loadout {
@@ -318,6 +290,5 @@ pub static CHANGLI: Loadout = Loadout {
             STRATEGY_OF_DUALITY,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

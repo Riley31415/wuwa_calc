@@ -76,7 +76,7 @@ impl Compared {
     }
     // The sequences a member is listed at, the one the cost pays for unless they are all compared.
     pub fn sequences(&self, of: &'static Loadout, cost: &Cost, holds: bool) -> Vec<usize> {
-        let most = of.sequences.len();
+        let most = of.resonator.sequences.len();
         if !self.open(Axis::Sequences) || most == 0 {
             return cost.sequence(of, holds).into_iter().collect();
         }

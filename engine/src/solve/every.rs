@@ -160,7 +160,7 @@ pub fn every(search: &Search) -> Every {
         .team
         .iter()
         .map(|m| {
-            let sequences = (m.of.min_sequence()..=m.of.sequences.len()).collect();
+            let sequences = (m.of.min_sequence()..=m.of.resonator.sequences.len()).collect();
             let ranks = (0..=m.of.weapons[0].len()).collect();
             let matrix = if m.of.resonator.matrix.is_some() { vec![0, 1] } else { vec![0] };
             let price = |on: &Vec<usize>| Price { matrix: on[0] > 0, sequence: on[1], rank: on[2] };

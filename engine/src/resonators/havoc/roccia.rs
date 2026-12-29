@@ -343,38 +343,7 @@ static MATRIX_TEAM: Gear = Gear {
     stats: &[(DmgBonus, 20.0, HAVOC)],
     ..BUFF
 };
-pub static ROCCIA_RESONATOR: Resonator = Resonator {
-    id: 1606,
-    name: "Roccia",
-    gear: Gear { name: "Roccia", ..PIECE },
-    matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &HA,
-        &HA_LOOP,
-        &HA_END,
-        &ACROBATIC_TRICK,
-        &REAL_FANTASY1,
-        &REAL_FANTASY2,
-        &REAL_FANTASY3,
-        &REALITY_RECREATION,
-        &COMMEDIA_IMPROVVISO,
-        &PERO_HELP,
-        &APPLAUSE_PLEASE,
-        &REAL_FANTASY3_SUCCESS,
-        &REALITY_RECREATION_FAIL,
-        &TUNE_BREAK,
-    ],
-    ..RESONATOR
-};
+pub static ROCCIA_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1606, "Roccia") };
 
 const ROCCIA_LOADOUT: Loadout = Loadout {
     resonator: &ROCCIA_RESONATOR,
@@ -385,7 +354,6 @@ const ROCCIA_LOADOUT: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Heavy, Sub::FlatAtk, Sub::Skill, Sub::Basic])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static ROCCIA: Loadout = Loadout {

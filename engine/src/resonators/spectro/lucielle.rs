@@ -61,14 +61,13 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
 
 static DC: Action =
     Action { label: "Rod Technique", plays: &[play(M1513, "1513012 AM_LinitAttack")], ..LUCIELLE_ACTION };
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Rod Technique 1",
     plays: &[play(M1513, "1513001 AM_Attack01")],
     cast_position: Grounded,
+    also: &[Input::SwapIn],
     ..LUCIELLE_ACTION
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Rod Technique 2",
     plays: &[play(M1513, "1513002 AM_Attack02_2")],
@@ -84,15 +83,14 @@ static BA3: Action = Action {
     gear: Gear { at_cast: HEAL, ..BUFF },
     ..LUCIELLE_ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Rod Technique Plunge",
     plays: &[play(M1513, "1513601 AM_DownAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..LUCIELLE_ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 static QUICK_DRAW_FLASH: Action = Action {
     label: "Quick Draw: Flash",
@@ -517,8 +515,6 @@ static S6: Gear = Gear {
 static INHERENT_1: Gear = Gear { name: "Inherent: Second Heartbeat", ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Moby Jr.'s Blessing", ..PIECE };
 pub static LUCIELLE_RESONATOR: Resonator = Resonator {
-    id: 1513,
-    name: "Lucielle",
     gear: Gear {
         name: "Lucielle",
         at_start: &[Change { gives: &[own(&CONCORD_RESPONDER), own(&FORGE_CLOCK)], ..CHANGE }],
@@ -531,33 +527,7 @@ pub static LUCIELLE_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &QUICK_DRAW_FLASH,
-        &QUICK_DRAW_PERFECT,
-        &QUICK_DRAW_OVERCHARGE,
-        &ROD_SKILL,
-        &WC1,
-        &WC1_SWAP_IN,
-        &WC1_IN_FORM,
-        &WC1_CHAINED,
-        &WC2,
-        &WC3,
-        &MOBY_JRS_SHOCK,
-        &REEL_IN,
-        &REEL_IN_WATCH,
-        &HIGH_NOON,
-        &JUSTICE_CALLS,
-        &LUCIELLE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1513, "Lucielle")
 };
 
 pub static LUCIELLE: Loadout = Loadout {
@@ -595,7 +565,6 @@ pub static LUCIELLE: Loadout = Loadout {
         let opener = [rotation![SWAP_IN, BA1, REEL_IN_WATCH, ROD_SKILL], echoes(), rotation![JUSTICE_CALLS]];
         vec![[opener.concat(), visit].concat(), base]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     min_er: 260.0,
     ..LOADOUT
 };

@@ -11,6 +11,8 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 - `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `import/` into the program
   (`SOURCES`), and the compiler's version (`TOOLCHAIN`): the precompute tells from them what a team's solves come from
   (`docs/engine/precompute.md` # kept solves). the WASM has none of it
+- `build.rs` reads the kits as well: `resonator!` has an arm for each kit that uses it, of what the kit declares
+  (`docs/resonators.md` # kits), and `LISTED` has the same names for `Reach`
 - a new field in a row of `actions/` or `buffs/` is written out in `play` or `buff` of `build.rs`, and added to `Play`
   (`engine/frames.rs`) or `Row` (`src/buffs.rs`). one `build.rs` doesn't know is ignored without a word, but for a name
   in `onCast` or `effects`, which stops the build
@@ -39,20 +41,20 @@ What the engine takes from `import/`, the game's data as wuwa_extract writes it:
 and what ends it early are the kit's:
 ```rust
 static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
-static CHANGLI_OUTRO: Gear = Gear {
-    name: "Changli: Outro",
-    stats: &[line(B1205, "2002202011"), line(B1205, "2002202012")],
-    ..buff(B1205, "2002202011")
-};
+static ZHEZHI_OUTRO: Gear = Gear { name: "Zhezhi: Outro", ..buffs!(B1105, "2002202111", "2002202112") };
+static S5: Gear = Gear { name: "Sanhua S5: Unraveling Fate", when: BURSTS, ..buff(B1102, "1102905001").worn() };
 ```
 - `buff` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, and whether a
   swap ends it. a field the kit writes stands over the row's
-- `line` is a row's stat alone, for worn gear with a `when`, or for one of the several rows the game makes a buff of. a
-  row of several stats fails the build there
+- `buffs!` is several rows that come and go together, as one. the build fails where their times, stacks or swaps differ
+- `.worn()` makes it a piece, for a row that is there for good
+- `line` is a row's stat alone, for a `Pay`, or beside a stat the import lacks. a row of several stats fails the build
+  there
+- what a gear names (`rows`) is read from its source by `tests/rows.rs` and costs a fight nothing. a row the import has
+  must be read with one of these three, so a kit differs from it only by a field it writes
 - `"S5"` is what a sequence multiplies its moves' rates by, `"S3 12101201"` where each skill has its own. the engine
   adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on a move no other `MulMv` is on
 - before using a row, read what it asks for: `src/phrololab/buffs.py <slug> --show` in wuwa_extract
-- only Sanhua and Changli are written this way so far
 
 # gear
 `import/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which wuwa_extract

@@ -1,3 +1,4 @@
+use crate::buffs::{B1109, buff, line};
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW,
@@ -17,7 +18,12 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const IN_ECHO: Trigger = Trigger::Held(&MODE_ECHO);
 const IN_CHAFE: Trigger = Trigger::Held(&MODE_CHAFE);
 const LAYS_CHAFE: Change = Change { gives: &[enemy(&CHAFE)], ..CHANGE };
-static REMINISCENCE: Gear = Gear { name: "Lucilla: Reminiscence", ..BUFF };
+static REMINISCENCE: Gear = Gear {
+    name: "Lucilla: Reminiscence",
+    rows: rows(&["1109201001"]),
+    lost_after: Trigger::Action(&[&LETTING_IT_GO]),
+    ..BUFF
+};
 
 const INTRO: Action = Action { bullets: &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }], ..ACTION };
 static CLIP_IT: Action =
@@ -157,7 +163,6 @@ static LETTING_IT_GO: Action = Action {
     input_priority: 2,
     after: &[&UBA3],
     bullets: &[Bullet { at: At::Effect(Concerto), ..BULLET }],
-    gear: Gear { at_cast: &[Change { takes: &[own(&REMINISCENCE)], ..CHANGE }], ..BUFF },
     ..TRACING_FORMS
 };
 
@@ -193,28 +198,25 @@ const OBLIVION_ECHOES: Trigger = Trigger::Action(&[&OBLIVION_ECHO[0], &OBLIVION_
 const OBLIVION_CHAFES: Trigger = Trigger::Action(&[&OBLIVION_CHAFE[0], &OBLIVION_CHAFE[1], &OBLIVION_CHAFE[2]]);
 const OBLIVIONS: Trigger = Trigger::Any(&[OBLIVION_ECHOES, OBLIVION_CHAFES]);
 
-static MODE_ECHO: Gear = Gear { name: "Resonance Mode - Echo", ..PIECE };
+static MODE_ECHO: Gear = Gear { name: "Resonance Mode - Echo", rows: rows(&["1109201006"]), ..PIECE };
 static MODE_CHAFE: Gear = Gear {
     name: "Resonance Mode - Glacio Chafe",
+    rows: rows(&["1109201007"]),
     retypes: Some((Trigger::Action(&[&CLEAR_AS_DAY, &LETTING_IT_GO]), BASIC)),
     ..PIECE
 };
 
-static SLOW_MOTION_ECHO: Gear = Gear {
-    name: "Inherent: Slow Motion (echo)",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 25.0, ECHO)],
-    ..BUFF
-};
+static SLOW_MOTION_ECHO: Gear = Gear { name: "Inherent: Slow Motion (echo)", ..buff(B1109, "1109501011") };
 static SLOW_MOTION_CHAFE: Gear = Gear {
     name: "Inherent: Slow Motion (chafe)",
+    rows: rows(&["1109502009", "1109502010"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(ResReduce, 8.0, GLACIO)],
-    ..BUFF
+    ..buff(B1109, "1109502009")
 };
 const AT_SPOTLIGHT: Trigger = Trigger::Action(&[&SPOTLIGHT]);
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Slow Motion",
+    rows: rows(&["1109502008"]),
     at_cast: &[
         Change { when: Trigger::All(&[AT_SPOTLIGHT, IN_ECHO]), gives: &[team(&SLOW_MOTION_ECHO)], ..CHANGE },
         Change { when: Trigger::All(&[AT_SPOTLIGHT, IN_CHAFE]), gives: &[enemy(&SLOW_MOTION_CHAFE)], ..CHANGE },
@@ -223,15 +225,17 @@ static INHERENT_1: Gear = Gear {
 };
 static ZOOM: Gear = Gear {
     name: "Lucilla: Zoom",
+    rows: rows(&["1109501014", "1109501015"]),
     max_stacks: 4,
     duration: Duration::Frames(60 * 30),
-    stats: &[(CritDmg, 10.0, ECHO)],
+    stats: &[line(B1109, "1109501007")],
     per_stack: true,
     when: Trigger::Active,
     ..BUFF
 };
 static FILM_ROLL: Gear = Gear {
     name: "Lucilla: Film Roll",
+    rows: rows(&["1109502026", "1109502032", "passive 1109502028"]),
     max_stacks: 10,
     duration: Duration::Frames(60 * 30),
     on_hit: Some(|f| {
@@ -244,7 +248,8 @@ static FILM_ROLL: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Remembrance",
-    grants: &[
+    rows: rows(&["1109501013", "1109501016", "1109502025", "1109502031"]),
+    at_cast: &[
         Change { when: OBLIVION_ECHOES, gives: &[team(&ZOOM)], ..CHANGE },
         Change { when: OBLIVION_CHAFES, gives: &[team(&FILM_ROLL).n(2)], ..CHANGE },
     ],
@@ -252,22 +257,18 @@ static INHERENT_2: Gear = Gear {
 };
 static CLEAR_AS_DAY_BUFF: Gear = Gear {
     name: "Lucilla: Clear As Day",
+    rows: rows(&["1109502007", "1109501008"]),
     duration: Duration::Frames(60 * 10),
     pays: &[
-        Pay { when: IN_CHAFE, stats: &[(DmgBonus, 30.0, BASIC)], ..PAY },
-        Pay { when: Trigger::Not(&IN_CHAFE), stats: &[(DmgBonus, 30.0, ECHO)], ..PAY },
+        Pay { when: IN_CHAFE, stats: &[line(B1109, "1109502007")], ..PAY },
+        Pay { when: Trigger::Not(&IN_CHAFE), stats: &[line(B1109, "1109501008")], ..PAY },
     ],
     ..BUFF
 };
-static MONTAGE_ECHO: Gear = Gear {
-    name: "Lucilla: Outro (echo)",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 50.0, ECHO)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static MONTAGE_ECHO: Gear = Gear { name: "Lucilla: Outro (echo)", ..buff(B1109, "2002204403") };
 static MONTAGE_CHAFE: Gear = Gear {
     name: "Lucilla: Outro (chafe)",
+    rows: rows(&["2002204404", "2002204409"]),
     duration: Duration::Frames(60 * 30),
     stats: &[(Amp, 60.0, GLACIO_CHAFE)],
     ..BUFF
@@ -275,97 +276,69 @@ static MONTAGE_CHAFE: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Lucilla S1: Distant Noon",
-    grants: &[Change { when: AT_SPOTLIGHT, gives: &[own(&DISTANT_NOON)], ..CHANGE }],
+    rows: rows(&["1109600101"]),
+    at_cast: &[Change { when: AT_SPOTLIGHT, gives: &[own(&DISTANT_NOON)], ..CHANGE }],
     ..PIECE
 };
-static DISTANT_NOON: Gear = Gear {
-    name: "Lucilla S1: Distant Noon",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(CritRate, 20.0, ANY)],
-    ..BUFF
-};
-const AT_LIBERATION: Trigger = Trigger::Action(&[&CLEAR_AS_DAY]);
+static DISTANT_NOON: Gear = Gear { name: "Lucilla S1: Distant Noon", ..buff(B1109, "1109600102") };
+const LIBERATED: Trigger = Trigger::Action(&[&CLEAR_AS_DAY, &LETTING_IT_GO]);
 static S2: Gear = Gear {
     name: "Lucilla S2: Slumbering Moonlight",
+    rows: rows(&["1109600201"]),
     at_cast: &[
-        Change { when: Trigger::All(&[AT_LIBERATION, IN_CHAFE]), gives: &[team(&SLUMBERING_CHAFE)], ..CHANGE },
+        Change { when: Trigger::All(&[LIBERATED, IN_CHAFE]), gives: &[team(&SLUMBERING_CHAFE)], ..CHANGE },
         Change {
-            when: Trigger::All(&[AT_LIBERATION, Trigger::Not(&IN_CHAFE)]),
+            when: Trigger::All(&[LIBERATED, Trigger::Not(&IN_CHAFE)]),
             gives: &[team(&SLUMBERING_ECHO)],
             ..CHANGE
         },
     ],
     ..PIECE
 };
-static SLUMBERING_CHAFE: Gear =
-    Gear { name: "Lucilla S2: Slumbering Moonlight (chafe)", stats: &[(Amp, 80.0, GLACIO_CHAFE)], ..BUFF };
-static SLUMBERING_ECHO: Gear =
-    Gear { name: "Lucilla S2: Slumbering Moonlight (echo)", stats: &[(DmgBonus, 40.0, ECHO)], ..BUFF };
+static SLUMBERING_CHAFE: Gear = Gear {
+    name: "Lucilla S2: Slumbering Moonlight (chafe)",
+    rows: rows(&["1109600206", "1109600207", "1109600210"]),
+    duration: Duration::Frames(60 * 30),
+    stats: &[(Amp, 80.0, GLACIO_CHAFE)],
+    ..BUFF
+};
+static SLUMBERING_ECHO: Gear = Gear { name: "Lucilla S2: Slumbering Moonlight (echo)", ..buff(B1109, "1109600208") };
 static S3: Gear = Gear {
     name: "Lucilla S3: Days Fade Unheard",
+    rows: rows(&["S3"]),
     stats: &[(MulMv, 100.0, ANY)],
     when: Trigger::Action(&[&LETTING_IT_GO]),
     ..PIECE
 };
 static S4: Gear = Gear {
     name: "Lucilla S4: The Past Fades Into Silence",
+    rows: rows(&["1109600401"]),
     at_cast: &[Change { when: OBLIVIONS, gives: &[own(&PAST_FADES)], ..CHANGE }],
     ..PIECE
 };
-static PAST_FADES: Gear = Gear {
-    name: "Lucilla S4: The Past Fades Into Silence",
-    max_stacks: 3,
-    duration: Duration::Frames(60 * 6),
-    stats: &[(BonusAtk, 10.0, ANY)],
-    per_stack: true,
-    ..BUFF
+static PAST_FADES: Gear =
+    Gear { name: "Lucilla S4: The Past Fades Into Silence", expires_by: 0, ..buff(B1109, "1109600403") };
+static S5: Gear = Gear {
+    name: "Lucilla S5: Time is Like a Stream",
+    rows: rows(&["S5"]),
+    stats: &[(MulMv, 50.0, ANY)],
+    when: OBLIVIONS,
+    ..PIECE
 };
-static S5: Gear =
-    Gear { name: "Lucilla S5: Time is Like a Stream", stats: &[(MulMv, 50.0, ANY)], when: OBLIVIONS, ..PIECE };
 static S6: Gear = Gear {
     name: "Lucilla S6: Gazing In the Mist of Time",
+    rows: rows(&["1109600601"]),
     at_cast: &[Change { when: OBLIVIONS, gives: &[own(&REMEMBRANCE)], ..CHANGE }],
     ..PIECE
 };
 static REMEMBRANCE: Gear = Gear {
     name: "Lucilla S6: Remembrance",
-    max_stacks: 3,
-    stats: &[(DmgBonus, 200.0, ANY)],
-    per_stack: true,
     when: Trigger::Action(&[&LETTING_IT_GO]),
     lost_after: Trigger::Action(&[&LETTING_IT_GO]),
-    ..BUFF
+    ..buff(B1109, "1109600602")
 };
 
-pub static LUCILLA_RESONATOR: Resonator = Resonator {
-    id: 1109,
-    name: "Lucilla",
-    gear: Gear { name: "Lucilla", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &CLIP_IT,
-        &HARD_CUT,
-        &MONTAGE,
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &COMPENSATE,
-        &SPOTLIGHT,
-        &CLEAR_AS_DAY,
-        &UBA1,
-        &UBA1_SWAP_IN,
-        &UMA,
-        &UMA_SWAP_IN,
-        &UBA2,
-        &UBA3,
-        &LETTING_IT_GO,
-    ],
-    ..RESONATOR
-};
+pub static LUCILLA_RESONATOR: Resonator = Resonator { ..resonator!(1109, "Lucilla") };
 
 const LUCILLA_LOADOUT: Loadout = Loadout {
     resonator: &LUCILLA_RESONATOR,
@@ -404,7 +377,6 @@ const LUCILLA_LOADOUT: Loadout = Loadout {
             MONTAGE,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static LUCILLA: Loadout = Loadout {

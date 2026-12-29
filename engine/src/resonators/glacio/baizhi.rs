@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1103, buff};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -76,8 +78,10 @@ static SUCCESSFUL_DODGE_FORWARD: Action =
     Action { label: "Forward", cast_priority: 9, end_skill: Some(13), form_of: Some(&SUCCESSFUL_DODGE), ..DODGE_BACK };
 static DC: Action = Action { label: "Destined Promise", plays: &[play(M1103, "1103004 AM_Attack05")], ..ACTION };
 
-static CONCENTRATION_HEALS: Gear =
-    coordinated("Baizhi: Concentration (heals)", 4, 120, &BAIZHI_RESONATOR, Fire::Do(heal));
+static CONCENTRATION_HEALS: Gear = Gear {
+    rows: rows(&["1103200014", "1103200015", "1103200016", "1103200017"]),
+    ..coordinated("Baizhi: Concentration (heals)", 4, 120, &BAIZHI_RESONATOR, Fire::Do(heal))
+};
 fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
     let n = f.forte(1).min(4.0);
     if n <= 0.0 {
@@ -162,8 +166,10 @@ static REMNANT: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     ..ACTION
 };
-static REMNANT_ENTITIES: Gear =
-    coordinated("Baizhi: Remnant Entities", 5, 150, &BAIZHI_RESONATOR, Fire::Play(&REMNANT)).in_field();
+static REMNANT_ENTITIES: Gear = Gear {
+    rows: rows(&["bullet 11030130001"]),
+    ..coordinated("Baizhi: Remnant Entities", 5, 150, &BAIZHI_RESONATOR, Fire::Play(&REMNANT)).in_field()
+};
 static MOMENTARY_UNION: Action = Action {
     label: "Momentary Union",
     plays: &[play(M1103, "1103300 AM_Burst01")],
@@ -203,10 +209,13 @@ static REJUVENATING_FLOW: Action = Action {
     },
     ..ACTION
 };
-static FLOW_HEALS: Gear = coordinated("Baizhi: Rejuvenating Flow (heals)", 9, 180, &BAIZHI_RESONATOR, Fire::Do(heal));
-static FLOW_AMP: Gear =
-    Gear { name: "Baizhi: Rejuvenating Flow", duration: Duration::Frames(60 * 6), stats: &[(Amp, 15.0, ANY)], ..BUFF };
+static FLOW_HEALS: Gear = Gear {
+    rows: rows(&["2002200412"]),
+    ..coordinated("Baizhi: Rejuvenating Flow (heals)", 9, 180, &BAIZHI_RESONATOR, Fire::Do(heal))
+};
+static FLOW_AMP: Gear = Gear { name: "Baizhi: Rejuvenating Flow", ..buff(B1103, "2002200414") };
 static FLOW_FIELD: Gear = Gear {
+    rows: rows(&["2002200413"]),
     duration: Duration::Frames(60 * 30),
     tick: Some(Tick {
         every: Every::Frames(180),
@@ -247,21 +256,18 @@ static INHERENT_2: Gear = Gear { name: "Inherent: Stimulus Feedback", ..PIECE };
 
 static S1: Gear = Gear { name: "Baizhi S1: Complex Simplicity", ..PIECE };
 static S2: Gear = Gear { name: "Baizhi S2: Silent Tundra", ..PIECE };
-static S2_TUNDRA: Gear = Gear {
-    name: "Baizhi S2: Silent Tundra",
-    duration: Duration::Frames(60 * 12),
-    stats: &[(DmgBonus, 15.0, GLACIO), (HealingBonus, 15.0, ANY)],
-    ..BUFF
-};
+static S2_TUNDRA: Gear = Gear { name: "Baizhi S2: Silent Tundra", ..buffs!(B1103, "1103422001", "1103422000") };
 static S3: Gear = Gear { name: "Baizhi S3: Veritas Lux Mea", ..PIECE };
 static S3_VERITAS: Gear = Gear {
     name: "Baizhi S3: Veritas Lux Mea",
+    rows: rows(&["1103423000"]),
     duration: Duration::Frames(60 * 10),
     stats: &[(BonusHp, 12.0, ANY)],
     ..BUFF
 };
 static S4: Gear = Gear {
     name: "Baizhi S4: Eternal Verity",
+    rows: rows(&["S4"]),
     stats: &[(AddMv, 120.0, ANY)],
     when: Trigger::Action(&[&REMNANT]),
     ..PIECE
@@ -275,32 +281,8 @@ static S6: Gear = Gear { name: "Baizhi S6: Seeker's Devotion", ..PIECE };
 //     ..BUFF
 // };
 
-pub static BAIZHI_RESONATOR: Resonator = Resonator {
-    id: 1103,
-    name: "Baizhi",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Baizhi", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    max_forte: Some([4.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BASIC_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &HA,
-        &EMERGENCY_PLAN,
-        &MOMENTARY_UNION,
-        &OVERFLOWING_FROST,
-        &REJUVENATING_FLOW,
-        &SUCCESSFUL_DODGE,
-        &SUCCESSFUL_DODGE_FORWARD,
-    ],
-    ..RESONATOR
-};
+pub static BAIZHI_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS6, max_forte: Some([4.0, 0.0, 0.0]), ..resonator!(1103, "Baizhi") };
 
 pub static BAIZHI: Loadout = Loadout {
     id: 11031,
@@ -348,6 +330,5 @@ pub static BAIZHI: Loadout = Loadout {
             REJUVENATING_FLOW,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

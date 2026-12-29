@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fmt::Write, fs};
 
+use proc_macro2::TokenStream;
 use serde_json::Value;
 
 fn option(v: &Value) -> String {
@@ -162,8 +163,50 @@ fn sources() {
     println!("cargo:rustc-env=TOOLCHAIN={toolchain}");
 }
 
+// What a kit declares at its top level, by its type. Nothing of one that isn't Rust: the compiler says where.
+fn declared(kit: &str) -> Vec<[String; 2]> {
+    let code: Vec<String> =
+        kit.parse::<TokenStream>().unwrap_or_default().into_iter().map(|tree| tree.to_string()).collect();
+    let statics = code.windows(4).filter(|of| of[0] == "static" && of[2] == ":");
+    statics.map(|of| [of[3].clone(), of[1].clone()]).collect()
+}
+// `resonator!`, an arm a kit: its presses as they are declared, its inherents and sequences by their names.
+fn kits() {
+    let mut arms = String::from("macro_rules! resonator {\n");
+    let mut listed = String::from("static LISTED: &[(&str, &[&str])] = &[\n");
+    let mut files = files_in(Path::new("src/resonators"));
+    files.sort();
+    for file in files {
+        let text = fs::read_to_string(&file).unwrap();
+        let Some((id, _)) = text.split_once("resonator!(").and_then(|(_, of)| of.split_once(',')) else { continue };
+        let declared = declared(&text);
+        let of = |kind: &str, named: fn(&str) -> bool| -> Vec<&String> {
+            declared.iter().filter(|[of, name]| of == kind && named(name)).map(|[_, name]| name).collect()
+        };
+        let actions = of("Action", |_| true);
+        let inherents = of("Gear", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
+        let mut sequences = of("Gear", |name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
+        sequences.sort();
+        assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
+        let refs = |of: &[&String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
+        let (gear, presses) = (refs(&sequences), refs(&actions));
+        writeln!(
+            arms,
+            "({id}, $name:literal) => {{ Resonator {{ id: {id}, name: $name, gear: Gear {{ name: $name, ..PIECE }}, \
+             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{gear}], actions: &[{presses}], ..RESONATOR }} }};"
+        )
+        .unwrap();
+        let path = file.to_str().unwrap().replace('\\', "/");
+        writeln!(listed, "({path:?}, &{:?}),", [inherents, sequences, actions].concat()).unwrap();
+    }
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    fs::write(out.join("kits.rs"), arms + "}\n").unwrap();
+    fs::write(out.join("listed.rs"), listed + "];\n").unwrap();
+}
+
 fn main() {
     sources();
+    kits();
     tables("actions", "frames.rs", "M", "Play", play);
     tables("buffs", "buffs.rs", "B", "Row", buff);
 }

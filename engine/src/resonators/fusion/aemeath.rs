@@ -109,17 +109,16 @@ static AHA2: Action = Action {
     holds: &[&AEMEATH_FORM, &INSTANT_RESPONSE],
     ..CHARGED
 };
-const AMA_DEF: Action = Action {
+static AMA: Action = Action {
     label: "Aemeath Plunge",
     plays: &[play(M1210, "12101007 AM_AirAttack_End midair")],
     cast_position: Midair,
     lacks: &[&MECH_FORM],
     end_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..AEMEATH_BASIC
 };
-static AMA: Action = AMA_DEF;
-static AMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&AMA), ..AMA_DEF };
 static ADC: Action = Action { label: "Aemeath", plays: &[play(M1210, "12101006 AM_LmitDodge_A3_New")], ..AEMEATH };
 
 static MBA1: Action = Action {
@@ -165,16 +164,15 @@ static MHA2: Action = Action {
     holds: &[&MECH_FORM, &INSTANT_RESPONSE],
     ..CHARGED
 };
-const MMA_DEF: Action = Action {
+static MMA: Action = Action {
     label: "Mech Plunge",
     plays: &[play(M1210, "12102008 AM_AirAttack_GD_End")],
     cast_position: Midair,
     end_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..MECH_BASIC
 };
-static MMA: Action = MMA_DEF;
-static MMA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MMA), ..MMA_DEF };
 static MDC: Action = Action { label: "Mech", plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
 
 static ARMAMENT_MERGE: Action = Action {
@@ -643,46 +641,10 @@ static MECH_BREAK: Action = Action {
     ..tune_break(94, 64, &[break_hit(4, 4, 17334.0), break_hit(48, 48, 22666.0), break_hit(74, 74, 120000.0)])
 };
 pub static AEMEATH_RESONATOR: Resonator = Resonator {
-    id: 1210,
-    name: "Aemeath",
     forms: &[(&MECH_FORM, Body::FemaleZ2)],
     gear: Gear { name: "Aemeath", at_start: &[Change { gives: &[own(&AEMEATH_FORM)], ..CHANGE }], ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([0.0, 20000.0, 4.0]),
-    actions: &[
-        &ABA1,
-        &ABA2,
-        &ABA2_SWAP_IN,
-        &ABA3,
-        &ABA4,
-        &AHA1,
-        &AHA2,
-        &AMA,
-        &AMA_SWAP_IN,
-        &ADC,
-        &MBA1,
-        &MMA,
-        &MMA_SWAP_IN,
-        &MBA2,
-        &MBA2_SWAP_IN,
-        &MBA3,
-        &MBA4,
-        &MHA1,
-        &MHA2,
-        &MDC,
-        &ARMAMENT_MERGE,
-        &CALL_OF_DAWN,
-        &DUET_OVERTURE,
-        &DUET_ENCORE,
-        &OVERDRIVE,
-        &FINALE,
-        &SONGS_ACROSS_THE_UNIVERSE,
-        &DEBUT_OF_METEORIC_RADIANCE,
-        &SILENT_PROTECTION,
-        &AEMEATH_BREAK,
-        &MECH_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1210, "Aemeath")
 };
 
 fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
@@ -712,7 +674,6 @@ const AEMEATH_LOADOUT: Loadout = Loadout {
     sets: &[five(&SIGILLUM_MAINSLOT, &TRAILBLAZING_STAR)],
     mainstats: || main_options(&[Main::CR4, Main::CD4, Main::ATK3, Main::Fusion3, Main::ATK1]),
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::Liberation, Sub::AtkPct, Sub::FlatAtk, Sub::Basic]),
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static AEMEATH_RUPTURE: Loadout = Loadout {

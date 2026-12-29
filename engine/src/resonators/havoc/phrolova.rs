@@ -86,15 +86,14 @@ static BA3: Action = Action {
     gear: GIVES_REINCARNATE,
     ..KIT_ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Movement of Life and Death Plunge",
     plays: &[play(M1608, "1608007 AM_AirAttack01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..KIT_ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static HA: Action =
     Action { label: "Movement of Life and Death", plays: &[play(M1608, "1608005 AM_Attack04")], ..KIT_ACTION };
 static DC: Action = Action {
@@ -677,8 +676,6 @@ static S6: Gear = Gear {
 
 // static MATRIX: Gear = Gear { name: "Phrolova: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static PHROLOVA_RESONATOR: Resonator = Resonator {
-    id: 1608,
-    name: "Phrolova",
     gear: Gear {
         name: "Phrolova",
         on_start: Some(|f| {
@@ -700,36 +697,8 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
     sent_off: Some(|f| end_maestro(f, true)),
     hold_before: Some(hecate_hold),
     // matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([6.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &HA,
-        &DC,
-        &WHISPERS,
-        &FATE_AND_FINALITY,
-        &MURMURS,
-        &SCARLET_CODA,
-        &WALTZ,
-        &CURTAIN_CALL,
-        &CURTAIN_CALL_SWAP_IN,
-        &SUITE_OF_QUIETUS,
-        &SUITE_OF_IMMORTALITY,
-        &UNFINISHED_PIECE,
-        &HBA1,
-        &HBA2,
-        &STRINGS_COMMAND,
-        &WINDS_COMMAND,
-        &CADENZA_COMMAND,
-        &HECATE_DODGE,
-        &BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1608, "Phrolova")
 };
 
 // const PHRO_3FBA_MANUAL: PHRO_3FBA with this in place of its last UNFINISHED_PIECE:
@@ -771,6 +740,5 @@ pub static PHROLOVA: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Skill, Sub::FlatAtk, Sub::Basic, Sub::Liberation])
     },
     rotations,
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

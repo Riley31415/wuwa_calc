@@ -437,7 +437,7 @@ static FIRE_SUPPORT: Gear = Gear {
 // Stack 2 stands from its start to 25s past its full 30s; a return cuts it to the 25s of stack 1.
 static HARMONIC_CD: Gear =
     Gear { max_stacks: 2, duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 55 } else { 25 }), ..BUFF };
-static SUPPORT_MODULE: Gear = Gear {
+static INHERENT_1: Gear = Gear {
     name: "Support Module: Fire Support",
     on_cast: Some(|f| {
         if f.press.swap_out {
@@ -460,46 +460,10 @@ static SUPPORT_MODULE: Gear = Gear {
     }),
     ..PIECE
 };
-static OVERCLOCK: Gear = Gear { name: "Resonance Circuit: Overclock Charge (unimplemented)", ..PIECE };
+static INHERENT_2: Gear = Gear { name: "Resonance Circuit: Overclock Charge (unimplemented)", ..PIECE };
 
-pub static WAYBREAKER_RESONATOR: Resonator = Resonator {
-    id: 7101,
-    name: "Waybreaker",
-    tier: Rarity::FreeS0,
-    gear: Gear { name: "Waybreaker", ..PIECE },
-    inherents: [&SUPPORT_MODULE, &OVERCLOCK],
-    max_forte: Some([ARCFLASH_FULL, 0.0, 0.0]),
-    actions: &[
-        &EBA1,
-        &EBA2,
-        &EBA3,
-        &EHA,
-        &EDC,
-        &TRACER_FLARE,
-        &CHARGED_ROUND,
-        &RESONANCE_DEPLOY,
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &DC,
-        &BLADE_QUAKE,
-        &KINETIC_RESET,
-        &HELIX_START,
-        &HELIX_TURBINE,
-        &HEAVY_BOOM,
-        &THRESHOLD_EXECUTION,
-        &THRESHOLD_FOLLOW_UP,
-        &RESONANCE_BARRAGE,
-        &ASSAULT_VENT,
-        &ASSAULT_SURGE,
-        &DODGED,
-        &DODGED_PERFECT,
-        &FREQUENCY_SHOCK,
-    ],
-    ..RESONATOR
-};
+pub static WAYBREAKER_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS0, max_forte: Some([ARCFLASH_FULL, 0.0, 0.0]), ..resonator!(7101, "Waybreaker") };
 
 static MECHSUIT: Weapon = Weapon {
     rank: 1,

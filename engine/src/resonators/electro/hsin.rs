@@ -59,27 +59,25 @@ const FLARE_5: Option<Hook> = Some(|f| {
 const ANSWERING: Action = Action { holds: &[&ANSWERING_FORM], ..ACTION };
 const ANSWERING_BASIC: Action = Action { input_priority: 1, ..ANSWERING };
 const OUT_OF_FORMS: &[G] = &[&MECHANISM_DOMINION, &ILLUMINING_FORM];
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Answering Form 1",
     plays: &[play(M1311, "13111001 AM_Attack01")],
     cast_position: Grounded,
     lacks: OUT_OF_FORMS,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..ANSWERING_BASIC
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static HA: Action = Action { label: "Answering Form", plays: &[play(M1311, "13111101 AM_Hold")], ..ANSWERING };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Answering Form Plunge",
     plays: &[play(M1311, "13111005 AM_AirAttack_End midair")],
     cast_position: Midair,
     lacks: OUT_OF_FORMS,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ANSWERING
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static REIGN_AT_EASE: Action = Action {
     label: "Answering Form: Reign at Ease (Mid-Air)",
     plays: &[play(M1311, "13111007 AM_Attack03_InAir")],
@@ -148,15 +146,14 @@ const COLLAPSE_HEARTLOCK: &[Change] =
 const COLLAPSES: Bullet = Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..BULLET };
 const ILLUMINING: Action = Action { holds: &[&ILLUMINING_FORM], ..ACTION };
 const ILLUMINING_BASIC: Action = Action { input_priority: 1, ..ILLUMINING };
-const IBA1_DEF: Action = Action {
+static IBA1: Action = Action {
     label: "Illumining Form 1",
     plays: &[play(M1311, "13112001 AM_Attack01")],
     input_priority: 0,
     gear: Gear { at_cast: &[Change { gives: &[own(&HEARTLOCK)], ..CHANGE }], ..BUFF },
+    also: &[Input::SwapIn],
     ..ILLUMINING_BASIC
 };
-static IBA1: Action = IBA1_DEF;
-static IBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&IBA1), ..IBA1_DEF };
 const IBA2_HIT: Bullet = Bullet { gives: &[(Forte2, 1583.0)], ..BULLET };
 static IBA2: Action = Action {
     label: "Illumining Form 2",
@@ -313,14 +310,13 @@ static PILLARS_ALIGNED: Action = Action {
 };
 const IN_DOMINION: Action = Action { node: Node::Forte, holds: &[&MECHANISM_DOMINION], ..ACTION };
 const PILLARS_BASIC: Action = Action { input_priority: 2, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
-const FBA1_DEF: Action = Action {
+static FBA1: Action = Action {
     label: "Illumining Form: Pillars Aligned 1",
     plays: &[play(M1311, "13112201 AM_Skill_Attack01")],
     input_priority: 1,
+    also: &[Input::SwapIn],
     ..PILLARS_BASIC
 };
-static FBA1: Action = FBA1_DEF;
-static FBA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&FBA1), ..FBA1_DEF };
 static FBA2: Action = Action {
     label: "Illumining Form: Pillars Aligned 2",
     plays: &[play(M1311, "13112202 AM_Skill_Attack02")],
@@ -776,8 +772,6 @@ static S6: Gear = Gear {
 };
 
 pub static HSIN_RESONATOR: Resonator = Resonator {
-    id: 1311,
-    name: "Hsin",
     tier: Rarity::Limited,
     gear: Gear {
         name: "Hsin",
@@ -807,54 +801,7 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &REIGN_AT_EASE,
-        &REIGN_AT_EASE_PLUNGE,
-        &DC,
-        &SKILL_PRESS,
-        &REALM_WANDERER,
-        &REALM_PROTECTOR,
-        &IBA1,
-        &IBA1_SWAP_IN,
-        &IBA2,
-        &IBA3,
-        &ILLUMINING_HEAVY,
-        &UPWARD_CUT,
-        &ILLUMINING_PLUNGE,
-        &ILLUMINING_COUNTER,
-        &ILLUMINING_SKILL,
-        &PILLARS_ALIGNED,
-        &FBA1,
-        &FBA1_SWAP_IN,
-        &FBA2,
-        &FBA3,
-        &FBA4,
-        &PILLARS_COUNTER,
-        &BEHOLDING_ALL_HORIZONS,
-        &STILLING_ALL_HORIZONS,
-        &FORMSHIFT,
-        &PILLARS_ACROSS_HEAVEN,
-        &UNISON_ANSWERING_INTRO,
-        &MANIFOLD_ANSWERING,
-        &MANIFOLD_ANSWERING_INTENT,
-        &UNISON_ILLUMINING_INTRO,
-        &MANIFOLD_ILLUMINING,
-        &MANIFOLD_ILLUMINING_INTENT,
-        &FLARE_ANSWERING_INTRO,
-        &FLARE_ILLUMINING_INTRO,
-        &LANTERNS,
-        &LANTERNS_UNISON,
-    ],
-    ..RESONATOR
+    ..resonator!(1311, "Hsin")
 };
 
 const SUHSIN_ENERGY: &[(Kind, f64)] = &[(Energy, 19.0)];
@@ -888,7 +835,6 @@ const MAINSTATS: fn() -> Vec<Vec<Main>> =
     || main_options(&[Main::CR4, Main::CD4, Main::ATK3, Main::Electro3, Main::ATK1]);
 const SUBSTATS: fn() -> Spread =
     || substats([Sub::CritDmg, Sub::CritRate, Sub::Skill, Sub::AtkPct, Sub::FlatAtk, Sub::Basic]);
-const SEQUENCES: &[G] = &[&S1, &S2, &S3, &S4, &S5, &S6];
 
 fn pillars_finish() -> Vec<Word> {
     rotation![FBA1, FBA2.commit(0), DODGE, FBA1, FBA2, FBA3.hit(1)]
@@ -921,7 +867,6 @@ pub static HSIN_FLARE: Loadout = Loadout {
             [rotation![FLARE_ANSWERING_INTRO.first_intro()], visit, looped].concat()
         }]
     },
-    sequences: SEQUENCES,
     mode: Some(&MODE_FLARE),
     ..LOADOUT
 };
@@ -958,7 +903,6 @@ pub static HSIN_UNISON: Loadout = Loadout {
         ];
         vec![if sequence < 2 { looped } else { [opener, formshift, looped].concat() }]
     },
-    sequences: SEQUENCES,
     mode: Some(&MODE_UNISON),
     ..LOADOUT
 };

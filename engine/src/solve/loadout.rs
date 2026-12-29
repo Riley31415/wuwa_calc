@@ -54,7 +54,6 @@ pub struct Loadout {
     pub high_substats: fn() -> Spread,
     // Every rotation there is to pick from at a sequence, none where it can't be played there.
     pub rotations: fn(usize) -> Vec<Vec<Word>>,
-    pub sequences: &'static [G],
     pub mode: Option<G>,
     pub min_er: f64,
     pub min_crit_rate: f64,
@@ -72,7 +71,6 @@ pub const LOADOUT: Loadout = Loadout {
     substats: Spread::none,
     high_substats: Spread::none,
     rotations: |_| Vec::new(),
-    sequences: &[],
     mode: None,
     min_er: 0.0,
     min_crit_rate: 0.0,
@@ -201,7 +199,7 @@ impl Worn {
         let (one, set): (Option<G>, Option<usize>) = match self {
             Worn::Weapon(weapon, refinement) => (Some(&of.weapons[weapon][refinement].gear), None),
             Worn::Sonatas(set) => (None, Some(set)),
-            Worn::Node(n, true) => (Some(of.sequences[n]), None),
+            Worn::Node(n, true) => (Some(of.resonator.sequences[n]), None),
             Worn::Matrix(true) => (of.resonator.matrix, None),
             Worn::Node(_, false) | Worn::Matrix(false) => (None, None),
         };
@@ -227,7 +225,7 @@ impl Pick {
         if self.high_subs { &kit.high_substats } else { &kit.substats }
     }
     pub fn choices(self, of: &'static Loadout) -> impl Iterator<Item = Worn> {
-        let nodes = (0..of.sequences.len()).map(move |n| self.node(n));
+        let nodes = (0..of.resonator.sequences.len()).map(move |n| self.node(n));
         [self.weapon(), Worn::Sonatas(self.set)].into_iter().chain(nodes).chain(self.of_matrix(of))
     }
     fn weapon(self) -> Worn {
@@ -245,7 +243,7 @@ impl Pick {
         let own = [&r.gear, r.talents(), r.inherents[0], r.inherents[1]].map(Some);
         let worn = |worn: Worn| (worn.slot(), [None; 4], Some(worn));
         let kit = |gear: [Option<G>; 4]| (Slot::Kit, gear, None);
-        let nodes = (0..of.sequences.len()).map(move |n| worn(self.node(n)));
+        let nodes = (0..of.resonator.sequences.len()).map(move |n| worn(self.node(n)));
         [kit(own), worn(self.weapon()), kit([Some(echo), None, None, None]), worn(Worn::Sonatas(self.set))]
             .into_iter()
             .chain(nodes)

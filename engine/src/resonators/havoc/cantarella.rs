@@ -26,14 +26,13 @@ static MIRAGE: Gear = Gear {
 // Which sting a swap in goes on with, 2 or 3.
 static STING_NEXT: [Gear; 2] = [BUFF; 2];
 
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Illusion Collapse 1",
     plays: &[play(M1607, "1607001 AM_Attack01")],
     cast_position: Grounded,
+    also: &[Input::SwapIn],
     ..KIT_ACTION
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Illusion Collapse 2",
     plays: &[play(M1607, "1607002 AM_Attack02")],
@@ -49,15 +48,14 @@ static BA3: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET }],
     ..KIT_ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Illusion Collapse Plunge",
     plays: &[play(M1607, "1607111 AM_AirAttack_Start"), play(M1607, "1607111 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..KIT_ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 const TRANCE: &[Need] = &[Need::Least(Forte1, 1.0)];
 static DELUSIVE_DIVE: Action = Action {
@@ -89,14 +87,13 @@ const PHANTOM_STING: Action = Action {
     gear: PAYS_MIDAIR,
     ..KIT_ACTION
 };
-const STING1_DEF: Action = Action {
+static STING1: Action = Action {
     label: "Phantom Sting 1",
     plays: &[play(M1607, "1607011 AM_Sp_Attack01")],
     input_priority: 2,
+    also: &[Input::SwapIn],
     ..PHANTOM_STING
 };
-static STING1: Action = STING1_DEF;
-static STING1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&STING1), ..STING1_DEF };
 static STING2: Action = Action {
     label: "Phantom Sting 2",
     plays: &[play(M1607, "1607012 AM_Sp_Attack02")],
@@ -334,8 +331,6 @@ static S6: Gear = Gear {
 
 static MATRIX: Gear = Gear { name: "Cantarella: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 static CANTARELLA_RESONATOR: Resonator = Resonator {
-    id: 1607,
-    name: "Cantarella",
     gear: Gear {
         name: "Cantarella",
         at_cast: &[
@@ -356,32 +351,7 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &DELUSIVE_DIVE,
-        &STING1,
-        &STING1_SWAP_IN,
-        &STING2,
-        &STING2_SWAP_IN,
-        &STING3,
-        &STING3_SWAP_IN,
-        &GRACEFUL_STEP,
-        &FLICKERING_REVERIE,
-        &PERCEPTION_DRAIN,
-        &BENEATH_THE_SEA,
-        &RIPPLE,
-        &RIPPLE_REBIRTH,
-        &TIDAL_SURGE,
-        &TIDAL_SURGE_REBIRTH,
-        &GENTLE_TENTACLES,
-    ],
-    ..RESONATOR
+    ..resonator!(1607, "Cantarella")
 };
 
 pub static CANTARELLA: Loadout = Loadout {
@@ -428,7 +398,6 @@ pub static CANTARELLA: Loadout = Loadout {
             GENTLE_TENTACLES,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 

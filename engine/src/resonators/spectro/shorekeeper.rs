@@ -140,14 +140,13 @@ const PLUNGE: Action = Action {
     end_position: Grounded,
     ..ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Origin Calculus Plunge",
     needs: &[Need::Most(Forte1, 4.0)],
     bullets: &[FIRST_COLLAPSES],
+    also: &[Input::SwapIn],
     ..PLUNGE
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 const FULL_SEGMENTS: &[Need] = &[Need::Least(Forte1, 5.0)];
 static ILLATION: Action = Action {
@@ -158,17 +157,15 @@ static ILLATION: Action = Action {
     gear: TURNS_CORES,
     ..ACTION
 };
-const TRANSMUTATION_DEF: Action = Action {
+static TRANSMUTATION: Action = Action {
     label: "Transmutation",
     plays: &[play(M1505, "1505212 AM_AirAttack_End midair")],
     needs: FULL_SEGMENTS,
     node: Node::Forte,
     gear: TURNS_CORES,
+    also: &[Input::SwapIn],
     ..PLUNGE
 };
-static TRANSMUTATION: Action = TRANSMUTATION_DEF;
-static TRANSMUTATION_SWAP_IN: Action =
-    Action { input: Input::SwapIn, form_of: Some(&TRANSMUTATION), ..TRANSMUTATION_DEF };
 
 const HEALS_SELF: Change = Change { gives: &[own(&HEALS)], ..CHANGE };
 const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Heal), at_hit: &[HEALS_SELF], ..BULLET }];
@@ -275,8 +272,6 @@ static S6: Gear = Gear {
 };
 
 pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
-    id: 1505,
-    name: "Shorekeeper",
     gear: Gear {
         name: "Shorekeeper",
         at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), ..HEALS_SELF }],
@@ -294,27 +289,8 @@ pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([5.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &DC,
-        &MA,
-        &MA_SWAP_IN,
-        &CHAOS_THEORY,
-        &ILLATION,
-        &TRANSMUTATION,
-        &TRANSMUTATION_SWAP_IN,
-        &END_LOOP,
-        &ENLIGHTENMENT,
-        &DISCERNMENT,
-        &BINARY_BUTTERFLY,
-    ],
-    ..RESONATOR
+    ..resonator!(1505, "Shorekeeper")
 };
 
 fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
@@ -379,7 +355,6 @@ pub static SHOREKEEPER: Loadout = Loadout {
             vec![visits(outro(), after_liberation()), visits(outro(), outro()), long]
         }
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     min_er: 240.0,
     ..LOADOUT
 };

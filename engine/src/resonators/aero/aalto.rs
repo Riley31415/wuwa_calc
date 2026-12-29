@@ -107,15 +107,14 @@ static HA: Action = Action {
     end_skill: Some(52),
     ..ACTION
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Half Truths",
     plays: &[play(M1403, "1403062 AM_AirAttack01_FR")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_MA)), ..BULLET }],
     cast_position: Midair,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action {
     label: "Half Truths",
     plays: &[play(M1403, "1403009 AM_Limit_Attack")],
@@ -241,33 +240,8 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-pub static AALTO_RESONATOR: Resonator = Resonator {
-    id: 1403,
-    name: "Aalto",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Aalto", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    max_forte: Some([6.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA3_SWAP_IN,
-        &BA4,
-        &BA5,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &SHIFT_TRICK,
-        &FLOWER_IN_THE_MIST,
-        &MISTCLOAK_DASH,
-        &MISTCLOAK_GATE,
-        &FEINT_SHOT,
-        &DISSOLVING_MIST,
-    ],
-    ..RESONATOR
-};
+pub static AALTO_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS6, max_forte: Some([6.0, 0.0, 0.0]), ..resonator!(1403, "Aalto") };
 
 pub static AALTO: Loadout = Loadout {
     id: 14031,
@@ -301,6 +275,5 @@ pub static AALTO: Loadout = Loadout {
             DISSOLVING_MIST,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

@@ -1,4 +1,4 @@
-use crate::buffs::{B1102, buff, line};
+use crate::buffs::{B1102, buff};
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -44,15 +44,14 @@ static BA1: Action = Action {
     input_priority: 0,
     ..BASIC_ATTACK
 };
-const BA2_DEF: Action = Action {
+static BA2: Action = Action {
     label: "Frigid Light 2",
     plays: &[play(M1102, "1102002 AM_Attack02")],
     after: &[&BA1],
     cast_position: Grounded,
+    also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static BA2: Action = BA2_DEF;
-static BA2_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA2), ..BA2_DEF };
 static BA3: Action =
     Action { label: "Frigid Light 3", plays: &[play(M1102, "1102003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
 static BA4: Action =
@@ -60,15 +59,14 @@ static BA4: Action =
 static BA5: Action =
     Action { label: "Frigid Light 5", plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action { label: "Frigid Light", plays: &[play(M1102, "1102010 AM_Skill01_2")], ..ACTION };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Frigid Light Plunge",
     plays: &[play(M1102, "1102007 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 static DETONATE: Action = Action {
     label: "Detonate",
@@ -137,40 +135,57 @@ static BURST_GLACIER: Action = Action {
     ..ICE_BURST
 };
 const BURSTS: Trigger = Trigger::Action(&[&BURST_THORN, &BURST_PRISM, &BURST_GLACIER]);
-static THORN: Gear = Gear { name: "Sanhua: Ice Thorn", ..BUFF };
-static PRISM: Gear = Gear { name: "Sanhua: Ice Prism", ..BUFF };
-static GLACIER: Gear = Gear { name: "Sanhua: Glacier", max_stacks: 2, duration: Duration::Frames(60 * 5), ..BUFF };
+static THORN: Gear = Gear { name: "Sanhua: Ice Thorn", rows: rows(&["bullet 1102040001"]), ..BUFF };
+static PRISM: Gear = Gear { name: "Sanhua: Ice Prism", rows: rows(&["bullet 1102020002"]), ..BUFF };
+static GLACIER: Gear = Gear {
+    name: "Sanhua: Glacier",
+    rows: rows(&["bullet 1102030001"]),
+    max_stacks: 2,
+    duration: Duration::Frames(60 * 5),
+    ..BUFF
+};
 
 static SANHUA_OUTRO: Gear = Gear { name: "Sanhua: Outro", ..buff(B1102, "2002200611") };
 
 static CONDENSATION: Gear = Gear { name: "Inherent: Condensation", ..buff(B1102, "1102951002") };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Condensation",
-    grants: &[Change { when: Trigger::Action(&[&FREEZING_THORNS]), gives: &[own(&CONDENSATION)], ..CHANGE }],
+    rows: rows(&["1102951001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&FREEZING_THORNS]), gives: &[own(&CONDENSATION)], ..CHANGE }],
     ..PIECE
 };
 static AVALANCHE: Gear = Gear { name: "Inherent: Avalanche", when: BURSTS, ..buff(B1102, "1102952002") };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Avalanche",
-    grants: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&AVALANCHE)], ..CHANGE }],
+    rows: rows(&["1102952001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&AVALANCHE)], ..CHANGE }],
     ..PIECE
 };
 
 static S1: Gear = Gear {
     name: "Sanhua S1: Solitude's Embrace",
-    grants: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&S1_CRIT)], ..CHANGE }],
+    rows: rows(&["1102901001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&S1_CRIT)], ..CHANGE }],
     ..PIECE
 };
 static S1_CRIT: Gear = Gear { name: "Sanhua S1: Solitude's Embrace", ..buff(B1102, "1102901002") };
 static S2: Gear = Gear { name: "Sanhua S2: Snowy Clarity", ..PIECE };
-static S3: Gear = Gear { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..PIECE };
+static S3: Gear =
+    Gear { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..buff(B1102, "1102903001").worn() };
 static S4: Gear = Gear {
     name: "Sanhua S4: Blade Mastery",
-    grants: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&S4_WINDOW).n(2)], ..CHANGE }],
+    rows: rows(&["1102904001"]),
+    at_cast: &[Change {
+        when: Trigger::Action(&[&GLACIAL_GAZE]),
+        gives: &[own(&S4_WINDOW).n(2)],
+        gains: &[(Energy, 1000.0)],
+        ..CHANGE
+    }],
     ..PIECE
 };
 static S4_WINDOW: Gear = Gear {
     name: "Sanhua S4: Blade Mastery",
+    rows: rows(&["1102904003"]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 5),
     stats: &[(DmgBonus, 120.0, ANY)],
@@ -180,13 +195,13 @@ static S4_WINDOW: Gear = Gear {
 };
 static S5: Gear = Gear {
     name: "Sanhua S5: Unraveling Fate",
-    stats: &[line(B1102, "1102905001")],
     when: BURSTS,
-    grants: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&GLACIER)], ..CHANGE }],
-    ..PIECE
+    at_cast: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&GLACIER)], ..CHANGE }],
+    ..buff(B1102, "1102905001").worn()
 };
 static S6: Gear = Gear {
     name: "Sanhua S6: Daybreak Radiance",
+    rows: rows(&["1102906001"]),
     at_cast: &[Change { when: Trigger::Action(&[&BURST_PRISM, &BURST_GLACIER]), gives: &[team(&S6_ATK)], ..CHANGE }],
     ..PIECE
 };
@@ -203,31 +218,7 @@ static S6_ATK: Gear = Gear {
 };
 
 static SANHUA_BREAK: Action = tune_break(92, 70, SWORD_BREAK);
-pub static SANHUA_RESONATOR: Resonator = Resonator {
-    id: 1102,
-    name: "Sanhua",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Sanhua", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &FREEZING_THORNS,
-        &SILVERSNOW,
-        &ETERNAL_FROST,
-        &GLACIAL_GAZE,
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &BA5,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DETONATE,
-        &SANHUA_BREAK,
-    ],
-    ..RESONATOR
-};
+pub static SANHUA_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1102, "Sanhua") };
 
 pub static SANHUA: Loadout = Loadout {
     id: 11021,
@@ -248,6 +239,5 @@ pub static SANHUA: Loadout = Loadout {
             [rotation![SWAP_IN, BA2, BA3, FREEZING_THORNS], visit].concat()
         }]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

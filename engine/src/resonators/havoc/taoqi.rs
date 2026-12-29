@@ -26,15 +26,14 @@ static BA4: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }],
     ..BASIC_ATTACK
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Concealed Edge",
     plays: &[play(M1601, "1601005 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action { label: "Concealed Edge", plays: &[play(M1601, "1601022 AM_LimitAttack")], ..ACTION };
 static HA: Action = Action {
     label: "Concealed Edge",
@@ -193,32 +192,7 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-pub static TAOQI_RESONATOR: Resonator = Resonator {
-    id: 1601,
-    name: "Taoqi",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Taoqi", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &HA,
-        &TC1,
-        &TC2,
-        &TC3,
-        &FORTIFIED_DEFENSE,
-        &UNMOVABLE,
-        &DEFENSE_FORMATION,
-        &IRON_WILL,
-    ],
-    ..RESONATOR
-};
+pub static TAOQI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1601, "Taoqi") };
 
 pub static TAOQI: Loadout = Loadout {
     id: 16011,
@@ -263,6 +237,5 @@ pub static TAOQI: Loadout = Loadout {
             IRON_WILL,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

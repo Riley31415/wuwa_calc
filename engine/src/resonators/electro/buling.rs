@@ -353,31 +353,10 @@ static S5: Gear = Gear { name: "Buling S5", ..PIECE };
 static S6: Gear = Gear { name: "Buling S6", ..PIECE };
 
 pub static BULING_RESONATOR: Resonator = Resonator {
-    id: 1307,
-    name: "Buling",
     tier: Rarity::FreeS6,
     gear: Gear { name: "Buling", at_start: &[Change { gives: &[own(&TRIGRAMS).n(NO_TRIGRAMS)], ..CHANGE }], ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([4.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA4,
-        &MA,
-        &DC,
-        &HA_MOUNTAIN_OVER_THUNDER,
-        &HA_THUNDER_OVER_MOUNTAIN,
-        &HA_TWIN_MOUNTAINS,
-        &HA_TWIN_THUNDERS,
-        &GHOST_GATE_OMEN,
-        &IN_SHADOW_THUNDER_STIRS,
-        &HARMONY,
-        &FLASHING_THUNDER_SPELL,
-        &SUMMON_AND_SMITE,
-        &EXORCISM_SPELL,
-    ],
-    ..RESONATOR
+    ..resonator!(1307, "Buling")
 };
 
 pub static BULING: Loadout = Loadout {
@@ -416,6 +395,5 @@ pub static BULING: Loadout = Loadout {
             EXORCISM_SPELL,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

@@ -115,7 +115,7 @@ fn loadout(of: &'static Loadout) -> Value {
         "id": of.id,
         "resonator": resonator(of.resonator),
         "mode": of.mode.map(worn),
-        "sequences": of.sequences.iter().map(|&g| worn(g)).collect::<Value>(),
+        "sequences": of.resonator.sequences.iter().map(|&g| worn(g)).collect::<Value>(),
         "weapons": of.weapons.iter().enumerate().map(weapon).collect::<Value>(),
         "sets": of.sets.iter().enumerate().map(set).collect::<Value>(),
         "mainstats": kit.mainstats.iter().map(slots).collect::<Value>(),

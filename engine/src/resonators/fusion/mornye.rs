@@ -122,6 +122,17 @@ static WDC: Action = Action {
     bullets: &[gives_forte2(4, &[(Forte2, 1200.0)])],
     ..IN_WIDE_FIELD
 };
+static GEOPOTENTIAL_SHIFT: Action = Action {
+    label: "Geopotential Shift",
+    plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
+    end_position: Midair,
+    input_priority: 1,
+    needs: &[Need::Least(Forte1, 10000.0)],
+    node: Node::Forte,
+    bullets: &[Bullet { at: At::Frame(58), gives: &[(Forte1, -10000.0)], ..RAISES_FIELD }],
+    gear: ENTERS_WIDE_FIELD,
+    ..ACTION
+};
 static INVERSION: Action = Action {
     label: "Inversion",
     plays: &[play(M1209, "1209006 AM_AttackL_ex")],
@@ -174,17 +185,6 @@ static SYNTONY_HEALS: Gear =
 
 // The data has the field's own blasts among its hits.
 const SHIFT_PLAY: Play = play(M1209, "1209005 AM_AttackL");
-static GEOPOTENTIAL_SHIFT: Action = Action {
-    label: "Geopotential Shift",
-    plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
-    end_position: Midair,
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 10000.0)],
-    node: Node::Forte,
-    bullets: &[Bullet { at: At::Frame(58), gives: &[(Forte1, -10000.0)], ..RAISES_FIELD }],
-    gear: ENTERS_WIDE_FIELD,
-    ..ACTION
-};
 
 static EXPECTATION_ERROR: Action = Action {
     label: "Expectation Error",
@@ -359,8 +359,6 @@ static S6: Gear = Gear {
 
 static MORNYE_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
 pub static MORNYE_RESONATOR: Resonator = Resonator {
-    id: 1209,
-    name: "Mornye",
     gear: Gear {
         name: "Mornye",
         converts: &[
@@ -376,35 +374,8 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([10000.0, 10000.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &WBA1,
-        &WBA2,
-        &WBA3,
-        &WDC,
-        &GEOPOTENTIAL_SHIFT,
-        &INVERSION,
-        &EXPECTATION_ERROR,
-        &OPTIMAL_SOLUTION,
-        &DISTRIBUTED_ARRAY,
-        &CRITICAL_PROTOCOL,
-        &CONVERGENCE,
-        &RECURSION,
-        &DODGE_BACK,
-        &DODGE_FORWARD,
-        &MORNYE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1209, "Mornye")
 };
 
 fn visits(wide_field: Vec<Word>) -> Vec<Word> {
@@ -439,7 +410,6 @@ pub static MORNYE: Loadout = Loadout {
             visits(rotation![WBA1, WBA2, WBA3, DISTRIBUTED_ARRAY, INVERSION, CRITICAL_PROTOCOL]),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     min_er: 260.0,
     times_breaks_below: 1,
     ..LOADOUT

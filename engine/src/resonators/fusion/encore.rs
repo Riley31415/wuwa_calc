@@ -10,15 +10,14 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static HA: Action = Action { label: "Wooly Attack", plays: &[play(M1203, "1203100 AM_Attack10")], ..ACTION };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Wooly Attack Plunge",
     plays: &[play(M1203, "1203007 AM_AirSkill01_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static DC: Action = Action { label: "Wooly Attack", plays: &[play(M1203, "1203407 AM_Attack03_LimitDodge")], ..ACTION };
 static FLAMING_WOOLIES: Action =
     Action { label: "Flaming Woolies", plays: &[play(M1203, "1203200 AM_Skill03_1")], ..ACTION };
@@ -236,41 +235,7 @@ static LOST_LAMB: Gear = Gear {
     ..BUFF
 };
 
-pub static ENCORE_RESONATOR: Resonator = Resonator {
-    id: 1203,
-    name: "Encore",
-    tier: Rarity::FreeS0,
-    gear: Gear { name: "Encore", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA3_SWAP_IN,
-        &BA4,
-        &WOOLY_STRIKE,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &FLAMING_WOOLIES,
-        &ENERGETIC_WELCOME,
-        &CLOUDY_FRENZY,
-        &COSMOS_RAVE_CAST,
-        &FROLICKING1,
-        &FROLICKING2,
-        &FROLICKING2_SWAP_IN,
-        &FROLICKING3,
-        &FROLICKING4,
-        &COSMOS_HEAVY,
-        &RAMPAGE,
-        &COSMOS_DODGE_COUNTER,
-        &COSMOS_RUPTURE,
-        &WOOLIES_HELPERS,
-        &THERMAL_FIELD,
-    ],
-    ..RESONATOR
-};
+pub static ENCORE_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1203, "Encore") };
 
 pub static ENCORE: Loadout = Loadout {
     id: 12031,
@@ -315,6 +280,5 @@ pub static ENCORE: Loadout = Loadout {
             THERMAL_FIELD,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

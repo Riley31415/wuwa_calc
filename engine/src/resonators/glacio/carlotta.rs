@@ -1,3 +1,4 @@
+use crate::buffs::{B1107, buff};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -10,20 +11,38 @@ use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 const CARLOTTA_ACTION: Action = Action { renames: &[(Forte1, Forte2)], ..ACTION };
 
-static CHROMATIC_SPLENDOR_READY: Gear =
-    Gear { name: "Carlotta: Chromatic Splendor Ready", duration: Duration::Frames(60 * 7), lost_on_swap: true, ..BUFF };
+static CHROMATIC_SPLENDOR_READY: Gear = Gear {
+    name: "Carlotta: Chromatic Splendor Ready",
+    rows: rows(&["11070510001"]),
+    duration: Duration::Frames(60 * 7),
+    lost_on: Trigger::Action(&[&CHROMATIC_SPLENDOR]),
+    lost_on_swap: true,
+    ..BUFF
+};
 static CUSTOMARY_GREETINGS_READY: Gear =
-    Gear { name: "Carlotta: Customary Greetings Ready", lost_on: Trigger::Not(&Trigger::Action(&[&MA1])), ..BUFF };
-static TWILIGHT_TANGO: Gear =
-    Gear { name: "Carlotta: Twilight Tango", duration: Duration::Frames(60 * 10), lost_with_it: &[&FINAL_BOW], ..BUFF };
+    Gear { name: "Carlotta: Customary Greetings Ready", lost_on: Trigger::Not(&Trigger::Action(&[&MA1])), ..MARKER };
+static TWILIGHT_TANGO: Gear = Gear {
+    name: "Carlotta: Twilight Tango",
+    rows: rows(&["11070910004", "11070910003"]),
+    duration: Duration::Frames(60 * 10),
+    lost_with_it: &[&FINAL_BOW],
+    at_cast: &[Change {
+        when: Trigger::All(&[Trigger::Action(&[&DEATH_KNELL, &DEATH_KNELL_S6]), Trigger::If(|f| f.forte(3) >= 4.0)]),
+        gives: &[own(&TWILIGHT_TANGO)],
+        ..CHANGE
+    }],
+    ..BUFF
+};
 static DECONSTRUCTION: Gear = Gear {
     name: "Carlotta: Deconstruction",
+    rows: rows(&["11071000000", "11071000001"]),
     duration: Duration::Frames(60 * 4),
     stats: &[(DefPen, 18.0, ANY)],
     when: Trigger::Held(&CARLOTTA_RESONATOR.gear),
     ..BUFF
 };
-static DISPERSION: Gear = Gear { name: "Carlotta: Dispersion", duration: Duration::Frames(90), ..BUFF };
+static DISPERSION: Gear =
+    Gear { name: "Carlotta: Dispersion", rows: rows(&["11070510003"]), duration: Duration::Frames(90), ..BUFF };
 const DECONSTRUCT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }], ..BULLET };
 const DISPERSE: Bullet =
@@ -77,7 +96,7 @@ static MA2: Action = Action {
     input_priority: 1,
     after: &[&MA1],
     holds: &[&CUSTOMARY_GREETINGS_READY],
-    gear: Gear { at_cast: &[Change { takes: &[own(&CUSTOMARY_GREETINGS_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
+    gear: Gear { at_cast: &[GAIN_CRYSTALS], ..BUFF },
     ..CARLOTTA_ACTION
 };
 static DC: Action = Action {
@@ -171,7 +190,6 @@ static CHROMATIC_SPLENDOR: Action = Action {
             ..NO_HIT
         },
     ],
-    gear: Gear { at_cast: &[Change { takes: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }], ..BUFF },
     ..CARLOTTA_ACTION
 };
 
@@ -292,6 +310,7 @@ static INHERENT_1: Gear = Gear { name: "Inherent: Flawless Purity", ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Ars Gratia Artis", ..PIECE };
 static FINAL_BOW: Gear = Gear {
     name: "Carlotta: Final Bow",
+    rows: rows(&["11070620020"]),
     stats: &[(MulMv, 80.0, ANY)],
     when: Trigger::Action(&[&ERA_OF_NEW_WAVE, &DEATH_KNELL, &DEATH_KNELL_S6, &FATAL_FINALE, &FATAL_FINALE_S2]),
     lost_on: Trigger::All(&[Trigger::Held(&TWILIGHT_TANGO), Trigger::SwapOut]),
@@ -300,6 +319,7 @@ static FINAL_BOW: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Carlotta S1: Beauty Blazes Brightest Before It Fades",
+    rows: rows(&["11072000001", "11072000002"]),
     stats: &[(CritRate, 12.5, ANY)],
     when: Trigger::Enemy(&DECONSTRUCTION),
     at_hit: &[Change {
@@ -312,18 +332,19 @@ static S1: Gear = Gear {
 static S2: Gear = Gear { name: "Carlotta S2: Fallen Petals Give Life to New Blooms", ..PIECE };
 static S3: Gear = Gear {
     name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",
-    stats: &[(MulMv, 93.0, ANY)],
     when: Trigger::Action(&[&ART_OF_VIOLENCE, &CHROMATIC_SPLENDOR]),
-    ..PIECE
+    ..buff(B1107, "S3").worn()
 };
 static FINEST_WINE: Gear = Gear {
     name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
+    rows: rows(&["11072000301"]),
     duration: Duration::Frames(60 * 30),
     stats: &[(DmgBonus, 25.0, SKILL)],
     ..BUFF
 };
 static S4: Gear = Gear {
     name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
+    rows: rows(&["11072000300"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&HA, &CONTAINMENT_TACTICS, &IMMINENT_OBLIVION]),
         gives: &[team(&FINEST_WINE)],
@@ -333,16 +354,13 @@ static S4: Gear = Gear {
 };
 static S5: Gear = Gear {
     name: "Carlotta S5: Toast to Past, Today, and Every Day to Come",
-    stats: &[(MulMv, 47.0, ANY)],
     when: Trigger::Action(&[&IMMINENT_OBLIVION]),
-    ..PIECE
+    ..buff(B1107, "S5").worn()
 };
 static S6: Gear = Gear { name: "Carlotta S6: As the Curtain Falls, I Remain What I Am", ..PIECE };
 
-static MATRIX: Gear = Gear { name: "Carlotta: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Gear = Gear { name: "Carlotta: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
 pub static CARLOTTA_RESONATOR: Resonator = Resonator {
-    id: 1107,
-    name: "Carlotta",
     gear: Gear {
         name: "Carlotta",
         on_cast: Some(|f| {
@@ -353,35 +371,8 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([6.0, 120.0, 4.0]),
-    actions: &[
-        &BA1,
-        &SWAP_IN_BASIC,
-        &BA2,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA2,
-        &DC,
-        &NM1,
-        &NM2,
-        &NM3,
-        &HA,
-        &CONTAINMENT_TACTICS,
-        &ART_OF_VIOLENCE,
-        &CHROMATIC_SPLENDOR,
-        &IMMINENT_OBLIVION,
-        &ERA_OF_NEW_WAVE,
-        &DEATH_KNELL,
-        &FATAL_FINALE,
-        &WINTERTIME_ARIA,
-        &DODGED,
-        &DODGED_FORWARD,
-        &CLOSING_REMARK,
-        &DEATH_KNELL_S6,
-        &FATAL_FINALE_S2,
-    ],
-    ..RESONATOR
+    ..resonator!(1107, "Carlotta")
 };
 
 pub static CARLOTTA: Loadout = Loadout {
@@ -418,6 +409,5 @@ pub static CARLOTTA: Loadout = Loadout {
         let fast = rotation![CHROMATIC_SPLENDOR.insta(), CLOSING_REMARK];
         vec![[main.clone(), echo].concat(), [main, fast].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

@@ -385,8 +385,6 @@ static S6: Gear = Gear {
 };
 
 pub static ROVER_ELECTRO_RESONATOR: Resonator = Resonator {
-    id: 1309,
-    name: "Electro Rover",
     tier: Rarity::FreeS6,
     gear: Gear {
         name: "Electro Rover",
@@ -397,43 +395,7 @@ pub static ROVER_ELECTRO_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &PARRY_STANCE,
-        &RIPOSTE_STRIKE,
-        &DC,
-        &THUNDERCLAP,
-        &REPEL,
-        &MA,
-        &MA_SWAP_IN,
-        &OVERSHOCK,
-        &OVERSHOCK_HOLD,
-        &THRUM_SPECTRO1,
-        &THRUM_SPECTRO2,
-        &THRUM_SPECTRO3,
-        &THRUM_HAVOC1,
-        &THRUM_HAVOC2,
-        &THRUM_HAVOC3,
-        &SILENCING_BLADE,
-        &THRUM_AERO_LEAP,
-        &THRUM_MIDAIR_HAVOC1,
-        &THRUM_MIDAIR_HAVOC2,
-        &THRUM_MIDAIR_HAVOC3,
-        &THRUM_MIDAIR_AERO1,
-        &THRUM_MIDAIR_AERO2,
-        &THRUM_AERO_PLUNGE,
-        &THRUM_AERO_PLUNGE_STAGE,
-        &ULTIMATE_TACTICS,
-        &THUNDEROUS_FURY,
-        &RUMBLING_THUNDERS,
-        &TUNE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1309, "Electro Rover")
 };
 
 const ROVER_LOADOUT: Loadout = Loadout {
@@ -442,7 +404,6 @@ const ROVER_LOADOUT: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Skill, Sub::FlatAtk, Sub::Liberation, Sub::Basic])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static ROVER_ELECTRO: Loadout = Loadout {

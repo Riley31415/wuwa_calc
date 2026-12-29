@@ -514,8 +514,6 @@ static NETWORK_BACKDOOR: Gear = Gear {
 };
 
 pub static LUCY_RESONATOR: Resonator = Resonator {
-    id: 1511,
-    name: "Lucy",
     gear: Gear {
         name: "Lucy",
         at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
@@ -528,40 +526,7 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &HA1,
-        &HA2,
-        &EBA1,
-        &EBA1_SWAP_IN,
-        &EBA2,
-        &EBA3,
-        &EBA4,
-        &EMA,
-        &EMA_SWAP_IN,
-        &EDC,
-        &SINGLE_THREADING,
-        &DUAL_THREADING,
-        &MULTI_THREADING,
-        &PAYLOAD,
-        &PULSE_INTERFERENCE,
-        &DEADLOCK,
-        &OVERRIDE,
-        &OLD_NET_OVERRIDE,
-        &OUTDATED_HALLUCINATION_INTRO,
-        &COUNTERMEASURE_PROGRAM,
-        &MULTI_THREADING_SQL,
-        &MULTI_THREADING_SQL_S2,
-    ],
-    ..RESONATOR
+    ..resonator!(1511, "Lucy")
 };
 
 static ADAM_SMASHER_LUCY: Loaded<Action> = Loaded::new(|| {
@@ -623,6 +588,5 @@ pub static LUCY: Loadout = Loadout {
             COUNTERMEASURE_PROGRAM,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

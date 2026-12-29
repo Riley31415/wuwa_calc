@@ -399,8 +399,6 @@ static S6: Gear = Gear {
 //     ..PIECE
 // };
 pub static LUPA_RESONATOR: Resonator = Resonator {
-    id: 1207,
-    name: "Lupa",
     // matrix: Some(&MATRIX),
     gear: Gear {
         name: "Lupa",
@@ -431,34 +429,8 @@ pub static LUPA_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([10000.0, 2.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA4,
-        &STARFALL,
-        &PLUNGE,
-        &DC,
-        &MA1,
-        &MA2,
-        &MA3,
-        &HA,
-        &FIRESTRIKE,
-        &WOLFS_GNAWING,
-        &WOLFS_CLAW,
-        &SHEWOLFS_HUNT,
-        &FERAL_FANG,
-        &FOEBREAKER,
-        &FIRE_KISSED_GLORY,
-        &DANCE_WITH_THE_WOLF,
-        &DANCE_WITH_THE_WOLF_CLIMAX,
-        &TRY_FOCUSING_EH,
-        &NOWHERE_TO_RUN,
-        &STAND_BY_ME_WARRIOR,
-    ],
-    ..RESONATOR
+    ..resonator!(1207, "Lupa")
 };
 
 pub static LUPA: Loadout = Loadout {
@@ -495,6 +467,5 @@ pub static LUPA: Loadout = Loadout {
             STAND_BY_ME_WARRIOR,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

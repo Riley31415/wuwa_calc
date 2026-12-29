@@ -212,43 +212,7 @@ static S6: Gear = Gear {
     ..PIECE
 };
 
-pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator {
-    id: 1604,
-    name: "Havoc Rover",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Havoc Rover", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &BA5,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &HA,
-        &DEVASTATION,
-        &EBA1,
-        &EBA2,
-        &EBA2_SWAP_IN,
-        &EBA3,
-        &EBA4,
-        &EBA5,
-        &EMA,
-        &EMA_SWAP_IN,
-        &EDC,
-        &EHA,
-        &THWACKBLADE,
-        &WINGBLADE,
-        &LIFETAKER,
-        &DEADENING_ABYSS,
-        &INSTANT_OF_ANNIHILATION,
-        &SOUNDWEAVER,
-    ],
-    ..RESONATOR
-};
+pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1604, "Havoc Rover") };
 
 static OUTRO_OR_SWAP: Action = Action {
     label: "Outro Or Swap Resolver",
@@ -307,7 +271,6 @@ const ROVER_LOADOUT: Loadout = Loadout {
             OUTRO_OR_SWAP,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static ROVER_HAVOC: Loadout = Loadout {

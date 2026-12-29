@@ -10,7 +10,9 @@ pub struct Row {
     lost_on_swap: bool,
 }
 
-const fn row(of: &[(&str, Row)], id: &str) -> Row {
+type Table = &'static [(&'static str, Row)];
+
+const fn row(of: Table, id: &str) -> Row {
     let mut i = 0;
     while i < of.len() {
         let (a, b) = (of[i].0.as_bytes(), id.as_bytes());
@@ -29,9 +31,10 @@ const fn row(of: &[(&str, Row)], id: &str) -> Row {
 }
 
 // Its stats are paid for each stack where it has more than one.
-pub const fn buff(of: &[(&str, Row)], id: &str) -> Gear {
+pub const fn buff(of: Table, id: &str) -> Gear {
     let row = row(of, id);
     Gear {
+        rows: rows(&[id]),
         max_stacks: row.stacks,
         duration: Duration::Frames(row.frames),
         expires_by: row.expires_by,
@@ -42,10 +45,30 @@ pub const fn buff(of: &[(&str, Row)], id: &str) -> Gear {
     }
 }
 
-pub const fn line(of: &[(&str, Row)], id: &str) -> StatLine {
+pub const fn line(of: Table, id: &str) -> StatLine {
     let stats = row(of, id).stats;
     assert!(stats.len() == 1, "a buff of several stats");
     stats[0]
+}
+
+// The first of them, where all of them last alike.
+pub const fn alike(of: Table, ids: &[&str]) -> Gear {
+    let one = row(of, ids[0]);
+    let mut i = 1;
+    while i < ids.len() {
+        let other = row(of, ids[i]);
+        assert!(one.frames == other.frames && one.stacks == other.stacks, "they don't last alike");
+        assert!(one.expires_by == other.expires_by && one.lost_on_swap == other.lost_on_swap, "they don't go alike");
+        i += 1;
+    }
+    buff(of, ids[0])
+}
+// Several of a resonator's buffs that come and go together, as one.
+#[macro_export]
+macro_rules! buffs {
+    ($of:ident, $($id:literal),+) => {
+        Gear { rows: rows(&[$($id),+]), stats: &[$($crate::buffs::line($of, $id)),+], ..$crate::buffs::alike($of, &[$($id),+]) }
+    };
 }
 
 include!(concat!(env!("OUT_DIR"), "/buffs.rs"));

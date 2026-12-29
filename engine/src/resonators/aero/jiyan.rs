@@ -36,6 +36,13 @@ static MA: Action = Action {
     end_position: Grounded,
     ..JIYAN_ACTION
 };
+static BA1: Action = Action {
+    label: "Lone Lance 1",
+    plays: &[play(M1404, "1404001 AM_attack1")],
+    cast_position: Grounded,
+    lacks: &[&QINGLOONG_MODE],
+    ..JIYAN_ACTION
+};
 static MA2: Action = Action {
     label: "Lone Lance Plunge (Follow-Up)",
     plays: &[play(M1404, "1404008 AM_AirAttack02_End02")],
@@ -47,13 +54,6 @@ static DC: Action =
 
 static QINGLOONG_MODE: Gear = Gear { duration: Duration::Frames(60 * 10), ..BUFF };
 
-static BA1: Action = Action {
-    label: "Lone Lance 1",
-    plays: &[play(M1404, "1404001 AM_attack1")],
-    cast_position: Grounded,
-    lacks: &[&QINGLOONG_MODE],
-    ..JIYAN_ACTION
-};
 static BA2: Action =
     Action { label: "Lone Lance 2", plays: &[play(M1404, "1404002 AM_attack2")], after: &[&BA1], ..NEXT_BASIC };
 static BA2_SWAP_IN: Action = Action {
@@ -273,39 +273,8 @@ static MOMENTUM: Gear = Gear {
 };
 
 static MATRIX: Gear = Gear { name: "Jiyan: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
-pub static JIYAN_RESONATOR: Resonator = Resonator {
-    id: 1404,
-    name: "Jiyan",
-    gear: Gear { name: "Jiyan", ..PIECE },
-    matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
-    max_forte: Some([60.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &BA5,
-        &HA,
-        &ABYSSAL_SLASH,
-        &WINDBORNE_STRIKE,
-        &MA,
-        &MA2,
-        &BANNER_OF_TRIUMPH,
-        &BANNER_OF_TRIUMPH_SWAP_IN,
-        &DC,
-        &WINDQUELLER,
-        &PRELUDE,
-        &FINALE,
-        &LANCE1,
-        &LANCE2,
-        &LANCE3,
-        &TACTICAL_STRIKE,
-        &DISCIPLINE,
-    ],
-    ..RESONATOR
-};
+pub static JIYAN_RESONATOR: Resonator =
+    Resonator { matrix: Some(&MATRIX), max_forte: Some([60.0, 0.0, 0.0]), ..resonator!(1404, "Jiyan") };
 
 pub static JIYAN: Loadout = Loadout {
     id: 14041,
@@ -335,6 +304,5 @@ pub static JIYAN: Loadout = Loadout {
             .concat(),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

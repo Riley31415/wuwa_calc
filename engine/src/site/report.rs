@@ -386,7 +386,8 @@ fn pressed(p: P) -> impl Say {
     let a = p.action;
     let known = |frame: i32| (frame < NEVER).then_some(frame);
     let span = |(from, frames): (i32, i32)| (frames > 0).then_some([from, from + frames]);
-    let inputs: Vec<String> = std::iter::once(&p.input).chain(a.also).map(|input| format!("{input:?}")).collect();
+    let others = a.also.iter().filter(|&&input| input != p.input);
+    let inputs: Vec<String> = std::iter::once(&p.input).chain(others).map(|input| format!("{input:?}")).collect();
     let empties = [Kind::Forte1, Kind::Forte2, Kind::Forte3].map(|bar| p.empties.contains(&bar));
     let mut gives = p.gives;
     gives[Kind::Offtune] += gives[Kind::DirectOfftune];

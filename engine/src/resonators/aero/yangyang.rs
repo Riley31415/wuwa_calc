@@ -50,16 +50,15 @@ static DC: Action =
     Action { label: "Feather as Blade", plays: &[play(M1402, "1402407 AM_Attack05_limitdodge")], ..ACTION };
 static ZEPHYR_SONG: Action =
     Action { label: "Zephyr Song", plays: &[play(M1402, "1402007 AM_Attack06")], after: &[&HA, &DC], ..BASIC_ATTACK };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Feather as Blade Plunge",
     plays: &[play(M1402, "1402006 AM_AirAttack_End midair")],
     cast_position: Midair,
     needs: &[Need::Most(Forte1, 2.0)],
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 
 const FULL_MELODIES: Action = Action { node: Node::Forte, needs: &[Need::Least(Forte1, 3.0)], ..ACTION };
 static STORMY_STRIKE: Action = Action {
@@ -76,18 +75,16 @@ static STORMY_STRIKE_COUNTER: Action = Action {
     end_position: Midair,
     ..FULL_MELODIES
 };
-const FEATHER_RELEASE_DEF: Action = Action {
+static FEATHER_RELEASE: Action = Action {
     label: "Feather Release",
     plays: &[play(M1402, "1402304 AM_AirAttack_Start_2"), play(M1402, "1402304 AM_AirAttack_End_2 midair")],
     input_priority: 1,
     cast_position: Midair,
     end_position: Grounded,
     empties: &[Forte1],
+    also: &[Input::SwapIn],
     ..FULL_MELODIES
 };
-static FEATHER_RELEASE: Action = FEATHER_RELEASE_DEF;
-static FEATHER_RELEASE_SWAP_IN: Action =
-    Action { input: Input::SwapIn, form_of: Some(&FEATHER_RELEASE), ..FEATHER_RELEASE_DEF };
 
 static ZEPHYR_DOMAIN: Action =
     Action { label: "Zephyr Domain", plays: &[play(M1402, "1402401 AM_Skill01")], casts: &[(Forte1, 1.0)], ..ACTION };
@@ -173,35 +170,7 @@ static S6_TEAM_ATK: Gear = Gear {
 };
 
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
-pub static YANGYANG_RESONATOR: Resonator = Resonator {
-    id: 1402,
-    name: "Yangyang",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Yangyang", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &CERULEAN_SONG,
-        &WHISPERING_BREEZE,
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA3_SWAP_IN,
-        &BA4,
-        &HA,
-        &DC,
-        &ZEPHYR_SONG,
-        &MA,
-        &MA_SWAP_IN,
-        &STORMY_STRIKE,
-        &STORMY_STRIKE_COUNTER,
-        &FEATHER_RELEASE,
-        &FEATHER_RELEASE_SWAP_IN,
-        &ZEPHYR_DOMAIN,
-        &WIND_SPIRALS,
-        &YANGYANG_BREAK,
-    ],
-    ..RESONATOR
-};
+pub static YANGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1402, "Yangyang") };
 
 pub static YANGYANG: Loadout = Loadout {
     id: 14021,
@@ -219,6 +188,5 @@ pub static YANGYANG: Loadout = Loadout {
         let visit = rotation![CERULEAN_SONG, MA, WIND_SPIRALS, BA1, HA, ZEPHYR_SONG];
         vec![[opener, ending.clone(), visit, ending].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

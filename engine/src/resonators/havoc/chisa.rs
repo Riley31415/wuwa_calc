@@ -472,8 +472,6 @@ static S6: Gear = Gear {
 };
 
 pub static CHISA_RESONATOR: Resonator = Resonator {
-    id: 1508,
-    name: "Chisa",
     gear: Gear {
         name: "Chisa",
         every_hit: Some(|f| {
@@ -491,42 +489,8 @@ pub static CHISA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([100.0, 0.0, 0.0]),
-    actions: &[
-        &INTRO_CAST,
-        &LAW_ZERO,
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &DC,
-        &RENDING_LUNGE,
-        &DEATH_SNIP,
-        &SPREAD,
-        &DEATH_SNIP_END,
-        &SNIP_AFTER_SPREAD,
-        &MA,
-        &MA_SWAP_IN,
-        &HA,
-        &SEVERED_FACET,
-        &HANGING_FINALITY,
-        &EYE_OF_UNRAVELING,
-        &SERRATED_LOOP,
-        &SERRATED_LOOP_HOLD,
-        &MOMENT_OF_NIHILITY,
-        &BLITZ1,
-        &BLITZ1_SWAP_IN,
-        &BLITZ2,
-        &BLITZ2_DODGE_COUNTER,
-        &BLITZ2_AFTER_PLUNGE,
-        &BLITZ2_HOLD,
-        &BLITZ2_HOLD_DODGE_COUNTER,
-        &BLITZ2_HOLD_AFTER_PLUNGE,
-        &BLITZ3,
-        &BLITZ3_HOLD,
-        &ERADICATION,
-    ],
-    ..RESONATOR
+    ..resonator!(1508, "Chisa")
 };
 
 pub static CHISA: Loadout = Loadout {
@@ -571,6 +535,5 @@ pub static CHISA: Loadout = Loadout {
         let opener = [rotation![SWAP_IN, BA1, BA2], spread.clone(), held.clone(), rotation![INTRO_CAST]].concat();
         vec![[opener.clone(), snips, rotation![DEATH_SNIP_END], held].concat(), [opener, spread, tapped].concat()]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

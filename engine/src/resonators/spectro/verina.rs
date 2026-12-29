@@ -256,39 +256,13 @@ static S6: Gear = Gear {
 };
 
 pub static VERINA_RESONATOR: Resonator = Resonator {
-    id: 1503,
-    name: "Verina",
     tier: Rarity::FreeS0,
     gear: Gear {
         name: "Verina",
         at_cast: &[Change { when: Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&BLOSSOM])]), ..HEALS_SELF[0] }],
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA3_SWAP_IN,
-        &BA4,
-        &BA5,
-        &HA,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA2,
-        &MA3,
-        &MHA,
-        &DC,
-        &BOTANY_EXPERIMENT,
-        &STARFLOWER_HEAVY,
-        &STARFLOWER_MIDAIR1,
-        &STARFLOWER_MIDAIR2,
-        &STARFLOWER_MIDAIR3,
-        &ARBOREAL_FLOURISH,
-        &VERDANT_GROWTH,
-        &BLOSSOM,
-    ],
-    ..RESONATOR
+    ..resonator!(1503, "Verina")
 };
 
 fn after_basics(basics: Vec<Word>) -> Vec<Word> {
@@ -329,6 +303,5 @@ pub static VERINA: Loadout = Loadout {
         let long = after_basics(rotation![BA3, BA4, BA5]);
         if sequence < 2 { vec![long] } else { vec![after_basics(rotation![BA3]), long] }
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

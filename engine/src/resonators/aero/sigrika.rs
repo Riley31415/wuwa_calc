@@ -580,8 +580,6 @@ static S6: Gear =
     Gear { name: "Sigrika S6: True Names Resurfaced, Rising in Light", stats: &[(DamageReduce, -30.0, ANY)], ..PIECE };
 
 static SIGRIKA_RESONATOR: Resonator = Resonator {
-    id: 1412,
-    name: "Sigrika",
     gear: Gear {
         name: "Sigrika",
         at_start: &[Change { gives: &[own(&RUNES).n(1 << 8)], ..CHANGE }],
@@ -592,41 +590,8 @@ static SIGRIKA_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([2.0, 100.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_START,
-        &BA3,
-        &BA4,
-        &MA,
-        &MIDAIR_COUNTER,
-        &DC,
-        &HA,
-        &ELUCIDATED,
-        &DECIPHER_COUNTER,
-        &ELUCIDATED_CONVERGENT,
-        &ELUCIDATED_DIVERGENT,
-        &DECIPHER_COUNTER_CONVERGENT,
-        &DECIPHER_COUNTER_DIVERGENT,
-        &BOOMY_BOOM,
-        &BIG_BOOMY_BOOM,
-        &SOLISKIN_TO_THE_AID,
-        &BIG_BOOMY_BOOM_CONVERGENT,
-        &BIG_BOOMY_BOOM_DIVERGENT,
-        &SOLISKIN_TO_THE_AID_CONVERGENT,
-        &SOLISKIN_TO_THE_AID_DIVERGENT,
-        &SCHEMATA_OF_RUNES,
-        &SCHEMATA_OUTBURST,
-        &SCHEMATA_SOLISKIN,
-        &SCHEMATA_CHAIN_WHIP,
-        &LEARN_MY_TRUE_NAME,
-        &WHERE_TRUST_LEADS_ME,
-        &SOLSWORN_ETYMOLOGY,
-        &IN_THIS_VERY_MOMENT,
-    ],
-    ..RESONATOR
+    ..resonator!(1412, "Sigrika")
 };
 
 const SIGRIKA_LOADOUT: Loadout = Loadout {
@@ -638,7 +603,6 @@ const SIGRIKA_LOADOUT: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Er, Sub::AtkPct, Sub::FlatAtk, Sub::Basic, Sub::Skill])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static SIGRIKA: Loadout = Loadout {

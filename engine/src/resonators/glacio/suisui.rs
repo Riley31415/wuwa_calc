@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1110, buff, line};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
 use crate::echoes::mengzhou::{FEATHERED_TRACE, FORBIDDEN_BASTION, FORBIDDEN_BASTION_MAINSLOT};
@@ -12,7 +14,13 @@ const ZEPHYR_BASIC: Action = Action { input_priority: 1, ..ACTION };
 const DRIZZLE: Action = Action { holds: &[&DRIZZLE_STANCE], node: Node::Forte, ..ACTION };
 const DRIZZLE_BASIC: Action = Action { input_priority: 2, ..DRIZZLE };
 
-static DRIZZLE_STANCE: Gear = Gear { name: "Suisui: Drizzle Stance", duration: Duration::Frames(60 * 15), ..BUFF };
+static DRIZZLE_STANCE: Gear = Gear {
+    name: "Suisui: Drizzle Stance",
+    rows: rows(&["1110001019"]),
+    lost_on: Trigger::Action(&[&RIPPLING_WATERS]),
+    duration: Duration::Frames(60 * 15),
+    ..BUFF
+};
 
 static BA1: Action = Action {
     label: "Zephyr Stance 1",
@@ -59,7 +67,14 @@ const ENTERS_DRIZZLE: Action = Action {
     end_position: Midair,
     gear: Gear {
         at_cast: &[Change { gives: &[own(&DRIZZLE_STANCE)], ..CHANGE }],
-        at_hit: &[Change { gives: &[enemy(&CHAFE), team(&ENRICHMENT).n(2)], ..CHANGE }],
+        at_hit: &[
+            Change { gives: &[enemy(&CHAFE)], ..CHANGE },
+            Change {
+                when: Trigger::Not(&Trigger::Held(&ENRICHMENT_COOLDOWN)),
+                gives: &[team(&ENRICHMENT).n(2), own(&ENRICHMENT_COOLDOWN)],
+                ..CHANGE
+            },
+        ],
         ..BUFF
     },
     ..ACTION
@@ -152,6 +167,7 @@ static TINKLING_JADE_SKY: Action = Action {
 
 static ENRICHMENT: Gear = Gear {
     name: "Suisui: Enrichment",
+    rows: rows(&["1110100101"]),
     max_stacks: 2,
     every_cast: Some(|f| {
         let suisui = f.member_of(&SUISUI_RESONATOR);
@@ -164,7 +180,11 @@ static ENRICHMENT: Gear = Gear {
     }),
     ..BUFF
 };
-static SPRINGS_BIRTH: Gear = coordinated("Suisui: Spring's Birth", 10, 120, &SUISUI_RESONATOR, Fire::Do(heal));
+static ENRICHMENT_COOLDOWN: Gear = Gear { rows: rows(&["1110100105"]), duration: Duration::Frames(60 * 25), ..BUFF };
+static SPRINGS_BIRTH: Gear = Gear {
+    rows: rows(&["1110100104"]),
+    ..coordinated("Suisui: Spring's Birth", 10, 120, &SUISUI_RESONATOR, Fire::Do(heal))
+};
 
 static RIPPLING_WATERS: Action = Action {
     label: "Rippling Waters",
@@ -174,7 +194,7 @@ static RIPPLING_WATERS: Action = Action {
     empties: &[Forte2],
     gear: Gear {
         at_cast: &[Change {
-            takes: &[own(&DRIZZLE_STANCE), team(&TRANSCENDENT_DANCE)],
+            takes: &[team(&TRANSCENDENT_DANCE)],
             gives: &[team(&SUISUI_OUTRO), team(&ROAMING_TRANSCENDENT), team(&TRANSCENDENT_DANCE)],
             ..CHANGE
         }],
@@ -182,15 +202,19 @@ static RIPPLING_WATERS: Action = Action {
     },
     ..ACTION
 };
-static SUISUI_OUTRO: Gear =
-    Gear { name: "Suisui: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };
+static SUISUI_OUTRO: Gear = Gear { name: "Suisui: Outro", ..buff(B1110, "2002204902") };
 
 const LANDSCAPE_CAP: Gear = Gear { duration: Duration::Frames(60 * 15), ..BUFF };
-static FRAZZLE_CAP: Gear = Gear { name: "Suisui: Ceaseless Landscape (Spectro Frazzle cap)", ..LANDSCAPE_CAP };
-static BURST_CAP: Gear = Gear { name: "Suisui: Ceaseless Landscape (Fusion Burst cap)", ..LANDSCAPE_CAP };
-static CHAFE_CAP: Gear = Gear { name: "Suisui: Ceaseless Landscape (Glacio Chafe cap)", ..LANDSCAPE_CAP };
-static EROSION_CAP: Gear = Gear { name: "Suisui: Ceaseless Landscape (Aero Erosion cap)", ..LANDSCAPE_CAP };
-static FLARE_CAP: Gear = Gear { name: "Suisui: Ceaseless Landscape (Electro Flare cap)", ..LANDSCAPE_CAP };
+static FRAZZLE_CAP: Gear =
+    Gear { name: "Suisui: Ceaseless Landscape (Spectro Frazzle cap)", rows: rows(&["1110100601"]), ..LANDSCAPE_CAP };
+static BURST_CAP: Gear =
+    Gear { name: "Suisui: Ceaseless Landscape (Fusion Burst cap)", rows: rows(&["1110100611"]), ..LANDSCAPE_CAP };
+static CHAFE_CAP: Gear =
+    Gear { name: "Suisui: Ceaseless Landscape (Glacio Chafe cap)", rows: rows(&["1110100621"]), ..LANDSCAPE_CAP };
+static EROSION_CAP: Gear =
+    Gear { name: "Suisui: Ceaseless Landscape (Aero Erosion cap)", rows: rows(&["1110100631"]), ..LANDSCAPE_CAP };
+static FLARE_CAP: Gear =
+    Gear { name: "Suisui: Ceaseless Landscape (Electro Flare cap)", rows: rows(&["1110100641"]), ..LANDSCAPE_CAP };
 struct RaisedCap {
     status: G,
     tag: Tag,
@@ -218,6 +242,7 @@ fn landscape_caps(f: &mut Fight) {
 
 static CEASELESS_LANDSCAPE: Gear = Gear {
     name: "Suisui: Ceaseless Landscape",
+    rows: rows(&["bullet 1110010111", "passive 1110100650"]),
     duration: Duration::Frames(60 * 30),
     every_hit: Some(void_tide),
     ..BUFF
@@ -229,13 +254,14 @@ fn void_tide(f: &mut Fight) {
 }
 static VOID_TIDE: Gear = Gear {
     name: "Suisui: Ceaseless Landscape (bane)",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DefIgnore, 6.0, HAVOC), (ResIgnore, 12.0, HAVOC)],
-    ..BUFF
+    rows: rows(&["1110100651", "1110100652"]),
+    stats: &[line(B1110, "1110100651"), (ResIgnore, 12.0, HAVOC)],
+    ..buff(B1110, "1110100651")
 };
 
 static ROAMING_TRANSCENDENT: Gear = Gear {
     name: "Suisui: Roaming Transcendent",
+    rows: rows(&["1110100730"]),
     duration: Duration::Frames(60 * 30),
     stats: &[(DmgBonus, 12.0, ANY)],
     when: Trigger::Active,
@@ -249,6 +275,7 @@ static PLUME_STEP: Action = Action {
 };
 static TRANSCENDENT_DANCE: Gear = Gear {
     name: "Suisui: Transcendent Dance",
+    rows: rows(&["1110001044", "1110100740"]),
     duration: Duration::Frames(60 * 30),
     tick: Some(Tick {
         every: Every::By(|f| if f.on_field == Some(f.member_of(&SUISUI_RESONATOR)) { 0 } else { 60 * 6 }),
@@ -279,6 +306,7 @@ fn mist_earned(f: &Fight) -> bool {
 }
 static UNDULATING_MIST: Gear = Gear {
     name: "Suisui: Undulating Mist",
+    rows: rows(&["1110100744"]),
     duration: Duration::Frames(60 * 14),
     every_hit: Some(|f| {
         if f.active == f.who && mist_earned(f) {
@@ -291,24 +319,26 @@ static UNDULATING_MIST: Gear = Gear {
 };
 static MIST_CONSUMED: Gear = Gear {
     name: "Suisui: Undulating Mist (consumed)",
+    rows: rows(&["1110100742", "1110100743"]),
     duration: Duration::Frames(60 * 6),
     stats: &[(BonusAtk, 50.0, ANY)],
     ..BUFF
 };
 
-static MOUNTAINS_WASHED: Gear = Gear { name: "Suisui S1: Mountains Washed Into Paintings", ..BUFF };
+static MOUNTAINS_WASHED: Gear = Gear {
+    name: "Suisui S1: Mountains Washed Into Paintings",
+    rows: rows(&["1110100800", "1110100801", "1110100802"]),
+    ..BUFF
+};
 static S1: Gear = Gear {
     name: "Suisui S1: Mountains Washed Into Paintings",
+    rows: rows(&["1110100001"]),
     at_start: &[Change { gives: &[team(&MOUNTAINS_WASHED)], ..CHANGE }],
     ..PIECE
 };
-static CLOUDS_POUR: Gear = Gear {
-    name: "Suisui S2: Clouds Pour Like Molten Gold",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(CritDmg, 50.0, ANY)],
-    ..BUFF
-};
+static CLOUDS_POUR: Gear = Gear { name: "Suisui S2: Clouds Pour Like Molten Gold", ..buff(B1110, "1110100901") };
 static CLOUDS_POUR_WATCH: Gear = Gear {
+    rows: rows(&["1110100900"]),
     every_hit: Some(|f| {
         let inflicts = |cap: &RaisedCap| f.applied_by(cap.status, f.active) > 0 || f.is_type(cap.tag);
         let earned = LANDSCAPE_CAPS.iter().any(inflicts) || f.consumed_by(&HAVOC_BANE, f.active) > 0;
@@ -320,11 +350,13 @@ static CLOUDS_POUR_WATCH: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Suisui S2: Clouds Pour Like Molten Gold",
+    rows: rows(&["1110100002"]),
     at_start: &[Change { gives: &[team(&CLOUDS_POUR_WATCH)], ..CHANGE }],
     ..PIECE
 };
 static KINGFISHER: Gear = Gear {
     name: "Suisui S3: Kingfisher",
+    rows: rows(&["1110101001", "1110101002"]),
     lost_on_swap: true,
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Action(&[&FBA4]), Trigger::Not(&Trigger::Held(&KINGFISHER_COOLDOWN))]),
@@ -335,42 +367,38 @@ static KINGFISHER: Gear = Gear {
     }],
     ..BUFF
 };
-static KINGFISHER_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 25), ..BUFF };
+static KINGFISHER_COOLDOWN: Gear = Gear { rows: rows(&["1110101003"]), duration: Duration::Frames(60 * 25), ..BUFF };
 static S3: Gear = Gear {
     name: "Suisui S3: Sparse Curtains Invite Evening Glow",
+    rows: rows(&["1110101000"]),
     on_cast: Some(|f| {
         if f.runs(&VERNAL_SCREEN_DRIZZLE) {
             f.chain_as(FBA3.press());
         }
     }),
-    grants: &[Change { when: Trigger::Action(&[&VERNAL_SCREEN_DRIZZLE]), gives: &[own(&KINGFISHER)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&VERNAL_SCREEN_DRIZZLE]), gives: &[own(&KINGFISHER)], ..CHANGE }],
     ..PIECE
 };
 static S4: Gear = Gear { name: "Suisui S4: Autumn Mountains in Choir Sing", ..PIECE };
 static S5: Gear = Gear {
     name: "Suisui S5: I Long To Ride The Eastern Wind",
-    stats: &[(MulMv, 100.0, ANY)],
     when: Trigger::Action(&[&FBA1, &FBA2, &FBA3, &FBA4, &FHA]),
-    ..PIECE
+    ..buff(B1110, "S5").worn()
 };
 static S6: Gear = Gear {
     name: "Suisui S6: Staying True To This Splendid Realm",
-    stats: &[(CritDmg, 500.0, ANY)],
     when: Trigger::Action(&[&AWAKENING_SPRING_SKY, &TINKLING_JADE_SKY, &AWAKENING_SPRING]),
-    ..PIECE
+    ..buff(B1110, "1110101300").worn()
 };
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Sky Over Water",
-    stats: &[(CritRate, 80.0, ANY), (DmgBonus, 240.0, GLACIO)],
     when: Trigger::Action(&[&AWAKENING_SPRING_SKY, &TINKLING_JADE_SKY]),
-    ..PIECE
+    ..buffs!(B1110, "1110100402", "1110100403").worn()
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Glimmering Gold", ..PIECE };
 
 static SUISUI_RESONATOR: Resonator = Resonator {
-    id: 1110,
-    name: "Suisui",
     gear: Gear {
         name: "Suisui",
         on_cast: Some(|f| {
@@ -384,35 +412,7 @@ static SUISUI_RESONATOR: Resonator = Resonator {
         every_hit: Some(landscape_caps),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &VERNAL_SCREEN_ZEPHYR,
-        &AWAKENING_SPRING,
-        &AWAKENING_SPRING_SKY,
-        &FBA1,
-        &FBA1_SWAP_IN,
-        &FBA2,
-        &FBA3,
-        &FBA4,
-        &FHA,
-        &ILLUMINATING_DEW,
-        &SWALLOWS_CUT,
-        &SWALLOWS_CUT_SWAP_IN,
-        &VERNAL_SCREEN_DRIZZLE,
-        &SONG_OF_THOROUGHFARE,
-        &TINKLING_JADE,
-        &TINKLING_JADE_SKY,
-        &RIPPLING_WATERS,
-    ],
-    ..RESONATOR
+    ..resonator!(1110, "Suisui")
 };
 
 pub static SUISUI: Loadout = Loadout {
@@ -456,6 +456,5 @@ pub static SUISUI: Loadout = Loadout {
             [opener(), kingfisher(), rotation![FBA1, FBA2, FBA3], ending()].concat(),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

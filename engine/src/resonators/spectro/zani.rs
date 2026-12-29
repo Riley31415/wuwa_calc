@@ -18,15 +18,14 @@ static INFERNO_MODE: Gear = Gear {
 };
 static BLOCK_STANCE: Gear = Gear { name: "Zani: Block Stance", lost_on_swap: true, ..BUFF };
 
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Routine Negotiation",
     plays: &[play(M1507, "1507601 AM_AirAttack_End midair")],
     cast_position: Midair,
     end_position: Grounded,
+    also: &[Input::SwapIn],
     ..ZANI_ACTION
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 static HA: Action =
     Action { label: "Routine Negotiation", plays: &[play(M1507, "1507201 AM_Attack_Hard")], ..ZANI_ACTION };
 static DC: Action =
@@ -334,8 +333,6 @@ static S6: Gear = Gear {
 
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static ZANI_RESONATOR: Resonator = Resonator {
-    id: 1507,
-    name: "Zani",
     gear: Gear {
         name: "Zani",
         on_cast: Some(|f| {
@@ -370,37 +367,8 @@ pub static ZANI_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     // matrix: Some(&MATRIX), with matrix_stats!(25.0)
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([100.0, 150.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA3_FOLLOW_UP,
-        &BREAKTHROUGH,
-        &BA4,
-        &MA,
-        &MA_SWAP_IN,
-        &HA,
-        &DC,
-        &STANDARD_DEFENSE_PROTOCOL,
-        &TARGETED_ACTION,
-        &SCORCHING_LIGHT_TAP,
-        &SCORCHING_LIGHT_HOLD,
-        &DAYBREAK_TAP,
-        &NIGHTFALL_HOLD,
-        &DAYBREAK,
-        &DAWNING,
-        &NIGHTFALL,
-        &LIGHTSMASH,
-        &REKINDLE,
-        &THE_LAST_STAND,
-        &IMMEDIATE_EXECUTION,
-        &BEACON_FOR_THE_FUTURE,
-        &TUNE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1507, "Zani")
 };
 
 pub static ZANI: Loadout = Loadout {
@@ -437,6 +405,5 @@ pub static ZANI: Loadout = Loadout {
             .concat(),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

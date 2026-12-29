@@ -47,7 +47,8 @@ comments say how each kind of source is read):
 - a change to the engine, the solver, `build.rs`, `Cargo.toml`, `Cargo.lock` or the compiler solves every team again. so
   does a comment in a file outside `src/`; one inside `src/` solves none
 - a change in `src/resonators/`, `src/weapons/`, `src/echoes/` or to an entry of `import/` solves only the teams with a
-  loadout that reaches it
+  loadout that reaches it. what `resonator!` fills in counts as named by the kit's `Resonator`, and the order a file
+  declares things in counts too
 - a change to what only answers a page (`src/site/` but for what a solve goes through, `src/main.rs`, `src/wasm.rs`)
   solves none
 - it stops with a panic, naming the file, at code it can't follow: a renamed module, a `pub use` with `as` or `*`, a

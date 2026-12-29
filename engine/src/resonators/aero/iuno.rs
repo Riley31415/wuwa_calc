@@ -35,17 +35,16 @@ const fn sentience<const HIT: i32, const N: i32>() -> Bullet {
     }
 }
 
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Moonring 1",
     plays: &[play(M1410, "1410001 AM_Attack01")],
     bullets: &[sentience::<1, 5>()],
     cast_position: Grounded,
     lacks: &[&NEW_MOON],
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Moonring 2",
     plays: &[play(M1410, "1410002 AM_Attack02")],
@@ -61,7 +60,7 @@ static BA3: Action = Action {
     gear: READIES_REFRAIN,
     ..BASIC_ATTACK
 };
-const MA_DEF: Action = Action {
+static MA: Action = Action {
     label: "Moonring Plunge",
     plays: &[play(M1410, "1410100 AM_AirAttack_Start"), play(M1410, "1410100 AM_AirAttack_End midair")],
     cast_position: Midair,
@@ -69,10 +68,9 @@ const MA_DEF: Action = Action {
     end_position: Grounded,
     input_priority: 0,
     bullets: &[sentience::<1, 5>(), sentience::<2, 5>()],
+    also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static MA: Action = MA_DEF;
-static MA_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA), ..MA_DEF };
 const PAYS_NOTHING: &[(Kind, f64)] = &[(Concerto, 0.0), (Forte1, 0.0)];
 static DC: Action = Action {
     label: "Moonring",
@@ -89,10 +87,13 @@ const MOONBOW: Action = Action {
     casts: PAYS_NOTHING,
     ..BASIC_ATTACK
 };
-const MA1_DEF: Action =
-    Action { label: "Moonbow 1", plays: &[play(M1410, "1410101 AM_Attack01_Ex")], input_priority: 0, ..MOONBOW };
-static MA1: Action = MA1_DEF;
-static MA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&MA1), ..MA1_DEF };
+static MA1: Action = Action {
+    label: "Moonbow 1",
+    plays: &[play(M1410, "1410101 AM_Attack01_Ex")],
+    input_priority: 0,
+    also: &[Input::SwapIn],
+    ..MOONBOW
+};
 static MA2: Action =
     Action { label: "Moonbow 2", plays: &[play(M1410, "1410102 AM_Attack02_Ex")], after: &[&MA1, &FMA1], ..MOONBOW };
 static MA3: Action = Action {
@@ -110,14 +111,13 @@ static MDC: Action = Action {
 };
 const ENHANCED_MOONBOW: Action =
     Action { node: Node::Forte, needs: &[Need::Least(Forte1, 1.0)], casts: &[], ..MOONBOW };
-const FMA1_DEF: Action = Action {
+static FMA1: Action = Action {
     label: "Enhanced Moonbow 1",
     plays: &[play(M1410, "1410101 AM_Attack01_Ex 2ae167bf")],
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..ENHANCED_MOONBOW
 };
-static FMA1: Action = FMA1_DEF;
-static FMA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&FMA1), ..FMA1_DEF };
 static FMA2: Action = Action {
     label: "Enhanced Moonbow 2",
     plays: &[play(M1410, "1410102 AM_Attack02_Ex 2ae167bf")],
@@ -333,8 +333,6 @@ static S6: Gear = Gear {
 };
 
 pub static IUNO_RESONATOR: Resonator = Resonator {
-    id: 1410,
-    name: "Iuno",
     gear: Gear {
         name: "Iuno",
         on_cast: Some(|f| {
@@ -365,36 +363,7 @@ pub static IUNO_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA2,
-        &MA3,
-        &MDC,
-        &PULSE_OF_ORIGINS,
-        &CLOSING_REFRAIN,
-        &ARC_BEYOND_THE_EDGE,
-        &BENEATH_LUNAR_TIDES,
-        &ILLUMINATED_MANIFESTATION,
-        &FROM_GLOOM_TO_GLEAM,
-        &FLUX_MOONBOW,
-        &FLUX_MOONRING,
-        &FMA1,
-        &FMA1_SWAP_IN,
-        &FMA2,
-        &FMA3,
-        &ENHANCED_ARC,
-        &ABSOLUTE_FULLNESS,
-    ],
-    ..RESONATOR
+    ..resonator!(1410, "Iuno")
 };
 
 const MA123: Group = Group(&[&MA1, &MA2, &MA3]);
@@ -407,7 +376,6 @@ const BUILD: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Liberation, Sub::AtkPct, Sub::FlatAtk, Sub::Skill, Sub::Basic])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static IUNO: Loadout = Loadout {

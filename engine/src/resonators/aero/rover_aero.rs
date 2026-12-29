@@ -218,8 +218,6 @@ static S6: Gear = Gear {
 const UNBOUND_FLOW: &[&Action] = &[&UNBOUND_FLOW1, &UNBOUND_FLOW2];
 
 pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
-    id: 1406,
-    name: "Aero Rover",
     tier: Rarity::FreeS6,
     gear: Gear {
         name: "Aero Rover",
@@ -234,29 +232,7 @@ pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &BA4,
-        &HA,
-        &RAZOR_WIND,
-        &MA,
-        &DC,
-        &AWAKENING_GALE,
-        &SKYFALL_SEVERANCE,
-        &CLOUDBURST_DANCE1,
-        &CLOUDBURST_DANCE2,
-        &UNBOUND_FLOW1,
-        &UNBOUND_FLOW2,
-        &OMEGA_STORM,
-        &RELENTLESS_SQUALL,
-        &STORMS_ECHO,
-        &TUNE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1406, "Aero Rover")
 };
 
 pub static ROVER_AERO: Loadout = Loadout {
@@ -300,6 +276,5 @@ pub static ROVER_AERO: Loadout = Loadout {
             STORMS_ECHO,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

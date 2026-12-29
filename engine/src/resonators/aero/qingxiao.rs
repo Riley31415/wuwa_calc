@@ -485,8 +485,6 @@ static S6: Gear = Gear {
 
 static QINGXIAO_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
 pub static QINGXIAO_RESONATOR: Resonator = Resonator {
-    id: 1413,
-    name: "Qingxiao",
     gear: Gear {
         name: "Qingxiao",
         on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
@@ -502,33 +500,7 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
         every_hit: Some(INTERFERED_TO_MINDLOCK),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA4,
-        &MA1,
-        &MA2,
-        &MA3,
-        &MA3_SKILL,
-        &PLUNGE,
-        &DC,
-        &STRINGBLADE_HEAVY,
-        &JUDGEMENT,
-        &ASCENDANT,
-        &EPHEMERAL1,
-        &EPHEMERAL2,
-        &EPHEMERAL3,
-        &EPHEMERAL4,
-        &EPHEMERAL_DODGE_COUNTER,
-        &HEAVENS_RECKONING,
-        &BILLOWS_BENEATH_HEAVEN,
-        &TONALITY_SHIFT,
-        &LINGERING_SONG,
-        &STRINGBLADE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1413, "Qingxiao")
 };
 
 pub static QINGXIAO: Loadout = Loadout {
@@ -614,6 +586,5 @@ pub static QINGXIAO: Loadout = Loadout {
             // ],
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

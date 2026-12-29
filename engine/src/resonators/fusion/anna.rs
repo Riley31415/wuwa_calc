@@ -485,44 +485,7 @@ static EVERNIGHT_REVELRY_AMP: Gear = Gear {
     ..BUFF
 };
 
-pub static ANNA_RESONATOR: Resonator = Resonator {
-    id: 1213,
-    name: "Anna",
-    gear: Gear { name: "Anna", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &EFFLORESCENT,
-        &EFFLORESCENT_RETURN,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &ROSETTE_VORACITY,
-        &PYRE_OF_DESIRE,
-        &WALTZ1,
-        &WALTZ2,
-        &WALTZ2_SWAP_IN,
-        &OVERTURE,
-        &WALTZ3,
-        &WALTZ3_AFTER_OVERTURE,
-        &WALTZ4,
-        &FINALE,
-        &PHANTOM_PLUNGE,
-        &PHANTOM_PLUNGE_SWAP_IN,
-        &PHANTOM_DODGE_COUNTER,
-        &THORNCAGE,
-        &ECLIPSE,
-        &EVERNIGHT,
-        &MOONLIT_KISS,
-        &THORNROSE_BLOODRITE,
-        &LINGERING_SCENT,
-        &ANNA_BREAK,
-    ],
-    ..RESONATOR
-};
+pub static ANNA_RESONATOR: Resonator = Resonator { ..resonator!(1213, "Anna") };
 
 const ANNA_SUBDPS: Loadout = Loadout {
     resonator: &ANNA_RESONATOR,
@@ -562,7 +525,6 @@ const ANNA_SUBDPS: Loadout = Loadout {
             LINGERING_SCENT,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static ANNA_RUPTURE: Loadout = Loadout {

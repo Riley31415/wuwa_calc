@@ -12,15 +12,14 @@ const CIACCONA_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACT
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..CIACCONA_ACTION };
 const ERODES: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET };
 
-const BA1_DEF: Action = Action {
+static BA1: Action = Action {
     label: "Quadruple Time Steps 1",
     plays: &[play(M1407, "1407001 AM_Attack01 2"), play(M1407, "1407001 AM_Attack01")],
     cast_position: Grounded,
     input_priority: 0,
+    also: &[Input::SwapIn],
     ..BASIC_ATTACK
 };
-static BA1: Action = BA1_DEF;
-static BA1_SWAP_IN: Action = Action { input: Input::SwapIn, form_of: Some(&BA1), ..BA1_DEF };
 static BA2: Action = Action {
     label: "Quadruple Time Steps 2",
     plays: &[play(M1407, "1407002 AM_Attack02 2"), play(M1407, "1407002 AM_Attack02")],
@@ -278,8 +277,6 @@ static S6: Gear = Gear {
 };
 
 pub static CIACCONA_RESONATOR: Resonator = Resonator {
-    id: 1407,
-    name: "Ciaccona",
     gear: Gear {
         name: "Ciaccona",
         on_cast: Some(|f| {
@@ -301,28 +298,8 @@ pub static CIACCONA_RESONATOR: Resonator = Resonator {
         f.revoke_on(f.team(), &SOLO_CONCERT);
     }),
     // matrix: Some(&MATRIX),
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([3.0, 0.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &HA,
-        &MA1,
-        &MA2,
-        &MA2_SWAP_IN,
-        &DC,
-        &HARMONIC_ALLEGRO,
-        &QUADRUPLE_DOWNBEAT,
-        &CADENZA,
-        &CADENZA_YELLOW,
-        &ROAMING_WITH_THE_WIND,
-        &WINDCALLING_TUNE_CAST,
-        &TUNE_BREAK,
-    ],
-    ..RESONATOR
+    ..resonator!(1407, "Ciaccona")
 };
 
 fn rotation_with(cadenza: &'static Action) -> Vec<Word> {
@@ -387,6 +364,5 @@ pub static CIACCONA: Loadout = Loadout {
     },
     // rotation_s3 from S3 on: disabled for its ER and the extension
     rotations: |_| vec![rotation_with(&CADENZA), rotation_with(&CADENZA_YELLOW)],
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

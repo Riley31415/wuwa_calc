@@ -253,9 +253,17 @@ pub enum Shows {
     By(fn(&Fight, i32) -> String),
 }
 
+// The game's rows a gear stands for, by id: only its source says them (`tests/rows.rs`), so a fight carries nothing.
+#[derive(Clone, Copy)]
+pub struct Rows;
+pub const fn rows(_: &[&str]) -> Rows {
+    Rows
+}
+
 #[derive(Clone)]
 pub struct Gear {
     pub name: &'static str,
+    pub rows: Rows,
     pub shows: Shows,
     pub max_stacks: i32,
     pub duration: Duration,
@@ -309,6 +317,7 @@ impl PartialEq for Gear {
 }
 pub const BUFF: Gear = Gear {
     name: "",
+    rows: rows(&[]),
     shows: Shows::Count,
     max_stacks: 1,
     duration: Duration::Frames(0),
@@ -365,7 +374,9 @@ pub const HANDOFF: Gear = Gear {
     }),
     ..BUFF
 };
-pub const PIECE: Gear = Gear { worn: true, ..BUFF };
+pub const PIECE: Gear = BUFF.worn();
+// Something a kit keeps count of that no row of the game's holds.
+pub const MARKER: Gear = BUFF;
 // What a cast part or a bullet's own hooks run as.
 pub static NOTHING: Gear = BUFF;
 impl Default for G {
@@ -404,6 +415,9 @@ static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 const ID_BITS: u32 = 16;
 
 impl Gear {
+    pub const fn worn(self) -> Gear {
+        Gear { worn: true, ..self }
+    }
     // Ticks off a field its owner has down, which a motion stop holds with them.
     pub const fn in_field(self) -> Gear {
         let Some(tick) = self.tick else { panic!("it doesn't tick") };

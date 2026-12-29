@@ -199,31 +199,7 @@ static S6_TEAM_ATK: Gear = Gear {
     ..BUFF
 };
 
-pub static MORTEFI_RESONATOR: Resonator = Resonator {
-    id: 1204,
-    name: "Mortefi",
-    tier: Rarity::FreeS6,
-    gear: Gear { name: "Mortefi", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA4,
-        &BA4_SWAP_IN,
-        &HA,
-        &MA1,
-        &MA1_SWAP_IN,
-        &MA2,
-        &DC,
-        &PASSIONATE_VARIATION,
-        &FURY_FUGUE,
-        &VIOLENT_FINALE,
-        &DISSONANCE,
-        &RAGE_TRANSPOSITION,
-    ],
-    ..RESONATOR
-};
+pub static MORTEFI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1204, "Mortefi") };
 
 pub static MORTEFI: Loadout = Loadout {
     id: 12041,
@@ -257,6 +233,5 @@ pub static MORTEFI: Loadout = Loadout {
             RAGE_TRANSPOSITION,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

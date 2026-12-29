@@ -57,9 +57,9 @@ wrong is only told where none does (`Failed`).
 
 ## rotations after the first
 Two shares cut the work there, and both can lose a better build:
-- `ROTATION_MARGIN` (0.2): a rotation that trails the best of all by more than this on the first one's best builds is
+- `ROTATION_MARGIN` (0.18): a rotation that trails the best of all by more than this on the first one's best builds is
   not searched. its own best build can be worth far more than the first one's (25% seen, where a member wears another
-  set on the rotation that wins), so no share under 1 is safe. at 0.05 it lost 6 solves by up to 9.5%; at 0.2 none
+  set on the rotation that wins), so no share under 1 is safe
 - `SKIP_GEAR_PREDICTED_BEHIND_BY` (0.2) trades exactness for speed: the first gear tried tells how its DPS compares
   with the first rotation's. the DPS of the rest is predicted by that ratio, and what is predicted to trail the best so
   far by more than this share is skipped. a rotation that trails by more than it on that first gear has all the rest
@@ -86,6 +86,22 @@ over all 1378 teams (15,786 solves, 66,647 fights at 1). every solve that change
 The 7 at 0.07 are Spectro Rover / Zani teams and Baizhi / Chisa / Cartethyia, none at the default cost. At 0.2 no
 solve is lower today, and the smallest share that loses none is 0.18. A new kit or a filter can change a solve at any
 share below 1: one day's kit corrections added two of the 7. measure again after adding kits, and before lowering it.
+
+What the margin costs beside the skip at 0.2, against both at 1.0:
+
+| margin | solves lower | most lost |
+| --- | --- | --- |
+| 1.0 or 0.20 | 0 | |
+| **0.18** | 0 | |
+| 0.17 or 0.16 | 1 | 0.59% |
+| 0.13 | 2 | 0.97% |
+| 0.07 | 4 | 5.13% |
+
+The 4 are in three Spectro Rover / Zani teams, with Mornye (5.13% at s6r5, 3.66%), Ciaccona (0.97%) and Suisui (0.59%),
+and the skip has no part in them: a rotation is dropped on its first gear, before anything of it is skipped, and 0.07
+loses the same 4 with the skip at 1.0. 0.18 is the smallest margin that loses none, found by halving between 0.07 and
+0.20, so the shares between those in the table were not played. Solving every team takes 3.2% less CPU time with both at
+0.2 than with both at 1.0, and 5.9% less with the margin at 0.07.
 
 # the rows
 `rows::solve` finds the best build, unless the request brings it, and plays everything it is compared with (`all_rows`).

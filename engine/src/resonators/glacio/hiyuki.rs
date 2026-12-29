@@ -1,3 +1,4 @@
+use crate::buffs::{B1108, buff, line};
 use crate::echoes::lahairoi::{QUIET_SNOWFALL, VOIDBORNE_CONSTRUCT, VOIDBORNE_CONSTRUCT_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -12,7 +13,8 @@ const PRESENT_BASIC: Action = Action { input_priority: 1, ..PRESENT };
 const FORECLAIMED: Action = Action { holds: &[&FORECLAIMED_SELF], ..ACTION };
 const FORECLAIMED_BASIC: Action = Action { input_priority: 1, ..FORECLAIMED };
 
-static GLACIO_BITE: Gear = Gear { name: "Glacio Bite", max_stacks: 10, ..BUFF };
+static GLACIO_BITE: Gear =
+    Gear { name: "Glacio Bite", rows: rows(&["1108101001", "1108101002", "1108101003"]), max_stacks: 10, ..BUFF };
 const LAYS_CHAFE: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BULLET };
 fn frostbind(f: &mut Fight) {
     if f.enemy_stacks(&GLACIO_BITE) >= 10 {
@@ -20,16 +22,19 @@ fn frostbind(f: &mut Fight) {
     }
 }
 
-static PRESENT_SELF: Gear = Gear { name: "Hiyuki: Present Self", lost_with_it: &[&INWARD_VISION_READY], ..BUFF };
-static FORECLAIMED_SELF: Gear = Gear { name: "Hiyuki: Foreclaimed Self", lost_with_it: &[&IAI_STANCE], ..BUFF };
-static INWARD_VISION_READY: Gear = Gear { name: "Hiyuki: Inward Vision Ready", ..BUFF };
+static PRESENT_SELF: Gear =
+    Gear { name: "Hiyuki: Present Self", rows: rows(&["1108101200"]), lost_with_it: &[&INWARD_VISION_READY], ..BUFF };
+static FORECLAIMED_SELF: Gear =
+    Gear { name: "Hiyuki: Foreclaimed Self", rows: rows(&["1108201001"]), lost_with_it: &[&IAI_STANCE], ..BUFF };
+static INWARD_VISION_READY: Gear = Gear { name: "Hiyuki: Inward Vision Ready", rows: rows(&["1108203002"]), ..BUFF };
 static IAI_STANCE: Gear = Gear {
     name: "Hiyuki: Iai Stance",
+    rows: rows(&["1108101207", "1108101901"]),
     lost_on_swap: true,
     lost_after: Trigger::All(&[Trigger::Action(&[&IAI]), Trigger::If(|f| f.forte(2) < 100.0)]),
     ..BUFF
 };
-static IAI_PLAYING: Gear = Gear { lost_after: Trigger::Action(&[&IAI]), ..BUFF };
+static IAI_PLAYING: Gear = Gear { lost_after: Trigger::Action(&[&IAI]), ..MARKER };
 
 static BA1: Action = Action {
     label: "Present Self 1",
@@ -348,6 +353,7 @@ static FINE_SNOW_BITE: Action = Action {
 };
 static FROSTHARDEN_IAI: Gear = Gear {
     name: "Hiyuki: Frostharden Iai",
+    rows: rows(&["1108101701"]),
     max_stacks: 3,
     at_cast: &[Change {
         when: Trigger::Action(&[&IAI]),
@@ -358,9 +364,10 @@ static FROSTHARDEN_IAI: Gear = Gear {
     }],
     ..BUFF
 };
-static FROSTHARDENED: Gear = BUFF;
+static FROSTHARDENED: Gear = MARKER;
 static SNOWFORGED_BLADE: Gear = Gear {
     name: "Hiyuki: Snowforged Blade",
+    rows: rows(&["1108101301", "1108101304"]),
     max_stacks: 3,
     stats: &[(MulMv, 80.0, ANY)],
     per_stack: true,
@@ -376,6 +383,7 @@ static SNOWFORGED_BLADE: Gear = Gear {
 };
 static FROSTBLIGHT_ENHANCED: Gear = Gear {
     name: "Hiyuki: Frostblight (Stage 3)",
+    rows: rows(&["1108501901"]),
     lost_on_swap: true,
     at_cast: &[Change {
         when: Trigger::Action(&[&BA3]),
@@ -389,6 +397,7 @@ static FROSTBLIGHT_ENHANCED: Gear = Gear {
 // Its stacks are a bit set: one bit for each slot that has paid, the fourth for S3's free one.
 static SNOW_RUST: Gear = Gear {
     name: "Hiyuki: Snow Rust",
+    rows: rows(&["1108501104", "1108501131", "1108501820", "1108501122", "1108501142"]),
     shows: Shows::Bits(3),
     max_stacks: 0b1111,
     every_hit: Some(|f| {
@@ -400,19 +409,27 @@ static SNOW_RUST: Gear = Gear {
             f.queue(&FINE_SNOW_BITE);
         }
     }),
-    apply: Some(|f, row| {
-        let tier = snow_rust(f.stacks);
-        row.add(CritDmg, 40.0, ANY);
-        if f.is_held(&S6) && tier >= 2 {
-            row.credit(&S6, |row| row.add(CritDmg, 40.0, ANY));
-        }
-        if f.is_held(&S3) && f.runs(&FINE_SNOW_BITE) {
-            row.credit(&S3, |row| row.add(MulMv, 488.0, ANY));
-        }
-        if f.is_active() {
-            row.add(Amp, if tier >= 3 { 60.0 } else { 30.0 }, GLACIO_CHAFE);
-        }
-    }),
+    pays: &[
+        Pay { stats: &[line(B1108, "1108501131")], ..PAY },
+        Pay {
+            when: Trigger::All(&[Trigger::Held(&S6), Trigger::If(|f| snow_rust(f.stacks) >= 2)]),
+            stats: &[line(B1108, "1108501820")],
+            by: Some(&S6),
+            ..PAY
+        },
+        Pay {
+            when: Trigger::All(&[Trigger::Held(&S3), Trigger::Action(&[&FINE_SNOW_BITE])]),
+            stats: &[(MulMv, 488.0, ANY)],
+            by: Some(&S3),
+            ..PAY
+        },
+        Pay { when: Trigger::Active, stats: &[(Amp, 30.0, GLACIO_CHAFE)], ..PAY },
+        Pay {
+            when: Trigger::All(&[Trigger::Active, Trigger::If(|f| snow_rust(f.stacks) >= 3)]),
+            stats: &[(Amp, 30.0, GLACIO_CHAFE)],
+            ..PAY
+        },
+    ],
     ..BUFF
 };
 fn snow_rust(slots: i32) -> u32 {
@@ -420,14 +437,13 @@ fn snow_rust(slots: i32) -> u32 {
 }
 static SNOWLIGHT_BLESSING: Gear = Gear {
     name: "Hiyuki: Outro",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(Amp, 20.0, GLACIO)],
     when: Trigger::All(&[Trigger::Not(&Trigger::Held(&HIYUKI_RESONATOR.gear)), Trigger::Enemy(&GLACIO_BITE)]),
-    ..BUFF
+    ..buff(B1108, "2002204703")
 };
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Fine Snow",
+    rows: rows(&["1108501101", "1108501103", "1108501811"]),
     every_hit: Some(|f| {
         for i in 0..f.team() {
             let paid = f.applied_by(&CHAFE, i) > 0 || f.applied_by(&HAVOC_BANE, i) > 0;
@@ -443,26 +459,28 @@ static INHERENT_1: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Ephemeral Realm",
+    rows: rows(&["1108501201"]),
     at_start: &[Change { gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }],
     ..PIECE
 };
 
-static SPRINGLESS_1: Gear = Gear { name: "Hiyuki S1: Springless (Stage 1)", ..BUFF };
-static SPRINGLESS_2: Gear = Gear { name: "Hiyuki S1: Springless (Stage 2)", ..BUFF };
+static SPRINGLESS_1: Gear = Gear { name: "Hiyuki S1: Springless (Stage 1)", rows: rows(&["1108501301"]), ..BUFF };
+static SPRINGLESS_2: Gear = Gear { name: "Hiyuki S1: Springless (Stage 2)", rows: rows(&["1108501302"]), ..BUFF };
 static S1: Gear = Gear {
     name: "Hiyuki S1: Springless",
-    stats: &[(MulMv, 120.0, ANY)],
+    rows: rows(&["S1", "1108501309"]),
     when: Trigger::Action(&[&UBA1, &UBA2, &UBA3, &UBA4, &UBA5, &UHA, &UMA1, &UMA2, &UMA3, &UDC]),
-    grants: &[Change {
+    at_cast: &[Change {
         when: Trigger::Action(&[&INWARD_VISION]),
         gives: &[own(&SPRINGLESS_1), own(&SPRINGLESS_2)],
         ..CHANGE
     }],
-    ..PIECE
+    ..buff(B1108, "S1").worn()
 };
 const FORECLAIMED_SKILLS: Trigger = Trigger::Action(&[&JADE_CLEAVE, &PETALFALL]);
 static FROSTHEART_SURGE: Gear = Gear {
     name: "Hiyuki S2: To Burn Cold in Silence",
+    rows: rows(&["1108501405", "1108501406"]),
     max_stacks: 2,
     at_cast: &[Change {
         when: FORECLAIMED_SKILLS,
@@ -474,47 +492,40 @@ static FROSTHEART_SURGE: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Hiyuki S2: To Burn Cold in Silence",
+    rows: rows(&["S2", "1108501401"]),
     at_start: &[Change { gives: &[own(&SNOWFORGED_BLADE).n(3), own(&FROSTHEART_SURGE).n(2)], ..CHANGE }],
-    stats: &[(MulMv, 125.0, ANY)],
     when: Trigger::Action(&[&IAI]),
-    ..PIECE
+    ..buff(B1108, "S2").worn()
 };
 static S3: Gear = Gear {
     name: "Hiyuki S3: No Self, No Bound",
+    rows: rows(&["S3", "1108501501"]),
     at_start: &[Change { gives: &[own(&SNOW_RUST).n(0b1000)], ..CHANGE }],
-    stats: &[(MulMv, 160.0, ANY)],
     when: Trigger::Action(&[&FROST_SPLINTER, &BITTERFROST]),
-    ..PIECE
+    ..buff(B1108, "S3").worn()
 };
 const ANY_SKILL: Trigger = Trigger::Action(&[&FROSTBLIGHT, &JADE_CLEAVE, &PETALFALL]);
-static LIKE_REEDS_ON_TIDES: Gear = Gear {
-    name: "Hiyuki S4: Like Reeds on Tides",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
-};
+static LIKE_REEDS_ON_TIDES: Gear = Gear { name: "Hiyuki S4: Like Reeds on Tides", ..buff(B1108, "1108501603") };
 static S4: Gear = Gear {
     name: "Hiyuki S4: Like Reeds on Tides",
+    rows: rows(&["1108501601", "1108501610"]),
     at_cast: &[Change { when: ANY_SKILL, gives: &[team(&LIKE_REEDS_ON_TIDES), own(&HEALS)], ..CHANGE }],
     ..PIECE
 };
-static S5: Gear =
-    Gear { name: "Hiyuki S5: Vessel of Thousand Wishes", stats: &[(MulMv, 80.0, ANY)], when: ANY_SKILL, ..PIECE };
+static S5: Gear = Gear { name: "Hiyuki S5: Vessel of Thousand Wishes", when: ANY_SKILL, ..buff(B1108, "S5").worn() };
 static S6: Gear = Gear {
     name: "Hiyuki S6: Into a Night Without End",
-    stats: &[(CritDmg, 500.0, ANY)],
     when: Trigger::Action(&[&INWARD_VISION, &BLADE_LIBERATION, &BLADE_LIBERATION_HOLD]),
-    ..PIECE
+    ..buff(B1108, "1108501830").worn()
 };
 static NIGHT_WITHOUT_END: Gear = Gear {
     name: "Hiyuki S6: Into a Night Without End (Glacio Bite)",
+    rows: rows(&["1108501811"]),
     stats: &[(UniqueAmp1, 25.0, GLACIO_CHAFE)],
     ..BUFF
 };
 
 pub static HIYUKI_RESONATOR: Resonator = Resonator {
-    id: 1108,
-    name: "Hiyuki",
     gear: Gear {
         name: "Hiyuki",
         at_start: &[Change { gives: &[own(&PRESENT_SELF)], ..CHANGE }],
@@ -542,47 +553,8 @@ pub static HIYUKI_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([300.0, 300.0, 3.0]),
-    actions: &[
-        &BA1,
-        &BA2,
-        &BA2_SWAP_IN,
-        &BA3,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &FROST_SPLINTER,
-        &UBA1,
-        &UBA2,
-        &UBA2_SWAP_IN,
-        &UBA3,
-        &UBA4,
-        &UBA5,
-        &UDC,
-        &UMA1,
-        &UMA1_SWAP_IN,
-        &UMA2,
-        &UMA3,
-        &UMA3_HOLD,
-        &UHA,
-        &BITTERFROST,
-        &FROSTBLIGHT,
-        &JADE_CLEAVE,
-        &PETALFALL,
-        &INWARD_VISION,
-        &BLADE_LIBERATION,
-        &BLADE_LIBERATION_HOLD,
-        &IAI,
-        &INTRO,
-        &FORECLAIMED_INTRO,
-        &OUTRO_SKILL,
-        &IAI_FLASH,
-        &IAI_AIR_FLASH,
-        &IAI_HOLD,
-        &IAI_AIR_HOLD,
-    ],
-    ..RESONATOR
+    ..resonator!(1108, "Hiyuki")
 };
 
 pub static HIYUKI: Loadout = Loadout {
@@ -641,6 +613,5 @@ pub static HIYUKI: Loadout = Loadout {
             .concat(),
         ]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

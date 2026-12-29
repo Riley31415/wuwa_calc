@@ -81,7 +81,7 @@ neither check nor count
   one's (the fight's first actor and `START`: grounded). their arrival with no Intro opens on the kit's press on
   `Input::SwapIn` that is valid there, its `after` reading
   true and the rest of its conditions as written, the highest `input_priority` first. the swap-in press is a form of the press
-  it opens on, listed in `actions` beside it; the rotation still writes the plain press (`BA2`, `BA2.insta()`). which press
+  it opens on; the rotation still writes the plain press (`BA2`, `BA2.insta()`). which press
   that is differs by kit (often Basic 2 or 3, not Basic 1) and by ground, air and state: `docs/resonators.md` # swap-ins
 - the fight opens neutral (no swap, nothing playing): the first press of the first list it plays (the first `START`
   section, else the leader's opener; never an Intro) is skipped, a group's first member alone (what goes with a lone press too,

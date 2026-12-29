@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1104, buff};
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
@@ -12,6 +14,7 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..LINGYANG_ACTION };
 
 static LIONS_SPIRIT_DRAIN: Gear = Gear {
     name: "Lingyang: Lion's Spirit (drain)",
+    rows: rows(&["1104101040", "1104101041", "1104101042", "1104101043"]),
     tick: Some(Tick {
         every: Every::Frames(6),
         fire: Fire::Now(|f| {
@@ -28,17 +31,30 @@ static LIONS_SPIRIT_DRAIN: Gear = Gear {
     lost_with_it: &[&STRIDING_LION],
     ..BUFF
 };
-static STRIDING_LION: Gear = Gear { name: "Lingyang: Striding Lion", lost_with_it: &[&DILIGENT_WINDOW], ..BUFF };
-static DILIGENT_WINDOW: Gear =
-    Gear { name: "Inherent: Diligent Practice (window)", duration: Duration::Frames(60 * 3), ..BUFF };
-static FURIOUS_READY: Gear = Gear { name: "Lingyang: Furious Punches Ready", ..BUFF };
-static ROARS_READY: Gear = Gear { name: "Lingyang: Feral Roars Ready", ..BUFF };
-static LIONS_VIGOR: Gear = Gear {
-    name: "Lingyang: Lion's Vigor",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(DmgBonus, 50.0, GLACIO)],
+static STRIDING_LION: Gear = Gear {
+    name: "Lingyang: Striding Lion",
+    rows: rows(&["1104101001"]),
+    lost_on: Trigger::Action(&[&STORMY_KICKS, &DISMOUNT, &TAIL_STRIKE, &LINGYANG_BREAK]),
+    lost_with_it: &[&DILIGENT_WINDOW],
     ..BUFF
 };
+static DILIGENT_WINDOW: Gear = Gear {
+    name: "Inherent: Diligent Practice (window)",
+    rows: rows(&["1104011002"]),
+    duration: Duration::Frames(60 * 3),
+    lost_on: Trigger::Action(&[&ROAMER, &ROAMER_DILIGENT]),
+    ..BUFF
+};
+static FURIOUS_READY: Gear = Gear {
+    name: "Lingyang: Furious Punches Ready",
+    rows: rows(&["1104044001"]),
+    duration: Duration::Frames(60 * 10),
+    lost_on: Trigger::Action(&[&FURIOUS_PUNCHES]),
+    ..BUFF
+};
+static ROARS_READY: Gear =
+    Gear { name: "Lingyang: Feral Roars Ready", rows: rows(&[]), lost_on: Trigger::Action(&[&FERAL_ROARS]), ..BUFF };
+static LIONS_VIGOR: Gear = Gear { name: "Lingyang: Lion's Vigor", ..buff(B1104, "1104101050") };
 const NOT_DRAINING: Trigger = Trigger::Not(&Trigger::Held(&LIONS_SPIRIT_DRAIN));
 
 static LION_AWAKENS: Action = Action {
@@ -106,7 +122,6 @@ static FERAL_ROARS: Action = Action {
     after: &[&BA4],
     holds: &[&ROARS_READY],
     bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
-    gear: Gear { at_cast: &[Change { takes: &[own(&ROARS_READY)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
 static HA: Action = Action { label: "Majestic Fists", plays: &[play(M1104, "1104011 AM_AttAck11")], ..LINGYANG_ACTION };
@@ -150,7 +165,7 @@ static FURIOUS_PUNCHES: Action = Action {
                 f.chain_as(if f.after(&FERAL_ROARS) { BA2.press() } else { last });
             }
         }),
-        at_cast: &[Change { takes: &[own(&FURIOUS_READY)], gives: &[own(&ROARS_READY)], ..CHANGE }],
+        at_cast: &[Change { gives: &[own(&ROARS_READY)], ..CHANGE }],
         ..BUFF
     },
     ..LINGYANG_ACTION
@@ -200,7 +215,11 @@ const POLE_ENTRY: Action = Action {
     needs: &[Need::Least(Forte1, 100.0)],
     end_position: Midair,
     bullets: &[
-        Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&LIONS_SPIRIT_DRAIN)], ..CHANGE }], ..BULLET },
+        Bullet {
+            at: At::Hit(1),
+            at_hit: &[Change { takes: &[own(&FURIOUS_READY)], gives: &[own(&LIONS_SPIRIT_DRAIN)], ..CHANGE }],
+            ..BULLET
+        },
         Bullet { at: At::Frame(57), ..HOP },
     ],
     gear: Gear { at_cast: &[Change { gives: &[own(&STRIDING_LION)], ..CHANGE }], ..BUFF },
@@ -239,7 +258,6 @@ static FERAL_GYRATE2: Action = Action {
     after: &[&FERAL_GYRATE1],
     ..FERAL_GYRATE
 };
-const LEAVES_LION: &[Change] = &[Change { takes: &[own(&STRIDING_LION)], ..CHANGE }];
 static STORMY_KICKS: Action = Action {
     label: "Stormy Kicks",
     node: Node::Forte,
@@ -247,7 +265,6 @@ static STORMY_KICKS: Action = Action {
     cast_position: Midair,
     holds: &[&STRIDING_LION],
     needs: &[Need::Most(Forte1, 9.0)],
-    gear: Gear { at_cast: LEAVES_LION, ..BUFF },
     ..BASIC_ATTACK
 };
 static DISMOUNT: Action = Action {
@@ -260,7 +277,6 @@ static DISMOUNT: Action = Action {
     end_skill: Some(20),
     anim_priority: &[(0, 9)],
     cast_priority: 8,
-    gear: Gear { at_cast: LEAVES_LION, ..BUFF },
     ..LINGYANG_ACTION
 };
 static TAIL_STRIKE: Action = Action {
@@ -269,7 +285,6 @@ static TAIL_STRIKE: Action = Action {
     plays: &[play(M1104, "1104016 AM_AirAttck_End_Pro")],
     after: &[&HA, &STORMY_KICKS],
     end_position: Grounded,
-    gear: Gear { at_cast: LEAVES_LION, ..BUFF },
     ..BASIC_ATTACK
 };
 
@@ -288,7 +303,6 @@ const MOUNTAIN_ROAMER: Action = Action {
                 f.chain_as(FERAL_GYRATE1.press());
             }
         }),
-        at_cast: &[Change { takes: &[own(&DILIGENT_WINDOW)], ..CHANGE }],
         ..BUFF
     },
     ..LINGYANG_ACTION
@@ -317,34 +331,30 @@ static ANY_ROAMER: Action = Action {
     ..ACTION
 };
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Lion's Pride", stats: &[(DmgBonus, 50.0, INTRO)], ..PIECE };
+static INHERENT_1: Gear =
+    Gear { name: "Inherent: Lion's Pride", rows: rows(&["1104010001"]), stats: &[(DmgBonus, 50.0, INTRO)], ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Diligent Practice", ..PIECE };
 
 static S1: Gear = Gear { name: "Lingyang S1: Lion of Light, Blessings Abound", ..PIECE };
-static S2_COOLDOWN: Gear = Gear { name: "Lingyang S2: cooldown", duration: Duration::Frames(60 * 20), ..BUFF };
+static S2_COOLDOWN: Gear =
+    Gear { name: "Lingyang S2: cooldown", rows: rows(&["1104002001"]), duration: Duration::Frames(60 * 20), ..BUFF };
 static S2: Gear = Gear { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };
 static S3: Gear = Gear {
     name: "Lingyang S3: Jaw-Dropping Feats, Loud and Wide",
-    stats: &[(DmgBonus, 20.0, BASIC), (DmgBonus, 10.0, SKILL)],
     when: Trigger::Held(&LIONS_VIGOR),
-    ..PIECE
+    ..buffs!(B1104, "1104003001", "1104003002").worn()
 };
-static IMMORTALS_BOW: Gear = Gear {
-    name: "Lingyang S4: Immortals Bow, in Reverence Flawed",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, GLACIO)],
-    ..BUFF
-};
+static IMMORTALS_BOW: Gear =
+    Gear { name: "Lingyang S4: Immortals Bow, in Reverence Flawed", ..buff(B1104, "1104004002") };
 static S4: Gear = Gear {
     name: "Lingyang S4: Immortals Bow, in Reverence Flawed",
-    grants: &[Change { when: Trigger::Action(&[&FROSTY_MARKS]), gives: &[team(&IMMORTALS_BOW)], ..CHANGE }],
+    rows: rows(&["1104004001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&FROSTY_MARKS]), gives: &[team(&IMMORTALS_BOW)], ..CHANGE }],
     ..PIECE
 };
 static S5: Gear = Gear { name: "Lingyang S5: Seven Stars Shine, Stepped upon High", ..PIECE };
 static DEMONS_TREMBLE: Gear = Gear {
     name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
-    duration: Duration::Frames(60 * 3),
-    stats: &[(DmgBonus, 100.0, BASIC)],
     lost_after: Trigger::Action(&[
         &BA1,
         &BA2,
@@ -356,50 +366,12 @@ static DEMONS_TREMBLE: Gear = Gear {
         &FERAL_GYRATE2,
         &STORMY_KICKS,
     ]),
-    ..BUFF
+    ..buff(B1104, "1104006012")
 };
 static S6: Gear = Gear { name: "Lingyang S6: Demons Tremble, Divine Power Nigh", ..PIECE };
 
-static LINGYANG_BREAK: Action = Action {
-    gear: Gear { at_cast: LEAVES_LION, ..ANY_BREAK.gear },
-    ..tune_break(94, 70, &[break_hit(72, 72, 160000.0)])
-};
-pub static LINGYANG_RESONATOR: Resonator = Resonator {
-    id: 1104,
-    name: "Lingyang",
-    tier: Rarity::FreeS0,
-    gear: Gear { name: "Lingyang", ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
-    actions: &[
-        &LION_AWAKENS,
-        &FROSTY_MARKS,
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &BA4,
-        &BA5,
-        &FERAL_ROARS,
-        &HA,
-        &MA,
-        &MA_SWAP_IN,
-        &DC,
-        &ANCIENT_ARTS,
-        &FURIOUS_PUNCHES,
-        &STRIVE,
-        &GLORIOUS_PLUNGE,
-        &STRIDING_LION_ENTRY,
-        &FERAL_GYRATE1,
-        &FERAL_GYRATE2,
-        &STORMY_KICKS,
-        &DISMOUNT,
-        &TAIL_STRIKE,
-        &ROAMER,
-        &ROAMER_DILIGENT,
-        &LINGYANG_BREAK,
-    ],
-    ..RESONATOR
-};
+static LINGYANG_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
+pub static LINGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1104, "Lingyang") };
 
 // need to check better s6 rot
 pub static LINGYANG: Loadout = Loadout {
@@ -439,6 +411,5 @@ pub static LINGYANG: Loadout = Loadout {
             FROSTY_MARKS,
         ]]
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };

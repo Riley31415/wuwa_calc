@@ -423,42 +423,9 @@ static S6: Gear = Gear {
 };
 
 static PHOEBE_RESONATOR: Resonator = Resonator {
-    id: 1506,
-    name: "Phoebe",
     gear: Gear { name: "Phoebe", at_hit: &[REFRACTS], ..PIECE },
-    inherents: [&INHERENT_1, &INHERENT_2],
     max_forte: Some([0.0, 60.0, 0.0]),
-    actions: &[
-        &BA1,
-        &BA1_SWAP_IN,
-        &BA2,
-        &BA3,
-        &DC,
-        &MA,
-        &MA_SWAP_IN,
-        &HA,
-        &CHAMUELS_STAR1,
-        &CHAMUELS_STAR1_SWAP_IN,
-        &CHAMUELS_STAR2,
-        &CHAMUELS_STAR3,
-        &CHAMUELS_STAR_COUNTER,
-        &TO_WHERE_LIGHT_SHINES,
-        &TELEPORT,
-        &ABSOLUTION_LITANY,
-        &UTTER_CONFESSION,
-        &STARFLASH,
-        &DAWN,
-        &GOLDEN_GRACE,
-        &ATTENTIVE_HEART,
-        &STARFLASH_CONFESSION,
-        &STARFLASH_ABSOLUTION,
-        &STARFLASH_S3,
-        &DAWN_ABSOLUTION,
-        &DAWN_ABSOLUTION_S1,
-        &DAWN_CONFESSION,
-        &DAWN_CONFESSION_S1,
-    ],
-    ..RESONATOR
+    ..resonator!(1506, "Phoebe")
 };
 
 static BASIC1_RESOLVER: Action = Action {
@@ -489,7 +456,6 @@ const PHOEBE_BUILD: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Heavy, Sub::FlatAtk, Sub::Basic, Sub::Liberation])
     },
-    sequences: &[&S1, &S2, &S3, &S4, &S5, &S6],
     ..LOADOUT
 };
 pub static PHOEBE_CONFESSION: Loadout = Loadout {

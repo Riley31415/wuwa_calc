@@ -196,7 +196,8 @@ impl Rows<'_, '_> {
             }
         }
         if !asked.open(Axis::Sequences) {
-            let playable = |s: usize| s != home.sequence && (of.min_sequence()..=of.sequences.len()).contains(&s);
+            let playable =
+                |s: usize| s != home.sequence && (of.min_sequence()..=of.resonator.sequences.len()).contains(&s);
             let named = shown.iter().filter(|(.., s)| playable(*s));
             builds.extend(named.map(|&(weapon, refinement, sequence)| Pick { weapon, refinement, sequence, ..home }));
         }
