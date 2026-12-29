@@ -83,6 +83,7 @@ export interface Trace {
   score: PackedScore;
   presses: RawPress[];
   texts: string[];
+  gameRows: string[][];
   rows: RawRow[];
   sections: RawLine[][];
 }
@@ -91,7 +92,7 @@ export interface Tags { element: Attribute | null; type: Type | null; subtype: S
 export interface Bullet extends Tags { at: number; commit: number; mv: number; gives: Bars }
 export interface Press extends Omit<RawPress, "bullets"> { bullets: Bullet[]; input: Input }
 export interface StatEntry { stat: StatKey; value: number; source: string; owner: string | null }
-export interface Held { name: string; owner: string; left: number; tick: number | null }
+export interface Held { name: string; owner: string; left: number; tick: number | null; gameRows: string[] }
 export interface Gain { source: string; owner: string | null; when: RawRow["moved"][number][2]; at: number;
   gains: number[] }
 export interface Hit { bullet: number; at: number; clock: number; avg: number; plain: number; crit: number }
@@ -178,10 +179,11 @@ export function fightOf(members: Member[], trace: Trace): Fight {
   const snaps = trace.rows.map((row): Snap => {
     const press = presses[row.press]!, { maxForte, forteScale } = members[row.who]!.loadout.resonator;
     const heldOf = (pool: number): Held[] => (row.held[pool] ?? []).map(([name, owner, left, tick]) =>
-      ({ name: text(name), owner: nameOf(owner), left, tick }));
+      ({ name: text(name), owner: nameOf(owner), left, tick, gameRows: trace.gameRows[name]! }));
     return {
       ...tagsOf(row.word), press, name: row.wait ?? press.name, member: nameOf(row.who), slot: nameOf(row.from),
-      source: row.by ? { name: text(row.by[0]), owner: nameOf(row.by[1]), left: 0, tick: null } : null,
+      source: row.by ? { name: text(row.by[0]), owner: nameOf(row.by[1]), left: 0, tick: null,
+        gameRows: trace.gameRows[row.by[0]]! } : null,
       at: row.at, clock: row.game, frames: row.frames, frozen: row.frozen, active: row.active, opens: row.opens,
       triggered: row.triggered, cut: row.cut ? cutOf(row.cut) : null, before: row.before, after: row.after,
       short: row.short, maxForte, forteScale,

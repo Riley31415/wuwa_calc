@@ -1,3 +1,4 @@
+use crate::buffs::{B1406, buff};
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW,
@@ -95,24 +96,11 @@ static UNBOUND_FLOW1: Action = Action {
     plays: &[play(M1408, "1408202 AM_Skill02")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 120.0)],
-    bullets: &[
-        Bullet {
-            on_hit: Some(|f| {
-                if f.is_held(&S2) {
-                    let team = f.team();
-                    f.apply(&HEALS, 1);
-                    f.revoke_on(team, &S2_HEALS);
-                    f.apply_on(team, &S2_HEALS, S2_HEALS.max_stacks);
-                }
-            }),
-            ..MARK
-        },
-        Bullet {
-            at: At::Frame(67),
-            at_hit: &[Change { when: Trigger::Not(&Trigger::Active), plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE }],
-            ..MARK
-        },
-    ],
+    bullets: &[Bullet {
+        at: At::Frame(67),
+        at_hit: &[Change { when: Trigger::Not(&Trigger::Active), plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE }],
+        ..MARK
+    }],
     ..ACTION
 };
 const UNBOUND_FLOW2_DEF: Action = Action {
@@ -158,38 +146,48 @@ static STORMS_ECHO: Action = Action {
 };
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 
-static SAND_IN_THE_STORM: Gear = Gear {
-    name: "Inherent: Sand in the Storm",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static SAND_IN_THE_STORM: Gear = Gear { name: "Inherent: Sand in the Storm", ..buff(B1406, "1406107002") };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Sand in the Storm",
-    grants: &[Change { when: Trigger::Action(&[&RELENTLESS_SQUALL]), gives: &[own(&SAND_IN_THE_STORM)], ..CHANGE }],
+    rows: rows(&["1406107001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&RELENTLESS_SQUALL]), gives: &[own(&SAND_IN_THE_STORM)], ..CHANGE }],
     ..PIECE
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Boundless Winds", ..PIECE };
 static AEOLIAN_REALM: Gear = Gear {
     name: "Aero Rover: Aeolian Realm",
+    rows: rows(&["2002203011", "2002203010"]),
     duration: Duration::Frames(60 * 30),
-    on_hit: Some(|f| f.raise_max(&EROSION, 3)),
+    on_dealt: Some(|f| f.raise_max(&EROSION, 3)),
     ..BUFF
 };
 
 static S1: Gear = Gear { name: "Aero Rover S1: Storm Subsides in the Void", ..PIECE };
-static S2_HEALS: Gear = coordinated(
-    "Aero Rover S2: Glimmers Fade into the Dark (heals)",
-    10,
-    60 * 3,
-    &ROVER_AERO_RESONATOR,
-    Fire::Do(heal),
-);
-static S2: Gear = Gear { name: "Aero Rover S2: Glimmers Fade into the Dark", ..PIECE };
-static S3: Gear =
-    Gear { name: "Aero Rover S3: Illusions Collapse in a Grip", stats: &[(DmgBonus, 15.0, AERO)], ..PIECE };
+static S2_HEALS: Gear = Gear {
+    rows: rows(&["1406102002"]),
+    ..coordinated(
+        "Aero Rover S2: Glimmers Fade into the Dark (heals)",
+        10,
+        60 * 3,
+        &ROVER_AERO_RESONATOR,
+        Fire::Do(heal),
+    )
+};
+static S2: Gear = Gear {
+    name: "Aero Rover S2: Glimmers Fade into the Dark",
+    rows: rows(&["1406102001"]),
+    at_cast: &[Change {
+        when: Trigger::Action(UNBOUND_FLOW),
+        takes: &[team(&S2_HEALS)],
+        gives: &[own(&HEALS), team(&S2_HEALS).n(10)],
+        ..CHANGE
+    }],
+    ..PIECE
+};
+static S3: Gear = Gear { name: "Aero Rover S3: Illusions Collapse in a Grip", ..buff(B1406, "1406103001").worn() };
 static S4: Gear = Gear {
     name: "Aero Rover S4: Boundaries Shatter in an Instant",
+    rows: rows(&["1406104001"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&CLOUDBURST_DANCE1, &CLOUDBURST_DANCE2]),
         gives: &[own(&S4_SKILL_BONUS)],
@@ -197,20 +195,18 @@ static S4: Gear = Gear {
     }],
     ..PIECE
 };
-static S4_SKILL_BONUS: Gear = Gear {
-    name: "Aero Rover S4: Boundaries Shatter in an Instant",
-    duration: Duration::Frames(60 * 5),
-    stats: &[(DmgBonus, 15.0, SKILL)],
-    ..BUFF
-};
+static S4_SKILL_BONUS: Gear =
+    Gear { name: "Aero Rover S4: Boundaries Shatter in an Instant", ..buff(B1406, "1406104002") };
 static S5: Gear = Gear {
     name: "Aero Rover S5: Life and Death Intertwine",
+    rows: rows(&["S5"]),
     stats: &[(MulMv, 20.0, ANY)],
     when: Trigger::Action(&[&OMEGA_STORM]),
     ..PIECE
 };
 static S6: Gear = Gear {
     name: "Aero Rover S6: All Crumble in the Wind",
+    rows: rows(&["S6"]),
     stats: &[(MulMv, 30.0, ANY)],
     when: Trigger::Action(UNBOUND_FLOW),
     ..PIECE

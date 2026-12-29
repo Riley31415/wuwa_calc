@@ -70,6 +70,7 @@ static BA3: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1109, "1109003 AM_Attack03_Start"), play(M1109, "1109005 AM_Attack03_End2")],
     after: &[&BA2, &DC],
+    in_window: true,
     ..BASIC_ATTACK
 };
 static MA: Action = Action {
@@ -270,7 +271,7 @@ static MONTAGE_CHAFE: Gear = Gear {
     name: "Lucilla: Outro (chafe)",
     rows: rows(&["2002204404", "2002204409"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(Amp, 60.0, GLACIO_CHAFE)],
+    stats: &[line(B1109, "2002204404")],
     ..BUFF
 };
 
@@ -299,14 +300,14 @@ static SLUMBERING_CHAFE: Gear = Gear {
     name: "Lucilla S2: Slumbering Moonlight (chafe)",
     rows: rows(&["1109600206", "1109600207", "1109600210"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(Amp, 80.0, GLACIO_CHAFE)],
+    stats: &[line(B1109, "1109600206")],
     ..BUFF
 };
 static SLUMBERING_ECHO: Gear = Gear { name: "Lucilla S2: Slumbering Moonlight (echo)", ..buff(B1109, "1109600208") };
 static S3: Gear = Gear {
     name: "Lucilla S3: Days Fade Unheard",
     rows: rows(&["S3"]),
-    stats: &[(MulMv, 100.0, ANY)],
+    stats: &[line(B1109, "S3")],
     when: Trigger::Action(&[&LETTING_IT_GO]),
     ..PIECE
 };
@@ -321,7 +322,7 @@ static PAST_FADES: Gear =
 static S5: Gear = Gear {
     name: "Lucilla S5: Time is Like a Stream",
     rows: rows(&["S5"]),
-    stats: &[(MulMv, 50.0, ANY)],
+    stats: &[line(B1109, "S5")],
     when: OBLIVIONS,
     ..PIECE
 };

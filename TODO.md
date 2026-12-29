@@ -15,10 +15,13 @@ test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
 
 #
-stat buff imports
+remove the MARKER system check tags, find a better name for Gear
+move export scripts used from wuwa_extract into wuwa_calc. copy general use scripts used, so wuwa_calcs scripts do not depend on anything except a path to the client and/or client's extracted paks? idk plan the scheme first
+input blueprint exporter system. first plan a scheme for how we can export them, simplifying them into our buff/state system in phrololab, and our input/input priority etc system and if we should change those.
+
+# fixing custom and gaps
 fix all kits.md gaps
 move iris moe and wuwalab references to a credits/about page
-
 
 # before final push
 goatcounter

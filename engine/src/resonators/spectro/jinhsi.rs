@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1304, buff};
 use crate::echoes::jinzhou::{CELESTIAL_LIGHT, JUE, JUE_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN, SUHSIN_MAINSLOT, SWORN_VIGIL};
@@ -10,15 +12,27 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static RADIANCE_WINDOW: Gear =
-    Gear { name: "Jinhsi: Overflowing Radiance", duration: Duration::Frames(60 * 5), ..BUFF };
+static RADIANCE_WINDOW: Gear = Gear {
+    name: "Jinhsi: Overflowing Radiance",
+    rows: rows(&["1304001001"]),
+    duration: Duration::Frames(60 * 5),
+    lost_on: Trigger::Action(&[&OVERFLOWING_RADIANCE]),
+    ..BUFF
+};
 static INCARNATION: Gear = Gear {
     name: "Jinhsi: Incarnation",
+    rows: rows(&["1304001002", "1304110001"]),
     duration: Duration::Frames(60 * 10),
     lost_with_it: &[&INCARNATION_NEXT[0], &INCARNATION_NEXT[1], &INCARNATION_NEXT[2]],
     ..BUFF
 };
-static ORDINATION_GLOW: Gear = Gear { name: "Jinhsi: Ordination Glow", duration: Duration::Frames(60 * 5), ..BUFF };
+static ORDINATION_GLOW: Gear = Gear {
+    name: "Jinhsi: Ordination Glow",
+    rows: rows(&["1304001004"]),
+    duration: Duration::Frames(60 * 5),
+    lost_on: EPIPHANY,
+    ..BUFF
+};
 
 static BA1: Action = Action {
     label: "Slash of Breaking Dawn 1",
@@ -80,10 +94,7 @@ static OVERFLOWING_RADIANCE: Action = Action {
     plays: &[play(M1304, "1304210 AM_Skill01_2")],
     input_priority: 1,
     holds: &[&RADIANCE_WINDOW],
-    gear: Gear {
-        at_cast: &[Change { takes: &[own(&RADIANCE_WINDOW)], gives: &[own(&INCARNATION)], ..CHANGE }],
-        ..BUFF
-    },
+    gear: Gear { at_cast: &[Change { gives: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 
@@ -119,7 +130,11 @@ static INCARNATION4: Action = Action {
     ..IN_INCARNATION
 };
 static INCARNATION_STAGES: [&Action; 4] = [&INCARNATION1, &INCARNATION2, &INCARNATION3, &INCARNATION4];
-static INCARNATION_NEXT: [Gear; 3] = [BUFF; 3];
+static INCARNATION_NEXT: [Gear; 3] = [
+    Gear { rows: rows(&["1304001008"]), ..BUFF },
+    Gear { rows: rows(&["1304001009"]), ..BUFF },
+    Gear { rows: rows(&["1304001010"]), ..BUFF },
+];
 static INCARNATION2_SWAP_IN: Action = Action {
     holds: &[&INCARNATION, &INCARNATION_NEXT[0]],
     lacks: &[&ORDINATION_GLOW],
@@ -169,11 +184,7 @@ const ILLUMINOUS_EPIPHANY_DEF: Action = Action {
     plays: &[play(M1304, "1304310 AM_Skill02")],
     input_priority: 1,
     holds: &[&ORDINATION_GLOW],
-    gear: Gear {
-        on_cast: Some(release_incandescence),
-        at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], ..CHANGE }],
-        ..BUFF
-    },
+    gear: Gear { on_cast: Some(release_incandescence), ..BUFF },
     ..ACTION
 };
 static ILLUMINOUS_EPIPHANY: Action = ILLUMINOUS_EPIPHANY_DEF;
@@ -182,7 +193,7 @@ static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
     cooldown: Some(60 * 25),
     gear: Gear {
         on_cast: Some(release_incandescence),
-        at_cast: &[Change { takes: &[own(&ORDINATION_GLOW)], gives: &[own(&UNISON)], ..CHANGE }],
+        at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }],
         ..BUFF
     },
     ..ILLUMINOUS_EPIPHANY_DEF
@@ -225,15 +236,42 @@ static TEMPORAL_BENDER_UNISON: Action = Action {
     input_priority: 1,
     ..OUTRO_DEF
 };
-static TEMPORAL_BENDER: Gear = Gear { name: "Jinhsi: Temporal Bender", duration: Duration::Frames(60 * 20), ..BUFF };
+static TEMPORAL_BENDER: Gear =
+    Gear { name: "Jinhsi: Temporal Bender", rows: rows(&["1304710003"]), duration: Duration::Frames(60 * 20), ..BUFF };
 
 const ERAS_ELEMENTS: [Tag; 6] = [AERO, ELECTRO, FUSION, GLACIO, SPECTRO, HAVOC];
 // By element; a stack count is the fight frame it reopens at.
-const ERAS_CHANNEL: Gear = Gear { max_stacks: 1_000_000_000, ..BUFF };
+const ERAS_CHANNEL: Gear = Gear { max_stacks: 1_000_000_000, ..MARKER };
 static ERAS_ANY: [Gear; 6] = [ERAS_CHANNEL; 6];
 static ERAS_COORDINATED: [Gear; 6] = [ERAS_CHANNEL; 6];
 static ERAS_IN_UNITY: Gear = Gear {
     name: "Jinhsi: Eras in Unity",
+    rows: rows(&[
+        "1304701001",
+        "1304701002",
+        "1304701003",
+        "1304701004",
+        "1304702001",
+        "1304702002",
+        "1304702003",
+        "1304702004",
+        "1304703001",
+        "1304703002",
+        "1304703003",
+        "1304703004",
+        "1304704001",
+        "1304704002",
+        "1304704003",
+        "1304704004",
+        "1304705001",
+        "1304705002",
+        "1304705003",
+        "1304705004",
+        "1304706001",
+        "1304706002",
+        "1304706003",
+        "1304706004",
+    ]),
     every_hit: Some(|f| {
         let element = ERAS_ELEMENTS.iter().position(|&element| f.is_type(element));
         let Some(element) = element.filter(|_| f.scaling() != Scaling::Dot && !f.is_type(ECHO)) else {
@@ -252,9 +290,15 @@ static ERAS_IN_UNITY: Gear = Gear {
     }),
     ..BUFF
 };
-static INCANDESCENCE: Gear = Gear { name: "Jinhsi: Incandescence", max_stacks: 50, ..BUFF };
+static INCANDESCENCE: Gear = Gear {
+    name: "Jinhsi: Incandescence",
+    rows: rows(&["1304700001", "1304700002", "1304001006"]),
+    max_stacks: 50,
+    ..BUFF
+};
 static RELEASED_INCANDESCENCE: Gear = Gear {
     name: "Jinhsi: Incandescence (Released)",
+    rows: rows(&["1304720001", "1304720002", "1304720003"]),
     max_stacks: 50,
     stats: &[(AddMv, 4454.0, ANY)],
     per_stack: true,
@@ -270,9 +314,10 @@ fn release_incandescence(f: &mut Fight) {
     }
 }
 
-static INHERENT_1: Gear = Gear { name: "Inherent: Radiant Surge", stats: &[(DmgBonus, 20.0, SPECTRO)], ..PIECE };
+static INHERENT_1: Gear = Gear { name: "Inherent: Radiant Surge", ..buff(B1304, "1304800100").worn() };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Converged Flash",
+    rows: rows(&["1304800200"]),
     stats: &[(MulMv, 50.0, ANY)],
     when: Trigger::Action(&[&LOONGS_HALO]),
     ..PIECE
@@ -280,16 +325,15 @@ static INHERENT_2: Gear = Gear {
 
 static HERALD_OF_REVIVAL: Gear = Gear {
     name: "Jinhsi S1: Herald of Revival",
-    max_stacks: 4,
+    rows: rows(&["1304900101", "1304900102"]),
     duration: Duration::Frames(60 * 6),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    per_stack: true,
     when: EPIPHANY,
     lost_after: EPIPHANY,
-    ..BUFF
+    ..buff(B1304, "1304900102")
 };
 static S1: Gear = Gear {
     name: "Jinhsi S1: Abyssal Ascension",
+    rows: rows(&["1304900100"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&INCARNATION1, &INCARNATION2, &INCARNATION3, &INCARNATION4, &CRESCENT_DIVINITY]),
         gives: &[own(&HERALD_OF_REVIVAL)],
@@ -299,30 +343,25 @@ static S1: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Jinhsi S2: Chronofrost Repose",
+    rows: rows(&["1304900200", "1304900201", "1304900202"]),
     at_start: &[Change { gives: &[team(&INCANDESCENCE).n(50)], ..CHANGE }],
     ..PIECE
 };
-static IMMORTALS_DESCENDANCY: Gear = Gear {
-    name: "Jinhsi S3: Immortal's Descendancy",
-    max_stacks: 2,
-    duration: Duration::Frames(60 * 20),
-    stats: &[(BonusAtk, 25.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
+static IMMORTALS_DESCENDANCY: Gear =
+    Gear { name: "Jinhsi S3: Immortal's Descendancy", expires_by: 0, ..buff(B1304, "1304900302") };
 static S3: Gear = Gear {
     name: "Jinhsi S3: Celestial Incarnate",
-    grants: &[Change { when: Trigger::Action(&[&LOONGS_HALO]), gives: &[own(&IMMORTALS_DESCENDANCY)], ..CHANGE }],
+    rows: rows(&["1304900300"]),
+    at_cast: &[Change { when: Trigger::Action(&[&LOONGS_HALO]), gives: &[own(&IMMORTALS_DESCENDANCY)], ..CHANGE }],
     ..PIECE
 };
 static S4_TEAM: Gear = Gear {
     name: "Jinhsi S4: Benevolent Grace",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1304, "1304900401", "1304900402", "1304900403", "1304900404", "1304900405", "1304900406")
 };
 static S4: Gear = Gear {
     name: "Jinhsi S4: Benevolent Grace",
+    rows: rows(&["1304900400", "1304900410"]),
     at_cast: &[Change {
         when: Trigger::Any(&[Trigger::Action(&[&PURGE_OF_LIGHT]), EPIPHANY]),
         gives: &[team(&S4_TEAM)],
@@ -332,13 +371,13 @@ static S4: Gear = Gear {
 };
 static S5: Gear = Gear {
     name: "Jinhsi S5: Frostfire Illumination",
-    stats: &[(MulMv, 120.0, ANY)],
     when: Trigger::Action(&[&PURGE_OF_LIGHT]),
-    ..PIECE
+    ..buff(B1304, "S5").worn()
 };
-static S6: Gear = Gear { name: "Jinhsi S6: Thawing Triumph", stats: &[(MulMv, 45.0, ANY)], when: EPIPHANY, ..PIECE };
+static S6: Gear = Gear { name: "Jinhsi S6: Thawing Triumph", when: EPIPHANY, ..buff(B1304, "S6").worn() };
 
-static MATRIX: Gear = Gear { name: "Jinhsi: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Gear =
+    Gear { name: "Jinhsi: Matrix Buff", rows: rows(&["9102000101"]), stats: matrix_stats!(25.0), ..PIECE };
 pub static JINHSI_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Jinhsi",

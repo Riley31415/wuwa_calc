@@ -1,3 +1,4 @@
+use crate::buffs::{B1403, buff, line};
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -54,7 +55,8 @@ static HAZEY_DC: Action = Action {
     ..HAZEY_TRANSITION
 };
 
-static MIST: Gear = Gear { name: "Aalto: Mist", duration: Duration::Frames(174), ..BUFF };
+static MIST: Gear =
+    Gear { name: "Aalto: Mist", rows: rows(&["bullet 1403004003"]), duration: Duration::Frames(174), ..BUFF };
 const SPREADS_MIST: Bullet =
     Bullet { element: NONE, kind: NONE, subtype: NONE, at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }], ..BULLET };
 
@@ -131,7 +133,12 @@ static SHIFT_TRICK: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static MIST_AVATAR: Gear = Gear { name: "Aalto: Mist Avatar", duration: Duration::Frames(60 * 8), ..BUFF };
+static MIST_AVATAR: Gear = Gear {
+    name: "Aalto: Mist Avatar",
+    rows: rows(&["1403020020", "1403020060"]),
+    duration: Duration::Frames(60 * 8),
+    ..BUFF
+};
 static FLOWER_IN_THE_MIST: Action = Action {
     label: "Flower in the Mist",
     plays: &[play(M1403, "1403080 AM_Burst01")],
@@ -140,13 +147,7 @@ static FLOWER_IN_THE_MIST: Action = Action {
     ..ACTION
 };
 const PAST_THE_CAST: Trigger = Trigger::Not(&Trigger::Action(&[&FLOWER_IN_THE_MIST]));
-static GATE: Gear = Gear {
-    name: "Aalto: Gate of Quandary",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(BonusAtk, 10.0, ANY)],
-    when: PAST_THE_CAST,
-    ..BUFF
-};
+static GATE: Gear = Gear { name: "Aalto: Gate of Quandary", when: PAST_THE_CAST, ..buff(B1403, "1403080001") };
 
 static MIST_BULLET: Action = Action {
     label: "Forte - Mist Bullet",
@@ -184,59 +185,48 @@ static DISSOLVING_MIST: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[qte(&AALTO_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static AALTO_OUTRO: Gear = Gear {
-    name: "Aalto: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 23.0, AERO)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static AALTO_OUTRO: Gear = Gear { name: "Aalto: Outro", ..buff(B1403, "2002200911") };
 
-static PERFECT_PERFORMANCE_CD: Gear =
-    Gear { name: "Inherent: Perfect Performance (cooldown)", duration: Duration::Frames(60 * 30), ..BUFF };
-static PERFECT_SHOT: Gear = Gear { name: "Inherent: Perfect Performance", stats: &[(CritRate, 100.0, ANY)], ..BUFF };
+static PERFECT_PERFORMANCE_CD: Gear = Gear {
+    name: "Inherent: Perfect Performance (cooldown)",
+    duration: Duration::Frames(60 * 30),
+    stats: &[],
+    ..buff(B1403, "1403907001")
+};
+const PERFECT_SHOT: Trigger =
+    Trigger::All(&[Trigger::Action(&[&HA]), Trigger::Not(&Trigger::Held(&PERFECT_PERFORMANCE_CD))]);
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Perfect Performance",
-    at_hit: &[Change {
-        when: Trigger::All(&[Trigger::Type(&[HEAVY]), Trigger::Not(&Trigger::Held(&PERFECT_PERFORMANCE_CD))]),
-        gives: &[own(&PERFECT_PERFORMANCE_CD), own(&PERFECT_SHOT)],
-        ..CHANGE
-    }],
-    after_hit: &[Change { takes: &[own(&PERFECT_SHOT)], ..CHANGE }],
-    ..PIECE
+    when: PERFECT_SHOT,
+    after_hit: &[Change { when: PERFECT_SHOT, gives: &[own(&PERFECT_PERFORMANCE_CD)], ..CHANGE }],
+    ..buff(B1403, "1403907001").worn()
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Mid-game Break", ..PIECE };
 
 static S1: Gear = Gear { name: "Aalto S1: Trickster's Opening Show", ..PIECE };
 static S2: Gear = Gear {
     name: "Aalto S2: Mistweaver's Debut",
-    stats: &[(BonusAtk, 15.0, ANY)],
     when: Trigger::Held(&MIST_AVATAR),
-    ..PIECE
+    ..buff(B1403, "1403901011").worn()
 };
 static S3: Gear = Gear { name: "Aalto S3: Hazey Transition", ..PIECE };
-static S4: Gear = Gear { name: "Aalto S4: Blake Bloom for Finale", stats: &[(DmgBonus, 30.0, SKILL)], ..PIECE };
+static S4: Gear = Gear {
+    name: "Aalto S4: Blake Bloom for Finale",
+    when: Trigger::Action(&[&SHIFT_TRICK, &MIST_BULLET]),
+    ..buff(B1403, "1403904020").worn()
+};
 static S5: Gear = Gear {
     name: "Aalto S5: Applause of the Lost",
-    grants: &[Change { when: Trigger::Action(&[&MISTCLOAK_DASH]), gives: &[own(&S5_AERO)], ..CHANGE }],
+    rows: rows(&["1403905001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&MISTCLOAK_DASH]), gives: &[own(&S5_AERO)], ..CHANGE }],
     ..PIECE
 };
-static S5_AERO: Gear = Gear {
-    name: "Aalto S5: Applause of the Lost",
-    duration: Duration::Frames(60 * 6),
-    stats: &[(DmgBonus, 25.0, AERO)],
-    ..BUFF
-};
+static S5_AERO: Gear = Gear { name: "Aalto S5: Applause of the Lost", ..buff(B1403, "1403905002") };
 static S6: Gear = Gear {
     name: "Aalto S6: Broker's Secrets",
-    pays: &[
-        Pay { when: Trigger::All(&[Trigger::Held(&GATE), PAST_THE_CAST]), stats: &[(CritRate, 8.0, ANY)], ..PAY },
-        Pay {
-            when: Trigger::All(&[Trigger::Held(&GATE), PAST_THE_CAST, Trigger::Type(&[HEAVY])]),
-            stats: &[(DmgBonus, 50.0, ANY)],
-            ..PAY
-        },
-    ],
+    rows: rows(&["1403906001", "1403906011", "1403906010"]),
+    stats: &[line(B1403, "1403906011"), line(B1403, "1403906010")],
+    when: Trigger::All(&[Trigger::Held(&GATE), PAST_THE_CAST]),
     ..PIECE
 };
 

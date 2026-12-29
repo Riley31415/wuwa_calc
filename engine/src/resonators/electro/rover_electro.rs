@@ -1,3 +1,4 @@
+use crate::buffs::{B1309, buff, line};
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{
@@ -104,6 +105,7 @@ fn leave_apex(f: &mut Fight) {
 }
 static APEX_RESONANCE: Gear = Gear {
     name: "Electro Rover: Apex Resonance",
+    rows: rows(&["1309600005"]),
     on_cast: Some(|f| {
         if f.casting(Cast::Outro) {
             leave_apex(f);
@@ -113,6 +115,7 @@ static APEX_RESONANCE: Gear = Gear {
 };
 static RAGE_DRAIN: Gear = Gear {
     name: "Electro Rover: Thunder Rage Drain",
+    rows: rows(&["1309600006"]),
     tick: Some(Tick {
         every: Every::Frames(30),
         fire: Fire::Now(|f| {
@@ -126,12 +129,7 @@ static RAGE_DRAIN: Gear = Gear {
     }),
     ..BUFF
 };
-static OVERSHOCK_ATK: Gear = Gear {
-    name: "Electro Rover: Overshock ATK",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(BonusAtk, 10.0, ANY)],
-    ..BUFF
-};
+static OVERSHOCK_ATK: Gear = Gear { name: "Electro Rover: Overshock ATK", ..buff(B1309, "1309800005") };
 
 static OVERSHOCK_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const OVERSHOCK_HIT: Bullet =
@@ -301,8 +299,9 @@ static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 7
 
 static ELECTRO_CORE: Gear = Gear {
     name: "Electro Rover: Electro Core",
+    rows: rows(&["1309800010", "2002204802"]),
     duration: Duration::Frames(60 * 20),
-    at_hit: &[Change {
+    grants: &[Change {
         when: Trigger::Inflicts(&NEGATIVE_STATUSES),
         takes: &[own(&ELECTRO_CORE)],
         gives: &[own(&ELECTRO_CORE_AMP)],
@@ -311,31 +310,21 @@ static ELECTRO_CORE: Gear = Gear {
     lost_on_swap: true,
     ..BUFF
 };
-static ELECTRO_CORE_AMP: Gear = Gear {
-    name: "Electro Rover: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 25.0, ANY)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static ELECTRO_CORE_AMP: Gear = Gear { name: "Electro Rover: Outro", ..buff(B1309, "2002204805") };
 
 static INHERENT_1: Gear = Gear { name: "Inherent: Decipher", ..PIECE };
-static REGRESSION: Gear = Gear {
-    name: "Inherent: Regression",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(DmgBonus, 20.0, SKILL)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static REGRESSION: Gear = Gear { name: "Inherent: Regression", ..buff(B1309, "1309800009") };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Regression",
-    grants: &[Change { when: Trigger::Action(&[&OVERSHOCK_HOLD]), gives: &[own(&REGRESSION)], ..CHANGE }],
+    rows: rows(&["skill 1310112"]),
+    at_cast: &[Change { when: Trigger::Action(&[&OVERSHOCK_HOLD]), gives: &[own(&REGRESSION)], ..CHANGE }],
     ..PIECE
 };
 
 static S1: Gear = Gear { name: "Electro Rover S1: Celestial Ingenuity", ..PIECE };
 static S2: Gear = Gear {
     name: "Electro Rover S2: Thousandfold Artifice",
+    rows: rows(&["1309820001"]),
     on_hit: Some(|f| {
         if f.runs(&ULTIMATE_TACTICS) {
             inflict_flare(f, 5);
@@ -345,25 +334,27 @@ static S2: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Electro Rover S3: Alchemy of Wonders",
-    stats: &[(MulMv, 20.0, ANY)],
+    rows: rows(&["S3"]),
+    stats: &[line(B1309, "S3")],
     when: Trigger::Action(&[&OVERSHOCK, &OVERSHOCK_HOLD]),
     ..PIECE
 };
 static S4: Gear = Gear {
     name: "Electro Rover S4: Earthquaking Rumble",
-    stats: &[(MulMv, 20.0, ANY)],
+    rows: rows(&["S4"]),
+    stats: &[line(B1309, "S4")],
     when: Trigger::Action(&[&ULTIMATE_TACTICS]),
     ..PIECE
 };
 static S5: Gear = Gear {
     name: "Electro Rover S5: Principle of Change",
-    stats: &[(CritDmg, 20.0, ANY)],
     when: Trigger::Held(&APEX_RESONANCE),
-    ..PIECE
+    ..buff(B1309, "1309860001").worn()
 };
 static S6: Gear = Gear {
     name: "Electro Rover S6: Mind's Depths in a Casket",
-    stats: &[(MulMv, 20.0, ANY)],
+    rows: rows(&["S6"]),
+    stats: &[line(B1309, "S6")],
     when: Trigger::Action(&[
         &THUNDER_BANE,
         &THRUM_SPECTRO1,

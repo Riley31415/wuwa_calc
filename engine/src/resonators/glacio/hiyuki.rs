@@ -34,7 +34,6 @@ static IAI_STANCE: Gear = Gear {
     lost_after: Trigger::All(&[Trigger::Action(&[&IAI]), Trigger::If(|f| f.forte(2) < 100.0)]),
     ..BUFF
 };
-static IAI_PLAYING: Gear = Gear { lost_after: Trigger::Action(&[&IAI]), ..MARKER };
 
 static BA1: Action = Action {
     label: "Present Self 1",
@@ -281,8 +280,8 @@ static IAI: Action = Action {
     input_priority: 1,
     after: &[&IAI_FLASH, &IAI_AIR_FLASH, &IAI],
     holds: &[&IAI_STANCE],
-    lacks: &[&IAI_PLAYING],
     needs: FULL_FROSTHEART,
+    in_window: true,
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change {
@@ -294,13 +293,13 @@ static IAI: Action = Action {
         on_hit: Some(frostbind),
         ..BULLET
     }],
-    gear: Gear { at_cast: &[Change { gives: &[own(&IAI_PLAYING)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 const FULL_FROSTHEART: &[Need] = &[Need::Least(Forte2, 100.0)];
 const FLASH: Action = Action {
     label: "Iai Stance",
     input: Input::Dodge,
+    chain_frame: Some(30),
     end_skill: Some(30),
     cast_priority: 6,
     anim_priority: &[(0, 9)],

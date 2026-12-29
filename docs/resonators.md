@@ -73,6 +73,12 @@ this.
   `BA2_START`)
 - a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Fight::ready()`), and a
   written press waits it out
+- a press the game takes only in the window of the skill playing is `in_window: true`
+  (`docs/engine/transitions.md` # priority): every path to it in the role's input blueprint asks `GetSkillAcceptInput()`
+  (wuwa_extract's `combat/inputs.json`). write it where its `cast_priority` would cut the press it follows before that
+  one's `chain_frame`: Hiyuki's Iai casts at 7 and holds 3 from frame 8, so one Iai would cut another there and not at
+  its window, 41. a chain at one priority needs none, as equal priorities wait for the window already. no flag given at
+  the cast and lost at the end stands in for it
 - a press the game can't separate from another by state (the hold's length, a parry, a hit landing) is listed for the
   user, not guessed
 
@@ -146,6 +152,8 @@ an Outro has none: its tag lands once the character has left
     says so (`"bullet 1102040001"`), and `rows(&[])` is one not found, listed in `docs/kits.md` # gaps
   - `..MARKER`: the kit's own, with no row in the game
   - a piece that does nothing names none. a press's own `gear` isn't asked
+- a resonator's Matrix buff is named in wuwa_extract's `db_NewTower.db`, table `newtowerrole`: 9102000101 is the 25%
+  one, 9102000102 the 20% one
 - a field written over `buff()` is a difference on purpose. where it departs from the game it is in `docs/kits.md`
   ## departures from the game
 - stats go in `stats: &[(DmgBonus, 20.0, AERO), ...]` (`ANY` where they have no tag): a buff's pay while held, a press's on its

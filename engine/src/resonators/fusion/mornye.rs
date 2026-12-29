@@ -1,3 +1,4 @@
+use crate::buffs::{B1209, buff, line};
 use crate::echoes::lahairoi::{
     REACTOR_HUSK, REACTOR_HUSK_MAINSLOT, SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE,
 };
@@ -13,12 +14,19 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static WIDE_FIELD: Gear = Gear {
     name: "Mornye: Wide Field Observation Mode",
+    rows: rows(&["120900001"]),
     duration: Duration::Frames(60 * 30),
     lost_on_swap: true,
     ..BUFF
 };
 const ENTERS_WIDE_FIELD: Gear = Gear { at_cast: &[Change { gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF };
-static PARRY: Gear = Gear { name: "Mornye: Parry", lost_on_swap: true, ..BUFF };
+static PARRY: Gear = Gear {
+    name: "Mornye: Parry",
+    rows: rows(&["12090000407", "120900007"]),
+    lost_on: Trigger::Action(&[&OPTIMAL_SOLUTION, &BA2]),
+    lost_on_swap: true,
+    ..BUFF
+};
 
 static BA1: Action = Action {
     label: "Ground State Calibration 1",
@@ -32,7 +40,6 @@ static BA2: Action = Action {
     label: "Ground State Calibration 2",
     plays: &[play(M1209, "1209002 AM_Attack02")],
     after: &[&BA1, &DC, &EXPECTATION_ERROR],
-    gear: Gear { at_cast: &[Change { takes: &[own(&PARRY)], ..CHANGE }], ..BUFF },
     ..BASIC_ATTACK
 };
 static BA3: Action = Action {
@@ -47,8 +54,12 @@ static BA4: Action = Action {
     after: &[&BA3],
     ..BASIC_ATTACK
 };
-static HA: Action =
-    Action { label: "Ground State Calibration", plays: &[play(M1209, "1209024 AM_H_Attack")], ..ACTION };
+static HA: Action = Action {
+    label: "Ground State Calibration",
+    plays: &[play(M1209, "1209024 AM_H_Attack")],
+    cast_position: Grounded,
+    ..ACTION
+};
 static MA: Action = Action {
     label: "Ground State Calibration Plunge",
     plays: &[play(M1209, "1209025 AM_AirAttack_End midair")],
@@ -125,6 +136,7 @@ static WDC: Action = Action {
 static GEOPOTENTIAL_SHIFT: Action = Action {
     label: "Geopotential Shift",
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
+    cast_position: Grounded,
     end_position: Midair,
     input_priority: 1,
     needs: &[Need::Least(Forte1, 10000.0)],
@@ -180,8 +192,10 @@ const RAISES_FIELD: Bullet = Bullet {
     ..EVENT
 };
 const HEALS_IN_FIELD: i32 = 8;
-static SYNTONY_HEALS: Gear =
-    coordinated("Mornye: Syntony Field (heals)", HEALS_IN_FIELD, 180, &MORNYE_RESONATOR, Fire::Do(heal));
+static SYNTONY_HEALS: Gear = Gear {
+    rows: rows(&["bullet 120900508", "bullet 120920003", "1209200004"]),
+    ..coordinated("Mornye: Syntony Field (heals)", HEALS_IN_FIELD, 180, &MORNYE_RESONATOR, Fire::Do(heal))
+};
 
 // The data has the field's own blasts among its hits.
 const SHIFT_PLAY: Play = play(M1209, "1209005 AM_AttackL");
@@ -197,13 +211,7 @@ static OPTIMAL_SOLUTION: Action = Action {
     input: Input::Auto,
     plays: &[play(M1209, "1209022 AM_Skill01_1")],
     holds: &[&PARRY],
-    gear: Gear {
-        on_cast: Some(|f| {
-            f.revoke(&PARRY);
-            f.reduce_cooldown(&EXPECTATION_ERROR, 60 * 2);
-        }),
-        ..BUFF
-    },
+    gear: Gear { on_cast: Some(|f| f.reduce_cooldown(&EXPECTATION_ERROR, 60 * 2)), ..BUFF },
     ..ACTION
 };
 static DISTRIBUTED_ARRAY: Action = Action {
@@ -266,6 +274,7 @@ fn she_holds(f: &Fight, gear: G) -> bool {
     f.holds(f.member_of(&MORNYE_RESONATOR), gear)
 }
 const SYNTONY: Gear = Gear {
+    rows: rows(&["120900201", "1209005002", "1209200005", "1209200006"]),
     duration: Duration::Frames(60 * 25),
     stats: &[(OfftuneBuildup, 50.0, ANY)],
     pays: &[Pay {
@@ -279,14 +288,15 @@ const SYNTONY: Gear = Gear {
 static SYNTONY_FIELD: Gear = Gear { name: "Mornye: Syntony Field", ..SYNTONY };
 static HIGH_SYNTONY_FIELD: Gear = Gear {
     name: "Mornye: High Syntony Field",
-    stats: &[(OfftuneBuildup, 50.0, ANY), (BonusDef, 20.0, ANY)],
+    rows: rows(&["bullet 120920002", "1209005004", "1209200005", "1209200006", "1209200008"]),
+    stats: &[(OfftuneBuildup, 50.0, ANY), line(B1209, "1209200008")],
     ..SYNTONY
 };
-static RECURSION_BUFF: Gear =
-    Gear { name: "Mornye: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };
+static RECURSION_BUFF: Gear = Gear { name: "Mornye: Outro", ..buff(B1209, "2002203902") };
 const PROTOCOL: Trigger = Trigger::Action(&[&CRITICAL_PROTOCOL]);
 static OBSERVATION_MARKER: Gear = Gear {
     name: "Mornye: Observation Marker",
+    rows: rows(&["1209300003", "1209300001"]),
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| {
         if f.runs(&TUNE_BREAK) {
@@ -299,6 +309,7 @@ static OBSERVATION_MARKER: Gear = Gear {
 const INTERFERED: Trigger = Trigger::Any(&[Trigger::Enemy(&RUPTURE_INTERFERED), Trigger::Enemy(&STRAIN_INTERFERED)]);
 static INTERFERED_MARKER: Gear = Gear {
     name: "Mornye: Interfered Marker",
+    rows: rows(&["1209300002", "1209300004", "1209300008", "passive 1209300007"]),
     duration: Duration::By(|f, _| if she_holds(f, &S1) { 60 * 20 } else { 60 * 8 }),
     pays: &[
         Pay { when: INTERFERED, stats: &[(DmgBonus, 40.0, ANY)], ..PAY },
@@ -313,16 +324,36 @@ static INTERFERED_MARKER: Gear = Gear {
     ..BUFF
 };
 
+static ANALYSIS_COOLDOWN: Gear = Gear { rows: rows(&["1209600001"]), duration: Duration::Frames(60 * 20), ..BUFF };
+static CONVERGENCE_COOLDOWN: Gear = Gear { rows: rows(&["1209600002"]), duration: Duration::Frames(60 * 20), ..BUFF };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Blueprint",
-    stats: &[(ER, 10.0, ANY)],
-    at_cast: &[Change { when: Trigger::Action(&[&CONVERGENCE, &WBA3]), gains: &[(Concerto, 2000.0)], ..CHANGE }],
+    rows: rows(&["1209600010", "1209600001", "1209600002", "1209600003"]),
+    stats: &[line(B1209, "1209600010")],
+    at_cast: &[
+        Change {
+            when: Trigger::All(&[Trigger::Action(&[&WBA3]), Trigger::Not(&Trigger::Held(&ANALYSIS_COOLDOWN))]),
+            gives: &[own(&ANALYSIS_COOLDOWN)],
+            gains: &[(Concerto, 2000.0)],
+            ..CHANGE
+        },
+        Change {
+            when: Trigger::All(&[
+                Trigger::Action(&[&CONVERGENCE]),
+                Trigger::Not(&Trigger::Held(&CONVERGENCE_COOLDOWN)),
+            ]),
+            gives: &[own(&CONVERGENCE_COOLDOWN)],
+            gains: &[(Concerto, 2000.0)],
+            ..CHANGE
+        },
+    ],
     ..PIECE
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Boundedness", ..PIECE };
 
 static S1: Gear = Gear {
     name: "Mornye S1: The Silent Observer",
+    rows: rows(&["1209700010", "1209300001"]),
     at_hit: &[Change {
         when: Trigger::Action(&[&INVERSION]),
         takes: &[enemy(&INTERFERED_MARKER)],
@@ -332,10 +363,13 @@ static S1: Gear = Gear {
     ..PIECE
 };
 static S2: Gear = Gear { name: "Mornye S2: Morning Star of Entropy", ..PIECE };
+static S3_COOLDOWN: Gear = Gear { rows: rows(&["1209700033"]), duration: Duration::Frames(60 * 25), ..BUFF };
 static S3: Gear = Gear {
     name: "Mornye S3: Blueprint of Recursion",
+    rows: rows(&["1209700034", "passive 1209700034", "1209700031", "1209700032"]),
     at_cast: &[Change {
-        when: Trigger::Action(&[&DISTRIBUTED_ARRAY]),
+        when: Trigger::All(&[Trigger::Action(&[&DISTRIBUTED_ARRAY]), Trigger::Not(&Trigger::Held(&S3_COOLDOWN))]),
+        gives: &[own(&S3_COOLDOWN)],
         gains: &[(Concerto, 2500.0), (Forte2, 10000.0)],
         ..CHANGE
     }],
@@ -344,20 +378,17 @@ static S3: Gear = Gear {
 static S4: Gear = Gear { name: "Mornye S4: Latent Variables of the Cosmos", ..PIECE };
 static S5: Gear = Gear {
     name: "Mornye S5: Time Dilation Effect",
+    rows: rows(&["S5"]),
     pays: &[
-        Pay { when: PROTOCOL, stats: &[(MulMv, 40.0, ANY)], ..PAY },
-        Pay { when: Trigger::Action(&[&PARTICLE_JET]), stats: &[(MulMv, 160.0, ANY)], ..PAY },
+        Pay { when: PROTOCOL, stats: &[line(B1209, "S5 1209200")], ..PAY },
+        Pay { when: Trigger::Action(&[&PARTICLE_JET]), stats: &[line(B1209, "S5 bullet 120999004")], ..PAY },
     ],
     ..PIECE
 };
-static S6: Gear = Gear {
-    name: "Mornye S6: To the Far Shores of the Stars",
-    stats: &[(DmgBonus, 400.0, ANY)],
-    when: PROTOCOL,
-    ..PIECE
-};
+static S6: Gear =
+    Gear { name: "Mornye S6: To the Far Shores of the Stars", when: PROTOCOL, ..buff(B1209, "1209700066").worn() };
 
-static MORNYE_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
+static MORNYE_STRAIN_PAYOUT: Gear = Gear { rows: rows(&["1209800003"]), ..STRAIN_PAYOUT };
 pub static MORNYE_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Mornye",

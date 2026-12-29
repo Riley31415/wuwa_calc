@@ -1,4 +1,6 @@
 use super::phrolova::is_hecate;
+use crate::buffs;
+use crate::buffs::{B1607, buff};
 use crate::echoes::jinzhou::{
     FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, NM_CROWNLESS, REJUVENATING_GLOW,
 };
@@ -17,14 +19,15 @@ const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION }
 
 static MIRAGE: Gear = Gear {
     name: "Cantarella: Mirage",
+    rows: rows(&["1607301011"]),
     duration: Duration::Frames(60 * 8),
-    pays: &[Pay { when: Trigger::Held(&S4), stats: &[(HealingBonus, 25.0, ANY)], by: Some(&S4), ..PAY }],
     after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&MIRAGE)], ..CHANGE }],
     lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
     ..BUFF
 };
 // Which sting a swap in goes on with, 2 or 3.
-static STING_NEXT: [Gear; 2] = [BUFF; 2];
+static STING_NEXT: [Gear; 2] =
+    [Gear { rows: rows(&["1607101001"]), ..BUFF }, Gear { rows: rows(&["1607101002"]), ..BUFF }];
 
 static BA1: Action = Action {
     label: "Illusion Collapse 1",
@@ -168,14 +171,17 @@ static DIFFUSION_TICK: Action = Action {
 };
 static DIFFUSION: Gear = Gear {
     name: "Cantarella: Diffusion",
+    rows: rows(&["1607301302", "1607301308"]),
     max_stacks: 26,
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| answer_field(f, &DIFFUSION_ANSWERS, &[&DIFFUSION_TICK])),
     lost_with_it: &[&DIFFUSION_ANSWERS],
     ..BUFF
 };
-static DIFFUSION_ANSWERS: Gear =
-    answering(&CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1));
+static DIFFUSION_ANSWERS: Gear = Gear {
+    rows: rows(&["1607301304", "passive 1607301301"]),
+    ..answering(&CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1))
+};
 
 static REBIRTH_CD: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 const RIPPLE_DEF: Action =
@@ -227,6 +233,15 @@ const DREAM_FRAMES: i32 = 402;
 const INFLICTS_DREAM: &[&Action] = &[&FLICKERING_REVERIE, &PERCEPTION_DRAIN, &BENEATH_THE_SEA];
 static HAZY_DREAM: Gear = Gear {
     name: "Cantarella: Hazy Dream",
+    rows: rows(&[
+        "1607210101",
+        "1607210102",
+        "1607210103",
+        "1607210201",
+        "1607210202",
+        "1607210203",
+        "passive 1607301105",
+    ]),
     duration: Duration::Frames(DREAM_FRAMES),
     every_hit: Some(|f| {
         let lands = f.hit().is_some_and(|hit| hit.mv > 0.0);
@@ -250,6 +265,7 @@ static HAZY_DREAM: Gear = Gear {
 
 static ABYSSAL_REBIRTH: Gear = Gear {
     name: "Cantarella: Abyssal Rebirth",
+    rows: rows(&["1607510004", "passive 1607510004"]),
     max_stacks: 6,
     duration: Duration::Frames(60 * 25),
     every_cast: Some(|f| {
@@ -266,27 +282,15 @@ static ABYSSAL_REBIRTH: Gear = Gear {
     lost_with_it: &[&REBIRTH_ECHOES],
     ..BUFF
 };
-static REBIRTH_ECHOES: Gear = BUFF;
+static REBIRTH_ECHOES: Gear = Gear { rows: rows(&["passive 1607510004"]), ..BUFF };
 
-static CANTARELLA_OUTRO: Gear = Gear {
-    name: "Cantarella: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 20.0, HAVOC), (Amp, 25.0, SKILL)],
-    lost_on_swap: true,
-    ..BUFF
-};
-static INHERENT_1: Gear = Gear { name: "Inherent: \"Cure\"", stats: &[(HealingBonus, 20.0, ANY)], ..PIECE };
-static POISON: Gear = Gear {
-    name: "Inherent: Poison",
-    max_stacks: 2,
-    duration: Duration::Frames(60 * 10),
-    stats: &[(DmgBonus, 6.0, HAVOC)],
-    per_stack: true,
-    ..BUFF
-};
+static CANTARELLA_OUTRO: Gear = Gear { name: "Cantarella: Outro", ..buffs!(B1607, "2002202911", "2002202912") };
+static INHERENT_1: Gear = Gear { name: "Inherent: \"Cure\"", ..buff(B1607, "1607530000").worn() };
+static POISON: Gear = Gear { name: "Inherent: Poison", expires_by: 0, ..buff(B1607, "1607540001") };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: \"Poison\"",
-    grants: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&POISON)], ..CHANGE }],
+    rows: rows(&["1607540000"]),
+    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&POISON)], ..CHANGE }],
     ..PIECE
 };
 
@@ -294,6 +298,7 @@ const SKILLS: Trigger = Trigger::Action(&[&GRACEFUL_STEP, &FLICKERING_REVERIE, &
 const ON_LIBERATION: Trigger = Trigger::Action(&[&BENEATH_THE_SEA]);
 static S1: Gear = Gear {
     name: "Cantarella S1: Embrace the Endless Waves",
+    rows: rows(&["S1", "1607100107"]),
     at_cast: &[Change { when: SKILLS, gains: &[(Forte1, 1.0)], ..CHANGE }],
     stats: &[(MulMv, 50.0, ANY)],
     when: SKILLS,
@@ -301,6 +306,7 @@ static S1: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Cantarella S2: Surrender to the Illusive Reverie",
+    rows: rows(&["S2", "1607210101"]),
     after_hit: &[Change { when: ON_LIBERATION, gives: &[enemy(&HAZY_DREAM)], ..CHANGE }],
     stats: &[(MulMv, 245.0, ANY)],
     when: Trigger::Action(&[&JOLT]),
@@ -308,28 +314,30 @@ static S2: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Cantarella S3: Gaze into the Abyss",
+    rows: rows(&["S3", "1607301011"]),
     stats: &[(MulMv, 370.0, ANY)],
     when: ON_LIBERATION,
-    grants: &[Change { when: ON_LIBERATION, gives: &[own(&MIRAGE)], ..CHANGE }],
+    at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&MIRAGE)], ..CHANGE }],
     ..PIECE
 };
-static S4: Gear = Gear { name: "Cantarella S4: Behold Your Own Soul", ..PIECE };
-static S5: Gear = Gear { name: "Cantarella S5: Rest in Your Reflection", ..PIECE };
-static FALL_DEEPER: Gear = Gear {
-    name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(DefIgnore, 30.0, ANY)],
-    ..BUFF
+static S4: Gear = Gear {
+    name: "Cantarella S4: Behold Your Own Soul",
+    when: Trigger::Held(&MIRAGE),
+    ..buff(B1607, "1607554001").worn()
 };
+static S5: Gear = Gear { name: "Cantarella S5: Rest in Your Reflection", ..PIECE };
+static FALL_DEEPER: Gear =
+    Gear { name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream", ..buff(B1607, "1607556002") };
 static S6: Gear = Gear {
     name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",
+    rows: rows(&["S6", "passive 1607510007"]),
     stats: &[(MulMv, 80.0, ANY)],
     when: Trigger::Action(&[&STING1, &STING2, &STING3]),
-    grants: &[Change { when: ON_LIBERATION, gives: &[own(&FALL_DEEPER)], ..CHANGE }],
+    at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&FALL_DEEPER)], ..CHANGE }],
     ..PIECE
 };
 
-static MATRIX: Gear = Gear { name: "Cantarella: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Gear = Gear { name: "Cantarella: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
 static CANTARELLA_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Cantarella",

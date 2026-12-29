@@ -1,3 +1,4 @@
+use crate::buffs::{B1610, buff, line};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{FEATHERED_TRACE, THOUSAND_PUPPET_PAVILION, THOUSAND_PUPPET_PAVILION_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -9,9 +10,15 @@ use crate::weapons::sword::{AZURE_OATH, EMERALD_SENTENCE};
 
 const XUANLING_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 
-static AZURE_STANCE: Gear = Gear { name: "Xuanling: Azure Sword Stance", ..BUFF };
-static FEATHER_STANCE: Gear = Gear { name: "Xuanling: Feather Sword Stance", ..BUFF };
-static HARK_THE_WIND: Gear = Gear { name: "Xuanling: Hark the Wind", duration: Duration::Frames(60 * 12), ..BUFF };
+static AZURE_STANCE: Gear = Gear { name: "Xuanling: Azure Sword Stance", rows: rows(&["1610005001"]), ..BUFF };
+static FEATHER_STANCE: Gear = Gear { name: "Xuanling: Feather Sword Stance", rows: rows(&["1610005002"]), ..BUFF };
+static HARK_THE_WIND: Gear = Gear {
+    name: "Xuanling: Hark the Wind",
+    rows: rows(&["1610004020"]),
+    duration: Duration::Frames(60 * 12),
+    lost_on: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
+    ..BUFF
+};
 
 const LAST_STAGE_BANE: Bullet = Bullet {
     at: At::Hit(3),
@@ -159,24 +166,18 @@ const FLOW: Action = Action {
     ],
     ..XUANLING_ACTION
 };
-const ECHO_VOICE: Change = Change {
-    when: Trigger::Held(&VOICE_UPON_VOICE),
-    takes: &[own(&VOICE_UPON_VOICE)],
-    plays: &[&SHADOW_OF_XUANLING],
-    ..CHANGE
-};
 static FLOW_AZURE: Action = Action {
     label: "Sword Stance Flow: Azure",
     plays: &[play(M1610, "1610152 AM_Skill01_Sp")],
     holds: &[&FEATHER_STANCE],
-    gear: Gear { at_cast: &[TO_AZURE, ECHO_VOICE], ..BUFF },
+    gear: Gear { at_cast: &[TO_AZURE], ..BUFF },
     ..FLOW
 };
 static FLOW_FEATHER: Action = Action {
     label: "Sword Stance Flow: Feather",
     plays: &[play(M1610, "1610052 AM_Skill02_Sp")],
     holds: &[&AZURE_STANCE],
-    gear: Gear { at_cast: &[TO_FEATHER, ECHO_VOICE], ..BUFF },
+    gear: Gear { at_cast: &[TO_FEATHER], ..BUFF },
     ..FLOW
 };
 
@@ -265,7 +266,6 @@ static HAVOC_IN_BLOOM3: Action = Action {
     label: "Havoc in Bloom 3",
     plays: &[play(M1610, "1610135 AM_Attack02_Sp03")],
     after: &[&HAVOC_IN_BLOOM2],
-    gear: Gear { at_cast: &[Change { takes: &[own(&HARK_THE_WIND)], ..CHANGE }], ..BUFF },
     ..HAVOC_IN_BLOOM
 };
 
@@ -336,42 +336,42 @@ const FLOWS: Trigger = Trigger::Action(&[&FLOW_AZURE, &FLOW_FEATHER]);
 
 static FEATHERED_OATH: Gear = Gear {
     name: "Xuanling: Feathered Oath",
-    max_stacks: 6,
-    duration: Duration::Frames(60 * 4),
-    stats: &[(CritDmg, 25.0, ANY)],
-    per_stack: true,
+    expires_by: 0,
     when: Trigger::All(&[OATH_ACTIONS, Trigger::Active]),
-    ..BUFF
+    ..buff(B1610, "1610006082")
 };
-static BATED_BREATH_CD: Gear = Gear { duration: Duration::Frames(60 * 25), ..BUFF };
-static STREAMING_STORM_CD: Gear = Gear { duration: Duration::Frames(60 * 25), ..BUFF };
+static BATED_BREATH_CD: Gear = Gear { rows: rows(&["1610006025"]), duration: Duration::Frames(60 * 25), ..BUFF };
+static STREAMING_STORM_CD: Gear = Gear { rows: rows(&["1610006026"]), duration: Duration::Frames(60 * 25), ..BUFF };
 static BATED_BREATH: Gear = Gear {
     name: "Xuanling: Bated Breath",
-    stats: &[(CritDmg, 160.0, ANY)],
     when: Trigger::All(&[Trigger::Action(&[&HEAVY_AZURE]), Trigger::Active]),
     lost_after: Trigger::Action(&[&HEAVY_AZURE]),
-    ..BUFF
+    ..buff(B1610, "1610006021")
 };
 static STREAMING_STORM: Gear = Gear {
     name: "Xuanling: Streaming Storm",
-    duration: Duration::Frames(60 * 15),
-    stats: &[(CritDmg, 160.0, ANY)],
     when: Trigger::All(&[
         Trigger::Action(&[&HEAVY_FEATHER, &FEATHER_FALL, &HAVOC_IN_BLOOM1, &HAVOC_IN_BLOOM2, &HAVOC_IN_BLOOM3]),
         Trigger::Active,
     ]),
     lost_after: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
+    ..buff(B1610, "1610006023")
+};
+
+static WINDBOUND: Gear = Gear { name: "Xuanling: Windbound", rows: rows(&["1610006102"]), max_stacks: 6, ..BUFF };
+static WINDBOUND_ICD: Gear = Gear { rows: rows(&["passive 1610006101"]), duration: Duration::Frames(60), ..BUFF };
+static OATH_ICD: Gear = Gear { rows: rows(&["passive 1610006081"]), duration: Duration::Frames(60), ..BUFF };
+static ONE_WITH_THE_WIND: Gear = Gear { name: "Xuanling: One with the Wind", rows: rows(&["1610006103"]), ..BUFF };
+static VOICE_UPON_VOICE: Gear = Gear {
+    name: "Xuanling: Voice upon Voice",
+    rows: rows(&["1610006092"]),
+    at_cast: &[Change { when: FLOWS, takes: &[own(&VOICE_UPON_VOICE)], plays: &[&SHADOW_OF_XUANLING], ..CHANGE }],
     ..BUFF
 };
 
-static WINDBOUND: Gear = Gear { name: "Xuanling: Windbound", max_stacks: 6, ..BUFF };
-static WINDBOUND_ICD: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
-static OATH_ICD: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
-static ONE_WITH_THE_WIND: Gear = Gear { name: "Xuanling: One with the Wind", ..BUFF };
-static VOICE_UPON_VOICE: Gear = Gear { name: "Xuanling: Voice upon Voice", ..BUFF };
-
 static TONAL_SWITCH: Gear = Gear {
     name: "Xuanling: Tonal Switch",
+    rows: rows(&["2002205003", "passive 2002205003"]),
     duration: Duration::Frames(60 * 20),
     grants: &[Change {
         when: Trigger::All(&[
@@ -389,22 +389,25 @@ static TONAL_SWITCH_AMP: Gear = Gear {
         0 => 60 * 20,
         left => left,
     }),
-    stats: &[(Amp, 20.0, HAVOC)],
-    ..BUFF
+    ..buff(B1610, "2002205004")
 };
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Unbroken Vow",
-    apply: Some(|f, row| {
-        let bane = f.enemy_stacks(&HAVOC_BANE);
-        if bane > 0 {
-            row.add(Amp, if bane <= 3 { 10 * bane } else { 30 + 12 * (bane - 3).min(6) } as f64, ANY);
-        }
-    }),
+    rows: rows(&["1610006011", "1610006012", "1610006013", "1610006014", "1610006015", "1610006016"]),
+    pays: &[
+        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 1), stats: &[line(B1610, "1610006011")], ..PAY },
+        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 2), stats: &[line(B1610, "1610006012")], ..PAY },
+        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 3), stats: &[line(B1610, "1610006013")], ..PAY },
+        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 4), stats: &[line(B1610, "1610006014")], ..PAY },
+        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 5), stats: &[line(B1610, "1610006015")], ..PAY },
+        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) >= 6), stats: &[line(B1610, "1610006016")], ..PAY },
+    ],
     ..PIECE
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: One Life, One Blade",
+    rows: rows(&["1610006101", "passive 1610006101"]),
     every_hit: Some(|f| {
         if f.is_held(&WINDBOUND_ICD) || f.applied(&HAVOC_BANE) == 0 || f.is_held(&ONE_WITH_THE_WIND) {
             return;
@@ -421,13 +424,15 @@ static INHERENT_2: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Xuanling S1: At the Wind's Breath, the Blossoms Wake",
+    rows: rows(&["1610007107"]),
     at_cast: &[Change { when: FLOWS, plays: &[&SHADOW_UNFALTERING], ..CHANGE }],
     ..PIECE
 };
 static STRUNG_NOTES: Gear = Gear {
     name: "Xuanling S2: Strung Notes",
+    rows: rows(&["1610007205"]),
     at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Cast(&[Cast::Basic]), Trigger::If(|f| f.press.action.node() == Node::Normal)]),
+        when: Trigger::Action(&[&BA_A1, &BA_A2, &BA_A3, &BA_A4, &BA_F1, &BA_F2, &BA_F3, &BA_F4]),
         takes: &[own(&STRUNG_NOTES)],
         plays: &[&SHADOW_STRUNG_NOTES],
         ..CHANGE
@@ -440,9 +445,9 @@ static S2: Gear = Gear {
         f.apply(&STRUNG_NOTES, 1);
         f.set_forte(2, 2.0);
     }),
-    stats: &[(DmgBonus, 100.0, ANY)],
+    rows: rows(&["1610007206", "1610007203"]),
     when: OATH_ACTIONS,
-    ..PIECE
+    ..buff(B1610, "1610007206").worn()
 };
 static S3: Gear = Gear {
     name: "Xuanling S3: My Grief Follows You into the Clouds",
@@ -451,18 +456,15 @@ static S3: Gear = Gear {
             f.raise_max(&HAVOC_BANE, 3);
         }
     }),
-    stats: &[(Amp, 175.0, ANY)],
+    rows: rows(&["1610007304", "1610007302", "1610007303", "1610007305", "1610007301"]),
     when: Trigger::Action(&[&HUSH_OF_A_THOUSAND_VOICES]),
-    ..PIECE
+    ..buff(B1610, "1610007304").worn()
 };
-static A_LETTER_AND_MY_LONGING: Gear = Gear {
-    name: "Xuanling S4: Across the Miles, a Letter and My Longing",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static A_LETTER_AND_MY_LONGING: Gear =
+    Gear { name: "Xuanling S4: Across the Miles, a Letter and My Longing", ..buff(B1610, "1610007402") };
 static S4: Gear = Gear {
     name: "Xuanling S4: Across the Miles, a Letter and My Longing",
+    rows: rows(&["1610007401"]),
     at_cast: &[Change {
         when: Trigger::Action(&[
             &INTRO_AZURE,
@@ -480,12 +482,14 @@ static S4: Gear = Gear {
 static S5: Gear = Gear { name: "Xuanling S5: Take Wing. Take Wing.", ..PIECE };
 static VOICE_FLUX: Gear = Gear {
     name: "Xuanling S6: Voice Flux",
+    rows: rows(&["1610007607"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(DamageReduce, -40.0, HEAVY)],
+    stats: &[line(B1610, "1610007607")],
     ..BUFF
 };
 static WITHERED_WOOD: Gear = Gear {
     name: "Xuanling S6: Still as Withered Wood",
+    rows: rows(&["1610007602", "passive 1610007602"]),
     max_stacks: 5,
     duration: Duration::Frames(60 * 30),
     // Never off its own Shadow: a marker that inflicts on any hit (Chisa's Snare) would chain them.
@@ -505,10 +509,11 @@ static WITHERED_WOOD: Gear = Gear {
     }),
     ..BUFF
 };
-static WITHERED_WOOD_CD: Gear = Gear { duration: Duration::Frames(60 * 25), ..BUFF };
-static WITHERED_WOOD_ICD: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
+static WITHERED_WOOD_CD: Gear = Gear { rows: rows(&["1610007601"]), duration: Duration::Frames(60 * 25), ..BUFF };
+static WITHERED_WOOD_ICD: Gear = Gear { rows: rows(&["passive 1610007602"]), duration: Duration::Frames(60), ..BUFF };
 static S6: Gear = Gear {
     name: "Xuanling S6: Let the Azure Keep Its Light",
+    rows: rows(&["1610007601", "1610007606", "1610007608"]),
     // Not `Inflicts`: Chisa's marker takes the credit for the Bane laid on her hits.
     grants: &[Change { when: Trigger::Applied(&[&HAVOC_BANE]), gives: &[own(&VOICE_FLUX)], ..CHANGE }],
     at_cast: &[Change {
@@ -516,9 +521,8 @@ static S6: Gear = Gear {
         gives: &[own(&WITHERED_WOOD).n(5), own(&WITHERED_WOOD_CD)],
         ..CHANGE
     }],
-    stats: &[(CritRate, 100.0, ANY)],
     when: Trigger::Action(&[&SHADOW_WITHERED_WOOD]),
-    ..PIECE
+    ..buff(B1610, "1610007608").worn()
 };
 
 pub static XUANLING_RESONATOR: Resonator = Resonator {

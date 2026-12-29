@@ -137,7 +137,9 @@ export function buffsPopover({ own, team, enemy }: Snap["held"], slotHue: Map<st
   const left = (frames: number) => (frames > 0 ? ` <span class="left">(${Math.floor(frames / 6) / 10}s)</span>` : "");
   const said = ({ name, tick }: Held) => (tick === null ? name
     : `${name} (tick in ${Math.round(tick / 6) / 10}s)`);
-  const row = (b: Held) => `<tr><td class="s" style="--own:${slotHue.get(b.owner) ?? TUNE_BREAK_ENEMY.color}">`
+  const rows = (b: Held) => (b.gameRows.length ? ` title="${esc(b.gameRows.join(", "))}"` : "");
+  const row = (b: Held) => `<tr${rows(b)}>`
+    + `<td class="s" style="--own:${slotHue.get(b.owner) ?? TUNE_BREAK_ENEMY.color}">`
     + `${esc(said(b))}${left(b.left)}</td></tr>`;
   const section = (heading: string, buffs: Held[]) => (buffs.length
     ? `<table><tr class="sec"><td>${esc(heading)}</td></tr>${sorted(buffs).map(row).join("")}</table>` : "");

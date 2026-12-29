@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1606, buff, line};
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, HAVOC_ECLIPSE, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS,
     NM_CROWNLESS, NM_CROWNLESS_MAINSLOT,
@@ -14,7 +16,12 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
-static BEYOND_IMAGINATION: Gear = Gear { name: "Roccia: Beyond Imagination", lost_on_swap: true, ..BUFF };
+static BEYOND_IMAGINATION: Gear = Gear {
+    name: "Roccia: Beyond Imagination",
+    rows: rows(&["1606009901", "1606009902", "1606009903", "1606009908", "1606009910"]),
+    lost_on_swap: true,
+    ..BUFF
+};
 
 static BA1: Action = Action {
     label: "Pero, Easy 1",
@@ -198,6 +205,7 @@ static COMMEDIA_IMPROVVISO: Action = Action {
 };
 static COMMEDIA_ATK: Gear = Gear {
     name: "Roccia: Commedia Improvviso!",
+    rows: rows(&["1606009907"]),
     duration: Duration::Frames(60 * 30),
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
@@ -210,23 +218,13 @@ static APPLAUSE_PLEASE: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[qte(&APPLAUSE_HANDOFF)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static APPLAUSE_HANDOFF: Gear = Gear {
-    name: "Roccia: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 20.0, HAVOC), (Amp, 25.0, BASIC)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static APPLAUSE_HANDOFF: Gear = Gear { name: "Roccia: Outro", ..buffs!(B1606, "2002202611", "2002202612") };
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 
-static IMMERSIVE_PERFORMANCE: Gear = Gear {
-    name: "Inherent: Immersive Performance",
-    duration: Duration::Frames(60 * 12),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static IMMERSIVE_PERFORMANCE: Gear = Gear { name: "Inherent: Immersive Performance", ..buff(B1606, "1606010002") };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Immersive Performance",
+    rows: rows(&["1606010001"]),
     at_cast: &[Change {
         when: Trigger::Cast(&[Cast::Skill, Cast::Heavy]),
         gives: &[own(&IMMERSIVE_PERFORMANCE)],
@@ -247,6 +245,7 @@ static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Super Attractive Magic Box",
+    rows: rows(&["1606010003", "2002202613", "2002202614"]),
     every_cast: Some(|f| {
         let handed = f.stacks_on(f.active, &APPLAUSE_HANDOFF) > 0 || f.is_handed(Holder::Qte, &APPLAUSE_HANDOFF);
         if f.press.input == Input::Intro && handed {
@@ -258,6 +257,7 @@ static INHERENT_2: Gear = Gear {
 
 static S1: Gear = Gear {
     name: "Roccia S1: When Shadows Engulf the Hull",
+    rows: rows(&["1606010101", "1606010110", "1606010120"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&ACROBATIC_TRICK]),
         gains: &[(Concerto, 1000.0), (Forte1, 100.0)],
@@ -267,63 +267,57 @@ static S1: Gear = Gear {
 };
 static LUCEANITE_GLEAMS: Gear = Gear {
     name: "Roccia S2: When the Luceanite Gleams",
-    max_stacks: 3,
-    duration: Duration::Frames(60 * 30),
-    apply: Some(|f, row| {
-        let full = if f.stacks >= 3 { 10.0 } else { 0.0 };
-        row.add(DmgBonus, 10.0 * f.stacks as f64 + full, HAVOC);
-    }),
-    ..BUFF
+    rows: rows(&["1606010210", "1606010220"]),
+    expires_by: 0,
+    pays: &[Pay { when: Trigger::Stacks(3), stats: &[line(B1606, "1606010220")], ..PAY }],
+    ..buff(B1606, "1606010210")
 };
 static S2: Gear = Gear {
     name: "Roccia S2: When the Luceanite Gleams",
-    grants: &[Change { when: ANY_REAL_FANTASY, gives: &[team(&LUCEANITE_GLEAMS)], ..CHANGE }],
+    rows: rows(&["1606010201", "1606010202"]),
+    at_cast: &[Change { when: ANY_REAL_FANTASY, gives: &[team(&LUCEANITE_GLEAMS)], ..CHANGE }],
     ..PIECE
 };
-static HEART_SEES: Gear = Gear {
-    name: "Roccia S3: When the Heart Sees and Hands Feel",
-    duration: Duration::Frames(60 * 15),
-    stats: &[(CritRate, 10.0, ANY), (CritDmg, 30.0, ANY)],
-    ..BUFF
-};
+static HEART_SEES: Gear =
+    Gear { name: "Roccia S3: When the Heart Sees and Hands Feel", ..buffs!(B1606, "1606010310", "1606010320") };
 static S3: Gear = Gear {
     name: "Roccia S3: When the Heart Sees and Hands Feel",
-    grants: &[Change { when: Trigger::Action(&[&PERO_HELP]), gives: &[own(&HEART_SEES)], ..CHANGE }],
+    rows: rows(&["1606010301"]),
+    at_cast: &[Change { when: Trigger::Action(&[&PERO_HELP]), gives: &[own(&HEART_SEES)], ..CHANGE }],
     ..PIECE
 };
 static WONDERS_GATHER: Gear = Gear {
     name: "Roccia S4: When Wonders Gather in the Box",
+    rows: rows(&["1606010410", "S4"]),
     duration: Duration::Frames(60 * 12),
-    stats: &[(MulMv, 60.0, ANY)],
+    stats: &[line(B1606, "S4")],
     when: Trigger::Any(&[ANY_REAL_FANTASY, Trigger::Action(&[&REALITY_RECREATION, &REALITY_RECREATION_FAIL])]),
     ..BUFF
 };
 static S4: Gear = Gear {
     name: "Roccia S4: When Wonders Gather in the Box",
-    grants: &[Change { when: Trigger::Action(&[&ACROBATIC_TRICK]), gives: &[own(&WONDERS_GATHER)], ..CHANGE }],
+    rows: rows(&["1606010401"]),
+    at_cast: &[Change { when: Trigger::Action(&[&ACROBATIC_TRICK]), gives: &[own(&WONDERS_GATHER)], ..CHANGE }],
     ..PIECE
 };
 static S5: Gear = Gear {
     name: "Roccia S5: When Dreams Are Reborn on Stage",
+    rows: rows(&["S5"]),
     pays: &[
-        Pay { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), stats: &[(MulMv, 20.0, ANY)], ..PAY },
-        Pay { when: Trigger::Action(&[&HA_END]), stats: &[(MulMv, 80.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), stats: &[line(B1606, "S5 1606010")], ..PAY },
+        Pay { when: Trigger::Action(&[&HA_END]), stats: &[line(B1606, "S5 1606014")], ..PAY },
     ],
     ..PIECE
 };
-static GOLDEN_WINGS: Gear = Gear {
-    name: "Roccia S6: When the Golden Wings Fly",
-    duration: Duration::Frames(60 * 12),
-    stats: &[(DefIgnore, 60.0, ANY)],
-    when: ANY_REAL_FANTASY,
-    ..BUFF
-};
+static GOLDEN_WINGS: Gear =
+    Gear { name: "Roccia S6: When the Golden Wings Fly", when: ANY_REAL_FANTASY, ..buff(B1606, "1606010610") };
 // Golden Wings less 55 frames: held at the cast, the wings still stand on its frame-55 relaunch.
 static GOLDEN_WINGS_RELAUNCH: Gear =
-    Gear { name: "Roccia S6: Golden Wings (relaunch)", duration: Duration::Frames(60 * 12 - 55), ..BUFF };
+    Gear { name: "Roccia S6: Golden Wings (relaunch)", duration: Duration::Frames(60 * 12 - 55), ..MARKER };
 static S6: Gear = Gear {
     name: "Roccia S6: When the Golden Wings Fly",
-    grants: &[Change {
+    rows: rows(&["1606010601"]),
+    at_cast: &[Change {
         when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]),
         gives: &[own(&GOLDEN_WINGS), own(&GOLDEN_WINGS_RELAUNCH)],
         ..CHANGE
@@ -333,12 +327,14 @@ static S6: Gear = Gear {
 
 static MATRIX: Gear = Gear {
     name: "Roccia: Matrix Buff",
+    rows: rows(&[]),
     stats: matrix_stats!(20.0),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };
 static MATRIX_TEAM: Gear = Gear {
     name: "Roccia: Matrix Buff",
+    rows: rows(&[]),
     duration: Duration::Frames(60 * 30),
     stats: &[(DmgBonus, 20.0, HAVOC)],
     ..BUFF

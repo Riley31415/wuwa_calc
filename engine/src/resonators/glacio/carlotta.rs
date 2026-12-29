@@ -1,4 +1,4 @@
-use crate::buffs::{B1107, buff};
+use crate::buffs::{B1107, buff, line};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -37,7 +37,7 @@ static DECONSTRUCTION: Gear = Gear {
     name: "Carlotta: Deconstruction",
     rows: rows(&["11071000000", "11071000001"]),
     duration: Duration::Frames(60 * 4),
-    stats: &[(DefPen, 18.0, ANY)],
+    stats: &[line(B1107, "11071000000")],
     when: Trigger::Held(&CARLOTTA_RESONATOR.gear),
     ..BUFF
 };
@@ -320,7 +320,7 @@ static FINAL_BOW: Gear = Gear {
 static S1: Gear = Gear {
     name: "Carlotta S1: Beauty Blazes Brightest Before It Fades",
     rows: rows(&["11072000001", "11072000002"]),
-    stats: &[(CritRate, 12.5, ANY)],
+    stats: &[line(B1107, "11072000001")],
     when: Trigger::Enemy(&DECONSTRUCTION),
     at_hit: &[Change {
         when: Trigger::All(&[Trigger::Bullet(&CHROMATIC_SPLENDOR, 0), Trigger::Enemy(&DISPERSION)]),
@@ -339,7 +339,7 @@ static FINEST_WINE: Gear = Gear {
     name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
     rows: rows(&["11072000301"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 25.0, SKILL)],
+    stats: &[line(B1107, "11072000301")],
     ..BUFF
 };
 static S4: Gear = Gear {

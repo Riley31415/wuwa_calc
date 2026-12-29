@@ -22,6 +22,11 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   by the watch; the game's `DoCheckInterrupt`). one with no priority (0) is weighed against nothing. a press on no input
   (`Input::None`) is weighed by none either, and nor is a swap or an Outro: only the press's `swap` block holds those
   off
+- an `in_window` press comes out of another only from that one's `chain_frame` on, whatever the two priorities, and
+  never out of one with no window (`Press::gives_way_to()`). the game's input blueprint asks `GetSkillAcceptInput()`
+  before it names such a skill: `BaseSkillComponent.IsMainSkillEasyInterrupt`, up from the start of `S:NextAtt` to its
+  end or the skill's (`TsAnimNotifyStateNextAtt`, `DoSkillEnd`). only a cut is held to it: with nothing playing (after
+  a wait, as a visit opens) the game refuses the press and the engine does not
 - a dodge or a jump is weighed like any press. the plain grounded dodge casts at 6 and holds 6, 20 frames back (MaleXL
   18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward (window at 20, end at 54), no swap
   through 12; the jump casts at 8, the game's `jump_priority`, holds nothing and blocks input for its 7-frame take-off

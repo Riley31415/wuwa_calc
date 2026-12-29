@@ -255,7 +255,7 @@ fn void_tide(f: &mut Fight) {
 static VOID_TIDE: Gear = Gear {
     name: "Suisui: Ceaseless Landscape (bane)",
     rows: rows(&["1110100651", "1110100652"]),
-    stats: &[line(B1110, "1110100651"), (ResIgnore, 12.0, HAVOC)],
+    stats: &[line(B1110, "1110100651"), line(B1110, "1110100652")],
     ..buff(B1110, "1110100651")
 };
 

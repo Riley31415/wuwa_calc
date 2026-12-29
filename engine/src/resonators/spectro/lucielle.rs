@@ -1,3 +1,4 @@
+use crate::buffs::{B1513, buff};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{
     SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE, VOW_FOR_TOMORROW, VOW_FOR_TOMORROW_ECHO,
@@ -19,13 +20,39 @@ use crate::weapons::standard::CADENZA;
 const LUCIELLE_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 const HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
-static STORM: Gear = Gear { name: "Lucielle: Simulated Storm Season", lost_with_it: &[&WAVE_FORM], ..BUFF };
-static WAVE_FORM: Gear = Gear { name: "Lucielle: Wave Chaser", ..BUFF };
-static EVERBRIGHT: Gear = Gear { name: "Lucielle: Everbright Heart", duration: Duration::Frames(60 * 3), ..BUFF };
-static FORGE_HOLD: Gear = Gear { duration: Duration::Frames(60 * 4), ..BUFF };
+static STORM: Gear = Gear {
+    name: "Lucielle: Simulated Storm Season",
+    rows: rows(&["1513401101"]),
+    lost_on: Trigger::Action(&[&REEL_IN]),
+    lost_with_it: &[&WAVE_FORM],
+    ..BUFF
+};
+static WAVE_FORM: Gear = Gear {
+    name: "Lucielle: Wave Chaser",
+    rows: rows(&["1513403001"]),
+    lost_on: Trigger::Action(&[&WC3, &MOBY_JRS_SHOCK, &HIGH_NOON]),
+    ..BUFF
+};
+static EVERBRIGHT: Gear = Gear {
+    name: "Lucielle: Everbright Heart",
+    rows: rows(&["1513105004"]),
+    duration: Duration::Frames(60 * 3),
+    ..BUFF
+};
+static FORGE_HOLD: Gear = Gear { rows: rows(&["1513101004"]), duration: Duration::Frames(60 * 4), ..BUFF };
 // A stack is 0.001% of her Max HP.
-static WATCH: Gear = Gear { name: "Lucielle: Moby Jr.'s Watch", max_stacks: 31500, ..BUFF };
-static WATCH_AT_STORMS_END: Gear = Gear { name: "Lucielle S3: A Watch at Storm's End", ..BUFF };
+static WATCH: Gear = Gear {
+    name: "Lucielle: Moby Jr.'s Watch",
+    rows: rows(&["1513812001", "1513809003", "passive 1513810001"]),
+    max_stacks: 31500,
+    ..BUFF
+};
+static WATCH_AT_STORMS_END: Gear = Gear {
+    name: "Lucielle S3: A Watch at Storm's End",
+    rows: rows(&["1513820003"]),
+    lost_on: Trigger::Action(&[&REEL_IN]),
+    ..BUFF
+};
 
 fn forge(f: &mut Fight, gained: f64) {
     if gained <= 0.0 {
@@ -104,12 +131,7 @@ static QUICK_DRAW_PERFECT: Action = Action {
     cast_position: Grounded,
     bullets: &[Bullet {
         at: At::Hit(-1),
-        at_hit: &[Change {
-            when: Trigger::Held(&QUICK_DRAW_DUEL),
-            takes: &[own(&QUICK_DRAW_DUEL)],
-            plays: &[&QUICK_DRAW_DUEL_SHOT],
-            ..CHANGE
-        }],
+        at_hit: &[Change { when: Trigger::Held(&QUICK_DRAW_DUEL), plays: &[&QUICK_DRAW_DUEL_SHOT], ..CHANGE }],
         ..BULLET
     }],
     ..LUCIELLE_ACTION
@@ -133,7 +155,6 @@ static ROD_SKILL: Action = Action {
 const RESTORES_FOR_HP: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| restore_heartforge(f, true)), ..BULLET };
 const WAVE_CHASER: Action = Action { node: Node::Forte, ..LUCIELLE_ACTION };
 const ENTERS_FORM: Gear = Gear { at_cast: &[Change { gives: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
-const LEAVES_FORM: Gear = Gear { at_cast: &[Change { takes: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
 const WC1_DEF: Action = Action {
     label: "Wave Chaser 1",
     plays: &[play(M1513, "1513103 AM_Attack03_Sp")],
@@ -178,7 +199,6 @@ static WC3: Action = Action {
         Bullet { on_hit: Some(|f| restore_heartforge(f, false)), ..RESTORES_FOR_HP },
         Bullet { at: At::Effect(Forte2), ..RESTORES_FOR_HP },
     ],
-    gear: LEAVES_FORM,
     ..NEXT_WAVE
 };
 static MOBY_JRS_SHOCK: Action = Action {
@@ -187,7 +207,6 @@ static MOBY_JRS_SHOCK: Action = Action {
     input: Input::Jump,
     holds: &[&WAVE_FORM],
     node: Node::Forte,
-    gear: LEAVES_FORM,
     ..LUCIELLE_ACTION
 };
 
@@ -212,11 +231,9 @@ static REEL_IN: Action = Action {
     }],
     gear: Gear {
         on_cast: Some(|f| {
-            f.revoke(&STORM);
             if !f.is_held(&WATCH_AT_STORMS_END) {
                 return;
             }
-            f.revoke(&WATCH_AT_STORMS_END);
             f.gain(&[(Concerto, 5500.0)]);
             f.apply(&WATCH, 31500);
             let restored = (4.0 - f.forte(2)).max(0.0);
@@ -244,7 +261,7 @@ static REEL_IN_WATCH: Action =
 static HIGH_NOON: Action = Action {
     label: "High Noon",
     plays: &[play(M1513, "1513501 AM_Skill_QTE")],
-    gear: Gear { at_cast: &[Change { takes: &[own(&WAVE_FORM)], gives: &[own(&HEALS)], ..CHANGE }], ..BUFF },
+    gear: Gear { at_cast: HEAL, ..BUFF },
     ..LUCIELLE_ACTION
 };
 static JUSTICE_CALLS: Action = Action {
@@ -308,6 +325,7 @@ static LUCIELLE_BREAK: Action = Action {
 };
 
 static FORGE_CLOCK: Gear = Gear {
+    rows: rows(&["1513105001", "1513101005", "1513111005", "1513102001", "1513102002"]),
     tick: Some(Tick {
         every: Every::Frames(60),
         fire: Fire::Now(|f| {
@@ -349,6 +367,7 @@ static FORGE_CLOCK: Gear = Gear {
     ..BUFF
 };
 static HEARTFORGE_CLOCK: Gear = Gear {
+    rows: rows(&["1513103004"]),
     tick: Some(Tick {
         every: Every::Frames(60 * 3),
         fire: Fire::Now(|f| {
@@ -363,6 +382,7 @@ static HEARTFORGE_CLOCK: Gear = Gear {
 
 static REEL_IN_READY: Gear = Gear {
     name: "Lucielle: Reel-In Ready",
+    rows: rows(&["1513807003"]),
     duration: Duration::Frames(60 * 30),
     stats: &[(OfftuneBuildup, 50.0, ANY)],
     ..BUFF
@@ -373,10 +393,11 @@ const HEARTFORGE: Gear = Gear {
     when: Trigger::Team(&REEL_IN_READY),
     ..BUFF
 };
-static SYNCHRONY: Gear = Gear { name: "Lucielle: Heartforge - Synchrony", ..HEARTFORGE };
-static PURSUIT: Gear = Gear { name: "Lucielle: Heartforge - Pursuit", ..HEARTFORGE };
+static SYNCHRONY: Gear = Gear { name: "Lucielle: Heartforge - Synchrony", rows: rows(&["1513808013"]), ..HEARTFORGE };
+static PURSUIT: Gear = Gear { name: "Lucielle: Heartforge - Pursuit", rows: rows(&["1513808014"]), ..HEARTFORGE };
 static AMBUSH: Gear = Gear {
     name: "Lucielle S2: Heartforge - Ambush",
+    rows: rows(&["1513818001", "1513818002"]),
     stats: &[(CritDmg, 40.0, ANY), (OfftuneBuildup, 20.0, ANY)],
     ..HEARTFORGE
 };
@@ -398,11 +419,11 @@ fn grant_heartforge(f: &mut Fight) {
     }
 }
 
-static JUSTICE_CALLS_TEAM: Gear =
-    Gear { name: "Lucielle: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };
+static JUSTICE_CALLS_TEAM: Gear = Gear { name: "Lucielle: Outro", ..buff(B1513, "2002205602") };
 
 static MOBY_AID: Gear = Gear {
     name: "Lucielle: Moby Jr.'s Aid",
+    rows: rows(&["1513406001", "1513406002"]),
     max_stacks: 8,
     duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| {
@@ -414,6 +435,7 @@ static MOBY_AID: Gear = Gear {
     ..BUFF
 };
 static MOBY_ANSWERS: Gear = Gear {
+    rows: rows(&["1513406004"]),
     duration: Duration::Frames(60 * 10),
     tick: Some(Tick {
         every: Every::Frames(60 * 4),
@@ -430,7 +452,12 @@ static MOBY_ANSWERS: Gear = Gear {
     ..BUFF
 };
 
-static QUICK_DRAW_DUEL: Gear = Gear { name: "Lucielle S1: Quick-Draw Duel", ..BUFF };
+static QUICK_DRAW_DUEL: Gear = Gear {
+    name: "Lucielle S1: Quick-Draw Duel",
+    rows: rows(&["1513817003"]),
+    lost_after: Trigger::Action(&[&QUICK_DRAW_FLASH, &QUICK_DRAW_PERFECT, &QUICK_DRAW_OVERCHARGE]),
+    ..BUFF
+};
 static QUICK_DRAW_DUEL_SHOT: Action = Action {
     label: "Heavy - Quick Draw: Perfect (S1)",
     scaling: Scaling::Tune,
@@ -440,6 +467,7 @@ static QUICK_DRAW_DUEL_SHOT: Action = Action {
 };
 static S1: Gear = Gear {
     name: "Lucielle S1: Quick-Draw Duel",
+    rows: rows(&["1513816001", "1513817001"]),
     at_start: &[Change { gives: &[own(&QUICK_DRAW_DUEL)], ..CHANGE }],
     on_cast: Some(|f| {
         if f.runs(&REEL_IN) {
@@ -451,9 +479,14 @@ static S1: Gear = Gear {
     }),
     ..PIECE
 };
-static MIND_AND_HEART: Gear =
-    Gear { name: "Lucielle S2: Concord - Interfered Cap", duration: Duration::Frames(60 * 15), ..BUFF };
+static MIND_AND_HEART: Gear = Gear {
+    name: "Lucielle S2: Concord - Interfered Cap",
+    rows: rows(&["1513819002"]),
+    duration: Duration::Frames(60 * 15),
+    ..BUFF
+};
 static MIND_AND_HEART_CAP: Gear = Gear {
+    rows: rows(&["1513819001"]),
     on_hit: Some(|f| {
         if f.enemy_stacks(&MIND_AND_HEART) == 0 {
             f.drop_max(&CONCORD_INTERFERED);
@@ -469,11 +502,13 @@ static MIND_AND_HEART_CAP: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Lucielle S2: Mind and Heart",
+    rows: rows(&["1513818011"]),
     at_start: &[Change { gives: &[team(&MIND_AND_HEART_CAP)], ..CHANGE }],
     at_cast: &[Change { when: Trigger::Action(&[&HIGH_NOON, &REEL_IN]), gives: &[own(&AMBUSH)], ..CHANGE }],
     ..PIECE
 };
 static WATCH_DRAIN: Gear = Gear {
+    rows: rows(&["1513820013", "1513820021"]),
     max_stacks: 3,
     tick: Some(Tick {
         every: Every::Frames(30),
@@ -487,18 +522,19 @@ static WATCH_DRAIN: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Lucielle S3: A Watch at Storm's End",
+    rows: rows(&["1513820001", "1513820011", "1513820031"]),
     at_start: &[Change { gives: &[own(&WATCH_AT_STORMS_END)], ..CHANGE }],
     ..PIECE
 };
 static S4: Gear = Gear {
     name: "Lucielle S4: Beyond the Sunset",
-    stats: &[(MulMv, 30.0, ANY)],
     when: Trigger::Action(&[&QUICK_DRAW_DUEL_SHOT]),
-    ..PIECE
+    ..buff(B1513, "S4").worn()
 };
 const WAVE_CRASHERS: Trigger = Trigger::Action(&[&WC1, &WC2, &WC3]);
 static S5: Gear = Gear {
     name: "Lucielle S5: Unspoken Understanding",
+    rows: rows(&["1513822001", "1513822002"]),
     converts: &[
         Convert { when: WAVE_CRASHERS, ..per_er(0.5, 80.0, (CritRate, ANY)) },
         Convert { when: WAVE_CRASHERS, ..per_er(0.25, 40.0, (DmgBonus, SPECTRO)) },
@@ -507,9 +543,9 @@ static S5: Gear = Gear {
 };
 static S6: Gear = Gear {
     name: "Lucielle S6: What I Believe In",
-    stats: &[(MulMv, 40.0, ANY)],
+    rows: rows(&["S6", "1513823001"]),
     when: Trigger::Action(&[&REEL_IN]),
-    ..PIECE
+    ..buff(B1513, "S6").worn()
 };
 
 static INHERENT_1: Gear = Gear { name: "Inherent: Second Heartbeat", ..PIECE };

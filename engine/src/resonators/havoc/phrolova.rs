@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1608, buff, line};
 use crate::echoes::jinzhou::HAVOC_ECLIPSE;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{NM_HECATE, NM_HECATE_MAINSLOT};
@@ -11,20 +13,34 @@ use crate::weapons::standard::COSMIC_RIPPLES;
 
 const KIT_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION };
 
-static REINCARNATE: Gear = Gear { name: "Phrolova: Reincarnate", ..BUFF };
-static RESOLVING_CHORD: Gear = Gear { name: "Phrolova: Resolving Chord", ..BUFF };
+static REINCARNATE: Gear = Gear {
+    name: "Phrolova: Reincarnate",
+    rows: rows(&["1608001010"]),
+    lost_on: Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS]),
+    ..BUFF
+};
+static RESOLVING_CHORD: Gear = Gear {
+    name: "Phrolova: Resolving Chord",
+    rows: rows(&["1608006001"]),
+    lost_on: Trigger::Action(&[&WALTZ, &CURTAIN_CALL]),
+    ..BUFF
+};
 const GIVES_REINCARNATE: Gear = Gear { at_cast: &[Change { gives: &[own(&REINCARNATE)], ..CHANGE }], ..BUFF };
-const TAKES_REINCARNATE: Gear = Gear { at_cast: &[Change { takes: &[own(&REINCARNATE)], ..CHANGE }], ..BUFF };
 
-static CURTAIN_CALL_READY: Gear = Gear { name: "Phrolova: Curtain Call Ready", ..BUFF };
-static CURTAIN_CALL_OPEN: Gear = BUFF;
+static CURTAIN_CALL_READY: Gear = Gear { name: "Phrolova: Curtain Call Ready", rows: rows(&[]), ..BUFF };
+static CURTAIN_CALL_OPEN: Gear = MARKER;
 // Whether the leftmost note is Strings, Winds or Cadenza.
-static NOTE_LEFT: [Gear; 3] = [BUFF; 3];
+static NOTE_LEFT: [Gear; 3] = [MARKER; 3];
 
 // Packed: bits 0-11 six 2-bit notes, oldest first (1 Strings, 2 Winds, 3 Cadenza), 12-15 the Echo cast chances left,
 // 16 always set so an empty store stays held.
-static NOTES: Gear =
-    Gear { name: "Phrolova: Volatile Notes", shows: Shows::Slots("-SWC", 6), max_stacks: 0xfffff, ..BUFF };
+static NOTES: Gear = Gear {
+    name: "Phrolova: Volatile Notes",
+    rows: rows(&["1608101001", "1608101002", "1608101003"]),
+    shows: Shows::Slots("-SWC", 6),
+    max_stacks: 0xfffff,
+    ..BUFF
+};
 const NO_NOTES: i32 = 1 << 16;
 const NOTE_BITS: i32 = 0xfff;
 const ECHO_CHANCE: i32 = 1 << 12;
@@ -34,7 +50,8 @@ const CADENZA_NOTE: i32 = 3;
 
 static MAESTRO: Gear = Gear {
     name: "Phrolova: Maestro",
-    stats: &[(BonusAtk, 120.0, ANY)],
+    rows: rows(&["1608301004", "1608220002"]),
+    stats: &[line(B1608, "1608220002")],
     tick: Some(Tick { every: Every::Frames(MAESTRO_TICK), fire: Fire::Now(consume_note), ..TICK }),
     on_cast: Some(|f| {
         if !f.triggered && ends_maestro(f.press) {
@@ -55,7 +72,7 @@ static MAESTRO: Gear = Gear {
     ..BUFF
 };
 const MAESTRO_TICK: i32 = 240;
-static ECHOES_SENT: Gear = BUFF;
+static ECHOES_SENT: Gear = Gear { rows: rows(&["passive 1608999001"]), ..BUFF };
 
 const GAINS_STRINGS: Bullet =
     Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], on_hit: Some(|f| gain_note(f, STRINGS_NOTE)), ..BULLET };
@@ -121,13 +138,8 @@ static WHISPERS: Action = Action {
     gear: GIVES_REINCARNATE,
     ..KIT_ACTION
 };
-const REINCARNATED: Action = Action {
-    node: Node::Forte,
-    cast_position: Grounded,
-    holds: &[&REINCARNATE],
-    gear: TAKES_REINCARNATE,
-    ..KIT_ACTION
-};
+const REINCARNATED: Action =
+    Action { node: Node::Forte, cast_position: Grounded, holds: &[&REINCARNATE], ..KIT_ACTION };
 static FATE_AND_FINALITY: Action = Action {
     label: "Movement of Fate and Finality",
     plays: &[play(M1608, "1608004 AM_AttackPro01")],
@@ -154,7 +166,6 @@ static SCARLET_CODA: Action = Action {
     ..KIT_ACTION
 };
 
-const TAKES_CHORD: &[Change] = &[Change { takes: &[own(&RESOLVING_CHORD)], ..CHANGE }];
 static WALTZ: Action = Action {
     label: "Waltz of Forsaken Depths",
     plays: &[play(M1608, "1608301 AM_Burst01")],
@@ -162,7 +173,6 @@ static WALTZ: Action = Action {
     empties: &[Forte1],
     holds: &[&RESOLVING_CHORD],
     gear: Gear {
-        at_cast: TAKES_CHORD,
         on_cast: Some(start_maestro),
         on_end: Some(|f| {
             f.revoke(&HECATE_BUSY);
@@ -177,7 +187,7 @@ static CURTAIN_CALL: Action = Action {
     plays: &[play(M1608, "1608302 AM_Burst_NomalEnd")],
     cast_position: Grounded,
     holds: &[&CURTAIN_CALL_OPEN],
-    gear: Gear { at_cast: TAKES_CHORD, on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
+    gear: Gear { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
     ..KIT_ACTION
 };
 static CURTAIN_CALL_SWAP_IN: Action =
@@ -428,7 +438,7 @@ fn consume_note(f: &mut Fight) {
 }
 
 // Packed: bits 0-5 the enhanced attacks queued, 6-7 what she is playing, 16 always set so it stays held.
-static HECATE_QUEUE: Gear = Gear { max_stacks: 0x1ffff, ..BUFF };
+static HECATE_QUEUE: Gear = Gear { rows: rows(&["1608301001"]), max_stacks: 0x1ffff, ..BUFF };
 const QUEUE_HELD: i32 = 1 << 16;
 const ENHANCED_BITS: i32 = 63;
 const PLAYING_NOTHING: i32 = 0;
@@ -436,8 +446,8 @@ const PLAYING_HECATE_1: i32 = 1;
 const PLAYING_HECATE_2: i32 = 2;
 const PLAYING_ENHANCED: i32 = 3;
 // Its stack count is the real frame Phrolova lands on, plus one: Hecate starts nothing on it.
-static ARRIVING: Gear = Gear { max_stacks: 1 << 24, ..BUFF };
-static HECATE_BUSY: Gear = BUFF;
+static ARRIVING: Gear = Gear { max_stacks: 1 << 24, ..MARKER };
+static HECATE_BUSY: Gear = MARKER;
 fn set_queue(f: &mut Fight, enhanced: i32, playing: i32) {
     f.hold(&HECATE_QUEUE, QUEUE_HELD | enhanced | (playing << 6));
 }
@@ -560,20 +570,23 @@ fn end_maestro(f: &mut Fight, keeps_hits: bool) {
 
 static AFTERSOUND: Gear = Gear {
     name: "Phrolova: Aftersound",
+    rows: rows(&["1608250000", "1608250010", "1608250008", "1608250011"]),
     max_stacks: 124,
     apply: Some(|f, row| {
         let held = f.stacks.min(24) as f64;
         let overflow = f.stacks as f64 - held;
-        row.add(CritDmg, (held * 2.5 + overflow).min(100.0), ANY);
+        let (each, past) = (line(B1608, "1608250008").1, line(B1608, "1608250011").1);
+        row.add(CritDmg, held * each + overflow * past, ANY);
         if f.runs(&SCARLET_CODA) && f.on_bullet(-1) {
             row.add(AddMv, 8255.0 * held, ANY);
         }
     }),
     ..BUFF
 };
-static ACCIDENTAL: Gear = Gear { name: "Inherent: Accidental", ..BUFF };
+static ACCIDENTAL: Gear = Gear { name: "Inherent: Accidental", rows: rows(&["1608001005"]), ..BUFF };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Accidental",
+    rows: rows(&["1608200001"]),
     at_cast: &[Change {
         when: Trigger::Any(&[
             Trigger::Action(&[&SUITE_OF_QUIETUS, &SUITE_OF_IMMORTALITY]),
@@ -584,15 +597,13 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static INHERENT_2: Gear =
-    Gear { name: "Inherent: Octet", at_start: &[Change { gives: &[own(&AFTERSOUND).n(10)], ..CHANGE }], ..PIECE };
-static PHROLOVA_OUTRO: Gear = Gear {
-    name: "Phrolova: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 20.0, HAVOC), (Amp, 25.0, HEAVY)],
-    lost_on_swap: true,
-    ..BUFF
+static INHERENT_2: Gear = Gear {
+    name: "Inherent: Octet",
+    rows: rows(&["1608210002", "passive 1608210001"]),
+    at_start: &[Change { gives: &[own(&AFTERSOUND).n(10)], ..CHANGE }],
+    ..PIECE
 };
+static PHROLOVA_OUTRO: Gear = Gear { name: "Phrolova: Outro", ..buffs!(B1608, "2002203311", "2002203312") };
 
 const APPARITION_HIT: Hit = play(M1608, "damage 1608004020").hits[0];
 static APPARITION: Action = Action {
@@ -613,6 +624,7 @@ static APPARITION: Action = Action {
 const REINCARNATED_ATTACKS: Trigger = Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS]);
 static S1: Gear = Gear {
     name: "Phrolova S1: A Key to Netherworld's Secrets",
+    rows: rows(&["S1", "1608310001"]),
     on_start: Some(|f| {
         let word = f.stacks_of(&NOTES);
         set_notes(f, word | CADENZA_NOTE | (CADENZA_NOTE << 2));
@@ -624,15 +636,17 @@ static S1: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Phrolova S2: A Rope Tied to a Life Beyond",
-    grants: &[Change { when: Trigger::Action(&[&SCARLET_CODA]), gives: &[own(&AFTERSOUND).n(14)], ..CHANGE }],
+    rows: rows(&["S2", "1608320001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&SCARLET_CODA]), gives: &[own(&AFTERSOUND).n(14)], ..CHANGE }],
     stats: &[(MulMv, 75.0, ANY)],
     when: Trigger::Action(&[&SCARLET_CODA]),
     ..PIECE
 };
-static S3_ATK_DOWN: Gear = Gear { name: "Phrolova S3: Target ATK -20%", duration: Duration::Frames(60 * 15), ..BUFF };
+// The enemy's own ATK, where a stat here would pay whoever hits it.
+static S3_ATK_DOWN: Gear = Gear { name: "Phrolova S3: Target ATK -20%", stats: &[], ..buff(B1608, "1608330003") };
 static S3: Gear = Gear {
     name: "Phrolova S3: A Dagger to Cut Clean Obsessions",
-    stats: &[(Amp, 80.0, ECHO)],
+    rows: rows(&["1608330001", "1608330002", "passive 1608330002"]),
     at_hit: &[Change { when: Trigger::Action(&[&CADENZA, &CADENZA_COMMAND]), gives: &[enemy(&S3_ATK_DOWN)], ..CHANGE }],
     on_cast: Some(|f| {
         if f.runs(&SCARLET_CODA) {
@@ -641,33 +655,33 @@ static S3: Gear = Gear {
             set_notes(f, held.fold(word, |all, shift| all | (CADENZA_NOTE << shift)));
         }
     }),
-    ..PIECE
+    ..buff(B1608, "1608330001").worn()
 };
 static S4_TEAM: Gear = Gear {
     name: "Phrolova S4: A Torch Illuminating the Path",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1608, "1608340002", "1608340003", "1608340004", "1608340005", "1608340006", "1608340007")
 };
 static S4: Gear = Gear {
     name: "Phrolova S4: A Torch Illuminating the Path",
-    grants: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[team(&S4_TEAM)], ..CHANGE }],
+    rows: rows(&["1608340001"]),
+    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[team(&S4_TEAM)], ..CHANGE }],
     ..PIECE
 };
 static S5: Gear = Gear { name: "Phrolova S5: A Forked Road in Fate's Heartland", ..PIECE };
 static S6: Gear = Gear {
     name: "Phrolova S6: A Night to Depart From Eternal Rest",
+    rows: rows(&["S6", "1608360001", "1608360002", "1608360003"]),
     at_cast: &[Change { when: REINCARNATED_ATTACKS, plays: &[&APPARITION], ..CHANGE }],
     pays: &[
         Pay { when: Trigger::Action(NOTE_ATTACKS), stats: &[(MulMv, 24.0, ANY)], ..PAY },
         Pay {
             when: Trigger::All(&[Trigger::Held(&MAESTRO), Trigger::Active]),
-            stats: &[(DmgBonus, 60.0, HAVOC)],
+            stats: &[line(B1608, "1608360002")],
             ..PAY
         },
         Pay {
             when: Trigger::All(&[Trigger::Held(&MAESTRO), Trigger::Not(&Trigger::Active)]),
-            stats: &[(DamageReduce, -40.0, ANY)],
+            stats: &[line(B1608, "1608360003")],
             ..PAY
         },
     ],

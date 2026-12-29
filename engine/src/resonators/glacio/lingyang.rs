@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1104, buff};
+use crate::buffs::{B1104, buff, line};
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
@@ -332,7 +332,7 @@ static ANY_ROAMER: Action = Action {
 };
 
 static INHERENT_1: Gear =
-    Gear { name: "Inherent: Lion's Pride", rows: rows(&["1104010001"]), stats: &[(DmgBonus, 50.0, INTRO)], ..PIECE };
+    Gear { name: "Inherent: Lion's Pride", rows: rows(&["1104010001"]), stats: &[line(B1104, "1104010001")], ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Diligent Practice", ..PIECE };
 
 static S1: Gear = Gear { name: "Lingyang S1: Lion of Light, Blessings Abound", ..PIECE };

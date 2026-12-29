@@ -1,3 +1,4 @@
+use crate::buffs::{B1413, buff, line};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{CALAMITY_EFFIGY, CALAMITY_EFFIGY_MAINSLOT, HEART_OF_EVILS_PURGE};
 use crate::echoes::rinascita::{NM_KELPIE_MAINSLOT, WINDWARD};
@@ -13,11 +14,12 @@ use crate::weapons::sword::{GLINT_OF_CLOUDS, RED_SPRING};
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static EPHEMERAL_TRANSCENDENCE: Gear = Gear { name: "Qingxiao: Ephemeral Transcendence", ..BUFF };
+static EPHEMERAL_TRANSCENDENCE: Gear =
+    Gear { name: "Qingxiao: Ephemeral Transcendence", rows: rows(&["14130010"]), lost_after: RUNS_RECKONING, ..BUFF };
 static ASCENDANT_READY: Gear = Gear {
     name: "Qingxiao: Severing Note: Ascendant Ready",
     lost_on: Trigger::Not(&Trigger::Action(&[&BA2, &BA3, &DC])),
-    ..BUFF
+    ..MARKER
 };
 const READIES_ASCENDANT: Gear = Gear { at_cast: &[Change { gives: &[own(&ASCENDANT_READY)], ..CHANGE }], ..BUFF };
 
@@ -129,7 +131,11 @@ static JUDGEMENT: Action = Action {
         element: NONE,
         kind: NONE,
         subtype: NONE,
-        gives: &[(Forte1, 4500.0)],
+        at_hit: &[Change {
+            when: Trigger::Not(&Trigger::Held(&EPHEMERAL_TRANSCENDENCE)),
+            gains: &[(Forte1, 4500.0)],
+            ..CHANGE
+        }],
         ..BULLET
     }],
     ..ACTION
@@ -263,10 +269,6 @@ static HEAVENS_RECKONING: Action = Action {
     holds: &[&EPHEMERAL_TRANSCENDENCE],
     casts: &[(Forte1, -10000.0)],
     empties: &[Forte2],
-    gear: Gear {
-        at_cast: &[Change { takes: &[own(&HEAVENS_CLARITY), own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }],
-        ..BUFF
-    },
     ..ACTION
 };
 
@@ -312,6 +314,7 @@ static STRINGBLADE_BREAK: Action = tune_break(
 
 static MINDLOCK: Gear = Gear {
     name: "Qingxiao: Mindlock",
+    rows: rows(&["1413700407", "1413700408", "1413700409"]),
     max_stacks: 15,
     apply: Some(|f, row| row.add(Amp, mindlock_bonus(f), ANY)),
     ..BUFF
@@ -339,6 +342,7 @@ const INTERFERED_TO_MINDLOCK: Hook = |f| {
 
 static GATHERED_MIND: Gear = Gear {
     name: "Qingxiao: Gathered Mind",
+    rows: rows(&["1413700502", "passive 1413700504", "passive 1413700514"]),
     max_stacks: 15,
     duration: Duration::Frames(60 * 30),
     on_hit: Some(|f| {
@@ -353,17 +357,20 @@ static GATHERED_MIND: Gear = Gear {
 };
 static RESONANT_CHIME: Gear = Gear {
     name: "Qingxiao: Resonant Chime",
+    rows: rows(&["1413700602", "1413700010"]),
     at_cast: &[Change {
-        when: Trigger::Action(&[&JUDGEMENT]),
-        takes: &[own(&RESONANT_CHIME)],
+        when: Trigger::All(&[Trigger::Action(&[&JUDGEMENT]), Trigger::Not(&Trigger::Held(&EPHEMERAL_TRANSCENDENCE))]),
         gains: &[(Forte1, 3000.0)],
         ..CHANGE
     }],
+    lost_on: Trigger::Action(&[&JUDGEMENT]),
     ..BUFF
 };
 static HEAVENS_CLARITY: Gear = Gear {
     name: "Qingxiao: Heaven's Clarity",
-    grants: &[Change { when: Trigger::Action(&[&STRINGBLADE_HEAVY]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
+    rows: rows(&["1413700412"]),
+    lost_after: RUNS_RECKONING,
+    at_cast: &[Change { when: Trigger::Action(&[&STRINGBLADE_HEAVY]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
     on_hit: Some(|f| {
         if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &DC, &ASCENDANT])
             && let Some(hit) = f.hit()
@@ -376,6 +383,7 @@ static HEAVENS_CLARITY: Gear = Gear {
 const RUNS_RECKONING: Trigger = Trigger::Action(&[&HEAVENS_RECKONING]);
 static RECKONING_ENHANCED: Gear = Gear {
     name: "Qingxiao: Heaven's Reckoning Enhancement",
+    rows: rows(&["1413700413"]),
     lost_on_swap: true,
     stats: &[(MulMv, 100.0, ANY)],
     when: RUNS_RECKONING,
@@ -392,11 +400,13 @@ static RECKONING_ENHANCED: Gear = Gear {
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Sea of Thought, World of Dust",
+    rows: rows(&["passive 1413700421", "passive 1413700507"]),
     at_start: &[Change { gives: &[team(&GATHERED_MIND), enemy(&MINDLOCK)], ..CHANGE }],
     ..PIECE
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: To Know, To Banish",
+    rows: rows(&["1413700551", "1413700552", "1413700405"]),
     every_hit: Some(INTERFERED_TO_MINDLOCK),
     apply: Some(|f, row| row.add(DmgBonus, mindlock_bonus(f), ANY)),
     ..PIECE
@@ -406,9 +416,9 @@ const SPENDS_SEALS: &[&Action] =
     &[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &EPHEMERAL1, &EPHEMERAL2, &EPHEMERAL3, &EPHEMERAL4];
 static S1: Gear = Gear {
     name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
-    stats: &[(CritRate, 16.0, ANY)],
+    rows: rows(&["1413701102", "1413701605", "1413701606", "1413701607", "1413701610"]),
     at_start: &[Change { gives: &[own(&EXORCISING_SEAL).n(25)], ..CHANGE }],
-    on_hit: Some(|f| {
+    on_dealt: Some(|f| {
         let seals = f.stacks_of(&EXORCISING_SEAL);
         if seals > 0 && f.runs_any(SPENDS_SEALS) {
             f.queue(&JUQUE_PERDITION);
@@ -416,33 +426,36 @@ static S1: Gear = Gear {
             f.apply(&SPENT_SEAL, seals);
         }
     }),
-    ..PIECE
+    ..buff(B1413, "1413701102").worn()
 };
-static EXORCISING_SEAL: Gear = Gear { name: "Qingxiao S1: Exorcising Seal", max_stacks: 25, ..BUFF };
+static EXORCISING_SEAL: Gear =
+    Gear { name: "Qingxiao S1: Exorcising Seal", rows: rows(&["1413701604"]), max_stacks: 25, ..BUFF };
 static SPENT_SEAL: Gear = Gear {
     name: "Qingxiao S1: Exorcising Seal (spent)",
+    rows: rows(&["1413701614"]),
     max_stacks: 25,
     duration: Duration::Frames(60 * 2),
-    stats: &[(DamageReduce, -4.0, ANY)],
+    stats: &[line(B1413, "1413701614")],
     per_stack: true,
     when: Trigger::Action(&[&JUQUE_PERDITION]),
     ..BUFF
 };
 static S2: Gear = Gear {
     name: "Qingxiao S2: Like Petals That Fall Without a Sound",
+    rows: rows(&["S2", "1413701202", "1413701303"]),
     on_start: Some(|f| f.raise_max(&MINDLOCK, 10)),
-    stats: &[(MulMv, 40.0, ANY)],
     when: Trigger::Action(&[&STRINGBLADE_HEAVY]),
-    ..PIECE
+    ..buff(B1413, "S2").worn()
 };
 static S3: Gear = Gear {
     name: "Qingxiao S3: Dreams Fade, Sword Abides",
-    stats: &[(CritDmg, 100.0, ANY)],
     when: Trigger::Action(&[&BILLOWS_BENEATH_HEAVEN]),
-    ..PIECE
+    ..buff(B1413, "1413701301").worn()
 };
 static WORLD_IN_CHORUS: Gear = Gear {
     name: "Qingxiao S3: World in Chorus",
+    rows: rows(&["1413701204"]),
+    lost_on: Trigger::Action(&[&STRINGBLADE_HEAVY]),
     max_stacks: 25,
     apply: Some(|f, row| {
         if f.runs(&HEAVENS_RECKONING)
@@ -456,6 +469,7 @@ static WORLD_IN_CHORUS: Gear = Gear {
 };
 static S4: Gear = Gear {
     name: "Qingxiao S4: Wherever the Road Leads, Side by Side",
+    rows: rows(&["1413701401"]),
     every_hit: Some(|f| {
         if f.applied_by(&STRAIN_SHIFTING, f.active) > 0 {
             f.apply_on(f.active, &SIDE_BY_SIDE, 1);
@@ -463,27 +477,23 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static SIDE_BY_SIDE: Gear = Gear {
-    name: "Qingxiao S4: Wherever the Road Leads, Side by Side",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static SIDE_BY_SIDE: Gear =
+    Gear { name: "Qingxiao S4: Wherever the Road Leads, Side by Side", ..buff(B1413, "1413701402") };
 static S5: Gear = Gear {
     name: "Qingxiao S5: Cold Steel That Longs to Warm the Snow",
-    stats: &[(MulMv, 100.0, ANY)],
     when: Trigger::Action(&[&JUDGEMENT]),
-    ..PIECE
+    ..buff(B1413, "S5").worn()
 };
 static S6: Gear = Gear {
     name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
-    stats: &[(DamageReduce, -40.0, ANY)],
+    rows: rows(&["1413701601", "1413701602"]),
+    stats: &[line(B1413, "1413701601")],
     when: Trigger::Action(&[&STRINGBLADE_HEAVY, &HEAVENS_RECKONING, &BILLOWS_BENEATH_HEAVEN, &JUQUE_PERDITION]),
     converts: &[Convert { per: 0.2 * STRAIN_CONVERT.per, ..STRAIN_CONVERT }],
     ..PIECE
 };
 
-static QINGXIAO_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
+static QINGXIAO_STRAIN_PAYOUT: Gear = Gear { rows: rows(&["1413700101"]), ..STRAIN_PAYOUT };
 pub static QINGXIAO_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Qingxiao",

@@ -165,6 +165,8 @@ whether it opens a visit.
 - as a visit opens (`View::opening`) neither the chain nor the presses above count
 - `Verdict::Missed` is where only the chain or the stand is wrong, so another press before it could have met it: the
   Tune Break goes by that (`docs/engine/transitions.md` # the Tune Break)
+- the frame it comes out of the press playing is not part of it: priority, blocks and `in_window` decide that
+  (`docs/engine/transitions.md` # priority)
 - a cooldown is not part of it: `Fight::pick` takes the first valid press with a charge ready, else the first valid one,
   and a written press waits (`Fight::cooldown`)
 

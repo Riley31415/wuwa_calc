@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1308, buff, line};
 use crate::echoes::echo::INSTA_SUMMON;
 use crate::echoes::jinzhou::*;
 use crate::echoes::lahairoi::{
@@ -21,8 +23,20 @@ const IN_GUTS: Action = Action { holds: &[&GUTS], ..REBECCA_ACTION };
 const HUNTRESS_BASIC: Action = Action { input_priority: 1, ..IN_HUNTRESS };
 const GUTS_BASIC: Action = Action { input_priority: 1, ..IN_GUTS };
 
-static HUNTRESS: Gear = Gear { name: "Rebecca: Huntress", stats: &[(CritDmg, 30.0, ANY)], ..BUFF };
-static GUTS: Gear = Gear { name: "Rebecca: Guts", stats: &[(DefIgnore, 15.0, ANY)], ..BUFF };
+static HUNTRESS: Gear = Gear {
+    name: "Rebecca: Huntress",
+    rows: rows(&["1308301001", "1308700001"]),
+    stats: &[line(B1308, "1308700001")],
+    when: Trigger::Not(&Trigger::Held(&A_GIRL)),
+    ..BUFF
+};
+static GUTS: Gear = Gear {
+    name: "Rebecca: Guts",
+    rows: rows(&["1308301002", "1308700002"]),
+    stats: &[line(B1308, "1308700002")],
+    when: Trigger::Not(&Trigger::Held(&A_GIRL)),
+    ..BUFF
+};
 const TO_GUTS: &[Change] = &[Change { takes: &[own(&HUNTRESS)], gives: &[own(&GUTS)], ..CHANGE }];
 const TO_HUNTRESS: &[Change] = &[Change { takes: &[own(&GUTS)], gives: &[own(&HUNTRESS)], ..CHANGE }];
 
@@ -122,7 +136,8 @@ fn hack_every_3s(f: &mut Fight, cooldown: G) {
 const FULL_FORTE: Action =
     Action { node: Node::Forte, input_priority: 1, needs: &[Need::Least(Forte1, 12000.0)], ..REBECCA_ACTION };
 const FORTY_HOT_HAND: &[(Kind, f64)] = &[(Forte2, 40.0)];
-static RAT_TAT_TAT_COOLDOWN: Gear = Gear { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", ..HACK_COOLDOWN };
+static RAT_TAT_TAT_COOLDOWN: Gear =
+    Gear { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", rows: rows(&["passive 1308700017"]), ..HACK_COOLDOWN };
 static RAT_TAT_TAT: Action = Action {
     label: "Rat-tat-tat!: Huntress",
     plays: &[play(M1308, "1308112 AM_Attack_Hold_S_Ex")],
@@ -136,7 +151,8 @@ static RAT_TAT_TAT: Action = Action {
     gear: Gear { on_hit: Some(|f| hack_every_3s(f, &RAT_TAT_TAT_COOLDOWN)), ..BUFF },
     ..FULL_FORTE
 };
-static BANG_BANG_BANG_COOLDOWN: Gear = Gear { name: "Rebecca: Bang-bang-bang! (Hack cooldown)", ..HACK_COOLDOWN };
+static BANG_BANG_BANG_COOLDOWN: Gear =
+    Gear { name: "Rebecca: Bang-bang-bang! (Hack cooldown)", rows: rows(&["passive 1308700018"]), ..HACK_COOLDOWN };
 static BANG_BANG_BANG: Action = Action {
     label: "Bang-bang-bang!: Guts",
     plays: &[play(M1308, "1308012 AM_Attack_Hold_M_Ex")],
@@ -151,7 +167,13 @@ static BANG_BANG_BANG: Action = Action {
     ..FULL_FORTE
 };
 
-static MK31_HMG: Gear = Gear { name: "Rebecca: Mk. 31 HMG", duration: Duration::Frames(570), ..BUFF };
+static MK31_HMG: Gear = Gear {
+    name: "Rebecca: Mk. 31 HMG",
+    rows: rows(&["1308301003", "1308301004"]),
+    duration: Duration::Frames(570),
+    lost_on: Trigger::Action(&[&BOOM]),
+    ..BUFF
+};
 static PARTY_TIL_DAWN: Action = Action {
     label: "Party 'til Dawn!",
     plays: &[play(M1308, "1308301 AM_Burst01")],
@@ -206,16 +228,13 @@ static VOLLEY3: Action = Action {
     bullets: &shots([0, 12, 24, 36, 48, 60, 72, 84, 96, 108], hmg_shot("bullet 1308203002")),
     ..volley(109)
 };
-static BOOM_COOLDOWN: Gear = Gear { name: "Rebecca: BOOM! Fireworks! (Hack cooldown)", ..HACK_COOLDOWN };
+static BOOM_COOLDOWN: Gear =
+    Gear { name: "Rebecca: BOOM! Fireworks! (Hack cooldown)", rows: rows(&["passive 1308700019"]), ..HACK_COOLDOWN };
 const BOOM_DEF: Action = Action {
     label: "BOOM! Fireworks!",
     plays: &[play(M1308, "1308302 AM_BurstAttack_Ex")],
     holds: &[&MK31_HMG],
-    gear: Gear {
-        at_cast: &[Change { takes: &[own(&MK31_HMG)], ..CHANGE }],
-        on_hit: Some(|f| hack_every_3s(f, &BOOM_COOLDOWN)),
-        ..BUFF
-    },
+    gear: Gear { on_hit: Some(|f| hack_every_3s(f, &BOOM_COOLDOWN)), ..BUFF },
     ..REBECCA_ACTION
 };
 static BOOM: Action = Action { input: Input::Auto, after: &[&VOLLEY3], ..BOOM_DEF };
@@ -223,7 +242,11 @@ static BOOM_EARLY: Action = Action { input: Input::LiberationHold, form_of: Some
 
 // Not in the kit: keeps her from arriving before Hot Hand has refilled.
 static INTRO_COOLDOWN: Cooldown = Cooldown { frames: 60 * 24, ..COOLDOWN };
-static YO_COOLDOWN: Gear = Gear { name: "Rebecca: Yo, It's Big Boomin' Time! (Hack cooldown)", ..HACK_COOLDOWN };
+static YO_COOLDOWN: Gear = Gear {
+    name: "Rebecca: Yo, It's Big Boomin' Time! (Hack cooldown)",
+    rows: rows(&["passive 1308700016"]),
+    ..HACK_COOLDOWN
+};
 static YO_BIG_BOOMIN_TIME: Action = Action {
     label: "Yo, It's Big Boomin' Time!",
     plays: &[play(M1308, "1308511 AM_QTE_S")],
@@ -232,7 +255,11 @@ static YO_BIG_BOOMIN_TIME: Action = Action {
     gear: Gear { at_cast: TO_GUTS, on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
     ..REBECCA_ACTION
 };
-static HEY_COOLDOWN: Gear = Gear { name: "Rebecca: Hey, Leadhead, Come 'n' Get Me! (Hack cooldown)", ..HACK_COOLDOWN };
+static HEY_COOLDOWN: Gear = Gear {
+    name: "Rebecca: Hey, Leadhead, Come 'n' Get Me! (Hack cooldown)",
+    rows: rows(&["passive 1308700015"]),
+    ..HACK_COOLDOWN
+};
 static HEY_LEADHEAD: Action = Action {
     label: "Hey, Leadhead, Come 'n' Get Me!",
     plays: &[play(M1308, "1308501 AM_QTE_M_Start01")],
@@ -248,8 +275,13 @@ static COMIN_IN_HOT: Action = Action {
     ..HUNTRESS_BASIC
 };
 
-static STREET_SMARTS: Gear =
-    Gear { name: "Rebecca S1: Street Smarts", max_stacks: 3, duration: Duration::Frames(60 * 12), ..BUFF };
+static STREET_SMARTS: Gear = Gear {
+    name: "Rebecca S1: Street Smarts",
+    rows: rows(&["1308403001"]),
+    max_stacks: 3,
+    duration: Duration::Frames(60 * 12),
+    ..BUFF
+};
 const TACTICAL_DODGE: Action = Action {
     node: Node::Normal,
     cast_position: Grounded,
@@ -338,17 +370,23 @@ const TURRET_TICK: Tick = Tick {
     field: true,
     ..TICK
 };
-static TURRET: Gear = Gear { name: "Rebecca: Outro Turret", max_stacks: 27, tick: Some(TURRET_TICK), ..BUFF };
+static TURRET: Gear = Gear {
+    name: "Rebecca: Outro Turret",
+    rows: rows(&["1308405001"]),
+    max_stacks: 27,
+    tick: Some(TURRET_TICK),
+    ..BUFF
+};
 static TURRET_LUCY: Gear = Gear {
     name: "Rebecca: Outro Turret (Lucy)",
+    rows: rows(&["1308405002"]),
     max_stacks: 8,
     tick: Some(Tick { fire: Fire::Play(&TURRET_SHOT_LUCY), ..TURRET_TICK }),
     ..BUFF
 };
 static EDGERUNNER_BONDS: Gear = Gear {
     name: "Rebecca: Outro - Edgerunner Bonds",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 15.0, ANY)],
+    rows: rows(&["2002204602", "2002204603", "2002204608", "2002204609"]),
     at_cast: &[Change {
         when: Trigger::If(|f| f.me().resonator.id == LUCY),
         gives: &[own(&OVERLIMIT).n(70)],
@@ -359,19 +397,12 @@ static EDGERUNNER_BONDS: Gear = Gear {
         fire: Fire::Now(|f| f.apply(&OVERLIMIT, 1)),
         ..TICK
     }),
-    lost_on_swap: true,
-    ..BUFF
+    lost_with_it: &[&OVERLIMIT],
+    ..buff(B1308, "2002204602")
 };
-static OVERLIMIT: Gear = Gear {
-    name: "Rebecca: Outro - Overlimit",
-    max_stacks: 70,
-    stats: &[(Amp, 0.5, HEAVY)],
-    per_stack: true,
-    lost_on_swap: true,
-    ..BUFF
-};
+static OVERLIMIT: Gear = Gear { name: "Rebecca: Outro - Overlimit", lost_on_swap: true, ..buff(B1308, "2002204606") };
 
-static MELTDOWN_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
+static MELTDOWN_COOLDOWN: Gear = Gear { rows: rows(&["1308700012"]), duration: Duration::Frames(60 * 8), ..BUFF };
 static MELTDOWN: Action = Action {
     label: "Meltdown",
     input: Input::None,
@@ -385,11 +416,15 @@ static MELTDOWN: Action = Action {
 
 static A_GIRL: Gear = Gear {
     name: "Rebecca: A Girl Gets What She Wants!",
+    rows: rows(&["1308102002", "1308700003", "1308700004", "1308904001", "1308904002"]),
     duration: Duration::Frames(60 * 12),
     pays: &[
-        Pay { when: Trigger::Not(&Trigger::Held(&HUNTRESS)), stats: &[(CritDmg, 30.0, ANY)], ..PAY },
-        Pay { when: Trigger::Not(&Trigger::Held(&GUTS)), stats: &[(DefIgnore, 15.0, ANY)], ..PAY },
-        Pay { when: Trigger::Held(&S4), stats: &[(CritDmg, 18.0, ANY), (DefIgnore, 9.0, ANY)], ..PAY },
+        Pay {
+            when: Trigger::Not(&Trigger::Held(&S4)),
+            stats: &[line(B1308, "1308700003"), line(B1308, "1308700004")],
+            ..PAY
+        },
+        Pay { when: Trigger::Held(&S4), stats: &[line(B1308, "1308904001"), line(B1308, "1308904002")], ..PAY },
     ],
     on_hit: Some(|f| {
         let hot_hand = f.hit().map_or(0.0, |hit| hit.gives[Forte2]);
@@ -405,6 +440,7 @@ fn refills(f: &Fight) -> bool {
 }
 static HOT_HAND: Gear = Gear {
     name: "Rebecca: Hot Hand (regen)",
+    rows: rows(&["1308102001"]),
     tick: Some(Tick {
         every: Every::By(|f| if refills(f) { 6 } else { 0 }),
         fire: Fire::Now(|f| {
@@ -417,23 +453,12 @@ static HOT_HAND: Gear = Gear {
     ..BUFF
 };
 
-static TAG_YOURE_IT: Gear = Gear {
-    name: "Inherent: Tag, You're It!",
-    max_stacks: 2,
-    duration: Duration::Frames(60 * 12),
-    stats: &[(BonusAtk, 10.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
-static TAG_YOURE_IT_TBB: Gear = Gear {
-    name: "Inherent: Tag, You're It! (team)",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(TBB, 30.0, ANY)],
-    ..BUFF
-};
+static TAG_YOURE_IT: Gear = Gear { name: "Inherent: Tag, You're It!", expires_by: 0, ..buff(B1308, "1308800002") };
+static TAG_YOURE_IT_TBB: Gear = Gear { name: "Inherent: Tag, You're It! (team)", ..buff(B1308, "1308800005") };
 const FORTE_HEAVIES: Trigger = Trigger::Action(&[&RAT_TAT_TAT, &BANG_BANG_BANG]);
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Tag, You're It!",
+    rows: rows(&["1308800001", "1308800004", "passive 1308800010"]),
     every_hit: Some(|f| {
         if f.applied(&HACK_SHIFTING) > 0 {
             f.apply_on(f.active, &TAG_YOURE_IT_TBB, 1);
@@ -446,26 +471,24 @@ static INHERENT_1: Gear = Gear {
     }],
     ..PIECE
 };
-static LEFT_AN_OPENING: Gear = Gear {
-    name: "Inherent: Left an Opening!",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static LEFT_AN_OPENING: Gear = Gear { name: "Inherent: Left an Opening!", ..buff(B1308, "1308800009") };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Left an Opening!",
-    grants: &[Change { when: Trigger::Action(&[&PARTY_TIL_DAWN]), gives: &[team(&LEFT_AN_OPENING)], ..CHANGE }],
+    rows: rows(&["1308800008"]),
+    at_cast: &[Change { when: Trigger::Action(&[&PARTY_TIL_DAWN]), gives: &[team(&LEFT_AN_OPENING)], ..CHANGE }],
     ..PIECE
 };
 
 static S1: Gear = Gear {
     name: "Rebecca S1: Try Not to Get in the Way!",
-    stats: &[(MulMv, 50.0, ANY)],
+    rows: rows(&["S1"]),
+    stats: &[line(B1308, "S1")],
     when: Trigger::Action(&[&HBA1, &HBA2, &HBA3, &HHA, &HUNTRESS_DODGE, &GBA1, &GBA2, &GBA3, &GUTS_DODGE]),
     ..PIECE
 };
 static S2: Gear = Gear {
     name: "Rebecca S2: Oh, Hey Choom!",
+    rows: rows(&["1308902001", "1308902008"]),
     every_hit: Some(|f| {
         if f.applied(&HACK_SHIFTING) > 0 {
             f.apply_on(f.active, &OH_HEY_CHOOM_HACK, 1);
@@ -480,19 +503,13 @@ static S2: Gear = Gear {
 };
 static OH_HEY_CHOOM: Gear = Gear {
     name: "Rebecca S2: Oh, Hey Choom! (intro/lib)",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1308, "1308902002", "1308902003", "1308902004", "1308902005", "1308902006", "1308902007")
 };
-static OH_HEY_CHOOM_HACK: Gear = Gear {
-    name: "Rebecca S2: Oh, Hey Choom! (hack)",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(Amp, 15.0, ANY)],
-    ..BUFF
-};
+static OH_HEY_CHOOM_HACK: Gear = Gear { name: "Rebecca S2: Oh, Hey Choom! (hack)", ..buff(B1308, "1308902009") };
 static S3: Gear = Gear {
     name: "Rebecca S3: Don't Sweat Your Six!",
-    stats: &[(MulMv, 60.0, ANY)],
+    rows: rows(&["S3"]),
+    stats: &[line(B1308, "S3")],
     when: Trigger::Action(&[&VOLLEY1, &VOLLEY2, &VOLLEY3, &BOOM]),
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Intro]), Trigger::If(refills)]),
@@ -504,27 +521,26 @@ static S3: Gear = Gear {
 static S4: Gear = Gear { name: "Rebecca S4: Got Ya Covered!", ..PIECE };
 static S5: Gear = Gear {
     name: "Rebecca S5: Dreamin' on the Edge",
-    grants: &[Change {
-        when: Trigger::All(&[Trigger::Active, Trigger::Applied(&[&HACK_SHIFTING])]),
-        gives: &[own(&DREAMIN_ON_THE_EDGE)],
-        ..CHANGE
-    }],
+    rows: rows(&["1308905001"]),
+    grants: &[Change { when: Trigger::Inflicts(&[&HACK_SHIFTING]), gives: &[own(&DREAMIN_ON_THE_EDGE)], ..CHANGE }],
     ..PIECE
 };
-static DREAMIN_ON_THE_EDGE: Gear = Gear {
-    name: "Rebecca S5: Dreamin' on the Edge",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(DmgBonus, 20.0, BASIC)],
-    ..BUFF
-};
+static DREAMIN_ON_THE_EDGE: Gear = Gear { name: "Rebecca S5: Dreamin' on the Edge", ..buff(B1308, "1308905002") };
 static S6: Gear = Gear {
     name: "Rebecca S6: Maybe, Just Maybe...",
+    rows: rows(&["1308906001"]),
     at_hit: &[Change {
         when: Trigger::All(&[FORTE_HEAVIES, Trigger::Not(&Trigger::Held(&A_GIRL))]),
         gains: &[(Forte2, 20.0)],
         ..CHANGE
     }],
-    converts: &[Convert { from: BasicDmgBonus, per: 0.4, to: (DmgBonus, BASIC), late: true, ..CONVERT }],
+    converts: &[Convert {
+        from: BasicDmgBonus,
+        per: line(B1308, "1308906001").1 / 100.0,
+        to: (DmgBonus, BASIC),
+        late: true,
+        ..CONVERT
+    }],
     ..PIECE
 };
 const fn last_shot(play: Play) -> [Hit; 1] {

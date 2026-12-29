@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1208, buff, line};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, CORROSAURUS, CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -13,6 +15,7 @@ const VERDICT: Action = Action { input_priority: 1, ..IN_DEMON };
 
 static DEMON_HYPOSTASIS: Gear = Gear {
     name: "Galbrena: Demon Hypostasis",
+    rows: rows(&["1208001001", "1208001031"]),
     duration: Duration::Frames(60 * 50),
     on_dealt: Some(|f| {
         let spends = f.hit().is_some_and(|hit| hit.gives[Forte2] < 0.0) || f.runs(&RAVAGE);
@@ -21,7 +24,7 @@ static DEMON_HYPOSTASIS: Gear = Gear {
             f.revoke(&DEMON_HYPOSTASIS);
         }
     }),
-    lost_with_it: &[&AFTERFLAME_ECHOES, &HELLFIRE_WINDOW],
+    lost_with_it: &[&AFTERFLAME_ECHOES],
     ..BUFF
 };
 
@@ -163,7 +166,7 @@ static RAVAGE: Action = Action {
         Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET },
         Bullet { at: At::Hit(2), gives: &[(Forte1, 0.0)], ..BULLET },
     ],
-    input_priority: 1,
+    input_priority: 2,
     end_position: Midair,
     shared_cooldown: Some(&ENCROACH_COOLDOWN),
     gear: DRIVE,
@@ -209,12 +212,14 @@ static FLAMEWING_VERDICT1: Action =
 static FLAMEWING_VERDICT2: Action = Action {
     label: "Flamewing Verdict 2",
     plays: &[play(M1208, "1208021 AM_HeavyAttack_evil02")],
+    input_priority: 2,
     after: &[&FLAMEWING_VERDICT1, &DEMON_INTRO],
     ..VERDICT
 };
 static FLAMEWING_VERDICT3: Action = Action {
     label: "Flamewing Verdict 3",
     plays: &[play(M1208, "1208022 AM_HeavyAttack_evil03")],
+    input_priority: 2,
     after: &[&FLAMEWING_VERDICT2],
     ..VERDICT
 };
@@ -271,26 +276,72 @@ const DEMON_FORM: &[&Action] = &[
 
 static BURNING_DRIVE: Gear = Gear {
     name: "Galbrena: Burning Drive",
+    rows: rows(&["1208001009", "1208003423"]),
     duration: Duration::Frames(60 * 4),
     stats: &[(BonusAtk, 20.0, ANY)],
     pays: &[Pay { when: Trigger::Held(&S2), stats: &[(BonusAtk, 70.0, ANY)], by: Some(&S2), ..PAY }],
     ..BUFF
 };
+const fn fated_end_gap(rows: Rows) -> Gear {
+    Gear { rows, duration: Duration::Frames(60 * 5), ..BUFF }
+}
+static FATED_END_GAPS: [(&[&Action], Gear); 11] = [
+    (&[&BA1, &BA2, &BA3, &BA4], fated_end_gap(rows(&["passive 1208003501"]))),
+    (&[&ASCENT_OF_MALICE], fated_end_gap(rows(&["passive 1208003502"]))),
+    (&[&ENCROACH, &RAVAGE], fated_end_gap(rows(&["passive 1208003503"]))),
+    (&[&HELLFIRE_ABSOLUTION], fated_end_gap(rows(&["passive 1208003504"]))),
+    (&[&HA1, &HA2, &HA3], fated_end_gap(rows(&["passive 1208003505"]))),
+    (&[&FLAMEWING_VERDICT1, &FLAMEWING_VERDICT2, &FLAMEWING_VERDICT3], fated_end_gap(rows(&["passive 1208003506"]))),
+    (
+        &[&SERAPHIC_EXECUTION1, &SERAPHIC_EXECUTION2, &SERAPHIC_EXECUTION3, &SERAPHIC_EXECUTION4, &SERAPHIC_EXECUTION5],
+        fated_end_gap(rows(&["passive 1208003507"])),
+    ),
+    (&[&MA, &MA_SUSTAINED, &MA_RELEASE, &HELLSENT_BARRAGE], fated_end_gap(rows(&["passive 1208003508"]))),
+    (&[&HELLSTRIDE], fated_end_gap(rows(&["passive 1208003509"]))),
+    (&[&HELLFLARE_OVERLOAD, &DEMON_INTRO], fated_end_gap(rows(&["passive 1208003510"]))),
+    (&[&DC, &PURGATORY_SCOURGE], fated_end_gap(rows(&["passive 1208003516"]))),
+];
+fn fated_end_gap_of(f: &Fight) -> Option<G> {
+    FATED_END_GAPS.iter().find(|(same_type, _)| f.runs_any(same_type)).map(|(_, gap)| gap)
+}
 static FATED_END: Gear = Gear {
     name: "Galbrena: Fated End",
+    rows: rows(&["1208003501"]),
     max_stacks: 4,
     duration: Duration::Frames(330),
-    stats: &[(Amp, 5.0, ANY)],
+    stats: &[line(B1208, "1208003501")],
     per_stack: true,
+    when: Trigger::If(|f| fated_end_gap_of(f).is_some() || f.runs(&ASHEN_PURSUIT)),
     ..BUFF
 };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Oathbound Hunt",
-    after_hit: &[Change { when: Trigger::Not(&Trigger::Cast(&[Cast::Echo])), gives: &[own(&FATED_END)], ..CHANGE }],
+    rows: rows(&[
+        "passive 1208003501",
+        "passive 1208003502",
+        "passive 1208003503",
+        "passive 1208003504",
+        "passive 1208003505",
+        "passive 1208003506",
+        "passive 1208003507",
+        "passive 1208003508",
+        "passive 1208003509",
+        "passive 1208003510",
+        "passive 1208003516",
+    ]),
+    on_dealt: Some(|f| {
+        if let Some(gap) = fated_end_gap_of(f)
+            && !f.is_held(gap)
+        {
+            f.apply(gap, 1);
+            f.apply(&FATED_END, 1);
+        }
+    }),
     ..PIECE
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Sin Feaster",
+    rows: rows(&["1208003201", "1208003202", "passive 1208003201"]),
     on_cast: Some(|f| {
         if f.runs_any(&[&BA4, &SERAPHIC_EXECUTION5, &HA3, &FLAMEWING_VERDICT3]) {
             f.add_stamina(1000.0);
@@ -298,9 +349,17 @@ static INHERENT_2: Gear = Gear {
     }),
     ..PIECE
 };
-static AFTERFLAME_ECHOES: Gear = BUFF;
+static AFTERFLAME_ECHOES: Gear = Gear { rows: rows(&["passive 1208003101"]), ..BUFF };
+const EIGHT_AFTERFLAME_AMP: [StatLine; 5] = [
+    line(B1208, "1208003481"),
+    line(B1208, "1208003482"),
+    line(B1208, "1208003483"),
+    line(B1208, "1208003484"),
+    line(B1208, "1208003485"),
+];
 static AFTERFLAME: Gear = Gear {
     name: "Galbrena: Afterflame",
+    rows: rows(&["1208003100", "passive 1208003101", "1208001011", "1208003414"]),
     max_stacks: 40,
     apply: Some(|f, row| {
         if !f.runs_any(DEMON_FORM) && !f.runs(&RAVAGE) {
@@ -312,13 +371,15 @@ static AFTERFLAME: Gear = Gear {
             row.credit(&S1, |row| row.add(CritDmg, (2.0 * flame).min(80.0), ANY));
         }
         if f.is_held(&S6) {
-            row.credit(&S6, |row| row.add(Amp, (0.875 * flame).min(35.0), FUSION));
+            let (stat, value, tag) = EIGHT_AFTERFLAME_AMP[f.stacks as usize / 8 - 1];
+            row.credit(&S6, |row| row.add(stat, value, tag));
         }
     }),
     ..BUFF
 };
 static HELLFIRE_WINDOW: Gear = Gear {
     name: "Galbrena: Hellfire Absolution",
+    rows: rows(&["1208001091"]),
     duration: Duration::Frames(60 * 14),
     stats: &[(MulMv, 85.0, ANY), (OfftuneMult, 145.2, ANY)],
     when: Trigger::Action(DEMON_FORM),
@@ -329,12 +390,12 @@ static S1: Gear = Gear { name: "Galbrena S1: Heart of Defiance Ever Ablaze", ..P
 static S2: Gear = Gear { name: "Galbrena S2: Hellbound Dive of Fire and Abyss", ..PIECE };
 static S3: Gear = Gear {
     name: "Galbrena S3: Hunter's Blood Oath Rekindled",
-    stats: &[(MulMv, 130.0, ANY)],
     when: Trigger::Action(&[&HELLFIRE_ABSOLUTION]),
-    ..PIECE
+    ..buff(B1208, "S3").worn()
 };
 static S4: Gear = Gear {
     name: "Galbrena S4: Carry Forth This Fading Spark",
+    rows: rows(&["1208003441", "passive 1208003441"]),
     every_cast: Some(|f| {
         if f.casting(Cast::Echo) {
             f.apply_on(f.team(), &S4_TEAM, 1);
@@ -344,22 +405,21 @@ static S4: Gear = Gear {
 };
 static S4_TEAM: Gear = Gear {
     name: "Galbrena S4: Carry Forth This Fading Spark",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1208, "1208003442", "1208003443", "1208003444", "1208003445", "1208003446", "1208003447")
 };
 static S5: Gear = Gear {
     name: "Galbrena S5: Though Light Fades, Torment Consumes",
-    stats: &[(MulMv, 150.0, ANY)],
     when: Trigger::Action(&[&ENCROACH, &ASCENT_OF_MALICE, &RAVAGE]),
-    ..PIECE
+    ..buff(B1208, "S5").worn()
 };
 // It multiplies over Hellfire Absolution's x1.85, but MulMv adds up, hence 60 * 1.85.
 static S6: Gear = Gear {
     name: "Galbrena S6: I Remain Who I am, Eternal My Flame",
+    rows: rows(&["S6"]),
     apply: Some(|f, row| {
         if f.runs_any(DEMON_FORM) {
-            row.add(MulMv, if f.is_held(&HELLFIRE_WINDOW) { 60.0 * 1.85 } else { 60.0 }, ANY);
+            let (stat, value, tag) = line(B1208, "S6");
+            row.add(stat, if f.is_held(&HELLFIRE_WINDOW) { value * 1.85 } else { value }, tag);
         }
     }),
     ..PIECE

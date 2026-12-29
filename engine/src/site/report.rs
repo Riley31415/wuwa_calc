@@ -6,7 +6,7 @@ use crate::engine::action::{NEVER, P, Shot, Timing};
 use crate::engine::fight::{Fight, Part, Played, Wait};
 use crate::engine::frames::Kind;
 use crate::engine::gauges::Bars;
-use crate::engine::gear::{Duration, G};
+use crate::engine::gear::{Duration, G, Rows};
 use crate::engine::mechanics::TUNE_BREAK;
 use crate::engine::stats::{Input, Position};
 use crate::engine::trace::{Moment, Moved, Name, Pressed, Rosters, Shown, Source, Trace, When};
@@ -17,6 +17,8 @@ use crate::solve::team::{Build, Run};
 #[derive(Default)]
 struct Said {
     texts: Vec<String>,
+    // The game's rows behind each text, where what it names has any.
+    game_rows: Vec<Rows>,
     known: HashMap<Name, usize>,
     presses: Vec<P>,
 }
@@ -40,7 +42,12 @@ impl Said {
         })
     }
     fn source(&mut self, of: &Source) -> (usize, Option<usize>) {
-        (self.text(&of.name), of.owner)
+        let place = self.text(&of.name);
+        self.game_rows.resize(self.texts.len(), &[]);
+        if self.game_rows[place].is_empty() {
+            self.game_rows[place] = of.rows;
+        }
+        (place, of.owner)
     }
 }
 fn numbers(of: &[f64]) -> impl Say + '_ {
@@ -458,6 +465,7 @@ pub fn report(run: &Run, team: &[Build], score: Json) -> Json {
     json!({
         "energy": Each(run.er.iter().enumerate().map(|(who, &er)| energy(f, trace, who, er))),
         "erRolls": Each(team.iter().zip(&run.er).map(rolls)),
+        "gameRows": Each(said.game_rows.iter().map(|rows| Each(rows.iter()))),
         "members": Each(f.members.iter().map(|m| m.resonator.name)),
         "presses": Each(said.presses.iter().map(|p| pressed(p))),
         "rows": rows,

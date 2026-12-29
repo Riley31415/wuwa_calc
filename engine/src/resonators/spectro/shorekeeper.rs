@@ -1,3 +1,4 @@
+use crate::buffs::{B1505, buff, line};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -14,15 +15,21 @@ use crate::weapons::standard::VARIATION;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-const fn realm_life(seconds: i32) -> Gear {
-    Gear { duration: Duration::Frames(60 * seconds), ..BUFF }
-}
-static REALM_LIFE: Gear = realm_life(30);
-static REALM_LIFE_S1: Gear = realm_life(40);
-static OUTER_REALM: Gear = Gear { name: "Shorekeeper: Outer Stellarealm", ..BUFF };
-static INNER_REALM: Gear = Gear { name: "Shorekeeper: Inner Stellarealm", stats: &[(CritRate, 12.5, ANY)], ..BUFF };
-static SUPERNAL_REALM: Gear =
-    Gear { name: "Shorekeeper: Supernal Stellarealm", stats: &[(CritRate, 12.5, ANY), (CritDmg, 25.0, ANY)], ..BUFF };
+static REALM_LIFE: Gear = Gear { rows: rows(&["1505402004"]), duration: Duration::Frames(60 * 30), ..BUFF };
+static REALM_LIFE_S1: Gear = Gear { rows: rows(&["1505402044"]), duration: Duration::Frames(60 * 40), ..BUFF };
+static OUTER_REALM: Gear = Gear { name: "Shorekeeper: Outer Stellarealm", rows: rows(&["1505401001"]), ..BUFF };
+static INNER_REALM: Gear = Gear {
+    name: "Shorekeeper: Inner Stellarealm",
+    rows: rows(&["1505401002", "1505402120"]),
+    stats: &[(CritRate, 12.5, ANY)],
+    ..BUFF
+};
+static SUPERNAL_REALM: Gear = Gear {
+    name: "Shorekeeper: Supernal Stellarealm",
+    rows: rows(&["1505401003", "1505402120", "1505402130"]),
+    stats: &[(CritRate, 12.5, ANY), (CritDmg, 25.0, ANY)],
+    ..BUFF
+};
 const REALMS: [G; 3] = [&OUTER_REALM, &INNER_REALM, &SUPERNAL_REALM];
 fn realm_stage(f: &Fight) -> usize {
     REALMS.iter().position(|realm| f.team_stacks(realm) > 0).map_or(0, |i| i + 1)
@@ -34,6 +41,7 @@ fn end_realm(f: &mut Fight) {
 }
 static REALM_HEALS: Gear = Gear {
     name: "Shorekeeper: Stellarealm (heals)",
+    rows: rows(&["1505009005"]),
     tick: Some(Tick {
         every: Every::Frames(60 * 3),
         first: Some(1.2),
@@ -64,16 +72,18 @@ static CONSUMED_STARS: [Action; 5] = [
     butterfly("Forte - Flare Star Butterfly 5", &[Bullet { at: At::Frame(56), ..FLARE_STAR }]),
 ];
 
-const fn collapsed_core(name: &'static str) -> Gear {
-    let tick = Tick { every: Every::Frames(60 * 6), fire: Fire::Play(&BUTTERFLY), ..TICK };
-    Gear { name, duration: Duration::Frames(60 * 6), tick: Some(tick), ..BUFF }
-}
+const COLLAPSED_CORE: Gear = Gear {
+    rows: rows(&["bullet 1505099001"]),
+    duration: Duration::Frames(60 * 6),
+    tick: Some(Tick { every: Every::Frames(60 * 6), fire: Fire::Play(&BUTTERFLY), ..TICK }),
+    ..BUFF
+};
 static CORES: [Gear; 5] = [
-    collapsed_core("Collapsed Core 1"),
-    collapsed_core("Collapsed Core 2"),
-    collapsed_core("Collapsed Core 3"),
-    collapsed_core("Collapsed Core 4"),
-    collapsed_core("Collapsed Core 5"),
+    Gear { name: "Collapsed Core 1", ..COLLAPSED_CORE },
+    Gear { name: "Collapsed Core 2", ..COLLAPSED_CORE },
+    Gear { name: "Collapsed Core 3", ..COLLAPSED_CORE },
+    Gear { name: "Collapsed Core 4", ..COLLAPSED_CORE },
+    Gear { name: "Collapsed Core 5", ..COLLAPSED_CORE },
 ];
 fn collapse_core(f: &mut Fight) {
     match CORES.iter().find(|core| !f.is_held(core)) {
@@ -203,7 +213,7 @@ static DISCERNMENT: Action = Action {
     holds: &[&SUPERNAL_REALM],
     bullets: HEALING,
     gear: Gear {
-        stats: &[(CritRate, 100.0, ANY)],
+        stats: &[line(B1505, "1505402141")],
         on_cast: Some(|f| {
             if f.is_held(&S1) {
                 return;
@@ -225,19 +235,21 @@ static BINARY_BUTTERFLY: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[team(&SHOREKEEPER_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static SHOREKEEPER_OUTRO: Gear =
-    Gear { name: "Shorekeeper: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 15.0, ANY)], ..BUFF };
+static SHOREKEEPER_OUTRO: Gear = Gear { name: "Shorekeeper: Outro", ..buff(B1505, "2002202312") };
 
 static INHERENT_1: Gear = Gear { name: "Inherent: Life Entwined", ..PIECE };
-const SELF_GRAVITATION: Gear = Gear {
+
+const IN_REALM: Trigger = Trigger::If(|f| realm_stage(f) > 0);
+static ROVER_GRAVITATION: Gear = Gear {
     name: "Inherent: Self Gravitation",
-    stats: &[(ER, 10.0, ANY)],
-    when: Trigger::If(|f| realm_stage(f) > 0),
-    ..BUFF
+    duration: Duration::Frames(0),
+    when: IN_REALM,
+    ..buff(B1505, "1505701003")
 };
-static ROVER_GRAVITATION: Gear = SELF_GRAVITATION;
 static INHERENT_2: Gear = Gear {
-    worn: true,
+    name: "Inherent: Self Gravitation",
+    duration: Duration::Frames(0),
+    when: IN_REALM,
     every_cast: Some(|f| {
         if realm_stage(f) > 0
             && let Some(rover) = rover_on_team(f)
@@ -245,28 +257,29 @@ static INHERENT_2: Gear = Gear {
             f.apply_on(rover, &ROVER_GRAVITATION, 1);
         }
     }),
-    ..SELF_GRAVITATION
+    ..buff(B1505, "1505701002").worn()
 };
 
 static S1: Gear = Gear { name: "Shorekeeper S1: Unspoken Conjecture", ..PIECE };
 static S2: Gear = Gear { name: "Shorekeeper S2: Night's Gift and Refusal", ..PIECE };
-static S2_TEAM: Gear =
-    Gear { name: "Shorekeeper S2: Night's Gift and Refusal", stats: &[(BonusAtk, 40.0, ANY)], ..BUFF };
+static S2_TEAM: Gear = Gear { name: "Shorekeeper S2: Night's Gift and Refusal", ..buff(B1505, "1505402140") };
 static S3: Gear = Gear {
     name: "Shorekeeper S3: Infinity Awaits Me",
+    rows: rows(&["1505702004"]),
     at_cast: &[Change { when: Trigger::Action(&[&END_LOOP]), gains: &[(Concerto, 2000.0)], ..CHANGE }],
     ..PIECE
 };
 static S4: Gear = Gear {
     name: "Shorekeeper S4: Overflowing Quietude",
-    stats: &[(HealingBonus, 70.0, ANY)],
+    duration: Duration::Frames(0),
     when: Trigger::Action(&[&CHAOS_THEORY]),
-    ..PIECE
+    ..buff(B1505, "1505402143").worn()
 };
 static S5: Gear = Gear { name: "Shorekeeper S5: Echoes in Silence", ..PIECE };
 static S6: Gear = Gear {
     name: "Shorekeeper S6: To the New World",
-    stats: &[(MulMv, 42.0, ANY), (CritDmg, 500.0, ANY)],
+    rows: rows(&["S6", "1505402142"]),
+    stats: &[line(B1505, "S6"), line(B1505, "1505402142")],
     when: Trigger::Action(&[&DISCERNMENT]),
     ..PIECE
 };

@@ -1,3 +1,4 @@
+use crate::buffs;
 use crate::buffs::{B1205, buff, line};
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -10,7 +11,8 @@ use crate::weapons::sword::BLAZING_BRILLIANCE;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static TRUE_SIGHT: Gear = Gear { name: "Changli: True Sight", duration: Duration::Frames(60 * 12), ..BUFF };
+static TRUE_SIGHT: Gear =
+    Gear { name: "Changli: True Sight", rows: rows(&["1205000001"]), duration: Duration::Frames(60 * 12), ..BUFF };
 const GIVES_TRUE_SIGHT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&TRUE_SIGHT)], ..CHANGE }], ..BULLET };
 
@@ -95,7 +97,11 @@ static MHA: Action = Action {
 const TRUE_SIGHT_ATTACK: Action = Action {
     node: Node::Skill,
     holds: &[&TRUE_SIGHT],
-    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
+    bullets: &[Bullet {
+        at: At::Effect(Forte1),
+        at_hit: &[Change { when: Trigger::Held(&S2), gives: &[own(&PURSUIT_OF_DESIRES)], ..CHANGE }],
+        ..BULLET
+    }],
     ..ACTION
 };
 static CONQUEST: Action = Action {
@@ -166,20 +172,38 @@ static STRATEGY_OF_DUALITY: Action = Action {
     ..ACTION
 };
 
+const TRUE_SIGHT_ATTACKS: Trigger = Trigger::Action(&[&CONQUEST, &CHARGE, &MIDAIR_CHARGE]);
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Secret Strategist",
-    apply: Some(|f, row| {
-        if f.runs_any(&[&CONQUEST, &CHARGE, &MIDAIR_CHARGE]) {
-            row.add(DmgBonus, 5.0 * f.forte(1), FUSION);
-        }
-    }),
+    rows: rows(&["1205301004", "1205301005", "1205301006", "1205301007"]),
+    pays: &[
+        Pay {
+            when: Trigger::All(&[TRUE_SIGHT_ATTACKS, Trigger::If(|f| f.forte(1) >= 1.0)]),
+            stats: &[line(B1205, "1205301004")],
+            ..PAY
+        },
+        Pay {
+            when: Trigger::All(&[TRUE_SIGHT_ATTACKS, Trigger::If(|f| f.forte(1) >= 2.0)]),
+            stats: &[line(B1205, "1205301005")],
+            ..PAY
+        },
+        Pay {
+            when: Trigger::All(&[TRUE_SIGHT_ATTACKS, Trigger::If(|f| f.forte(1) >= 3.0)]),
+            stats: &[line(B1205, "1205301006")],
+            ..PAY
+        },
+        Pay {
+            when: Trigger::All(&[TRUE_SIGHT_ATTACKS, Trigger::If(|f| f.forte(1) >= 4.0)]),
+            stats: &[line(B1205, "1205301007")],
+            ..PAY
+        },
+    ],
     ..PIECE
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Sweeping Force",
-    stats: &[line(B1205, "1205301002"), line(B1205, "1205301003")],
     when: Trigger::Action(&[&FLAMING_SACRIFICE, &RADIANCE_OF_FEALTY]),
-    ..PIECE
+    ..buffs!(B1205, "1205301002", "1205301003").worn()
 };
 static FIERY_FEATHER: Gear = Gear {
     name: "Changli: Fiery Feather",
@@ -187,14 +211,11 @@ static FIERY_FEATHER: Gear = Gear {
     lost_after: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..buff(B1205, "1205301001")
 };
-static CHANGLI_OUTRO: Gear = Gear {
-    name: "Changli: Outro",
-    stats: &[line(B1205, "2002202011"), line(B1205, "2002202012")],
-    ..buff(B1205, "2002202011")
-};
+static CHANGLI_OUTRO: Gear = Gear { name: "Changli: Outro", ..buffs!(B1205, "2002202011", "2002202012") };
 
 static S1: Gear = Gear {
     name: "Changli S1: Hidden Thoughts",
+    rows: rows(&["1205900102"]),
     stats: &[line(B1205, "1205900102")],
     when: Trigger::Action(&[&TRIPARTITE_FLAMES, &CONQUEST, &CHARGE, &MIDAIR_CHARGE, &FLAMING_SACRIFICE]),
     ..PIECE
@@ -202,15 +223,13 @@ static S1: Gear = Gear {
 static PURSUIT_OF_DESIRES: Gear = Gear { name: "Changli S2: Pursuit of Desires", ..buff(B1205, "1205900201") };
 static S2: Gear = Gear {
     name: "Changli S2: Pursuit of Desires",
-    at_cast: &[Change {
-        when: Trigger::Action(&[&CONQUEST, &CHARGE, &MIDAIR_CHARGE, &RADIANCE_OF_FEALTY]),
-        gives: &[own(&PURSUIT_OF_DESIRES)],
-        ..CHANGE
-    }],
+    rows: rows(&["1205900210"]),
+    at_cast: &[Change { when: Trigger::Action(&[&RADIANCE_OF_FEALTY]), gives: &[own(&PURSUIT_OF_DESIRES)], ..CHANGE }],
     ..PIECE
 };
 static S3: Gear = Gear {
     name: "Changli S3: Learned Secrets",
+    rows: rows(&["1205900301"]),
     stats: &[line(B1205, "1205900301")],
     when: Trigger::Action(&[&RADIANCE_OF_FEALTY]),
     ..PIECE
@@ -218,18 +237,19 @@ static S3: Gear = Gear {
 static POLISHED_WORDS: Gear = Gear { name: "Changli S4: Polished Words", ..buff(B1205, "1205900401") };
 static S4: Gear = Gear {
     name: "Changli S4: Polished Words",
-    grants: &[Change { when: Trigger::Action(&[&OBEDIENCE_OF_RULES]), gives: &[team(&POLISHED_WORDS)], ..CHANGE }],
+    rows: rows(&["1205900410"]),
+    at_cast: &[Change { when: Trigger::Action(&[&OBEDIENCE_OF_RULES]), gives: &[team(&POLISHED_WORDS)], ..CHANGE }],
     ..PIECE
 };
 static S5: Gear = Gear {
     name: "Changli S5: Sacrificed Gains",
+    rows: rows(&["S5", "1205900501"]),
     stats: &[line(B1205, "S5"), line(B1205, "1205900501")],
     when: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..PIECE
 };
 static S6: Gear = Gear {
     name: "Changli S6: Realized Plans",
-    stats: &[line(B1205, "1205900601")],
     when: Trigger::Action(&[
         &TRIPARTITE_FLAMES,
         &CONQUEST,
@@ -238,10 +258,10 @@ static S6: Gear = Gear {
         &FLAMING_SACRIFICE,
         &RADIANCE_OF_FEALTY,
     ]),
-    ..PIECE
+    ..buff(B1205, "1205900601").worn()
 };
 
-static MATRIX: Gear = Gear { name: "Changli: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Gear = Gear { name: "Changli: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
 pub static CHANGLI_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Changli",

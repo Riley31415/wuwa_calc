@@ -50,8 +50,9 @@ static S5: Gear = Gear { name: "Sanhua S5: Unraveling Fate", when: BURSTS, ..buf
 - `.worn()` makes it a piece, for a row that is there for good
 - `line` is a row's stat alone, for a `Pay`, or beside a stat the import lacks. a row of several stats fails the build
   there
-- what a gear names (`rows`) is read from its source by `tests/rows.rs` and costs a fight nothing. a row the import has
-  must be read with one of these three, so a kit differs from it only by a field it writes
+- what a gear names is its `rows`, which no fight reads: `tests/rows.rs` checks them in the source, and a traced fight
+  says them for the page (`docs/engine/pages.md` # the report of a fight). a row the import has must be read with one
+  of these three, so a kit differs from it only by a field it writes
 - `"S5"` is what a sequence multiplies its moves' rates by, `"S3 12101201"` where each skill has its own. the engine
   adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on a move no other `MulMv` is on
 - before using a row, read what it asks for: `src/phrololab/buffs.py <slug> --show` in wuwa_extract

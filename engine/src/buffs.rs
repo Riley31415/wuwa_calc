@@ -13,6 +13,9 @@ pub struct Row {
 type Table = &'static [(&'static str, Row)];
 
 const fn row(of: Table, id: &str) -> Row {
+    at(of, id).1
+}
+const fn at(of: Table, id: &str) -> &'static (&'static str, Row) {
     let mut i = 0;
     while i < of.len() {
         let (a, b) = (of[i].0.as_bytes(), id.as_bytes());
@@ -23,7 +26,7 @@ const fn row(of: Table, id: &str) -> Row {
             k += 1;
         }
         if same {
-            return of[i].1;
+            return &of[i];
         }
         i += 1;
     }
@@ -32,9 +35,9 @@ const fn row(of: Table, id: &str) -> Row {
 
 // Its stats are paid for each stack where it has more than one.
 pub const fn buff(of: Table, id: &str) -> Gear {
-    let row = row(of, id);
+    let (id, row) = at(of, id);
     Gear {
-        rows: rows(&[id]),
+        rows: std::slice::from_ref(id),
         max_stacks: row.stacks,
         duration: Duration::Frames(row.frames),
         expires_by: row.expires_by,

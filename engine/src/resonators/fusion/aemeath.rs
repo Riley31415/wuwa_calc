@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1210, buff, line};
 use crate::echoes::lahairoi::{SIGILLUM, SIGILLUM_MAINSLOT, TRAILBLAZING_STAR};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -9,8 +11,8 @@ use crate::weapons::sword::EVERBRIGHT_POLESTAR;
 
 const AEMEATH_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 
-static AEMEATH_FORM: Gear = Gear { name: "Aemeath: Aemeath Form", ..BUFF };
-static MECH_FORM: Gear = Gear { name: "Aemeath: Mech Form", ..BUFF };
+static AEMEATH_FORM: Gear = Gear { name: "Aemeath: Aemeath Form", rows: rows(&["1210011002"]), ..BUFF };
+static MECH_FORM: Gear = Gear { name: "Aemeath: Mech Form", rows: rows(&["1210011001"]), ..BUFF };
 const TO_MECH: Change = Change { takes: &[own(&AEMEATH_FORM)], gives: &[own(&MECH_FORM)], ..CHANGE };
 const TO_AEMEATH: Change = Change { takes: &[own(&MECH_FORM)], gives: &[own(&AEMEATH_FORM)], ..CHANGE };
 const AEMEATH: Action = Action { holds: &[&AEMEATH_FORM], ..AEMEATH_ACTION };
@@ -18,9 +20,14 @@ const MECH: Action = Action { holds: &[&MECH_FORM], ..AEMEATH_ACTION };
 const AEMEATH_BASIC: Action = Action { input_priority: 1, ..AEMEATH };
 const MECH_BASIC: Action = Action { input_priority: 1, ..MECH };
 
-static SERAPHIC_DUO: Gear = Gear { name: "Aemeath: Seraphic Duo", duration: Duration::Frames(60 * 5), ..BUFF };
+static SERAPHIC_DUO: Gear = Gear {
+    name: "Aemeath: Seraphic Duo",
+    rows: rows(&["1210024001", "passive 1210024003", "1210024009"]),
+    duration: Duration::Frames(60 * 5),
+    lost_on: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE, &FINALE]),
+    ..BUFF
+};
 const GIVES_DUO: Gear = Gear { at_cast: &[Change { gives: &[own(&SERAPHIC_DUO)], ..CHANGE }], ..BUFF };
-const SPENDS_DUO: Change = Change { takes: &[own(&SERAPHIC_DUO)], ..CHANGE };
 
 const EVENT: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 fn lays(f: &mut Fight) {
@@ -30,16 +37,18 @@ fn lays(f: &mut Fight) {
         lay_shifting(f, &RUPTURE_SHIFTING);
     }
 }
-const LAY_COOLDOWN: Gear = Gear { name: "Aemeath: lay cooldown", duration: Duration::Frames(60 * 3), ..BUFF };
+const fn lay_cooldown(rows: Rows) -> Gear {
+    Gear { name: "Aemeath: lay cooldown", rows, duration: Duration::Frames(60 * 3), ..BUFF }
+}
 static LAY_COOLDOWNS: [(&Action, Gear); 8] = [
-    (&ABA3, LAY_COOLDOWN),
-    (&ABA4, LAY_COOLDOWN),
-    (&MBA3, LAY_COOLDOWN),
-    (&MBA4, LAY_COOLDOWN),
-    (&ARMAMENT_MERGE, LAY_COOLDOWN),
-    (&CALL_OF_DAWN, LAY_COOLDOWN),
-    (&SONGS_ACROSS_THE_UNIVERSE, LAY_COOLDOWN),
-    (&DEBUT_OF_METEORIC_RADIANCE, LAY_COOLDOWN),
+    (&ABA3, lay_cooldown(rows(&["passive 1210073001", "passive 1210073101"]))),
+    (&ABA4, lay_cooldown(rows(&["passive 1210073002", "passive 1210073102"]))),
+    (&MBA3, lay_cooldown(rows(&["passive 1210073003", "passive 1210073103"]))),
+    (&MBA4, lay_cooldown(rows(&["passive 1210073004", "passive 1210073104"]))),
+    (&ARMAMENT_MERGE, lay_cooldown(rows(&["passive 1210073007", "passive 1210073107"]))),
+    (&CALL_OF_DAWN, lay_cooldown(rows(&["passive 1210073006", "passive 1210073106"]))),
+    (&SONGS_ACROSS_THE_UNIVERSE, lay_cooldown(rows(&["passive 1210073005", "passive 1210073105"]))),
+    (&DEBUT_OF_METEORIC_RADIANCE, lay_cooldown(rows(&["passive 1210073015", "passive 1210073115"]))),
 ];
 const LAYS: &[Bullet] = &[Bullet {
     at: At::BehindEach(5),
@@ -242,7 +251,7 @@ static DUET_OVERTURE: Action = Action {
         Bullet { at: At::Frame(180), at_hit: DUET_DETONATES, ..EVENT },
     ],
     holds: &[&SERAPHIC_DUO, &AEMEATH_FORM],
-    gear: Gear { at_cast: &[TO_MECH, SPENDS_DUO, FILLS_RATE], ..BUFF },
+    gear: Gear { at_cast: &[TO_MECH, FILLS_RATE], ..BUFF },
     ..DUET
 };
 static DUET_ENCORE: Action = Action {
@@ -254,7 +263,7 @@ static DUET_ENCORE: Action = Action {
         Bullet { at: At::Frame(145), at_hit: DUET_DETONATES, ..EVENT },
     ],
     holds: &[&SERAPHIC_DUO, &MECH_FORM],
-    gear: Gear { at_cast: &[TO_AEMEATH, SPENDS_DUO, FILLS_RATE], ..BUFF },
+    gear: Gear { at_cast: &[TO_AEMEATH, FILLS_RATE], ..BUFF },
     ..DUET
 };
 static SERAPHIC_DUET: Action = Action {
@@ -336,20 +345,20 @@ static FINALE: Action = Action {
     needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     casts: &[(Forte3, -4.0)],
     holds: &[&UNBOUND],
-    gear: Gear {
-        at_cast: &[TO_AEMEATH, SPENDS_DUO, Change { takes: &[own(&INSTANT_RESPONSE), own(&BRILLIANCE)], ..CHANGE }],
-        ..BUFF
-    },
+    gear: Gear { at_cast: &[TO_AEMEATH], ..BUFF },
     ..AEMEATH_ACTION
 };
 static UNBOUND: Gear = Gear {
     name: "Aemeath: Heavenfall Edict - Unbound",
+    rows: rows(&["1210022001"]),
     duration: Duration::Frames(60 * 60),
     lost_after: Trigger::Action(&[&FINALE]),
+    lost_with_it: &[&INSTANT_RESPONSE],
     ..BUFF
 };
 static STARDUST_RESONANCE: Gear = Gear {
     name: "Aemeath: Stardust Resonance",
+    rows: rows(&["1210074001", "1210074003"]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 30),
     pays: &[
@@ -366,11 +375,13 @@ static STARDUST_RESONANCE: Gear = Gear {
 const SECOND_CHARGES: Trigger = Trigger::Action(&[&AHA2, &MHA2]);
 static INSTANT_RESPONSE: Gear = Gear {
     name: "Aemeath: Instant Response",
+    rows: rows(&["1210021011", "1210021024"]),
     at_cast: &[Change {
         when: Trigger::All(&[SECOND_CHARGES, Trigger::Held(&UNBOUND)]),
         gains: &[(Forte2, 20000.0)],
         ..CHANGE
     }],
+    lost_on: Trigger::Action(&[&FINALE]),
     lost_after: SECOND_CHARGES,
     ..BUFF
 };
@@ -395,6 +406,7 @@ static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
 };
 static STARLUME: Gear = Gear {
     name: "Aemeath: Starlume Acceleration",
+    rows: rows(&["1210021015", "1210021016"]),
     duration: Duration::Frames(60 * 15),
     at_cast: &[Change { when: Trigger::Action(&[&OVERDRIVE]), gains: &[(Forte3, 1.0)], ..CHANGE }],
     lost_after: Trigger::Action(&[&OVERDRIVE]),
@@ -418,31 +430,54 @@ static SILENT_PROTECTION: Action = Action {
     },
     ..AEMEATH_ACTION
 };
-const SILENT_PROTECTION_BUFF: Gear = Gear {
-    max_stacks: 2,
+static SILENT_PROTECTION_RAISED: Gear = Gear {
+    name: "Aemeath: Outro (inflicted)",
+    rows: rows(&["2002204006"]),
     duration: Duration::Frames(60 * 20),
-    apply: Some(|f, row| row.add(Amp, if f.stacks == 2 { 20.0 } else { 10.0 }, ANY)),
+    ..BUFF
+};
+const SILENT_PROTECTION_BUFF: Gear = Gear {
+    duration: Duration::Frames(60 * 20),
+    pays: &[
+        Pay {
+            when: Trigger::Not(&Trigger::Held(&SILENT_PROTECTION_RAISED)),
+            stats: &[line(B1210, "2002204002")],
+            ..PAY
+        },
+        Pay { when: Trigger::Held(&SILENT_PROTECTION_RAISED), stats: &[line(B1210, "2002204003")], ..PAY },
+    ],
+    lost_with_it: &[&SILENT_PROTECTION_RAISED],
     ..BUFF
 };
 static SILENT_PROTECTION_RUPTURE: Gear = Gear {
     name: "Aemeath: Outro (rupture)",
+    rows: rows(&["2002204002", "2002204003", "2002204005"]),
     grants: &[Change {
         when: Trigger::Inflicts(&[&RUPTURE_SHIFTING]),
-        gives: &[own(&SILENT_PROTECTION_RUPTURE)],
+        gives: &[own(&SILENT_PROTECTION_RAISED)],
         ..CHANGE
     }],
     ..SILENT_PROTECTION_BUFF
 };
 static SILENT_PROTECTION_BURST: Gear = Gear {
     name: "Aemeath: Outro (burst)",
-    grants: &[Change { when: Trigger::Inflicts(&[&BURST]), gives: &[own(&SILENT_PROTECTION_BURST)], ..CHANGE }],
+    rows: rows(&["2002204002", "2002204003", "2002204004"]),
+    grants: &[Change { when: Trigger::Inflicts(&[&BURST]), gives: &[own(&SILENT_PROTECTION_RAISED)], ..CHANGE }],
     ..SILENT_PROTECTION_BUFF
 };
 
 static INHERENT_1: Gear =
-    Gear { name: "Inherent: Before All Sounds", stats: &[(Amp, 200.0, ANY)], when: INSTANT_HEAVY, ..PIECE };
+    Gear { name: "Inherent: Before All Sounds", when: INSTANT_HEAVY, ..buff(B1210, "1210075001").worn() };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Between the Stars",
+    rows: rows(&[
+        "passive 1210075011",
+        "passive 1210075012",
+        "passive 1210075013",
+        "passive 1210075014",
+        "passive 1210075020",
+        "passive 1210075111",
+    ]),
     every_hit: Some(|f| {
         let (stars, met) = if f.is_held(&MODE_BURST) {
             (&BETWEEN_THE_STARS_BURST, f.applied_by(&BURST, f.active) > 0)
@@ -457,35 +492,46 @@ static INHERENT_2: Gear = Gear {
     ..PIECE
 };
 // The stacks are a bitmask: one bit per team slot that has triggered it.
-fn between_the_stars(f: &Fight, row: &mut Payment, full: u32) {
+fn between_the_stars(f: &Fight, row: &mut Payment, full: u32, each: StatLine, finale: StatLine) {
     let slots = f.stacks.count_ones().min(full);
-    let amp = if f.runs(&FINALE) { 25.0 } else { 0.0 };
+    let paid = |slots: u32| [(each.0, each.1 * slots as f64, each.2)];
+    let pays_finale = |row: &mut Payment| {
+        if f.runs(&FINALE) {
+            row.pay(&[finale], 1.0);
+        }
+    };
     if f.is_held(&S3) {
-        row.credit(&S3, |row| row.pay(&[(CritDmg, 60.0, ANY), (Amp, amp, ANY)], 1.0));
+        row.credit(&S3, |row| {
+            row.pay(&paid(full), 1.0);
+            pays_finale(row);
+        });
         return;
     }
-    row.add(CritDmg, (60 / full * slots) as f64, ANY);
+    row.pay(&paid(slots), 1.0);
     if slots == full {
-        row.add(Amp, amp, ANY);
+        pays_finale(row);
     }
 }
 static BETWEEN_THE_STARS_RUPTURE: Gear = Gear {
     name: "Inherent: Between the Stars (rupture)",
+    rows: rows(&["1210075016", "1210075017"]),
     shows: Shows::Bits(3),
     max_stacks: 1 + 2 + 4,
-    apply: Some(|f, row| between_the_stars(f, row, 3)),
+    apply: Some(|f, row| between_the_stars(f, row, 3, line(B1210, "1210075016"), line(B1210, "1210075017"))),
     ..BUFF
 };
 static BETWEEN_THE_STARS_BURST: Gear = Gear {
     name: "Inherent: Between the Stars (burst)",
+    rows: rows(&["1210075116", "1210075117"]),
     shows: Shows::Bits(2),
     max_stacks: 1 + 2 + 4,
-    apply: Some(|f, row| between_the_stars(f, row, 2)),
+    apply: Some(|f, row| between_the_stars(f, row, 2, line(B1210, "1210075116"), line(B1210, "1210075117"))),
     ..BUFF
 };
 
 static MODE_RUPTURE: Gear = Gear {
     name: "Resonance Mode - Tune Rupture",
+    rows: rows(&["passive 1210072051", "passive 1210072052"]),
     at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     every_hit: Some(|f| {
         if broke_into(f, &RUPTURE_INTERFERED) {
@@ -497,10 +543,16 @@ static MODE_RUPTURE: Gear = Gear {
     }),
     ..PIECE
 };
-static RUPTUROUS_TRAIL: Gear =
-    Gear { name: "Aemeath: Rupturous Trail", max_stacks: 30, duration: Duration::Frames(60 * 30), ..BUFF };
+static RUPTUROUS_TRAIL: Gear = Gear {
+    name: "Aemeath: Rupturous Trail",
+    rows: rows(&["1210072001"]),
+    max_stacks: 30,
+    duration: Duration::Frames(60 * 30),
+    ..BUFF
+};
 static RELEASED_TRAIL: Gear = Gear {
     name: "Aemeath: Rupturous Trail (released)",
+    rows: rows(&["1210072021"]),
     max_stacks: 60,
     duration: Duration::Frames(60),
     stats: &[(MulMv, 4.0, ANY)],
@@ -510,6 +562,7 @@ static RELEASED_TRAIL: Gear = Gear {
 };
 static MODE_BURST: Gear = Gear {
     name: "Resonance Mode - Fusion Burst",
+    rows: rows(&["1210072004", "passive 1210072053"]),
     at_start: &[
         Change { gives: &[own(&BURST_CHECK)], ..CHANGE },
         Change { when: Trigger::Held(&S6), gives: &[team(&S6_CRIT)], ..CHANGE },
@@ -526,6 +579,7 @@ static MODE_BURST: Gear = Gear {
     ..PIECE
 };
 static BURST_CHECK: Gear = Gear {
+    rows: rows(&["1210072005"]),
     tick: Some(Tick {
         every: Every::Frames(12),
         fire: Fire::Now(|f| {
@@ -543,6 +597,7 @@ static BURST_CHECK: Gear = Gear {
 };
 static FUSION_TRAIL: Gear = Gear {
     name: "Aemeath: Fusion Trail",
+    rows: rows(&["1210072002", "1210072022", "1210072023", "1210072024", "1210072025"]),
     max_stacks: 30,
     duration: Duration::Frames(60 * 30),
     pays: &[
@@ -559,11 +614,13 @@ static FUSION_TRAIL: Gear = Gear {
 
 static BRILLIANCE: Gear = Gear {
     name: "Aemeath S1: Instant Response - Brilliance",
+    rows: rows(&["1210061006"]),
     at_cast: &[Change {
         when: Trigger::All(&[SECOND_CHARGES, Trigger::Not(&Trigger::Held(&UNBOUND))]),
         gains: &[(Forte2, 10000.0)],
         ..CHANGE
     }],
+    lost_on: Trigger::Action(&[&FINALE]),
     lost_after: SECOND_CHARGES,
     ..BUFF
 };
@@ -573,16 +630,18 @@ const INSTANT_HEAVY: Trigger = Trigger::All(&[
 ]);
 static S1: Gear = Gear {
     name: "Aemeath S1: Gilded Glimmer of the First Dawn",
+    rows: rows(&["1210061004", "1210061005", "1210061007"]),
     at_start: &[Change { gives: &[own(&BRILLIANCE), own(&INSTANT_RESPONSE)], ..CHANGE }],
-    stats: &[(CritDmg, 300.0, ANY)],
+    stats: &[line(B1210, "1210061007")],
     when: INSTANT_HEAVY,
     ..PIECE
 };
 const DUET_BURST_IN_S2: Trigger = Trigger::All(&[Trigger::Action(&[&DUET_BURST]), Trigger::Held(&S2)]);
 static S2: Gear = Gear {
     name: "Aemeath S2: Downy Notes of Snowfluff",
+    rows: rows(&["S2", "1210062003"]),
     pays: &[
-        Pay { when: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE]), stats: &[(MulMv, 100.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&DUET_OVERTURE, &DUET_ENCORE]), stats: &[line(B1210, "S2")], ..PAY },
         Pay { when: Trigger::Action(&[&DUET_RUPTURE]), stats: &[(MulMv, 40.0, ANY)], ..PAY },
         Pay { when: Trigger::Action(&[&DUET_RUPTURE_STARDUST]), stats: &[(MulMv, 30.0, ANY)], ..PAY },
     ],
@@ -590,14 +649,16 @@ static S2: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Aemeath S3: Fervor Sightly Burns Bright as New",
+    rows: rows(&["S3"]),
     pays: &[
-        Pay { when: Trigger::Action(&[&FINALE]), stats: &[(MulMv, 100.0, ANY)], ..PAY },
-        Pay { when: Trigger::Action(&[&OVERDRIVE]), stats: &[(MulMv, 40.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&FINALE]), stats: &[line(B1210, "S3 12101202")], ..PAY },
+        Pay { when: Trigger::Action(&[&OVERDRIVE]), stats: &[line(B1210, "S3 12101201")], ..PAY },
     ],
     ..PIECE
 };
 static S4: Gear = Gear {
     name: "Aemeath S4: Ethereal Waltz on Binary Tides",
+    rows: rows(&["1210064002"]),
     at_cast: &[Change {
         when: Trigger::Action(&[
             &SONGS_ACROSS_THE_UNIVERSE,
@@ -614,22 +675,22 @@ static S4: Gear = Gear {
 };
 static ETHEREAL_WALTZ: Gear = Gear {
     name: "Aemeath S4: Ethereal Waltz on Binary Tides",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1210, "1210064003", "1210064004", "1210064005", "1210064006", "1210064007", "1210064008")
 };
 static S5: Gear = Gear { name: "Aemeath S5: Voyage to the Astral Shore", ..PIECE };
 // The 140 UniqueAmp1 is a fixed 80%/275% crit averaged out (0.2 + 0.8 x 2.75 = 2.4): Tune Rupture DMG has no subtype to
 // scope a crit to.
 static S6: Gear = Gear {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",
+    rows: rows(&["1210066002", "1210066004", "1210066005", "1210066008"]),
     every_cast: Some(|f| f.raise_max(if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 30)),
-    stats: &[(DamageReduce, -40.0, LIBERATION)],
+    stats: &[line(B1210, "1210066008")],
     pays: &[Pay { when: Trigger::Action(&[&DUET_RUPTURE, &STARBURST]), stats: &[(UniqueAmp1, 140.0, ANY)], ..PAY }],
     ..PIECE
 };
 static S6_CRIT: Gear = Gear {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",
+    rows: rows(&["1210066003"]),
     stats: &[(CritRate, 80.0, FUSION_BURST), (CritDmg, 275.0, FUSION_BURST)],
     ..BUFF
 };

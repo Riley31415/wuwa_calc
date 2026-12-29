@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1206, buff};
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{DRAGON_OF_DIRGE, DRAGON_OF_DIRGE_MAINSLOT, TIDEBREAKING};
@@ -11,7 +13,8 @@ use crate::weapons::sword::UNFLICKERING_VALOR;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static INTERLUDE_APPLAUSE: Gear = Gear { name: "Brant: Interlude Applause", lost_on_swap: true, ..BUFF };
+static INTERLUDE_APPLAUSE: Gear =
+    Gear { name: "Brant: Interlude Applause", rows: rows(&["1206008001", "1206008002"]), lost_on_swap: true, ..BUFF };
 static APPLAUD_FOR_ME: Action = Action {
     label: "Applaud for Me!",
     plays: &[play(M1206, "1206400 AM_SkillQTE_F")],
@@ -40,10 +43,7 @@ static TO_THE_HORIZON: Action = Action {
     label: "To the Horizon",
     plays: &[play(M1206, "1206300 AM_Burst_Fall")],
     end_position: Midair,
-    gear: Gear {
-        at_end: &[Change { takes: &[own(&THEATRICAL_MOMENT)], gives: &[own(&AFLAME), own(&MY_MOMENT)], ..CHANGE }],
-        ..BUFF
-    },
+    gear: Gear { at_end: &[Change { gives: &[own(&AFLAME), own(&MY_MOMENT)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static RETURNED_FROM_ASHES: Action = Action {
@@ -69,7 +69,6 @@ static RETURNED_FROM_ASHES: Action = Action {
                 f.queue(&ASHES_BLAST);
             }
         }),
-        at_end: &[Change { takes: &[own(&AFLAME), own(&MY_MOMENT)], gives: &[own(&THEATRICAL_MOMENT)], ..CHANGE }],
         ..BUFF
     },
     ..ACTION
@@ -210,50 +209,55 @@ static RHAPSODIC_RIFF: Action = Action {
 static BREAK: Action = Action { end_position: Midair, ..tune_break(90, 70, SWORD_BREAK) };
 
 const MIDAIR_ATTACKS: &[&Action] =
-    &[&MA1, &MA1_CHARGED, &MA2, &MA2_CHARGED, &MA3, &MA1_FLIP, &MA2_FLIP, &MA3_FLIP, &MA4, &PLUNGE];
+    &[&MA1, &MA1_CHARGED, &MA2, &MA2_CHARGED, &MA3, &MA1_FLIP, &MA2_FLIP, &MA3_FLIP, &MA4];
 
 static AFLAME: Gear = Gear {
     name: "Brant: Aflame",
+    rows: rows(&["1206000300"]),
     duration: Duration::Frames(60 * 12),
     on_hit: Some(|f| {
         if let (Node::Normal | Node::Skill, Some(hit)) = (f.press.action.node(), f.hit()) {
             f.gain(&[(Forte1, hit.gives[Forte1])]);
         }
     }),
+    lost_after: Trigger::Action(&[&RETURNED_FROM_ASHES]),
+    lost_with_it: &[&MY_MOMENT],
     ..BUFF
 };
 static THEATRICAL_MOMENT: Gear = Gear {
     name: "Brant: Theatrical Moment",
-    converts: &[Convert { over: 150.0, per: 12.0, most: 1560.0, to: (FlatAtk, ANY), ..CONVERT }],
+    rows: rows(&["1206000400"]),
+    converts: &[Convert {
+        when: Trigger::Not(&Trigger::Held(&AFLAME)),
+        over: 150.0,
+        per: 12.0,
+        most: 1560.0,
+        to: (FlatAtk, ANY),
+        ..CONVERT
+    }],
     ..BUFF
 };
 static MY_MOMENT: Gear = Gear {
     name: "Brant: \"My\" Moment",
+    rows: rows(&["1206000401"]),
     converts: &[Convert { over: 150.0, per: 20.0, most: 2600.0, to: (FlatAtk, ANY), ..CONVERT }],
     ..BUFF
 };
-static OUTRO_BUFF: Gear = Gear {
-    name: "Brant: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 20.0, FUSION), (Amp, 25.0, SKILL)],
-    lost_on_swap: true,
-    ..BUFF
+static OUTRO_BUFF: Gear = Gear { name: "Brant: Outro", ..buffs!(B1206, "2002202811", "2002202812") };
+
+static INHERENT_1: Gear = Gear { name: "Inherent: Trial by Fire and Tide", ..buff(B1206, "1206000700").worn() };
+static INHERENT_2: Gear = Gear {
+    name: "Inherent: Voyager's Blaze",
+    rows: rows(&["1206990010", "1206000111", "1206000112", "1206000113", "1206000114"]),
+    stats: &[(HealingBonus, 20.0, ANY)],
+    ..PIECE
 };
 
-static INHERENT_1: Gear =
-    Gear { name: "Inherent: Trial by Fire and Tide", stats: &[(DmgBonus, 15.0, FUSION)], ..PIECE };
-static INHERENT_2: Gear = Gear { name: "Inherent: Voyager's Blaze", stats: &[(HealingBonus, 20.0, ANY)], ..PIECE };
-
-static BY_CURRENTS_AND_WINDS: Gear = Gear {
-    name: "Brant S1: By Currents and Winds",
-    max_stacks: 3,
-    duration: Duration::Frames(60 * 5),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
+static BY_CURRENTS_AND_WINDS: Gear =
+    Gear { name: "Brant S1: By Currents and Winds", expires_by: 0, ..buff(B1206, "1206999013") };
 static S1: Gear = Gear {
     name: "Brant S1: By Currents and Winds",
+    rows: rows(&["1206999010"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&MA1_FLIP, &MA2_FLIP, &MA3_FLIP]),
         gives: &[own(&BY_CURRENTS_AND_WINDS)],
@@ -267,9 +271,10 @@ static COURSE_BLAST: Action = Action {
     plays: &[play(M1206, "bullet 2002202815").apart()],
     ..ACTION
 };
-static COURSE_BLAST_GAP: Gear = Gear { duration: Duration::Frames(60), ..BUFF };
+static COURSE_BLAST_GAP: Gear = Gear { rows: rows(&["2002202814"]), duration: Duration::Frames(60), ..BUFF };
 static COURSE_BLASTS: Gear = Gear {
     name: "Brant S2: The Course is Set!",
+    rows: rows(&["2002202814"]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 20),
     on_dealt: Some(|f| {
@@ -284,30 +289,24 @@ static COURSE_BLASTS: Gear = Gear {
 };
 static S2: Gear = Gear {
     name: "Brant S2: For Smiles and Cheers",
-    stats: &[(CritRate, 30.0, ANY)],
     when: Trigger::Any(&[Trigger::Action(MIDAIR_ATTACKS), Trigger::Action(&[&RETURNED_FROM_ASHES])]),
     at_cast: &[Change {
         when: Trigger::Action(&[&THE_COURSE_IS_SET]),
         gives: &[next(&COURSE_BLASTS), next(&COURSE_BLASTS)],
         ..CHANGE
     }],
-    ..PIECE
+    ..buff(B1206, "1206999021").worn()
 };
 static S3: Gear = Gear {
     name: "Brant S3: Through Storms I Sail",
-    stats: &[(MulMv, 42.0, ANY)],
     when: Trigger::Action(&[&RETURNED_FROM_ASHES]),
-    ..PIECE
+    ..buff(B1206, "S3").worn()
 };
 static S4: Gear = Gear { name: "Brant S4: To Freedom I Sing", ..PIECE };
-static ACTORS_STAGE: Gear = Gear {
-    name: "Brant S5: All the World's an Actor's Stage",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(DmgBonus, 15.0, BASIC)],
-    ..BUFF
-};
+static ACTORS_STAGE: Gear = Gear { name: "Brant S5: All the World's an Actor's Stage", ..buff(B1206, "1206999052") };
 static S5: Gear = Gear {
     name: "Brant S5: All the World's an Actor's Stage",
+    rows: rows(&["1206999051"]),
     after_hit: &[Change { when: Trigger::Type(&[BASIC]), gives: &[own(&ACTORS_STAGE)], ..CHANGE }],
     ..PIECE
 };
@@ -321,12 +320,11 @@ static ASHES_BLAST: Action = Action {
 };
 static S6: Gear = Gear {
     name: "Brant S6: All the World's a Captain's Carnevale",
-    stats: &[(MulMv, 30.0, ANY)],
     when: Trigger::Action(MIDAIR_ATTACKS),
-    ..PIECE
+    ..buff(B1206, "S6").worn()
 };
 
-static MATRIX: Gear = Gear { name: "Brant: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Gear = Gear { name: "Brant: Matrix Buff", rows: rows(&[]), stats: matrix_stats!(25.0), ..PIECE };
 static BRANT_RESONATOR: Resonator = Resonator {
     gear: Gear {
         name: "Brant",
@@ -335,7 +333,7 @@ static BRANT_RESONATOR: Resonator = Resonator {
             if !f.is_held(&INTERLUDE_APPLAUSE) {
                 return;
             }
-            if f.runs_any(MIDAIR_ATTACKS) {
+            if f.runs_any(MIDAIR_ATTACKS) || f.runs(&PLUNGE) {
                 f.revoke(&INTERLUDE_APPLAUSE);
             } else {
                 f.chain_as(MA1_FLIP.press());

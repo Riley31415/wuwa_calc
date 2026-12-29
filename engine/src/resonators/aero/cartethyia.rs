@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1409, buff, line};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FLEURDELYS, FLEURDELYS_MAINSLOT, WINDWARD};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -11,11 +13,23 @@ const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 
 const SWORD_SHADOW: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
-static SWORD_OF_DIVINITY: Gear = Gear { name: "Cartethyia: Sword of Divinity's Shadow", ..SWORD_SHADOW };
-static SWORD_OF_DISCORD: Gear = Gear { name: "Cartethyia: Sword of Discord's Shadow", ..SWORD_SHADOW };
-static SWORD_OF_VIRTUE: Gear = Gear { name: "Cartethyia: Sword of Virtue's Shadow", ..SWORD_SHADOW };
+static SWORD_OF_DIVINITY: Gear = Gear {
+    name: "Cartethyia: Sword of Divinity's Shadow",
+    rows: rows(&["1409001022", "bullet 140901001"]),
+    ..SWORD_SHADOW
+};
+static SWORD_OF_DISCORD: Gear = Gear {
+    name: "Cartethyia: Sword of Discord's Shadow",
+    rows: rows(&["1409001023", "bullet 140901003"]),
+    ..SWORD_SHADOW
+};
+static SWORD_OF_VIRTUE: Gear = Gear {
+    name: "Cartethyia: Sword of Virtue's Shadow",
+    rows: rows(&["1409001021", "bullet 140901002"]),
+    ..SWORD_SHADOW
+};
 const SWORDS: [G; 3] = [&SWORD_OF_VIRTUE, &SWORD_OF_DIVINITY, &SWORD_OF_DISCORD];
-static SHADOWS: [Gear; 3] = [BUFF; 3];
+static SHADOWS: [Gear; 3] = [MARKER; 3];
 fn swords_held(f: &Fight) -> usize {
     SWORDS.iter().filter(|sword| f.is_held(sword)).count()
 }
@@ -40,13 +54,16 @@ fn take_sword(f: &mut Fight, sword: G) {
 
 static MANIFEST: Gear = Gear {
     name: "Cartethyia: Manifest",
+    rows: rows(&["1409001004"]),
     duration: Duration::Frames(60 * 12),
-    lost_with_it: &[&MAY_TEMPEST_READY],
+    lost_with_it: &[&MAY_TEMPEST_READY, &HEART_OF_VIRTUE, &MANDATE_OF_DIVINITY, &POWER_OF_DISCORD],
     ..BUFF
 };
 static MAY_TEMPEST_READY: Gear = Gear {
     name: "Fleurdelys: May Tempest Break the Tides Ready",
+    rows: rows(&["skill 1409253"]),
     duration: Duration::Frames(60 * 8),
+    lost_on: Trigger::Action(&[&MAY_TEMPEST]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -124,6 +141,7 @@ static BA2: Action = Action {
     label: "Sword to Carve My Forms 2",
     plays: &[play(M1409, "1409002 AM_Attack02")],
     after: &[&BA1, &PLUNGE0, &PLUNGE1, &PLUNGE2, &PLUNGE3, &SWORD_TO_MARK],
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&MANIFEST], ..on_input(&BA2, Input::SwapIn) };
@@ -131,12 +149,14 @@ static BA3: Action = Action {
     label: "Sword to Carve My Forms 3",
     plays: &[play(M1409, "1409003 AM_Attack03")],
     after: &[&BA2],
+    cast_position: Grounded,
     ..BASIC_ATTACK
 };
 static BA4: Action = Action {
     label: "Sword to Carve My Forms 4",
     plays: &[play(M1409, "1409004 AM_Attack04")],
     after: &[&BA3],
+    cast_position: Grounded,
     bullets: &[
         Bullet {
             at: At::Hit(4),
@@ -187,7 +207,6 @@ static SWORD_TO_BEAR: Action = Action {
     ],
     ..ACTION
 };
-const TAKES_BLESSING: Gear = Gear { at_cast: &[Change { takes: &[team(&WINDS_DIVINE_BLESSING)], ..CHANGE }], ..BUFF };
 static SWORD_TO_MARK: Action = Action {
     label: "Sword to Mark Tide's Trace",
     plays: &[play(M1409, "1409061 AM_QTE")],
@@ -198,7 +217,6 @@ static SWORD_TO_MARK: Action = Action {
         Bullet { at: At::Frame(60), commit: Some(35), on_hit: Some(|f| take_sword(f, &SWORD_OF_DISCORD)), ..MARK },
         Bullet { at: At::Frame(67), commit: Some(35), on_hit: Some(|f| leave_sword(f, &SWORD_OF_DISCORD)), ..MARK },
     ],
-    gear: TAKES_BLESSING,
     ..ACTION
 };
 
@@ -213,7 +231,7 @@ static TEMPEST1: Action = Action {
 static TEMPEST_DODGE_COUNTER: Action = Action {
     label: "Tempest",
     plays: &[play(M1409, "1409208 AM_Attack03_limitdodge")],
-    input_priority: 0,
+    input_priority: 11,
     ..IN_MANIFEST
 };
 static UPWARD_CUT: Action = Action {
@@ -280,14 +298,12 @@ static MAY_TEMPEST: Action = Action {
     input_priority: 2,
     holds: &[&MAY_TEMPEST_READY],
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(5), ..EROSION_BURST }],
-    gear: Gear { at_cast: &[Change { takes: &[own(&MAY_TEMPEST_READY)], ..CHANGE }], ..BUFF },
     ..IN_MANIFEST
 };
 static SWORD_TO_CALL: Action = Action {
     label: "Sword to Call for Freedom",
     plays: &[play(M1409, "1409061 AM_SkillQTE")],
     holds: &[&MANIFEST],
-    gear: TAKES_BLESSING,
     ..ACTION
 };
 static TEMPEST2: Action = Action {
@@ -325,7 +341,14 @@ static KNIGHTS_PRAYERS: Action = Action {
     kind: LIBERATION,
     plays: &[play(M1409, "1409052 AM_Bust01_Air")],
     bullets: &[
-        Bullet { at: At::Frame(154), at_hit: &[Change { gives: &[own(&MANIFEST)], ..CHANGE }], ..MARK },
+        Bullet {
+            at: At::Frame(154),
+            at_hit: &[
+                Change { gives: &[own(&MANIFEST)], ..CHANGE },
+                Change { when: Trigger::Held(&MANDATE_OF_DIVINITY), gives: &[enemy(&EROSION_HASTE)], ..CHANGE },
+            ],
+            ..MARK
+        },
         Bullet { at: At::Frame(198), mv: Some(0.0), ..BULLET },
     ],
     ..ACTION
@@ -341,16 +364,7 @@ static BLADE_OF_HOWLING_SQUALL: Action = Action {
         Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK },
         Bullet {
             at: At::Frame(200),
-            at_hit: &[Change {
-                takes: &[
-                    own(&MANIFEST),
-                    own(&HEART_OF_VIRTUE),
-                    own(&MANDATE_OF_DIVINITY),
-                    own(&POWER_OF_DISCORD),
-                    enemy(&EROSION_HASTE),
-                ],
-                ..CHANGE
-            }],
+            at_hit: &[Change { takes: &[own(&MANIFEST), enemy(&EROSION_HASTE)], ..CHANGE }],
             ..MARK
         },
         Bullet {
@@ -381,20 +395,29 @@ static CARTETHYIA_BREAK: Action = Action { input_priority: 0, lacks: &[&MANIFEST
 static FLEURDELYS_BREAK: Action =
     Action { input_priority: 0, holds: &[&MANIFEST], ..tune_break(94, 64, BROADBLADE_BREAK) };
 
-static HEART_OF_VIRTUE: Gear = Gear { name: "Cartethyia: Heart of Virtue", ..BUFF };
+static HEART_OF_VIRTUE: Gear =
+    Gear { name: "Cartethyia: Heart of Virtue", rows: rows(&["1409001031", "1409201001", "1409201011"]), ..BUFF };
 static MANDATE_OF_DIVINITY: Gear = Gear {
     name: "Cartethyia: Mandate of Divinity",
-    stats: &[(Amp, 50.0, AERO_EROSION)],
+    rows: rows(&["1409001032", "1409201002", "1409201012", "1409201022"]),
+    stats: &[line(B1409, "1409201012")],
+    when: Trigger::Held(&MANIFEST),
     at_cast: &[
         Change { when: Trigger::SwapOut, takes: &[enemy(&EROSION_HASTE)], ..CHANGE },
-        Change { when: Trigger::Not(&Trigger::SwapOut), gives: &[enemy(&EROSION_HASTE)], ..CHANGE },
+        Change {
+            when: Trigger::All(&[Trigger::Not(&Trigger::SwapOut), Trigger::Held(&MANIFEST)]),
+            gives: &[enemy(&EROSION_HASTE)],
+            ..CHANGE
+        },
     ],
     ..BUFF
 };
-static POWER_OF_DISCORD: Gear = Gear { name: "Cartethyia: Power of Discord", ..BUFF };
+static POWER_OF_DISCORD: Gear =
+    Gear { name: "Cartethyia: Power of Discord", rows: rows(&["1409001033", "1409201003"]), ..BUFF };
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: A Heart's Truest Wishes",
+    rows: rows(&["1409401096"]),
     every_cast: Some(|f| {
         let who = f.who;
         for other in (0..f.team()).filter(|&i| i != who) {
@@ -406,6 +429,7 @@ static INHERENT_1: Gear = Gear {
 const ROVER_AERO: u32 = 1406;
 static TRUEST_WISHES: Gear = Gear {
     name: "Inherent: A Heart's Truest Wishes",
+    rows: rows(&["1409401095", "1409401098", "1409200004"]),
     stats: &[(HealingReceived, 20.0, ANY)],
     at_cast: &[Change {
         when: Trigger::All(&[Trigger::Cast(&[Cast::Liberation]), Trigger::If(|f| f.me().resonator.id == ROVER_AERO)]),
@@ -416,28 +440,37 @@ static TRUEST_WISHES: Gear = Gear {
 };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Wind's Indelible Imprint",
+    rows: rows(&["1409302101", "1409302201", "1409302301", "1409302401", "1409302501", "1409302601"]),
     apply: Some(|f, row| {
-        let held = f.enemy_stacks(&EROSION);
+        const BY_STACKS: [StatLine; 6] = [
+            line(B1409, "1409302101"),
+            line(B1409, "1409302201"),
+            line(B1409, "1409302301"),
+            line(B1409, "1409302401"),
+            line(B1409, "1409302501"),
+            line(B1409, "1409302601"),
+        ];
+        let held = f.enemy_stacks(&EROSION) as usize;
         if held > 0 {
-            row.add(DmgBonus, (30 + 10 * (held - 3).clamp(0, 3)) as f64, ANY);
+            let (kind, amount, on) = BY_STACKS[held.min(6) - 1];
+            row.add(kind, amount, on);
         }
     }),
     ..PIECE
 };
 static WINDS_DIVINE_BLESSING: Gear = Gear {
     name: "Cartethyia: Outro",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(Amp, 17.5, AERO)],
     when: Trigger::All(&[
         Trigger::Active,
         Trigger::Not(&Trigger::Held(&CARTETHYIA_RESONATOR.gear)),
         Trigger::If(Fight::has_negative_status),
     ]),
-    ..BUFF
+    ..buff(B1409, "1409401094")
 };
 
 static S1: Gear = Gear {
     name: "Cartethyia S1: Crown Destined by Fate",
+    rows: rows(&["1409401004", "1409401005", "1409401006", "1409401007"]),
     on_cast: Some(|f| crown(f, f.forte(2) + f.press.gives[Forte2])),
     on_dealt: Some(|f| crown(f, f.forte(2))),
     ..PIECE
@@ -450,21 +483,22 @@ fn crown(f: &mut Fight, conviction: f64) {
         f.apply(&CROWN_OF_FATE, gained);
     }
 }
-static CONVICTION_REACHED: Gear = Gear { max_stacks: 4, ..BUFF };
+static CONVICTION_REACHED: Gear = Gear { max_stacks: 4, ..MARKER };
+const AS_FLEURDELYS: Trigger = Trigger::Any(&[Trigger::Held(&MANIFEST), Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL])]);
 static CROWN_OF_FATE: Gear = Gear {
     name: "Cartethyia S1: Crown Destined by Fate",
-    max_stacks: 4,
     duration: Duration::By(|f, _| match f.left(f.who, &CROWN_OF_FATE) {
         0 => 60 * 15,
         left => left,
     }),
-    stats: &[(CritDmg, 25.0, ANY)],
-    per_stack: true,
+    expires_by: 0,
+    when: AS_FLEURDELYS,
     lost_after: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
-    ..BUFF
+    ..buff(B1409, "1409401008")
 };
 static S2: Gear = Gear {
     name: "Cartethyia S2: Blade Broken by Tempest",
+    rows: rows(&["S2", "1409402001", "1409402002", "1409402003"]),
     on_cast: Some(|f| {
         if f.runs(&KNIGHTS_PRAYERS) {
             f.raise_max(&EROSION, 3);
@@ -487,7 +521,8 @@ static S2: Gear = Gear {
 };
 static BROKEN_BLADE: Gear = Gear {
     name: "Cartethyia S2: Blade Broken by Tempest",
-    on_hit: Some(|f| {
+    rows: rows(&["1409402012", "bullet 140990005"]),
+    on_dealt: Some(|f| {
         f.apply_on(f.enemy(), &EROSION, 3);
         queue_erosion(f);
         f.revoke(&BROKEN_BLADE);
@@ -496,12 +531,14 @@ static BROKEN_BLADE: Gear = Gear {
 };
 static S3: Gear = Gear {
     name: "Cartethyia S3: Prisoner Hanged in the Tower",
+    rows: rows(&["S3", "1409303012"]),
     stats: &[(MulMv, 100.0, ANY)],
     when: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
     ..PIECE
 };
 static S4: Gear = Gear {
     name: "Cartethyia S4: Sacrifice Made for Salvation",
+    rows: rows(&["1409405001"]),
     every_hit: Some(|f| {
         if NEGATIVE_STATUSES.iter().any(|status| f.applied_by(status, f.active) > 0) {
             f.apply_on(f.team(), &SACRIFICE, 1);
@@ -511,37 +548,31 @@ static S4: Gear = Gear {
 };
 static SACRIFICE: Gear = Gear {
     name: "Cartethyia S4: Sacrifice Made for Salvation",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1409, "1409405002", "1409405003", "1409405004", "1409405005", "1409405006", "1409405007")
 };
 static S5: Gear = Gear { name: "Cartethyia S5: Hope Reshaped in Storms", ..PIECE };
 static S6: Gear = Gear {
     name: "Cartethyia S6: Freedom Found in Storm's Wake",
+    rows: rows(&["1409406001", "1409406021", "1409406022"]),
+    at_cast: &[Change {
+        when: Trigger::Action(&[&SWORD_TO_MARK, &SWORD_TO_CALL, &KNIGHTS_PRAYERS, &BLADE_OF_HOWLING_SQUALL]),
+        gives: &[own(&STORMS_WAKE)],
+        ..CHANGE
+    }],
+    stats: &[line(B1409, "1409406021")],
+    when: AS_FLEURDELYS,
+    ..PIECE
+};
+static STORMS_WAKE: Gear = Gear {
+    name: "Cartethyia S6: Freedom Found in Storm's Wake",
+    rows: rows(&["1409406011", "1409406013"]),
+    duration: Duration::Frames(60 * 30),
     every_hit: Some(|f| {
         if f.applied_by(&EROSION, f.active) > 0 && f.enemy_stacks(&EROSION) >= f.enemy_max(&EROSION) {
             queue_erosion(f);
         }
     }),
-    stats: &[(DamageReduce, -40.0, ANY)],
-    when: Trigger::Action(&[
-        &SWORD_TO_CALL,
-        &TEMPEST1,
-        &TEMPEST2,
-        &TEMPEST3,
-        &TEMPEST4,
-        &TEMPEST5,
-        &TEMPEST_DODGE_COUNTER,
-        &MIDAIR_TEMPEST1,
-        &MIDAIR_TEMPEST2,
-        &MIDAIR_TEMPEST3,
-        &TEMPEST_HEAVY,
-        &TEMPEST_ENHANCED,
-        &SWORD_TO_ANSWER,
-        &MAY_TEMPEST,
-        &BLADE_OF_HOWLING_SQUALL,
-    ]),
-    ..PIECE
+    ..BUFF
 };
 
 // static MATRIX: Gear = Gear { name: "Cartethyia: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };

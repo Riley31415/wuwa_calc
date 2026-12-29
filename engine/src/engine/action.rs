@@ -169,6 +169,8 @@ pub struct Action {
     pub holds: &'static [G],
     pub lacks: &'static [G],
     pub needs: &'static [Need],
+    // Taken only in the chaining window of the press it comes out of, whatever their priorities.
+    pub in_window: bool,
     pub end_position: Position,
     pub keeps_chain: bool,
     pub pace: Pace,
@@ -222,6 +224,7 @@ pub const ACTION: Action = Action {
     holds: &[],
     lacks: &[],
     needs: &[],
+    in_window: false,
     end_position: Position::Any,
     keeps_chain: false,
     pace: Pace::Any,
@@ -257,6 +260,7 @@ impl Action {
             holds: self.holds,
             lacks: self.lacks,
             needs: self.needs,
+            in_window: self.in_window,
             ..of
         }))
     }
@@ -367,6 +371,7 @@ pub struct Press {
     pub after_casts: &'static [Cast],
     pub conditions: bool,
     pub chain_bound: bool,
+    pub in_window: bool,
     pub end_position: Position,
     pub pace: Pace,
     pub swap_out: bool,
@@ -494,6 +499,7 @@ impl Press {
             needs,
             after_casts,
             chain_bound,
+            in_window: a.in_window,
             end_position: a.end_position.or(if cast == Cast::Intro { Position::Grounded } else { Position::Any }),
             pace: match a.pace {
                 Pace::Any if background => Pace::Background,
@@ -665,6 +671,9 @@ impl Press {
         frame >= self.blocked_until(next) && self.gives_way_to(next, frame)
     }
     pub fn gives_way_to(&self, next: &Press, frame: i32) -> bool {
+        if next.in_window && frame < self.chain_frame {
+            return false;
+        }
         let cuts = next.input != Input::None && !next.swap_out;
         let cast = next.cast_priority;
         if !cuts || cast == 0 {

@@ -1,5 +1,5 @@
 use crate::buffs;
-use crate::buffs::{B1103, buff};
+use crate::buffs::{B1103, buff, line};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -262,7 +262,7 @@ static S3_VERITAS: Gear = Gear {
     name: "Baizhi S3: Veritas Lux Mea",
     rows: rows(&["1103423000"]),
     duration: Duration::Frames(60 * 10),
-    stats: &[(BonusHp, 12.0, ANY)],
+    stats: &[line(B1103, "1103423000")],
     ..BUFF
 };
 static S4: Gear = Gear {

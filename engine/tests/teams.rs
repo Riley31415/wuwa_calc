@@ -47,3 +47,20 @@ fn a_tag_written_on_a_hit_of_the_data_counts() {
     assert_eq!(shots[0].word, Tag::word(AERO, SKILL, COORDINATED));
     assert_eq!(shots[1].word, Tag::word(HAVOC, BASIC, COORDINATED));
 }
+
+const STRIKE: Action = Action {
+    input: Input::Basic,
+    cast_priority: 7,
+    anim_priority: &[(0, 7), (8, 3)],
+    chain_frame: Some(41),
+    end_skill: Some(62),
+    ..ACTION
+};
+static PLAIN: Action = STRIKE;
+static WINDOWED: Action = Action { in_window: true, ..STRIKE };
+#[test]
+fn a_press_taken_in_the_window_waits_for_it_whatever_its_priority() {
+    let (plain, windowed) = (PLAIN.press(), WINDOWED.press());
+    let first = |next| (0..99).find(|&f| plain.gives_way_to(next, f));
+    assert_eq!((first(plain), first(windowed)), (Some(8), Some(41)));
+}

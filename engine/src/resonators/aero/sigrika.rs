@@ -1,3 +1,4 @@
+use crate::buffs::{B1412, buff, line};
 use crate::echoes::lahairoi::{NAMELESS_EXPLORER, NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -12,22 +13,40 @@ const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static DECIPHER: Gear = Gear {
     name: "Sigrika: Decipher",
+    rows: rows(&["1412003999", "1412003998"]),
     duration: Duration::Frames(60 * 5),
     lost_on_swap: true,
     lost_on: Trigger::Action(RUNE_PRESSES),
     ..BUFF
 };
-static CONVERGENT: Gear = Gear { name: "Sigrika: Convergent", duration: Duration::Frames(60 * 20), ..BUFF };
-static DIVERGENT: Gear = Gear { name: "Sigrika: Divergent", duration: Duration::Frames(60 * 20), ..BUFF };
+static CONVERGENT: Gear =
+    Gear { name: "Sigrika: Convergent", rows: rows(&[]), duration: Duration::Frames(60 * 20), ..BUFF };
+static DIVERGENT: Gear =
+    Gear { name: "Sigrika: Divergent", rows: rows(&[]), duration: Duration::Frames(60 * 20), ..BUFF };
 
 // A packed word: bits 0-7 are four 2-bit slots, left to right; bit 8 is always set, so an empty one is still held.
-static RUNES: Gear = Gear { name: "Sigrika: Runes", shows: Shows::Slots("-TAF", 4), max_stacks: 0x1ff, ..BUFF };
+static RUNES: Gear = Gear {
+    name: "Sigrika: Runes",
+    rows: rows(&[
+        "1412999001",
+        "1412999002",
+        "1412999003",
+        "1412999004",
+        "1412999005",
+        "1412999006",
+        "1412999007",
+        "1412999008",
+    ]),
+    shows: Shows::Slots("-TAF", 4),
+    max_stacks: 0x1ff,
+    ..BUFF
+};
 const TRUST: i32 = 1;
 const ANSWER: i32 = 2;
 const FULL_STOP: i32 = 3;
-static OUTBURST_READY: Gear = BUFF;
-static SOLISKIN_READY: Gear = BUFF;
-static CHAIN_WHIP_READY: Gear = BUFF;
+static OUTBURST_READY: Gear = Gear { rows: rows(&["1412666011", "1412666012", "1412666015", "1412666016"]), ..BUFF };
+static SOLISKIN_READY: Gear = Gear { rows: rows(&[]), ..BUFF };
+static CHAIN_WHIP_READY: Gear = Gear { rows: rows(&[]), ..BUFF };
 
 // Where the first pair that is not spent starts, and its two Runes.
 fn open_pair(word: i32) -> (i32, i32, i32) {
@@ -473,20 +492,27 @@ static IN_THIS_VERY_MOMENT: Action = Action {
 
 static BLESSING_OF_RUNES: Gear = Gear {
     name: "Sigrika: Blessing of Runes",
+    rows: rows(&["1412607003", "1412607004", "1412607010", "1412607011"]),
     max_stacks: 6,
     pays: &[
         Pay {
             when: Trigger::All(&[Trigger::Stacks(6), Trigger::Held(&SIGRIKA_RESONATOR.gear)]),
-            stats: &[(DmgBonus, 30.0, AERO), (DmgBonus, 30.0, ECHO)],
+            stats: &[line(B1412, "1412607010"), line(B1412, "1412607011")],
             ..PAY
         },
-        Pay { when: Trigger::Active, stats: &[(DmgBonus, 3.0, AERO), (DmgBonus, 3.0, ECHO)], per_stack: true, ..PAY },
+        Pay {
+            when: Trigger::Active,
+            stats: &[line(B1412, "1412607003"), line(B1412, "1412607004")],
+            per_stack: true,
+            ..PAY
+        },
     ],
     ..BUFF
 };
-static BLESSING_ECHOES: Gear = BUFF;
+static BLESSING_ECHOES: Gear = MARKER;
 static INHERENT_2: Gear = Gear {
     name: "Inherent: True Names Aligned",
+    rows: rows(&["1412607001", "1412607005", "passive 1412607002"]),
     every_cast: Some(|f| {
         if f.casting(Cast::Echo) && f.first_echo(&BLESSING_ECHOES) {
             f.apply_on(f.team(), &BLESSING_OF_RUNES, 1);
@@ -497,7 +523,8 @@ static INHERENT_2: Gear = Gear {
 };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: True Names Invoked",
-    grants: &[Change { when: Trigger::Action(&[&SOLSWORN_ETYMOLOGY]), gives: &[own(&CONVERGENT)], ..CHANGE }],
+    rows: rows(&["1412401003"]),
+    at_cast: &[Change { when: Trigger::Action(&[&SOLSWORN_ETYMOLOGY]), gives: &[own(&CONVERGENT)], ..CHANGE }],
     ..PIECE
 };
 
@@ -505,12 +532,24 @@ const PAYS_GIFT: Trigger = Trigger::Action(&[&RUNIC_CHAIN_WHIP, &RUNIC_OUTBURST,
 const BEFORE_S3: Trigger = Trigger::Not(&Trigger::Held(&S3));
 static INNATE_GIFT: Gear = Gear {
     name: "Sigrika: Innate Gift?",
+    rows: rows(&["1412999993", "1412603002", "1412606002", "1412606003"]),
     max_stacks: 4,
     pays: &[
-        Pay { when: PAYS_GIFT, stats: &[(Amp, 30.0, ECHO)], per_stack: true, ..PAY },
+        Pay {
+            when: Trigger::All(&[PAYS_GIFT, BEFORE_S3]),
+            stats: &[line(B1412, "1412999993")],
+            per_stack: true,
+            ..PAY
+        },
+        Pay {
+            when: Trigger::All(&[PAYS_GIFT, Trigger::Held(&S3)]),
+            stats: &[line(B1412, "1412603002")],
+            per_stack: true,
+            ..PAY
+        },
         Pay {
             when: Trigger::All(&[PAYS_GIFT, Trigger::Held(&S6)]),
-            stats: &[(Amp, 15.0, ANY), (DefIgnore, 7.5, ANY)],
+            stats: &[line(B1412, "1412606002"), line(B1412, "1412606003")],
             per_stack: true,
             by: Some(&S6),
         },
@@ -519,44 +558,49 @@ static INNATE_GIFT: Gear = Gear {
     lost_after: Trigger::All(&[Trigger::Action(&[&LEARN_MY_TRUE_NAME]), BEFORE_S3]),
     ..BUFF
 };
-static SOLISKIN_VITALITY: Gear = Gear { name: "Sigrika: Soliskin Vitality", max_stacks: 60, ..BUFF };
+static SOLISKIN_VITALITY: Gear =
+    Gear { name: "Sigrika: Soliskin Vitality", rows: rows(&["1412999996"]), max_stacks: 60, ..BUFF };
 fn spend_vitality(f: &mut Fight, vitality: i32) {
     f.remove(&SOLISKIN_VITALITY, vitality);
     f.apply(&VITALITY_SPENT, vitality / 10);
 }
 static VITALITY_SPENT: Gear = Gear {
     name: "Sigrika: Soliskin Vitality Spent",
+    rows: rows(&["1412999985", "1412999986", "1412999982"]),
     max_stacks: 3,
-    apply: Some(|f, row| {
-        if !f.runs_any(RUNICS) {
-            return;
-        }
-        if f.stacks == 3 {
-            row.add(MulMv, 50.0, ANY);
-        } else {
-            row.add(Amp, 15.0 * f.stacks as f64, ANY);
-        }
-    }),
+    pays: &[
+        Pay {
+            when: Trigger::All(&[Trigger::Action(RUNICS), Trigger::If(|f| f.stacks == 1)]),
+            stats: &[line(B1412, "1412999985")],
+            ..PAY
+        },
+        Pay {
+            when: Trigger::All(&[Trigger::Action(RUNICS), Trigger::If(|f| f.stacks == 2)]),
+            stats: &[line(B1412, "1412999986")],
+            ..PAY
+        },
+        Pay { when: Trigger::All(&[Trigger::Action(RUNICS), Trigger::Stacks(3)]), stats: &[(MulMv, 50.0, ANY)], ..PAY },
+    ],
     ..BUFF
 };
-static SOLISKIN_ECHOES: Gear = BUFF;
+static SOLISKIN_ECHOES: Gear = MARKER;
 
 static S1: Gear = Gear {
     name: "Sigrika S1: The Gleam Meant for Radiance",
-    stats: &[(MulMv, 70.0, ANY)],
     when: Trigger::Action(RUNE_PRESSES),
-    ..PIECE
+    ..buff(B1412, "S1").worn()
 };
 static S2: Gear = Gear {
     name: "Sigrika S2: The Bitterness Steeped in Hope",
+    rows: rows(&["S2", "1412602003"]),
     at_start: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }],
-    stats: &[(MulMv, 120.0, ANY)],
     when: Trigger::Action(&[&LEARN_MY_TRUE_NAME]),
-    ..PIECE
+    ..buff(B1412, "S2").worn()
 };
 static S3: Gear = Gear { name: "Sigrika S3: I Flee, Yet I Seek", ..PIECE };
 static S4: Gear = Gear {
     name: "Sigrika S4: I Lose, Yet I Gain",
+    rows: rows(&["1412604002"]),
     every_cast: Some(|f| {
         if f.casting(Cast::Echo) {
             f.apply_on(f.team(), &I_LOSE_YET_I_GAIN, 1);
@@ -564,20 +608,18 @@ static S4: Gear = Gear {
     }),
     ..PIECE
 };
-static I_LOSE_YET_I_GAIN: Gear = Gear {
-    name: "Sigrika S4: I Lose, Yet I Gain",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static I_LOSE_YET_I_GAIN: Gear = Gear { name: "Sigrika S4: I Lose, Yet I Gain", ..buff(B1412, "1412604003") };
 static S5: Gear = Gear {
     name: "Sigrika S5: Until Submerged by the Dark",
-    stats: &[(MulMv, 30.0, ANY)],
     when: Trigger::Action(&[&WHERE_TRUST_LEADS_ME]),
+    ..buff(B1412, "S5").worn()
+};
+static S6: Gear = Gear {
+    name: "Sigrika S6: True Names Resurfaced, Rising in Light",
+    rows: rows(&["1412606008"]),
+    stats: &[line(B1412, "1412606008")],
     ..PIECE
 };
-static S6: Gear =
-    Gear { name: "Sigrika S6: True Names Resurfaced, Rising in Light", stats: &[(DamageReduce, -30.0, ANY)], ..PIECE };
 
 static SIGRIKA_RESONATOR: Resonator = Resonator {
     gear: Gear {

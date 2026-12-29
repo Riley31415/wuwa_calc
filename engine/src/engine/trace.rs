@@ -2,7 +2,7 @@ use super::action::{NEVER, Timing};
 use super::fight::{Fight, Part, Wait};
 use super::frames::Kind;
 use super::gauges::Bars;
-use super::gear::{G, Held, Shows};
+use super::gear::{G, Held, Rows, Shows};
 use super::stats::*;
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter, Result};
@@ -39,6 +39,7 @@ impl Display for Name {
 pub struct Source {
     pub name: Name,
     pub owner: Option<usize>,
+    pub rows: Rows,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum When {
@@ -173,7 +174,7 @@ impl Fight {
         let pressed = self.trace.as_ref().and_then(|t| t.last_press_with.get(self.gear).copied());
         let runs = || std::ptr::eq(&self.press.action.gear, self.gear).then_some(&*self.press.name);
         let name = pressed.or_else(runs).map_or_else(|| self.called(self.gear, self.stacks), Name::Plain);
-        Source { name, owner: self.owner(self.gear) }
+        Source { name, owner: self.owner(self.gear), rows: self.gear.rows }
     }
     fn rosters(&self, who: usize) -> Rosters {
         let trace = self.trace.as_ref().unwrap();
@@ -181,7 +182,8 @@ impl Fight {
             let worn = |g: G| trace.equipped.iter().any(|(by, w)| *by == on && std::ptr::eq(*w, g));
             let left = |h: &Held| if h.expires < NEVER { h.expires - self.clock.game } else { 0 };
             let held = self.pools[on].held().iter().filter(|h| !h.gear.name.is_empty() && !worn(h.gear));
-            let by = |h: &Held| Source { name: self.called(h.gear, h.stacks), owner: self.owner(h.gear) };
+            let by =
+                |h: &Held| Source { name: self.called(h.gear, h.stacks), owner: self.owner(h.gear), rows: h.gear.rows };
             held.map(|h| Shown { by: by(h), left: left(h), tick: self.next_tick(h) }).collect()
         })
     }
@@ -267,7 +269,7 @@ impl Fight {
         let mut paid = Vec::new();
         for (name, lines) in &trace.worn[self.who] {
             worn.pay(lines, 1.0);
-            let by = Source { name: Name::Worded(name.clone()), owner: Some(self.who) };
+            let by = Source { name: Name::Worded(name.clone()), owner: Some(self.who), rows: &[] };
             paid.extend(
                 worn.log.iter_mut().flat_map(|log| log.drain(..)).map(|(_, line)| Paid { by: by.clone(), line }),
             );
@@ -284,7 +286,11 @@ impl Fight {
         let Some(log) = &mut row.log else { return };
         let own = self.source();
         let paid = log.drain(..).filter(|(_, line)| line.1 != 0.0).map(|(credit, line)| {
-            let credited = credit.or(by).map(|gear| Source { name: Name::Plain(gear.name), owner: self.owner(gear) });
+            let credited = credit.or(by).map(|gear| Source {
+                name: Name::Plain(gear.name),
+                owner: self.owner(gear),
+                rows: gear.rows,
+            });
             Paid { by: credited.unwrap_or_else(|| own.clone()), line }
         });
         let paid: Vec<Paid> = paid.collect();
@@ -339,7 +345,7 @@ impl Fight {
     }
     pub(super) fn trace_shared(&mut self, was: Option<Vec<Bars>>) {
         let Some(was) = was else { return };
-        let by = Source { name: Name::Plain(&self.press.name), owner: Some(self.who) };
+        let by = Source { name: Name::Plain(&self.press.name), owner: Some(self.who), rows: &[] };
         for (who, was) in was.iter().enumerate().filter(|(who, _)| *who != self.who) {
             let energy = self.members[who].bars[Kind::Energy] - was[Kind::Energy];
             if energy != 0.0 {

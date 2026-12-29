@@ -1,3 +1,4 @@
+use crate::buffs::{B1512, buff, line};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -14,9 +15,11 @@ use crate::weapons::standard::CADENZA;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static PHANTASM_MODE: Gear = Gear { name: "Lily: Woven Phantasm", ..BUFF };
-static ETERNAL_READY: Gear = Gear { name: "Lily: Eternal Bloom Ready", ..BUFF };
-static SLUMBERLAND_STATE: Gear = Gear { name: "Lily: Slumberland", duration: Duration::Frames(60 * 50), ..BUFF };
+static PHANTASM_MODE: Gear = Gear { name: "Lily: Woven Phantasm", rows: rows(&["1512100000"]), ..BUFF };
+static ETERNAL_READY: Gear =
+    Gear { name: "Lily: Eternal Bloom Ready", rows: rows(&["1512100001"]), lost_on: ETERNALS, ..BUFF };
+static SLUMBERLAND_STATE: Gear =
+    Gear { name: "Lily: Slumberland", rows: rows(&["1512100002"]), duration: Duration::Frames(60 * 50), ..BUFF };
 
 static BA1: Action = Action {
     label: "Mend and Cleanse 1",
@@ -94,12 +97,6 @@ const WOVEN: Action = Action {
     needs: &[Need::Least(Forte1, 300.0)],
     empties: &[Forte1],
     gear: Gear {
-        at_cast: &[Change {
-            when: Trigger::Held(&DEEP_DREAM),
-            takes: &[own(&DEEP_DREAM)],
-            gains: &[(Forte2, 100.0)],
-            ..CHANGE
-        }],
         on_end: Some(|f| {
             let on_field = f.is_active();
             if on_field && !f.press_cut() {
@@ -147,6 +144,8 @@ static WOVEN_PHANTASM_S3: Action = Action {
     bullets: &weaving::<19>(2),
     ..WOVEN
 };
+const WOVENS: Trigger =
+    Trigger::Action(&[&WOVEN_FAIRYTALE_BASE, &WOVEN_FAIRYTALE_S3, &WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3]);
 static WOVEN_FAIRYTALE: Action = Action {
     label: "Woven Fairytale Resolver",
     input: Input::BasicHold,
@@ -211,6 +210,7 @@ const WAKE_UP: Action = Action {
     input_priority: 1,
     plays: &[play(M1512, "15128002 AM_Burst01_End")],
     bullets: &[Bullet { element: NONE, on_hit: Some(leave_slumberland), ..BULLET }],
+    gear: Gear { at_cast: &[Change { takes: &[team(&CRADLE_LULLABY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static WAKE_UP_PHANTASM: Action = Action { holds: &[&SLUMBERLAND_STATE, &PHANTASM_MODE], ..WAKE_UP };
@@ -223,11 +223,8 @@ const ETERNAL_BLOOM: Action = Action {
     plays: &[play(M1512, "15129002 AM_Burst01_QTE")],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
     gear: Gear {
-        on_cast: Some(|f| {
-            f.revoke(&ETERNAL_READY);
-            f.apply(&DEEP_DREAM, 1);
-            leave_slumberland(f);
-        }),
+        on_cast: Some(leave_slumberland),
+        at_cast: &[Change { takes: &[team(&CRADLE_LULLABY)], gives: &[own(&DEEP_DREAM)], ..CHANGE }],
         ..BUFF
     },
     ..ACTION
@@ -243,11 +240,9 @@ static BLOOMING_FRAGRANCE: Action = Action {
     end_skill: Some(0),
     gear: Gear {
         on_cast: Some(|f| {
-            f.apply_on(f.team(), &LILY_OUTRO, 1);
             if !f.is_held(&SILLAGE) {
                 return;
             }
-            f.revoke(&SILLAGE);
             // A negative reduction: the 20s start over from this frame.
             let now = f.clock.game;
             if let Some(cd) = f.spent(f.who, PHANTASMS_END.press(), now) {
@@ -255,25 +250,21 @@ static BLOOMING_FRAGRANCE: Action = Action {
             }
             f.apply_on(f.team(), &SILVERED_DREAM, 1);
         }),
+        at_cast: &[Change { gives: &[team(&LILY_OUTRO)], ..CHANGE }],
         ..BUFF
     },
     ..ACTION
 };
-static LILY_OUTRO: Gear =
-    Gear { name: "Lily: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 25.0, ANY)], ..BUFF };
+static LILY_OUTRO: Gear = Gear { name: "Lily: Outro", ..buff(B1512, "2002205502") };
 
 static CRADLE_LULLABY: Gear = Gear {
     name: "Lily: Cradle Lullaby",
+    rows: rows(&["1512800101", "1512800102", "1512800105"]),
     duration: Duration::Frames(60 * 25),
     lost_with_it: &[&DREAM_AROMA],
     every_cast: Some(|f| {
-        if f.press.input != Input::Intro {
-            return;
-        }
-        let team = f.team();
-        if f.who == f.member_of(&LILY_RESONATOR) {
-            f.revoke_on(team, &CRADLE_LULLABY);
-        } else {
+        if f.press.input == Input::Intro && f.who != f.member_of(&LILY_RESONATOR) {
+            let team = f.team();
             f.apply_on(team, &DREAM_AROMA, if f.team_stacks(&WHITE_FLOWERS) > 0 { 2 } else { 1 });
         }
     }),
@@ -281,21 +272,30 @@ static CRADLE_LULLABY: Gear = Gear {
 };
 static DREAM_AROMA: Gear = Gear {
     name: "Lily: Dream Aroma",
+    rows: rows(&["1512800104", "1512360204", "1512360207"]),
     max_stacks: 4,
+    duration: Duration::Frames(60 * 25),
     stats: &[(BonusAtk, 7.0, ANY)],
     per_stack: true,
     pays: &[Pay {
         when: Trigger::Team(&REQUIEM),
-        stats: &[(CritRate, 2.0, ANY), (CritDmg, 6.0, ANY)],
+        stats: &[line(B1512, "1512360207"), line(B1512, "1512360204")],
         per_stack: true,
         ..PAY
     }],
     ..BUFF
 };
 
-static SILLAGE: Gear = Gear { name: "Lily: Sillage", duration: Duration::Frames(60 * 6), ..BUFF };
+static SILLAGE: Gear = Gear {
+    name: "Lily: Sillage",
+    rows: rows(&["1512310002"]),
+    duration: Duration::Frames(60 * 6),
+    lost_on: Trigger::Action(&[&BLOOMING_FRAGRANCE]),
+    ..BUFF
+};
 static SILVERED_DREAM: Gear = Gear {
     name: "Lily: Silvered Dream",
+    rows: rows(&["1512310001", "1512310003", "1512310004", "1512310005", "1512310006", "1512310007"]),
     duration: Duration::Frames(60 * 30),
     stats: &[(CritRate, 10.0, ECHO), (CritDmg, 20.0, ECHO)],
     when: Trigger::Active,
@@ -307,23 +307,40 @@ static SILVERED_DREAM: Gear = Gear {
     ..BUFF
 };
 
-static DEEP_DREAM: Gear = Gear { name: "Lily: Deep Dream Fragrance", duration: Duration::Frames(60 * 8), ..BUFF };
+static DEEP_DREAM: Gear = Gear {
+    name: "Lily: Deep Dream Fragrance",
+    rows: rows(&["15121000021", "15129990012"]),
+    duration: Duration::Frames(60 * 8),
+    at_cast: &[Change { when: WOVENS, takes: &[own(&DEEP_DREAM)], gains: &[(Forte2, 100.0)], ..CHANGE }],
+    ..BUFF
+};
 
-static WHITE_FLOWERS: Gear = Gear { name: "Lily S1: Look, White Flowers from the Ruins of Dreams", ..BUFF };
+static WHITE_FLOWERS: Gear = Gear {
+    name: "Lily S1: Look, White Flowers from the Ruins of Dreams",
+    rows: rows(&["1512360102", "1512360103"]),
+    ..BUFF
+};
 static S1: Gear = Gear {
     name: "Lily S1: Look, White Flowers from the Ruins of Dreams",
+    rows: rows(&["1512340001"]),
     at_start: &[Change { gives: &[team(&WHITE_FLOWERS)], ..CHANGE }],
     ..PIECE
 };
-static REQUIEM: Gear = Gear { name: "Lily S2: Listen, a Requiem from the Dream Cradle", ..BUFF };
+static REQUIEM: Gear = Gear {
+    name: "Lily S2: Listen, a Requiem from the Dream Cradle",
+    rows: rows(&["1512360201", "1512360202"]),
+    ..BUFF
+};
 static S2: Gear = Gear {
     name: "Lily S2: Listen, a Requiem from the Dream Cradle",
+    rows: rows(&["1512340002"]),
     at_start: &[Change { gives: &[team(&REQUIEM)], ..CHANGE }],
     ..PIECE
 };
 const S3_FORTE: Change = Change { gains: &[(Forte1, 170.0)], ..CHANGE };
 static S3: Gear = Gear {
     name: "Lily S3: May Your Soul Wander No More",
+    rows: rows(&["1512340003", "1512360301", "1512360302", "1512360303", "1512360304"]),
     at_start: &[S3_FORTE],
     at_cast: &[
         Change { when: ETERNALS, ..S3_FORTE },
@@ -336,17 +353,19 @@ static S4: Gear = Gear { name: "Lily S4: May Your Past Sink into Silence", ..PIE
 static S5: Gear = Gear { name: "Lily S5: May You Find Peace in Endless Light", ..PIECE };
 static S6: Gear = Gear {
     name: "Lily S6: May My Reverie Never End",
+    rows: rows(&["1512360601", "1512360602"]),
     pays: &[
-        Pay { when: FINALES, stats: &[(DmgBonus, 100.0, SPECTRO)], ..PAY },
-        Pay { when: ETERNALS, stats: &[(DmgBonus, 700.0, SPECTRO)], ..PAY },
+        Pay { when: FINALES, stats: &[line(B1512, "1512360601")], ..PAY },
+        Pay { when: ETERNALS, stats: &[line(B1512, "1512360602")], ..PAY },
     ],
     ..PIECE
 };
 
-static ETERNAL_SCENT_ICD: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
-static FINALE_SCENT_ICD: Gear = Gear { duration: Duration::Frames(60 * 20), ..BUFF };
+static ETERNAL_SCENT_ICD: Gear = Gear { rows: rows(&["1512350007"]), duration: Duration::Frames(60 * 20), ..BUFF };
+static FINALE_SCENT_ICD: Gear = Gear { rows: rows(&["1512350008"]), duration: Duration::Frames(60 * 20), ..BUFF };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Woven Scent",
+    rows: rows(&["1512350001", "1512350002", "1512350007", "1512350008"]),
     at_cast: &[
         Change {
             when: Trigger::All(&[ETERNALS, Trigger::Not(&Trigger::Held(&ETERNAL_SCENT_ICD))]),

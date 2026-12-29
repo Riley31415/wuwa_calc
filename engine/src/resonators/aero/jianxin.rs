@@ -1,3 +1,4 @@
+use crate::buffs::{B1405, buff};
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -69,15 +70,16 @@ static SPECIAL_CHI_COUNTER: Action = Action {
     label: "Special Chi Counter",
     plays: &[play(M1405, "1405020 AM_Skill01_3")],
     holds: &[&SPECIAL_CHI_COUNTER_READY],
-    gear: Gear {
-        at_cast: &[Change { takes: &[own(&SPECIAL_CHI_COUNTER_READY)], ..CHANGE }],
-        on_hit: Some(gain_shield),
-        ..BUFF
-    },
+    gear: Gear { on_hit: Some(gain_shield), ..BUFF },
     ..ACTION
 };
-static SPECIAL_CHI_COUNTER_READY: Gear =
-    Gear { name: "Jianxin S6: Special Chi Counter Ready", duration: Duration::Frames(60 * 5), ..BUFF };
+static SPECIAL_CHI_COUNTER_READY: Gear = Gear {
+    name: "Jianxin S6: Special Chi Counter Ready",
+    rows: rows(&["1405060002"]),
+    duration: Duration::Frames(60 * 5),
+    lost_on: Trigger::Action(&[&SPECIAL_CHI_COUNTER]),
+    ..BUFF
+};
 static PURIFICATION_FORCE_FIELD: Action =
     Action { label: "Purification Force Field", plays: &[play(M1405, "1405015 AM_Burst01")], ..ACTION };
 
@@ -86,10 +88,15 @@ const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
 const FORTE_HEAVY: Action = Action { node: Node::Forte, ..ACTION };
 const RING: Action = Action { renames: &[(Forte1, Kind::None), (Heal, Kind::None)], ..FORTE_HEAVY };
 const SHIELDS: Gear = Gear { on_hit: Some(gain_shield), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BUFF };
-static ZHOUTIAN_PROGRESS: Gear =
-    Gear { name: "Jianxin: Zhoutian Progress", lost_with_it: &[&MINOR_ZHOUTIAN, &MAJOR_INNER_ZHOUTIAN], ..BUFF };
-static MINOR_ZHOUTIAN: Gear = Gear { name: "Jianxin: Minor Zhoutian", ..BUFF };
-static MAJOR_INNER_ZHOUTIAN: Gear = Gear { name: "Jianxin: Major Zhoutian (Inner)", ..BUFF };
+static ZHOUTIAN_PROGRESS: Gear = Gear {
+    name: "Jianxin: Zhoutian Progress",
+    rows: rows(&["1405001008"]),
+    lost_on: Trigger::Action(&[&OUTER_SHOCK, &YIELDING_PULL]),
+    lost_with_it: &[&MINOR_ZHOUTIAN, &MAJOR_INNER_ZHOUTIAN],
+    ..BUFF
+};
+static MINOR_ZHOUTIAN: Gear = Gear { name: "Jianxin: Minor Zhoutian", ..MARKER };
+static MAJOR_INNER_ZHOUTIAN: Gear = Gear { name: "Jianxin: Major Zhoutian (Inner)", ..MARKER };
 static PRIMORDIAL_CHI_SPIRAL: Action = Action {
     label: "Primordial Chi Spiral",
     plays: &[SPIRAL.during(0, 99)],
@@ -146,7 +153,6 @@ static INNER_SHOCK: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[own(&MAJOR_INNER_ZHOUTIAN)], ..CHANGE }], ..BUFF },
     ..RING
 };
-const ENDS_ZHOUTIAN: Gear = Gear { at_cast: &[Change { takes: &[own(&ZHOUTIAN_PROGRESS)], ..CHANGE }], ..SHIELDS };
 static OUTER_SHOCK: Action = Action {
     label: "Major Zhoutian (Outer): Shock",
     plays: &[SPIRAL.from(241)],
@@ -154,7 +160,7 @@ static OUTER_SHOCK: Action = Action {
     input_priority: 5,
     after: &[&INNER_SHOCK],
     holds: &[&MAJOR_INNER_ZHOUTIAN],
-    gear: ENDS_ZHOUTIAN,
+    gear: SHIELDS,
     ..RING
 };
 static YIELDING_PULL: Action = Action {
@@ -163,7 +169,7 @@ static YIELDING_PULL: Action = Action {
     input: Input::Auto,
     after: &[&MINOR_SHOCK, &INNER_SHOCK],
     holds: &[&MINOR_ZHOUTIAN],
-    gear: ENDS_ZHOUTIAN,
+    gear: SHIELDS,
     ..FORTE_HEAVY
 };
 
@@ -176,29 +182,24 @@ static TRANSCENDENCE: Action = Action {
     gear: Gear { at_cast: &[Change { gives: &[qte(&JIANXIN_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static JIANXIN_OUTRO: Gear = Gear {
-    name: "Jianxin: Outro",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(Amp, 38.0, LIBERATION)],
-    lost_on_swap: true,
-    ..BUFF
-};
+static JIANXIN_OUTRO: Gear = Gear { name: "Jianxin: Outro", ..buff(B1405, "2002201611") };
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Formless Release",
-    stats: &[(DmgBonus, 20.0, ANY)],
     when: Trigger::Action(&[&PURIFICATION_FORCE_FIELD]),
-    ..PIECE
+    ..buff(B1405, "1405000010").worn()
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Reflection", ..PIECE };
 
 static S1: Gear = Gear {
     name: "Jianxin S1: Verdant Branchlet",
-    grants: &[Change { when: Trigger::Action(&[&ESSENCE_OF_TAO]), gives: &[own(&S1_BRANCHLET)], ..CHANGE }],
+    rows: rows(&["1405010001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&ESSENCE_OF_TAO]), gives: &[own(&S1_BRANCHLET)], ..CHANGE }],
     ..PIECE
 };
 static S1_BRANCHLET: Gear = Gear {
     name: "Jianxin S1: Verdant Branchlet",
+    rows: rows(&["1405010002", "1405010003", "1405010004", "1405010005", "1405010006", "1405010014"]),
     duration: Duration::Frames(60 * 10),
     on_hit: Some(|f| {
         if let Some(hit) = f.hit()
@@ -213,15 +214,14 @@ static S2: Gear = Gear { name: "Jianxin S2: Tao Seeker's Journey", ..PIECE };
 static S3: Gear = Gear { name: "Jianxin S3: Principles of Wuwei", ..PIECE };
 static S4: Gear = Gear {
     name: "Jianxin S4",
-    grants: &[Change { when: Trigger::Action(&[&PRIMORDIAL_CHI_SPIRAL]), gives: &[own(&S4_REFLECTION)], ..CHANGE }],
+    rows: rows(&["1405040001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&PRIMORDIAL_CHI_SPIRAL]), gives: &[own(&S4_REFLECTION)], ..CHANGE }],
     ..PIECE
 };
 static S4_REFLECTION: Gear = Gear {
     name: "Jianxin S4: Multitide Reflection",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(DmgBonus, 80.0, ANY)],
     when: Trigger::Action(&[&PURIFICATION_FORCE_FIELD]),
-    ..BUFF
+    ..buff(B1405, "1405040002")
 };
 static S5: Gear = Gear { name: "Jianxin S5", ..PIECE };
 static S6: Gear = Gear { name: "Jianxin S6", ..PIECE };

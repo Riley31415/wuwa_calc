@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -7,23 +7,21 @@ use quote::ToTokens;
 use serde_json::{Map, Value};
 use syn::{Expr, Item, Member, Type};
 
-const UNCONVERTED: &[&str] = &["aero", "electro", "fusion", "havoc", "spectro"];
-
 fn files_in(path: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(path).unwrap().map(|file| file.unwrap().path());
     entries.flat_map(|at| if at.is_dir() { files_in(&at) } else { vec![at] }).collect()
 }
-fn is_converted(file: &Path) -> bool {
-    !file.iter().any(|part| UNCONVERTED.iter().any(|folder| part == *folder))
-}
-// The rows of whoever the code reads the data of: `M1105`, `B1105`.
-fn imported(code: TokenStream) -> HashSet<String> {
+// The rows of whoever the code reads the data of (`M1105`, `B1105`), and whether each pays a stat: one that pays none
+// may be named alone.
+fn imported(code: TokenStream) -> HashMap<String, bool> {
     let buffs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../import/buffs");
+    let pays = |row: &Value| row["stats"].as_array().is_some_and(|stats| !stats.is_empty());
     let rows = |tree: TokenTree| match tree {
         TokenTree::Group(group) => imported(group.stream()),
         other => fs::read_to_string(buffs.join(format!("{}.json", other.to_string().trim_start_matches(['M', 'B']))))
             .map(|file| {
-                serde_json::from_str::<Map<String, Value>>(&file).unwrap().into_iter().map(|(id, _)| id).collect()
+                let rows = serde_json::from_str::<Map<String, Value>>(&file).unwrap();
+                rows.into_iter().map(|(id, row)| (id, pays(&row))).collect()
             })
             .unwrap_or_default(),
     };
@@ -105,7 +103,7 @@ fn does_nothing(gear: &Expr) -> bool {
     gear.fields.iter().all(|field| is_named(&field.member)) && rest.as_deref() == Some("PIECE")
 }
 
-fn wrong_with(gear: &Expr, consts: &HashMap<String, TokenStream>, imported: &HashSet<String>) -> Option<String> {
+fn wrong_with(gear: &Expr, consts: &HashMap<String, TokenStream>, imported: &HashMap<String, bool>) -> Option<String> {
     if does_nothing(gear) {
         return None;
     }
@@ -120,17 +118,15 @@ fn wrong_with(gear: &Expr, consts: &HashMap<String, TokenStream>, imported: &Has
     if let Some(row) = rows.iter().find(|row| !is_id(row)) {
         return Some(format!("{row:?} is no row"));
     }
-    let row = rows.iter().find(|row| imported.contains(*row) && !says.read.contains(row))?;
-    Some(format!("writes {row} by hand, which `import/` has: read it with `buff`, `buffs!` or `line`"))
+    let pays = |row: &&String| imported.get(*row) == Some(&true);
+    let row = rows.iter().find(|row| pays(row) && !says.read.contains(row))?;
+    Some(format!("writes {row} by hand, whose stat `import/` has: read it with `buff`, `buffs!` or `line`"))
 }
 
 #[test]
 fn every_gear_says_what_it_stands_for() {
     let mut wrong = Vec::new();
     for path in files_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/resonators")) {
-        if !is_converted(&path) {
-            continue;
-        }
         let file = syn::parse_file(&fs::read_to_string(&path).unwrap()).unwrap();
         let (imported, items) = (imported(file.to_token_stream()), file.items);
         let gear_const = |item: &Item| match item {

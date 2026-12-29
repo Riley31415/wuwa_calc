@@ -1,3 +1,5 @@
+use crate::buffs;
+use crate::buffs::{B1511, buff, line};
 use crate::echoes::echo::INSTA_SUMMON;
 use crate::echoes::jinzhou::{CELESTIAL_LIGHT, LINGERING_TUNES, MOONLIT_CLOUDS};
 use crate::echoes::lahairoi::{ADAM_SMASHER_MAINSLOT, NEONLIGHT_LEAP, REEL, SHATTERED_DREAMS};
@@ -19,22 +21,28 @@ const THREAD_SHREDDING: Action = Action { input_priority: 1, ..IN_COMPACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Gear = Gear {
+    rows: rows(&["1511200100"]),
     duration: Duration::Frames(60 * 8),
     lost_on: Trigger::Cast(&[Cast::Liberation]),
     lost_with_it: &[&OLD_NET_READY],
     ..BUFF
 };
-static COMPACTION_SPECTRO: Gear = Gear {
-    name: "Lucy: Algorithm Compaction",
-    duration: Duration::Frames(60 * 8),
-    stats: &[(DmgBonus, 65.0, SPECTRO)],
+static COMPACTION_SPECTRO: Gear = Gear { name: "Lucy: Algorithm Compaction", ..buff(B1511, "1511200008") };
+static PULSE_READY: Gear = Gear {
+    name: "Lucy: Pulse Interference Ready",
+    rows: rows(&["1511100300"]),
+    lost_on: Trigger::Action(&[&PULSE_INTERFERENCE]),
     ..BUFF
 };
-static PULSE_READY: Gear = Gear { name: "Lucy: Pulse Interference Ready", ..BUFF };
-static MULTI_THREADING_READY: Gear = Gear { name: "Lucy: Multi-threading Ready", ..BUFF };
-static OLD_NET_READY: Gear = Gear { name: "Lucy: Old Net Deep Dive Ready", ..BUFF };
-static SQL: Gear =
-    Gear { name: "Lucy: SQL", lost_after: Trigger::Action(&[&MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]), ..BUFF };
+static MULTI_THREADING_READY: Gear =
+    Gear { name: "Lucy: Multi-threading Ready", rows: rows(&["skill 1511305"]), lost_on: MULTI_THREADINGS, ..BUFF };
+static OLD_NET_READY: Gear = Gear { name: "Lucy: Old Net Deep Dive Ready", rows: rows(&["1511200302"]), ..BUFF };
+static SQL: Gear = Gear {
+    name: "Lucy: SQL",
+    rows: rows(&["1511200009"]),
+    lost_after: Trigger::Action(&[&MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]),
+    ..BUFF
+};
 
 static BA1: Action = Action {
     label: "Locked Thread 1",
@@ -174,10 +182,7 @@ const MULTI_THREADING_DEF: Action = Action {
         Bullet { at: At::Hit(4), ..HACKS },
     ],
     gear: Gear {
-        at_cast: &[
-            Change { takes: &[own(&MULTI_THREADING_READY)], ..CHANGE },
-            Change { when: Trigger::Held(&ALGORITHM_COMPACTION), gives: &[own(&OLD_NET_READY)], ..CHANGE },
-        ],
+        at_cast: &[Change { when: Trigger::Held(&ALGORITHM_COMPACTION), gives: &[own(&OLD_NET_READY)], ..CHANGE }],
         ..BUFF
     },
     ..LUCY_ACTION
@@ -214,6 +219,7 @@ static MULTI_THREADING_SQL_S2: Action = Action {
     bullets: &sql_hits(39365.0),
     ..WITH_SQL
 };
+const MULTI_THREADINGS: Trigger = Trigger::Action(&[&MULTI_THREADING, &MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]);
 static MULTI_THREADING_RESOLVER: Action = Action {
     label: "Multi-threading Resolver",
     resolve: Some(|f, _| {
@@ -244,7 +250,7 @@ static PAYLOAD: Action = Action {
 };
 static OVERRIDE_COOLDOWN: Cooldown = Cooldown { frames: 60 * 25, ..COOLDOWN };
 // The Liberation's cooldown is waited out before Deadlock, not inside the Algorithm Compaction it starts.
-static OLD_NET_HOLD: Gear = Gear { name: "Lucy: Old Net Deep Dive (hold)", max_stacks: 60 * 25, ..BUFF };
+static OLD_NET_HOLD: Gear = Gear { name: "Lucy: Old Net Deep Dive (hold)", max_stacks: 60 * 25, ..MARKER };
 const PULSE_INTERFERENCE_TO_OLD_NET: i32 = 429;
 const PULSE_INTERFERENCE_TAIL: i32 = 8;
 static OLD_NET_WAIT: Action = Action {
@@ -262,6 +268,14 @@ static PULSE_INTERFERENCE: Action = Action {
     plays: &[play(M1511, "1511101 AM_Skill02"), play(M1511, "1511101 AM_Skill03_End")],
     casts: &[(Forte1, 0.0)],
     holds: &[&PULSE_READY],
+    bullets: &[Bullet {
+        at: At::Frame(98),
+        element: NONE,
+        kind: NONE,
+        subtype: NONE,
+        at_hit: &[Change { gives: &[own(&DIGITAL_HANDSHAKE)], ..CHANGE }],
+        ..BULLET
+    }],
     gear: Gear {
         on_cast: Some(|f| {
             f.revoke(&OLD_NET_HOLD);
@@ -271,7 +285,6 @@ static PULSE_INTERFERENCE: Action = Action {
                 f.apply(&OLD_NET_HOLD, left + PULSE_INTERFERENCE_TAIL);
             }
         }),
-        at_cast: &[Change { takes: &[own(&PULSE_READY)], gives: &[own(&DIGITAL_HANDSHAKE)], ..CHANGE }],
         ..BUFF
     },
     ..LUCY_ACTION
@@ -285,6 +298,7 @@ static DEADLOCK: Action = Action {
     gear: Gear {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&ALGORITHM_COMPACTION)),
+            takes: &[own(&PULSE_READY)],
             gives: &[own(&ALGORITHM_COMPACTION), own(&COMPACTION_SPECTRO), own(&SQL)],
             ..CHANGE
         }],
@@ -298,7 +312,6 @@ const OVERRIDE_DEF: Action = Action {
     shared_cooldown: Some(&OVERRIDE_COOLDOWN),
     gear: Gear {
         on_cast: Some(|f| f.reset_cooldown(&DEADLOCK, i32::MAX / 2)),
-        at_cast: &[Change { takes: &[own(&OLD_NET_READY)], ..CHANGE }],
         at_hit: &[Change {
             gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)],
             plays: &[&PING, &SYNAPSE_BURNOUT, &CRIPPLE_MOVEMENT],
@@ -342,16 +355,13 @@ static CRIPPLE_MOVEMENT: Action = Action {
 };
 static CYBERWARE_MALFUNCTION: Gear = Gear {
     name: "Spoofing Program: Cyberware Malfunction",
+    rows: rows(&["1511500102"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(DamageReduce, -5.0, ANY)],
+    stats: &[line(B1511, "1511500102")],
     ..BUFF
 };
-static BREACH_PROTOCOL: Gear = Gear {
-    name: "Spoofing Program: Breach Protocol",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DefReduce, 5.0, ANY)],
-    ..BUFF
-};
+static BREACH_PROTOCOL: Gear =
+    Gear { name: "Spoofing Program: Breach Protocol", stats: &[(DefReduce, 5.0, ANY)], ..buff(B1511, "1511500103") };
 
 static OUTDATED_HALLUCINATION_INTRO: Action = Action {
     label: "Outdated Hallucination",
@@ -361,6 +371,7 @@ static OUTDATED_HALLUCINATION_INTRO: Action = Action {
 };
 static OUTDATED_HALLUCINATION: Gear = Gear {
     name: "Lucy: Outdated Hallucination",
+    rows: rows(&["1511000010", "1511000020"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&PULSE_INTERFERENCE]),
         takes: &[own(&OUTDATED_HALLUCINATION)],
@@ -371,8 +382,10 @@ static OUTDATED_HALLUCINATION: Gear = Gear {
 };
 static DIGITAL_HANDSHAKE: Gear = Gear {
     name: "Lucy: Digital Handshake",
+    rows: rows(&["1511102000"]),
     tick: Some(Tick {
-        every: Every::By(|f| if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) { 60 } else { 0 }),
+        every: Every::By(|f| if f.is_active() && !f.is_held(&ALGORITHM_COMPACTION) { 12 } else { 0 }),
+        first: Some(1.2),
         fire: Fire::Now(|f| {
             f.set_forte(1, f.forte(1) + 60.0);
             shake_hands(f);
@@ -400,17 +413,12 @@ static COUNTERMEASURE_PROGRAM: Action = Action {
     },
     ..LUCY_ACTION
 };
-static COUNTERMEASURE_HANDOFF: Gear = Gear {
-    name: "Lucy: Outro",
-    duration: Duration::Frames(60 * 14),
-    lost_on_swap: true,
-    stats: &[(Amp, 25.0, BASIC)],
-    ..BUFF
-};
+static COUNTERMEASURE_HANDOFF: Gear = Gear { name: "Lucy: Outro", ..buff(B1511, "2002204502") };
 static COUNTERMEASURE_MARKER: Gear = Gear {
     name: "Lucy: Countermeasure Program (team)",
+    rows: rows(&["1511910100"]),
     duration: Duration::Frames(60 * 25),
-    at_hit: &[Change {
+    grants: &[Change {
         when: Trigger::All(&[Trigger::Applied(&[&HACK_SHIFTING]), Trigger::Not(&Trigger::Held(&LUCY_RESONATOR.gear))]),
         takes: &[team(&COUNTERMEASURE_MARKER)],
         gives: &[own(&COUNTERMEASURE_AMP)],
@@ -418,11 +426,10 @@ static COUNTERMEASURE_MARKER: Gear = Gear {
     }],
     ..BUFF
 };
-static COUNTERMEASURE_AMP: Gear =
-    Gear { name: "Lucy: Countermeasure Program", lost_on_swap: true, stats: &[(Amp, 20.0, ANY)], ..BUFF };
+static COUNTERMEASURE_AMP: Gear = Gear { name: "Lucy: Countermeasure Program", ..buff(B1511, "1511910101") };
 
 const CRASH: Play = play(M1511, "damage 151107111").apart();
-static DATA_CRASH_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
+static DATA_CRASH_COOLDOWN: Gear = Gear { rows: rows(&["1511600102"]), duration: Duration::Frames(60 * 8), ..BUFF };
 static DATA_CRASH: Action = Action {
     label: "Data Crash",
     input: Input::None,
@@ -436,17 +443,14 @@ static DATA_CRASH: Action = Action {
 
 static S1: Gear = Gear {
     name: "Lucy S1: The Moon, a Ticket, and a Dream",
-    grants: &[Change { when: Trigger::Action(&[&OUTDATED_HALLUCINATION_INTRO]), gives: &[own(&S1_ATK)], ..CHANGE }],
+    rows: rows(&["1511900001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&OUTDATED_HALLUCINATION_INTRO]), gives: &[own(&S1_ATK)], ..CHANGE }],
     ..PIECE
 };
-static S1_ATK: Gear = Gear {
-    name: "Lucy S1: The Moon, a Ticket, and a Dream",
-    duration: Duration::Frames(60 * 14),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
-};
+static S1_ATK: Gear = Gear { name: "Lucy S1: The Moon, a Ticket, and a Dream", ..buff(B1511, "1511730002") };
 static S2: Gear = Gear {
     name: "Lucy S2: The Blackwall, the Past, the Escape",
+    rows: rows(&["1511900002"]),
     at_cast: &[Change { when: Trigger::Action(&[&PULSE_INTERFERENCE]), plays: &[&S2_PULSE], ..CHANGE }],
     ..PIECE
 };
@@ -463,10 +467,11 @@ static S2_PULSE: Action = Action {
 };
 static S3: Gear = Gear {
     name: "Lucy S3: Cyberpunk",
+    rows: rows(&["S3", "1511930004"]),
     pays: &[
         Pay {
             when: Trigger::Action(&[&OVERRIDE, &OLD_NET_OVERRIDE]),
-            stats: &[(MulMv, 50.0, ANY), (CritDmg, 100.0, ANY)],
+            stats: &[line(B1511, "S3"), line(B1511, "1511930004")],
             ..PAY
         },
         Pay { when: Trigger::Action(&[&CRIPPLE_MOVEMENT, &DATA_CRASH]), stats: &[(MulMv, 65.0, ANY)], ..PAY },
@@ -475,6 +480,7 @@ static S3: Gear = Gear {
 };
 static S4: Gear = Gear {
     name: "Lucy S4: No Living Legends in Night City",
+    rows: rows(&["1511940001"]),
     every_hit: Some(|f| {
         if f.applied(&HACK_SHIFTING) > 0 {
             f.apply_on(f.team(), &S4_TEAM, 1);
@@ -484,14 +490,13 @@ static S4: Gear = Gear {
 };
 static S4_TEAM: Gear = Gear {
     name: "Lucy S4: No Living Legends in Night City",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(DmgBonus, 20.0, ANY)],
-    ..BUFF
+    ..buffs!(B1511, "1511940002", "1511940003", "1511940004", "1511940005", "1511940006", "1511940007")
 };
 static S5: Gear = Gear { name: "Lucy S5: A Broken Path to Hell", ..PIECE };
 static S6: Gear = Gear {
     name: "Lucy S6: I Really Want to Stay At Your House",
-    stats: &[(DamageReduce, -40.0, HEAVY), (DamageReduce, -60.0, HACK)],
+    rows: rows(&["1511960002", "1511960003"]),
+    stats: &[line(B1511, "1511960002"), (DamageReduce, -60.0, HACK)],
     when: Trigger::Any(&[Trigger::Enemy(&HACK_SHIFTING), Trigger::Enemy(&HACK_INTERFERED)]),
     ..PIECE
 };
@@ -500,16 +505,18 @@ static INHERENT_1: Gear = Gear { name: "Inherent: Ghost Cyberware", ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Function Cracking", ..PIECE };
 static MATRIX: Gear = Gear {
     name: "Lucy: Matrix Buff",
+    rows: rows(&["passive 1511710007"]),
     at_cast: &[Change { when: Trigger::Action(&[&OVERRIDE]), gives: &[team(&NETWORK_BACKDOOR)], ..CHANGE }],
     ..PIECE
 };
 static NETWORK_BACKDOOR: Gear = Gear {
     name: "Lucy: Network Backdoor",
+    rows: rows(&["1511710003", "1511710004", "1511710005", "1511710006"]),
     max_stacks: 2,
     duration: Duration::Frames(60 * 120),
-    stats: &[(Amp, 10.0, ANY), (MulMv, 10.0, HACK)],
+    stats: &[line(B1511, "1511710003"), (MulMv, 10.0, HACK)],
     per_stack: true,
-    pays: &[Pay { when: Trigger::Stacks(2), stats: &[(Amp, 5.0, ANY), (MulMv, 5.0, HACK)], ..PAY }],
+    pays: &[Pay { when: Trigger::Stacks(2), stats: &[line(B1511, "1511710005"), (MulMv, 5.0, HACK)], ..PAY }],
     ..BUFF
 };
 

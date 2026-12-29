@@ -253,11 +253,10 @@ pub enum Shows {
     By(fn(&Fight, i32) -> String),
 }
 
-// The game's rows a gear stands for, by id: only its source says them (`tests/rows.rs`), so a fight carries nothing.
-#[derive(Clone, Copy)]
-pub struct Rows;
-pub const fn rows(_: &[&str]) -> Rows {
-    Rows
+// The game's rows a gear stands for, by id. No fight reads them: `tests/rows.rs` and whoever shows the gear do.
+pub type Rows = &'static [&'static str];
+pub const fn rows(of: Rows) -> Rows {
+    of
 }
 
 #[derive(Clone)]

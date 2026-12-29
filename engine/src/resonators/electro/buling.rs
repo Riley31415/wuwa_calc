@@ -1,3 +1,4 @@
+use crate::buffs::{B1307, buff, line};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::mainstats::Main;
 use crate::echoes::mengzhou::{FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING};
@@ -11,9 +12,9 @@ use crate::weapons::standard::VARIATION;
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static MINOR_YANG: Gear = Gear { name: "Buling: Minor Yang", ..BUFF };
-static MINOR_YIN: Gear = Gear { name: "Buling: Minor Yin", ..BUFF };
-static YIN_YANG_BALANCE: Gear = Gear { name: "Buling: Yin-Yang Balance", ..BUFF };
+static MINOR_YANG: Gear = Gear { name: "Buling: Minor Yang", rows: rows(&["1307300021"]), ..BUFF };
+static MINOR_YIN: Gear = Gear { name: "Buling: Minor Yin", rows: rows(&["1307300022"]), ..BUFF };
+static YIN_YANG_BALANCE: Gear = Gear { name: "Buling: Yin-Yang Balance", rows: rows(&["1307300011"]), ..BUFF };
 
 const GAINS_THUNDER: Gear = Gear { on_hit: Some(|f| gain_trigram(f, THUNDER)), ..BUFF };
 
@@ -62,10 +63,10 @@ static DC: Action = Action {
     ..ACTION
 };
 
-static MOUNTAIN_OVER_THUNDER_READY: Gear = BUFF;
-static THUNDER_OVER_MOUNTAIN_READY: Gear = BUFF;
-static TWIN_MOUNTAINS_READY: Gear = BUFF;
-static TWIN_THUNDERS_READY: Gear = BUFF;
+static MOUNTAIN_OVER_THUNDER_READY: Gear = MARKER;
+static THUNDER_OVER_MOUNTAIN_READY: Gear = MARKER;
+static TWIN_MOUNTAINS_READY: Gear = MARKER;
+static TWIN_THUNDERS_READY: Gear = MARKER;
 
 const TRIGRAM_HEAVY: Action = Action {
     input_priority: 1,
@@ -114,8 +115,10 @@ static HA_TWIN_THUNDERS: Action = Action {
     }],
     ..TRIGRAM_HEAVY
 };
-static TWIN_THUNDERS_HEALS: Gear =
-    coordinated("Buling: Twin Thunders (heals)", 7, 60, &BULING_RESONATOR, Fire::Do(heal));
+static TWIN_THUNDERS_HEALS: Gear = Gear {
+    rows: rows(&["1307400003", "1307400023"]),
+    ..coordinated("Buling: Twin Thunders (heals)", 7, 60, &BULING_RESONATOR, Fire::Do(heal))
+};
 static GHOST_GATE_OMEN: Action = Action {
     label: "Ghost Gate Omen",
     input: Input::BasicHold,
@@ -222,7 +225,8 @@ static ARRAY_PULLS: Action = Action {
     ],
     ..ACTION
 };
-static FIVE_THUNDERS_SPELL_ARRAY: Gear = Gear { name: "Buling: Five Thunders Spell Array", ..BUFF };
+static FIVE_THUNDERS_SPELL_ARRAY: Gear =
+    Gear { name: "Buling: Five Thunders Spell Array", rows: rows(&["1307600003"]), ..BUFF };
 
 static SUMMON_AND_SMITE: Action = Action {
     label: "Summon and Smite",
@@ -238,12 +242,17 @@ static EXORCISM_SPELL: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
-    gear: Gear { at_cast: &[Change { gives: &[team(&BULING_OUTRO), team(&EXORCISM_HEALS).n(16)], ..CHANGE }], ..BUFF },
+    gear: Gear {
+        at_cast: &[Change { gives: &[qte_team(&BULING_OUTRO), qte_team(&EXORCISM_HEALS).n(16)], ..CHANGE }],
+        ..BUFF
+    },
     ..ACTION
 };
-static EXORCISM_HEALS: Gear = coordinated("Buling: Outro (heals)", 16, 60, &BULING_RESONATOR, Fire::Do(heal));
-static BULING_OUTRO: Gear =
-    Gear { name: "Buling: Outro", duration: Duration::Frames(60 * 30), stats: &[(Amp, 15.0, ANY)], ..BUFF };
+static EXORCISM_HEALS: Gear = Gear {
+    rows: rows(&["2002203704"]),
+    ..coordinated("Buling: Outro (heals)", 16, 60, &BULING_RESONATOR, Fire::Do(heal))
+};
+static BULING_OUTRO: Gear = Gear { name: "Buling: Outro", ..buff(B1307, "2002203706") };
 
 fn turn_spell(f: &mut Fight, next: Option<G>) {
     if f.team_stacks(&FIVE_THUNDERS_SPELL_ARRAY) == 0 {
@@ -257,11 +266,13 @@ fn turn_spell(f: &mut Fight, next: Option<G>) {
 }
 static PRIMORDIAL_QI: Gear = Gear {
     name: "Buling: Thunder Spell - Primordial Qi",
+    rows: rows(&["1307600001", "passive 1307071"]),
     every_cast: Some(|f| turn_spell(f, Some(&YIN_AND_YANG))),
     ..BUFF
 };
 static YIN_AND_YANG: Gear = Gear {
     name: "Buling: Thunder Spell - Yin and Yang",
+    rows: rows(&["1307600004", "1307600006"]),
     every_cast: Some(|f| turn_spell(f, Some(&HEAVEN_EARTH_MIND))),
     stats: &[(DmgBonus, 10.0, SKILL)],
     when: Trigger::Active,
@@ -269,6 +280,7 @@ static YIN_AND_YANG: Gear = Gear {
 };
 static HEAVEN_EARTH_MIND: Gear = Gear {
     name: "Buling: Thunder Spell - Heaven, Earth, Mind",
+    rows: rows(&["1307600005", "1307600007", "1307600009"]),
     every_cast: Some(|f| turn_spell(f, None)),
     stats: &[(DmgBonus, 25.0, SKILL)],
     when: Trigger::Active,
@@ -284,7 +296,13 @@ static HEAVEN_EARTH_MIND: Gear = Gear {
 const MOUNTAIN: i32 = 1;
 const THUNDER: i32 = 2;
 // Four 2-bit slots, oldest first, under a ninth bit that is always set: an empty store is still held.
-static TRIGRAMS: Gear = Gear { name: "Buling: Trigrams", shows: Shows::Slots("-MT", 4), max_stacks: 0x1ff, ..BUFF };
+static TRIGRAMS: Gear = Gear {
+    name: "Buling: Trigrams",
+    rows: rows(&["1307101001", "1307101002"]),
+    shows: Shows::Slots("-MT", 4),
+    max_stacks: 0x1ff,
+    ..BUFF
+};
 const NO_TRIGRAMS: i32 = 1 << 8;
 
 fn gain_trigram(f: &mut Fight, kind: i32) {
@@ -323,11 +341,17 @@ fn bank_minor(f: &mut Fight, minor: G, other: G) {
 static INHERENT_1: Gear = Gear { name: "Inherent: Time Arrives, Evil Declines", ..PIECE };
 static INHERENT_2: Gear = Gear { name: "Inherent: Earthly Immortal is Here!", ..PIECE };
 
-static S1: Gear =
-    Gear { name: "Buling S1", stats: &[(CritRate, 20.0, ANY)], when: Trigger::Action(&[&HARMONY]), ..PIECE };
-static S2_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 24), ..BUFF };
+static S1: Gear = Gear {
+    name: "Buling S1",
+    rows: rows(&["13078000201"]),
+    stats: &[line(B1307, "13078000201")],
+    when: Trigger::Action(&[&HARMONY, &ARRAY_PULLS]),
+    ..PIECE
+};
+static S2_COOLDOWN: Gear = Gear { rows: rows(&["passive 1307073"]), duration: Duration::Frames(60 * 24), ..BUFF };
 static S2: Gear = Gear {
     name: "Buling S2",
+    rows: rows(&["13078000501"]),
     at_hit: &[Change {
         when: Trigger::All(&[
             Trigger::Any(&[
@@ -348,7 +372,8 @@ static S2: Gear = Gear {
     ..PIECE
 };
 static S3: Gear = Gear { name: "Buling S3", ..PIECE };
-static S4: Gear = Gear { name: "Buling S4", stats: &[(HealingBonus, 20.0, ANY)], ..PIECE };
+static S4: Gear =
+    Gear { name: "Buling S4", rows: rows(&["13079000401"]), stats: &[line(B1307, "13079000401")], ..PIECE };
 static S5: Gear = Gear { name: "Buling S5", ..PIECE };
 static S6: Gear = Gear { name: "Buling S6", ..PIECE };
 

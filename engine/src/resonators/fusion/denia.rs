@@ -1,3 +1,4 @@
+use crate::buffs::{B1211, buff, line};
 use crate::echoes::lahairoi::*;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, LIONESS_OF_GLORY, LIONESS_OF_GLORY_MAINSLOT};
@@ -18,9 +19,10 @@ const IN_BREAKDOWN: Action = Action { holds: &[&BREAKDOWN_FORM], ..DENIA_ACTION 
 const STAGECRAFT_BASIC: Action = Action { input_priority: 1, ..IN_STAGECRAFT };
 const BREAKDOWN_BASIC: Action = Action { input_priority: 1, ..IN_BREAKDOWN };
 
-static STAGECRAFT_FORM: Gear = Gear { name: "Denia: Stagecraft Form", ..BUFF };
+static STAGECRAFT_FORM: Gear = Gear { name: "Denia: Stagecraft Form", rows: rows(&["1211100001"]), ..BUFF };
 static BREAKDOWN_FORM: Gear = Gear {
     name: "Denia: Breakdown Form",
+    rows: rows(&["1211100002"]),
     on_hit: Some(|f| {
         if let Some(hit) = f.hit().filter(|hit| hit.mv > 0.0)
             && spends_void(f)
@@ -61,12 +63,12 @@ static DARK_CORE: Gear = Gear {
         takes: &[own(&DARK_CORE)],
         ..CHANGE
     }],
-    ..BUFF
+    ..MARKER
 };
 const LAST_HIT: Trigger = Trigger::If(Fight::last_hit);
 
-const fn lay_gap(name: &'static str) -> Gear {
-    Gear { name, duration: Duration::Frames(60 * 2), ..BUFF }
+const fn lay_gap(name: &'static str, rows: Rows) -> Gear {
+    Gear { name, rows, duration: Duration::Frames(60 * 2), ..BUFF }
 }
 fn lay_every_2s(f: &mut Fight, gap: G, n: i32) {
     if f.is_held(gap) {
@@ -83,17 +85,32 @@ fn lay_every_2s(f: &mut Fight, gap: G, n: i32) {
 const fn laid(lay: Hook) -> Bullet {
     Bullet { at: At::BehindEach(5), element: NONE, kind: NONE, subtype: NONE, on_hit: Some(lay), ..BULLET }
 }
-static STAGECRAFT_3_GAP: Gear = lay_gap("Denia: Stagecraft Form Stage 3 (lay cooldown)");
-static STAGECRAFT_4_GAP: Gear = lay_gap("Denia: Stagecraft Form Stage 4 (lay cooldown)");
-static BREAKDOWN_3_GAP: Gear = lay_gap("Denia: Breakdown Form Stage 3 (lay cooldown)");
-static BREAKDOWN_4_GAP: Gear = lay_gap("Denia: Breakdown Form Stage 4 (lay cooldown)");
-static MIDAIR_3_GAP: Gear = lay_gap("Denia: Mid-air Breakdown Form Stage 3 (lay cooldown)");
-static MIDAIR_4_GAP: Gear = lay_gap("Denia: Mid-air Breakdown Form Stage 4 (lay cooldown)");
-static FINAL_ACT_STAGECRAFT_GAP: Gear = lay_gap("Denia: Final Act - Stagecraft Form (lay cooldown)");
-static FINAL_ACT_BREAKDOWN_GAP: Gear = lay_gap("Denia: Final Act - Breakdown Form (lay cooldown)");
-static EROSION_FIELD_GAP: Gear = lay_gap("Denia: Erosion Field (lay cooldown)");
-static ITS_BEEN_A_WHILE_GAP: Gear = lay_gap("Denia: It's Been A While! (lay cooldown)");
-static KNOCK_KNOCK_GAP: Gear = lay_gap("Denia: Knock Knock (lay cooldown)");
+static STAGECRAFT_3_GAP: Gear =
+    lay_gap("Denia: Stagecraft Form Stage 3 (lay cooldown)", rows(&["passive 1211703016", "passive 1211703026"]));
+static STAGECRAFT_4_GAP: Gear =
+    lay_gap("Denia: Stagecraft Form Stage 4 (lay cooldown)", rows(&["passive 1211703018", "passive 1211703028"]));
+static BREAKDOWN_3_GAP: Gear =
+    lay_gap("Denia: Breakdown Form Stage 3 (lay cooldown)", rows(&["passive 1211703015", "passive 1211703025"]));
+static BREAKDOWN_4_GAP: Gear =
+    lay_gap("Denia: Breakdown Form Stage 4 (lay cooldown)", rows(&["passive 1211703017", "passive 1211703027"]));
+static MIDAIR_3_GAP: Gear = lay_gap(
+    "Denia: Mid-air Breakdown Form Stage 3 (lay cooldown)",
+    rows(&["passive 1211703115", "passive 1211703125"]),
+);
+static MIDAIR_4_GAP: Gear = lay_gap(
+    "Denia: Mid-air Breakdown Form Stage 4 (lay cooldown)",
+    rows(&["passive 1211703117", "passive 1211703127"]),
+);
+static FINAL_ACT_STAGECRAFT_GAP: Gear =
+    lay_gap("Denia: Final Act - Stagecraft Form (lay cooldown)", rows(&["passive 1211703013", "passive 1211703023"]));
+static FINAL_ACT_BREAKDOWN_GAP: Gear =
+    lay_gap("Denia: Final Act - Breakdown Form (lay cooldown)", rows(&["passive 1211703014", "passive 1211703024"]));
+static EROSION_FIELD_GAP: Gear =
+    lay_gap("Denia: Erosion Field (lay cooldown)", rows(&["passive 1211703019", "passive 1211703029"]));
+static ITS_BEEN_A_WHILE_GAP: Gear =
+    lay_gap("Denia: It's Been A While! (lay cooldown)", rows(&["passive 1211703011", "passive 1211703021"]));
+static KNOCK_KNOCK_GAP: Gear =
+    lay_gap("Denia: Knock Knock (lay cooldown)", rows(&["passive 1211703012", "passive 1211703022"]));
 const LAY_BREAKDOWN_3: Hook = |f| lay_every_2s(f, &BREAKDOWN_3_GAP, 1);
 const LAY_MIDAIR_3: Hook = |f| lay_every_2s(f, &MIDAIR_3_GAP, 1);
 const LAY_EROSION_FIELD: Hook = |f| lay_every_2s(f, &EROSION_FIELD_GAP, 2);
@@ -295,7 +312,7 @@ static FINAL_ACT_BREAKDOWN: Action = Action {
         at_cast: &[
             Change {
                 takes: &[own(&BREAKDOWN_FORM)],
-                gives: &[own(&ENTROPY_STAGECRAFT), own(&STAGECRAFT_FORM), team(&EROSION_SET)],
+                gives: &[own(&ENTROPY_STAGECRAFT), own(&STAGECRAFT_FORM)],
                 ..CHANGE
             },
             Change { when: Trigger::Held(&S4), plays: &[&EROSION_FIELD_S4], ..CHANGE },
@@ -305,7 +322,6 @@ static FINAL_ACT_BREAKDOWN: Action = Action {
     },
     ..IN_BREAKDOWN
 };
-const LAST_PULL: &[Change] = &[Change { takes: &[team(&EROSION_SET)], ..CHANGE }];
 const EROSION_PULL: Hit = play(M1211, "damage 1211990011").hits[0];
 const fn erosion_pulls<const BULLETS: usize>(every: i32) -> [Bullet; BULLETS] {
     let mut out = [laid(LAY_EROSION_FIELD); BULLETS];
@@ -314,7 +330,6 @@ const fn erosion_pulls<const BULLETS: usize>(every: i32) -> [Bullet; BULLETS] {
         out[i] = Bullet { at: At::Frame(157 + every * i as i32), mv: Some(EROSION_PULL.mv), ..BULLET };
         i += 1;
     }
-    out[BULLETS - 2].at_hit = LAST_PULL;
     out
 }
 const EROSION_FIELD_DEF: Action = Action {
@@ -328,7 +343,15 @@ const EROSION_FIELD_DEF: Action = Action {
 static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(240), ..EROSION_FIELD_DEF };
 static EROSION_FIELD_S4: Action =
     Action { bullets: &erosion_pulls::<11>(180), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
-static EROSION_SET: Gear = Gear { name: "Denia: Erosion Field", ..BUFF };
+static EROSION_BURST: Action = Action {
+    label: "Forte - Erosion Field: Fusion Burst",
+    element: FUSION,
+    kind: STATUS,
+    subtype: FUSION_BURST,
+    scaling: Scaling::Dot,
+    bullets: &[BULLET],
+    ..ACTION
+};
 
 static ITS_BEEN_A_WHILE: Action = Action {
     label: "It's Been A While!",
@@ -371,13 +394,15 @@ const IN_BURST: Trigger = Trigger::Held(&MODE_BURST);
 static MODE_BURST: Gear = Gear { name: "Resonance Mode - Fusion Burst", ..PIECE };
 static MODE_STRAIN: Gear = Gear {
     name: "Resonance Mode - Tune Strain",
+    rows: rows(&["1001009002"]),
     on_start: Some(|f| f.raise_max(&STRAIN_INTERFERED, 1)),
     at_start: &[Change { gives: &[own(&DENIA_STRAIN_PAYOUT), team(&OFFTUNE_SURGE), enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     ..PIECE
 };
-static DENIA_STRAIN_PAYOUT: Gear = STRAIN_PAYOUT;
+static DENIA_STRAIN_PAYOUT: Gear = Gear { rows: rows(&["1211704010"]), ..STRAIN_PAYOUT };
 static OFFTUNE_SURGE: Gear = Gear {
     name: "Resonance Mode - Tune Strain",
+    rows: rows(&["passive 1211701105", "1211701106", "passive 1211701115", "1211701116"]),
     every_hit: Some(|f| {
         if f.applied(&STRAIN_SHIFTING) == 0 {
             return;
@@ -395,8 +420,9 @@ static OFFTUNE_SURGE: Gear = Gear {
 
 static ENTROPY_BREAKDOWN: Gear = Gear {
     name: "Entropy Shift: Breakdown Form",
-    duration: Duration::Frames(60 * 12),
-    stats: &[(BonusAtk, 30.0, ANY)],
+    rows: rows(&["1211100011"]),
+    duration: Duration::Frames(726),
+    stats: &[line(B1211, "1211100011")],
     on_cast: Some(|f| {
         let ends = f.runs(&FINAL_ACT_BREAKDOWN);
         if f.is_held(&ENTROPY_STAGECRAFT) && !ends {
@@ -410,6 +436,7 @@ static ENTROPY_BREAKDOWN: Gear = Gear {
 };
 static ENTROPY_STAGECRAFT: Gear = Gear {
     name: "Entropy Shift: Stagecraft Form",
+    rows: rows(&["1211400001", "1211400004"]),
     duration: Duration::Frames(1806),
     tick: Some(Tick {
         every: Every::Frames(60),
@@ -426,6 +453,7 @@ static ENTROPY_STAGECRAFT: Gear = Gear {
 };
 static DARK_CORE_REGEN: Gear = Gear {
     name: "Denia: Dark Core (regen)",
+    rows: rows(&["1211300001", "1211300002"]),
     tick: Some(Tick {
         every: Every::By(|f| {
             if !f.is_held(&ENTROPY_BREAKDOWN) && !f.is_held(&ENTROPY_STAGECRAFT) {
@@ -448,71 +476,88 @@ static DARK_CORE_REGEN: Gear = Gear {
 
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Vestiges of Falsehood",
+    rows: rows(&["passive 1211700101", "1211700104", "1211700105"]),
     on_start: Some(|f| f.set_forte(1, 20.0)),
     at_start: &[Change { gives: &[own(&DARK_CORE).n(2)], ..CHANGE }],
     ..PIECE
 };
-const TO_BREAKDOWN: Trigger = Trigger::Action(&[&FINAL_ACT_STAGECRAFT, &KNOCK_KNOCK]);
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Etched Colors",
-    at_cast: &[
-        Change { when: Trigger::All(&[TO_BREAKDOWN, IN_BURST]), gives: &[team(&ETCHED_COLORS_BURST)], ..CHANGE },
-        Change {
-            when: Trigger::All(&[TO_BREAKDOWN, Trigger::Not(&IN_BURST)]),
-            gives: &[team(&ETCHED_COLORS_STRAIN)],
-            ..CHANGE
-        },
-    ],
+    rows: rows(&["1211700201"]),
+    at_start: &[Change { gives: &[team(&ETCHED_COLORS_BURST), team(&ETCHED_COLORS_STRAIN)], ..CHANGE }],
     ..PIECE
 };
+fn denia_shifts_in(f: &Fight, mode: G) -> bool {
+    let denia = f.member_of(&DENIA_RESONATOR);
+    f.holds(denia, mode) && (f.holds(denia, &ENTROPY_BREAKDOWN) || f.holds(denia, &ENTROPY_STAGECRAFT))
+}
+const SHIFTS_IN_BURST: Trigger = Trigger::If(|f| denia_shifts_in(f, &MODE_BURST));
+const SHIFTS_IN_STRAIN: Trigger = Trigger::If(|f| denia_shifts_in(f, &MODE_STRAIN));
 static ETCHED_COLORS_BURST: Gear =
-    Gear { name: "Inherent: Etched Colors (burst)", stats: &[(DmgBonus, 30.0, FUSION)], ..BUFF };
+    Gear { name: "Inherent: Etched Colors (burst)", when: SHIFTS_IN_BURST, ..buff(B1211, "1211700202") };
 static ETCHED_COLORS_STRAIN: Gear = Gear {
     name: "Inherent: Etched Colors (strain)",
+    rows: rows(&["1211700203"]),
     stats: &[(TBB, 10.0, ANY)],
-    converts: &[Convert { from: OfftuneBuildup, over: 100.0, per: 0.8, most: 40.0, to: (TBB, ANY), ..CONVERT }],
+    when: SHIFTS_IN_STRAIN,
+    converts: &[Convert {
+        when: SHIFTS_IN_STRAIN,
+        from: OfftuneBuildup,
+        over: 100.0,
+        per: 0.8,
+        most: 40.0,
+        to: (TBB, ANY),
+        ..CONVERT
+    }],
     ..BUFF
 };
 
 static UNFINISHED_LIES_BURST: Gear = Gear {
     name: "Denia: Outro (burst)",
+    rows: rows(&["2002204203", "2002204212", "bullet 1211991013"]),
     duration: Duration::Frames(60 * 30),
-    stats: &[(Amp, 60.0, FUSION_BURST)],
+    stats: &[line(B1211, "2002204203")],
     ..BUFF
 };
 static UNFINISHED_LIES_STRAIN: Gear = Gear {
     name: "Denia: Outro (strain)",
+    rows: rows(&["2002204204", "2002204205", "2002204206"]),
     duration: Duration::Frames(60 * 16),
-    stats: &[(Amp, 15.0, ANY)],
-    at_cast: &[Change { when: Trigger::Held(&UNFINISHED_LIES_SHIFTING), ..TO_SHIFTING }],
-    every_hit: Some(|f| f.change(ON_OWN_SHIFTING)),
-    lost_on_swap: true,
-    ..BUFF
-};
-const TO_SHIFTING: Change =
-    Change { takes: &[own(&UNFINISHED_LIES_STRAIN)], gives: &[own(&UNFINISHED_LIES_SHIFTING)], ..CHANGE };
-const ON_OWN_SHIFTING: &[Change] = &[Change { when: Trigger::Inflicts(&[&STRAIN_SHIFTING]), ..TO_SHIFTING }];
-static UNFINISHED_LIES_SHIFTING: Gear = Gear {
-    name: "Denia: Outro (shifting)",
-    duration: Duration::Frames(60 * 16),
-    stats: &[(Amp, 40.0, ANY)],
+    pays: &[
+        Pay {
+            when: Trigger::Not(&Trigger::Held(&UNFINISHED_LIES_SHIFTING)),
+            stats: &[line(B1211, "2002204204")],
+            ..PAY
+        },
+        Pay { when: Trigger::Held(&UNFINISHED_LIES_SHIFTING), stats: &[line(B1211, "2002204205")], ..PAY },
+    ],
     grants: &[Change {
-        when: Trigger::Applied(&[&STRAIN_SHIFTING]),
+        when: Trigger::Inflicts(&[&STRAIN_SHIFTING]),
         gives: &[own(&UNFINISHED_LIES_SHIFTING)],
         ..CHANGE
     }],
+    lost_on_swap: true,
+    lost_with_it: &[&UNFINISHED_LIES_SHIFTING],
+    ..BUFF
+};
+static UNFINISHED_LIES_SHIFTING: Gear = Gear {
+    name: "Denia: Outro (shifting)",
+    rows: rows(&["2002204207"]),
+    duration: Duration::Frames(60 * 16),
     lost_on_swap: true,
     ..BUFF
 };
 
 static S1: Gear = Gear {
     name: "Denia S1: Silent Glows in a Dimlit Dream",
-    stats: &[(CritDmg, 30.0, ANY)],
+    rows: rows(&["1211702102", "1211702103", "passive 1211702103"]),
+    stats: &[line(B1211, "1211702102")],
     at_start: &[Change { gives: &[own(&ENTROPY_STAGECRAFT)], ..CHANGE }],
     ..PIECE
 };
 static S2: Gear = Gear {
     name: "Denia S2: Tossed in the Tides of Reality",
+    rows: rows(&["S2", "passive 1211702202", "passive 1211702203", "passive 1211702206"]),
     every_hit: Some(|f| {
         let acting = f.active;
         let burst = f.is_held(&MODE_BURST);
@@ -524,39 +569,33 @@ static S2: Gear = Gear {
             f.apply(&DEGENERATE_VOIDMATTER, 1);
         }
     }),
-    stats: &[(MulMv, 40.0, ANY)],
+    stats: &[line(B1211, "S2")],
     when: Trigger::Action(&[&BANISH1, &BANISH2]),
     ..PIECE
 };
-static TIDES_BURST: Gear = Gear {
-    name: "Denia S2: Tossed in the Tides of Reality (burst)",
-    duration: Duration::Frames(60 * 15),
-    stats: &[(DmgBonus, 50.0, FUSION)],
-    ..BUFF
-};
+static TIDES_BURST: Gear =
+    Gear { name: "Denia S2: Tossed in the Tides of Reality (burst)", ..buff(B1211, "1211702204") };
 static DEGENERATE_VOIDMATTER: Gear = Gear {
     name: "Denia S2: Degenerate Voidmatter",
+    rows: rows(&["1211702207"]),
     max_stacks: 10,
     duration: Duration::Frames(60 * 15),
-    stats: &[(ResIgnore, 1.0, FUSION)],
+    stats: &[line(B1211, "1211702207")],
     per_stack: true,
     ..BUFF
 };
-static TIDES_STRAIN: Gear = Gear {
-    name: "Denia S2: Tossed in the Tides of Reality (strain)",
-    duration: Duration::Frames(60 * 15),
-    stats: &[(TBB, 20.0, ANY)],
-    ..BUFF
-};
+static TIDES_STRAIN: Gear =
+    Gear { name: "Denia S2: Tossed in the Tides of Reality (strain)", ..buff(B1211, "1211702205") };
 const SPENDS_FULL_CORE: Trigger =
     Trigger::All(&[Trigger::Action(&[&BA4, &PHANTOM_BUBBLE]), Trigger::If(|f| f.stacks_of(&DARK_CORE) >= 5)]);
 static S3: Gear = Gear {
     name: "Denia S3: Through Dark and Wind, the Erlking Follows",
+    rows: rows(&["S3", "1211702303", "1211702305", "1211702306"]),
     on_start: Some(|f| f.set_forte(1, 100.0)),
     at_start: &[Change { gives: &[own(&DARK_CORE).n(5)], ..CHANGE }],
     retypes: Some((SPENDS_FULL_CORE, LIBERATION)),
     pays: &[
-        Pay { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN]), stats: &[(MulMv, 80.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN]), stats: &[line(B1211, "S3")], ..PAY },
         Pay {
             when: Trigger::All(&[
                 SPENDS_FULL_CORE,
@@ -572,36 +611,43 @@ static S3: Gear = Gear {
 static S4: Gear = Gear { name: "Denia S4: From the Far Beyond, to the Far Beyond", ..PIECE };
 static S5: Gear = Gear {
     name: "Denia S5: If Lies Patch Up a Heart",
-    stats: &[(DmgBonus, 100.0, ANY)],
     when: Trigger::Action(&[&FINAL_ACT_STAGECRAFT]),
-    ..PIECE
+    ..buff(B1211, "1211702501").worn()
 };
+static EROSION_BURST_SPENT: Gear = Gear { rows: rows(&["1211702612"]), ..BUFF };
 static S6: Gear = Gear {
     name: "Denia S6: May You Find Your Sun in the Silence",
+    rows: rows(&["1211702602", "1211702622", "1211702603", "1211702604"]),
     at_start: &[Change { gives: &[team(&S6_STRAIN)], ..CHANGE }],
     pays: &[
-        Pay {
-            when: Trigger::All(&[IN_BURST, Trigger::Type(&[FUSION_BURST]), Trigger::Team(&EROSION_SET)]),
-            stats: &[(MulMv, 200.0, ANY)],
-            ..PAY
-        },
+        Pay { when: Trigger::Action(&[&EROSION_BURST]), stats: &[(MulMv, 200.0, ANY)], ..PAY },
         Pay {
             when: Trigger::Any(&[Trigger::Held(&ENTROPY_BREAKDOWN), Trigger::Held(&ENTROPY_STAGECRAFT)]),
-            stats: &[(BonusAtk, 60.0, ANY), (DmgBonus, 60.0, FUSION)],
+            stats: &[line(B1211, "1211702604"), line(B1211, "1211702603")],
             ..PAY
         },
     ],
-    on_hit: Some(|f| {
-        let pulls = f.runs(&EROSION_FIELD) && f.hit().is_some_and(|hit| hit.mv > 0.0);
-        if pulls && f.is_held(&MODE_BURST) {
-            f.queue(BURST_RUNGS[f.enemy_max(&BURST) as usize - 1]);
-        }
-    }),
+    at_hit: &[
+        Change {
+            when: Trigger::All(&[
+                IN_BURST,
+                Trigger::Action(&[&EROSION_FIELD]),
+                Trigger::If(|f| f.hit().is_some_and(|hit| hit.mv > 0.0)),
+                Trigger::Enemy(&BURST),
+                Trigger::Not(&Trigger::Enemy(&EROSION_BURST_SPENT)),
+            ]),
+            gives: &[enemy(&EROSION_BURST_SPENT)],
+            plays: &[&EROSION_BURST],
+            ..CHANGE
+        },
+        Change { when: Trigger::Action(&[&FINAL_ACT_BREAKDOWN]), takes: &[enemy(&EROSION_BURST_SPENT)], ..CHANGE },
+    ],
     ..PIECE
 };
-static S6_STRAIN_GAP: Gear = Gear { duration: Duration::Frames(60 * 3), ..BUFF };
+static S6_STRAIN_GAP: Gear = Gear { rows: rows(&["passive 1211702605"]), duration: Duration::Frames(60 * 3), ..BUFF };
 // At the hit, ahead of the break converting Shifting: the game checks the target as the hit found it
 static S6_STRAIN: Gear = Gear {
+    rows: rows(&["passive 1211702605"]),
     at_hit: &[Change {
         when: Trigger::All(&[
             Trigger::Type(&[BREAK]),

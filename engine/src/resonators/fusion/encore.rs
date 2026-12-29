@@ -1,3 +1,4 @@
+use crate::buffs::{B1203, buff, line};
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -44,6 +45,7 @@ static CLOUDY_FRENZY: Action = Action {
 
 static COSMOS_RAVE: Gear = Gear {
     name: "Encore: Cosmos Rave",
+    rows: rows(&["1203001001"]),
     duration: Duration::Frames(60 * 10),
     lost_after: Trigger::Action(&[&COSMOS_RUPTURE]),
     ..BUFF
@@ -154,44 +156,38 @@ static THERMAL_FIELD: Action = Action {
     ..ACTION
 };
 
-static WOOLIES_CHEER_DANCE: Gear = Gear {
-    name: "Inherent: Woolies Cheer Dance",
-    duration: Duration::Frames(60 * 10),
-    stats: &[(DmgBonus, 10.0, FUSION)],
-    ..BUFF
-};
+static WOOLIES_CHEER_DANCE: Gear = Gear { name: "Inherent: Woolies Cheer Dance", ..buff(B1203, "1203801002") };
 static INHERENT_2: Gear = Gear {
     name: "Inherent: Woolies Cheer Dance",
-    at_cast: &[Change {
-        when: Trigger::Action(&[&FLAMING_WOOLIES, &RAMPAGE]),
-        gives: &[own(&WOOLIES_CHEER_DANCE)],
-        ..CHANGE
-    }],
+    rows: rows(&["1203801001"]),
+    at_cast: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&WOOLIES_CHEER_DANCE)], ..CHANGE }],
     ..PIECE
 };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Angry Cosmos",
-    stats: &[(DmgBonus, 10.0, ANY)],
-    when: Trigger::Any(&[Trigger::Held(&COSMOS_RAVE), Trigger::Action(&[&COSMOS_RUPTURE])]),
+    rows: rows(&["1203802001", "1203802002", "1203802003"]),
+    pays: &[
+        Pay { when: Trigger::Held(&COSMOS_RAVE), stats: &[line(B1203, "1203802003")], ..PAY },
+        Pay {
+            when: Trigger::All(&[Trigger::Not(&Trigger::Held(&COSMOS_RAVE)), Trigger::Action(&[&COSMOS_RUPTURE])]),
+            stats: &[line(B1203, "1203802002")],
+            ..PAY
+        },
+    ],
     ..PIECE
 };
 
 static S1: Gear = Gear {
     name: "Encore S1",
-    at_hit: &[Change { when: Trigger::Cast(&[Cast::Basic]), gives: &[own(&S1_STACKS)], ..CHANGE }],
+    rows: rows(&["1203901001"]),
+    after_hit: &[Change { when: Trigger::Cast(&[Cast::Basic]), gives: &[own(&S1_STACKS)], ..CHANGE }],
     ..PIECE
 };
-static S1_STACKS: Gear = Gear {
-    name: "Encore S1: Wooly's Fairy Tale",
-    max_stacks: 4,
-    duration: Duration::Frames(60 * 6),
-    stats: &[(DmgBonus, 3.0, FUSION)],
-    per_stack: true,
-    ..BUFF
-};
-static S2_COOLDOWN: Gear = Gear { duration: Duration::Frames(60 * 10), ..BUFF };
+static S1_STACKS: Gear = Gear { name: "Encore S1: Wooly's Fairy Tale", expires_by: 0, ..buff(B1203, "1203901002") };
+static S2_COOLDOWN: Gear = Gear { rows: rows(&["1203902001"]), duration: Duration::Frames(60 * 10), ..BUFF };
 static S2: Gear = Gear {
     name: "Encore S2",
+    rows: rows(&["1203902001", "1203902002"]),
     at_cast: &[Change {
         when: Trigger::All(&[
             Trigger::Action(&[&ENERGETIC_WELCOME, &WOOLY_STRIKE]),
@@ -203,37 +199,23 @@ static S2: Gear = Gear {
     }],
     ..PIECE
 };
-static S3: Gear = Gear {
-    name: "Encore S3",
-    stats: &[(MulMv, 40.0, ANY)],
-    when: Trigger::Action(&[&CLOUDY_FRENZY, &COSMOS_RUPTURE]),
-    ..PIECE
-};
+static S3: Gear =
+    Gear { name: "Encore S3", when: Trigger::Action(&[&CLOUDY_FRENZY, &COSMOS_RUPTURE]), ..buff(B1203, "S3").worn() };
 static S4: Gear = Gear {
     name: "Encore S4",
-    grants: &[Change { when: Trigger::Action(&[&COSMOS_RUPTURE]), gives: &[team(&S4_TEAM)], ..CHANGE }],
+    rows: rows(&["1203904001"]),
+    at_cast: &[Change { when: Trigger::Action(&[&COSMOS_RUPTURE]), gives: &[team(&S4_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static S4_TEAM: Gear = Gear {
-    name: "Encore S4: Adventure? Let's go!",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, FUSION)],
-    ..BUFF
-};
-static S5: Gear = Gear { name: "Encore S5", stats: &[(DmgBonus, 35.0, SKILL)], ..PIECE };
+static S4_TEAM: Gear = Gear { name: "Encore S4: Adventure? Let's go!", ..buff(B1203, "1203904002") };
+static S5: Gear = Gear { name: "Encore S5", ..buff(B1203, "1203905001").worn() };
 static S6: Gear = Gear {
     name: "Encore S6",
-    at_hit: &[Change { when: Trigger::Held(&COSMOS_RAVE), gives: &[own(&LOST_LAMB)], ..CHANGE }],
+    rows: rows(&["1203906001"]),
+    after_hit: &[Change { when: Trigger::Held(&COSMOS_RAVE), gives: &[own(&LOST_LAMB)], ..CHANGE }],
     ..PIECE
 };
-static LOST_LAMB: Gear = Gear {
-    name: "Encore S6: Lost Lamb",
-    max_stacks: 5,
-    duration: Duration::Frames(60 * 10),
-    stats: &[(BonusAtk, 5.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
+static LOST_LAMB: Gear = Gear { name: "Encore S6: Lost Lamb", expires_by: 0, ..buff(B1203, "1203906002") };
 
 pub static ENCORE_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1203, "Encore") };
 

@@ -1,3 +1,4 @@
+use crate::buffs::{B1503, buff, line};
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -141,7 +142,7 @@ static STARFLOWER_MIDAIR3: Action = Action {
 };
 const STARFLOWERS: Trigger =
     Trigger::Action(&[&STARFLOWER_HEAVY, &STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2, &STARFLOWER_MIDAIR3]);
-const BLOSSOMS: Trigger = Trigger::Action(&[&STARFLOWER_HEAVY, &STARFLOWER_MIDAIR1, &ARBOREAL_FLOURISH, &BLOSSOM]);
+const BLOSSOMS: Trigger = Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&ARBOREAL_FLOURISH, &BLOSSOM])]);
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 static ARBOREAL_FLOURISH: Action = Action {
@@ -155,6 +156,7 @@ static ARBOREAL_FLOURISH: Action = Action {
 };
 static PHOTOSYNTHESIS_MARK: Gear = Gear {
     name: "Verina: Photosynthesis Mark",
+    rows: rows(&["1503031001"]),
     duration: Duration::Frames(60 * 12),
     every_hit: Some(|f| {
         if deals(f) && !f.is_type(STATUS) && once_a_second(f) {
@@ -205,28 +207,29 @@ static BLOSSOM: Action = Action {
     },
     ..ACTION
 };
-static VERINA_OUTRO: Gear =
-    Gear { name: "Verina: Blossom", duration: Duration::Frames(60 * 30), stats: &[(Amp, 15.0, ANY)], ..BUFF };
-static BLOSSOM_HEALS: Gear = coordinated("Verina: Blossom (heals)", 5, 60, &VERINA_RESONATOR, Fire::Do(heal));
-
-static GIFT_OF_NATURE: Gear = Gear {
-    name: "Inherent: Gift of Nature",
-    duration: Duration::Frames(60 * 20),
-    stats: &[(BonusAtk, 20.0, ANY)],
-    ..BUFF
+static VERINA_OUTRO: Gear = Gear { name: "Verina: Blossom", ..buff(B1503, "2002201011") };
+static BLOSSOM_HEALS: Gear = Gear {
+    rows: rows(&["2002201012"]),
+    ..coordinated("Verina: Blossom (heals)", 5, 60, &VERINA_RESONATOR, Fire::Do(heal))
 };
+
+static GIFT_OF_NATURE: Gear = Gear { name: "Inherent: Gift of Nature", ..buff(B1503, "1503031011") };
 static INHERENT_1: Gear = Gear {
     name: "Inherent: Gift of Nature",
+    rows: rows(&["1503031012", "1503031013"]),
     at_cast: &[Change { when: BLOSSOMS, gives: &[team(&GIFT_OF_NATURE)], ..CHANGE }],
     ..PIECE
 };
 static INHERENT_2: Gear = Gear { name: "Inherent: Grace of Life", ..PIECE };
 
 static S1: Gear = Gear { name: "Verina S1: Moment of Emergence", ..PIECE };
-static S1_HEALS: Gear =
-    coordinated("Verina S1: Moment of Emergence (heals)", 5, 300, &VERINA_RESONATOR, Fire::Do(heal));
+static S1_HEALS: Gear = Gear {
+    rows: rows(&["1503901002"]),
+    ..coordinated("Verina S1: Moment of Emergence (heals)", 5, 300, &VERINA_RESONATOR, Fire::Do(heal))
+};
 static S2: Gear = Gear {
     name: "Verina S2: Sprouting Reflections",
+    rows: rows(&["1503902001"]),
     at_cast: &[Change {
         when: Trigger::Action(&[&BOTANY_EXPERIMENT]),
         gains: &[(Concerto, 1000.0), (Forte1, 1.0)],
@@ -237,21 +240,24 @@ static S2: Gear = Gear {
 static S3: Gear = Gear { name: "Verina S3: The Choice to Flourish", ..PIECE };
 static S4: Gear = Gear {
     name: "Verina S4: Blossoming Embrace",
+    rows: rows(&["1503904001", "1503904003"]),
     at_cast: &[Change { when: BLOSSOMS, gives: &[team(&S4_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static S4_TEAM: Gear = Gear {
-    name: "Verina S4: Blossoming Embrace",
-    duration: Duration::Frames(60 * 24),
-    stats: &[(DmgBonus, 15.0, SPECTRO)],
-    ..BUFF
-};
+static S4_TEAM: Gear = Gear { name: "Verina S4: Blossoming Embrace", ..buff(B1503, "1503904002") };
 static S5: Gear = Gear { name: "Verina S5: Miraculous Blooms", ..PIECE };
 static S6: Gear = Gear {
     name: "Verina S6: Joyous Harvest",
+    rows: rows(&["1503906001", "1503906002", "1503906004", "1503906008"]),
     at_cast: &[Change { when: STARFLOWERS, plays: &[&PHOTOSYNTHESIS_TICK_S6], ..CHANGE }],
-    stats: &[(DmgBonus, 20.0, ANY)],
-    when: STARFLOWERS,
+    pays: &[
+        Pay { when: Trigger::Action(&[&STARFLOWER_HEAVY]), stats: &[line(B1503, "1503906004")], ..PAY },
+        Pay {
+            when: Trigger::Action(&[&STARFLOWER_MIDAIR1, &STARFLOWER_MIDAIR2, &STARFLOWER_MIDAIR3]),
+            stats: &[line(B1503, "1503906008")],
+            ..PAY
+        },
+    ],
     ..PIECE
 };
 

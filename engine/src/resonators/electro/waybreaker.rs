@@ -1,3 +1,4 @@
+use crate::buffs::{B7101, buff};
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, Weapons, keep, only};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
@@ -7,17 +8,21 @@ const DODGE_HOLD: i32 = 12;
 const FULL_CHARGE: i32 = 72;
 const CHARGED_ROUND_LAST_SHOT: i32 = 81;
 
-static ANNIHILATION: Gear = Gear { name: "Waybreaker: Annihilation Mode", ..BUFF };
+static ANNIHILATION: Gear =
+    Gear { name: "Waybreaker: Annihilation Mode", rows: rows(&["71010048", "7101003004"]), ..BUFF };
 static IMPETUS_SURGE: Gear = Gear {
     name: "Waybreaker: Impetus Surge",
+    rows: rows(&["7101360001", "7101360002"]),
     max_stacks: 2,
     lost_on_swap: true,
     duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 15 } else { 10 }),
     lost_with_it: &[&HELIX_COUNT, &HEAVY_BOOM_READY],
     ..BUFF
 };
-static HELIX_COUNT: Gear = Gear { name: "Waybreaker: Helix Turbine", max_stacks: 4, ..BUFF };
-static HEAVY_BOOM_READY: Gear = Gear { name: "Waybreaker: Heavy Boom (ready)", ..BUFF };
+static HELIX_COUNT: Gear =
+    Gear { name: "Waybreaker: Helix Turbine", rows: rows(&["7101360008"]), max_stacks: 4, ..BUFF };
+static HEAVY_BOOM_READY: Gear =
+    Gear { name: "Waybreaker: Heavy Boom (ready)", rows: rows(&["7101360003", "passive 7101001013"]), ..BUFF };
 
 const FLOATING_DODGE: Play = play(M7101, "71011102 AM_FloatingMode_Dodge_B");
 static DODGED: Action = Action { input_priority: 0, plays: &[FLOATING_DODGE], ..GROUND };
@@ -226,6 +231,7 @@ static THRESHOLD_FOLLOW_UP: Action = Action {
 
 static RESONANCE_OVERRUN: Gear = Gear {
     name: "Waybreaker: Resonance Overrun",
+    rows: rows(&["710130001"]),
     duration: Duration::Frames(60 * 25),
     lost_on_swap: true,
     stats: &[(Amp, 80.0, ANY)],
@@ -248,13 +254,7 @@ static ASSAULT_VENT: Action = Action {
     ],
     ..ACTION
 };
-static ASSAULT_SURGE_BUFF: Gear = Gear {
-    name: "Waybreaker: Outro - Assault Surge",
-    duration: Duration::Frames(60 * 14),
-    lost_on_swap: true,
-    stats: &[(Amp, 38.0, ECHO)],
-    ..BUFF
-};
+static ASSAULT_SURGE_BUFF: Gear = Gear { name: "Waybreaker: Outro - Assault Surge", ..buff(B7101, "2002206302") };
 static ASSAULT_SURGE: Action = Action {
     label: "Assault Surge",
     input: Input::SwapOut,
@@ -399,11 +399,12 @@ static SUPPORT_CASTS: [(i32, &Action); 17] = [
     (42, &SUPPORT_BA2),
 ];
 
-static INTRO_LINK_CD: Gear = Gear { duration: Duration::Frames(60 * 8), ..BUFF };
-static COUNTER_LINK_CD: Gear = Gear { duration: Duration::Frames(60 * 3), ..BUFF };
+static INTRO_LINK_CD: Gear = Gear { rows: rows(&["7101010004"]), duration: Duration::Frames(60 * 8), ..BUFF };
+static COUNTER_LINK_CD: Gear = Gear { rows: rows(&["7101010006"]), duration: Duration::Frames(60 * 3), ..BUFF };
 static HARMONIC_RESPONSE: Gear = Gear {
     name: "Waybreaker: Harmonic Response",
-    duration: Duration::Frames(60 * 30),
+    rows: rows(&["7101010001", "passive 7101004301"]),
+    duration: Duration::Frames(60 * 25),
     tick: Some(Tick {
         every: Every::By(|f| {
             let ticks = f.held(f.who, &HARMONIC_RESPONSE).map_or(0, |h| h.ticks);
@@ -430,15 +431,21 @@ static HARMONIC_RESPONSE: Gear = Gear {
 };
 static FIRE_SUPPORT: Gear = Gear {
     name: "Waybreaker: Fire Support",
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 30.0, ANY)],
+    rows: rows(&["710130004"]),
+    duration: Duration::Frames(60 * 25),
+    stats: &[(DmgBonus, 20.0, ANY)],
     ..BUFF
 };
-// Stack 2 stands from its start to 25s past its full 30s; a return cuts it to the 25s of stack 1.
-static HARMONIC_CD: Gear =
-    Gear { max_stacks: 2, duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 55 } else { 25 }), ..BUFF };
+// Stack 2 stands from its start to 25s past its full 25s; a return cuts it to the 25s of stack 1.
+static HARMONIC_CD: Gear = Gear {
+    rows: rows(&["7101010003"]),
+    max_stacks: 2,
+    duration: Duration::By(|_, stacks| 60 * if stacks > 1 { 50 } else { 25 }),
+    ..BUFF
+};
 static INHERENT_1: Gear = Gear {
     name: "Support Module: Fire Support",
+    rows: rows(&["passive 710101000002"]),
     on_cast: Some(|f| {
         if f.press.swap_out {
             if f.is_held(&HARMONIC_CD) {
