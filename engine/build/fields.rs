@@ -1,0 +1,211 @@
+use serde_json::Value;
+
+use super::pairs;
+
+// The fields a row of the data may have: those read here, and those left out on purpose. Any other stops the build.
+pub struct Fields {
+    read: &'static [&'static str],
+    left: &'static [&'static str],
+}
+
+pub const PLAY: Fields = Fields {
+    read: &[
+        "air",
+        "animPriority",
+        "blocks",
+        "breakPoint",
+        "cast",
+        "castBy",
+        "castPriority",
+        "casts",
+        "chainFrame",
+        "charges",
+        "clearsBreak",
+        "cooldownGroup",
+        "cooldownSeconds",
+        "effects",
+        "endSkill",
+        "fieldFrames",
+        "hits",
+        "input",
+        "lands",
+        "motionStop",
+        "nextSkill",
+        "nextWindow",
+        "onCast",
+        "otherwise",
+        "qteFrames",
+        "stamina",
+        "staminaRate",
+        "starts",
+        "then",
+        "timestop",
+        "when",
+    ],
+    left: &["actor", "cooldownDelay", "gives", "launches"],
+};
+pub const HIT: Fields = Fields {
+    read: &[
+        "commitFrame",
+        "concerto",
+        "damage",
+        "element",
+        "energy",
+        "forte1",
+        "forte2",
+        "forte3",
+        "forte4",
+        "heal",
+        "hitFrame",
+        "mv",
+        "offtune",
+        "scaling",
+        "stamina",
+        "subtype",
+        "type",
+    ],
+    left: &["gives", "heals"],
+};
+pub const BLOCKS: Fields = Fields { read: &["dodge", "echo", "input", "jump", "swap"], left: &[] };
+pub const BUFF: Fields = Fields {
+    read: &[
+        "also",
+        "cooldown",
+        "cooldownPerAttacker",
+        "cooldownPerTarget",
+        "ends",
+        "expiresBy",
+        "extends",
+        "gains",
+        "gives",
+        "lostOnSwap",
+        "needs",
+        "nothing",
+        "on",
+        "once",
+        "passives",
+        "period",
+        "plays",
+        "raises",
+        "seconds",
+        "stacks",
+        "starts",
+        "stats",
+        "takes",
+        "team",
+        "ticksAtOnce",
+        "to",
+        "waking",
+        "when",
+        "works",
+    ],
+    left: &[
+        "about",
+        "adds",
+        "amps",
+        "asMany",
+        "atLeast",
+        "attributes",
+        "binds",
+        "bindsTeam",
+        "by",
+        "byStack",
+        "chance",
+        "clears",
+        "clearsBullets",
+        "converts",
+        "cools",
+        "cutShort",
+        "cuts",
+        "effect",
+        "emptiedBySpill",
+        "extendsBuffs",
+        "extendsTimes",
+        "given",
+        "high",
+        "ids",
+        "ifHeld",
+        "keeps",
+        "leavesWithGiver",
+        "levels",
+        "low",
+        "marks",
+        "one",
+        "overflows",
+        "passes",
+        "raisesStacks",
+        "recharges",
+        "refuses",
+        "runsOut",
+        "sets",
+        "shield",
+        "spends",
+        "squad",
+        "stacksOf",
+        "summon",
+        "summoner",
+        "takesAllBut",
+        "ticks",
+        "triggerChance",
+        "unread",
+        "upTo",
+        "whileThere",
+        "whose",
+        "with",
+        "within",
+    ],
+};
+pub const PASSIVE: Fields = Fields {
+    read: &["cooldown", "cooldownPerAttacker", "cooldownPerTarget", "gives", "nothing", "on", "takes", "to", "when"],
+    left: &[
+        "about",
+        "by",
+        "calls",
+        "casts",
+        "clearsBullets",
+        "does",
+        "effect",
+        "given",
+        "giver",
+        "groups",
+        "ids",
+        "ifNew",
+        "mostPerEcho",
+        "plays",
+        "signals",
+        "unread",
+    ],
+};
+pub const WORKS: Fields = Fields { read: &["all", "any", "none", "notAll", "of"], left: &[] };
+pub const ASKED: Fields = Fields {
+    read: &["abilities", "blueprints", "buffs", "cooldowns", "elsewhere", "node", "plays", "skills"],
+    left: &["code", "tag"],
+};
+pub const BULLET: Fields =
+    Fields { read: &["delay", "fires", "interval", "seconds"], left: &["gives", "hits", "turns"] };
+pub const FIRED: Fields = Fields { read: &["after", "atEnd", "bullet", "every"], left: &["times"] };
+pub const WAY: Fields =
+    Fields { read: &["command", "nextStageOf", "plusCount", "skill", "upTo", "when"], left: &["unread"] };
+pub const TAG: Fields = Fields {
+    read: &["abilities", "added", "blueprints", "buffs", "code", "cooldowns", "plays", "skills"],
+    left: &["elsewhere", "name"],
+};
+pub const NAME: Fields = Fields { read: &["group", "handle", "note", "stage", "talent"], left: &[] };
+// A resonator's parts, and what each has.
+pub const NODES: Fields = Fields {
+    read: &["S1", "S2", "S3", "S4", "S5", "S6", "I1", "I2"],
+    left: &["name", "normal", "skill", "liberation", "intro", "forte", "outro", "tuneBreak", "matrix", "born"],
+};
+pub const NODE: Fields = Fields { read: &["name", "rows"], left: &["by"] };
+
+impl Fields {
+    pub fn reads(&self, field: &str) -> bool {
+        self.read.contains(&field)
+    }
+    pub fn check(&self, at: &str, row: &Value) {
+        for (field, _) in pairs(row) {
+            let is_known = self.read.contains(&field.as_str()) || self.left.contains(&field.as_str());
+            assert!(is_known, "{at} has `{field}`: read it, or name it as left out in build/fields.rs");
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Lupa",
+  "S1": {"name": "Behold the Nameless One", "rows": [12070001001, 12070001002]},
+  "S2": {"name": "Every Ground, Her Hunting Field", "rows": [12070002001, 12070002002]},
+  "S3": {"name": "Wolflame Howls in Her Wake", "rows": [12070003001]},
+  "S4": {"name": "High and Aflame Is Her Banner", "rows": [12070004001]},
+  "S5": {"name": "Embrace the Thunderous Triumph", "rows": [12070005001]},
+  "S6": {"name": "To the Brightest Flaming Star", "rows": [12070006001, 12070006002]},
+  "I1": {"name": "Remember My Name"},
+  "I2": {"name": "Applause of Victory"},
+  "normal": {"name": "Flaming Star"},
+  "skill": {"name": "Shewolf's Hunt"},
+  "liberation": {"name": "Fire-Kissed Glory"},
+  "intro": {"name": "Try Focusing, Eh?"},
+  "outro": {"name": "Stand by Me, Warrior", "rows": [2002203110]},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "forte": {"name": "Ignis Lupa"},
+  "born": {"rows": [12070000001, 12070001004, 12070001006, 12070600102, 12070900101, 12070900201, 12071200101, 12072919001, 12072919002, 12072919003, 12072919006, 12076120101, 12078020101]}
+}

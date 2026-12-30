@@ -15,7 +15,9 @@ presses!(
     tag(1591436093): never,
     tag(477546164): never,
     tag(-1818958111): Need::Least(Forte1, 4.0),
+    tag(933088669): own,
 );
+pieces!(1205);
 
 static TRUE_SIGHT: Effect =
     Effect { name: "Changli: True Sight", rows: rows(&[buff(1205000001)]), duration: B1205.lasts(1205000001), ..BUFF };
@@ -24,7 +26,6 @@ const GIVES_TRUE_SIGHT: Bullet =
 
 static BA4: Action =
     Action { bullets: &[Bullet { at: At::Frame(23), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }], ..presses::BA4 };
-static HA: Action = Action { in_window: true, ..presses::HA };
 static MA4: Action = Action { bullets: &[GIVES_TRUE_SIGHT], ..presses::MA4 };
 
 const PURSUES: &[Bullet] = &[Bullet {
@@ -34,27 +35,14 @@ const PURSUES: &[Bullet] = &[Bullet {
 }];
 static CONQUEST: Action = Action { bullets: PURSUES, ..presses::CONQUEST };
 static CONQUEST_DC: Action = Action { bullets: PURSUES, form_of: Some(&CONQUEST), ..presses::CONQUEST_DC };
-static CHARGE: Action = Action { end_position: Midair, bullets: PURSUES, ..presses::CHARGE };
-static CHARGE_JUMP: Action = Action { holds: &[&TRUE_SIGHT], ..on_input(&CHARGE, Input::Jump) };
-static CHARGE_DC: Action =
-    Action { holds: &[&TRUE_SIGHT], bullets: PURSUES, form_of: Some(&CHARGE), ..presses::CHARGE_DC };
-static HA_MID_AIR_HOLD: Action = Action {
-    input: Input::BasicHold,
-    after: &[],
-    after_casts: &[],
-    input_priority: 0,
-    in_window: true,
-    ..presses::HA_MID_AIR
-};
+static CHARGE: Action = Action { bullets: PURSUES, ..presses::CHARGE };
+static CHARGE_DC: Action = Action { bullets: PURSUES, form_of: Some(&CHARGE), ..presses::CHARGE_DC };
 
 static CAPTURE: Action = Action {
     bullets: &[Bullet { at: At::Frame(47), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
     ..presses::CAPTURE
 };
-static FLAMING_SACRIFICE_HOLD: Action = Action {
-    input: Input::BasicHold,
-    after: &[],
-    needs: &[Need::Least(Forte1, 4.0)],
+static FLAMING_SACRIFICE: Action = Action {
     bullets: &[Bullet { at: At::Effect(Forte1), gives: &[(Forte1, -4.0)], ..BULLET }],
     ..presses::FLAMING_SACRIFICE
 };
@@ -103,13 +91,13 @@ static INHERENT_1: Effect = Effect {
 };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Sweeping Force",
-    when: Trigger::Action(&[&FLAMING_SACRIFICE_HOLD, &RADIANCE_OF_FEALTY]),
+    when: Trigger::Action(&[&FLAMING_SACRIFICE, &RADIANCE_OF_FEALTY]),
     ..buffs!(B1205, 1205301002, 1205301003).worn()
 };
 static FIERY_FEATHER: Effect = Effect {
     name: "Changli: Fiery Feather",
-    when: Trigger::Action(&[&FLAMING_SACRIFICE_HOLD]),
-    lost_at_end: Trigger::Action(&[&FLAMING_SACRIFICE_HOLD]),
+    when: Trigger::Action(&[&FLAMING_SACRIFICE]),
+    lost_at_end: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..B1205.buff(1205301001)
 };
 static CHANGLI_OUTRO: Effect = Effect { name: "Changli: Outro", ..buffs!(B1205, 2002202011, 2002202012) };
@@ -118,7 +106,7 @@ static S1: Effect = Effect {
     name: "Changli S1: Hidden Thoughts",
     rows: rows(&[buff(1205900102)]),
     stats: &[B1205.line(1205900102)],
-    when: Trigger::Action(&[&CAPTURE, &CONQUEST, &CHARGE, &FLAMING_SACRIFICE_HOLD]),
+    when: Trigger::Action(&[&CAPTURE, &CONQUEST, &CHARGE, &FLAMING_SACRIFICE]),
     ..PIECE
 };
 static PURSUIT_OF_DESIRES: Effect = Effect { name: "Changli S2: Pursuit of Desires", ..B1205.buff(1205900201) };
@@ -146,13 +134,8 @@ static S5: Effect = Effect {
     name: "Changli S5: Sacrificed Gains",
     rows: rows(&[sequence(5), buff(1205900501)]),
     stats: &[B1205.line(sequence(5)), B1205.line(1205900501)],
-    when: Trigger::Action(&[&FLAMING_SACRIFICE_HOLD]),
+    when: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..PIECE
-};
-static S6: Effect = Effect {
-    name: "Changli S6: Realized Plans",
-    when: Trigger::Action(&[&CAPTURE, &CONQUEST, &CHARGE, &FLAMING_SACRIFICE_HOLD, &RADIANCE_OF_FEALTY]),
-    ..B1205.buff(1205900601).worn()
 };
 
 static MATRIX: Effect =

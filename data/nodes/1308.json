@@ -1,0 +1,19 @@
+{
+  "name": "Rebecca",
+  "S1": {"name": "Try Not to Get in the Way!", "rows": [1308910001, 1308901001]},
+  "S2": {"name": "Oh, Hey Choom!", "rows": [1308910002, 1308902001, 1308902008]},
+  "S3": {"name": "Don't Sweat Your Six!", "rows": [1308910003]},
+  "S4": {"name": "Got Ya Covered!", "rows": [1308910004, 1308904001, 1308904002]},
+  "S5": {"name": "Dreamin' on the Edge", "rows": [1308910005, 1308905001]},
+  "S6": {"name": "Maybe, Just Maybe...", "rows": [1308910006, 1308906001, 1308403004, 1308403005, 1308906003]},
+  "I1": {"name": "Tag, You're It!", "rows": [1308800001, 1308800010, 1308800004]},
+  "I2": {"name": "Left an Opening!", "rows": [1308800008]},
+  "normal": {"name": "Mix-'n'-Match"},
+  "skill": {"name": "Tactical Tweaks"},
+  "liberation": {"name": "Party 'til Dawn!"},
+  "intro": {"name": "My Turn!"},
+  "outro": {"name": "Preem Choom", "rows": [2002204601]},
+  "tuneBreak": {"name": "Hack - Meltdown"},
+  "forte": {"name": "Gloves Are Comin' Off!"},
+  "born": {"rows": [1308700030, 1308102001, 1308301001, 1308102004, 1308301000, 1308301009, 1308302001, 1308700002, 1308700003, 1308700015, 1308700001, 1308700004, 1308700011, 1308666001, 1308666002, 1308102006, 1308304004, 1308999001, 1308304003, 1308403003, 1308700006, 1308800003]}
+}

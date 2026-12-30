@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1304;
 use crate::echoes::jinzhou::{CELESTIAL_LIGHT, JUE, JUE_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -18,6 +17,7 @@ presses!(
     tag(94688172): never,
     tag(145021029): never,
 );
+pieces!(1304);
 
 static RADIANCE_WINDOW: Effect = Effect {
     name: "Jinhsi: Overflowing Radiance",
@@ -249,7 +249,6 @@ fn release_incandescence(f: &mut Fight) {
     }
 }
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Radiant Surge", ..B1304.buff(1304800100).worn() };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Converged Flash",
     rows: rows(&[buff(1304800200)]),
@@ -289,32 +288,7 @@ static S2: Effect = Effect {
     ..PIECE
 };
 static IMMORTALS_DESCENDANCY: Effect = Effect { name: "Jinhsi S3: Immortal's Descendancy", ..B1304.buff(1304900302) };
-static S3: Effect = Effect {
-    name: "Jinhsi S3: Celestial Incarnate",
-    rows: rows(&[buff(1304900300)]),
-    at_cast: &[Change { when: Trigger::Action(&[&LOONGS_HALO]), gives: &[own(&IMMORTALS_DESCENDANCY)], ..CHANGE }],
-    ..PIECE
-};
-static S4_TEAM: Effect = Effect {
-    name: "Jinhsi S4: Benevolent Grace",
-    ..buffs!(B1304, 1304900401, 1304900402, 1304900403, 1304900404, 1304900405, 1304900406)
-};
-static S4: Effect = Effect {
-    name: "Jinhsi S4: Benevolent Grace",
-    rows: rows(&[buff(1304900400), buff(1304900410)]),
-    at_cast: &[Change {
-        when: Trigger::Any(&[Trigger::Action(&[&PURGE_OF_LIGHT]), EPIPHANY]),
-        gives: &[team(&S4_TEAM)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S5: Effect = Effect {
-    name: "Jinhsi S5: Frostfire Illumination",
-    when: Trigger::Action(&[&PURGE_OF_LIGHT]),
-    ..B1304.buff(sequence(5)).worn()
-};
-static S6: Effect = Effect { name: "Jinhsi S6: Thawing Triumph", when: EPIPHANY, ..B1304.buff(sequence(6)).worn() };
+static S4: Effect = pieces::S4;
 
 static MATRIX: Effect =
     Effect { name: "Jinhsi: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };

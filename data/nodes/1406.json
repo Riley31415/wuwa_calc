@@ -1,0 +1,19 @@
+{
+  "name": "Rover: Aero",
+  "S1": {"name": "Storm Subsides in the Void", "rows": [1406101001]},
+  "S2": {"name": "Glimmers Fade into the Dark", "rows": [1406102001]},
+  "S3": {"name": "Illusions Collapse in a Grip", "rows": [1406103001]},
+  "S4": {"name": "Boundaries Shatter in an Instant", "rows": [1406104001]},
+  "S5": {"name": "Life and Death Intertwine", "rows": [1406105001]},
+  "S6": {"name": "All Crumble in the Wind", "rows": [1406106001]},
+  "I1": {"name": "Sand in the Storm", "rows": [1406107001]},
+  "I2": {"name": "Boundless Winds", "rows": [1406108001]},
+  "normal": {"name": "Wind Cutter"},
+  "skill": {"name": "Illusion Breaker"},
+  "liberation": {"name": "Omega Storm"},
+  "intro": {"name": "Relentless Squall"},
+  "outro": {"name": "Storm's Echo", "rows": [2002203012]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Cycle of Wind"},
+  "born": {"rows": [1406999001, 1406999002]}
+}

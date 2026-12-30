@@ -16,14 +16,13 @@ use crate::weapons::standard::VARIATION;
 
 presses!(
     1503,
-    skill(1503011): never,
-    skill(1503012): never,
-    skill(1503013): never,
-    skill(1503014): never,
     skill(1503106): never,
+    tag(1408565378): Need::Least(Forte1, 1.0),
+    tag(1391787759): Need::Least(Forte1, 1.0),
+    tag(1375010140): Need::Least(Forte1, 1.0),
     skill(1503406): never
 );
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+pieces!(1503);
 const NO_FORTE: &[Need] = &[Need::Most(Forte1, 0.0)];
 const A_FORTE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const SPEND_FORTE: &[(Kind, f64)] = &[(Forte1, -1.0)];
@@ -36,68 +35,23 @@ static HA: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-// How many mid-air Basics since she left the ground, three at most: held from the first, and which comes next, 2 or 3.
+// How many mid-air Basics since she left the ground, three at most.
 static MIDAIR_BASICS: Effect = Effect {
     rows: rows(&[buff(1503011001)]),
+    max_stacks: 3,
     lost_at_cast: Trigger::If(|f| f.me().position != Midair),
     lost_on_swap: true,
-    lost_with_it: &[&MIDAIR_NEXT[0], &MIDAIR_NEXT[1]],
     ..BUFF
 };
-static MIDAIR_NEXT: [Effect; 2] =
-    [Effect { rows: rows(&[buff(1503011001)]), ..BUFF }, Effect { rows: rows(&[buff(1503011001)]), ..BUFF }];
-const COUNTS_FIRST: Change = Change { gives: &[own(&MIDAIR_BASICS), own(&MIDAIR_NEXT[0])], ..CHANGE };
-const COUNTS_SECOND: Change = Change { takes: &[own(&MIDAIR_NEXT[0])], gives: &[own(&MIDAIR_NEXT[1])], ..CHANGE };
-const COUNTS_THIRD: Change = Change { takes: &[own(&MIDAIR_NEXT[1])], ..CHANGE };
-const FIRST_MIDAIR: Effect = Effect { at_cast: &[COUNTS_FIRST], ..BUFF };
-static MA1: Action = Action {
-    plays: &[play(M1503, "1503011 AM_AirAttack01")],
-    cast_position: Midair,
-    needs: NO_FORTE,
-    lacks: &[&MIDAIR_BASICS],
-    effect: FIRST_MIDAIR,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static MA1_SWAP_IN: Action = Action {
-    plays: &[play(M1503, "1503011 AM_AirAttack01")],
-    cast_position: Midair,
-    input: Input::SwapIn,
-    form_of: Some(&MA1),
-    lacks: &[&MIDAIR_BASICS],
-    effect: FIRST_MIDAIR,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static MA2: Action = Action {
-    plays: &[play(M1503, "1503012 AM_AirAttack02")],
-    in_window: true,
-    holds: &[&MIDAIR_NEXT[0]],
-    cast_position: Midair,
-    needs: NO_FORTE,
-    effect: Effect { at_cast: &[COUNTS_SECOND], ..BUFF },
-    ..BASIC_ATTACK
-};
-static MA3: Action = Action {
-    plays: &[play(M1503, "1503013 AM_AirAttack03")],
-    in_window: true,
-    holds: &[&MIDAIR_NEXT[1]],
-    cast_position: Midair,
-    needs: NO_FORTE,
-    effect: Effect { at_cast: &[COUNTS_THIRD], ..BUFF },
-    ..BASIC_ATTACK
-};
+const COUNTS: Effect = Effect { at_cast: &[Change { gives: &[own(&MIDAIR_BASICS)], ..CHANGE }], ..BUFF };
+static MA1: Action = Action { effect: COUNTS, ..presses::MA1 };
+static MA1_SWAP_IN: Action = Action { effect: COUNTS, ..presses::BA1_SWAP_IN };
+static MA2: Action = Action { effect: COUNTS, ..presses::MA2 };
+static MA3: Action = Action { effect: COUNTS, ..presses::MA3 };
 static HA_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::HA };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
-const STARFLOWER_MIDAIR: Action = Action {
-    node: Node::Forte,
-    casts: SPEND_FORTE,
-    cast_position: Midair,
-    needs: A_FORTE,
-    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
-    ..BASIC_ATTACK
-};
+const STARFLOWER_MIDAIR: Effect = Effect { at_hit: STARFLOWER_CONCERTO, ..COUNTS };
 static STARFLOWER_BLOOMS_HA: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
@@ -116,27 +70,21 @@ static STARFLOWER_BLOOMS_HA_TAP: Action = Action {
     input_priority: 1,
     ..on_input(&STARFLOWER_BLOOMS_HA, Input::Basic)
 };
-static STARFLOWER_BLOOMS_MA1: Action = Action {
-    plays: &[play(M1503, "1503011 AM_AirAttack01 强化空中攻击1")],
-    input_priority: 0,
-    lacks: &[&MIDAIR_BASICS],
-    effect: Effect { at_cast: &[COUNTS_FIRST], ..STARFLOWER_MIDAIR.effect },
-    ..STARFLOWER_MIDAIR
+static STARFLOWER_BLOOMS_MA1: Action =
+    Action { casts: SPEND_FORTE, effect: STARFLOWER_MIDAIR, ..presses::MA1_WITHOUT_3_MIDAIR_BASICS };
+static STARFLOWER_BLOOMS_MA1_SWAP_IN: Action = Action {
+    casts: SPEND_FORTE,
+    effect: STARFLOWER_MIDAIR,
+    form_of: Some(&STARFLOWER_BLOOMS_MA1),
+    ..presses::BA1_SWAP_IN_WITH_FORTE1
 };
-static STARFLOWER_BLOOMS2: Action = Action {
-    plays: &[play(M1503, "1503012 AM_AirAttack02 强化空中攻击2")],
-    in_window: true,
-    holds: &[&MIDAIR_NEXT[0]],
-    effect: Effect { at_cast: &[COUNTS_SECOND], ..STARFLOWER_MIDAIR.effect },
-    ..STARFLOWER_MIDAIR
-};
+static STARFLOWER_BLOOMS2: Action =
+    Action { casts: SPEND_FORTE, effect: STARFLOWER_MIDAIR, ..presses::MA2_WITH_MIDAIR_BASICS };
 static STARFLOWER_BLOOMS3: Action = Action {
-    plays: &[play(M1503, "1503013 AM_AirAttack03 强化空中攻击3")],
+    casts: SPEND_FORTE,
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
-    in_window: true,
-    holds: &[&MIDAIR_NEXT[1]],
-    effect: Effect { at_cast: &[COUNTS_THIRD], ..BUFF },
-    ..STARFLOWER_MIDAIR
+    effect: COUNTS,
+    ..presses::MA3_WITH_2_MIDAIR_BASICS
 };
 const STARFLOWERS: Trigger =
     Trigger::Action(&[&STARFLOWER_BLOOMS_HA, &STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]);
@@ -224,7 +172,7 @@ static INHERENT_1: Effect = Effect {
     at_cast: &[Change { when: BLOSSOMS, gives: &[team(&GIFT_OF_NATURE)], ..CHANGE }],
     ..PIECE
 };
-static INHERENT_2: Effect = Effect { name: "Inherent: Grace of Life", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = Effect { name: "Verina S1: Moment of Emergence", ..PIECE };
 static S1_HEALS: Effect = Effect {
@@ -232,17 +180,7 @@ static S1_HEALS: Effect = Effect {
     sleeps: B1503.sleeps(1503901002),
     ..coordinated("Verina S1: Moment of Emergence (heals)", 5, 300, &VERINA_RESONATOR, Fire::Do(heal))
 };
-static S2: Effect = Effect {
-    name: "Verina S2: Sprouting Reflections",
-    rows: rows(&[buff(1503902001)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&BOTANY_EXPERIMENT]),
-        gains: &[(Concerto, 1000.0), (Forte1, 1.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S3: Effect = Effect { name: "Verina S3: The Choice to Flourish", ..PIECE };
+static S3: Effect = pieces::S3;
 static S4: Effect = Effect {
     name: "Verina S4: Blossoming Embrace",
     rows: rows(&[buff(1503904001), buff(1503904003)]),

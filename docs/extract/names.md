@@ -1,7 +1,7 @@
 # Names: names/
 
-What each press is called, from the game's own text, and what a kit calls it by: `extract/data/names/<resonator id>.json`. The data export
-writes it: where each name is found in the text is its `docs/calc/names.md`, and its `names.py --show` prints each with the rule and the
+What each press is called, from the game's own text, and what a kit calls it by: `data/names/<resonator id>.json`. The data export
+writes it: where each name is found in the text is its `docs/calc/names.md`, and its `calc_export/calcdata/bin/calcdata.exe names --show` prints each with the rule and the
 row it came from.
 
 ```json

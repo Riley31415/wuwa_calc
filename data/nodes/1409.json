@@ -1,0 +1,19 @@
+{
+  "name": "Cartethyia",
+  "S1": {"name": "Crown Destined by Fate", "rows": [1409401051, 1409401003, 1409401004, 1409401005, 1409401006, 1409401007]},
+  "S2": {"name": "Blade Broken by Tempest", "rows": [1409401052]},
+  "S3": {"name": "Prisoner Hanged in the Tower", "rows": [1409401053]},
+  "S4": {"name": "Sacrifice Made for Salvation", "rows": [1409401055, 1409405001]},
+  "S5": {"name": "Hope Reshaped in Storms", "rows": [1409401054, 1409404003]},
+  "S6": {"name": "Freedom Found in Storm's Wake", "rows": [1409401056, 1409406001, 1409406021]},
+  "I1": {"name": "A Heart's Truest Wishes", "rows": [1409401097]},
+  "I2": {"name": "Wind's Indelible Imprint"},
+  "normal": {"name": "Sword to Carve My Forms"},
+  "skill": {"name": "Sword to Bear Their Names"},
+  "liberation": {"name": "A Knight's Heartfelt Prayers"},
+  "intro": {"name": "Sword to Mark Tide's Trace"},
+  "outro": {"name": "Wind's Divine Blessing", "rows": [1409401093]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Tempest"},
+  "born": {"rows": [1409001003, 1409001005, 1409001007, 1409001008, 1409001041, 1409001042, 1409001043, 1409001044, 1409001093, 1409001998, 1409200201, 1409200202, 1409200203, 1409200207, 1409302013, 1409302021, 1409302022, 1409302023, 1409302024, 1409302101, 1409302201, 1409302301, 1409302401, 1409302501, 1409302601, 1409303101, 1409401001, 1409401009, 1409401040, 1409401042, 1409401061, 1409401062, 1409401063, 1409401064, 1409401065, 1409401066, 1409401067, 1409401068, 1409401069, 1409401070, 1409401091, 1409401092, 1409401096, 1409401999, 1409402001, 1409403001, 1409403002, 1409403003, 1409403004, 1409404001, 1409404002, 1409406023, 1409407001, 1409701001, 14092913004, 14092913005]}
+}

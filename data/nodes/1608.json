@@ -1,0 +1,19 @@
+{
+  "name": "Phrolova",
+  "S1": {"name": "A Key to Netherworld's Secrets", "rows": [1608310000, 1608310001]},
+  "S2": {"name": "A Rope Tied to a Life Beyond", "rows": [1608320000]},
+  "S3": {"name": "A Dagger to Cut Clean Obsessions", "rows": [1608330000, 1608330001, 1608330002]},
+  "S4": {"name": "A Torch Illuminating the Path", "rows": [1608340000, 1608340001]},
+  "S5": {"name": "A Forked Road in Fate's Heartland", "rows": [1608350000, 1608350001]},
+  "S6": {"name": "A Night to Depart From Eternal Rest", "rows": [1608360000, 1608360001, 1608360002, 1608360003]},
+  "I1": {"name": "Accidental", "rows": [1608200000]},
+  "I2": {"name": "Octet", "rows": [1608210000]},
+  "normal": {"name": "Movement of Life and Death"},
+  "skill": {"name": "Whispers in a Fleeting Dream"},
+  "liberation": {"name": "Waltz of Forsaken Depths"},
+  "intro": {"name": "Suite of Quietus"},
+  "outro": {"name": "Unfinished Piece", "rows": [2002203310]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Rhapsody of a New World"},
+  "born": {"rows": [1608000000, 1608000001, 1608000004, 1608200001, 1608210001, 1608210003, 1608210004, 1608210006, 1608210010, 1608220002, 1608250003, 1608301006, 1608400000, 1608991001]}
+}

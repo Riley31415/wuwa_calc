@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// The times of one of a resonator's bullets, as the data export writes them to `extract/data/`.
+// The times of one of a resonator's bullets, as the data export writes them to `data/`.
 #[derive(Clone, Copy)]
 pub struct Flight {
     frames: i32,
@@ -35,7 +35,7 @@ impl Bullets {
             }
             i += 1;
         }
-        panic!("extract/data/ has no such bullet")
+        panic!("data/ has no such bullet")
     }
     pub const fn lasts(self, id: u64) -> Duration {
         Duration::Frames(self.frames(id))

@@ -15,6 +15,8 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{FORGED_DWARF_STAR, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
+pieces!(1211);
+
 const DENIA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Forte2)], ..ACTION };
 const IN_STAGECRAFT: Action = Action { holds: &[&STAGECRAFT_FORM], ..DENIA_ACTION };
 const IN_BREAKDOWN: Action = Action { holds: &[&BREAKDOWN_FORM], ..DENIA_ACTION };
@@ -583,12 +585,6 @@ static S3: Effect = Effect {
     ],
     after_hit: &[Change { when: Trigger::All(&[SPENDS_FULL_CORE, LAST_HIT]), takes: &[own(&DARK_CORE)], ..CHANGE }],
     ..PIECE
-};
-static S4: Effect = Effect { name: "Denia S4: From the Far Beyond, to the Far Beyond", ..PIECE };
-static S5: Effect = Effect {
-    name: "Denia S5: If Lies Patch Up a Heart",
-    when: Trigger::Action(&[&FINAL_ACT_STAGECRAFT_FORM]),
-    ..B1211.buff(1211702501).worn()
 };
 static EROSION_BURST_SPENT: Effect = Effect { rows: rows(&[buff(1211702612)]), ..BUFF };
 static S6: Effect = Effect {

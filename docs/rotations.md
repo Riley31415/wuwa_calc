@@ -17,8 +17,10 @@ stretches are `Vec<Word>`s joined with `.concat()`
   may write one `SWAP_IN` chain per press a swap-in can open on (`SWAP_IN, BA2, ..., OUTRO, SWAP_IN, CURTAIN_CALL,
   ..., OUTRO`): an arrival with no Intro picks its `Input::SwapIn` press and plays the chain opening on
   that press, stopping the fight where none does (a lone chain stands, its first press checked as it is cast).
-  `SWAP_IN_OPENER` is for the first time they come in, `START` and `START_LAST` for what is pressed before the first visit, up
-  to a `SWAP` (by anybody, or by the last slot in place of that)
+  `SWAP_IN_OPENER` is for the first time they come in, with a `SWAP_IN` chain beside it where somebody may swap back
+  into them: Lucielle's S3 opener rests on a buff the game gives once a fight, and Camellya at S6 swaps into her every
+  loop. `START` and `START_LAST` are for what is pressed before the first visit, up to a `SWAP` (by anybody, or by the
+  last slot in place of that)
 - a member swapped back into while their last move still plays gets no swap-in (`docs/engine/transitions.md` # dodges and
   swaps). their chain is, of those whose first press is valid at that moment (`over_last_press()`): the one opening on a press
   no swap-in gives (Lily's `SWAP_IN, WAKE_UP_PHANTASM`), the one their swap-in would have picked, any other
@@ -67,7 +69,7 @@ top, is `docs/engine/transitions.md` # written waits. a cooldown of X's own is w
   (damage only favours the longer fight). every combination tries gear in the order it ranked on the first, skips
   what is predicted to trail (`docs/engine/search.md` # rotations after the first)
 - an option that stops the fight or has no chain for its slot is skipped in that team, so an option may be written for some
-  teams only. one that can stop it needs a sibling that never does (Lucielle's S3 opener beside her base rotation)
+  teams only. one that can stop it needs a sibling that never does
 - a compared row on other sequences than the team's own searches again at them, on the team's own weapons; every other
   row keeps the team's pick
 - order matters to links alone: a saved one stores the index, so a new option goes last

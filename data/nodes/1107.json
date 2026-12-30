@@ -1,0 +1,20 @@
+{
+  "name": "Carlotta",
+  "S1": {"name": "Beauty Blazes Brightest Before It Fades", "rows": [11072000000]},
+  "S2": {"name": "Fallen Petals Give Life to New Blooms", "rows": [11072000100]},
+  "S3": {"name": "Adelante, Cortado, Spinning in Grace", "rows": [11072000200]},
+  "S4": {"name": "Yesterday's Raindrops Make Finest Wine", "rows": [11072000300]},
+  "S5": {"name": "Toast to Past, Today, and Every Day to Come", "rows": [11072000400]},
+  "S6": {"name": "As the Curtain Falls, I Remain What I Am", "rows": [11072000500]},
+  "I1": {"name": "Flawless Purity", "rows": [11071200000]},
+  "I2": {"name": "Ars Gratia Artis", "rows": [11071200001]},
+  "normal": {"name": "Silent Execution"},
+  "skill": {"name": "Art of Violence"},
+  "liberation": {"name": "Era of New Wave"},
+  "intro": {"name": "Wintertime Aria"},
+  "outro": {"name": "Closing Remark", "rows": [2002202711]},
+  "tuneBreak": {"name": "Tune Break: Pistols"},
+  "forte": {"name": "Lethal Repertoire"},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [11070000000, 11070040001, 11070040002, 11070040003, 11070610013, 11070930100, 11071000002, 11071200002]}
+}

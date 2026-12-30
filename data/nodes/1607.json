@@ -1,0 +1,20 @@
+{
+  "name": "Cantarella",
+  "S1": {"name": "Embrace the Endless Waves", "rows": [1607000001]},
+  "S2": {"name": "Surrender to the Illusive Reverie", "rows": [1607000002]},
+  "S3": {"name": "Gaze into the Abyss", "rows": [1607000003]},
+  "S4": {"name": "Behold Your Own Soul", "rows": [1607000004, 1607554001]},
+  "S5": {"name": "Rest in Your Reflection", "rows": [1607000005]},
+  "S6": {"name": "Fall, Fall... and Fall Deeper into the Dream", "rows": [1607000006, 1607556001]},
+  "I1": {"name": "\"Cure\""},
+  "I2": {"name": "\"Poison\""},
+  "normal": {"name": "Illusion Collapse"},
+  "skill": {"name": "Dance with Shadows"},
+  "liberation": {"name": "Beneath the Sea"},
+  "intro": {"name": "Cruise"},
+  "outro": {"name": "Gentle Tentacles", "rows": [2002202910]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Between Illusion and Reality"},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [1607000000, 1607101330, 1607201300, 1607210205, 1607220000, 1607519999, 1607540000, 1607700001, 1607700002, 1607700003, 1607700004, 1607700005, 1607700006, 1607777000]}
+}

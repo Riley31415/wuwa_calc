@@ -1,0 +1,15 @@
+{
+  "1308403004": {"on": "untag", "about": [1996802261], "gives": [1308403005]},
+  "1308700011": {"on": "inflicts", "by": "team", "about": [3181], "when": [["target", "buff", 1308700012, "==", 0]], "signals": [[1, 3, 1]], "to": "target", "gives": [1308700012, 1308700013, 1308700014]},
+  "1308700015": {"cooldownPerTarget": 3, "on": "damage", "when": [["skill", 1308501]], "to": "target", "gives": [3180]},
+  "1308700016": {"cooldownPerTarget": 3, "on": "damage", "when": [["skill", 1308511]], "to": "target", "gives": [3180]},
+  "1308700017": {"cooldownPerTarget": 3, "on": "damage", "when": [["skill", 1308112]], "to": "target", "gives": [3180]},
+  "1308700018": {"cooldownPerTarget": 3, "on": "damage", "when": [["skill", 1308012]], "to": "target", "gives": [3180]},
+  "1308700019": {"cooldownPerTarget": 3, "on": "damage", "when": [["skill", 1308302]], "to": "target", "gives": [3180]},
+  "1308800004": {"on": "inflicts", "by": "team", "about": [3180], "to": "attacker", "gives": [1308800005]},
+  "1308800010": {"on": "tag", "about": [1022441302], "gives": [1308800002]},
+  "1308902008": {"on": "inflicts", "by": "team", "about": [3180], "to": "attacker", "gives": [1308902009]},
+  "1308905001": {"on": "inflicts", "about": [3180], "gives": [1308905002]},
+  "1308999001": {"on": "tag", "about": [-159098522], "plays": [["bullet", 1308999999]]},
+  "1308999002": {"on": "untag", "about": [-159098522], "clearsBullets": [1308999999]}
+}

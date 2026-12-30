@@ -12,9 +12,9 @@ const ENTRIES = ["index", "team", "tierlist", "resonators", "account", "insights
 const listed = (dir, not = []) => readdirSync(dir).filter((name) => !not.includes(name)).map((name) => `${dir}/${name}`);
 const PARTS = {
   engine: {
-    sources: () => [...listed(CRATE, UNBUILT), "../extract/data"],
+    sources: () => [...listed(CRATE, UNBUILT), "../data"],
     built: () => [SOLVES, `${SITE}/wasm`],
-    from: "engine/ or extract/data/", remake: "npm run precompute",
+    from: "engine/ or data/", remake: "npm run precompute",
   },
   pages: {
     sources: () => ["src", "build/pages.mjs", "build/stamp.mjs", "build/solved.mjs", "package-lock.json", "tsconfig.json"],

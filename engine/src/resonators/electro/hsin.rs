@@ -18,8 +18,13 @@ presses!(
     tag(-773681040): Need::Least(Forte1, 10000.0),
     tag(-336508915): MECHANISM_DOMINION,
     tag(-751161556): Need::Least(Forte2, 30000.0),
+    tag(-768110633): own,
+    tag(-94398580): own,
+    tag(918479507): own,
     above(1000): never,
+    tag(-1656597578): own,
 );
+pieces!(1311);
 
 static ANSWERING_FORM: Effect = Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..BUFF };
 static ILLUMINING_FORM: Effect = Effect {
@@ -79,15 +84,11 @@ const FLARE_5: Option<Hook> = Some(|f| {
 static REIGN_AT_EASE_PLUNGE: Action = Action { name: named("Answering Form Plunge"), ..presses::REIGN_AT_EASE_PLUNGE };
 static REIGN_AT_EASE_HA_PLUNGE: Action = Action {
     name: named("Answering Form: Reign at Ease Plunge"),
-    after: &[&REIGN_AT_EASE_HA],
     ..presses::REIGN_AT_EASE_PLUNGE_AFTER_ANSWERING_FORM_REIGN_AT_EASE
 };
 static BA3: Action =
     Action { after: &[&BA2, &DC, &INVOKED_FORM_ANSWERING, &ANSWERING_FORM_INTRO, &MANIFOLD_ANSWERING], ..presses::BA3 };
-const SKILL_START: Play = play(M1311, "13111201 AM_Skill01_Start");
-const SKILL_END: Play = play(M1311, "13111201 AM_Skill01_End_XY");
 static ANSWERING_FORM_SKILL: Action = Action {
-    plays: &[SKILL_START, SKILL_END],
     bullets: &[Bullet { at: At::Hit(-1), on_hit: Some(|f| detonate_heart(f, &ANSWERING_THUNDER)), ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&SKILL_RUNS)], ..CHANGE }], ..BUFF },
     ..presses::ANSWERING_FORM_SKILL
@@ -224,15 +225,10 @@ static PILLARS_ALIGNED_SKILL: Action = Action {
     ..presses::PILLARS_ALIGNED_SKILL
 };
 static PILLARS_ALIGNED1: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED1 };
-static PILLARS_ALIGNED2: Action =
-    Action { after: &[&PILLARS_ALIGNED1], bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED2 };
-static PILLARS_ALIGNED3: Action =
-    Action { after: &[&PILLARS_ALIGNED2, &PILLARS_ALIGNED_DC], bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED3 };
-static PILLARS_ALIGNED4: Action = Action {
-    after: &[&PILLARS_ALIGNED3],
-    bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }],
-    ..presses::PILLARS_ALIGNED4
-};
+static PILLARS_ALIGNED2: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED2 };
+static PILLARS_ALIGNED3: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED3 };
+static PILLARS_ALIGNED4: Action =
+    Action { bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }], ..presses::PILLARS_ALIGNED4 };
 static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
 const LEAVES_DOMINION: Effect = Effect {
@@ -323,7 +319,6 @@ static FORMSHIFT: Action = Action {
         }],
         ..BUFF
     },
-    end_position: Grounded,
     ..presses::NEXUS_ALIGHT
 };
 fn fill_flare(f: &mut Fight, to: i32) {
@@ -675,7 +670,7 @@ static RIVER_OF_LANTERNS: Effect = Effect {
     name: "Hsin S4: A River of Lanterns, a River of Wishes",
     ..buffs!(B1311, 1311600430, 1311600431, 1311600432, 1311600433, 1311600434, 1311600435)
 };
-static S5: Effect = Effect { name: "Hsin S5: Forms Turn as the Heart Wills", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Hsin S6: The Moon Owes Its Light to the Living",
     rows: rows(&[buff(1311600610), buff(1311600620), buff(1311600632), buff(1311600641)]),
@@ -791,7 +786,7 @@ pub static HSIN_FLARE: Loadout = Loadout {
             rotation![STILLING_ALL_HORIZONS, PILLARS_ACROSS_HEAVEN, BA1.insta(), LANTERNS],
         ]
         .concat();
-        let looped = [rotation![ANSWERING_FORM_INTRO_FLARE, BA4_OTHERWISE], visit.clone()].concat();
+        let looped = [rotation![ANSWERING_FORM_INTRO_FLARE, BA4], visit.clone()].concat();
         vec![if sequence < 2 {
             looped
         } else {
@@ -820,7 +815,7 @@ pub static HSIN_UNISON: Loadout = Loadout {
                 MANIFOLD_ANSWERING.previsit(),
                 MANIFOLD_ANSWERING_INTENT.previsit(),
                 BA3,
-                BA4_OTHERWISE,
+                BA4,
             ],
             formshift.clone(),
             rotation![MANIFOLD_ILLUMINING, MANIFOLD_ILLUMINING_INTENT],

@@ -99,7 +99,7 @@ HEARTBEAT_SECONDS = 30  # finds the event streams whose tab is gone
 _pages, _scripts, _rust, _assets = (threading.Event() for _ in range(4))
 PAGE_FOLDERS = ("web/src", "web/dist/bundle", "web/dist/wasm", "tools", "assets")
 PAGE_EXTS = {".html", ".css", ".js", ".wasm"}
-RUST_FOLDERS = ("engine", "engine/src", "engine/build", "extract/data")
+RUST_FOLDERS = ("engine", "engine/src", "engine/build", "data")
 RUST_EXTS = {".rs", ".toml", ".lock", ".json"}
 KINDS = (
     (_pages, PAGE_FOLDERS, PAGE_EXTS),
@@ -108,7 +108,7 @@ KINDS = (
     (_assets, ("assets",), {".png", ".webp", ".gif", ".jpg"}),
 )
 # never all of engine/: a build writes thousands of files in its target/
-WATCHED = {"web/src": True, "web/dist": True, "tools": True, "extract/data": True, "assets": True,
+WATCHED = {"web/src": True, "web/dist": True, "tools": True, "data": True, "assets": True,
            "engine": False, "engine/src": True, "engine/build": True}
 
 _saved = threading.Event()
@@ -486,7 +486,7 @@ def _wasm_loop() -> None:
     while True:
         _still(_rust, RUST_STILL_SECONDS)
         if not _looking():
-            print("engine/ or extract/data/ changed and no page is open: a WASM build is owed, for when one is", flush=True)
+            print("engine/ or data/ changed and no page is open: a WASM build is owed, for when one is", flush=True)
             with _moved:
                 _moved.wait_for(_looking)
             if _rust.is_set():

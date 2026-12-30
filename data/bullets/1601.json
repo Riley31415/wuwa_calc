@@ -1,0 +1,18 @@
+{
+  "1601004010": {"seconds": 0.1, "interval": 0.03, "hits": 3, "gives": {"self": [1601030020], "hits": "self"}},
+  "1601011020": {"seconds": 1},
+  "1601020001": {"seconds": 0.1},
+  "1601030010": {"seconds": 0.1, "delay": 0.1, "fires": [{"bullet": 1601030011}, {"bullet": 1601030012}, {"bullet": 1601030013}, {"bullet": 1601030031}, {"bullet": 1601030032}, {"bullet": 1601030033}]},
+  "1601030011": {"seconds": 12, "delay": 15, "fires": [{"bullet": 1601030020, "atEnd": true}]},
+  "1601030012": {"seconds": 12, "delay": 15, "fires": [{"bullet": 1601030020, "atEnd": true}]},
+  "1601030013": {"seconds": 12, "delay": 15, "fires": [{"bullet": 1601030020, "atEnd": true}]},
+  "1601030020": {"seconds": 1, "gives": {"self": [1601030010], "hits": "team"}},
+  "1601030021": {"seconds": 1, "gives": {"self": [1601030010], "hits": "team"}},
+  "1601030031": {"seconds": 30, "delay": 15, "fires": [{"bullet": 1601030020, "atEnd": true}]},
+  "1601030032": {"seconds": 30, "delay": 15, "fires": [{"bullet": 1601030020, "atEnd": true}]},
+  "1601030033": {"seconds": 30, "delay": 15, "fires": [{"bullet": 1601030020, "atEnd": true}]},
+  "1601040002": {"seconds": 2, "gives": {"inside": [1601040002]}},
+  "1601061002": {"seconds": 0.8},
+  "1601061003": {"seconds": 0.8, "interval": 0.01, "hits": 99, "fires": [{"bullet": 1601061002}]},
+  "921601004011": {"seconds": 1.2}
+}

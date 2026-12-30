@@ -1,7 +1,7 @@
 # Inputs: inputs/ and tags/
 
-Which skill each button gives, from the resonators' input blueprints (`BP_Input_*`): `extract/data/inputs/<resonator id>.json` and
-`inputs/shared.json`, and who gives each tag they ask, `extract/data/tags/<resonator id>.json`. The data export writes them: how, and how
+Which skill each button gives, from the resonators' input blueprints (`BP_Input_*`): `data/inputs/<resonator id>.json` and
+`inputs/shared.json`, and who gives each tag they ask, `data/tags/<resonator id>.json`. The data export writes them: how, and how
 it holds them against the kits' presses, is its `docs/calc/inputs.md`. How the blueprints are run is the code reference's
 `docs/game/skills.md` "Inputs".
 
@@ -10,6 +10,9 @@ it holds them against the kits' presses, is its `docs/calc/inputs.md`. How the b
 - One press of a button runs up to three functions, each on its own: its press at once, its hold when the button has been down for
   `holdAfter`, its release with the time held. Only what the first skill leaves behind reaches the next one, but for the
   blueprints that keep a field between them: Lynae's, Danjin's and Sanhua's
+- a hold carried over counts: a button whose hold setting has 连续触发 on (each blueprint's 长按配置) sends its hold event on every tick from
+  `holdAfter` on for as long as it stays down (`CharacterInputComponent.ShouldTriggerHoldEvent`), so a branch of the hold opens in the
+  middle of a string with no new press (Camellya's Vining Waltz 4 out of Blazing Waltz)
 - **C#** `CharacterInputComponent.GetCommand` runs the blueprint's `<button><state>事件` just before the function itself, on the same
   frame. What it sets is read as set there: Sanhua's release takes the gauge and her Clarity in it
 - A function returns one skill. **C#** `InputFunctionCommon.CreateSkillCommand` refuses it where its priority does not get past the
@@ -44,8 +47,9 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
 is only reached where those above it are not met, and does not repeat that.
 
-What is the same in every fight is answered on the way and leaves no trace: `SETTLED` in the tool and `MODE` in `rows.py`, each with its reason.
-A tag is only dropped by `SETTLED` where nothing of the resonator's gives it. Two tags that only different main skills give are never
+What is the same in every fight is answered on the way and leaves no trace: `Settled` in calcdata's `inputs/Reading.cs`
+and `OtherMode` in its `shared/Rows.cs`, each with its reason.
+A tag is only dropped by `Settled` where nothing of the resonator's gives it. Two tags that only different main skills give are never
 taken to stand at once, as one main skill plays at a time (`BaseSkillComponent.DoCheckInterrupt`).
 
 ### The arrival
@@ -63,7 +67,7 @@ stands in the blueprint of the form it is of.
 
 ### Who gives a tag
 
-`tags/<resonator id>.json` has every tag their inputs, the shared ones and the `when` of their plays ask, by the id `["tag", id]` has. Under each, whatever gives the
+`tags/<resonator id>.json` has every tag their inputs, the shared ones, the `when` of their plays, and the conditions of their buffs, passives and gives ask, by the id `["tag", id]` has. Under each, whatever gives the
 tag or a child of it:
 
 | key | it is held |

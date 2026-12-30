@@ -16,7 +16,17 @@ use crate::weapons::broadblade::VERDANT_SUMMIT;
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 const JIYAN_ACTION: Action = Action { renames: &[(Forte1, Kind::None), (Forte2, Forte1)], ..ACTION };
-presses!(1404, above(1000): never, tag(383114877): never, tag(38843642): never, tag(408926366): never, ..JIYAN_ACTION);
+presses!(
+    1404,
+    above(1000): never,
+    tag(383114877): never,
+    tag(38843642): never,
+    tag(408926366): never,
+    tag(-417964083): own,
+    tag(-800617545): own,
+    ..JIYAN_ACTION
+);
+pieces!(1404);
 
 static HA: Action = Action { plays: &[play(M1404, "1404100 AM_attack6")], in_window: true, ..presses::HA };
 static ABYSSAL_SLASH: Action =
@@ -28,7 +38,6 @@ static WINDBORNE_STRIKE: Action = Action {
     end_position: Midair,
     ..JIYAN_ACTION
 };
-static PLUNGE: Action = Action { input_priority: 0, ..presses::PLUNGE };
 static FOLLOW_UP: Action = Action { name: named("Lone Lance Plunge").note("Follow-Up"), ..presses::FOLLOW_UP };
 
 static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: B1404.lasts(1404300001), ..BUFF };
@@ -40,25 +49,23 @@ static WINDQUELLER_BONUS: Effect = Effect {
     ..B1404.buff(1404900062)
 };
 static WINDQUELLER_CD: Cooldown = Cooldown { upgrade: K1404.upgrade(&S1, 1404201), ..K1404.cooldown(1404200) };
-static WINDQUELLER: Action = Action {
-    shared_cooldown: Some(&WINDQUELLER_CD),
-    effect: Effect {
-        on_cast: Some(|f| {
-            let cost = if f.is_held(&S1) { 15.0 } else { 30.0 };
-            if !f.is_held(&QINGLOONG_MODE) {
-                if f.forte(1) < cost {
-                    return;
-                }
-                f.gain(&[(Forte1, -cost)]);
+const SPENDS_RESOLVE: Effect = Effect {
+    on_cast: Some(|f| {
+        let cost = if f.is_held(&S1) { 15.0 } else { 30.0 };
+        if !f.is_held(&QINGLOONG_MODE) {
+            if f.forte(1) < cost {
+                return;
             }
-            f.apply(&WINDQUELLER_BONUS, 1);
-        }),
-        ..BUFF
-    },
-    ..presses::WINDQUELLER
+            f.gain(&[(Forte1, -cost)]);
+        }
+        f.apply(&WINDQUELLER_BONUS, 1);
+    }),
+    ..BUFF
 };
-static BANNER_OF_TRIUMPH_MA: Action =
-    Action { after: &[&WINDBORNE_STRIKE, &WINDQUELLER], ..presses::BANNER_OF_TRIUMPH_MA };
+static WINDQUELLER: Action =
+    Action { shared_cooldown: Some(&WINDQUELLER_CD), effect: SPENDS_RESOLVE, ..presses::WINDQUELLER };
+static WINDQUELLER_MID_AIR: Action =
+    Action { shared_cooldown: Some(&WINDQUELLER_CD), effect: SPENDS_RESOLVE, ..presses::WINDQUELLER_MID_AIR };
 
 const ENTERS_QINGLOONG_MODE: Effect =
     Effect { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF };
@@ -98,22 +105,7 @@ static JIYAN_OUTRO: Effect = Effect {
     ..BUFF
 };
 
-static HEAVENLY_BALANCE: Effect = Effect { name: "Inherent: Heavenly Balance", ..B1404.buff(1404801002) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Heavenly Balance",
-    rows: rows(&[buff(1404801001)]),
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&HEAVENLY_BALANCE)], ..CHANGE }],
-    ..PIECE
-};
-static TEMPEST_TAMING: Effect = Effect { name: "Inherent: Tempest Taming", ..B1404.buff(1404802002) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Tempest Taming",
-    rows: rows(&[buff(1404802001)]),
-    after_hit: &[Change { gives: &[own(&TEMPEST_TAMING)], ..CHANGE }],
-    ..PIECE
-};
-
-static S1: Effect = Effect { name: "Jiyan S1: Benevolence", ..PIECE };
+static S1: Effect = pieces::S1;
 const ON_INTRO: Trigger = Trigger::Action(&[&TACTICAL_STRIKE]);
 static S2: Effect = Effect {
     name: "Jiyan S2: Versatility",
@@ -138,13 +130,6 @@ static S3: Effect = Effect {
     ..PIECE
 };
 static SPECTATION: Effect = Effect { name: "Jiyan S3: Spectation", ..buffs!(B1404, 1404903003, 1404903004) };
-static S4: Effect = Effect {
-    name: "Jiyan S4: Prudence",
-    rows: rows(&[buff(1404904001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&PRELUDE, &FINALE]), gives: &[team(&PRUDENCE)], ..CHANGE }],
-    ..PIECE
-};
-static PRUDENCE: Effect = Effect { name: "Jiyan S4: Prudence", ..B1404.buff(1404904002) };
 static S5: Effect = Effect {
     name: "Jiyan S5: Resolution",
     rows: rows(&[buff(1404905001), buff(1404905002)]),

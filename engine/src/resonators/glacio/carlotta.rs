@@ -9,20 +9,29 @@ use crate::weapons::battlepass::THUNDERBOLT;
 use crate::weapons::pistol::THE_LAST_DANCE;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
+presses!(
+    1107,
+    ..CARLOTTA_ACTION,
+    above(1000): never,
+    tag(-248361655): Need::Least(Forte1, 1.0),
+    tag(-377514436): Need::Least(Forte3, 4.0),
+    tag(-223706274): S2,
+    tag(-156595798): S6,
+    tag(-206928655): never,
+    tag(-173373417): never,
+    tag(-730755823): own,
+    skill(1107022): never,
+);
+pieces!(1107);
+
 const CARLOTTA_ACTION: Action = Action { renames: &[(Forte1, Forte2)], ..ACTION };
 
 static CHROMATIC_SPLENDOR_READY: Effect = Effect {
     name: "Carlotta: Chromatic Splendor Ready",
-    rows: rows(&[buff(11070510001)]),
+    rows: rows(&[skill(1107051), buff(11070510001)]),
     duration: B1107.lasts(11070510001),
     lost_at_cast: Trigger::Action(&[&CHROMATIC_SPLENDOR]),
     lost_on_swap: true,
-    ..BUFF
-};
-static CUSTOMARY_GREETINGS_READY: Effect = Effect {
-    name: "Carlotta: Customary Greetings Ready",
-    rows: rows(&[tag(-730755823)]),
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&PLUNGE])),
     ..BUFF
 };
 static TWILIGHT_TANGO: Effect = Effect {
@@ -31,7 +40,7 @@ static TWILIGHT_TANGO: Effect = Effect {
     duration: B1107.lasts(11070910004),
     lost_with_it: &[&FINAL_BOW],
     at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&DEATH_KNELL, &DEATH_KNELL_S6]), Trigger::If(|f| f.forte(3) >= 4.0)]),
+        when: Trigger::All(&[Trigger::Action(DEATH_KNELLS), Trigger::If(|f| f.forte(3) >= 4.0)]),
         gives: &[own(&TWILIGHT_TANGO)],
         ..CHANGE
     }],
@@ -61,126 +70,45 @@ const GAIN_CRYSTALS: Change =
     Change { when: Trigger::Not(&Trigger::Held(&TWILIGHT_TANGO)), gains: &[(Forte1, 3.0)], ..CHANGE };
 const CRYSTALS_ON_CAST: Bullet = Bullet { at_hit: &[GAIN_CRYSTALS], ..NO_HIT };
 
-static BA1: Action = Action {
-    plays: &[play(M1107, "1107001 AM_Attack01")],
-    cast_position: Grounded,
-    needs: &[Need::Most(Forte1, 0.0)],
-    lacks: &[&TWILIGHT_TANGO],
-    ..CARLOTTA_ACTION
-};
-static BA2: Action = Action {
-    plays: &[play(M1107, "1107002 AM_Attack02")],
-    input_priority: 1,
-    after: &[&BA1, &BA1_SWAP_IN],
-    lacks: &[&TWILIGHT_TANGO],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[GAIN_CRYSTALS], ..BULLET }],
-    ..CARLOTTA_ACTION
-};
-static BA1_SWAP_IN: Action = Action {
-    name: noted("Swap-In"),
-    plays: &[play(M1107, "1107000 AM_Attack03_Sp")],
-    input: Input::SwapIn,
-    cast_position: Grounded,
-    ..CARLOTTA_ACTION
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1107, "1107021 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    bullets: &[Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change { gives: &[own(&CUSTOMARY_GREETINGS_READY)], ..CHANGE }],
-        ..BULLET
-    }],
-    ..CARLOTTA_ACTION
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static CUSTOMARY_GREETINGS: Action = Action {
-    plays: &[play(M1107, "1107003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&PLUNGE],
-    holds: &[&CUSTOMARY_GREETINGS_READY],
-    effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
-    ..CARLOTTA_ACTION
-};
-static DC: Action = Action {
-    plays: &[play(M1107, "1107004 AM_LimitAttack")],
-    cast_position: Grounded,
-    bullets: &[SPEND_CRYSTAL],
-    ..CARLOTTA_ACTION
-};
+static BA2: Action =
+    Action { bullets: &[Bullet { at: At::Frame(20), at_hit: &[GAIN_CRYSTALS], ..NO_HIT }], ..presses::BA2 };
+static CUSTOMARY_GREETINGS: Action =
+    Action { effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF }, ..presses::CUSTOMARY_GREETINGS };
+static DC: Action = Action { bullets: &[SPEND_CRYSTAL], ..presses::DC };
 
-const NECESSARY_MEASURES: Action = Action {
-    input_priority: 3,
-    needs: &[Need::Least(Forte1, 1.0)],
-    lacks: &[&TWILIGHT_TANGO],
-    bullets: &[SPEND_CRYSTAL],
-    ..CARLOTTA_ACTION
-};
-static NECESSARY_MEASURES1: Action = Action {
-    plays: &[play(M1107, "1107011 AM_Attack01_Pro")],
-    input_priority: 2,
-    cast_position: Grounded,
-    ..NECESSARY_MEASURES
-};
-static NECESSARY_MEASURES2: Action = Action {
-    plays: &[play(M1107, "1107012 AM_Attack02_Pro")],
-    after: &[&NECESSARY_MEASURES1, &DC],
-    ..NECESSARY_MEASURES
-};
+static NECESSARY_MEASURES1: Action = Action { bullets: &[SPEND_CRYSTAL], ..presses::NECESSARY_MEASURES1 };
+static NECESSARY_MEASURES2: Action = Action { bullets: &[SPEND_CRYSTAL], ..presses::NECESSARY_MEASURES2 };
 static NECESSARY_MEASURES3: Action = Action {
-    plays: &[play(M1107, "1107013 AM_Attack03_Pro")],
-    after: &[&NECESSARY_MEASURES2],
     bullets: &[
         Bullet { at: At::Frame(46), gives: &[(Forte1, -1.0)], ..NO_HIT },
         Bullet { at: At::Effect(Forte1), ..BULLET },
     ],
-    ..NECESSARY_MEASURES
+    ..presses::NECESSARY_MEASURES3
 };
 
 const SHORTEN_ART_OF_VIOLENCE: Effect =
     Effect { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, Time::frames(60 * 6))), ..BUFF };
-static HA: Action = Action {
-    plays: &[play(M1107, "1107060 AM_Attack09_B")],
-    lacks: &[&TWILIGHT_TANGO],
-    effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF },
-    cast_position: Grounded,
-    ..CARLOTTA_ACTION
-};
+static HA: Action = Action { effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF }, ..presses::HA };
 static CONTAINMENT_TACTICS: Action = Action {
+    node: Node::None,
     plays: &[play(M1107, "1107061 AM_Attack09_SP")],
-    lacks: &[&TWILIGHT_TANGO],
-    input_priority: 1,
-    needs: &[Need::Least(Forte2, 120.0)],
     effect: SHORTEN_ART_OF_VIOLENCE,
-    cast_position: Grounded,
-    ..CARLOTTA_ACTION
+    ..presses::IMMINENT_OBLIVION
 };
 static IMMINENT_OBLIVION: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1107, "1107061 AM_Attack10")],
-    lacks: &[&TWILIGHT_TANGO],
     input_priority: 2,
-    needs: &[Need::Least(Forte2, 120.0)],
     cooldown: Some(B1107.time(11070690001)),
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
     effect: SHORTEN_ART_OF_VIOLENCE,
-    cast_position: Grounded,
-    ..CARLOTTA_ACTION
+    ..presses::IMMINENT_OBLIVION
 };
 
 static ART_OF_VIOLENCE: Action = Action {
-    plays: &[play(M1107, "1107051 AM_Skill01")],
     bullets: &[DISPERSE, Bullet { at: At::Hit(2), ..DISPERSE }],
     effect: Effect { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
-    cast_position: Grounded,
-    ..CARLOTTA_ACTION
+    ..presses::ART_OF_VIOLENCE
 };
 static CHROMATIC_SPLENDOR: Action = Action {
-    plays: &[play(M1107, "1107052 AM_Attack07")],
-    input_priority: 1,
-    holds: &[&CHROMATIC_SPLENDOR_READY],
-    end_position: Midair,
     bullets: &[
         Bullet { at: At::Hit(3), ..DECONSTRUCT },
         Bullet {
@@ -192,79 +120,33 @@ static CHROMATIC_SPLENDOR: Action = Action {
             ..NO_HIT
         },
     ],
-    cast_position: Grounded,
-    ..CARLOTTA_ACTION
+    ..presses::CHROMATIC_SPLENDOR
 };
 
 static ERA_OF_NEW_WAVE: Action = Action {
-    plays: &[play(M1107, "1107091 AM_Burst01")],
     empties: &[Forte3],
     bullets: &[DECONSTRUCT],
     effect: Effect { at_cast: &[Change { gives: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BUFF },
-    ..CARLOTTA_ACTION
+    ..presses::ERA_OF_NEW_WAVE
 };
-const DEATH_KNELL_DEF: Action = Action {
-    input: Input::Liberation,
-    plays: &[play(M1107, "1107031 AM_AttackBurst_01_B 大招普攻记层")],
-    also: &[Input::Basic, Input::BasicHold],
-    cast_position: Grounded,
-    input_priority: 1,
-    holds: &[&TWILIGHT_TANGO],
-    lacks: &[&S6],
-    casts: &[(Forte3, 1.0)],
-    bullets: &[DECONSTRUCT],
-    ..CARLOTTA_ACTION
-};
-static DEATH_KNELL: Action = DEATH_KNELL_DEF;
-static DEATH_KNELL_S6: Action = Action {
-    name: noted("S6"),
-    plays: &[play(M1107, "1107031 AM_AttackBurst_01_B 共鸣6")],
-    holds: &[&TWILIGHT_TANGO, &S6],
-    lacks: &[],
-    ..DEATH_KNELL_DEF
-};
-static DEATH_KNELL_RESOLVER: Action = Action {
-    name: named("Death Knell Resolver"),
-    resolve: Some(|f, _| Some(if f.is_held(&S6) { &DEATH_KNELL_S6 } else { &DEATH_KNELL })),
-    ..ACTION
-};
-const FATAL_FINALE_DEF: Action = Action {
-    input: Input::Liberation,
-    plays: &[play(M1107, "1107092 AM_Burst02")],
-    also: &[Input::Basic, Input::BasicHold],
-    cast_position: Grounded,
-    input_priority: 2,
-    needs: &[Need::Least(Forte3, 4.0)],
-    holds: &[&TWILIGHT_TANGO],
-    lacks: &[&S2],
-    casts: &[(Forte3, -4.0)],
-    empties: &[Forte2],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BULLET }],
-    ..CARLOTTA_ACTION
-};
-static FATAL_FINALE: Action = FATAL_FINALE_DEF;
-static FATAL_FINALE_S2: Action = Action {
-    name: noted("S2"),
-    plays: &[play(M1107, "1107092 AM_Burst02 共鸣2")],
-    holds: &[&TWILIGHT_TANGO, &S2],
-    lacks: &[],
-    ..FATAL_FINALE_DEF
-};
-static FATAL_FINALE_RESOLVER: Action = Action {
-    name: named("Fatal Finale Resolver"),
-    resolve: Some(|f, _| Some(if f.is_held(&S2) { &FATAL_FINALE_S2 } else { &FATAL_FINALE })),
-    ..ACTION
-};
+const DEATH_KNELLS: &[&Action] = &[&DEATH_KNELL, &DEATH_KNELL_1107032, &DEATH_KNELL_1107033, &DEATH_KNELL_1107034];
+
+const LEAVES_TANGO: &[Bullet] = &[
+    Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BULLET },
+    Bullet { at: At::Effect(Forte1), ..BULLET },
+];
+static FATAL_FINALE: Action = Action { casts: &[(Forte3, -4.0)], bullets: LEAVES_TANGO, ..presses::FATAL_FINALE };
+static FATAL_FINALE_WITH_S2: Action =
+    Action { casts: &[(Forte3, -4.0)], bullets: LEAVES_TANGO, ..presses::FATAL_FINALE_WITH_S2 };
 
 static WINTERTIME_ARIA: Action = Action {
-    plays: &[play(M1107, "1107081 AM_SkillQTE")],
     bullets: &[
         DECONSTRUCT,
         Bullet { at: At::Hit(2), ..DECONSTRUCT },
         Bullet { at: At::Hit(3), ..DECONSTRUCT },
-        CRYSTALS_ON_CAST,
+        Bullet { at: At::Frame(29), ..CRYSTALS_ON_CAST },
     ],
-    ..CARLOTTA_ACTION
+    ..presses::WINTERTIME_ARIA
 };
 static DODGED: Action = Action {
     input_priority: 0,
@@ -309,13 +191,12 @@ static KALEIDOSCOPE_SPARKS: Action = Action {
     ..CARLOTTA_ACTION
 };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Flawless Purity", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Ars Gratia Artis", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 static FINAL_BOW: Effect = Effect {
     name: "Carlotta: Final Bow",
     rows: rows(&[buff(11070620020)]),
     stats: &[(MulMv, 80.0, ANY)],
-    when: Trigger::Action(&[&ERA_OF_NEW_WAVE, &DEATH_KNELL, &DEATH_KNELL_S6, &FATAL_FINALE, &FATAL_FINALE_S2]),
+    when: Trigger::Any(&[Trigger::Action(&[&ERA_OF_NEW_WAVE, &FATAL_FINALE]), Trigger::Action(DEATH_KNELLS)]),
     lost_at_cast: Trigger::All(&[Trigger::Held(&TWILIGHT_TANGO), Trigger::SwapOut]),
     ..BUFF
 };
@@ -333,34 +214,6 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static S2: Effect = Effect { name: "Carlotta S2: Fallen Petals Give Life to New Blooms", ..PIECE };
-static S3: Effect = Effect {
-    name: "Carlotta S3: Adelante, Cortado, Spinning in Grace",
-    when: Trigger::Action(&[&ART_OF_VIOLENCE, &CHROMATIC_SPLENDOR]),
-    ..B1107.buff(sequence(3)).worn()
-};
-static FINEST_WINE: Effect = Effect {
-    name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
-    rows: rows(&[buff(11072000301)]),
-    duration: B1107.lasts(11072000301),
-    stats: &[B1107.line(11072000301)],
-    ..BUFF
-};
-static S4: Effect = Effect {
-    name: "Carlotta S4: Yesterday's Raindrops Make Finest Wine",
-    rows: rows(&[buff(11072000300)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&HA, &CONTAINMENT_TACTICS, &IMMINENT_OBLIVION]),
-        gives: &[team(&FINEST_WINE)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S5: Effect = Effect {
-    name: "Carlotta S5: Toast to Past, Today, and Every Day to Come",
-    when: Trigger::Action(&[&IMMINENT_OBLIVION]),
-    ..B1107.buff(sequence(5)).worn()
-};
-static S6: Effect = Effect { name: "Carlotta S6: As the Curtain Falls, I Remain What I Am", ..PIECE };
 
 static MATRIX: Effect =
     Effect { name: "Carlotta: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
@@ -372,6 +225,8 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
                 f.apply(&FINAL_BOW, 1);
             }
         }),
+        at_cast: &[Change { when: Trigger::Action(DEATH_KNELLS), gains: &[(Forte3, 1.0)], ..CHANGE }],
+        at_hit: &[Change { when: Trigger::Action(DEATH_KNELLS), gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }],
         ..PIECE
     },
     matrix: Some(&MATRIX),
@@ -402,11 +257,11 @@ pub static CARLOTTA: Loadout = Loadout {
             PLUNGE,
             IMMINENT_OBLIVION,
             ERA_OF_NEW_WAVE,
-            DEATH_KNELL_RESOLVER,
-            DEATH_KNELL_RESOLVER,
-            DEATH_KNELL_RESOLVER,
-            DEATH_KNELL_RESOLVER,
-            FATAL_FINALE_RESOLVER,
+            DEATH_KNELL,
+            DEATH_KNELL_1107032,
+            DEATH_KNELL_1107033,
+            DEATH_KNELL_1107034,
+            FATAL_FINALE,
             ART_OF_VIOLENCE,
         ];
         let echo = rotation![CHROMATIC_SPLENDOR, SENTRY_CONSTRUCT.insta(), CLOSING_REMARK];

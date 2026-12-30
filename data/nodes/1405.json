@@ -1,0 +1,19 @@
+{
+  "name": "Jianxin",
+  "S1": {"name": "Verdant Branchlet", "rows": [1405010001]},
+  "S2": {"name": "Tao Seeker's Journey", "rows": [1405020001]},
+  "S3": {"name": "Principles of Wuwei", "rows": [1405030001]},
+  "S4": {"name": "Multitide Reflection", "rows": [1405040001]},
+  "S5": {"name": "Mirroring Introspection", "rows": [1405050001]},
+  "S6": {"name": "Truth from Within", "rows": [1405060001]},
+  "I1": {"name": "Formless Release", "rows": [1405000010]},
+  "I2": {"name": "Reflection", "rows": [1405000020]},
+  "normal": {"name": "Fengyiquan"},
+  "skill": {"name": "Calming Air"},
+  "liberation": {"name": "Purification Force Field"},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "intro": {"name": "Essence of Tao"},
+  "outro": {"name": "Transcendence", "rows": [2002100731, 2002201610]},
+  "forte": {"name": "Primordial Chi Spiral", "rows": [1405001005, 1405001006, 1405001007, 1405001015, 1405000021, 1405000022, 1405000023, 1405000024, 1405060004, 1405060005]},
+  "born": {"rows": [1405001001, 1405002003, 1405002006, 1405002007, 1405002011]}
+}

@@ -1,0 +1,7 @@
+{
+  "1109502018": {"cooldown": 0.5, "on": "inflicts", "by": "team", "about": [10011000], "when": [["not", "is", "self", "attacker"], ["attacker", "tag", -1384309247]], "gives": [1109502017, 1109010051]},
+  "1109502019": {"cooldown": 0.2, "on": "inflicts", "by": "team", "about": [10011000], "when": [["not", "is", "self", "attacker"], ["attacker", "tag", -1384309247]], "gives": [1109502017]},
+  "1109502028": {"cooldown": 0.5, "on": "inflicts", "by": "team", "about": [10011000], "when": [["not", "is", "self", "attacker"], ["attacker", "tag", -1384309247]], "gives": [1109502027, 1109010051]},
+  "1109502029": {"cooldown": 0.2, "on": "inflicts", "by": "team", "about": [10011000], "when": [["not", "is", "self", "attacker"], ["attacker", "tag", -1384309247]], "gives": [1109502027]},
+  "1109600611": {"on": "kill", "when": [["tag", 1926461068]], "gives": [1109600612]}
+}

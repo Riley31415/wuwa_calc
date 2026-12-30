@@ -7,178 +7,52 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{MIDNIGHT_VEIL, NM_HERON, NM_HERON_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
-use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, EMERALD_SENTENCE};
 
-static EROSION_READY: Effect = Effect {
-    name: "Danjin: Crimson Erosion Ready",
-    rows: rows(&[tag(-1528562531), tag(-615981271), tag(1674960297), tag(1094300609), tag(-181273132)]),
-    duration: WHILE_IT_PLAYS,
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&BA2, &DC, &VINDICATION, &CRIMSON_EROSION1])),
-    ..BUFF
-};
-static SANGUINE_READY: Effect = Effect {
-    name: "Danjin: Sanguine Pulse Ready",
-    rows: rows(&[tag(-1545340150), tag(-1277919854), tag(-1294697473)]),
-    duration: WHILE_IT_PLAYS,
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&BA3, &SANGUINE_PULSE1, &SANGUINE_PULSE2])),
-    ..BUFF
-};
-const READIES_EROSION: Effect = Effect { at_cast: &[Change { gives: &[own(&EROSION_READY)], ..CHANGE }], ..BUFF };
-const READIES_SANGUINE: Effect = Effect { at_cast: &[Change { gives: &[own(&SANGUINE_READY)], ..CHANGE }], ..BUFF };
+presses!(
+    1602,
+    unread("Skill01优先释放"): never,
+    tag(-1678926835): never,
+    tag(1662504840): always,
+    tag(-1528562531): own,
+    tag(-615981271): own,
+    tag(1674960297): own,
+    tag(1094300609): own,
+    tag(-181273132): own,
+    tag(-1545340150): own,
+    tag(-1277919854): own,
+    tag(-1294697473): own,
+    tag(1043967752): own,
+    tag(-1311475092): own,
+);
+pieces!(1602);
 
-static NO_BASIC: Effect = Effect {
-    rows: rows(&[tag(1043967752), tag(-1311475092)]),
-    duration: WHILE_IT_PLAYS,
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&CRIMSON_EROSION2, &SANGUINE_PULSE3])),
-    ..BUFF
-};
-const SHUTS_BASIC: Effect = Effect { at_cast: &[Change { gives: &[own(&NO_BASIC)], ..CHANGE }], ..BUFF };
-
-static BA1: Action = Action {
-    plays: &[play(M1602, "1602001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&NO_BASIC],
-    also: &[Input::SwapIn],
-    ..ACTION
-};
 static BA1_AFTER_EROSION_OR_PULSE: Action = Action {
     name: noted("After Erosion Or Pulse"),
     plays: &[play(M1602, "1602004 AM_Attack01_Repeat")],
     input_priority: 1,
-    after: &[&CRIMSON_EROSION1, &CRIMSON_EROSION2, &SANGUINE_PULSE1, &SANGUINE_PULSE2, &SANGUINE_PULSE3],
+    after: &[&CRIMSON_EROSION1, &CRIMSON_EROSION1_AFTER_DODGE_COUNTER, &SANGUINE_PULSE1, &SANGUINE_PULSE2],
     cast_position: Grounded,
-    lacks: &[&NO_BASIC],
     form_of: Some(&BA1),
     ..ACTION
 };
-static BA2: Action = Action {
-    plays: &[play(M1602, "1602002 AM_Attack02")],
-    input_priority: 1,
-    after: &[&BA1, &CARMINE_GLEAM, &HA],
-    effect: READIES_EROSION,
-    ..ACTION
-};
-static BA3: Action = Action {
-    plays: &[play(M1602, "1602003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&BA2],
-    effect: READIES_SANGUINE,
-    ..ACTION
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1602, "1602021 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-static HA: Action = Action { plays: &[play(M1602, "1602100 AM_Burst_Attack01")], cast_position: Grounded, ..ACTION };
-static DC: Action = Action { plays: &[play(M1602, "1602024 AM_LimitAttack")], effect: READIES_EROSION, ..ACTION };
 
-static CARMINE_GLEAM: Action =
-    Action { input: Input::Skill, plays: &[play(M1602, "1602200 AM_NewSkill01_1")], cast_position: Grounded, ..ACTION };
-const CRIMSON_EROSION: Action = Action { input_priority: 1, holds: &[&EROSION_READY], ..ACTION };
-static CRIMSON_EROSION1: Action = Action {
-    plays: &[play(M1602, "1602202 AM_NewSkill02_1")],
-    after: &[&BA2, &VINDICATION],
-    effect: READIES_EROSION,
-    ..CRIMSON_EROSION
-};
-static CRIMSON_EROSION1_AFTER_DODGE_COUNTER: Action = Action {
-    plays: &[play(M1602, "1602025 AM_NewSkill02_1")],
-    after: &[&DC],
-    effect: READIES_EROSION,
-    form_of: Some(&CRIMSON_EROSION1),
-    ..CRIMSON_EROSION
-};
-const CRIMSON_EROSION2_DEF: Action = Action {
-    plays: &[play(M1602, "1602203 AM_NewSkill02_2")],
-    bullets: &[Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change { gives: &[enemy(&INCINERATING_WILL)], ..CHANGE }],
-        ..BULLET
-    }],
-    after: &[&CRIMSON_EROSION1],
-    effect: SHUTS_BASIC,
-    ..CRIMSON_EROSION
-};
-static CRIMSON_EROSION2: Action = CRIMSON_EROSION2_DEF;
-static CRIMSON_EROSION2_AFTER_DODGE_COUNTER: Action = Action {
-    name: noted("After Dodge Counter"),
-    plays: &[play(M1602, "1602026 AM_NewSkill02_2")],
-    after: &[&CRIMSON_EROSION1_AFTER_DODGE_COUNTER],
-    form_of: Some(&CRIMSON_EROSION2),
-    ..CRIMSON_EROSION2_DEF
-};
-const SANGUINE_PULSE: Action = Action { input_priority: 1, holds: &[&SANGUINE_READY], ..ACTION };
-static SANGUINE_PULSE1: Action = Action {
-    plays: &[play(M1602, "1602204 AM_NewSkill03_1")],
-    after: &[&BA3],
-    effect: READIES_SANGUINE,
-    ..SANGUINE_PULSE
-};
-static SANGUINE_PULSE2: Action = Action {
-    plays: &[play(M1602, "1602205 AM_NewSkill03_2")],
-    after: &[&SANGUINE_PULSE1],
-    effect: READIES_SANGUINE,
-    ..SANGUINE_PULSE
-};
-const RUBY_BLOSSOM: Bullet = Bullet { at: At::Effect(Forte1), ..BULLET };
-static SANGUINE_PULSE3: Action = Action {
-    plays: &[play(M1602, "1602206 AM_NewSkill03_3")],
-    bullets: &[RUBY_BLOSSOM, RUBY_BLOSSOM, RUBY_BLOSSOM, Bullet { at: At::Effect(Concerto), ..BULLET }],
-    after: &[&SANGUINE_PULSE2],
-    effect: SHUTS_BASIC,
-    ..SANGUINE_PULSE
-};
+const IGNITES: &[Bullet] =
+    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&INCINERATING_WILL)], ..CHANGE }], ..BULLET }];
+static CRIMSON_EROSION2: Action = Action { bullets: IGNITES, ..presses::CRIMSON_EROSION2_1602203 };
+static CRIMSON_EROSION2_AFTER_DODGE_COUNTER: Action =
+    Action { name: noted("After Dodge Counter"), bullets: IGNITES, ..presses::CRIMSON_EROSION2 };
 
-const FORTE_HEAVY: Action = Action { node: Node::Forte, ..ACTION };
 const HEALS_SELF: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }];
-static CHAOSCLEAVE: Action = Action {
-    plays: &[play(M1602, "1602101 AM_Burst_Attack02")],
-    bullets: HEALS_SELF,
-    casts: &[(Energy, 0.0)],
-    input_priority: 11,
-    needs: &[Need::Least(Forte1, 60.0)],
-    cast_position: Grounded,
-    ..FORTE_HEAVY
-};
-static SCATTERBLOOM: Action = Action {
-    plays: &[play(M1602, "1602102 AM_Burst_Attack03")],
-    input_priority: 10,
-    after: &[&CHAOSCLEAVE],
-    ..FORTE_HEAVY
-};
-static FULL_ENERGY_CHAOSCLEAVE: Action = Action {
-    plays: &[play(M1602, "1602103 AM_Burst_Attack02_FallPower")],
-    bullets: HEALS_SELF,
-    input_priority: 12,
-    needs: &[Need::Least(Forte1, 120.0)],
-    cast_position: Grounded,
-    ..FORTE_HEAVY
-};
-static FULL_ENERGY_SCATTERBLOOM: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1602, "1602104 AM_Burst_Attack03_FullPower")],
-    also: &[Input::Basic],
-    input_priority: 10,
-    after: &[&FULL_ENERGY_CHAOSCLEAVE],
-    ..FORTE_HEAVY
-};
 
-static CRIMSON_BLOOM: Action =
-    Action { plays: &[play(M1602, "1602301 AM_Burst01")], cast_position: Grounded, ..ACTION };
-static VINDICATION: Action = Action {
-    plays: &[play(M1602, "1602501 AM_SkillQte")],
-    casts: &[(Energy, 1000.0)],
-    effect: READIES_EROSION,
-    ..ACTION
-};
+static CHAOSCLEAVE: Action = Action { bullets: HEALS_SELF, casts: &[(Energy, 0.0)], ..presses::CHAOSCLEAVE };
+static FULL_ENERGY_CHAOSCLEAVE: Action = Action { bullets: HEALS_SELF, ..presses::FULL_ENERGY_CHAOSCLEAVE };
+
+static VINDICATION: Action = Action { casts: &[(Energy, 1000.0)], ..presses::VINDICATION };
 static DUALITY: Action = Action {
     name: named("Duality"),
     input: Input::SwapOut,
@@ -198,7 +72,7 @@ static INCINERATING_WILL: Effect = Effect {
 };
 
 static OVERFLOW: Effect = Effect { name: "Inherent: Overflow", ..B1602.buff(1602300011) };
-static INHERENT_1: Effect = Effect {
+static INHERENT_2: Effect = Effect {
     name: "Inherent: Overflow",
     rows: rows(&[buff(1602300010)]),
     at_cast: &[Change {
@@ -208,7 +82,12 @@ static INHERENT_1: Effect = Effect {
     }],
     ..PIECE
 };
-const EROSIONS: Trigger = Trigger::Action(&[&CRIMSON_EROSION1, &CRIMSON_EROSION2]);
+const EROSIONS: Trigger = Trigger::Action(&[
+    &CRIMSON_EROSION1,
+    &CRIMSON_EROSION2,
+    &CRIMSON_EROSION1_AFTER_DODGE_COUNTER,
+    &CRIMSON_EROSION2_AFTER_DODGE_COUNTER,
+]);
 static CRIMSON_LIGHT: Effect = Effect {
     name: "Inherent: Crimson Light",
     rows: rows(&[buff(1602300004), buff(1602300006), buff(1602300007)]),
@@ -218,7 +97,7 @@ static CRIMSON_LIGHT: Effect = Effect {
     lost_at_cast: Trigger::Not(&EROSIONS),
     ..BUFF
 };
-static INHERENT_2: Effect = Effect {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Crimson Light",
     rows: rows(&[buff(1602300003)]),
     at_cast: &[Change { when: Trigger::Action(&[&DC]), gives: &[own(&CRIMSON_LIGHT)], ..CHANGE }],
@@ -242,7 +121,6 @@ static S2: Effect = Effect {
     when: Trigger::Enemy(&INCINERATING_WILL),
     ..B1602.buff(1602310301).worn()
 };
-static S3: Effect = Effect { name: "Danjin S3: Fleeting Blossom", ..B1602.buff(1602310403).worn() };
 static S4: Effect = Effect {
     name: "Danjin S4: Solitary Carnation",
     rows: rows(&[buff(1602310504), buff(1602310505)]),
@@ -258,17 +136,6 @@ static S5: Effect = Effect {
     stats: &[(DmgBonus, 15.0, HAVOC), B1602.line(1602310605)],
     ..PIECE
 };
-static S6: Effect = Effect {
-    name: "Danjin S6: Bloodied Jade",
-    rows: rows(&[buff(1602310701)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&CHAOSCLEAVE, &FULL_ENERGY_CHAOSCLEAVE]),
-        gives: &[team(&S6_TEAM)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S6_TEAM: Effect = Effect { name: "Danjin S6: Bloodied Jade", ..B1602.buff(1602310702) };
 
 static DANJIN_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static DANJIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1602, "Danjin") };

@@ -5,6 +5,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{CAPITANEUS, CAPITANEUS_MAINSLOT, ETERNAL_RADIANCE};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::matrix_stats;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LUMINOUS_HYMN, STRINGMASTER};
@@ -17,12 +18,14 @@ presses!(
     tag(-1876550146): STARFLASH_READY,
     tag(-1812350413): always,
     tag(672724995): never,
+    tag(-104846425): Need::Most(Forte2, 0.0),
     tag(37344055): never,
     tag(-248004880): never,
     unread("GetDynamicEntity(GetCustomEntityId(EntityId,1)):tag行为状态.逻辑状态.隐身.不被子弹命中"): never,
     unread("VSize(Conv_VectorDoubleToVector(D_Subtract_VectorVector(D_K2_GetActorLocation(),D_K2_GetActorLocation())))<600"): RING_OF_MIRRORS,
     unread("D_LineTraceSingleForObjects(D_K2_GetActorLocation(),D_Add_VectorVector(D_K2_GetActorLocation(),EX_6E),[0,1,5],False,0,0,0,True,[1,0,0,1],[0,1,0,1],5)"): never,
 );
+pieces!(1506);
 
 const PHOEBE_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 
@@ -133,17 +136,14 @@ static TO_WHERE_LIGHT_SHINES: Action = Action {
 static TO_WHERE_LIGHT_SHINES_TELEPORT: Action =
     Action { name: noted("Teleport"), ..presses::TO_WHERE_LIGHT_SHINES_MID_AIR };
 
-const ENTERS_MODE: &[Need] = &[Need::Most(Forte2, 0.0)];
 const FRAZZLES: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }];
 static ABSOLUTION_LITANY: Action = Action {
-    needs: ENTERS_MODE,
     bullets: FRAZZLES,
     effect: Effect { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
     ..presses::ABSOLUTION_LITANY
 };
 static UTTER_CONFESSION: Action = Action {
-    needs: ENTERS_MODE,
     bullets: FRAZZLES,
     effect: Effect { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
     ..presses::UTTER_CONFESSION
@@ -293,8 +293,6 @@ static ATTENTIVE_HEART: Action = Action {
 };
 
 const IN_MODE: Trigger = Trigger::Any(&[Trigger::Held(&ABSOLUTION), Trigger::Held(&CONFESSION)]);
-static INHERENT_1: Effect = Effect { name: "Inherent: Presence", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Revelation", ..B1506.buff(1506000020).worn() };
 static SILENT_PRAYER: Effect = Effect {
     name: "Phoebe: Silent Prayer",
     rows: rows(&[buff(1506000111), buff(1506000112), buff(1506000113)]),
@@ -311,41 +309,8 @@ static SILENT_PRAYER_S2: Effect = Effect {
     ..BUFF
 };
 
-static S1: Effect = Effect { name: "Phoebe S1: Warm Light and Bedside Wishes", ..PIECE };
 static S2: Effect = Effect { name: "Phoebe S2: A Boat Adrift in Tears", ..PIECE };
-static S3: Effect = Effect { name: "Phoebe S3: Daisy Wreaths and Dreams", rows: rows(&[buff(1506000050)]), ..PIECE };
-static RINGING_BELLS: Effect = Effect { name: "Phoebe S4: Ringing Bells on Wings Aloft", ..B1506.buff(1506000061) };
-static S4: Effect = Effect {
-    name: "Phoebe S4: Ringing Bells on Wings Aloft",
-    rows: rows(&[buff(1506000060)]),
-    after_hit: &[Change {
-        when: Trigger::Action(&[
-            &BA1,
-            &BA2,
-            &BA3,
-            &DC,
-            &CHAMUELS_STAR1,
-            &CHAMUELS_STAR2,
-            &CHAMUELS_STAR3,
-            &CHAMUELS_STAR_DC,
-        ]),
-        gives: &[enemy(&RINGING_BELLS)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static PRAYER_TO_THE_DISTANT_LIGHT: Effect =
-    Effect { name: "Phoebe S5: Prayer to the Distant Light", ..B1506.buff(1506000071) };
-static S5: Effect = Effect {
-    name: "Phoebe S5: Prayer to the Distant Light",
-    rows: rows(&[buff(1506000070)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&GOLDEN_GRACE]),
-        gives: &[own(&PRAYER_TO_THE_DISTANT_LIGHT)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
+static S4: Effect = pieces::S4;
 static WHISPERING_CHIRPS: Effect = Effect { name: "Phoebe S6: Whispering Chirps in Silence", ..B1506.buff(1506000081) };
 static S6: Effect = Effect {
     name: "Phoebe S6: Whispering Chirps in Silence",
@@ -360,7 +325,17 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
+static MATRIX: Effect = Effect {
+    name: "Phoebe: Matrix Buff",
+    rows: rows(&[buff(9102000102), buff(9102000305)]),
+    stats: matrix_stats!(20.0),
+    at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
+    ..PIECE
+};
+static MATRIX_TEAM: Effect = Effect { name: "Phoebe: Matrix Buff", ..B1506.buff(9102000306) };
+
 static PHOEBE_RESONATOR: Resonator = Resonator {
+    matrix: Some(&MATRIX),
     effect: Effect {
         name: "Phoebe",
         at_cast: &[Change { when: WINDS_UP, gives: &[own(&WIND_UP)], ..CHANGE }],

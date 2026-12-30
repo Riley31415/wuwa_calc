@@ -22,6 +22,7 @@ presses!(
     skill(1103003): never,
     skill(1103801): never,
 );
+pieces!(1103);
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 const ONE_CONCENTRATION: &[(Kind, f64)] = &[(Forte1, 1.0)];
@@ -239,12 +240,12 @@ static FLOW_FIELD: Effect = Effect {
 //     ..BUFF
 // };
 static INHERENT_1: Effect = Effect { name: "Inherent: Harmonic Range", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Stimulus Feedback", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
-static S1: Effect = Effect { name: "Baizhi S1: Complex Simplicity", ..PIECE };
-static S2: Effect = Effect { name: "Baizhi S2: Silent Tundra", ..PIECE };
+static S1: Effect = pieces::S1;
+static S2: Effect = pieces::S2;
 static S2_TUNDRA: Effect = Effect { name: "Baizhi S2: Silent Tundra", ..buffs!(B1103, 1103422001, 1103422000) };
-static S3: Effect = Effect { name: "Baizhi S3: Veritas Lux Mea", ..PIECE };
+static S3: Effect = pieces::S3;
 static S3_VERITAS: Effect = Effect {
     name: "Baizhi S3: Veritas Lux Mea",
     rows: rows(&[buff(1103423000)]),
@@ -259,8 +260,8 @@ static S4: Effect = Effect {
     when: Trigger::Action(&[&REMNANT]),
     ..PIECE
 };
-static S5: Effect = Effect { name: "Baizhi S5: A Wish Answered", ..PIECE };
-static S6: Effect = Effect { name: "Baizhi S6: Seeker's Devotion", ..PIECE };
+static S5: Effect = pieces::S5;
+static S6: Effect = pieces::S6;
 // static S6_DEVOTION: Effect = Effect {
 //     name: "Baizhi S6: Seeker's Devotion",
 //     duration: Duration::Frames(60 * 20),

@@ -1,0 +1,19 @@
+{
+  "name": "Mortefi",
+  "S1": {"name": "Solitary Etude", "rows": [1204010001]},
+  "S2": {"name": "Hypocritical Hymn", "rows": [1204020001]},
+  "S3": {"name": "Flaming Recitativo", "rows": [1204030001, 1204030002]},
+  "S4": {"name": "Cathartic Waltz", "rows": [1204040001]},
+  "S5": {"name": "Funerary Quartet", "rows": [1204050001, 1204050002]},
+  "S6": {"name": "Apoplectic Instrumental", "rows": [1204060001]},
+  "I1": {"name": "Harmonic Control", "rows": [1204080001]},
+  "I2": {"name": "Rhythmic Vibrato", "rows": [1204090001]},
+  "normal": {"name": "Impromptu Show"},
+  "skill": {"name": "Passionate Variation"},
+  "liberation": {"name": "Violent Finale"},
+  "tuneBreak": {"name": "Tune Break: Pistols"},
+  "intro": {"name": "Dissonance"},
+  "outro": {"name": "Rage Transposition", "rows": [2002100731, 2002200810]},
+  "forte": {"name": "Fury Fugue"},
+  "born": {"rows": [1204003007, 1204100001, 1204100003]}
+}

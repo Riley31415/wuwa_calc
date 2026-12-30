@@ -1,0 +1,19 @@
+{
+  "name": "Verina",
+  "S1": {"name": "Moment of Emergence", "rows": [1503901001]},
+  "S2": {"name": "Sprouting Reflections", "rows": [1503902001]},
+  "S3": {"name": "The Choice to Flourish", "rows": [1503903001]},
+  "S4": {"name": "Blossoming Embrace", "rows": [1503904001]},
+  "S5": {"name": "Miraculous Blooms", "rows": [1503905001]},
+  "S6": {"name": "Joyous Harvest", "rows": [1503906001]},
+  "I1": {"name": "Gift of Nature", "rows": [1503031012]},
+  "I2": {"name": "Grace of Life"},
+  "normal": {"name": "Cultivation"},
+  "skill": {"name": "Botany Experiment"},
+  "liberation": {"name": "Arboreal Flourish"},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "intro": {"name": "Verdant Growth"},
+  "forte": {"name": "Starflower Blooms"},
+  "outro": {"name": "Blossom", "rows": [2002100731, 2002201010]},
+  "born": {"rows": [1503904003, 1503952001, 1503952020, 1503952031, 1503952032, 1503952033, 1503952034, 1503953020, 1503999005, 1503999006, 1503999012, 1503999016, 1503999022, 1503999023, 1503999024, 1503999026]}
+}

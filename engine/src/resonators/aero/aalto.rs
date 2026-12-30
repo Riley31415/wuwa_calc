@@ -11,16 +11,22 @@ use crate::weapons::standard::STATIC_MIST;
 presses!(
     1403,
     aiming: never,
+    tag(2138622760): never,
     skill(1403015): never,
     skill(1403040): never,
     skill(1403072): never,
 );
+pieces!(1403);
 
-fn through_mist(f: &mut Fight, hazey: &'static Action) {
+static MIST_DROP_GAP: Effect = Effect { rows: rows(&[buff(1403090005)]), duration: B1403.lasts(1403090005), ..BUFF };
+fn through_mist(f: &mut Fight, drops: f64, hazey: &'static Action) {
     if !f.is_held(&MIST) {
         return;
     }
-    f.gain(&[(Forte1, 1.0)]);
+    if !f.is_held(&MIST_DROP_GAP) {
+        f.gain(&[(Forte1, drops)]);
+        f.apply(&MIST_DROP_GAP, 1);
+    }
     if f.is_held(&S3) {
         f.queue(hazey);
         f.queue(hazey);
@@ -74,38 +80,37 @@ const SPREADS_MIST: Bullet =
     Bullet { element: NONE, kind: NONE, subtype: NONE, at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }], ..BULLET };
 
 static BA1: Action = Action {
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA1)), ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, 1.0, &HAZEY_BA1)), ..BULLET }],
     ..presses::BA1
 };
 static BA2: Action = Action {
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA2)), ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, 1.0, &HAZEY_BA2)), ..BULLET }],
     ..presses::BA2
 };
-const BA3_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_BA3)), ..BULLET };
+const BA3_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, 1.0, &HAZEY_BA3)), ..BULLET };
 static BA3: Action =
     Action { bullets: &[Bullet { at: At::Hit(1), ..BA3_SHOT }, Bullet { at: At::Hit(2), ..BA3_SHOT }], ..presses::BA3 };
-const BA4_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_BA4)), ..BULLET };
 static BA4: Action = Action {
     bullets: &[
-        Bullet { at: At::Hit(1), ..BA4_SHOT },
-        Bullet { at: At::Hit(2), ..BA4_SHOT },
+        // The mist turns the second shot alone.
+        Bullet { at: At::Hit(2), on_hit: Some(|f| through_mist(f, 1.0, &HAZEY_BA4)), ..BULLET },
         Bullet { at: At::Frame(24 + MIST_OPENS), commit: Some(24), ..SPREADS_MIST },
     ],
     ..presses::BA4
 };
 static BA5: Action = Action {
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA5)), ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, 2.0, &HAZEY_BA5)), ..BULLET }],
     ..presses::BA5
 };
 const CHARGED_SHOT: Play = play(M1403, "1403040 AM_AimShot_Attack 瞄准蓄力完成").later(50);
 static HA: Action = Action { plays: &[CHARGED_SHOT], end_skill: Some(52), cast_position: Grounded, ..ACTION };
 static MA: Action = Action {
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_MA)), ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, 1.0, &HAZEY_MA)), ..BULLET }],
     plays: &[play(M1403, "1403062 AM_AirAttack01_FR")],
     ..presses::BA
 };
 static DC: Action = Action {
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_DC)), ..BULLET }],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, 2.0, &HAZEY_DC)), ..BULLET }],
     ..presses::DC
 };
 
@@ -182,10 +187,9 @@ static INHERENT_1: Effect = Effect {
 };
 static INHERENT_2: Effect = Effect { name: "Inherent: Mid-game Break", ..PIECE };
 
-static S1: Effect = Effect { name: "Aalto S1: Trickster's Opening Show", ..PIECE };
 static S2: Effect =
     Effect { name: "Aalto S2: Mistweaver's Debut", when: Trigger::Held(&MIST_AVATAR), ..B1403.buff(1403901011).worn() };
-static S3: Effect = Effect { name: "Aalto S3: Hazey Transition", ..PIECE };
+static S3: Effect = pieces::S3;
 static S4: Effect = Effect {
     name: "Aalto S4: Blake Bloom for Finale",
     when: Trigger::Action(&[&SHIFT_TRICK, &MIST_BULLET]),

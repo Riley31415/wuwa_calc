@@ -8,13 +8,13 @@ use crate::engine::prelude::*;
 
 mod seconds;
 
-// Read from `extract/data/gear/` on first use, then kept.
+// Read from `data/gear/` on first use, then kept.
 pub type Loaded<T> = LazyLock<&'static T>;
 pub type Weapons = Loaded<[Weapon]>;
 
 macro_rules! import {
     ($file:literal) => {
-        LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../extract/data/", $file))).unwrap())
+        LazyLock::new(|| serde_json::from_str(include_str!(concat!("../../data/", $file))).unwrap())
     };
 }
 // By the game's ids.

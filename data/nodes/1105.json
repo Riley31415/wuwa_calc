@@ -1,0 +1,20 @@
+{
+  "name": "Zhezhi",
+  "S1": {"name": "Brushwork's Finish", "rows": [1105009201]},
+  "S2": {"name": "Vivid Strokes", "rows": [1105009101]},
+  "S3": {"name": "Reflection's Grace", "rows": [1105009301]},
+  "S4": {"name": "Hue's Spectrum", "rows": [1105009401]},
+  "S5": {"name": "Composition's Clue", "rows": [1105009501]},
+  "S6": {"name": "Infinite Legacy", "rows": [1105009601]},
+  "I1": {"name": "Calligrapher's Touch", "rows": [1105001027]},
+  "I2": {"name": "Flourish", "rows": [1105001029]},
+  "normal": {"name": "Dimming Brush"},
+  "skill": {"name": "Manifestation"},
+  "liberation": {"name": "Living Canvas"},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "intro": {"name": "Radiant Ruin"},
+  "outro": {"name": "Carve and Draw", "rows": [2002100731, 2002202110]},
+  "forte": {"name": "Ink and Wash"},
+  "matrix": {"rows": [9102000102, 9102000301]},
+  "born": {"rows": [1105001023, 1105001025, 1105001032, 1105001050, 1105001101, 1105001901]}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Suisui",
+  "S1": {"name": "Mountains Washed Into Paintings", "rows": [1110100001]},
+  "S2": {"name": "Clouds Pour Like Molten Gold", "rows": [1110100002]},
+  "S3": {"name": "Sparse Curtains Invite Evening Glow", "rows": [1110100003, 1110101000, 1110101002]},
+  "S4": {"name": "Autumn Mountains in Choir Sing", "rows": [1110100004]},
+  "S5": {"name": "I Long To Ride The Eastern Wind", "rows": [1110100005]},
+  "S6": {"name": "Staying True To This Splendid Realm", "rows": [1110100006, 1110101300]},
+  "I1": {"name": "Sky Over Water", "rows": [1110100007]},
+  "I2": {"name": "Glimmering Gold", "rows": [1110100008, 1110100500]},
+  "normal": {"name": "Unraveled Spring"},
+  "skill": {"name": "Vernal Screen"},
+  "liberation": {"name": "Song of Thoroughfare"},
+  "intro": {"name": "Tinkling Jade"},
+  "outro": {"name": "Rippling Waters", "rows": [1110001028, 1110001032, 1110001044, 1110001046, 1110001048, 1110001049, 1110002010, 1110100700, 1110100701, 1110100702, 1110100703, 1110100799, 2002204901]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Lambent Gold"},
+  "born": {"rows": [1110100000, 1110001021, 1110100100, 1110100300, 1110100722, 1110100723, 1110100724, 1110100400, 1110100402, 1110100403, 1110100404]}
+}

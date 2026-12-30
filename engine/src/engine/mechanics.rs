@@ -480,7 +480,7 @@ impl Fight {
         let tb = self.pick(who, Input::TuneBreak, view)?;
         let at = tb.end_position.or(view.position);
         let (mut skipped, mut first) = (false, true);
-        for (next, _) in self.written(view) {
+        for (next, _) in self.written(View { position: at, ..view }) {
             if !skipped && next.cast.is_dodge() && is_plain_dodge(next) {
                 skipped = true;
                 continue;

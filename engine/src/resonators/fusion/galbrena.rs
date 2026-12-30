@@ -1,6 +1,6 @@
 use crate::buffs;
 use crate::buffs::B1208;
-use crate::cooldowns::{K1208, P1208};
+use crate::cooldowns::P1208;
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{CLAWPRINT, CORROSAURUS, CORROSAURUS_MAINSLOT, FLAMEWING_SHADOW};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -9,10 +9,16 @@ use crate::solve::loadout::{LOADOUT, Loadout, NO_SET, mixed};
 use crate::weapons::pistol::LUX_UMBRA;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
+pieces!(1208);
+
 const GALBRENA_ACTION: Action = Action { renames: &[(Forte3, Forte2)], ..ACTION };
 const IN_DEMON: Action = Action { node: Node::Forte, holds: &[&DEMON_HYPOSTASIS], ..GALBRENA_ACTION };
-const EXECUTION: Action = Action { input_priority: 3, ..IN_DEMON };
-const VERDICT: Action = Action { input_priority: 1, ..IN_DEMON };
+presses!(
+    1208,
+    above(1000): never,
+    tag(1717344222): never,
+    ..GALBRENA_ACTION
+);
 
 static DEMON_HYPOSTASIS: Effect = Effect {
     name: "Galbrena: Demon Hypostasis",
@@ -29,56 +35,10 @@ static DEMON_HYPOSTASIS: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1208, "1208001 AM_Attack01_N_S")],
-    cast_position: Grounded,
-    lacks: &[&DEMON_HYPOSTASIS],
-    ..GALBRENA_ACTION
-};
 static BA2: Action = Action {
-    plays: &[play(M1208, "1208002 AM_Attack02_N")],
-    input_priority: 1,
-    after: &[
-        &BA1,
-        &BA4,
-        &VOLLEY_OF_DEATH1,
-        &HELLFIRE_ABSOLUTION,
-        &HELLFLARE_OVERLOAD,
-        &DEMON_INTRO,
-        &FLAMEWING_VERDICT1,
-    ],
-    ..GALBRENA_ACTION
+    after: &[&BA1, &BA4, &VOLLEY_OF_DEATH1, &FLAMEWING_VERDICT1, &HELLFLARE_OVERLOAD, &HELLFIRE_ABSOLUTION],
+    ..presses::BA2
 };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    plays: &[play(M1208, "1208003 AM_Attack03_N")],
-    input_priority: 1,
-    after: &[
-        &BA2,
-        &VOLLEY_OF_DEATH2,
-        &VOLLEY_OF_DEATH3,
-        &ASHFALL_BARRAGE_PLUNGE,
-        &FLAMEWING_VERDICT2,
-        &FLAMEWING_VERDICT3,
-        &HELLSENT_BARRAGE_PLUNGE_BARRAGE,
-    ],
-    ..GALBRENA_ACTION
-};
-static BA4: Action = Action {
-    plays: &[play(M1208, "1208004 AM_Attack04_N")],
-    input_priority: 1,
-    after: &[&BA3, &BLOOD_FOR_BLOOD_DC],
-    ..GALBRENA_ACTION
-};
-static BLOOD_FOR_BLOOD_DC: Action = Action { plays: &[play(M1208, "1208005 AM_Attack03_N_Child")], ..GALBRENA_ACTION };
-const ASHFALL_BARRAGE_PLUNGE_DEF: Action = Action {
-    name: noted("Plunge"),
-    plays: &[play(M1208, "1208008 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..GALBRENA_ACTION
-};
-static ASHFALL_BARRAGE_PLUNGE: Action = Action { also: &[Input::SwapIn], ..ASHFALL_BARRAGE_PLUNGE_DEF };
 static ASHFALL_BARRAGE_SUSTAINED_FIRE: Action = Action {
     name: noted("Sustained Fire"),
     input: Input::BasicHold,
@@ -87,49 +47,14 @@ static ASHFALL_BARRAGE_SUSTAINED_FIRE: Action = Action {
     lacks: &[&DEMON_HYPOSTASIS],
     ..GALBRENA_ACTION
 };
+const LET_GO: Play = play(M1208, "1208008 AM_AirAttack_End midair");
 static ASHFALL_BARRAGE_PLUNGE_RELEASE: Action = Action {
+    plays: &[LET_GO],
     input_priority: 1,
     after: &[&ASHFALL_BARRAGE_SUSTAINED_FIRE],
     casts: &[(Stamina, 0.0)],
-    cast_position: Position::Any,
-    form_of: Some(&ASHFALL_BARRAGE_PLUNGE),
-    ..ASHFALL_BARRAGE_PLUNGE_DEF
-};
-static VOLLEY_OF_DEATH1: Action = Action {
-    plays: &[play(M1208, "1208016 AM_HeavyAttack_Human01")],
-    cast_position: Grounded,
-    after: &[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA4,
-        &BLOOD_FOR_BLOOD_DC,
-        &ASHFALL_BARRAGE_PLUNGE,
-        &ASHFALL_BARRAGE_SUSTAINED_FIRE,
-        &VOLLEY_OF_DEATH3,
-        &ENCROACH,
-        &ASCENT_OF_MALICE,
-        &HELLFIRE_ABSOLUTION,
-        &RAVAGE,
-        &PURGATORY_SCOURGE_DC,
-        &HELLSENT_BARRAGE_PLUNGE_BARRAGE,
-        &SERAPHIC_EXECUTION1,
-        &SERAPHIC_EXECUTION2,
-        &SERAPHIC_EXECUTION3,
-        &SERAPHIC_EXECUTION4,
-        &SERAPHIC_EXECUTION5,
-        &FLAMEWING_VERDICT3,
-    ],
-    ..GALBRENA_ACTION
-};
-static VOLLEY_OF_DEATH2: Action = Action {
-    plays: &[play(M1208, "1208017 AM_HeavyAttack_Human02")],
-    after: &[&VOLLEY_OF_DEATH1, &HELLFLARE_OVERLOAD, &DEMON_INTRO, &FLAMEWING_VERDICT1],
-    ..GALBRENA_ACTION
-};
-static VOLLEY_OF_DEATH3: Action = Action {
-    plays: &[play(M1208, "1208018 AM_HeavyAttack_Human03")],
-    after: &[&VOLLEY_OF_DEATH2, &FLAMEWING_VERDICT2],
+    end_position: Grounded,
+    form_of: Some(&ASHFALL_BARRAGE),
     ..GALBRENA_ACTION
 };
 
@@ -147,24 +72,11 @@ static HELLSTRIDE: Action = Action {
     effect: Effect { at_cast: DRIVE.at_cast, ..GROUND.effect },
     ..GALBRENA_ACTION
 };
-static ENCROACH_COOLDOWN: Cooldown = K1208.cooldown(1208007);
-static ENCROACH: Action = Action {
-    plays: &[play(M1208, "1208007 AM_Attack_Jump_start"), play(M1208, "1208007 AM_Attack_Jump_next")],
-    end_position: Midair,
-    shared_cooldown: Some(&ENCROACH_COOLDOWN),
-    effect: DRIVE,
-    cast_position: Grounded,
-    ..GALBRENA_ACTION
-};
+static ENCROACH: Action = Action { effect: DRIVE, ..presses::ENCROACH };
 static ASCENT_OF_MALICE: Action = Action {
-    plays: &[play(M1208, "1208101 AM_Skill01")],
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 100.0)],
     casts: &[(Forte2, 100.0)],
-    empties: &[Forte2],
     effect: Effect { at_cast: &[Change { gives: &[own(&BURNING_DRIVE), own(&DEMON_HYPOSTASIS)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..GALBRENA_ACTION
+    ..presses::ASCENT_OF_MALICE
 };
 static RAVAGE: Action = Action {
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start 0c77b016"), play(M1208, "1208007 AM_Attack_Jump_next 0c77b016")],
@@ -172,95 +84,47 @@ static RAVAGE: Action = Action {
         Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET },
         Bullet { at: At::Hit(2), gives: &[(Forte1, 0.0)], ..BULLET },
     ],
-    input_priority: 2,
-    end_position: Midair,
-    shared_cooldown: Some(&ENCROACH_COOLDOWN),
     effect: DRIVE,
-    cast_position: Grounded,
-    ..IN_DEMON
+    ..presses::ENCROACH_1208027
 };
 
-static SERAPHIC_EXECUTION1: Action =
-    Action { plays: &[play(M1208, "1208011 AM_Attack01_EX")], input_priority: 2, cast_position: Grounded, ..EXECUTION };
 static SERAPHIC_EXECUTION2: Action = Action {
-    plays: &[play(M1208, "1208012 AM_Attack02_EX")],
-    after: &[&SERAPHIC_EXECUTION1, &ASCENT_OF_MALICE, &FLAMEWING_VERDICT1, &HELLFIRE_ABSOLUTION, &DEMON_INTRO],
-    ..EXECUTION
+    after: &[&SERAPHIC_EXECUTION1, &FLAMEWING_VERDICT1, &ASCENT_OF_MALICE, &HELLFLARE_OVERLOAD, &HELLFIRE_ABSOLUTION],
+    ..presses::SERAPHIC_EXECUTION2
 };
-static SERAPHIC_EXECUTION2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&DEMON_HYPOSTASIS], ..on_input(&SERAPHIC_EXECUTION2, Input::SwapIn) };
-static SERAPHIC_EXECUTION3: Action = Action {
-    plays: &[play(M1208, "1208013 AM_Attack03_EX")],
-    after: &[
-        &SERAPHIC_EXECUTION2,
-        &SERAPHIC_EXECUTION5,
-        &FLAMEWING_VERDICT2,
-        &FLAMEWING_VERDICT3,
-        &HELLSENT_BARRAGE_PLUNGE_BARRAGE,
-    ],
-    ..EXECUTION
-};
-static SERAPHIC_EXECUTION4: Action = Action {
-    plays: &[play(M1208, "1208009 AM_Attack04_EXH")],
-    after: &[&SERAPHIC_EXECUTION3, &PURGATORY_SCOURGE_DC],
-    effect: DRIVE,
-    ..EXECUTION
-};
-static SERAPHIC_EXECUTION5: Action =
-    Action { plays: &[play(M1208, "1208006 AM_Attack05_1_N")], after: &[&SERAPHIC_EXECUTION4], ..EXECUTION };
-static FLAMEWING_VERDICT1: Action =
-    Action { plays: &[play(M1208, "1208020 AM_HeavyAttack_evil01")], cast_position: Grounded, ..VERDICT };
-static FLAMEWING_VERDICT2: Action = Action {
-    plays: &[play(M1208, "1208021 AM_HeavyAttack_evil02")],
-    input_priority: 2,
-    after: &[&FLAMEWING_VERDICT1, &DEMON_INTRO],
-    ..VERDICT
-};
-static FLAMEWING_VERDICT3: Action = Action {
-    plays: &[play(M1208, "1208022 AM_HeavyAttack_evil03")],
-    input_priority: 2,
-    after: &[&FLAMEWING_VERDICT2],
-    ..VERDICT
-};
-static PURGATORY_SCOURGE_DC: Action =
-    Action { plays: &[play(M1208, "1208019 AM_Attack03_EX_Lim")], input_priority: 11, ..EXECUTION };
-const HELLSENT_BARRAGE_PLUNGE_DEF: Action = Action {
-    name: noted("Plunge"),
-    plays: &[play(M1208, "1208008 AM_AirAttack_End 0c77b016")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..EXECUTION
-};
-static HELLSENT_BARRAGE_PLUNGE_BARRAGE: Action =
-    Action { input_priority: 2, also: &[Input::SwapIn], ..HELLSENT_BARRAGE_PLUNGE_DEF };
+static SERAPHIC_EXECUTION4: Action = Action { effect: DRIVE, ..presses::SERAPHIC_EXECUTION4_1208014 };
 static HELLSENT_BARRAGE_SUSTAINED_FIRE: Action = Action {
     name: noted("Sustained Fire"),
     input: Input::BasicHold,
     plays: &[play(M1208, "1208008 AM_AirAttack_Loop1 0c77b016")],
     cast_position: Midair,
-    ..EXECUTION
+    input_priority: 3,
+    ..IN_DEMON
 };
+const LET_GO_IN_DEMON: Play = play(M1208, "1208008 AM_AirAttack_End 0c77b016");
 static HELLSENT_RELEASE: Action = Action {
+    plays: &[LET_GO_IN_DEMON],
+    input_priority: 3,
     after: &[&HELLSENT_BARRAGE_SUSTAINED_FIRE],
     casts: &[(Stamina, 0.0)],
-    cast_position: Position::Any,
-    form_of: Some(&HELLSENT_BARRAGE_PLUNGE_BARRAGE),
-    ..HELLSENT_BARRAGE_PLUNGE_DEF
+    end_position: Grounded,
+    form_of: Some(&ASHFALL_BARRAGE_1208028),
+    ..IN_DEMON
 };
 
 static HELLFIRE_ABSOLUTION: Action = Action {
-    plays: &[play(M1208, "1208301 AM_Burst")],
     effect: Effect { at_cast: &[Change { gives: &[own(&HELLFIRE_WINDOW)], ..CHANGE }], ..BUFF },
-    ..GALBRENA_ACTION
+    ..presses::HELLFIRE_ABSOLUTION
 };
-const HELLFLARE_OVERLOAD_DEF: Action =
-    Action { plays: &[play(M1208, "1208401 AM_QTE")], effect: DRIVE, ..GALBRENA_ACTION };
-static HELLFLARE_OVERLOAD: Action = Action { lacks: &[&DEMON_HYPOSTASIS], ..HELLFLARE_OVERLOAD_DEF };
+static HELLFLARE_OVERLOAD: Action =
+    Action { lacks: &[&DEMON_HYPOSTASIS], effect: DRIVE, ..presses::HELLFLARE_OVERLOAD };
 static DEMON_INTRO: Action = Action {
     name: noted("Demon Hypostasis"),
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET }],
     holds: &[&DEMON_HYPOSTASIS],
-    ..HELLFLARE_OVERLOAD_DEF
+    effect: DRIVE,
+    form_of: Some(&HELLFLARE_OVERLOAD),
+    ..presses::HELLFLARE_OVERLOAD
 };
 static ASHEN_PURSUIT: Action = Action {
     name: named("Ashen Pursuit"),
@@ -279,7 +143,7 @@ const DEMON_FORM: &[&Action] = &[
     &FLAMEWING_VERDICT1,
     &FLAMEWING_VERDICT2,
     &FLAMEWING_VERDICT3,
-    &HELLSENT_BARRAGE_PLUNGE_BARRAGE,
+    &ASHFALL_BARRAGE_1208028,
     &HELLSENT_BARRAGE_SUSTAINED_FIRE,
     &PURGATORY_SCOURGE_DC,
 ];
@@ -309,10 +173,10 @@ static FATED_END_GAPS: [(&[&Action], Effect); 11] = [
     ),
     (
         &[
-            &ASHFALL_BARRAGE_PLUNGE,
+            &ASHFALL_BARRAGE,
             &ASHFALL_BARRAGE_SUSTAINED_FIRE,
             &ASHFALL_BARRAGE_PLUNGE_RELEASE,
-            &HELLSENT_BARRAGE_PLUNGE_BARRAGE,
+            &ASHFALL_BARRAGE_1208028,
             &HELLSENT_BARRAGE_SUSTAINED_FIRE,
         ],
         fated_end_gap(rows(&[passive(1208003508)])),
@@ -406,13 +270,8 @@ static HELLFIRE_WINDOW: Effect = Effect {
     ..BUFF
 };
 
-static S1: Effect = Effect { name: "Galbrena S1: Heart of Defiance Ever Ablaze", ..PIECE };
-static S2: Effect = Effect { name: "Galbrena S2: Hellbound Dive of Fire and Abyss", ..PIECE };
-static S3: Effect = Effect {
-    name: "Galbrena S3: Hunter's Blood Oath Rekindled",
-    when: Trigger::Action(&[&HELLFIRE_ABSOLUTION]),
-    ..B1208.buff(sequence(3)).worn()
-};
+static S1: Effect = pieces::S1;
+static S2: Effect = pieces::S2;
 static S4: Effect = Effect {
     name: "Galbrena S4: Carry Forth This Fading Spark",
     rows: rows(&[buff(1208003441), passive(1208003441)]),
@@ -426,11 +285,6 @@ static S4: Effect = Effect {
 static S4_TEAM: Effect = Effect {
     name: "Galbrena S4: Carry Forth This Fading Spark",
     ..buffs!(B1208, 1208003442, 1208003443, 1208003444, 1208003445, 1208003446, 1208003447)
-};
-static S5: Effect = Effect {
-    name: "Galbrena S5: Though Light Fades, Torment Consumes",
-    when: Trigger::Action(&[&ENCROACH, &ASCENT_OF_MALICE, &RAVAGE]),
-    ..B1208.buff(sequence(5)).worn()
 };
 // It multiplies over Hellfire Absolution's x1.85, but MulMv adds up, hence 60 * 1.85.
 static S6: Effect = Effect {
@@ -477,7 +331,7 @@ pub static GALBRENA: Loadout = Loadout {
             DODGE,
             BA3,
             ENCROACH,
-            ASHFALL_BARRAGE_PLUNGE,
+            ASHFALL_BARRAGE,
             BA3,
             ASCENT_OF_MALICE,
             CORROSAURUS,

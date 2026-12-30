@@ -10,6 +10,7 @@ use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
 presses!(1102, tag(-693023716): never, tag(-632499539): never, tag(1605467167): never);
+pieces!(1102);
 
 static BA5: Action =
     Action { effect: Effect { at_cast: &[Change { gives: &[own(&CLARITY)], ..CHANGE }], ..BUFF }, ..presses::BA5 };
@@ -113,13 +114,6 @@ static GLACIER: Effect = Effect {
 
 static SANHUA_OUTRO: Effect = Effect { name: "Sanhua: Outro", ..B1102.buff(2002200611) };
 
-static CONDENSATION: Effect = Effect { name: "Inherent: Condensation", ..B1102.buff(1102951002) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Condensation",
-    rows: rows(&[buff(1102951001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&FREEZING_THORNS]), gives: &[own(&CONDENSATION)], ..CHANGE }],
-    ..PIECE
-};
 static AVALANCHE: Effect = Effect { name: "Inherent: Avalanche", when: BURSTS, ..B1102.buff(1102952002) };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Avalanche",
@@ -128,14 +122,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Sanhua S1: Solitude's Embrace",
-    rows: rows(&[buff(1102901001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&S1_CRIT)], ..CHANGE }],
-    ..PIECE
-};
-static S1_CRIT: Effect = Effect { name: "Sanhua S1: Solitude's Embrace", ..B1102.buff(1102901002) };
-static S2: Effect = Effect { name: "Sanhua S2: Snowy Clarity", ..PIECE };
+static S2: Effect = pieces::S2;
 static S3: Effect =
     Effect { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..B1102.buff(1102903001).worn() };
 static S4: Effect = Effect {

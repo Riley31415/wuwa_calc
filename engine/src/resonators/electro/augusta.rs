@@ -18,7 +18,9 @@ presses!(
     buff(1306004021): always,
     buff(1306004023): always,
     tag(1519720150): never,
+    tag(-1111806047): never,
 );
+pieces!(1306);
 
 static SPINSLASH_WINDOW: Effect = Effect {
     name: "Augusta: Thunderoar: Spinslash Window",
@@ -47,45 +49,19 @@ static SPINSLASH_WITH_S6: Action = Action {
     plays: &[Play { hits: &[SPINSLASH_HITS[0], SPINSLASH_HITS[2], SPINSLASH_HITS[4]], ..SPINSLASH_S6_PLAY }],
     ..presses::SPINSLASH_WITH_S6
 };
-static SPINSLASH_RESOLVER: Action = Action {
-    name: named("Spinslash Resolver"),
-    resolve: Some(|f, _| Some(if f.is_held(&S6) { &SPINSLASH_WITH_S6_OTHERWISE } else { &SPINSLASH_OTHERWISE })),
-    ..ACTION
-};
 const UPPERCUT_S6_PLAY: Play = play(M1306, "1306311 AM_RiseKick_Zero 47a2fb5d");
-static UPPERCUT_WITH_S6: Action =
-    Action { plays: &[UPPERCUT_S6_PLAY.first_hits(2)], end_position: Grounded, ..presses::UPPERCUT_WITH_S6 };
-static UPPERCUT: Action = Action { end_position: Grounded, ..presses::UPPERCUT };
-static UPPERCUT_RESOLVER: Action = Action {
-    name: named("Uppercut Resolver"),
-    resolve: Some(|f, _| Some(if f.is_held(&S6) { &UPPERCUT_WITH_S6_JUMP } else { &UPPERCUT_JUMP })),
-    ..ACTION
-};
+static UPPERCUT_WITH_S6: Action = Action { plays: &[UPPERCUT_S6_PLAY.first_hits(2)], ..presses::UPPERCUT_WITH_S6 };
 
 static WARRIORS_BLADE: Action = Action { casts: &[(Forte2, 500.0)], ..presses::WARRIORS_BLADE };
 const OPENS_LEAP: Effect = Effect { at_cast: &[Change { gives: &[own(&LEAP_WINDOW)], ..CHANGE }], ..BUFF };
 static STRIKE_SKILL: Action = Action { effect: OPENS_LEAP, ..presses::STRIKE_SKILL };
-static STRIKE_DC: Action = Action { effect: OPENS_LEAP, end_position: Midair, ..presses::STRIKE_DC };
+static STRIKE_DC: Action = Action { effect: OPENS_LEAP, ..presses::STRIKE_DC };
 static LEAP: Action = Action {
     effect: Effect {
         at_cast: &[Change { takes: &[own(&LEAP_WINDOW)], gives: &[own(&PLUNGE_WINDOW)], ..CHANGE }],
         ..BUFF
     },
     ..presses::LEAP
-};
-static LEAP_SKILL: Action = Action {
-    cast_position: Midair,
-    holds: &[&LEAP_WINDOW],
-    needs: &[Need::Least(Forte2, 5000.0)],
-    ..on_input(&LEAP, Input::Skill)
-};
-static LEAP_HOLD: Action = Action {
-    cast_position: Midair,
-    holds: &[&LEAP_WINDOW],
-    needs: &[Need::Least(Forte2, 5000.0)],
-    input_priority: 1,
-    hold: 17,
-    ..on_input(&LEAP, Input::BasicHold)
 };
 static UNDYING_SUNLIGHT_PLUNGE: Action = Action {
     bullets: &[Bullet { at: At::Hit(2), gives: &[(Forte3, 1.0)], ..BULLET }],
@@ -241,14 +217,7 @@ static S3: Effect = Effect {
     ]),
     ..PIECE
 };
-static ASCENT: Effect = Effect { name: "Augusta S4: Ascent in Sun and Glory", ..B1306.buff(1306008041) };
-static S4: Effect = Effect {
-    name: "Augusta S4: Ascent in Sun and Glory",
-    rows: rows(&[buff(1306008040)]),
-    at_cast: &[Change { when: Trigger::Action(&[&STRIDE_OF_GOLDENFLARE]), gives: &[team(&ASCENT)], ..CHANGE }],
-    ..PIECE
-};
-static S5: Effect = Effect { name: "Augusta S5: Unshaken in Wrathful Tides", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6_CROWN_COOLDOWN: Effect =
     Effect { rows: rows(&[buff(1306008061)]), duration: B1306.cooldown(1306008061), ..BUFF };
 static S6: Effect = Effect {
@@ -312,24 +281,26 @@ pub static AUGUSTA: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Heavy, Sub::AtkPct, Sub::FlatAtk, Sub::Skill, Sub::Basic])
     },
     rotations: |_| {
-        vec![rotation![
-            STRIDE_OF_GOLDENFLARE,
-            BACKSTEP_HA,
-            SPINSLASH_RESOLVER,
-            WARRIORS_BLADE,
-            BACKSTEP_HA,
-            SPINSLASH_RESOLVER,
-            STEELCLASH_HA,
-            SWORD_OF_ETERNAL_OATH,
-            STEELCLASH_HA,
-            STRIKE_SKILL,
-            LEAP_OTHERWISE,
-            UNDYING_SUNLIGHT_PLUNGE_AFTER_LEAP,
-            SUBLIME_IS_THE_SUN,
-            UPPERCUT_RESOLVER,
-            FALSE_SOVEREIGN.insta(),
-            BATTLESONG,
-        ]]
+        let visit = |echo: Vec<Word>, strike: Vec<Word>, last: Vec<Word>| {
+            let opening = rotation![
+                BACKSTEP_HA,
+                SPINSLASH,
+                WARRIORS_BLADE,
+                BACKSTEP_HA,
+                SPINSLASH,
+                SWORD_OF_ETERNAL_OATH,
+                STEELCLASH_HA,
+                STEELCLASH_HA,
+            ];
+            let sunlight = rotation![LEAP, UNDYING_SUNLIGHT_PLUNGE, SUBLIME_IS_THE_SUN];
+            let (intro, outro) = (rotation![STRIDE_OF_GOLDENFLARE], rotation![BATTLESONG]);
+            [intro, echo, opening, strike, sunlight, last, outro].concat()
+        };
+        vec![
+            visit(rotation![FALSE_SOVEREIGN], rotation![STRIKE_SKILL], rotation![UPPERCUT_JUMP]),
+            visit(rotation![], rotation![UPPERCUT, STRIKE_SKILL], rotation![FALSE_SOVEREIGN.insta()]),
+            visit(rotation![], rotation![STRIKE_SKILL], rotation![UPPERCUT_JUMP]),
+        ]
     },
     ..LOADOUT
 };

@@ -1,0 +1,19 @@
+{
+  "name": "Suoming",
+  "S1": {"name": "Into the Blight Rain", "rows": [1312010101]},
+  "S2": {"name": "Breaking Thunder, Slaying Evil", "rows": [1312010102, 1312010051]},
+  "S3": {"name": "Lone Canopy, Solitary Road", "rows": [1312010103, 1312010061, 1312010062]},
+  "S4": {"name": "Covenant Borne Upon the Heart", "rows": [1312010104]},
+  "S5": {"name": "Seal Deep, Never Forgotten", "rows": [1312010105]},
+  "S6": {"name": "Nine Shadows at Her Side", "rows": [1312010106, 1312010090, 1312010091]},
+  "I1": {"name": "Rain-Soaked Covenant", "rows": [1312010011, 1312010012, 1312010110]},
+  "I2": {"name": "Sunken Seal, Forged Lock", "rows": [1312010111]},
+  "normal": {"name": "Furled Canopy"},
+  "skill": {"name": "Furled Canopy: Rift Cleaver"},
+  "liberation": {"name": "Umbral Canopy: Miasma Lock"},
+  "intro": {"name": "Furled Canopy: Flash Rift"},
+  "outro": {"name": "Canopy Rumble", "rows": [1312006040, 1312010021, 1312010022, 1312010052, 2002205401, 1312010023]},
+  "tuneBreak": {"name": "Tune Break - Sword"},
+  "forte": {"name": "Bound Obsession, Forged Mind"},
+  "born": {"rows": [1312010120, 1312900001, 1312900002, 1312900004, 1312900005, 1312900010, 1312995002, 1312995003, 1312010031, 1312900003, 1312900006, 1312900007]}
+}

@@ -13,7 +13,15 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::TRAGICOMEDY;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1606,
+    tag(-2001937917): never,
+    tag(673140718): never,
+    skill(1606005): never,
+    skill(1606027): never,
+);
+pieces!(1606);
+
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static BEYOND_IMAGINATION: Effect = Effect {
@@ -22,25 +30,6 @@ static BEYOND_IMAGINATION: Effect = Effect {
     lost_on_swap: true,
     ..BUFF
 };
-
-static BA1: Action =
-    Action { plays: &[play(M1606, "1606001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1606, "1606002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1606, "1606003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { plays: &[play(M1606, "1606004 AM_Attack04_NoWeapon")], after: &[&BA3, &PERO_HELP], ..BASIC_ATTACK };
-static PLUNGE: Action = Action {
-    plays: &[play(M1606, "1606015 AM_AirAttack01_End midair")],
-    cast_position: Midair,
-    lacks: &[&BEYOND_IMAGINATION],
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&BEYOND_IMAGINATION], ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action { plays: &[play(M1606, "1606022 AM_Attack02_LimitDodge")], ..ACTION };
 
 static HA: Action = Action {
     name: named("Pero, Easy"),
@@ -88,13 +77,12 @@ static HA_END_UP: Action = Action {
     ..ACTION
 };
 
+static PLUNGE: Action = Action { lacks: &[], ..presses::PLUNGE };
+
 static ACROBATIC_TRICK: Action = Action {
-    plays: &[play(M1606, "1606009 AM_Skill01")],
-    end_position: Midair,
     casts: &[(Forte1, 100.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::ACROBATIC_TRICK
 };
 
 const LANDING: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| f.revoke(&BEYOND_IMAGINATION)), ..BULLET };
@@ -106,25 +94,31 @@ const FANTASY: Action = Action {
     cast_position: Midair,
     needs: &[Need::Least(Forte1, 100.0)],
     holds: &[&BEYOND_IMAGINATION],
-    ..BASIC_ATTACK
+    input_priority: 1,
+    ..ACTION
 };
 const LANDS: i32 = 31;
+// She lands with the one montage's hit and gains, and goes on in the other.
+const fn relaunched(lands: Play, up: Play) -> [Play; 2] {
+    [lands.during(0, LANDS + 1), up.first_hits(0).later(LANDS)]
+}
 const BOUNCES: &[Need] = &[Need::Least(Forte1, 200.0)];
+const LANDS1: Play = play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair");
+const BOUNCES1: &[Play] = &relaunched(LANDS1, play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1"));
 static REAL_FANTASY1: Action = Action {
-    plays: &[
-        play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair").during(0, LANDS),
-        play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1").later(LANDS),
-    ],
+    plays: BOUNCES1,
     input_priority: 3,
     needs: BOUNCES,
     bullets: &[LANDING, RELAUNCH],
-    ..FANTASY
+    end_position: Midair,
+    ..presses::REAL_FANTASY1
 };
+static REAL_FANTASY1_HOLD: Action = Action { needs: BOUNCES, ..presses::REAL_FANTASY1_HOLD };
 static REAL_FANTASY2: Action = Action {
-    plays: &[
-        play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair").during(0, LANDS),
-        play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2").later(LANDS),
-    ],
+    plays: &relaunched(
+        play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair"),
+        play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2"),
+    ),
     input_priority: 4,
     after: &[&REAL_FANTASY1],
     needs: BOUNCES,
@@ -160,14 +154,9 @@ static REAL_FANTASY3_BOUNCE: Action = Action {
     bullets: &[LANDING, GOLDEN_RELAUNCH],
     ..TOUCHDOWN
 };
-static REAL_FANTASY1_FAIL: Action = Action {
-    name: noted("Fail"),
-    plays: &[play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair")],
-    input_priority: 2,
-    end_position: Grounded,
-    bullets: &[LANDING],
-    ..FANTASY
-};
+const FAILS1: &[Play] = &[LANDS1];
+static REAL_FANTASY1_FAIL: Action =
+    Action { name: noted("Fail"), plays: FAILS1, input_priority: 2, bullets: &[LANDING], ..presses::REAL_FANTASY1 };
 static REAL_FANTASY2_FAIL: Action = Action {
     name: noted("Fail"),
     plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
@@ -186,7 +175,8 @@ static REALITY_RECREATION: Action = Action {
     after: &[&REAL_FANTASY3_BOUNCE, &RECREATION_BOUNCE],
     cast_position: Midair,
     holds: &[&BEYOND_IMAGINATION],
-    ..BASIC_ATTACK
+    input_priority: 1,
+    ..ACTION
 };
 static RECREATION_BOUNCE: Action = Action {
     name: named("Forte Mid-air - Reality Recreation").note("S6 Bounce"),
@@ -216,10 +206,8 @@ const ANY_REAL_FANTASY: Trigger = Trigger::Action(&[
 ]);
 
 static COMMEDIA_IMPROVVISO: Action = Action {
-    plays: &[play(M1606, "1606010 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::COMMEDIA_IMPROVVISO
 };
 static COMMEDIA_ATK: Effect = Effect {
     name: "Roccia: Commedia Improvviso!",
@@ -228,7 +216,6 @@ static COMMEDIA_ATK: Effect = Effect {
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
 };
-static PERO_HELP: Action = Action { plays: &[play(M1606, "1606024 AM_SkillQte")], ..ACTION };
 static APPLAUSE_PLEASE: Action = Action {
     name: named("Applause, Please!"),
     input: Input::SwapOut,
@@ -239,17 +226,6 @@ static APPLAUSE_PLEASE: Action = Action {
 static APPLAUSE_HANDOFF: Effect = Effect { name: "Roccia: Outro", ..buffs!(B1606, 2002202611, 2002202612) };
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 
-static IMMERSIVE_PERFORMANCE: Effect = Effect { name: "Inherent: Immersive Performance", ..B1606.buff(1606010002) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Immersive Performance",
-    rows: rows(&[buff(1606010001)]),
-    at_cast: &[Change {
-        when: Trigger::Cast(&[Cast::Skill, Cast::Heavy]),
-        gives: &[own(&IMMERSIVE_PERFORMANCE)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 static SUPER_ATTRACTIVE_MAGIC_BOX: Action = Action {
     name: named("Super Attractive Magic Box"),
     input: Input::None,
@@ -273,16 +249,6 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Roccia S1: When Shadows Engulf the Hull",
-    rows: rows(&[buff(1606010101), buff(1606010110), buff(1606010120)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&ACROBATIC_TRICK]),
-        gains: &[(Concerto, 1000.0), (Forte1, 100.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 static LUCEANITE_GLEAMS: Effect = Effect {
     name: "Roccia S2: When the Luceanite Gleams",
     rows: rows(&[buff(1606010210), buff(1606010220)]),
@@ -299,14 +265,6 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static HEART_SEES: Effect =
-    Effect { name: "Roccia S3: When the Heart Sees and Hands Feel", ..buffs!(B1606, 1606010310, 1606010320) };
-static S3: Effect = Effect {
-    name: "Roccia S3: When the Heart Sees and Hands Feel",
-    rows: rows(&[buff(1606010301)]),
-    at_cast: &[Change { when: Trigger::Action(&[&PERO_HELP]), gives: &[own(&HEART_SEES)], ..CHANGE }],
-    ..PIECE
-};
 static WONDERS_GATHER: Effect = Effect {
     name: "Roccia S4: When Wonders Gather in the Box",
     rows: rows(&[buff(1606010410), sequence(4)]),
@@ -321,24 +279,8 @@ static S4: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&ACROBATIC_TRICK]), gives: &[own(&WONDERS_GATHER)], ..CHANGE }],
     ..PIECE
 };
-static S5: Effect = Effect {
-    name: "Roccia S5: When Dreams Are Reborn on Stage",
-    rows: rows(&[sequence(5)]),
-    pays: &[
-        Pay { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), stats: &[B1606.line(sequence_skill(5, 1606010))], ..PAY },
-        Pay { when: Trigger::Action(&[&HA_END]), stats: &[B1606.line(sequence_skill(5, 1606014))], ..PAY },
-        Pay { when: Trigger::Action(&[&HA_END_UP]), stats: &[B1606.line(sequence_skill(5, 1606013))], ..PAY },
-    ],
-    ..PIECE
-};
 static GOLDEN_WINGS: Effect =
     Effect { name: "Roccia S6: When the Golden Wings Fly", when: ANY_REAL_FANTASY, ..B1606.buff(1606010610) };
-static S6: Effect = Effect {
-    name: "Roccia S6: When the Golden Wings Fly",
-    rows: rows(&[buff(1606010601)]),
-    at_cast: &[Change { when: Trigger::Action(&[&COMMEDIA_IMPROVVISO]), gives: &[own(&GOLDEN_WINGS)], ..CHANGE }],
-    ..PIECE
-};
 
 static MATRIX: Effect = Effect {
     name: "Roccia: Matrix Buff",
@@ -347,13 +289,7 @@ static MATRIX: Effect = Effect {
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static MATRIX_TEAM: Effect = Effect {
-    name: "Roccia: Matrix Buff",
-    rows: rows(&[buff(9102000304)]),
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 20.0, HAVOC)],
-    ..BUFF
-};
+static MATRIX_TEAM: Effect = Effect { name: "Roccia: Matrix Buff", ..B1606.buff(9102000304) };
 pub static ROCCIA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Roccia",

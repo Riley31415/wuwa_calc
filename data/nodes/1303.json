@@ -1,0 +1,19 @@
+{
+  "name": "Yuanwu",
+  "S1": {"name": "Steaming Cup of Justice", "rows": [1303700001, 1303700002, 1303700003]},
+  "S2": {"name": "Fierce Heart, Serene Mind", "rows": [1303700702]},
+  "S3": {"name": "Upholder of Integrity", "rows": [1303700703]},
+  "S4": {"name": "Retributive Knuckles", "rows": [1303700004]},
+  "S5": {"name": "Neighborhood Protector", "rows": [1303700005]},
+  "S6": {"name": "Defender of All Realms", "rows": [1303700006]},
+  "I1": {"name": "Thunderous Determination", "rows": [1303800001]},
+  "I2": {"name": "Reserved Confidence", "rows": [1303800002]},
+  "normal": {"name": "Leihuangquan"},
+  "skill": {"name": "Leihuang Master"},
+  "liberation": {"name": "Blazing Might"},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "intro": {"name": "Thunder Bombardment"},
+  "outro": {"name": "Lightning Manipulation", "rows": [2002100731, 2002201310]},
+  "forte": {"name": "Unassuming Blade"},
+  "born": {"rows": [1303800011, 1303800021, 1303900009, 1303900906]}
+}

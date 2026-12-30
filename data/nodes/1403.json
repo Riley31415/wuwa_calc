@@ -1,0 +1,19 @@
+{
+  "name": "Aalto",
+  "S1": {"name": "Trickster's Opening Show", "rows": [1403902001]},
+  "S2": {"name": "Mistweaver's Debut", "rows": [1403901001]},
+  "S3": {"name": "Hazey Transition", "rows": [1403903001]},
+  "S4": {"name": "Blake Bloom for Finale", "rows": [1403904001]},
+  "S5": {"name": "Applause of the Lost", "rows": [1403905001]},
+  "S6": {"name": "Broker's Secrets", "rows": [1403906001]},
+  "I1": {"name": "Perfect Performance", "rows": [1403907001]},
+  "I2": {"name": "Mid-game Break", "rows": [1403907101]},
+  "normal": {"name": "Half Truths"},
+  "skill": {"name": "Shift Trick"},
+  "liberation": {"name": "Flower in the Mist", "rows": [1403080001]},
+  "intro": {"name": "Feint Shot"},
+  "outro": {"name": "Dissolving Mist", "rows": [2002100731, 2002200910]},
+  "tuneBreak": {"name": "Tune Break: Pistols"},
+  "forte": {"name": "Misty Cover"},
+  "born": {"rows": [1403010010, 1403090001, 1403090003, 1403300001, 1403300003, 1403901010, 1403908001, 1403991001]}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Lily",
+  "S1": {"name": "Look, White Flowers from the Ruins of Dreams", "rows": [1512340001]},
+  "S2": {"name": "Listen, a Requiem from the Dream Cradle", "rows": [1512340002]},
+  "S3": {"name": "May Your Soul Wander No More", "rows": [1512340003, 1512360301, 1512360302]},
+  "S4": {"name": "May Your Past Sink into Silence", "rows": [1512340004]},
+  "S5": {"name": "May You Find Peace in Endless Light", "rows": [1512340005]},
+  "S6": {"name": "May My Reverie Never End", "rows": [1512340006, 1512360601, 1512360602]},
+  "I1": {"name": "Woven Scent", "rows": [1512340007], "by": "tag"},
+  "I2": {"name": "Flowers for You", "rows": [1512340008], "by": "tag"},
+  "normal": {"name": "Mend and Cleanse"},
+  "skill": {"name": "Dream Blend"},
+  "liberation": {"name": "Into the Dream Cradle"},
+  "intro": {"name": "Blooming Dream"},
+  "outro": {"name": "Blooming Fragrance", "rows": [2002205501]},
+  "tuneBreak": {"name": "Tune Break: Pistols"},
+  "forte": {"name": "Dreamland of Flowers"},
+  "born": {"rows": [1512000000, 1512310013, 1512320001, 1512320002, 1512320003, 1512320004, 1512330001, 1512330002, 1512330005, 1512340007, 1512340008, 1512350003, 1512350004, 1512350007, 1512350008, 1512350009, 1512990014, 1512990016, 1512990017, 1512999005]}
+}

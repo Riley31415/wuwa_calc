@@ -1,0 +1,19 @@
+{
+  "name": "Iuno",
+  "S1": {"name": "Wax or Wane, All Gild the Bough", "rows": [1410010310, 1410010311, 1410010313]},
+  "S2": {"name": "Day or Night, Let This Be Eternal", "rows": [1410010320]},
+  "S3": {"name": "I Drink Deep of Their Forgetting", "rows": [1410010330]},
+  "S4": {"name": "Rainy Season Dwell in My Eyes", "rows": [1410010340]},
+  "S5": {"name": "A Thousand Futile Glimpses", "rows": [1410010350]},
+  "S6": {"name": "I Am the Constant in the Chaos", "rows": [1410010360]},
+  "I1": {"name": "Waxing Ascent"},
+  "I2": {"name": "Derivation"},
+  "normal": {"name": "Moon Steps"},
+  "skill": {"name": "Foresight Fugue"},
+  "liberation": {"name": "Beneath Lunar Tides"},
+  "intro": {"name": "Illuminated Manifestation"},
+  "outro": {"name": "From Gloom to Gleam", "rows": [1410100022, 1410100033]},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "forte": {"name": "Ebb and Flow"},
+  "born": {"rows": [1410010030, 1410010032, 1410010200, 1410010210, 1410010211, 1410100012, 1410100015, 1410100028, 1410100029, 1410100031, 1410100037, 1410291002]}
+}

@@ -32,8 +32,11 @@ presses!(
     unread("长按攻击中"): never,
     unread("连续重击"): never,
     unread("长按跳跃时长<=0.3"): never,
+    tag(314638086): own,
+    tag(1672994516): own,
     ..LYNAE_ACTION
 );
+pieces!(1509);
 const SPARK_HIT: Hit = play(M1509, "damage 15090230012").hits[0];
 const SPARK_LV3: Bullet = Bullet { mv: Some(SPARK_HIT.mv), gives: SPARK_HIT.gives, ..BULLET };
 static SPARK_COLLISION_LV3: Action = Action {
@@ -68,10 +71,6 @@ static BA1_HOLD_OTHERWISE: Action = Action {
     ..on_input(&BA1, Input::BasicHold)
 };
 static KALEIDOSCOPIC_PARADE1: Action = presses::KALEIDOSCOPIC_PARADE1;
-static POLYCHROME_LEAP2: Action =
-    Action { cast_position: Midair, after: &[&POLYCHROME_LEAP1], ..presses::POLYCHROME_LEAP2 };
-static POLYCHROME_LEAP3: Action =
-    Action { cast_position: Midair, after: &[&POLYCHROME_LEAP2], ..presses::POLYCHROME_LEAP3 };
 static LYNAE_STYLE_PALETTES: Action =
     Action { plays: &[play(M1509, "1509008 AM_Skill01")], ..presses::LYNAE_STYLE_PALETTES };
 static LYNAE_STYLE_PALETTES_HOLD: Action = Action {
@@ -93,9 +92,6 @@ static ADDITIVE_COLOR: Action = Action {
 };
 const TRUE_COLOR: &[Need] = &[Need::Least(Forte3, 3.0)];
 static VISUAL_IMPACT: Action = Action {
-    needs: TRUE_COLOR,
-    also: &[Input::Skill],
-    input_priority: 2,
     effect: Effect { at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB)], ..CHANGE }], ..BUFF },
     ..presses::VISUAL_IMPACT
 };
@@ -186,7 +182,7 @@ static LYNAE_OUTRO: Effect = Effect {
 };
 static SPECTRAL_ANALYSIS_TBB: Effect = Effect { name: "Lynae: Visual Impact", ..B1509.buff(1509002003) };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Colors Never Fade!", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static ADAPTIVE_OPTICS: Effect = Effect { name: "Inherent: Adaptive Optics", ..B1509.buff(1509002401) };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: \"Adaptive Optics: Everyday Applications\"",
@@ -199,20 +195,8 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Lynae S1: Days to be Painted Like a Canvas",
-    when: Trigger::Action(LEAPS),
-    ..B1509.buff(sequence(1)).worn()
-};
-static S2: Effect = Effect { name: "Lynae S2: Into Lights' Vanishing Point", ..B1509.buff(1509001201).worn() };
-static S3: Effect =
-    Effect { name: "Lynae S3: For One Brilliant Moment", when: TRUE_COLORS, ..B1509.buff(sequence(3)).worn() };
-static S4: Effect = Effect { name: "Lynae S4: Shadows of a Wind Racer", ..B1509.buff(1509001401).worn() };
-static S5: Effect = Effect {
-    name: "Lynae S5: Visions of a Future Unbound",
-    when: Trigger::Action(&[&PRISMATIC_OVERBLAST_CAST]),
-    ..B1509.buff(sequence(5)).worn()
-};
+static S1: Effect = pieces::S1;
+static S3: Effect = pieces::S3;
 static COLOR_OF_SOUL: Effect = Effect {
     name: "Lynae S6: Color of Soul",
     rows: rows(&[buff(1509001604)]),

@@ -1,0 +1,22 @@
+{
+  "1604002000": {"stats": [], "on": "cast", "gives": [1604002001], "when": [["skill", 1604106, 1605106]]},
+  "1604002001": {"stats": [["DmgBonus", 20, "Havoc"]], "needs": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.被动.被动1", "buffs": [1604002000, 1604002001]}], "of": "giver"}], "ends": [{"none": [{"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态"}]}]},
+  "1604003000": {"stats": [], "cooldown": 1, "on": "hit", "gives": [1604003001], "when": [["genre", "Basic"]]},
+  "1604003001": {"needs": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.被动.被动2", "buffs": [1604003000]}, {"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态"}], "of": "giver"}, {"none": [{"tag": "角色.R2T1DarkNvzhuMd10011.被动.被动2.效果CD"}], "of": "giver"}], "gains": [["energy", 100]]},
+  "1604004000": {"stats": [["DmgBonus", 30, "Skill"]]},
+  "1604005000": {"stats": [], "on": "cast", "gives": [1604005001], "when": [["skill", 1604106, 1605106]]},
+  "1604005001": {"needs": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.共鸣.共鸣2", "node": "S2", "buffs": [1604005000]}], "of": "giver"}], "cuts": {"skills": [1604101, 1605101], "share": 1}},
+  "1604006000": {"stats": [], "on": "hit", "gives": [1604006001], "when": [["any", ["damage", 1604004010], ["bullet", 1604004010]]]},
+  "1604006001": {"needs": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.共鸣.共鸣3", "node": "S3", "buffs": [1604006000]}], "of": "giver"}], "plays": [["damage", 1604003013]]},
+  "1604007000": {"stats": [], "on": "hit", "to": "target", "gives": [1604007001], "when": [["skill", 1604106, 1604301, 1605106, 1605301, 1605912301, 1604912301]]},
+  "1604007001": {"stats": [["ResReduce", 10, "Havoc"]], "seconds": 20},
+  "1604008000": {"stats": []},
+  "1604009000": {"stats": []},
+  "1604912511": {"cuts": {"genres": [2], "share": 0.15}},
+  "1605912500": {"gives": [1605912520, 1605912510]},
+  "1605912510": {"stats": [], "cooldown": 0.2, "works": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态"}]}], "on": "hit", "gives": [1604912511], "when": [["genre", "Basic"]]},
+  "1605912520": {"stats": [], "cooldown": 0.5, "on": "hit", "plays": [["bullet", 1605912511]], "when": [["any", ["damage", 1604003012], ["bullet", 1604003012]]]},
+  "2002100731": {"stats": [], "seconds": 0.5},
+  "2002201820": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1605302]}]}], "runsOut": [2002201821], "cutShort": [2002201821]},
+  "2002201821": {"to": "aimed at", "plays": [["bullet", 1604009109]]}
+}

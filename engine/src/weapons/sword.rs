@@ -27,7 +27,7 @@ const BLAZING_BRILLIANCE_GEAR: [Effect; 5] = ranks!(R => {
         name: "Blazing Brilliance: Crimson Phoenix",
         max_stacks: FULL,
         rows: rows(&[buff(110006831), buff(110006841)]),
-        duration: Duration::By(|_, stacks| Time::frames(if stacks >= FULL { 60 * 12 } else { 0 })),
+        duration: Duration::By(|_, stacks| if stacks >= FULL { B21020016.time(110006841) } else { Time::NONE }),
         stats: &[(DmgBonus, [4.0, 5.0, 6.0, 7.0, 8.0][R], SKILL)],
         per_stack: true,
         ..BUFF

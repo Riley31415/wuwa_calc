@@ -26,6 +26,7 @@ presses!(
     skill(1411020): never,
     skill(1411210): never,
 );
+pieces!(1411);
 
 static BA3: Action = Action { bullets: ON_FORTE, ..presses::BA3 };
 static DC: Action = Action { bullets: ON_FORTE, ..presses::DC };
@@ -39,6 +40,7 @@ static THUS_SPOKE_THE_BLADE_INKWASH1: Action = Action {
 static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action { bullets: ON_FORTE, ..presses::THUS_SPOKE_THE_BLADE_INKWASH3 };
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     name: named("Straw Cape in Drizzly Rain"),
+    casts: &[(Forte1, 400.0)],
     cooldown: Some(B1411.time(1411932014)),
     holds: &[&S3],
     lacks: &[&INKSPLASH_OF_MIND],
@@ -200,8 +202,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect { name: "Qiuyuan S1: Sword Sheathed, Mind Unclouded", ..B1411.buff(1411930003).worn() };
-static S2: Effect = Effect { name: "Qiuyuan S2: O Blade, I, Who Teach No More", ..PIECE };
+static S2: Effect = pieces::S2;
 static S3: Effect = Effect {
     name: "Qiuyuan S3: O Blade, I, Who Save No More",
     rows: rows(&[sequence(3)]),
@@ -211,7 +212,7 @@ static S3: Effect = Effect {
 };
 static STRAW_CAPE: Effect = Effect {
     name: "Qiuyuan S3: Straw Cape in Drizzly Rain",
-    rows: rows(&[buff(1411932003), buff(1411932005), buff(1411932015)]),
+    rows: rows(&[buff(1411932003), buff(1411932005), buff(1411932008), buff(1411932015)]),
     at_hit: &[Change { when: Trigger::Action(&[&TO_SACRIFICE]), gains: &[(Concerto, 3000.0)], ..CHANGE }],
     lost_at_end: Trigger::Action(&[&TO_SACRIFICE]),
     stats: &[(AddMv, 60000.0, ANY)],
@@ -228,7 +229,7 @@ static SHEATH_READY: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3]),
     ..BUFF
 };
-static S4: Effect = Effect { name: "Qiuyuan S4: O Blade, I, Who Sacrifice No More", ..B1411.buff(1411000004).worn() };
+static S4: Effect = pieces::S4;
 static S5: Effect = Effect { name: "Qiuyuan S5: O Blade, I, Who Await to be Wielded", ..B1411.buff(1411000005).worn() };
 static S6: Effect = Effect {
     name: "Qiuyuan S6: Thus I Heard, Thus I Saw, Thus I Spoke",
@@ -284,9 +285,9 @@ pub static QIUYUAN: Loadout = Loadout {
         let blades = rotation![TO_TEACH, TO_SAVE_HOLD, TO_SACRIFICE_HOLD, STRIKE_BEFORE_READY];
         vec![
             [
-                rotation![SWAP_IN, BA1, HA, THUS_SPOKE_THE_BLADE_INKWASH4_AFTER_HA],
+                rotation![SWAP_IN, BA1, HA, THUS_SPOKE_THE_BLADE_INKWASH4],
                 echoes.clone(),
-                rotation![SUNDERING_STRIKE_CAST, HA, THUS_SPOKE_THE_BLADE_INKWASH4_AFTER_HA.commit(0), DODGE],
+                rotation![SUNDERING_STRIKE_CAST, HA, THUS_SPOKE_THE_BLADE_INKWASH4.commit(0), DODGE],
                 rotation![
                     THUS_SPOKE_THE_BLADE_INKWASH1,
                     THUS_SPOKE_THE_BLADE_INKWASH2.insta(),
@@ -298,11 +299,7 @@ pub static QIUYUAN: Loadout = Loadout {
                 // rotation![ATTACK_THE_MUST_DEFEND, UNDAUNTED_WAYFARER.insta()],
                 // echoes.clone(),
                 // rotation![SUNDERING_STRIKE_CAST, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), TO_TEACH, TO_SAVE_HOLD, TO_SACRIFICE_HOLD],
-                rotation![
-                    ATTACK_THE_MUST_DEFEND,
-                    THUS_SPOKE_THE_BLADE_INKWASH3_AFTER_ATTACK_THE_MUST_DEFEND,
-                    THUS_SPOKE_THE_BLADE_INKWASH4
-                ],
+                rotation![ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH3, THUS_SPOKE_THE_BLADE_INKWASH4],
                 echoes,
                 rotation![SUNDERING_STRIKE_CAST, UNDAUNTED_WAYFARER],
                 blades,
@@ -327,7 +324,7 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
         }
         vec![rotation![
             ATTACK_THE_MUST_DEFEND,
-            THUS_SPOKE_THE_BLADE_INKWASH3_AFTER_ATTACK_THE_MUST_DEFEND,
+            THUS_SPOKE_THE_BLADE_INKWASH3,
             FENRICO,
             QUIETUDE_WAIT_RESOLVER,
             THUS_SPOKE_THE_BLADE_INKWASH4,

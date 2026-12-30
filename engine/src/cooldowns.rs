@@ -13,7 +13,7 @@ impl Passives {
             }
             i += 1;
         }
-        panic!("extract/data/ has no cooldown of such a passive")
+        panic!("data/ has no cooldown of such a passive")
     }
     pub const fn cooldown(self, id: u64) -> Duration {
         Duration::Time(self.at(passive(id)))
@@ -50,7 +50,7 @@ impl Skills {
             }
             i += 1;
         }
-        panic!("extract/data/ has no times of such a skill")
+        panic!("data/ has no times of such a skill")
     }
     pub const fn cooldown(self, id: u64) -> Cooldown {
         let of = self.at(id);

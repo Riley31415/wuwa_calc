@@ -4,7 +4,7 @@ use super::fight::{Fight, Reason, Wait};
 use super::frames::Kind;
 use super::stats::*;
 use super::title::named;
-use super::valid::View;
+use super::valid::{Verdict, View};
 
 pub const DODGE: Step = STEP;
 pub const JUMP: Step = Step { does: Does::Jump, ..STEP };
@@ -488,7 +488,9 @@ impl Step {
     }
     // Whether what it stands for can change while the press before it plays.
     pub fn varies(&self) -> bool {
-        !matches!(self.does, Does::Press(a) if a.resolve.is_none()) || self.every_other || self.rides.is_some()
+        !matches!(self.does, Does::Press(a) if a.resolve.is_none() && a.ways.is_empty())
+            || self.every_other
+            || self.rides.is_some()
     }
 }
 
@@ -570,7 +572,17 @@ impl Fight {
         while let Some(resolve) = a.resolve {
             a = resolve(self, view)?;
         }
-        Some(a)
+        if a.ways.is_empty() {
+            return Some(a);
+        }
+        // The highest the input gives, as the button would. Of several not valid yet, the first whose chain and stand are right.
+        let of = |verdict| {
+            let all = [a].into_iter().chain(a.ways.iter().copied());
+            all.filter(move |of| self.verdict(of.press(), self.active, view) == verdict)
+        };
+        let met =
+            of(Verdict::Met).reduce(|a, b| if b.press().input_priority > a.press().input_priority { b } else { a });
+        met.or_else(|| of(Verdict::Unmet).next()).or(Some(a))
     }
     pub fn intro(&self, who: usize, view: View) -> Option<P> {
         let listed = &self.members[who].intros;

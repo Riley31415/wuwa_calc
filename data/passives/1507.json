@@ -1,0 +1,16 @@
+{
+  "150721013": {"on": "refused", "by": "team", "about": [10050000, 10051000], "to": "Listener", "gives": [[1507001025, "StackCount"]]},
+  "150721014": {"on": "refused", "by": "team", "about": [10050000, 10051000], "to": "target", "gives": [[150721001, "StackCount"]]},
+  "150721015": {"on": "refused", "by": "team", "about": [10050000, 10051000], "to": "target", "gives": [[150721020, "StackCount"]]},
+  "150721016": {"on": "inflicts stacks", "by": "team", "about": [10051000], "when": [["value", "NewStack", ">=", "OldStack"]], "to": "target", "gives": [[150721001, "RequestStack"], [150721020, "RequestStack"]], "takes": [[10051000, "NewStack-OldStack"]]},
+  "150721017": {"on": "inflicts stacks", "by": "team", "about": [10051000], "when": [["value", "NewStack", ">=", "OldStack"]], "gives": [[1507001025, "RequestStack"]]},
+  "150723302": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 5]], "gives": [150723312]},
+  "150723303": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 10]], "gives": [150723313]},
+  "150723304": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 15]], "gives": [150723314]},
+  "150723305": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 20]], "gives": [150723315]},
+  "150723306": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 25]], "gives": [150723316]},
+  "150723307": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 30]], "gives": [150723317]},
+  "150723308": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 35]], "gives": [150723318]},
+  "150723309": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue-NewValue", "==", 40]], "gives": [150723319]},
+  "150723611": {"on": "bar", "about": ["forte2"], "when": [["forte2", "<", 70]], "gives": [150723612, 150723613]}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Danjin",
+  "S1": {"name": "Crimson Heart of Justice", "rows": [1602310501]},
+  "S2": {"name": "Dusted Mirror", "rows": [1602310301]},
+  "S3": {"name": "Fleeting Blossom", "rows": [1602310403]},
+  "S4": {"name": "Solitary Carnation", "rows": [1602310504]},
+  "S5": {"name": "Reigning Blade", "rows": [1602310604]},
+  "S6": {"name": "Bloodied Jade", "rows": [1602310701]},
+  "I1": {"name": "Crimson Light", "rows": [1602300003]},
+  "I2": {"name": "Overflow", "rows": [1602802001]},
+  "normal": {"name": "Execution"},
+  "skill": {"name": "Crimson Fragment"},
+  "liberation": {"name": "Crimson Bloom"},
+  "intro": {"name": "Vindication"},
+  "outro": {"name": "Duality", "rows": [2002100731, 2002200510]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Serene Vigil"},
+  "born": {"rows": [1602201002, 1602201003, 1602201004, 1602201011, 1602300001, 1602300008, 1602300010, 1602310201, 1602310401, 1602310602, 1602701001, 1602701002]}
+}

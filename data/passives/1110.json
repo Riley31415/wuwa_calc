@@ -1,0 +1,23 @@
+{
+  "1110100404": {"on": "damage", "when": [["damage", 1110022002, 1110010002]], "gives": [1110100401]},
+  "1110100600": {"on": "inflicts", "by": "team", "about": [10051000], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100602": {"on": "damage", "by": "team", "when": [["subtype", "SpectroFrazzle"]], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100603": {"on": "refused", "by": "team", "about": [10051000], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100610": {"on": "inflicts", "by": "team", "about": [10021000], "does": [{"to": "target", "gives": [1110100611]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100612": {"on": "damage", "by": "team", "when": [["subtype", "FusionBurst"]], "does": [{"to": "target", "gives": [1110100611]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100620": {"on": "inflicts", "by": "team", "about": [10011000], "does": [{"to": "target", "gives": [1110100621]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100622": {"on": "damage", "by": "team", "when": [["subtype", "GlacioChafe"]], "does": [{"to": "target", "gives": [1110100621]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100630": {"on": "inflicts", "by": "team", "about": [10041000], "does": [{"to": "target", "gives": [1110100631]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100632": {"on": "damage", "by": "team", "when": [["subtype", "AeroErosion"]], "does": [{"to": "target", "gives": [1110100631]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100640": {"on": "inflicts", "by": "team", "about": [10031000], "does": [{"to": "target", "gives": [1110100641]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100642": {"on": "damage", "by": "team", "when": [["subtype", "ElectroFlare"]], "does": [{"to": "target", "gives": [1110100641]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100650": {"on": "inflicts stacks", "by": "team", "about": [10061000], "when": [["value", "OldStack", ">", "NewStack"]], "to": "attacker", "gives": [1110100651, 1110100652, 1110100901]},
+  "1110100722": {"on": "reaches", "about": [[1110100707, 1]], "when": [["value", "OldStack", "==", 0], ["value", "NewStack", "==", 1]], "to": "target", "gives": [1110100713]},
+  "1110100723": {"on": "reaches", "about": [[1110100708, 1]], "when": [["value", "OldStack", "==", 0], ["value", "NewStack", "==", 1]], "to": "target", "gives": [1110100716]},
+  "1110100724": {"on": "reaches", "about": [[1110100709, 1]], "when": [["value", "OldStack", "==", 0], ["value", "NewStack", "==", 1]], "to": "target", "gives": [1110100719, 1110100810]},
+  "1110100740": {"on": "intro", "by": "team", "when": [["outgoing", "buff", 1110100741, "==", 1]], "does": [{"to": "incoming", "gives": [1110100744, 1110100742, 1110100800, 1110100801]}, {"to": "outgoing", "takes": [[1110100741, 1]]}]},
+  "1110100744": {"on": "inflicts stacks", "about": [10011000, 10021000, 10031000, 10041000, 10051000, 10061000, 10035000], "when": [["value", "OldStack", ">", "NewStack"]], "gives": [1110100743]},
+  "1110100800": {"on": "inflicts", "about": [10011000, 10021000, 10031000, 10041000, 10051000, 10061000], "gives": [1110100743]},
+  "1110100801": {"on": "damage", "when": [["subtype", "AeroErosion", "ElectroFlare", "GlacioChafe", "FusionBurst", "SpectroFrazzle", 1006]], "gives": [1110100743]},
+  "1110100802": {"on": "refused", "about": [10051000], "to": "attacker", "gives": [1110100743]}
+}

@@ -35,6 +35,7 @@ presses!(
     tag(1794461620): never,
     tag(-123237829): Need::Least(Forte1, 10000.0)
 );
+pieces!(1206);
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
@@ -62,7 +63,6 @@ static TO_THE_HORIZON: Action = Action {
     ..presses::TO_THE_HORIZON
 };
 static RETURNED_FROM_ASHES: Action = Action {
-    end_position: Grounded,
     bullets: &[Bullet {
         at: At::Hit(1),
         on_hit: Some(|f| {
@@ -196,8 +196,7 @@ static MY_MOMENT: Effect = Effect {
 };
 static OUTRO_BUFF: Effect = Effect { name: "Brant: Outro", ..buffs!(B1206, 2002202811, 2002202812) };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Trial by Fire and Tide", ..B1206.buff(1206000700).worn() };
-static INHERENT_2: Effect = Effect {
+static INHERENT_1: Effect = Effect {
     name: "Inherent: Voyager's Blaze",
     rows: rows(&[buff(1206990010), buff(1206000111), buff(1206000112), buff(1206000113), buff(1206000114)]),
     stats: &[(HealingBonus, 20.0, ANY)],
@@ -248,19 +247,7 @@ static S2: Effect = Effect {
     }],
     ..B1206.buff(1206999021).worn()
 };
-static S3: Effect = Effect {
-    name: "Brant S3: Through Storms I Sail",
-    when: Trigger::Action(&[&RETURNED_FROM_ASHES]),
-    ..B1206.buff(sequence(3)).worn()
-};
 static S4: Effect = Effect { name: "Brant S4: To Freedom I Sing", ..PIECE };
-static ACTORS_STAGE: Effect = Effect { name: "Brant S5: All the World's an Actor's Stage", ..B1206.buff(1206999052) };
-static S5: Effect = Effect {
-    name: "Brant S5: All the World's an Actor's Stage",
-    rows: rows(&[buff(1206999051)]),
-    after_hit: &[Change { when: Trigger::Type(&[BASIC]), gives: &[own(&ACTORS_STAGE)], ..CHANGE }],
-    ..PIECE
-};
 const ASHES_S6_PLAY: Play = play(M1206, "1206203 AM_Skill_DS01_End 共鸣6");
 const ASHES_BLAST_PLAY: Play = Play { hits: &[ASHES_S6_PLAY.hits[3]], ..ASHES_S6_PLAY };
 static ASHES_BLAST: Action = Action {
@@ -268,11 +255,6 @@ static ASHES_BLAST: Action = Action {
     node: Node::Forte,
     plays: &[ASHES_BLAST_PLAY.apart()],
     ..ACTION
-};
-static S6: Effect = Effect {
-    name: "Brant S6: All the World's a Captain's Carnevale",
-    when: Trigger::Action(MIDAIR_ATTACKS),
-    ..B1206.buff(sequence(6)).worn()
 };
 
 static MATRIX: Effect =

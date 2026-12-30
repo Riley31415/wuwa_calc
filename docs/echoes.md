@@ -1,11 +1,11 @@
 # echoes
 Echo casts (summons, transforms, pseudo-transforms, multi-stage chains), their frames and priorities, and where
 echo and sonata data comes from. The game-data findings behind the frames are the code reference's `docs/game/echoes.md`;
-known gaps are `docs/kits.md` # echoes and sonatas; how the files of `extract/data/gear/` are read is `docs/engine/data.md` #
+known gaps are `docs/kits.md` # echoes and sonatas; how the files of `data/gear/` are read is `docs/engine/data.md` #
 gear.
 
 # casts
-- an echo's casts come from `extract/data/gear/echoes.json`, each of a `kind` that gives it its shape in
+- an echo's casts come from `data/gear/echoes.json`, each of a `kind` that gives it its shape in
   `engine/src/echoes/echo.rs`: `summon` (`SUMMON`, 12 frames), `insta` (`INSTA_SUMMON`, 0: it throws no gourd: Hecate,
   Adam Smasher, Vow for Tomorrow's), `transform` (`transform()`) and `pseudo` (`PSEUDO_TRANSFORM`, 33). a cast's class
   is its `PhantomSkill.SkillGroupId` (the code reference's `docs/game/echoes.md` # The role's echo skills)
@@ -74,7 +74,7 @@ what each buff of a piece names (`docs/engine/data.md` # gear), and how its row 
   (`casts[0].cooldown`)
 
 # data
-the numbers are the game's rows, written to `extract/data/gear/` by the data export, and every buff is written in Rust
+the numbers are the game's rows, written to `data/gear/` by the data export, and every buff is written in Rust
 (`docs/engine/data.md` # gear). what follows is for looking something up by hand.
 
 a sonata's text and buffs, an echo's text and a weapon's rows are all in the client (`phantomfetter`,

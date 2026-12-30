@@ -1,6 +1,6 @@
 # Frames: actions/, bullets/ and resonators.json
 
-What `extract/data/actions/<resonator id>.json`, `extract/data/bullets/<resonator id>.json` and `extract/data/resonators.json` hold. The
+What `data/actions/<resonator id>.json`, `data/bullets/<resonator id>.json` and `data/resonators.json` hold. The
 data export writes them: how, and how it holds them against the kits, is its `docs/calc/actions.md`. The rules behind the frames are the
 game's, in the code reference's `docs/game/`: `framecount.md`, `dodges.md`, `echoes.md`. Echo casts, sonatas, weapons and buffs:
 [gear.md](gear.md).
@@ -19,10 +19,16 @@ One line a play of the export:
 - A hit's `damage` is the damage row it is dealt by, after the branches: what the kit's text names a value by
 - A skill can play several montages in one press. `then` is the frame a play hands on to the next and `starts` the frame a play begins
   on, both from the press and as the export has them, so that the chain is the play without `starts`, then the one whose `starts`
-  is its `then`. A `then` past `endSkill` is not reached where another press follows. `otherwise` marks a montage the ability plays only
+  is its `then`. A `then` past `endSkill` is not reached where another press follows. `otherwise` marks a montage played only
   in another case (in the air, charged): no part of the plain chain
+- A skill whose `SkillMode` is Simple starts no ability, whatever its row names (**C#** `BaseSkillComponent.BeginSkillInner`): it plays its
+  first montage, or the one its row's begin actions pick, and goes on to another where a notify of the montage says so
+  (`SkillBehaviorAction.PlaySkillMontage`). `then`, `starts`, `when` and `otherwise` are of those jumps: a montage only a tag leads to has the
+  tag as its `when`, and one that needs a height the plain way never has is `otherwise`
 - `when` is what a play is played in, for one that a state picks: a list in the words `inputs/` has (`["tag", id]`, `["count", id, "==", n]`,
   `["forte1", ">", 0]`). A key that ends in a state and has no `when` is another mode's, or its text could not be read
+- A play only two states together reach has both in its key and its `when`. An ability that picks its shots by a buff's stacks has a play for
+  each count that shoots otherwise: `["stacks", id, "==", n]`, or `>=` and `<=` where several counts in a row shoot alike. The key without one is at none
 - `air` is from which frame to which she is in the air when it was pressed on the ground, `lands` the frame she touches the ground when it
   was pressed in the air to stay on it, each only before `endSkill`: the game's own tag for it, from its movement mode (the code reference's
   `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
@@ -52,15 +58,39 @@ One line a play of the export:
   camera's last frame too, as the export writes it: `docs/engine/transitions.md` # blocks
 - An Outro gets no `clearsBreak`: **C#** `RoleQteComponent.UseExitSkill` casts it by an event as its resonator leaves.
   It is told by its genre (passive) and the stays-on-swap tag from frame 0, which no pressed move has together
+- `actor` names whose montage it is where not the resonator's own: a summon's, or that of a thing of hers with a skill table (Hecate)
+- Each stance of a mid-air way is there whole, by a key ending in the stance: what is pressed on the ground and in the air has a play each
+- A skill that starts by its ability (`SkillMode` GameplayAbility), and whose ability plays no montage of its own, ends as the ability does, so its `endSkill` can be before the montage's end (**C#**
+  `BaseSkillComponent.OnEndAbility`). Of echoes this is not read
+
+**What a play gives.** All of these are the skill's rows, notifies, ability and hits, by the buffs' ids (`buffs/`, [gear.md](gear.md) # what a
+row does). An id written twice is two stacks, one that is in no file does nothing that counts:
+
+| key | |
+| --- | --- |
+| `gives.start`, `gives.while`, `gives.end` | as the skill starts, held to its end, as it ends. `startRemoves` and `endRemoves` take away. Once a cast: the first are on the play without `starts`, the last on the one without `then` |
+| `gives.at`, `gives.held`, `gives.removes` | `[frame, id]`, `[from, to, id]` and `[frame, id]`, with a last entry `when` where it asks for something, also what an ability asks before it gives |
+| `gives.incoming`, `gives.target`, `gives.summon`, `gives.summoner` | `[frame, id]` as `at` has it, of what an ability gives another: the role coming on, its target, an entity it keeps, and of a summon's ability its summoner. `incomingRemoves` and so on take away. Which entity a `summon` is is not told: the buff's own row says what it is for. What an Outro gives the role coming on is under `outro` of `nodes/` |
+| a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
+| `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/` |
+| a hit's `heals` | the row is a cure |
+
+**What casts a skill without a press** is `castBy` on its plays: a list, one entry for each trigger, with `on` (`intro`, `outro`, `tune break`,
+`perfect dodge`, `tag`, `untag`, `event`, `inflicts`), `about` and `when` as a passive has them. So of a resonator's Intros the
+one whose `when` holds is the one the game casts: `incoming` is she, `["value", "QteType", ..]` is 1 where the two are of one system and the swap spends no Concerto (`RoleQteComponent.GetRoleQteType`), else 0.
+`through` is the skill that has the trigger and does nothing but cast this one. It is from the skill's `SkillTriggers` and, for the older
+kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself.
 
 **Hits outside a montage** have `endSkill` 0, no cast or input, and are committed on frame 0. `<skill id>`, a skill
-without a montage, is always written. `bullet <id>`, an `unplaced` bullet, and `damage <row>`, a damage row dealt on
-frame 0, only where a kit of the calculator has that string in its source, for the resonator whose `M<id>` the source
-reads. One that a kit names and the export or the damage rows lack stops the publish, naming it.
+without a montage, is always written. `bullet <id>` is an `unplaced` bullet, one no play launches, with what it needs to be launched and to hit as its
+`when`; where a state changes its hits it is there again as `bullet <id> <state>`. It is written where a buff or a passive `plays` it, a buff launches it, an ability names it,
+or another bullet turns into it, and `damage <row>`, a damage row dealt on
+frame 0, where a buff or a passive `plays` it. Both are also written where a kit of the calculator has that string in its source, for the resonator whose
+`M<id>` the source reads. One that a kit names and the export or the damage rows lack stops the publish, naming it.
 
 ## What every resonator is
 
-`extract/data/resonators.json` is written for every resonator, whichever are named: element, weapon type, body, maximum Energy,
+`data/resonators.json` is written for every resonator, whichever are named: element, weapon type, body, maximum Energy,
 the maximum of each Forte gauge some play fills or spends (0 for the others, whose maximum stands for nothing), base
 stats at the highest level, and talents, every skill tree node's bonus summed, from `configkit.json`.
 
@@ -82,14 +112,17 @@ stats at the highest level, and talents, every skill tree node's bonus summed, f
 - Which skills need the air (`castPosition`): no tag marks them
 - What a hit's event adds through an ability (a gauge, a bullet launched by a hit). The export reads it for echoes only
   (`Ability.Echo`). Reading it for resonators means taking it out of the kits in the same step, or it counts twice
+- When a bullet of its own row (`bullet <id>`) is launched, where an ability shoots it past what the export runs: the row has what it does and what it asks
+- What an ability gives by a buff's stacks alone, its shots the same: it is there as at none (Luuk's `GA_Weapon01_Attack02`)
 - A held attack that shoots until the button's release
 - When a buff works ([gear.md](gear.md#resonators))
 
 ## Bullets
 
-`extract/data/bullets/<resonator id>.json` has the times of the bullets that are no hit of a play, by the game's row, in its
+`data/bullets/<resonator id>.json` has the times of the bullets that are no hit of a play, by the game's row, in its
 seconds. A field, a summon or a sword left on the ground lasts as long as its bullet lives.
 
+- `gives` is what it gives whom it touches, as a hit's (# a play)
 - **Which**: every bullet of the resonator's own tables, their summons' included, that deals no damage, and every one
   such a bullet fires by itself, damage or not: the wait of a hit is its parent's `after` and its own `delay`. Another
   bullet that deals damage has its hits in `actions/`. Those of other game modes are left out, and those with no time
@@ -105,6 +138,8 @@ seconds. A field, a summon or a sword left on the ground lasts as long as its bu
   same rounding holds (`docs/engine/data.md` # seconds). It runs on the bullet's own clock: hitlag on the bullet slows it
 - A buff can lengthen a life or stretch an interval (effects 73 and 74, **C#** `BulletModel.InitAddition`). None does so to a
   resonator's bullet
+- `turns` is which bullets one clears as they touch it and what each fires there (**C#** `LogicDataDestroyBullet`, `SummonChildBullet`): a list of `bullet` and
+  `fires`, whose hits are in `actions/` as `bullet <id>`. Aalto's mist does so to the shots that pass it, but not to the first of Basic 4's two
 - An entity launches from its own table (**C#** `BaseSkillComponent.FindBulletDataMain`), so a number can be two bullets: where a
   summon has another by the same one (three of Ciaccona's), the resonator's is written
 - The engine reads the times (`docs/engine/data.md` # bullets), but not `hits` and `times`

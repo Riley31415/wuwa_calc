@@ -1,0 +1,19 @@
+{
+  "name": "Youhu",
+  "S1": {"name": "Waterside Respite", "rows": [1106000030]},
+  "S2": {"name": "Sunroom Siesta", "rows": [1106000040]},
+  "S3": {"name": "Restless Sleep", "rows": [1106000050]},
+  "S4": {"name": "Frosted Lullaby", "rows": [1106000060]},
+  "S5": {"name": "Dreamland Meander", "rows": [1106000070]},
+  "S6": {"name": "Slumber Evermore", "rows": [1106000080]},
+  "I1": {"name": "Treasured Piece", "rows": [1106000010]},
+  "I2": {"name": "Rare Find", "rows": [1106000020]},
+  "normal": {"name": "Frosty Punches"},
+  "skill": {"name": "Scroll Divination", "rows": [1106000011]},
+  "liberation": {"name": "Fortune's Favor"},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "intro": {"name": "Scroll of Wonders"},
+  "outro": {"name": "Timeless Classics", "rows": [1106200100]},
+  "forte": {"name": "Poetic Essence", "rows": [1106100350]},
+  "born": {"rows": [1106000000, 1106000001, 1106000003, 1106999102, 1106999112, 1106999201, 1106999202, 1106999303, 1106999401, 1106999402, 1106999403, 1106999502, 1106999503]}
+}

@@ -1,0 +1,12 @@
+{
+  "151290001": {"cooldown": 10, "on": "intro", "by": "team", "when": [["tag", 70625445]], "gives": [1512999011]},
+  "151290002": {"on": "untag", "about": [-328437248], "gives": [1512990015]},
+  "1512350005": {"cooldown": 120, "on": "bar", "by": "team", "about": ["hp"], "when": [["value", "NewValue/GetAttributeByID(Target,2)", "<", 0.5], ["value", "NewValue/GetAttributeByID(Target,2)", ">", 0]], "to": "target", "gives": [1512350006]},
+  "1512360102": {"on": "intro", "by": "team", "gives": [1512800104]},
+  "1512360201": {"on": "intro", "by": "team", "gives": [1512360204, 1512360204, 1512360207, 1512360207]},
+  "1512360301": {"on": "cast", "when": [["skill", 15128001]], "gives": [1512360303]},
+  "1512360302": {"cooldown": 12, "on": "fight begins", "gives": [1512360304]},
+  "1512800101": {"on": "intro", "by": "team", "gives": [1512800104]},
+  "1512800104": {"on": "tag", "about": [-1384309247], "takes": [1512800106]},
+  "1512800105": {"on": "cast", "when": [["genre", "Intro"]], "gives": [1512800106]}
+}

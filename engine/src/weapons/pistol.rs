@@ -150,7 +150,7 @@ const MEOW_GEAR: [Effect; 5] = ranks!(R => {
     static TEAM: Effect = Effect {
         name: "Meow: Final Blaze (team)",
         rows: rows(&[buff(110062151)]),
-        duration: Duration::Frames(60 * 30),
+        duration: B21030086.lasts(110062151),
         stats: &[(BonusAtk, [20.0, 25.0, 30.0, 35.0, 40.0][R], ANY)],
         ..BUFF
     };

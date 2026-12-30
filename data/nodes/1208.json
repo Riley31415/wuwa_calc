@@ -1,0 +1,19 @@
+{
+  "name": "Galbrena",
+  "S1": {"name": "Heart of Defiance Ever Ablaze", "rows": [1208003410]},
+  "S2": {"name": "Hellbound Dive of Fire and Abyss", "rows": [1208003420]},
+  "S3": {"name": "Hunter’s Blood Oath Rekindled", "rows": [1208003430]},
+  "S4": {"name": "Carry Forth This Fading Spark", "rows": [1208003440, 1208003441]},
+  "S5": {"name": "Though Light Fades, Torment Consumes", "rows": [1208003450]},
+  "S6": {"name": "I Remain Who I am, Eternal My Flame", "rows": [1208003460, 1208003486, 1208003487, 1208003488, 1208003489, 1208003490]},
+  "I1": {"name": "Oathbound Hunt"},
+  "I2": {"name": "Sin Feaster"},
+  "normal": {"name": "Slayer's Trigger"},
+  "skill": {"name": "Edge Transcended"},
+  "liberation": {"name": "Hellfire Absolution"},
+  "intro": {"name": "Hellflare Overload"},
+  "outro": {"name": "Ashen Pursuit", "rows": [2002203511]},
+  "tuneBreak": {"name": "Tune Break: Pistols"},
+  "forte": {"name": "Beyond Threshold"},
+  "born": {"rows": [1208001006, 1208002103, 1208002117, 1208003101, 1208003103, 1208003105, 1208003107, 1208003201, 1208003203, 1208003421, 1208003502]}
+}

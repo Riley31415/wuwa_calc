@@ -1,0 +1,20 @@
+{
+  "name": "Jinhsi",
+  "S1": {"name": "Abyssal Ascension", "rows": [1304900100]},
+  "S2": {"name": "Chronofrost Repose", "rows": [1304900200]},
+  "S3": {"name": "Celestial Incarnate", "rows": [1304900300]},
+  "S4": {"name": "Benevolent Grace", "rows": [1304900400]},
+  "S5": {"name": "Frostfire Illumination", "rows": [1304900500]},
+  "S6": {"name": "Thawing Triumph", "rows": [1304900600]},
+  "I1": {"name": "Radiant Surge", "rows": [1304800100], "by": "tag"},
+  "I2": {"name": "Converged Flash", "rows": [1304800200]},
+  "normal": {"name": "Slash of Breaking Dawn"},
+  "skill": {"name": "Trailing Lights of Eons"},
+  "liberation": {"name": "Purge of Light"},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "intro": {"name": "Loong's Halo"},
+  "outro": {"name": "Temporal Bender", "rows": [1304710001]},
+  "forte": {"name": "Luminal Synthesis"},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [1304002011, 1304003011, 1304004011, 1304310001, 1304701001, 1304701002, 1304701003, 1304701004, 1304702001, 1304702002, 1304702003, 1304702004, 1304703001, 1304703002, 1304703003, 1304703004, 1304704001, 1304704002, 1304704003, 1304704004, 1304705001, 1304705002, 1304705003, 1304705004, 1304706001, 1304706002, 1304706003, 1304706004]}
+}

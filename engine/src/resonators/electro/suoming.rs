@@ -22,6 +22,7 @@ presses!(
     skill(1312040): never,
     skill(1312041): never
 );
+pieces!(1312);
 
 static RIFT_CLEAVER: Action = Action {
     effect: Effect {
@@ -47,24 +48,6 @@ static RIFT_CLEAVER: Action = Action {
 static CRIMSON_GLEAM: Action =
     Action { input: Input::Auto, plays: &[play(M1312, "1312053 AM_AttackGP")], after: &[&RIFT_CLEAVER], ..ACTION };
 
-static UNFURLED_CANOPY3_HOLD: Action = Action {
-    after: &[&RIFT_CLEAVER],
-    cast_position: Grounded,
-    holds: &[&DEEP_MIND],
-    input_priority: 1,
-    ..on_input(&UNFURLED_CANOPY3, Input::BasicHold)
-};
-static WHIRLING_THUNDER1: Action =
-    Action { after: &[&UNFURLED_CANOPY2, &UNFURLED_CANOPY_DC], ..presses::WHIRLING_THUNDER1 };
-const BEFORE_WHIRLING_THUNDER2: &[&Action] = &[&WHIRLING_THUNDER1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER];
-static WHIRLING_THUNDER2: Action = Action { after: BEFORE_WHIRLING_THUNDER2, ..presses::WHIRLING_THUNDER2 };
-static WHIRLING_THUNDER2_HOLD: Action = Action {
-    after: BEFORE_WHIRLING_THUNDER2,
-    cast_position: Grounded,
-    holds: &[&DEEP_MIND],
-    input_priority: 1,
-    ..on_input(&WHIRLING_THUNDER2, Input::BasicHold)
-};
 const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[
     &UNFURLED_CANOPY1,
     &UNFURLED_CANOPY2,
@@ -147,7 +130,6 @@ static ENGRAVED_HEART_HOLD: Action = Action {
     input: Input::SkillHold,
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
     input_priority: 2,
-    after: &[&UNFORSAKEN_MIND],
     effect: Effect {
         at_cast: &[Change { takes: &[own(&DEEP_MIND)], ..CHANGE }],
         at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }],
@@ -247,13 +229,6 @@ static ALIGNED_SEALS_HANDOFF: Effect = Effect {
 };
 static BOON_RESPONSE: Effect = Effect { rows: rows(&[buff(1312010001)]), ..BUFF };
 
-static S1: Effect = Effect {
-    name: "Suoming S1: Into the Blight Rain",
-    rows: rows(&[sequence(1)]),
-    stats: &[B1312.line(sequence(1))],
-    when: INTROS,
-    ..PIECE
-};
 static BREAKING_THUNDER_HANDOFF: Effect = Effect {
     name: "Suoming S2: Outro",
     apply: Some(|f, row| {
@@ -277,14 +252,6 @@ static S3: Effect = Effect {
         }
     }),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[own(&LONE_CANOPY)], ..CHANGE }],
-    ..PIECE
-};
-static S4: Effect = Effect { name: "Suoming S4: Covenant Borne Upon the Heart", ..B1312.buff(1312010104).worn() };
-static S5: Effect = Effect {
-    name: "Suoming S5: Seal Deep, Never Forgotten",
-    rows: rows(&[sequence(5)]),
-    stats: &[B1312.line(sequence(5))],
-    when: Trigger::Action(&[&MIASMA_LOCK]),
     ..PIECE
 };
 static NINE_SHADOWS: Effect = Effect {

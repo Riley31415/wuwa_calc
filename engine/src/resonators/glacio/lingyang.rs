@@ -5,13 +5,20 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::rinascita::{FROSTY_RESOLVE, SENTRY_CONSTRUCT, SENTRY_CONSTRUCT_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
-use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::BLAZING_JUSTICE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const LINGYANG_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..LINGYANG_ACTION };
+const NO_FORTE: &[(Kind, Kind)] = &[(Forte1, Kind::None)];
+presses!(
+    1104,
+    tag(-722938309): LIONS_SPIRIT_DRAIN,
+    tag(-1862737472): own,
+    tag(-1848698762): own,
+    tag(-850705126): never,
+    tag(93326985): never,
+);
+pieces!(1104);
 
 static LIONS_SPIRIT_DRAIN: Effect = Effect {
     name: "Lingyang: Lion's Spirit (drain)",
@@ -48,41 +55,27 @@ static DILIGENT_WINDOW: Effect = Effect {
     name: "Inherent: Diligent Practice (window)",
     rows: rows(&[buff(1104011002)]),
     duration: B1104.lasts(1104011002),
-    lost_at_cast: Trigger::Action(&[&MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE, &MOUNTAIN_ROAMER_DILIGENT_PRACTICE]),
+    lost_at_cast: Trigger::Action(&[
+        &MOUNTAIN_ROAMER,
+        &MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE,
+        &MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034,
+    ]),
     ..BUFF
 };
 static FURIOUS_READY: Effect = Effect {
     name: "Lingyang: Furious Punches Ready",
     rows: rows(&[buff(1104044001)]),
     duration: B1104.lasts(1104044001),
-    lost_at_cast: Trigger::Action(&[&FURIOUS_PUNCHES]),
-    ..BUFF
-};
-static ROARS_READY: Effect = Effect {
-    name: "Lingyang: Feral Roars Ready",
-    rows: rows(&[tag(-1862737472)]),
-    duration: WHILE_IT_PLAYS,
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&FURIOUS_PUNCHES])),
+    lost_at_cast: Trigger::Action(FURIOUS),
     ..BUFF
 };
 static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.buff(1104101050) };
 const NOT_DRAINING: Trigger = Trigger::Not(&Trigger::Held(&LIONS_SPIRIT_DRAIN));
 
 static LION_AWAKENS: Action = Action {
-    plays: &[play(M1104, "1104091 AM_SkillQTE")],
-    effect: Effect {
-        at_cast: &[
-            Change { when: NOT_DRAINING, gains: &[(Forte1, 40.0)], ..CHANGE },
-            Change {
-                when: Trigger::All(&[Trigger::Held(&S2), Trigger::Not(&Trigger::Held(&S2_COOLDOWN))]),
-                gives: &[own(&S2_COOLDOWN)],
-                gains: &[(Energy, 1000.0)],
-                ..CHANGE
-            },
-        ],
-        ..BUFF
-    },
-    ..LINGYANG_ACTION
+    renames: NO_FORTE,
+    effect: Effect { at_cast: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 40.0)], ..CHANGE }], ..BUFF },
+    ..presses::LION_AWAKENS
 };
 static FROSTY_MARKS: Action = Action {
     name: named("Frosty Marks"),
@@ -90,100 +83,42 @@ static FROSTY_MARKS: Action = Action {
     cast: Cast::Outro,
     end_skill: Some(0),
     plays: &[play(M1104, "bullet 1104090001").apart()],
-    ..LINGYANG_ACTION
+    ..ACTION
 };
 
-static BA1: Action =
-    Action { plays: &[play(M1104, "1104001 AM_AttAck01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action { plays: &[play(M1104, "1104002 AM_AttAck02")], after: &[&BA1], ..BASIC_ATTACK };
 const READIES_FURIOUS: Bullet = Bullet { at_hit: &[Change { gives: &[own(&FURIOUS_READY)], ..CHANGE }], ..BULLET };
-static BA3: Action = Action {
-    plays: &[play(M1104, "1104003 AM_AttAck03")],
-    after: &[&BA2],
-    bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    plays: &[play(M1104, "1104004 AM_AttAck04")],
-    after: &[&BA3, &DC],
-    bullets: &[Bullet { at: At::Hit(6), ..READIES_FURIOUS }],
-    ..BASIC_ATTACK
-};
-static BA5: Action = Action {
-    plays: &[play(M1104, "1104005 AM_AttAck05")],
-    after: &[&BA4],
-    bullets: &[Bullet { at: At::Hit(1), ..READIES_FURIOUS }],
-    ..BASIC_ATTACK
-};
-static FERAL_ROARS: Action = Action {
-    plays: &[play(M1104, "1104000 AM_AttAck05_Pro")],
-    input_priority: 2,
-    after: &[&BA4],
-    holds: &[&ROARS_READY],
-    bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
-    ..BASIC_ATTACK
-};
-static HA: Action = Action { plays: &[play(M1104, "1104011 AM_AttAck11")], cast_position: Grounded, ..LINGYANG_ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1104, "1104015 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action {
-    plays: &[play(M1104, "1104080 AM_LimitAtt")],
-    bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }],
-    ..LINGYANG_ACTION
-};
+static BA3: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::BA3 };
+static BA4: Action = Action { bullets: &[Bullet { at: At::Hit(6), ..READIES_FURIOUS }], ..presses::BA4 };
+static BA5: Action = Action { bullets: &[Bullet { at: At::Hit(1), ..READIES_FURIOUS }], ..presses::BA5 };
+static FERAL_ROARS: Action =
+    Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::FERAL_ROARS };
+static DC: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::DC };
 
-const ANCIENT_ARTS_DEF: Action = Action {
-    plays: &[play(M1104, "1104044 AM_Skill01")],
-    cast_position: Grounded,
-    effect: Effect {
-        on_cast: Some(|f| {
-            if let Some(last) = f.me().last_press {
-                f.chain_as(last);
-            }
-        }),
-        ..BUFF
-    },
-    ..LINGYANG_ACTION
-};
-static ANCIENT_ARTS: Action = ANCIENT_ARTS_DEF;
-static ANCIENT_ARTS_AFTER_BASIC: Action = Action {
-    name: noted("After Basic"),
-    plays: &[play(M1104, "1104040 AM_Skill01")],
-    input_priority: 1,
-    after: &[&BA1, &BA2, &BA3, &BA4],
-    form_of: Some(&ANCIENT_ARTS),
-    ..ANCIENT_ARTS_DEF
-};
-static FURIOUS_PUNCHES: Action = Action {
-    plays: &[play(M1104, "1104045 AM_Skill01_Spec2")],
-    input_priority: 2,
-    cast_position: Grounded,
-    holds: &[&FURIOUS_READY],
-    bullets: &[Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 20.0)], ..CHANGE }],
-        ..BULLET
-    }],
-    effect: Effect {
-        on_cast: Some(|f| {
-            if let Some(last) = f.me().last_press {
-                f.chain_as(if f.after(&FERAL_ROARS) { BA2.press() } else { last });
-            }
-        }),
-        at_cast: &[Change { when: Trigger::If(|f| f.after(&BA4)), gives: &[own(&ROARS_READY)], ..CHANGE }],
-        ..BUFF
-    },
-    ..LINGYANG_ACTION
-};
+const fn furious(of: Action) -> Action {
+    Action {
+        renames: NO_FORTE,
+        bullets: &[Bullet {
+            at: At::Hit(1),
+            at_hit: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 20.0)], ..CHANGE }],
+            ..BULLET
+        }],
+        ..of
+    }
+}
+static FURIOUS_PUNCHES: Action = furious(presses::FURIOUS_PUNCHES);
+static FURIOUS_PUNCHES_1104046: Action = furious(presses::FURIOUS_PUNCHES_1104046);
+static FURIOUS_PUNCHES_1104047: Action = furious(presses::FURIOUS_PUNCHES_1104047);
+static FURIOUS_PUNCHES_1104048: Action = furious(presses::FURIOUS_PUNCHES_1104048);
+static FURIOUS_PUNCHES_1104049: Action = furious(presses::FURIOUS_PUNCHES_1104049);
+const FURIOUS: &[&Action] = &[
+    &FURIOUS_PUNCHES,
+    &FURIOUS_PUNCHES_1104046,
+    &FURIOUS_PUNCHES_1104047,
+    &FURIOUS_PUNCHES_1104048,
+    &FURIOUS_PUNCHES_1104049,
+];
 static STRIVE: Action = Action {
-    plays: &[play(M1104, "1104060 AM_Burst01")],
+    renames: NO_FORTE,
     effect: Effect {
         on_cast: Some(|f| {
             if f.is_held(&S5) {
@@ -196,8 +131,7 @@ static STRIVE: Action = Action {
         ],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..LINGYANG_ACTION
+    ..presses::LIONS_VIGOR
 };
 const STRIVE_S5_PLAY: Play = play(M1104, "1104060 AM_Burst01 共鸣5");
 const STRIVE_S5_HIT: Play = Play { hits: &[STRIVE_S5_PLAY.hits[1]], ..STRIVE_S5_PLAY };
@@ -205,7 +139,7 @@ static STRIVE_S5: Action = Action {
     name: named("Liberation - Strive: Lion's Vigor").note("S5"),
     node: Node::Liberation,
     plays: &[STRIVE_S5_HIT.apart()],
-    ..LINGYANG_ACTION
+    ..ACTION
 };
 
 const OPENS_WINDOW: Effect = Effect {
@@ -219,66 +153,34 @@ static POLE_HOP: Action = Action {
     input: Input::None,
     end_skill: Some(0),
     effect: OPENS_WINDOW,
-    ..LINGYANG_ACTION
+    ..ACTION
 };
 // A direction held hops him to the next pole, whatever the priority, unless a press cut the move before.
 const HOP: Bullet = Bullet { element: NONE, kind: NONE, at_hit: &[Change { plays: &[&POLE_HOP], ..CHANGE }], ..BULLET };
 
-const POLE_ENTRY: Action = Action {
-    node: Node::Forte,
-    needs: &[Need::Least(Forte1, 100.0)],
-    end_position: Midair,
-    bullets: &[
-        Bullet {
-            at: At::Hit(1),
-            at_hit: &[Change {
-                takes: &[own(&FURIOUS_READY)],
-                gives: &[own(&LIONS_SPIRIT_CONCERTO), own(&LIONS_SPIRIT_DRAIN)],
-                ..CHANGE
-            }],
-            ..BULLET
-        },
-        Bullet { at: At::Frame(57), ..HOP },
-    ],
-    effect: Effect { at_cast: &[Change { gives: &[own(&STRIDING_LION)], ..CHANGE }], ..BUFF },
-    ..LINGYANG_ACTION
-};
+const ENTERS_POLES: &[Bullet] = &[
+    Bullet {
+        at: At::Hit(1),
+        at_hit: &[Change {
+            takes: &[own(&FURIOUS_READY)],
+            gives: &[own(&LIONS_SPIRIT_CONCERTO), own(&LIONS_SPIRIT_DRAIN)],
+            ..CHANGE
+        }],
+        ..BULLET
+    },
+    Bullet { at: At::Frame(57), ..HOP },
+];
+const STRIDES: Effect = Effect { at_cast: &[Change { gives: &[own(&STRIDING_LION)], ..CHANGE }], ..BUFF };
 // Opens no Diligent Practice window: wuwalab says it does, and is wrong.
-static GLORIOUS_PLUNGE: Action =
-    Action { plays: &[play(M1104, "1104010 AM_AttAck10")], input_priority: 1, cast_position: Grounded, ..POLE_ENTRY };
-static GLORIOUS_PLUNGE_AFTER_LIBERATION: Action = Action {
-    plays: &[play(M1104, "1104007 AM_AttAck09")],
-    input_priority: 2,
-    after: &[&LION_AWAKENS, &STRIVE],
-    ..POLE_ENTRY
-};
+const fn pole_entry(of: Action) -> Action {
+    Action { bullets: ENTERS_POLES, effect: STRIDES, ..of }
+}
+static GLORIOUS_PLUNGE: Action = pole_entry(presses::GLORIOUS_PLUNGE);
+static GLORIOUS_PLUNGE_1104010: Action = pole_entry(presses::GLORIOUS_PLUNGE_1104010);
+static GLORIOUS_PLUNGE_AFTER_LIBERATION: Action = pole_entry(presses::GLORIOUS_PLUNGE_AFTER_LIBERATION);
 
-const SPIRIT_LEFT: &[Need] = &[Need::Least(Forte1, 10.0)];
-const FERAL_GYRATE: Action = Action {
-    node: Node::Forte,
-    cast_position: Midair,
-    needs: SPIRIT_LEFT,
-    holds: &[&STRIDING_LION],
-    effect: OPENS_WINDOW,
-    ..LINGYANG_ACTION
-};
-static FERAL_GYRATE1: Action =
-    Action { plays: &[play(M1104, "1104021 AM_AirAttack01")], input_priority: 2, ..FERAL_GYRATE };
-static FERAL_GYRATE2: Action = Action {
-    plays: &[play(M1104, "1104022 AM_AirAttack02")],
-    input_priority: 3,
-    after: &[&FERAL_GYRATE1],
-    ..FERAL_GYRATE
-};
-static STORMY_KICKS: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1104, "1104026 AM_AirAttack03")],
-    also: &[Input::Skill],
-    cast_position: Midair,
-    holds: &[&STRIDING_LION],
-    needs: &[Need::Most(Forte1, 9.0)],
-    ..BASIC_ATTACK
-};
+static FERAL_GYRATE1: Action = Action { effect: OPENS_WINDOW, ..presses::FERAL_GYRATE1 };
+static FERAL_GYRATE2: Action = Action { effect: OPENS_WINDOW, ..presses::FERAL_GYRATE2 };
 static DISMOUNT: Action = Action {
     name: named("Dismount"),
     input: Input::Jump,
@@ -289,14 +191,7 @@ static DISMOUNT: Action = Action {
     end_skill: Some(20),
     anim_priority: &[(0, 9)],
     cast_priority: 8,
-    ..LINGYANG_ACTION
-};
-static TAIL_STRIKE: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1104, "1104016 AM_AirAttck_End_Pro")],
-    after: &[&HA, &STORMY_KICKS],
-    end_position: Grounded,
-    ..BASIC_ATTACK
+    ..ACTION
 };
 
 const ROAMER_HIT1: Bullet = Bullet {
@@ -304,65 +199,21 @@ const ROAMER_HIT1: Bullet = Bullet {
     at_hit: &[Change { when: Trigger::Held(&S6), gives: &[own(&DEMONS_TREMBLE)], ..CHANGE }],
     ..BULLET
 };
-const MOUNTAIN_ROAMER: Action = Action {
-    node: Node::Forte,
-    cast_position: Midair,
-    needs: SPIRIT_LEFT,
-    effect: Effect {
-        on_cast: Some(|f| {
-            if f.after(&FERAL_GYRATE1) {
-                f.chain_as(FERAL_GYRATE1.press());
-            }
-        }),
-        ..BUFF
-    },
-    ..LINGYANG_ACTION
-};
-static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE: Action = Action {
-    plays: &[play(M1104, "1104033 AM_AirSkill05")],
-    input_priority: 1,
-    holds: &[&STRIDING_LION],
-    bullets: &[ROAMER_HIT1, Bullet { at: At::Frame(56), ..HOP }],
-    ..MOUNTAIN_ROAMER
-};
-static MOUNTAIN_ROAMER_DILIGENT_PRACTICE: Action = Action {
-    name: noted("Diligent Practice"),
-    plays: &[play(M1104, "1104033 AM_AirSkill05 被动充能激活")],
-    input_priority: 2,
-    holds: &[&DILIGENT_WINDOW],
-    bullets: &[ROAMER_HIT1, Bullet { at: At::Frame(56), ..HOP }],
-    ..MOUNTAIN_ROAMER
-};
-static ANY_ROAMER: Action = Action {
-    name: named("Mountain Roamer Resolver"),
-    input: Input::Skill,
-    cast: Cast::Skill,
-    resolve: Some(|f, _| {
-        Some(if f.is_held(&DILIGENT_WINDOW) {
-            &MOUNTAIN_ROAMER_DILIGENT_PRACTICE
-        } else {
-            &MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE
-        })
-    }),
-    ..ACTION
-};
+const fn roams(of: Action) -> Action {
+    Action { bullets: &[ROAMER_HIT1, Bullet { at: At::Frame(56), ..HOP }], ..of }
+}
+static MOUNTAIN_ROAMER: Action = roams(presses::MOUNTAIN_ROAMER);
+static MOUNTAIN_ROAMER_WITH_DILIGENT_WINDOW: Action = roams(presses::MOUNTAIN_ROAMER_WITH_DILIGENT_WINDOW);
+static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE: Action = roams(presses::MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE);
+static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_WITH_DILIGENT_WINDOW: Action =
+    roams(presses::MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_WITH_DILIGENT_WINDOW);
+static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034: Action = roams(presses::MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034);
+static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034_WITH_DILIGENT_WINDOW: Action =
+    roams(presses::MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034_WITH_DILIGENT_WINDOW);
 
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Lion's Pride",
-    rows: rows(&[buff(1104010001)]),
-    stats: &[B1104.line(1104010001)],
-    ..PIECE
-};
 static INHERENT_2: Effect = Effect { name: "Inherent: Diligent Practice", ..PIECE };
 
-static S1: Effect = Effect { name: "Lingyang S1: Lion of Light, Blessings Abound", ..PIECE };
-static S2_COOLDOWN: Effect = Effect {
-    name: "Lingyang S2: cooldown",
-    rows: rows(&[buff(1104002001)]),
-    duration: B1104.cooldown(1104002001),
-    ..BUFF
-};
-static S2: Effect = Effect { name: "Lingyang S2: Dominant and Fierce, Power Unbound", ..PIECE };
+static S1: Effect = pieces::S1;
 static S3: Effect = Effect {
     name: "Lingyang S3: Jaw-Dropping Feats, Loud and Wide",
     when: Trigger::Held(&LIONS_VIGOR),
@@ -376,7 +227,6 @@ static S4: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&FROSTY_MARKS]), gives: &[team(&IMMORTALS_BOW)], ..CHANGE }],
     ..PIECE
 };
-static S5: Effect = Effect { name: "Lingyang S5: Seven Stars Shine, Stepped upon High", ..PIECE };
 static DEMONS_TREMBLE: Effect = Effect {
     name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
     lost_at_end: Trigger::Action(&[
@@ -392,7 +242,7 @@ static DEMONS_TREMBLE: Effect = Effect {
     ]),
     ..B1104.buff(1104006012)
 };
-static S6: Effect = Effect { name: "Lingyang S6: Demons Tremble, Divine Power Nigh", ..PIECE };
+static S6: Effect = pieces::S6;
 
 static LINGYANG_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static LINGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1104, "Lingyang") };
@@ -422,15 +272,15 @@ pub static LINGYANG: Loadout = Loadout {
             LAMPYLUMEN_MYRIAD_3.commit(0).then(DODGE),
             STRIVE,
             GLORIOUS_PLUNGE_AFTER_LIBERATION,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            ANY_ROAMER,
-            // FERAL_GYRATE2.insta(), ANY_ROAMER, // best is 9 skill in practice?
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER,
+            // FERAL_GYRATE2.insta(), MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034, // best is 9 skill in practice?
             STORMY_KICKS.insta(),
             FROSTY_MARKS,
         ]]

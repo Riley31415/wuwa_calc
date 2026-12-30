@@ -1,0 +1,19 @@
+{
+  "name": "Taoqi",
+  "S1": {"name": "Essense of Tranquility", "rows": [1601901001]},
+  "S2": {"name": "Silent Strength", "rows": [1601906001]},
+  "S3": {"name": "Keen-eyed Observer", "rows": [1601902001]},
+  "S4": {"name": "Heavylifting Duty", "rows": [1601903001]},
+  "S5": {"name": "Benevolent Guardian", "rows": [1601905001]},
+  "S6": {"name": "Defender of Peace", "rows": [1601904001]},
+  "I1": {"name": "Steadfast Protection", "rows": [1601951001]},
+  "I2": {"name": "Unyielding", "rows": [1601952001]},
+  "normal": {"name": "Concealed Edge"},
+  "skill": {"name": "Fortified Defense"},
+  "liberation": {"name": "Unmovable"},
+  "intro": {"name": "Defense Formation", "rows": [1601061010]},
+  "outro": {"name": "Iron Will", "rows": [2002100731, 2002200710]},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "forte": {"name": "Power Shift", "rows": [1601025101, 1601026101, 1601027101, 1601025102, 1601026102, 1601027102]},
+  "born": {"rows": [1601001101, 1601021001, 1601030101, 1601040001, 1601300001]}
+}

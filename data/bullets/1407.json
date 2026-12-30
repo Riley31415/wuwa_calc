@@ -1,0 +1,21 @@
+{
+  "1407003030": {"seconds": 1, "fires": [{"bullet": 1407003031, "after": 0.1}]},
+  "1407003031": {"seconds": 0.2},
+  "1407003040": {"seconds": 1, "fires": [{"bullet": 1407003041, "after": 0.1}]},
+  "1407003041": {"seconds": 0.2},
+  "1407004041": {"seconds": 0.1, "gives": {"target": [10041000]}},
+  "1407004042": {"seconds": 1, "gives": {"target": [1407900000], "hits": "self"}},
+  "1407004043": {"seconds": 1, "gives": {"target": [1407800020], "hits": "self"}},
+  "1407004044": {"seconds": 1, "gives": {"target": [1407800050], "hits": "self"}},
+  "1407100030": {"seconds": 0.6},
+  "1407100040": {"fires": [{"bullet": 1407100050, "after": 0.43}, {"bullet": 1407100060, "after": 0.3}]},
+  "1407100050": {"seconds": 0.5},
+  "1407100060": {"seconds": 0.05},
+  "1407103011": {"seconds": 2, "gives": {"target": [10041000]}},
+  "1407103012": {"seconds": 0.5, "fires": [{"bullet": 1407103013, "atEnd": true}]},
+  "1407103013": {"seconds": 2, "interval": 0.2, "hits": 10, "fires": [{"bullet": 1407103011, "atEnd": true}]},
+  "1407200040": {"seconds": 0.1, "gives": {"target": [10041000]}},
+  "1407200050": {"seconds": 40},
+  "1407200060": {"seconds": 0.1},
+  "1407600100": {"seconds": 1, "gives": {"target": [1407200200, 1407200201], "hits": "self"}}
+}

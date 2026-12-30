@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1110;
 use crate::bullets::F1110;
 use crate::cooldowns::K1110;
@@ -11,6 +10,8 @@ use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::FIRSTLIGHTS_HERALD;
 use crate::weapons::standard::VARIATION;
+
+pieces!(1110);
 
 const ZEPHYR_BASIC: Action = Action { input_priority: 1, ..ACTION };
 const DRIZZLE: Action = Action { holds: &[&DRIZZLE_STANCE], node: Node::Forte, ..ACTION };
@@ -386,30 +387,10 @@ static S3: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&DRIZZLE_STANCE_SKILL]), gives: &[own(&KINGFISHER)], ..CHANGE }],
     ..PIECE
 };
-static S4: Effect = Effect { name: "Suisui S4: Autumn Mountains in Choir Sing", ..PIECE };
-static S5: Effect = Effect {
-    name: "Suisui S5: I Long To Ride The Eastern Wind",
-    when: Trigger::Action(&[
-        &DRIZZLE_STANCE1,
-        &DRIZZLE_STANCE2,
-        &DRIZZLE_STANCE3,
-        &DRIZZLE_STANCE4,
-        &DRIZZLE_STANCE_HA,
-    ]),
-    ..B1110.buff(sequence(5)).worn()
-};
-static S6: Effect = Effect {
-    name: "Suisui S6: Staying True To This Splendid Realm",
-    when: Trigger::Action(&[&AWAKENING_SPRING_SKY_OVER_WATER, &TINKLING_JADE_SKY_OVER_WATER, &AWAKENING_SPRING]),
-    ..B1110.buff(1110101300).worn()
-};
+static S4: Effect = pieces::S4;
 
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Sky Over Water",
-    when: Trigger::Action(&[&AWAKENING_SPRING_SKY_OVER_WATER, &TINKLING_JADE_SKY_OVER_WATER]),
-    ..buffs!(B1110, 1110100402, 1110100403).worn()
-};
-static INHERENT_2: Effect = Effect { name: "Inherent: Glimmering Gold", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static SUISUI_RESONATOR: Resonator = Resonator {
     effect: Effect {

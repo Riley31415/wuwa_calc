@@ -8,7 +8,7 @@ beside this.
 - the game's code and data, read with the data export, are the source of truth (# sources). wuwalab, iris and the kit text
   on encore or nanoka only support it: where one disagrees with the game, the game wins
 - what every resonator of the game is (element, weapon type, body, stats, talents, caps) comes from
-  `extract/data/resonators.json`, and a kit writes none of it: `docs/engine/data.md` # resonators
+  `data/resonators.json`, and a kit writes none of it: `docs/engine/data.md` # resonators
 - the body picks their plain dodge and perfect dodge. a buff that puts them in another model (Cartethyia's Manifest,
   Aemeath's Mech) is a `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward
   dodge, Galbrena's back one) lists its own, built off `..GROUND`
@@ -31,7 +31,7 @@ beside this.
 
 # presses
 - a press's `cast`, `input`, `cast_priority`, `element`, `kind`, `subtype` and `scaling` are those of its first play and
-  of each hit in `extract/data/`. nothing stands in for one the data lacks: a kit writes it, as it writes one that is to differ,
+  of each hit in `data/`. nothing stands in for one the data lacks: a kit writes it, as it writes one that is to differ,
   on the press itself and never in a default several presses share. so whatever a kit writes of these is an exception. a
   cast with no input, or damage with no element, type or scaling, stops the build's tests (`Press::new()` in
   `action.rs`)
@@ -62,7 +62,7 @@ beside this.
 ## presses made from the data
 a kit with a `presses!` line is written this way. the kits move to it one by one: `python tools/generated.py list`, with no id,
 ranks those that have not.
-- `presses!(1102);` in a kit file brings in every press the data has whole, by the handle `extract/data/names/` gives it.
+- `presses!(1102);` in a kit file brings in every press the data has whole, by the handle `data/names/` gives it.
   the kit does not write those, and names them in rotations, hooks and `after` as if it did: `BA1`, `&BA3`. what makes
   them, and when one is not whole, is `docs/engine/data.md` # presses
 - a press that needs something the data lacks (a hook, an `effect`, a shot) is a static of the kit built on the data's, with
@@ -73,17 +73,21 @@ ranks those that have not.
   it twice. a press that writes `plays` or `bullets` of its own over `presses::X` takes that list whole, so it says `bullets: &[]` or
   names those bullets again. a Liberation's Energy stays in `casts`, where the Energy a member needs is read
 - a press the data does not have whole is there only as `presses::X`, a const, with what is missing in a comment above
-  it: `// the kit's to say: ...`, and its other forms as comments below, in `engine/target/<profile>/build/phrololab-*/out/presses/<id>.rs`. the kit takes it as it is
-  (`static HA: Action = presses::HA;`) or writes over what is wrong
+  it: `// the kit's to say: ...`, in `engine/target/<profile>/build/phrololab-*/out/presses/<id>.rs`. the kit takes it as it is
+  (`static HA: Action = presses::HA;`) or writes over what is wrong. a form of it is a const as well where the kit builds on it
 - what a state the game asks for is in the kit is said once, for every press that asks it. a tag, a buff or a skill's next stage is found
   by the `rows` of the kit's effects. where that finds none, behind the id: `presses!(1302, tag(645608518): never)`. it reads
   `<what the data asks>: <what it is here>`. on the left `tag(..)`, `buff(..)`, `skill(..)`, `form(<blueprint>)` or the text the comment has;
-  on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)`, `always` or `never`. a `skill(..): never` is not
+  on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)` (the amount may be a const of the kit's), `always`, `never`, or `own`:
+  there only behind the skill whose own play gives it, and no state of the kit's. `[A, B]` is all of them at once. a `skill(..): never` is not
   made at all, and what the game asks after it is kept from where it stands: not for a second skill that is the same press
 - a tag the game counts (`count(..)`) is an effect with so many stacks, found by its `rows` or said as `count(<tag>): THE_EFFECT`; or a
   bar, `count(<tag>): Need::Least(Forte2, 1.0)`, where one of the tag is so much of it
+- `forte2: Forte1`: the bar the data calls Forte 2 is what the kit keeps in Forte 1
 - a state nothing here can bring about is a join as well: `aiming: never`, or `tag(..): never` for a Sequence whose hits the kit writes
-- each way a press comes in has a handle of its own (`docs/engine/data.md` # presses): a rotation names the way it plays
+- each way a press comes in has a handle of its own (`docs/engine/data.md` # presses). a rotation names the first of a button's, and the fight takes the way
+  that is valid there (`ways`): on the ground or in the air, behind what comes before, in the state or sequence she is in. a way by its own
+  handle is that one alone
 - `node` is the game's link of the skill to its talent. a kit whose hit reads another writes `node`, and why in `docs/kits.md`
 - a default all its presses share, such as `renames`, goes there too: `presses!(1407, ..CIACCONA_ACTION)`
 - the kit still writes the Outro, the Tune Break, a hit from the field, and which Intro is hers where the data has several
@@ -91,6 +95,25 @@ ranks those that have not.
   command says before and after, and hold them against each other with its `compare`: `made` and the conditions of every press.
   a press the generator calls whole can still differ from the one written by hand, which is then a question for the game
 - `tests/rows.rs` refuses a press that such a kit writes by hand, or takes as it is, where the data has it whole
+
+## sequences and inherents made from the data
+a kit with a `pieces!` line has its sequences and inherents from `data/`, by the names `resonator!` takes: `S1` to `S6`, `INHERENT_1` and
+`INHERENT_2` in the order of the skill tree.
+- `pieces!(1402);` brings in each one the data says whole, with the buffs and cooldowns it gives. the kit does not write those, and names
+  them as if it did (`Trigger::Held(&S3)`). how they are made, and when one is not whole, is `docs/engine/data.md` # pieces
+- one that is not whole is there only as `pieces::S4`, a const, with what is missing in a comment above it (`// the kit's to say: ...`, in
+  `engine/target/<profile>/build/phrololab-*/out/pieces/<id>.rs`). the kit reads the text and the rows, then takes it as it is
+  (`static S4: Effect = pieces::S4;`: what is missing does nothing here), adds to it (`Effect { on_hit: ..., ..pieces::S4 }`) or writes its own
+- a static of the kit stands in for the data's of that name. so does an effect whose `rows` name a buff's row, whatever it is called: a piece
+  that gives the buff gives the kit's. that is how one buff alone is changed: `static S6_TEAM: Effect = Effect { ..., ..B1602.buff(<row>) };`
+- `nothing in the data answers to it`: the sequence is a tag, or a name, that no row, press or play asks for. what it does is in code the
+  export does not read, or is nothing a fight has, such as a heal
+- a press asked by a skill's id is every press of the kit with that skill, its forms too
+- a tag or a buff the kit calls otherwise is a join of `presses!`, or behind the id where the kit has none: `pieces!(1402, tag(..): never)`
+- moving a kit: `python tools/generated.py pieces list <id>` has each piece, what stops it and what differs, `pieces count` all kits. what it
+  calls alike is deleted, with the buffs only that piece gave. hold the `kits` command's answers before and after against each other with
+  `compare`: it follows each effect through all it gives, and names the rows no longer said
+- a difference is a question for the game. until it is settled the kit's own stays
 
 ## conditions
 - a cast's condition is its condition fields, all of them met: `after`, `after_casts`, `cast_position`
@@ -113,8 +136,8 @@ ranks those that have not.
   the team or the target as the cast finds it. one buff per cast: a state that only stands inside another is in that
   one's `lost_with_it` (it ends with it) and the cast requires the inner one. a state kept in bits or a count is a buff
   kept in sync where the store is written (Buling's pair tags)
-- a field never ORs: a press reached two ways is two presses, one a form of the other (`form_of`; Sigrika's `BA2` and
-  `BA2_START`)
+- a field never ORs: a press reached two ways is two presses, one a form of the other and in its `ways` (Sigrika's `BA2` and
+  `BA2_OTHERWISE`)
 - a second skill the same in all the kit reads is not a second press: one press stands for both (a mid-air twin, by naming
   no `cast_position`)
 - a press never reads its own cooldown: that is part of what makes it valid to pick or search (`Fight::ready()`), and a
@@ -252,7 +275,7 @@ an Outro has none: its tag lands once the character has left
 ## wording
 - "lost on swap / switching out" = `lost_on_swap: true`: lost on the swap-out action, the Outro's cast or the `SWAP`
   after a swap form (the swap form itself pays in full); "while on field" = the row's own rule (`works` in
-  `extract/data/buffs/`), `Trigger::Active` only where no row has one: `tests/rows.rs` refuses it beside a row that has. a
+  `data/buffs/`), `Trigger::Active` only where no row has one: `tests/rows.rs` refuses it beside a row that has. a
   hook that asks `f.is_active()` asks where whoever acts is, not its holder
 - a buff lasts its stated `duration`; with none stated it is permanent
 - "DMG Multiplier increased by X%" is read off the damage rows, never off the text, which words a multiplied and an
@@ -329,7 +352,7 @@ settle yet: where one disagrees with the game, the game wins. what only a suppor
 `docs/agents.md` # looking the game up says where it is: read its `CLAUDE.md`, README and `docs/` first. under
 `export/out/<build>/`:
 - `combat/frames/<slug>.json`: every skill's plays, with hits, priority, windows, blocks, gates and effects.
-  `extract/data/actions/` is written from it (# generated frames)
+  `data/actions/` is written from it (# generated frames)
 - `combat/kits/<slug>/configkit.json`: damage rows (`RateLv[9]` the level-10 MV, `Energy` and `ElementPower` ×100,
   `WeaknessLvl` the off-tune, `SpecialEnergy1`..`5` the gauges, `branches` the row a state picks), buffs (duration,
   stacks, tags, effect), passives (what triggers one) and the in-game text of the kit and its Sequences
@@ -396,7 +419,7 @@ browser UA or it comes back empty.
 - match against `skill.level[*]` rows: `param[0][9]` is the row text ("22.06%*3+33.08%*2") — resolve each term to its
   damage entry, multiply, sum. an engine action = the 1-4 rows summing to its MV. more than one distinct answer =
   unmatched, don't guess
-- lv90 Base HP/ATK/DEF (the kits have them from `extract/data/`: `docs/engine/data.md` # resonators) are `stats["6"]["90"]`'s
+- lv90 Base HP/ATK/DEF (the kits have them from `data/`: `docs/engine/data.md` # resonators) are `stats["6"]["90"]`'s
   `life`/`atk`/`def`, unrounded; the flat Tune Break Boost is `stats_weakness.weakness_mastery`
 - a buff's duration is read from its row (`docs/engine/data.md` # buffs). it is never in `skill.desc` — it is a
   `skill.level[*]` row named "<Thing> Duration", and a `{n}` the text never substitutes is usually it
@@ -440,11 +463,11 @@ response ones (no `cast`) take neither length. the engine field for each, with w
   enforced. an Intro's cooldown holds the handoff into it, never a wait row
 
 ## generated frames
-a kit reads its frames from `extract/data/actions/<resonator id>.json`, which the data export writes from
+a kit reads its frames from `data/actions/<resonator id>.json`, which the data export writes from
 its frames, never edited by hand:
 
-- its `calc_export/engine/actions.py shorekeeper` (or `1505`) writes the file, without a name every file already
-  there; `--build beta` reads the beta export (live by default). its `docs/game/framecount.md` covers the export itself
+- its `calc_export/calcdata/bin/calcdata.exe actions shorekeeper` (or `1505`) writes the file, without a name every
+  resonator's; `--build beta` reads the beta export (live by default). its `docs/game/framecount.md` covers the export itself
 - a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
   several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop
 - `plays: &[play(M1505, "1505001 AM_Attack01")]` gives the press its cast and input and every hit of the play: frames,
@@ -522,7 +545,7 @@ the check: every rotation must reach 100 concerto or its outro can't fire.
 
 # beta kits
 Assumptions for a kit implemented from its text alone. Everything else still follows the sections above. Swap the
-predictions for the game's own numbers once a client has them (`actions.py --build beta`), and list each in
+predictions for the game's own numbers once a client has them (`calcdata.exe actions --build beta`), and list each in
 `docs/kits.md` # gaps until then.
 
 - every action is `end_skill: Some(60)`, whatever the text describes; an Outro with no animation of its own stays 0, as
@@ -539,7 +562,7 @@ predictions for the game's own numbers once a client has them (`actions.py --bui
   unless the text gives a reason to cut
 
 # hits outside a montage
-some keys of `extract/data/` name no montage. each is the hits alone, with no length, and is
+some keys of `data/` name no montage. each is the hits alone, with no length, and is
 used with `.apart()`:
 
 | key | what it holds |
@@ -548,7 +571,7 @@ used with `.apart()`:
 | `"bullet <id>"` | a bullet no play launches, its frames counted from the launch |
 | `"damage <row>"` | a damage row no play or bullet deals, one hit on frame 0 |
 
-- the last two are published only when a kit names them: write the key in the kit, then run `actions.py`
+- the last two are published only when a kit names them: write the key in the kit, then run `calcdata.exe actions`
 - when the hit is fired, its conditions and its subtype stay in the kit
 - a wait before the hit is the kit's, listed in `docs/kits.md` # by hand, with a reason. `.apart()` ignores `.later()`:
   add the wait to the hit's own frame (`SPIRIT_S5_HIT` in `zhezhi.rs`), or use `.later(n)` without `.apart()` where the

@@ -1,0 +1,19 @@
+{
+  "name": "Mornye",
+  "S1": {"name": "The Silent Observer", "rows": [1209700010]},
+  "S2": {"name": "Morning Star of Entropy", "rows": [1209700020]},
+  "S3": {"name": "Blueprint of Recursion", "rows": [1209700030, 1209700034]},
+  "S4": {"name": "Latent Variables of the Cosmos", "rows": [1209700040]},
+  "S5": {"name": "Time Dilation Effect", "rows": [1209700050]},
+  "S6": {"name": "To the Far Shores of the Stars", "rows": [1209700060, 1209700061, 1209700064, 1209700066]},
+  "I1": {"name": "Blueprint", "rows": [1209600001, 1209600002]},
+  "I2": {"name": "Boundedness", "rows": [1209600010, 1209600004]},
+  "normal": {"name": "Ground State Calibration"},
+  "skill": {"name": "Resolution"},
+  "liberation": {"name": "Critical Protocol"},
+  "intro": {"name": "Convergence"},
+  "outro": {"name": "Recursion", "rows": [2002203901]},
+  "tuneBreak": {"name": "Decoupling"},
+  "forte": {"name": "Mass-Energy Equivalence"},
+  "born": {"rows": [120900006, 120900016, 1209700012, 1209700014, 1209300005, 1209300006, 1209300007, 120900102, 1209800001, 1209800003, 120900009, 120900010, 120900020, 1209700065]}
+}

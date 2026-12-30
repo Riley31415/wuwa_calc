@@ -1,0 +1,19 @@
+{
+  "name": "Lingyang",
+  "S1": {"name": "Lion of Light, Blessings Abound", "rows": [1104001001]},
+  "S2": {"name": "Dominant and Fierce, Power Unbound", "rows": [1104002001]},
+  "S3": {"name": "Jaw-Dropping Feats, Loud and Wide", "rows": [1104003001, 1104003002]},
+  "S4": {"name": "Immortals Bow, in Reverence Flawed", "rows": [1104004001]},
+  "S5": {"name": "Seven Stars Shine, Stepped upon High", "rows": [1104005001]},
+  "S6": {"name": "Demons Tremble, Divine Power Nigh", "rows": [1104006001]},
+  "I1": {"name": "Lion's Pride", "rows": [1104010001], "by": "tag"},
+  "I2": {"name": "Diligent Practice", "rows": [1104011001]},
+  "normal": {"name": "Majestic Fists"},
+  "skill": {"name": "Ancient Arts"},
+  "liberation": {"name": "Strive: Lion's Vigor"},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "intro": {"name": "Lion Awakens"},
+  "outro": {"name": "Frosty Marks", "rows": [2002100731, 2002201510]},
+  "forte": {"name": "Unification of Spirits"},
+  "born": {"rows": [1104006011]}
+}

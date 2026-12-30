@@ -16,6 +16,7 @@ presses!(
     tag(-1223778987): never,
     tag(-1274111844): never,
 );
+pieces!(1305);
 
 static INTUITION: Effect = Effect {
     name: "Xiangli Yao: Intuition",
@@ -85,14 +86,7 @@ static XLY_OUTRO: Effect = Effect {
     ..BUFF
 };
 
-static KNOWING: Effect = Effect { name: "Inherent: Knowing", ..B1305.buff(1305070003) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Knowing",
-    rows: rows(&[buff(1305070001)]),
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&KNOWING)], ..CHANGE }],
-    ..PIECE
-};
-static INHERENT_2: Effect = Effect { name: "Inherent: Focus", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = Effect {
     name: "Xiangli Yao S1: Prodigy of Protégés",
@@ -100,18 +94,6 @@ static S1: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&LAW_OF_REIGNS]), plays: &[&CONVOLUTION_MATRICES], ..CHANGE }],
     ..PIECE
 };
-static S2: Effect = Effect {
-    name: "Xiangli Yao S2: Traces of Predecessors",
-    rows: rows(&[buff(1305072001)]),
-    at_cast: &[Change {
-        when: Trigger::Any(&[Trigger::Cast(&[Cast::Skill]), Trigger::Action(&[&COGITATION_MODEL])]),
-        gives: &[own(&TRACES_OF_PREDECESSORS)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static TRACES_OF_PREDECESSORS: Effect =
-    Effect { name: "Xiangli Yao S2: Traces of Predecessors", ..B1305.buff(1305072003) };
 static S3: Effect = Effect {
     name: "Xiangli Yao S3: Ruins of Ancient",
     rows: rows(&[buff(1305073001)]),
@@ -134,20 +116,6 @@ static RUINS_OF_ANCIENT: Effect = Effect {
 };
 static RUINS_SPENT: Effect =
     Effect { name: "Xiangli Yao S3: Ruins of Ancient", pauses: true, when: RUINS_PAYS, ..B1305.buff(1305073002) };
-static S4: Effect = Effect {
-    name: "Xiangli Yao S4: Vessel of Rebirth",
-    rows: rows(&[buff(1305074001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&COGITATION_MODEL]), gives: &[team(&VESSEL_OF_REBIRTH)], ..CHANGE }],
-    ..PIECE
-};
-static VESSEL_OF_REBIRTH: Effect = Effect { name: "Xiangli Yao S4: Vessel of Rebirth", ..B1305.buff(1305074002) };
-static S5: Effect = Effect {
-    name: "Xiangli Yao S5: End of Stars",
-    rows: rows(&[sequence(5), buff(1305075001)]),
-    stats: &[B1305.line(sequence(5))],
-    when: Trigger::Action(&[&COGITATION_MODEL]),
-    ..PIECE
-};
 static S6: Effect = Effect {
     name: "Xiangli Yao S6: Solace of the Ordinary",
     rows: rows(&[sequence(6)]),

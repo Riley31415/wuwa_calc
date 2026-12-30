@@ -1,0 +1,16 @@
+{
+  "1102020002": {"seconds": 5.7, "fires": [{"bullet": 1102020004, "atEnd": true}], "gives": {"inside": [1102020001], "hits": "self"}},
+  "1102020004": {"seconds": 2, "fires": [{"bullet": 1102952002}]},
+  "1102030001": {"seconds": 6.5, "fires": [{"bullet": 1102030011, "after": 5}], "gives": {"inside": [1102020011], "hits": "self"}},
+  "1102030011": {"seconds": 2, "fires": [{"bullet": 1102952002}]},
+  "1102040001": {"seconds": 8.1, "fires": [{"bullet": 1102040011, "atEnd": true}], "gives": {"inside": [1102020001], "hits": "self"}},
+  "1102040011": {"seconds": 2},
+  "1102040012": {"seconds": 0.8},
+  "1102040013": {"seconds": 0.8, "interval": 0.01, "hits": 99, "fires": [{"bullet": 1102040012}]},
+  "1102040014": {"seconds": 0.1, "fires": [{"bullet": 1102040015, "atEnd": true}]},
+  "1102040015": {"seconds": 0.1},
+  "1102050001": {"seconds": 0.1},
+  "1102050002": {"seconds": 0.1},
+  "1102050003": {"seconds": 0.5},
+  "1102952002": {"seconds": 0.1, "gives": {"target": [1102906002], "once": [1102953002], "hits": "team"}}
+}

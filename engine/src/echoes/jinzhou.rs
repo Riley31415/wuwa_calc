@@ -1,7 +1,7 @@
 use super::echo::*;
 use crate::buffs::{
-    B1, B2, B3, B4, B5, B6, B7, B8, B9, B6000039, B6000042, B6000043, B6000044, B6000045, B6000052, B6000059, B6000060,
-    B6000090, B390080003, B390080005, B390080007,
+    B1, B2, B3, B4, B5, B6, B7, B8, B9, B6000039, B6000042, B6000043, B6000044, B6000045, B6000048, B6000052, B6000059,
+    B6000060, B6000090, B390080003, B390080005, B390080007,
 };
 use crate::engine::prelude::*;
 use crate::gear::{echo, echo_with, echoes, loaded, sonata};
@@ -205,7 +205,7 @@ static MECH_WASTE: Action = Action {
 static MECH_ABOMINATION_ATK: Effect = Effect {
     name: "Mech Abomination",
     rows: rows(&[buff(280009007)]),
-    duration: Duration::Frames(60 * 15),
+    duration: B6000048.lasts(280009007),
     stats: &[(BonusAtk, 12.0, ANY)],
     ..BUFF
 };

@@ -1,0 +1,19 @@
+{
+  "name": "Sanhua",
+  "S1": {"name": "Solitude's Embrace", "rows": [1102901001]},
+  "S2": {"name": "Snowy Clarity", "rows": [1102902001]},
+  "S3": {"name": "Anomalous Vision", "rows": [1102903001]},
+  "S4": {"name": "Blade Mastery", "rows": [1102904001]},
+  "S5": {"name": "Unraveling Fate", "rows": [1102905001]},
+  "S6": {"name": "Daybreak Radiance", "rows": [1102906001]},
+  "I1": {"name": "Condensation", "rows": [1102951001], "by": "tag"},
+  "I2": {"name": "Avalanche", "rows": [1102952001], "by": "tag"},
+  "normal": {"name": "Frigid Light"},
+  "skill": {"name": "Eternal Frost"},
+  "liberation": {"name": "Glacial Gaze"},
+  "intro": {"name": "Freezing Thorns"},
+  "outro": {"name": "Silversnow", "rows": [2002100731, 2002200610]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Clarity of Mind"},
+  "born": {"rows": [1102912012, 1102912022, 1102912031, 1102912052, 1102912094, 1102951001, 1102952001]}
+}

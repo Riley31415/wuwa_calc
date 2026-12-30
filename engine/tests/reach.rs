@@ -13,6 +13,8 @@ fn worn(of: &'static Loadout) -> Vec<String> {
     let pieces = of.sets.iter().flat_map(|set| set.pieces());
     let sonatas = pieces.filter_map(|piece| sonata_id(piece.name.rsplit_once(' ')?.0));
     let named = r.sequences.iter().chain(&r.inherents).chain(&r.matrix).map(|effect| effect.name);
+    // One made from the data is named there by its node alone.
+    let named = named.map(|name| name.rsplit_once(": ").map_or(name, |(_, node)| node));
     weapons
         .chain([format!("resonators.json {} ", r.id)])
         .chain(echoes.map(|id| format!("gear/echoes.json {id} ")))

@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1508;
 use crate::echoes::jinzhou::*;
 use crate::echoes::mainstats::{Main, main_options};
@@ -10,8 +9,18 @@ use crate::weapons::battlepass::AUTUMNTRACE;
 use crate::weapons::broadblade::{KUMOKIRI, STARFIELD_CALIBRATOR, WILDFIRE_MARK};
 use crate::weapons::standard::{DISCORD, LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
+pieces!(1508);
+
 const CHISA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..CHISA_ACTION };
+
+presses!(
+    1508,
+    above(1000): never,
+    tag(-1067138566): never,
+    tag(-1699857920): own,
+    tag(-1866785102): never,
+    ..CHISA_ACTION
+);
 
 static CHAINSAW_MODE: Effect = Effect {
     name: "Chisa: Chainsaw Mode",
@@ -31,7 +40,6 @@ static RENDING_LUNGE_READY: Effect = Effect {
 const MARK_SNARE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
 const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
-static RETURN: Action = Action { plays: &[play(M1508, "1508600 AM_SkillQte")], ..CHISA_ACTION };
 static LAW_ZERO: Action = Action {
     name: named("Unraveling - Law Zero"),
     input: Input::SwapOut,
@@ -41,108 +49,59 @@ static LAW_ZERO: Action = Action {
     ..CHISA_ACTION
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1508, "1508001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&CHAINSAW_MODE],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, lacks: &[&CHAINSAW_MODE], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    plays: &[play(M1508, "1508002 AM_Attack02")],
-    after: &[&BA1, &PLUNGE, &MOMENT_OF_NIHILITY, &RETURN],
-    lacks: &[&CHAINSAW_MODE],
-    ..BASIC_ATTACK
-};
-static DC: Action = Action { plays: &[play(M1508, "1508011 AM_Attack02_LimitDodge")], ..CHISA_ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1508, "1508008 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static HA: Action = Action {
-    plays: &[play(M1508, "1508000 AM_H_Attack01")],
-    cast_position: Grounded,
-    end_position: Midair,
-    in_window: true,
-    ..CHISA_ACTION
-};
+// Behind HA she lets go of the button for it.
+static HANGING_FINALITY: Action =
+    Action { after: &[&HA, &SEVERED_FACET, &RENDING_LUNGE_MA], ..presses::HANGING_FINALITY };
 static SEVERED_FACET: Action =
     Action { plays: &[play(M1508, "1508016 AM_Attack_Ex2_Air")], after: &[&HA], cast_position: Midair, ..CHISA_ACTION };
 
-static EYE_OF_UNRAVELING: Action = Action {
-    plays: &[play(M1508, "1508200 AM_Skill01")],
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::Not(&Trigger::Held(&CHAINSAW_MODE)),
-            gives: &[own(&RENDING_LUNGE_READY)],
-            ..CHANGE
-        }],
-        ..MARK_SNARE
-    },
-    cast_position: Grounded,
-    ..CHISA_ACTION
+const EYES: Effect = Effect {
+    at_cast: &[Change {
+        when: Trigger::Not(&Trigger::Held(&CHAINSAW_MODE)),
+        gives: &[own(&RENDING_LUNGE_READY)],
+        ..CHANGE
+    }],
+    ..MARK_SNARE
 };
-const CHAINSAW_ENTRY: Action = Action {
-    cast_position: Grounded,
-    needs: &[Need::Least(Forte1, 100.0)],
-    lacks: &[&CHAINSAW_MODE],
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], gives: &[own(&CHAINSAW_MODE)], ..CHANGE }],
-        ..MARK_SNARE
-    },
-    ..CHISA_ACTION
+static EYE_OF_UNRAVELING: Action = Action { effect: EYES, ..presses::EYE_OF_UNRAVELING };
+static EYE_OF_UNRAVELING_MID_AIR: Action = Action { effect: EYES, ..presses::EYE_OF_UNRAVELING_MID_AIR };
+const ENTERS_CHAINSAW: Effect = Effect {
+    at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], gives: &[own(&CHAINSAW_MODE)], ..CHANGE }],
+    ..MARK_SNARE
 };
 static SERRATED_LOOP: Action = Action {
     plays: &[play(M1508, "1508300 AM_Skill02").first_hits(8)],
-    input_priority: 1,
     casts: &[(Forte1, -100.0)],
     bullets: &[Bullet { at: At::Hit(8), gives: &[(Forte1, 100.0)], ..BULLET }],
-    ..CHAINSAW_ENTRY
+    needs: &[Need::Least(Forte1, 100.0)],
+    lacks: &[&CHAINSAW_MODE],
+    effect: ENTERS_CHAINSAW,
+    ..presses::SERRATED_LOOP
 };
 static SERRATED_LOOP_HOLD: Action = Action {
     name: noted("Hold"),
     plays: &[play(M1508, "1508300 AM_Skill02")],
     input: Input::SkillHold,
-    ..CHAINSAW_ENTRY
+    cast_position: Grounded,
+    needs: &[Need::Least(Forte1, 100.0)],
+    lacks: &[&CHAINSAW_MODE],
+    effect: ENTERS_CHAINSAW,
+    ..CHISA_ACTION
 };
 
 static MOMENT_OF_NIHILITY: Action = Action {
-    plays: &[play(M1508, "1508500 AM_Burst01")],
     bullets: &[Bullet { at: At::Frame(170), element: NONE, kind: NONE, subtype: NONE, at_hit: GIVE_HEAL, ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
-    ..CHISA_ACTION
+    ..presses::MOMENT_OF_NIHILITY
 };
-const RENDING_LUNGE_DEF: Action =
-    Action { plays: &[play(M1508, "1508007 AM_Attack_Ex3")], lacks: &[&CHAINSAW_MODE], ..BASIC_ATTACK };
-static RENDING_LUNGE_AFTER_BA2: Action =
-    Action { form_of: Some(&RENDING_LUNGE), after: &[&BA2, &DC], ..RENDING_LUNGE_DEF };
-static RENDING_LUNGE: Action =
-    Action { input_priority: 2, cast_position: Grounded, holds: &[&RENDING_LUNGE_READY], ..RENDING_LUNGE_DEF };
-static HANGING_FINALITY: Action = Action {
-    plays: &[play(M1508, "1508003 AM_Attack03_Start"), play(M1508, "1508003 AM_Attack03_End midair")],
-    after: &[&HA, &SEVERED_FACET, &RENDING_LUNGE],
-    lacks: &[&CHAINSAW_MODE],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..BASIC_ATTACK
-};
-static DEATH_SNIP: Action = Action {
-    plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv1").during(0, 26)],
-    after: &[&RENDING_LUNGE, &HANGING_FINALITY],
-    cast_position: Grounded,
-    ..BASIC_ATTACK
-};
+const SNIP: Play = play(M1508, "1508004 AM_Attack_Ex2_Lv1");
+static DEATH_SNIP: Action = Action { plays: &[SNIP.during(0, 26)], ..presses::DEATH_SNIP };
 static DEATH_SNIP_SPREAD: Action = Action {
     name: noted("Spread"),
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv2").during(0, 16)],
+    input_priority: 2,
     after: &[&DEATH_SNIP],
-    ..BASIC_ATTACK
+    ..CHISA_ACTION
 };
 const SNIP_END: Action = Action {
     name: named("Basic - Death Snip").note("End"),
@@ -152,8 +111,7 @@ const SNIP_END: Action = Action {
     input: Input::Auto,
     ..CHISA_ACTION
 };
-static DEATH_SNIP_END: Action =
-    Action { plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv1").from(26)], after: &[&DEATH_SNIP], ..SNIP_END };
+static DEATH_SNIP_END: Action = Action { plays: &[SNIP.from(26)], after: &[&DEATH_SNIP], ..SNIP_END };
 static SNIP_AFTER_SPREAD: Action = Action {
     plays: &[play(M1508, "1508004 AM_Attack_Ex2_Lv3")],
     input_priority: 1,
@@ -167,48 +125,42 @@ static THREAD_WITHDRAWN: Action = Action {
     node: Node::Normal,
     after: &[&DEATH_SNIP_SPREAD],
     plays: &[play(M1508, "1508005 AM_Attack_Ex2_Dash")],
-    ..BASIC_ATTACK
+    ..CHISA_ACTION
 };
 */
 
-const BLITZ: Action = Action {
-    node: Node::Forte,
-    holds: &[&CHAINSAW_MODE],
-    effect: Effect {
-        on_hit: Some(|f| {
-            let spent = f.hit().map_or(0.0, |hit| -hit.gives[Forte1]).min(f.forte(1));
-            if spent > 0.0 {
-                f.apply(&RING_CONSUMED, spent as i32);
-                if spent >= f.forte(1) {
-                    f.apply(&RINGS_SPENT, 1);
-                }
+const SPENDS_RINGS: Effect = Effect {
+    on_hit: Some(|f| {
+        let spent = f.hit().map_or(0.0, |hit| -hit.gives[Forte1]).min(f.forte(1));
+        if spent > 0.0 {
+            f.apply(&RING_CONSUMED, spent as i32);
+            if spent >= f.forte(1) {
+                f.apply(&RINGS_SPENT, 1);
             }
-        }),
-        ..BUFF
-    },
-    ..CHISA_ACTION
+        }
+    }),
+    ..BUFF
 };
+const BLITZ: Action = Action { node: Node::Forte, holds: &[&CHAINSAW_MODE], effect: SPENDS_RINGS, ..CHISA_ACTION };
 const RINGS_LEFT: &[Need] = &[Need::Least(Forte1, 1.0)];
 
-static BLITZ1: Action = Action { plays: &[play(M1508, "1508401 AM_Sp_Attack01")], cast_position: Grounded, ..BLITZ };
-static BLITZ1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&CHAINSAW_MODE], ..on_input(&BLITZ1, Input::SwapIn) };
+static BLITZ1: Action = Action { effect: SPENDS_RINGS, ..presses::BLITZ1 };
 static BLITZ2: Action = Action {
     plays: &[play(M1508, "1508402 AM_Sp_Attack05").first_hits(8)],
-    input_priority: 1,
-    after: &[&BLITZ1, &SERRATED_LOOP, &EYE_OF_UNRAVELING],
     needs: RINGS_LEFT,
-    ..BLITZ
+    effect: SPENDS_RINGS,
+    ..presses::BLITZ2
 };
-static BLITZ2_DODGE_COUNTER: Action =
-    Action { plays: &[play(M1508, "1508422 AM_Sp_Attack05_LimitDodge").first_hits(8)], input_priority: 11, ..BLITZ };
+static BLITZ2_DODGE_COUNTER: Action = Action {
+    plays: &[play(M1508, "1508422 AM_Sp_Attack05_LimitDodge").first_hits(8)],
+    effect: SPENDS_RINGS,
+    ..presses::CHAINSAW_MODE
+};
 static BLITZ2_AFTER_INTRO: Action = Action {
     name: noted("After Intro"),
     plays: &[play(M1508, "1508432 AM_Sp_Attack05_1").first_hits(8)],
-    input_priority: 1,
-    after: &[&RETURN],
-    in_window: true,
-    ..BLITZ
+    effect: SPENDS_RINGS,
+    ..presses::BLITZ2_1508432
 };
 static BLITZ2_DISCORDANCE: Action = Action {
     name: named("Forte Basic - Sawring: Blitz: Discordance"),
@@ -221,10 +173,12 @@ static BLITZ2_DISCORDANCE: Action = Action {
 static BLITZ2_HOLD: Action = Action {
     name: noted("Hold"),
     plays: &[play(M1508, "1508402 AM_Sp_Attack05")],
-    cast_position: Grounded,
-    input: Input::BasicHold,
-    input_priority: 1,
-    ..BLITZ
+    renames: CHISA_ACTION.renames,
+    inherits: false,
+    form_of: None,
+    node: Node::Forte,
+    effect: SPENDS_RINGS,
+    ..presses::BLITZ2_HOLD
 };
 static CHAINSAW_MODE_HOLD: Action = Action {
     name: noted("Hold"),
@@ -236,28 +190,18 @@ static CHAINSAW_MODE_HOLD: Action = Action {
 static BLITZ2_HOLD_AFTER_PLUNGE_OR_INTRO: Action = Action {
     name: noted("Hold After Plunge Or Intro"),
     plays: &[play(M1508, "1508432 AM_Sp_Attack05_1")],
-    input: Input::BasicHold,
-    input_priority: 2,
-    after: &[&PLUNGE, &RETURN],
-    in_window: true,
-    ..BLITZ
+    renames: CHISA_ACTION.renames,
+    inherits: false,
+    form_of: None,
+    node: Node::Forte,
+    effect: SPENDS_RINGS,
+    ..presses::BLITZ2_1508432_HOLD
 };
-const AFTER_STAGE_2: &[&Action] = &[
-    &BLITZ2,
-    &BLITZ2_HOLD,
-    &BLITZ2_AFTER_INTRO,
-    &BLITZ2_HOLD_AFTER_PLUNGE_OR_INTRO,
-    &BLITZ2_DODGE_COUNTER,
-    &CHAINSAW_MODE_HOLD,
-    &BLITZ2_DISCORDANCE,
-];
 static BLITZ3: Action = Action {
-    input: Input::Basic,
     plays: &[play(M1508, "1508423 AM_Sp_Attack03_1").first_hits(8)],
-    input_priority: 1,
-    after: AFTER_STAGE_2,
     needs: RINGS_LEFT,
-    ..BLITZ
+    effect: SPENDS_RINGS,
+    ..presses::BLITZ3
 };
 static BLITZ3_FALLTONE: Action = Action {
     name: named("Forte Basic - Sawring: Blitz: Falltone"),
@@ -269,28 +213,16 @@ static BLITZ3_FALLTONE: Action = Action {
 };
 static BLITZ3_HOLD: Action = Action {
     name: noted("Hold"),
-    plays: &[play(M1508, "1508403 AM_Sp_Attack03")],
-    input: Input::BasicHold,
-    input_priority: 2,
-    after: AFTER_STAGE_2,
-    ..BLITZ
-};
-const ERADICATION_DEF: Action = Action {
-    plays: &[play(M1508, "1508404 AM_Sp_Attack03_Ex")],
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }],
-    effect: BUFF,
-    ..BLITZ
+    plays: &[play(M1508, "1508423 AM_Sp_Attack03_1")],
+    renames: CHISA_ACTION.renames,
+    inherits: false,
+    form_of: None,
+    node: Node::Forte,
+    effect: SPENDS_RINGS,
+    ..presses::BLITZ3_HOLD
 };
 static ERADICATION: Action =
-    Action { input_priority: 1, after: &[&BLITZ3, &BLITZ3_FALLTONE, &BLITZ3_HOLD], ..ERADICATION_DEF };
-static ERADICATION_RINGS_SPENT: Action = Action {
-    form_of: Some(&ERADICATION),
-    also: &[Input::BasicHold],
-    input_priority: 3,
-    cast_position: Grounded,
-    holds: &[&CHAINSAW_MODE, &RINGS_SPENT],
-    ..ERADICATION_DEF
-};
+    Action { bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }], ..presses::ERADICATION };
 
 const BLITZ_CHAIN: Trigger = Trigger::Action(&[
     &BLITZ1,
@@ -396,18 +328,7 @@ static THREAD_OF_BANE: Effect = Effect {
     ..BUFF
 };
 
-static ALL_ENDS_HERE: Effect = Effect { name: "Inherent: All Ends Here", ..buffs!(B1508, 1508982003, 1508982004) };
-static INHERENT_1: Effect = Effect { name: "Inherent: Inescapable Fate", ..PIECE };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: All Ends Here",
-    rows: rows(&[buff(1508982001)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&RETURN, &MOMENT_OF_NIHILITY]),
-        gives: &[own(&ALL_ENDS_HERE)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
+static INHERENT_1: Effect = pieces::INHERENT_1;
 
 static DESOLATE_CORRIDORS: Effect =
     Effect { name: "Chisa S1: Wandering Through the Desolate Corridors", ..B1508.buff(1508951007) };
@@ -454,11 +375,6 @@ static S4: Effect = Effect {
     rows: rows(&[buff(1508954001)]),
     at_start: &[Change { gives: &[enemy(&SNARE_HASTE)], ..CHANGE }],
     ..PIECE
-};
-static S5: Effect = Effect {
-    name: "Chisa S5: Thousands of Lights to Guide the Way Home",
-    when: Trigger::Action(&[&MOMENT_OF_NIHILITY]),
-    ..B1508.buff(1508955002).worn()
 };
 const FINALITY_AMP: f64 = B1508.line(1508956003).1;
 static SNARE_FINALITY: Effect = Effect {
@@ -543,7 +459,8 @@ pub static CHISA: Loadout = Loadout {
         let tapped = [burst, rotation![BLITZ2, BLITZ3, ERADICATION.insta(), LAW_ZERO]].concat();
         let snips = rotation![EYE_OF_UNRAVELING, RENDING_LUNGE, DEATH_SNIP];
         let spread = [snips.clone(), rotation![DEATH_SNIP_SPREAD, SNIP_AFTER_SPREAD]].concat();
-        let opener = [rotation![SWAP_IN, BA1, BA2], spread.clone(), held.clone(), rotation![RETURN]].concat();
+        let opener =
+            [rotation![SWAP_IN, BA1, BA2], spread.clone(), held.clone(), rotation![REVERBERANCE_RETURN]].concat();
         vec![[opener.clone(), snips, rotation![DEATH_SNIP_END], held].concat(), [opener, spread, tapped].concat()]
     },
     ..LOADOUT

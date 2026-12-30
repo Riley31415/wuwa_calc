@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// The numbers of one of a resonator's or a piece's buffs, as the data export writes them to `extract/data/`.
+// The numbers of one of a resonator's or a piece's buffs, as the data export writes them to `data/`.
 #[derive(Clone, Copy)]
 pub struct Row {
     stats: Option<&'static [StatLine]>,
@@ -36,7 +36,7 @@ impl Table {
             }
             i += 1;
         }
-        panic!("extract/data/ has no such buff")
+        panic!("data/ has no such buff")
     }
     // Its stats are paid for each stack where it has more than one.
     pub const fn buff(self, id: u64) -> Effect {

@@ -14,10 +14,14 @@ pub struct Item {
 pub enum Join {
     Never,
     Always,
+    // No state of the kit's: there only behind the skill whose own play gives it.
+    Own,
     Effect(String),
     // So much of a bar or more, or no more than so much.
     Least(String, f64),
     Most(String, f64),
+    // All of these at once.
+    Every(Vec<Join>),
 }
 #[derive(Default)]
 pub struct Kit {
@@ -27,6 +31,9 @@ pub struct Kit {
     pub base: Option<String>,
     // Whose data its presses are made from: a Rover's kit may play the other body's.
     pub made_of: Option<String>,
+    // Whose data its sequences and inherents are made from, and those it leaves to it: each name with the rows it stands for.
+    pub pieces_of: Option<String>,
+    pub pieces: Vec<(String, Vec<String>)>,
 }
 
 fn is(tree: &TokenTree, sign: char) -> bool {
@@ -65,6 +72,7 @@ impl Kit {
     pub fn read(code: &str) -> Kit {
         let trees: Vec<TokenTree> = code.parse::<TokenStream>().unwrap_or_default().into_iter().collect();
         let mut kit = Kit::default();
+        let mut joins: Vec<Vec<TokenTree>> = Vec::new();
         for (at, tree) in trees.iter().enumerate() {
             match tree.to_string().as_str() {
                 word @ ("static" | "const") => {
@@ -80,17 +88,16 @@ impl Kit {
                         });
                     }
                 }
-                "presses" if trees.get(at + 1).is_some_and(|tree| is(tree, '!')) => {
+                word @ ("presses" | "pieces") if trees.get(at + 1).is_some_and(|tree| is(tree, '!')) => {
                     let said = group(trees.get(at + 2), Delimiter::Parenthesis).unwrap_or_default();
-                    kit.made_of = said.first().map(|id| id.to_string());
-                    said.split(|tree| is(tree, ','))
-                        .skip(1)
-                        .filter(|join| !join.is_empty())
-                        .for_each(|join| kit.join(join));
+                    let of = if word == "presses" { &mut kit.made_of } else { &mut kit.pieces_of };
+                    *of = said.first().map(|id| id.to_string());
+                    joins.extend(said.split(|tree| is(tree, ',')).skip(1).map(<[_]>::to_vec));
                 }
                 _ => (),
             }
         }
+        joins.iter().filter(|join| !join.is_empty()).for_each(|join| kit.join(join));
         kit
     }
     fn join(&mut self, said: &[TokenTree]) {
@@ -100,19 +107,40 @@ impl Kit {
         }
         let colon =
             said.iter().position(|tree| is(tree, ':')).expect("presses!: `what the data asks: what it is here`");
-        let (of, to) = (text(&said[..colon]), text(&said[colon + 1..]));
-        let join = match to.as_str() {
+        let join = self.read_join(&said[colon + 1..]);
+        self.joins.insert(text(&said[..colon]), join);
+    }
+    fn read_join(&self, said: &[TokenTree]) -> Join {
+        if let Some(all) = group(said.first(), Delimiter::Bracket) {
+            return Join::Every(all.split(|tree| is(tree, ',')).map(|one| self.read_join(one)).collect());
+        }
+        match text(said).as_str() {
             "never" => Join::Never,
             "always" => Join::Always,
+            "own" => Join::Own,
             need if need.starts_with("Need::") => {
                 let (word, of) = need["Need::".len()..].trim_end_matches(')').split_once('(').unwrap();
                 let (bar, amount) = of.split_once(',').unwrap();
-                let amount = amount.parse().unwrap();
+                let amount = self.amount(amount);
                 if word == "Most" { Join::Most(bar.into(), amount) } else { Join::Least(bar.into(), amount) }
             }
             effect => Join::Effect(effect.into()),
-        };
-        self.joins.insert(of, join);
+        }
+    }
+    // A number as it is written, or a const of the kit's.
+    fn amount(&self, said: &str) -> f64 {
+        let of = self.item(said).map_or(said.into(), |item| text(&item.value));
+        of.parse().unwrap_or_else(|_| panic!("presses!: {said} is no number, nor a const of this file that is one"))
+    }
+    // How much one of a bar of the game's is in the kit's, where both are full at once.
+    pub fn share(&self, bar: &str, cap: f64) -> f64 {
+        let resonator = self.items.iter().find(|item| item.is_static && item.kind == "Resonator");
+        let caps = resonator
+            .and_then(|item| item.field("max_forte"))
+            .and_then(|caps| group(caps.last(), Delimiter::Parenthesis));
+        let caps = caps.and_then(|caps| group(caps.first(), Delimiter::Bracket)).unwrap_or_default();
+        let nth = bar.trim_start_matches("Forte").parse::<usize>().unwrap() - 1;
+        caps.split(|tree| is(tree, ',')).nth(nth).map_or(1.0, |own| self.amount(&text(own)) / cap)
     }
     pub fn declared(&self, kind: &str) -> impl Iterator<Item = &String> {
         self.items.iter().filter(move |item| item.is_static && item.kind == kind).map(|item| &item.name)
@@ -123,13 +151,23 @@ impl Kit {
     fn item(&self, name: &str) -> Option<&Item> {
         self.items.iter().find(|item| item.name == name)
     }
+    pub fn writes(&self, name: &str, field: &str) -> bool {
+        self.item(name).is_some_and(|item| self.field(item, field).is_some())
+    }
     // Its own field, or that of what it is built on in its file.
     fn field(&self, of: &Item, name: &str) -> Option<Vec<TokenTree>> {
         of.field(name).or_else(|| self.field(self.item(&of.base()?)?, name))
     }
     // The presses of the kit by the keys of what they play, but for forms on another button.
     pub fn plays(&self) -> Vec<(String, &str)> {
-        let keys = |item: &Item| self.field(item, "plays").map(|plays| played(&plays)).unwrap_or_default();
+        self.played(false)
+    }
+    // Those of what stands apart from them: hits of another body.
+    pub fn plays_apart(&self) -> Vec<(String, &str)> {
+        self.played(true)
+    }
+    fn played(&self, apart: bool) -> Vec<(String, &str)> {
+        let keys = |item: &Item| self.field(item, "plays").map(|plays| played(&plays, apart)).unwrap_or_default();
         let presses = self.items.iter().filter(|item| item.is_static && item.kind == "Action");
         presses.flat_map(|item| keys(item).into_iter().map(|key| (key, item.name.as_str()))).collect()
     }
@@ -162,7 +200,11 @@ impl Kit {
     pub fn stands_for(&self, rows: &[String]) -> Option<&str> {
         let effects = self.items.iter().filter(|item| item.is_static && item.kind == "Effect");
         let mut named = effects.filter(|item| self.rows(item).iter().any(|row| rows.contains(row)));
-        named.next().filter(|_| named.next().is_none()).map(|item| item.name.as_str())
+        let Some(first) = named.next() else {
+            let mut pieces = self.pieces.iter().filter(|(_, of)| of.iter().any(|row| rows.contains(row)));
+            return pieces.next().filter(|_| pieces.next().is_none()).map(|(name, _)| name.as_str());
+        };
+        named.next().is_none().then_some(first.name.as_str())
     }
     // As the effect writes it, or as the row it is built on has it.
     pub fn max_stacks(&self, effect: &str, of_row: &dyn Fn(&str) -> Option<i64>) -> i64 {
@@ -187,6 +229,9 @@ impl Kit {
             numbers(id.split(')').next().unwrap()).iter().map(|id| format!("buff({id})")).collect()
         } else if let Some((_, ids)) = base.split_once("buffs!(") {
             numbers(ids.split(')').next().unwrap()).iter().skip(1).map(|id| format!("buff({id})")).collect()
+        } else if let Some(name) = base.strip_prefix("pieces::") {
+            let made = self.pieces.iter().find(|(of, _)| of == name);
+            made.map(|(_, rows)| rows.clone()).unwrap_or_default()
         } else {
             self.item(&base).map(|of| self.rows(of)).unwrap_or_default()
         };
@@ -201,10 +246,13 @@ impl Kit {
         to.unwrap_or(gauge).into()
     }
 }
-// The keys of a list of plays, less those that stand apart from the press.
-fn played(plays: &[TokenTree]) -> Vec<String> {
+// The keys of a list of plays, less those that stand apart from the press, or those alone.
+fn played(plays: &[TokenTree], apart: bool) -> Vec<String> {
     let list = group(plays.last(), Delimiter::Bracket).unwrap_or(plays.to_vec());
-    list.split(|tree| is(tree, ',')).filter(|play| !text(play).contains(".apart()")).flat_map(literals).collect()
+    list.split(|tree| is(tree, ','))
+        .filter(|play| text(play).contains(".apart()") == apart)
+        .flat_map(literals)
+        .collect()
 }
 fn literals(of: &[TokenTree]) -> Vec<String> {
     let of_tree = |tree: &TokenTree| match tree {

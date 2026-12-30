@@ -1,0 +1,18 @@
+{
+  "name": "Chixia",
+  "S1": {"name": "No.1 Hero Play Fan", "rows": [1202951013]},
+  "S2": {"name": "Leaping Sparkles", "rows": [1202951019]},
+  "S3": {"name": "Eternal Flames", "rows": [1202951022]},
+  "S4": {"name": "Hero’s Ultimate Move", "rows": [1202951016]},
+  "S5": {"name": "Triumphant Explosions", "rows": [1202951025]},
+  "S6": {"name": "Easter Egg Performance", "rows": [1202952001]},
+  "I1": {"name": "Scorching Magazine", "rows": [1202951009]},
+  "I2": {"name": "Numbingly Spicy!", "rows": [1202951011]},
+  "normal": {"name": "POW POW"},
+  "skill": {"name": "Whizzing Fight Spirit"},
+  "liberation": {"name": "Blazing Flames"},
+  "tuneBreak": {"name": "Tune Break: Pistols"},
+  "intro": {"name": "Grand Entrance"},
+  "forte": {"name": "Heroic Bullets"},
+  "outro": {"name": "Leaping Flames", "rows": [2002100731, 2002200310]}
+}

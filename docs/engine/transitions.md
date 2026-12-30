@@ -14,6 +14,8 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   press's cast and an `Input::Auto` one's take none of the clock (`casts_instantly()`); the log dims both kinds' rows
 - a resolver (`resolve`) is never cast: it gives the press it stands for where it is written, or none, and what goes
   with it goes too. `NO_PRESS` stands for no press without leaving those out
+- a press with `ways` stands for them all where it is written: the valid one of the highest `input_priority` is cast, as the button
+  would give it, and where none is valid yet the first whose chain and stand are right. it is asked again as a resolver is
 
 # priority
 - a press's `anim_priority` (`&[(0, 5), (10, 2)]`, frame and tier) is what it holds while it plays, its `cast_priority`

@@ -12,10 +12,23 @@ use crate::weapons::standard::COSMIC_RIPPLES;
 
 const KIT_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION };
 
+presses!(
+    1608,
+    tag(-1521033040): never,
+    tag(-691676532): never,
+    tag(-259874930): never,
+    tag(1775723543): never,
+    tag(-237423837): never,
+    tag(369979002): never,
+    forte2: Forte1,
+    ..KIT_ACTION
+);
+pieces!(1608);
+
 static REINCARNATE: Effect = Effect {
     name: "Phrolova: Reincarnate",
     rows: rows(&[buff(1608001010)]),
-    lost_at_cast: Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS_IN_A_HAUNTING_DREAM]),
+    lost_at_cast: Trigger::Action(&[&MOVEMENT_OF_FATE_AND_FINALITY, &MURMURS_IN_A_HAUNTING_DREAM]),
     ..BUFF
 };
 static RESOLVING_CHORD: Effect = Effect {
@@ -85,41 +98,13 @@ const GAINS_STRINGS: Bullet =
     Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], on_hit: Some(|f| gain_note(f, STRINGS_NOTE)), ..BULLET };
 const GAINS_WINDS: Bullet = Bullet { on_hit: Some(|f| gain_note(f, WINDS_NOTE)), ..GAINS_STRINGS };
 
-static BA1: Action = Action { plays: &[play(M1608, "1608001 AM_Attack01")], cast_position: Grounded, ..KIT_ACTION };
-static BA2: Action = Action {
-    plays: &[play(M1608, "1608002 AM_Attack02")],
-    input_priority: 1,
-    after: &[&BA1, &HA],
-    cast_position: Grounded,
-    lacks: &[&REINCARNATE, &CURTAIN_CALL_READY],
-    ..KIT_ACTION
-};
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    plays: &[play(M1608, "1608003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&BA2, &SUITE_OF_QUIETUS, &SUITE_OF_IMMORTALITY, &DC],
-    bullets: &[GAINS_STRINGS],
-    effect: GIVES_REINCARNATE,
-    ..KIT_ACTION
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1608, "1608007 AM_AirAttack01_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..KIT_ACTION
-};
-static HA: Action = Action { plays: &[play(M1608, "1608005 AM_Attack04")], cast_position: Grounded, ..KIT_ACTION };
-static DC: Action =
-    Action { plays: &[play(M1608, "1608008 AM_Attack02_LimitDodge")], lacks: &[&REINCARNATE], ..KIT_ACTION };
+static BA3: Action = Action { bullets: &[GAINS_STRINGS], effect: GIVES_REINCARNATE, ..presses::BA3 };
 
 const WHISPERS_HIT: Hit = play(M1608, "bullet 1608101002").hits[0];
 static WHISPERS_IN_A_FLEETING_DREAM: Action = Action {
     element: HAVOC,
     scaling: Scaling::Atk,
     kind: SKILL,
-    plays: &[play(M1608, "1608101 AM_Skill01")],
     bullets: &[
         Bullet {
             at: At::Frame(10),
@@ -130,59 +115,39 @@ static WHISPERS_IN_A_FLEETING_DREAM: Action = Action {
         Bullet { at: At::Frame(48), commit: Some(18), mv: Some(WHISPERS_HIT.mv), gives: WHISPERS_HIT.gives, ..BULLET },
     ],
     effect: GIVES_REINCARNATE,
-    cast_position: Grounded,
-    ..KIT_ACTION
+    ..presses::WHISPERS_IN_A_FLEETING_DREAM
 };
-const REINCARNATED: Action =
-    Action { node: Node::Forte, cast_position: Grounded, holds: &[&REINCARNATE], ..KIT_ACTION };
-const MOVEMENT_OF_FATE_AND_FINALITY_DEF: Action = Action {
-    plays: &[play(M1608, "1608104 AM_AttackPro_F")],
-    input_priority: 2,
-    bullets: &[GAINS_STRINGS],
-    ..REINCARNATED
-};
-static FATE_AND_FINALITY: Action = MOVEMENT_OF_FATE_AND_FINALITY_DEF;
+static MOVEMENT_OF_FATE_AND_FINALITY: Action =
+    Action { bullets: &[GAINS_STRINGS], ..presses::MOVEMENT_OF_FATE_AND_FINALITY };
 static MOVEMENT_OF_FATE_AND_FINALITY_AFTER_MOVEMENT_OF_LIFE_AND_DEATH: Action = Action {
-    plays: &[play(M1608, "1608004 AM_AttackPro01")],
-    input_priority: 3,
-    after: &[&BA3],
-    form_of: Some(&FATE_AND_FINALITY),
-    ..MOVEMENT_OF_FATE_AND_FINALITY_DEF
+    bullets: &[GAINS_STRINGS],
+    form_of: Some(&MOVEMENT_OF_FATE_AND_FINALITY),
+    ..presses::MOVEMENT_OF_FATE_AND_FINALITY_AFTER_MOVEMENT_OF_LIFE_AND_DEATH
 };
-static MURMURS_IN_A_HAUNTING_DREAM: Action = Action {
-    plays: &[play(M1608, "1608102 AM_SkillPro01")],
-    input_priority: 1,
-    bullets: &[GAINS_WINDS],
-    ..REINCARNATED
-};
+static MURMURS_IN_A_HAUNTING_DREAM: Action = Action { bullets: &[GAINS_WINDS], ..presses::MURMURS_IN_A_HAUNTING_DREAM };
 static SCARLET_CODA: Action = Action {
     subcast: Cast::Echo,
-    plays: &[play(M1608, "1608006 AM_Attack04Pro")],
-    input_priority: 1,
-    lacks: &[&RESOLVING_CHORD],
-    needs: &[Need::Least(Forte1, 6.0)],
     casts: &[(Forte1, -6.0)],
     cooldown: Some(B1608.time(1608006004)),
     bullets: &[Bullet { at: At::Hit(11), at_hit: &[Change { gives: &[own(&RESOLVING_CHORD)], ..CHANGE }], ..BULLET }],
-    cast_position: Grounded,
-    ..KIT_ACTION
+    ..presses::SCARLET_CODA
 };
 
+const WALTZ: Play = play(M1608, "1608301 AM_Burst01");
+const CURTAIN: Play = play(M1608, "1608302 AM_Burst_NomalEnd");
 static WALTZ_OF_FORSAKEN_DEPTHS: Action = Action {
-    plays: &[play(M1608, "1608301 AM_Burst01")],
+    plays: &[WALTZ],
     end_position: Midair,
     empties: &[Forte1],
-    holds: &[&RESOLVING_CHORD],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&CURTAIN_CALL_READY)], ..CHANGE }],
         on_end: Some(start_maestro),
         ..BUFF
     },
-    cast_position: Grounded,
-    ..KIT_ACTION
+    ..presses::WALTZ_OF_FORSAKEN_DEPTHS
 };
 static CURTAIN_CALL: Action = Action {
-    plays: &[play(M1608, "1608302 AM_Burst_NomalEnd")],
+    plays: &[CURTAIN],
     end_position: Grounded,
     empties: &[Forte1],
     holds: &[&CURTAIN_CALL_READY],
@@ -203,14 +168,10 @@ static CURTAIN_CALL_SWAP_IN: Action =
 
 static CURTAIN_CALL_BY_ITSELF: Action = on_input(&CURTAIN_CALL, Input::Auto);
 
-static SUITE_OF_QUIETUS: Action =
-    Action { plays: &[play(M1608, "1608401 AM_SkillQte")], lacks: &[&CURTAIN_CALL_READY], ..KIT_ACTION };
 static SUITE_OF_IMMORTALITY: Action = Action {
-    plays: &[play(M1608, "1608402 AM_SkillQte_Pro")],
     empties: &[Forte1],
-    holds: &[&CURTAIN_CALL_READY],
     effect: Effect { on_cast: Some(|f| end_maestro(f, false)), ..BUFF },
-    ..KIT_ACTION
+    ..presses::SUITE_OF_IMMORTALITY
 };
 static UNFINISHED_PIECE: Action = Action {
     name: named("Unfinished Piece"),
@@ -229,31 +190,22 @@ static UNFINISHED_PIECE: Action = Action {
     ..KIT_ACTION
 };
 
-const fn blow(at: i32, mv: f64) -> Bullet {
-    Bullet { at: At::Frame(at), mv: Some(mv), ..BULLET }
-}
-const HECATE_MOVE: Action =
-    Action { node: Node::Liberation, effect: Effect { on_end: Some(hecate_ended), ..BUFF }, ..ACTION };
+const HECATE_MOVE: Action = Action {
+    cast: Cast::None,
+    node: Node::Liberation,
+    effect: Effect { on_end: Some(hecate_ended), ..BUFF },
+    ..ACTION
+};
 const HECATE_1_DEF: Action = Action {
     name: named("Basic - Hecate").stage(1),
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 2,
+    plays: &[play(M1608, "1608931 AM_BurstAttack01")],
     end_skill: Some(40),
-    anim_priority: &[(0, 2), (35, 0)],
-    bullets: &[blow(10, 2784.0)],
     ..HECATE_MOVE
 };
 const HECATE_2_DEF: Action = Action {
     name: named("Basic - Hecate").stage(2),
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 2,
+    plays: &[play(M1608, "1608932 AM_BurstAttack02")],
     end_skill: Some(49),
-    anim_priority: &[(0, 2), (43, 0)],
-    bullets: &[blow(4, 1392.0), blow(22, 1392.0)],
     ..HECATE_MOVE
 };
 static HECATE_1: Action = Action { input: Input::Auto, ..HECATE_1_DEF };
@@ -265,29 +217,19 @@ const ENHANCED: Action = Action {
 const STRINGS_DEF: Action = Action {
     name: named("Enhanced Hecate Strings"),
     input: Input::Auto,
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 4,
+    plays: &[play(M1608, "1608934 AM_BurstSkill03")],
     end_skill: Some(91),
-    anim_priority: &[(0, 4), (90, 0)],
-    bullets: &[blow(26, 10438.0), blow(56, 24355.0)],
     ..ENHANCED
 };
 const WINDS_DEF: Action = Action {
     name: named("Enhanced Hecate Winds"),
     input: Input::Auto,
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 4,
+    plays: &[play(M1608, "1608936 AM_BurstSkill01")],
     end_skill: Some(71),
-    anim_priority: &[(0, 4), (70, 0)],
-    bullets: &[blow(26, 9916.0), blow(56, 23137.0)],
     ..ENHANCED
 };
 const CADENZA_DEF: Action =
-    Action { name: named("Enhanced Hecate Cadenza"), bullets: &[blow(26, 10438.0), blow(56, 24355.0)], ..WINDS_DEF };
+    Action { name: named("Enhanced Hecate Cadenza"), plays: &[play(M1608, "1608937 AM_BurstSkill05")], ..WINDS_DEF };
 static STRINGS: Action = STRINGS_DEF;
 static WINDS: Action = WINDS_DEF;
 static CADENZA: Action = CADENZA_DEF;
@@ -296,7 +238,7 @@ static HBA1: Action = Action {
     name: named("Hecate").stage(1),
     cast: Cast::Basic,
     input: Input::Basic,
-    input_priority: 4,
+    input_priority: 14,
     holds: &[&MAESTRO],
     effect: BUFF,
     ..HECATE_1_DEF
@@ -305,14 +247,14 @@ static HBA2: Action = Action {
     name: named("Hecate").stage(2),
     cast: Cast::Basic,
     input: Input::Basic,
-    input_priority: 5,
+    input_priority: 15,
     after: &[&HBA1],
     holds: &[&MAESTRO],
     effect: BUFF,
     ..HECATE_2_DEF
 };
 const COMMAND: Action = Action {
-    input_priority: 5,
+    input_priority: 15,
     after: &[&HBA2],
     effect: Effect {
         on_cast: Some(|f| {
@@ -327,42 +269,27 @@ static STRINGS_COMMAND: Action = Action {
     name: named("Enhanced Hecate Strings").note("Command"),
     cast: Cast::Basic,
     input: Input::Basic,
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 4,
     holds: &[&MAESTRO, &NOTE_LEFT[0]],
+    plays: STRINGS_DEF.plays,
     end_skill: STRINGS_DEF.end_skill,
-    anim_priority: STRINGS_DEF.anim_priority,
-    bullets: STRINGS_DEF.bullets,
     ..COMMAND
 };
 static WINDS_COMMAND: Action = Action {
     name: named("Enhanced Hecate Winds").note("Command"),
     cast: Cast::Basic,
     input: Input::Basic,
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 4,
     holds: &[&MAESTRO, &NOTE_LEFT[1]],
+    plays: WINDS_DEF.plays,
     end_skill: WINDS_DEF.end_skill,
-    anim_priority: WINDS_DEF.anim_priority,
-    bullets: WINDS_DEF.bullets,
     ..COMMAND
 };
 static CADENZA_COMMAND: Action = Action {
     name: named("Enhanced Hecate Cadenza").note("Command"),
     cast: Cast::Basic,
     input: Input::Basic,
-    element: HAVOC,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    cast_priority: 4,
     holds: &[&MAESTRO, &NOTE_LEFT[2]],
+    plays: CADENZA_DEF.plays,
     end_skill: CADENZA_DEF.end_skill,
-    anim_priority: CADENZA_DEF.anim_priority,
-    bullets: CADENZA_DEF.bullets,
     ..COMMAND
 };
 static HECATE_DODGE: Action = Action {
@@ -581,7 +508,7 @@ static APPARITION: Action = Action {
     ..ACTION
 };
 
-const REINCARNATED_ATTACKS: Trigger = Trigger::Action(&[&FATE_AND_FINALITY, &MURMURS_IN_A_HAUNTING_DREAM]);
+const REINCARNATED_ATTACKS: Trigger = Trigger::Action(&[&MOVEMENT_OF_FATE_AND_FINALITY, &MURMURS_IN_A_HAUNTING_DREAM]);
 static S1: Effect = Effect {
     name: "Phrolova S1: A Key to Netherworld's Secrets",
     rows: rows(&[sequence(1), buff(1608310001)]),
@@ -617,17 +544,7 @@ static S3: Effect = Effect {
     }),
     ..B1608.buff(1608330001).worn()
 };
-static S4_TEAM: Effect = Effect {
-    name: "Phrolova S4: A Torch Illuminating the Path",
-    ..buffs!(B1608, 1608340002, 1608340003, 1608340004, 1608340005, 1608340006, 1608340007)
-};
-static S4: Effect = Effect {
-    name: "Phrolova S4: A Torch Illuminating the Path",
-    rows: rows(&[buff(1608340001)]),
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[team(&S4_TEAM)], ..CHANGE }],
-    ..PIECE
-};
-static S5: Effect = Effect { name: "Phrolova S5: A Forked Road in Fate's Heartland", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Phrolova S6: A Night to Depart From Eternal Rest",
     rows: rows(&[sequence(6), buff(1608360001), buff(1608360002), buff(1608360003)]),
@@ -676,17 +593,17 @@ fn rotations(sequence: usize) -> Vec<Vec<Word>> {
     let early = if sequence < 2 { BA3.hit(1) } else { BA3.insta() };
     let finish = || {
         rotation![
-            FATE_AND_FINALITY,
+            MOVEMENT_OF_FATE_AND_FINALITY,
             WHISPERS_IN_A_FLEETING_DREAM,
-            FATE_AND_FINALITY,
+            MOVEMENT_OF_FATE_AND_FINALITY,
             SCARLET_CODA,
             WALTZ_OF_FORSAKEN_DEPTHS,
             UNFINISHED_PIECE
         ]
     };
     let quick_basics = || rotation![BA1, BA2, BA3.insta(), DODGE];
-    let quick_fate = || rotation![FATE_AND_FINALITY.commit(0), DODGE];
-    let fate_and_echo = || rotation![FATE_AND_FINALITY, NM_HECATE];
+    let quick_fate = || rotation![MOVEMENT_OF_FATE_AND_FINALITY.commit(0), DODGE];
+    let fate_and_echo = || rotation![MOVEMENT_OF_FATE_AND_FINALITY, NM_HECATE];
     let hecate_done = gone(&HECATE_ENHANCED).named("Enhanced Hecate");
     let visit = |middle: Vec<Vec<Word>>| {
         let opener = rotation![SWAP_IN, BA2.wait_for(hecate_done), early, NM_HECATE];

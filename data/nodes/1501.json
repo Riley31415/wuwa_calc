@@ -1,0 +1,18 @@
+{
+  "name": "Rover: Spectro",
+  "S1": {"name": "Odyssey of Beginnings", "rows": [1502901001]},
+  "S2": {"name": "Microcosmic Murmurs", "rows": [1502902001]},
+  "S3": {"name": "Visages of Dust", "rows": [1502903001]},
+  "S4": {"name": "Resonating Lamella", "rows": [1502904001]},
+  "S5": {"name": "Temporal Virtuoso", "rows": [1502905001]},
+  "S6": {"name": "Echoes of Wanderlust", "rows": [1502906001]},
+  "I1": {"name": "Reticence"},
+  "I2": {"name": "Silent Listener"},
+  "normal": {"name": "Vibration Manifestation"},
+  "skill": {"name": "Resonating Slashes"},
+  "liberation": {"name": "Echoing Orchestra"},
+  "intro": {"name": "Waveshock"},
+  "outro": {"name": "Instant", "rows": [2002100731, 2002200110]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "World in a Grain of Sand"}
+}

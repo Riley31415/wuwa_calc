@@ -11,6 +11,7 @@ use crate::weapons::pistol::THE_LAST_DANCE;
 use crate::weapons::standard::{CADENZA, PHASIC_HOMOGENIZER, STATIC_MIST};
 
 presses!(1204, aiming: never, skill(1204040): never, skill(1204062): never);
+pieces!(1204);
 
 static HA: Action = Action {
     plays: &[play(M1204, "1204040 AimShot_Attack_Montage 瞄准蓄力完成").later(47)],
@@ -116,21 +117,13 @@ static BURNING_RHAPSODY: Effect = Effect {
     ..BUFF
 };
 
-static HARMONIC_CONTROL: Effect =
-    Effect { name: "Inherent: Harmonic Control", when: Trigger::Action(&[&FURY_FUGUE]), ..B1204.buff(1204080003) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Harmonic Control",
-    rows: rows(&[buff(1204080001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&PASSIONATE_VARIATION]), gives: &[own(&HARMONIC_CONTROL)], ..CHANGE }],
-    ..PIECE
-};
 static VIBRATO: Effect = Effect {
     name: "Inherent: Rhythmic Vibrato",
     duration: Duration::By(|f, _| f.left(f.team(), &BURNING_RHAPSODY)),
     when: MARCATOS,
     ..B1204.buff(1204090002)
 };
-static INHERENT_2: Effect = Effect { name: "Inherent: Rhythmic Vibrato", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static MORTEFI_OUTRO: Effect = Effect { name: "Mortefi: Outro", ..B1204.buff(2002200811) };
 
@@ -147,32 +140,8 @@ static S1: Effect = Effect {
     }),
     ..PIECE
 };
-static S2_GAP: Effect = Effect {
-    name: "Mortefi S2: Hypocritical Hymn (cooldown)",
-    rows: rows(&[buff(1204020001)]),
-    duration: B1204.cooldown(1204020001),
-    ..BUFF
-};
-static S2: Effect = Effect {
-    name: "Mortefi S2: Hypocritical Hymn",
-    rows: rows(&[buff(1204020001), buff(1204020002)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Cast(&[Cast::Echo]), Trigger::Not(&Trigger::Held(&S2_GAP))]),
-        gives: &[own(&S2_GAP)],
-        gains: &[(Energy, 1000.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S3: Effect = Effect {
-    name: "Mortefi S3: Flaming Recitativo",
-    rows: rows(&[buff(1204030002), buff(1204030003)]),
-    stats: &[B1204.line(1204030003)],
-    when: MARCATOS,
-    sleeps: B1204.sleeps(1204030003),
-    ..PIECE
-};
-static S4: Effect = Effect { name: "Mortefi S4: Cathartic Waltz", ..PIECE };
+static S2: Effect = pieces::S2;
+static S4: Effect = pieces::S4;
 static S5: Effect = Effect {
     name: "Mortefi S5: Funerary Quartet",
     rows: rows(&[buff(1204050001), buff(1204050002)]),
@@ -185,13 +154,6 @@ static S5: Effect = Effect {
     when: Trigger::Action(&[&FUNERARY_MARCATO]),
     ..PIECE
 };
-static S6: Effect = Effect {
-    name: "Mortefi S6: Apoplectic Instrumental",
-    rows: rows(&[buff(1204060001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&VIOLENT_FINALE]), gives: &[team(&S6_TEAM_ATK)], ..CHANGE }],
-    ..PIECE
-};
-static S6_TEAM_ATK: Effect = Effect { name: "Mortefi S6: Apoplectic Instrumental", ..B1204.buff(1204060002) };
 
 pub static MORTEFI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1204, "Mortefi") };
 

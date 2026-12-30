@@ -19,6 +19,7 @@ presses!(
     tag(481974939): always,
     tag(726762077): always,
 );
+pieces!(1307);
 
 static MINOR_YANG: Effect = Effect { name: "Buling: Minor Yang", rows: rows(&[buff(1307300021)]), ..BUFF };
 static MINOR_YIN: Effect = Effect { name: "Buling: Minor Yin", rows: rows(&[buff(1307300022)]), ..BUFF };
@@ -341,11 +342,9 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static S3: Effect = Effect { name: "Buling S3", ..PIECE };
-static S4: Effect =
-    Effect { name: "Buling S4", rows: rows(&[buff(13079000401)]), stats: &[B1307.line(13079000401)], ..PIECE };
-static S5: Effect = Effect { name: "Buling S5", ..PIECE };
-static S6: Effect = Effect { name: "Buling S6", ..PIECE };
+static S3: Effect = pieces::S3;
+static S5: Effect = pieces::S5;
+static S6: Effect = pieces::S6;
 
 pub static BULING_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS6,

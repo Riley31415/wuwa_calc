@@ -1,0 +1,19 @@
+{
+  "name": "Qingxiao",
+  "S1": {"name": "Like Clouds That Meet and Drift Apart", "rows": [1413701101, 1413701102, 1413701605]},
+  "S2": {"name": "Like Petals That Fall Without a Sound", "rows": [1413701201, 1413701304]},
+  "S3": {"name": "Dreams Fade, Sword Abides", "rows": [1413701301]},
+  "S4": {"name": "Wherever the Road Leads, Side by Side", "rows": [1413701401]},
+  "S5": {"name": "Cold Steel That Longs to Warm the Snow", "rows": [1413701501, 14130156]},
+  "S6": {"name": "Cleanse This Tarnished Age, Till All Runs Clear", "rows": [1413701601, 1413701602]},
+  "I1": {"name": "Sea of Thought, World of Dust", "rows": [1413700501, 1413700503, 1413700504, 1413700507, 1413700514]},
+  "I2": {"name": "To Know, To Banish", "rows": [1413700551, 1413700552]},
+  "normal": {"name": "Strings to Steel"},
+  "skill": {"name": "Severing Note"},
+  "liberation": {"name": "Billows Beneath Heaven"},
+  "intro": {"name": "Tonality Shift"},
+  "outro": {"name": "Lingering Song", "rows": [2002205101]},
+  "tuneBreak": {"name": "Draw and Sunder"},
+  "forte": {"name": "Formless Heart Sword"},
+  "born": {"rows": [1413700101, 1413700201, 1413700401, 1413700411, 1413700601, 14130057, 14130069, 14130070, 14130022, 14130073, 14130077, 14130078, 1413700012, 14130013, 14130051, 14130056, 14130063, 14130065, 14130066, 14130079, 1413701502]}
+}

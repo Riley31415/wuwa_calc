@@ -1,0 +1,20 @@
+{
+  "name": "Camellya",
+  "S1": {"name": "Somewhere No One Travelled", "rows": [1603803001, 1603803006]},
+  "S2": {"name": "Calling Upon the Silent Rose", "rows": [1603805001]},
+  "S3": {"name": "A Bud Adorned by Thorns", "rows": [1603806001, 1603806002]},
+  "S4": {"name": "Roots Set Deep In Eternity", "rows": [1603807001]},
+  "S5": {"name": "Infinity Held in Your Palm", "rows": [1603808001]},
+  "S6": {"name": "Bloom For You Thousand Times Over", "rows": [1603809001, 1603809003]},
+  "I1": {"name": "Seedbed", "rows": [1603801002]},
+  "I2": {"name": "Epiphyte"},
+  "normal": {"name": "Burgeoning"},
+  "skill": {"name": "Valse of Bloom and Blight"},
+  "liberation": {"name": "Fervor Efflorescent"},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "intro": {"name": "Everblooming"},
+  "outro": {"name": "Twining", "rows": [2002100731, 2002202410, 2002202421]},
+  "forte": {"name": "Vegetative Universe"},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [1603000000, 1603100016, 1603600000, 1603600004, 1603600100, 1603600202, 1603660003, 1603700001, 1603802002, 1603900003, 1603901003, 1603902003, 1603904001, 1603906000, 1603906005, 1603906006, 1603906007, 1603906008, 1603906009, 1603906010, 1603906011, 1603906012, 1603906013, 1603906014, 1603906019, 1603906020, 1603906062, 1603930002]}
+}

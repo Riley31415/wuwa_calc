@@ -1,0 +1,18 @@
+{
+  "name": "Rover: Havoc",
+  "S1": {"name": "Cryptic Insight", "rows": [1604004000]},
+  "S2": {"name": "Waning Crescent", "rows": [1604005000]},
+  "S3": {"name": "Surging Resonance", "rows": [1604006000]},
+  "S4": {"name": "Annihilated Silence", "rows": [1604007000]},
+  "S5": {"name": "Aeon Symphony", "rows": [1604008000]},
+  "S6": {"name": "Ebbing Undercurrent", "rows": [1604009000]},
+  "I1": {"name": "Metamorph", "rows": [1604002000]},
+  "I2": {"name": "Bleak Crescendo", "rows": [1604003000]},
+  "normal": {"name": "Tuneslayer"},
+  "skill": {"name": "Wingblade"},
+  "liberation": {"name": "Deadening Abyss"},
+  "intro": {"name": "Instant of Annihilation"},
+  "outro": {"name": "Soundweaver", "rows": [2002100731, 2002201820]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Umbra Eclipse"}
+}

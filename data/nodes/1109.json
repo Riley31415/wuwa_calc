@@ -1,0 +1,19 @@
+{
+  "name": "Lucilla",
+  "S1": {"name": "Distant Noon", "rows": [1109600101]},
+  "S2": {"name": "Slumbering Moonlight", "rows": [1109600201]},
+  "S3": {"name": "Days Fade Unheard", "rows": [1109600301]},
+  "S4": {"name": "The Past Fades Into Silence", "rows": [1109600401]},
+  "S5": {"name": "Time is Like a Stream", "rows": [1109600501]},
+  "S6": {"name": "Gazing In the Mist of Time", "rows": [1109600601, 1109600611]},
+  "I1": {"name": "Slow Motion", "rows": [1109503001]},
+  "I2": {"name": "Remembrance", "rows": [1109503002]},
+  "normal": {"name": "Snapshot"},
+  "skill": {"name": "Phantom Frame"},
+  "liberation": {"name": "Clear As Day"},
+  "intro": {"name": "Clip It"},
+  "outro": {"name": "Montage", "rows": [2002204401]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Memory Palace"},
+  "born": {"rows": [1109201005, 1109502028, 1109101005, 1109101003, 1109502025, 1109201004, 1109401009, 1109501006, 1109501013, 1109502001, 1109502015, 1109502029, 1109600603, 1109600605, 1109600606, 1109600607]}
+}

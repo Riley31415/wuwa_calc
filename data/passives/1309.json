@@ -1,0 +1,7 @@
+{
+  "1309100101": {"on": "hit", "when": [["target", "tag", -733449348], ["bullet", 1309011010]], "gives": [1309100100]},
+  "1309200004": {"on": "clear show target", "when": [["tag", -1384309247]], "to": "aimed at", "takes": [1309200001, 1309200002, 1309200003]},
+  "1309200005": {"on": "show target", "when": [["tag", -1384309247], ["unread", "IsHardLock"]], "to": "aimed at", "gives": [1309200001]},
+  "1309500006": {"on": "damage", "when": [["value", "CounterType", "==", 1], ["damage", 1309101013]], "does": [{"to": "target", "gives": [1309500001]}, {"gives": [1309500002, 1309500005]}]},
+  "1309600007": {"on": "bar", "about": ["forte2"], "when": [["value", "OldValue", "!=", 0], ["forte2", "==", 0]], "takes": [1309600005]}
+}

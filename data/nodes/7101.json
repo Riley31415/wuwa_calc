@@ -1,0 +1,10 @@
+{
+  "name": "Waybreaker",
+  "normal": {"name": "Kinetic Fusion"},
+  "skill": {"name": "Kinetic Resonance"},
+  "liberation": {"name": "Resonance Overrun"},
+  "intro": {"name": "Assault Vent"},
+  "forte": {"name": "Resonance Circuit"},
+  "outro": {"name": "Assault Surge", "rows": [2002206301]},
+  "tuneBreak": {"name": "Frequency Shock"}
+}

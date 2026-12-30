@@ -1,0 +1,20 @@
+{
+  "name": "Yinlin",
+  "S1": {"name": "Morality's Crossroads", "rows": [1302901001]},
+  "S2": {"name": "Ensnarled by Rapport", "rows": [1302902001]},
+  "S3": {"name": "Unyielding Verdict", "rows": [1302903001]},
+  "S4": {"name": "Steadfast Conviction", "rows": [1302904001]},
+  "S5": {"name": "Resounding Will", "rows": [1302905001]},
+  "S6": {"name": "Pursuit of Justice", "rows": [1302906001]},
+  "I1": {"name": "Pain Immersion"},
+  "I2": {"name": "Deadly Focus"},
+  "normal": {"name": "Zapstring's Dance"},
+  "skill": {"name": "Magnetic Roar"},
+  "liberation": {"name": "Thundering Wrath"},
+  "intro": {"name": "Raging Storm"},
+  "outro": {"name": "Strategist", "rows": [2002100731, 2002201710]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Chameleon Cipher"},
+  "matrix": {"rows": [9102000102, 9102000201]},
+  "born": {"rows": [1302101090, 1302190030, 1302190040, 1302911001, 1302912001]}
+}

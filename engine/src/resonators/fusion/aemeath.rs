@@ -20,8 +20,10 @@ presses!(
     tag(-544204870): never,
     tag(247622984): never,
     above(1000): never,
+    tag(-844145458): [UNBOUND, Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     ..AEMEATH_ACTION
 );
+pieces!(1210);
 
 static AEMEATH_FORM: Effect = Effect { name: "Aemeath: Aemeath Form", rows: rows(&[buff(1210011002)]), ..BUFF };
 static MECH_FORM: Effect = Effect { name: "Aemeath: Mech Form", rows: rows(&[buff(1210011001)]), ..BUFF };
@@ -81,7 +83,7 @@ const LAYS_IN_S3: &[Bullet] = &[Bullet {
 }];
 
 static BA1: Action = Action { lacks: &[&FINALE_ENDING], ..presses::BA1 };
-static BA3: Action = Action { after: &[&BA2, &TUNE_BREAK], bullets: LAYS, ..presses::BA3 };
+static BA3: Action = Action { bullets: LAYS, ..presses::BA3 };
 static BA4: Action = Action { bullets: LAYS, effect: GIVES_DUO, ..presses::BA4 };
 const CHARGED: Action = Action {
     input: Input::BasicHold,
@@ -371,9 +373,7 @@ static OVERDRIVE: Action = Action {
 static FINALE: Action = Action {
     input: Input::Liberation,
     also: &[Input::Skill],
-    needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     casts: &[(Forte3, -4.0)],
-    holds: &[&UNBOUND],
     effect: Effect { at_cast: &[TO_AEMEATH, Change { gives: &[own(&FINALE_ENDING)], ..CHANGE }], ..BUFF },
     ..presses::FINALE
 };
@@ -672,15 +672,7 @@ static S2: Effect = Effect {
     ],
     ..PIECE
 };
-static S3: Effect = Effect {
-    name: "Aemeath S3: Fervor Sightly Burns Bright as New",
-    rows: rows(&[sequence(3)]),
-    pays: &[
-        Pay { when: Trigger::Action(&[&FINALE]), stats: &[B1210.line(sequence_skill(3, 12101202))], ..PAY },
-        Pay { when: Trigger::Action(&[&OVERDRIVE]), stats: &[B1210.line(sequence_skill(3, 12101201))], ..PAY },
-    ],
-    ..PIECE
-};
+static S3: Effect = pieces::S3;
 static S4: Effect = Effect {
     name: "Aemeath S4: Ethereal Waltz on Binary Tides",
     rows: rows(&[buff(1210064002)]),
@@ -702,7 +694,7 @@ static ETHEREAL_WALTZ: Effect = Effect {
     name: "Aemeath S4: Ethereal Waltz on Binary Tides",
     ..buffs!(B1210, 1210064003, 1210064004, 1210064005, 1210064006, 1210064007, 1210064008)
 };
-static S5: Effect = Effect { name: "Aemeath S5: Voyage to the Astral Shore", ..PIECE };
+static S5: Effect = pieces::S5;
 // The 140 UniqueAmp1 is a fixed 80%/275% crit averaged out (0.2 + 0.8 x 2.75 = 2.4): Tune Rupture DMG has no subtype to
 // scope a crit to.
 static S6: Effect = Effect {
@@ -738,7 +730,7 @@ fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
     let body = rotation![
         SONGS_ACROSS_THE_UNIVERSE,
         SIGILLUM,
-        BA3_OTHERWISE,
+        BA3,
         BA4,
         OVERDRIVE,
         MECH2,

@@ -1,9 +1,10 @@
-# Gear and buffs: gear/, buffs/ and passives/
+# Gear, buffs and nodes: gear/, buffs/, passives/ and nodes/
 
-What `extract/data/gear/` holds of the mainslot echoes, sonata sets and weapons, and `extract/data/buffs/` and `passives/` of the
-resonators' own buffs. The calculator writes every buff's behaviour in Rust: the files have what always holds, and each buff's numbers
-without its conditions. How the engine reads them: `docs/engine/data.md`. The data export writes them: how, and what it can't read, is its
-`docs/calc/gear.md`; `gear.py`, `buffs.py` and `rows.py` below are in its `calc_export/engine/`.
+What `data/gear/` holds of the mainslot echoes, sonata sets and weapons, and `data/buffs/` and `passives/` of the
+resonators' own buffs, and `data/nodes/` of what each of their sequences, inherents and talents gives. The calculator writes every buff's
+behaviour in Rust so far: of gear the files have what always holds and each buff's numbers without its conditions, of the resonators
+also what sets a row off, what it asks for and what it does (# what a row does). How the engine reads them: `docs/engine/data.md`. The data export writes them: how, and what it can't read, is its
+`docs/calc/gear.md`; `Gear.cs`, `buffs/` and `shared/Rows.cs` below are in its `calc_export/calcdata/`.
 
 What a row means is a rule of the game: the code reference's `docs/game/buffs.md`.
 
@@ -25,13 +26,14 @@ among them: the keys of a resonator's row (# resonators) less what it pays. A ro
   by rank would be `{"ranks": [..]}`: none does
 - `extends` is how much longer a row makes what is left of the buffs it names, `upTo` the most it leaves
 - `unread` says why a row or a passive was not read: a passive that does something other than give a buff, or a row that
-  is named and is not in the export. The calculator has such a time by hand (`docs/kits.md` # weapons). The export does not follow a weapon's `OverflowEffects`, nor what a passive's
-  `Customize` script gives, so those rows' times are missing
+  is named and is not in the export. The calculator has such a time by hand (`docs/kits.md` # weapons). The rows given past a buff's most stacks
+  (`OverflowEffects`) and by a passive's script (`Customize`) are followed, the script itself still `unread`
+- An echo's rows are also those that the skill calling it gives, where that skill calls this echo alone (Mech Abomination)
 - What a row pays is not there, only in `--show`: an entry's `buffs`
 
 ## Resonators
 
-`extract/data/buffs/<resonator id>.json` has one entry for each buff row that stays on somebody or gives a stat: `stats` (`[stat,
+`data/buffs/<resonator id>.json` has one entry for each buff row that stays on somebody or gives a stat: `stats` (`[stat,
 value]`, with the one type of hit it is for), `seconds`, `stacks`, `expiresBy` and `lostOnSwap`, each only where it says
 something. With `stacks`, the stat is paid for each. A row that pays none but stays on somebody (a state, a mark, a
 trigger) is there with `"stats": []`.
@@ -60,7 +62,7 @@ some buffs) and `recharges`. They stand beside `stats`.
   `add`ed to the cooldown, or the cooldown `times` this, (its own + every `add`) x every `times`, read as the cooldown
   starts (**C#** `CharacterSkillCdComponent.CalcExtraEffectCd`), and `charges` more of them (**C#**
   `ExtraEffectAddSkillLimitCount`). A row given for an instant that takes time off a cooldown that is running
-  (`CdReduceExecution`) is not in the file, as no instant row that pays no stat is
+  (`CdReduceExecution`) says `cuts` (# what a row does)
 
 - How the game works out a value from another is **C#** `BaseAttributeComponent.EvaluateModifiers` for a row's own policy
   and `ModifierCalculator.CalculateValue` for a snapshot. `most` is the row's own number: the client holds all of a row's
@@ -77,12 +79,12 @@ some buffs) and `recharges`. They stand beside `stats`.
   (`ExtraEffectCD`, `ExtraEffectCdForTarget`). A trigger that launches a bullet has at least 0.5 s, whatever its row says
   (**C#** `ExtraEffectLibrary`)
 - Every time is in the game's seconds, as its row has it
-- **A passive's cooldown is in `extract/data/passives/`**, by the passive's id: `cooldown`, `cooldownPerTarget` or
-  `cooldownPerAttacker`, by whose it is (`CDType`). Only passives that have one are there. They have a file of their own
+- **A passive's cooldown is in `data/passives/`**, by the passive's id: `cooldown`, `cooldownPerTarget` or
+  `cooldownPerAttacker`, by whose it is (`CDType`), with what sets it off and what it does. They have a file of their own
   because a passive and a buff can have the same id, and some passives are given by no buff
 - A cooldown the game keeps as a buff that lasts (a tag no press is allowed with) is that buff's `seconds`
-- `lostOnSwap`: its giver or its holder leaving the field is enough to end it, whatever else they hold (`rows.py`
-  `lost_on_swap`). A row that is only put to sleep does not count. Some go later than the swap itself (the code reference's
+- `lostOnSwap`: its giver or its holder leaving the field is enough to end it, whatever else they hold (`LostOnSwap`
+  in `shared/Rows.cs`). A row that is only put to sleep does not count. Some go later than the swap itself (the code reference's
   `docs/game/buffs.md` # when it ends): `--show` has the tags
 - **`works`: what has to be so for it to work.** Without, the game keeps it held and asleep (`docs/engine/fight.md` #
   asleep): **C#** `BaseBuffComponent.CheckActivate`, from the row's ongoing tags and the kinds 5 to 8 and 13 to 16 of its
@@ -100,10 +102,10 @@ some buffs) and `recharges`. They stand beside `stats`.
   row that has only that is there for it
 - `waking`: what its ticks do as it wakes (`PeriodicInhibitionPolicy`): one 0.02 s later (`atOnce`) or a period later
   (`restarts`). Without it a tick comes when it would have all the same: the rhythm runs on asleep
-- **The file has no other condition**: the calculator's kit writes what gives the buff and when it works.
-  `--show` prints what each row asks for, and a run ends with how many were not read, by why
+- `works` is what keeps a held row awake. What a row asks for as it is given, or as it answers, is `needs` and `when` (# what a
+  row does). A run ends with how many were not read, by why
 - Left out: the rows of other game modes, told by their tags, and an instant row, which is on nobody, but where it pays
-  a stat
+  a stat or does something. An instant row has no `stats` where it pays none
 - An unkeyed amplify on its target (`DamageAmplifyOnBeHit`) is an `Amp`, as one on the attacker is (the code reference's
   `docs/game/skills.md`)
 - **A sequence that has its moves deal by other damage rows** is `"S5": MulMv`: the one percentage that gives every such
@@ -113,3 +115,73 @@ some buffs) and `recharges`. They stand beside `stats`.
 - **Every row in a kit's own ids counts**, named by something or not, since nothing in the client says that a row is in
   use (the code reference's `docs/game/buffs.md` # which rows are in use). A mode's row without a tag of the mode slips in the
   same way: ids of the form xx999xxx, xx095xxx, xx912xxx and xx666xxx are mostly roguelike ones
+
+## What a row does
+
+Beside its stats and times, a row of a resonator's `buffs/` or `passives/` says what sets it off, what has to hold then and what it does. Read
+from the row's effect (`ExtraEffectID` and its parameters), its execution fields and, for a passive, its `Trigger*` and `SkillAction*` fields
+(calcdata's `buffs/Acts.cs`; its formulas `buffs/Formula.cs`). Each field is there only where it says something. An id written twice, or
+`[id, n]`, is that many stacks.
+
+**What sets it off**
+
+| key | |
+| --- | --- |
+| `on` | the event: `hit`, `struck`, `cast`, `end` (of a skill), `intro`, `outro`, `counter`, `kill`, `bar`, `tag`, `untag`, `damage`, `heals`, `inflicts`, `tick` (its own period), `gone` (as the row leaves), `event` and the like. None is as the row is given |
+| `about` | which bar, tag, buff or event `on` is of |
+| `by` | who sets it off where not its holder: `team`, `enemy` |
+| `when` | what has to hold: a list whose every entry has to (the words below). Without `on` it is what a stat is paid for |
+| `needs` | what has to hold for the row to be given at all, in the shape of `works` |
+| `chance`, `triggerChance` | of being given, of answering |
+| `whose`, `whileThere`, `ifNew`, `groups`, `mostPerEcho` | whose bar is watched; what it gives leaves as `when` stops holding; only the first stack; the counts of all are needed; answers for each echo |
+
+**What it does**
+
+| key | |
+| --- | --- |
+| `gives`, `takes` | buffs, by their rows. `ifHeld`: only stacks of one that is there. `asMany`: as many as it takes. `takesAllBut`: every one but these |
+| `gains` | `[bar, n]`, with `set`, `of its most`, `of itself`, `of` another bar and what bounds that, or `by ER` |
+| `plays` | `["damage", row]` or `["bullet", id]`, each a key of `actions/` or a row of `bullets/` |
+| `casts` | skills |
+| `cuts` | takes `seconds` or a `share` off a cooldown that is running, of `skills` or `genres` |
+| `cools` | puts a skill on a cooldown: `[skill, seconds]` |
+| `extendsBuffs` | makes what is left of these longer by `extends` seconds or `extendsTimes` as long, `atLeast` and `upTo` as its bounds |
+| `raisesStacks`, `ticks`, `clears`, `clearsBullets`, `passives` | raises the most stacks of a buff; makes one tick now; removes those with a tag; removes bullets; the passives it stands for |
+| `byStack` | one of these for each number of stacks, the last for more |
+| `does` | several of these to different ones, each with its `to` |
+| `to` | whom it is done to where not its holder: `target`, `giver`, `attacker`, `team`, `next` (who comes on), `incoming`, `outgoing`. `within` is how near, in cm |
+| `summon` | what a summon of its holder gets |
+| `runsOut`, `cutShort`, `overflows` | rows given as it runs out, is taken early, or is given past its most |
+| `effect`, `given`, `low`, `high`, `calls`, `signals` | an effect or a call there is no word for, as the game has it |
+| `nothing` | it does nothing a fight of the calculator's has, and what that is |
+
+**How it is held**: `team` (all of them), `one` (the team as one), `passes` (whoever is on the field in turn), `summoner`; `starts` and
+`adds` its stacks at first and each time after; `spends` what it loses as it answers; `ends` what takes it off, in the shape of `works`; `refuses` the
+tags it keeps out; `emptiedBySpill`, `leavesWithGiver`, `bindsTeam`, `shield`; `also` its related rows that pay nothing.
+
+**The words of `when`** are those of `inputs/` ([inputs.md](inputs.md) # a file) and these, one vocabulary in `buffs/`, `passives/` and `actions/`:
+
+| entry | met when |
+| --- | --- |
+| `["skill", ids..]`, `["genre", ..]`, `["type", ..]`, `["element", ..]`, `["subtype", ..]`, `["damage", rows..]`, `["bullet", ids..]`, `["bullet tag", ..]` | the cast or the hit is one of these |
+| `["stacks", id, from, to]` | a buff has so many |
+| `["concerto", ..]`, `["hp", ..]`, `["forte1", ..]` | as the bars of `inputs/` |
+| `["crit"]`, `["monster", ..]`, `["is", who, who]`, `["apart", who, who, sign, cm]`, `["flag", ..]` | the hit crits; what is hit; two are the same; how far; a flag of the hit |
+| `["value", text, sign, n]` | a value of the event there is no word for, by the game's name |
+| `["any", ..]`, `["all", ..]`, `["not", ..]`, `["never"]`, `["unread", text]` | as they say |
+
+`not`, then whose it is (`target`, `giver`, `attacker`, `incoming`, `outgoing`), stand before the word in the same list: `["not", "target", "tag", id]`.
+
+## The parts of a resonator
+
+`data/nodes/<resonator id>.json` has `S1` to `S6`, `I1`, `I2` and the talents (`normal`, `skill`, `liberation`, `intro`, `forte`, `outro`,
+`tuneBreak`), each with its name and `rows`: the buffs it gives for good once it is unlocked. What a row does is in `buffs/`. `matrix` are the
+rows of a game mode's own that the client gives with the kit, `born` those the role has from the start, by which rule is the code
+reference's (its export's `births.json`).
+
+- **A node does its work in one of two ways**: its row does something itself, or it only grants a tag that something else asks for: another
+  row's `works`, `needs` or `when`, a play or what it gives (`when`), an input. Under that tag in `tags/`, `buffs` names the node's row
+- A sequence names its rows in the game's tables, and so do most inherents. `"by": "tag"` marks an inherent that names none and whose row was
+  known by the tag it grants, numbered in the order of the tree. One with neither has no `rows`: what it does is among `born`, and nothing says where
+- A tag that no file asks for is asked by code: an ability's graph (Zhezhi's S5), a bullet's own allowed tags, a damage row's variables.
+  `look.py <kit> who <tag>` says which

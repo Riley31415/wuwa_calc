@@ -1,0 +1,19 @@
+{
+  "name": "Jingran",
+  "S1": {"name": "Yin and Yang in Harmony, the Ultimate Law of Being", "rows": [1212900101]},
+  "S2": {"name": "A Solitary Lantern, Across Lands Shade-Trodden", "rows": [1212900201, 1212900204]},
+  "S3": {"name": "World's Course Shifts, Each to Their Rightful Paths", "rows": [1212900301, 1212900302]},
+  "S4": {"name": "Where Reality Meets Illusion, Where Living Meet Dead", "rows": [1212900401, 1212900402]},
+  "S5": {"name": "Ends Return to Beginnings, Truth of Life Laid Bare", "rows": [1212900501, 1212900508]},
+  "S6": {"name": "As Favors and Feuds Fade, New Stories Await", "rows": [1212900601, 1212900602]},
+  "I1": {"name": "Hark the Dust"},
+  "I2": {"name": "Trace the Vestige", "rows": [1212900813]},
+  "normal": {"name": "Edge of Life and Death"},
+  "skill": {"name": "Malevolent Encounter"},
+  "liberation": {"name": "Burial of Thousand Souls"},
+  "intro": {"name": "Question the Tombs"},
+  "outro": {"name": "Rising Fortune and Ebbing Evil", "rows": [1212900803, 2002205201]},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "forte": {"name": "Upstream Along Santu"},
+  "born": {"rows": [1212000001, 1212000007, 1212200001, 1212200004, 1212200007, 1212900001, 1212900102, 1212900202, 1212900203, 1212900205, 1212900701, 1212900706, 1212900753, 1212900804, 1212900807, 1212900814, 1212900820]}
+}

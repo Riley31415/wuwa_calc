@@ -1,0 +1,18 @@
+{
+  "name": "Encore",
+  "S1": {"name": "Wooly's Fairy Tale", "rows": [1203901001]},
+  "S2": {"name": "Sheep-counting Lullaby", "rows": [1203902001]},
+  "S3": {"name": "Fog? The Black Shores!", "rows": [1203903001]},
+  "S4": {"name": "Adventure? Let's go!", "rows": [1203904001]},
+  "S5": {"name": "Hero Takes the Stage!", "rows": [1203905001]},
+  "S6": {"name": "Woolies Save the World!", "rows": [1203906001]},
+  "I1": {"name": "Angry Cosmos", "rows": [1203802001]},
+  "I2": {"name": "Woolies Cheer Dance", "rows": [1203801001]},
+  "normal": {"name": "Wooly Attack"},
+  "skill": {"name": "Flaming Woolies"},
+  "liberation": {"name": "Cosmos Rave"},
+  "intro": {"name": "Woolies Helpers"},
+  "outro": {"name": "Thermal Field", "rows": [2002100731, 2002201110]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Black & White Woolies"}
+}

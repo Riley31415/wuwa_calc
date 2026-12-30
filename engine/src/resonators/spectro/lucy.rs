@@ -13,6 +13,8 @@ use crate::weapons::battlepass::SOLAR_FLAME;
 use crate::weapons::pistol::SPECTRAL_TRIGGER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
+pieces!(1511);
+
 const FULL_BAR: f64 = 10000.0;
 const LUCY_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 const LOCKED_THREAD: Action = Action { input_priority: 1, ..LUCY_ACTION };
@@ -435,13 +437,7 @@ static DATA_CRASH: Action = Action {
     ..LUCY_ACTION
 };
 
-static S1: Effect = Effect {
-    name: "Lucy S1: The Moon, a Ticket, and a Dream",
-    rows: rows(&[buff(1511900001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&OUTDATED_HALLUCINATION_INTRO]), gives: &[own(&S1_ATK)], ..CHANGE }],
-    ..PIECE
-};
-static S1_ATK: Effect = Effect { name: "Lucy S1: The Moon, a Ticket, and a Dream", ..B1511.buff(1511730002) };
+static S1: Effect = pieces::S1;
 static S2: Effect = Effect {
     name: "Lucy S2: The Blackwall, the Past, the Escape",
     rows: rows(&[buff(1511900002)]),
@@ -486,7 +482,7 @@ static S4_TEAM: Effect = Effect {
     name: "Lucy S4: No Living Legends in Night City",
     ..buffs!(B1511, 1511940002, 1511940003, 1511940004, 1511940005, 1511940006, 1511940007)
 };
-static S5: Effect = Effect { name: "Lucy S5: A Broken Path to Hell", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Lucy S6: I Really Want to Stay At Your House",
     rows: rows(&[buff(1511960002), buff(1511960003)]),
@@ -495,8 +491,8 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Ghost Cyberware", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Function Cracking", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
+static INHERENT_2: Effect = pieces::INHERENT_2;
 static MATRIX: Effect = Effect {
     name: "Lucy: Matrix Buff",
     rows: rows(&[passive(1511710007)]),

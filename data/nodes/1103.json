@@ -1,0 +1,19 @@
+{
+  "name": "Baizhi",
+  "S1": {"name": "Complex Simplicity", "rows": [1103901001]},
+  "S2": {"name": "Silent Tundra", "rows": [1103902001]},
+  "S3": {"name": "Veritas Lux Mea", "rows": [1103903001]},
+  "S4": {"name": "Eternal Verity", "rows": [1103904001]},
+  "S5": {"name": "A Wish Answered", "rows": [1103905001]},
+  "S6": {"name": "Seeker's Devotion", "rows": [1103906001]},
+  "I1": {"name": "Harmonic Range", "rows": [1103801001], "by": "tag"},
+  "I2": {"name": "Stimulus Feedback", "rows": [1103802001], "by": "tag"},
+  "normal": {"name": "Destined Promise"},
+  "skill": {"name": "Emergency Plan"},
+  "liberation": {"name": "Momentary Union"},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "intro": {"name": "Overflowing Frost"},
+  "outro": {"name": "Rejuvinating Flow", "rows": [2002100731, 2002200410]},
+  "forte": {"name": "Cycle of Life"},
+  "born": {"rows": [1103100000]}
+}

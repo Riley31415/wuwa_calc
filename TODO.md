@@ -1,8 +1,8 @@
+#
+
 
 
 # fixing custom and gaps
-fix all kits.md gaps
-fix all pending issues
 move iris moe and wuwalab references to a credits/about page after removing all custom frames
 
 # llm
@@ -12,9 +12,8 @@ instead of damage optimizer, literally compute them all
 test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
 
-
-
 #
+create a better input blueprint simplification scheme
 clean up action fields
 clean up Effect fields
 test if we can use the full damage formula/type fields rather than simplifying amp keys

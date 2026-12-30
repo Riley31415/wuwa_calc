@@ -16,6 +16,7 @@ presses!(
     tag(1896584801): never,
     ..SIGRIKA_ACTION
 );
+pieces!(1412);
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static DECIPHER: Effect = Effect {
@@ -413,7 +414,6 @@ static ANY_SCHEMATA: Action = Action {
 
 static LEARN_MY_TRUE_NAME: Action = Action {
     cast: Cast::Skill,
-    node: Node::Forte,
     casts: &[(Forte2, -100.0)],
     effect: Effect {
         on_cast: Some(|f| {
@@ -527,11 +527,6 @@ static VITALITY_SPENT: Effect = Effect {
 };
 static SOLISKIN_ECHOES: Effect = Effect { rows: rows(&[buff(1412999995), passive(1412999995)]), ..BUFF };
 
-static S1: Effect = Effect {
-    name: "Sigrika S1: The Gleam Meant for Radiance",
-    when: Trigger::Action(RUNE_PRESSES),
-    ..B1412.buff(sequence(1)).worn()
-};
 static S2: Effect = Effect {
     name: "Sigrika S2: The Bitterness Steeped in Hope",
     rows: rows(&[sequence(2), buff(1412602003)]),
@@ -539,7 +534,7 @@ static S2: Effect = Effect {
     when: Trigger::Action(&[&LEARN_MY_TRUE_NAME]),
     ..B1412.buff(sequence(2)).worn()
 };
-static S3: Effect = Effect { name: "Sigrika S3: I Flee, Yet I Seek", ..PIECE };
+static S3: Effect = pieces::S3;
 static S4: Effect = Effect {
     name: "Sigrika S4: I Lose, Yet I Gain",
     rows: rows(&[buff(1412604002)]),
@@ -551,17 +546,7 @@ static S4: Effect = Effect {
     ..PIECE
 };
 static I_LOSE_YET_I_GAIN: Effect = Effect { name: "Sigrika S4: I Lose, Yet I Gain", ..B1412.buff(1412604003) };
-static S5: Effect = Effect {
-    name: "Sigrika S5: Until Submerged by the Dark",
-    when: Trigger::Action(&[&WHERE_TRUST_LEADS_ME]),
-    ..B1412.buff(sequence(5)).worn()
-};
-static S6: Effect = Effect {
-    name: "Sigrika S6: True Names Resurfaced, Rising in Light",
-    rows: rows(&[buff(1412606008)]),
-    stats: &[B1412.line(1412606008)],
-    ..PIECE
-};
+static S6: Effect = pieces::S6;
 
 static SIGRIKA_RESONATOR: Resonator = Resonator {
     effect: Effect {
@@ -595,7 +580,7 @@ pub static SIGRIKA: Loadout = Loadout {
         let fast = rotation![
             SOLSWORN_ETYMOLOGY,
             NAMELESS_EXPLORER,
-            BA2_OTHERWISE,
+            BA2,
             BA3,
             BA4,
             ANY_ELUCIDATED,
@@ -630,11 +615,11 @@ pub static SIGRIKA_DOUBLE: Loadout = Loadout {
             NAMELESS_EXPLORER,
             ANY_SCHEMATA.commit(0),
             DODGE,
-            BA2_OTHERWISE,
+            BA2,
             BA3,
             BA4,
             ANY_DECIPHER_SKILL,
-            BA2_OTHERWISE,
+            BA2,
             BA3,
             BA4,
             ANY_ELUCIDATED,

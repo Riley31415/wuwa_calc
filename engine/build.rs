@@ -1,15 +1,21 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex};
 use std::{collections::HashSet, env, fmt::Write, fs};
 
+use fields::Fields;
 use kit::Kit;
+use pieces::{Piece, There};
 use presses::{Data, Made, Maker};
 use serde_json::Value;
 
+#[path = "build/fields.rs"]
+mod fields;
 #[path = "build/kit.rs"]
 mod kit;
+#[path = "build/pieces.rs"]
+mod pieces;
 #[path = "build/presses.rs"]
 mod presses;
 #[path = "src/gear/seconds.rs"]
@@ -70,11 +76,10 @@ fn tag(v: &Value) -> String {
 }
 
 fn play(name: &str, m: &Value) -> String {
-    // `7101.json` is from before the seconds, and has frames.
-    let cooldown =
-        exact(&m["cooldownSeconds"]).or(m["cooldown"].as_i64().map(|frames| format!("Time::frames({frames})")));
-    let cooldown = cooldown.map_or("None".into(), |time| format!("Some({time})"));
+    fields::BLOCKS.check(name, &m["blocks"]);
+    let cooldown = exact(&m["cooldownSeconds"]).map_or("None".into(), |time| format!("Some({time})"));
     let hits = list(m["hits"].as_array().into_iter().flatten().map(|h| {
+        fields::HIT.check(name, h);
         let at = &h["hitFrame"];
         let commit = h.get("commitFrame").unwrap_or(at);
         let gives =
@@ -136,6 +141,30 @@ fn play(name: &str, m: &Value) -> String {
     )
 }
 
+// What only a later montage of a skill gives as it begins is a gain of the frame it begins on, not of the cast.
+fn with_late_gains(mut plays: Value) -> Value {
+    let all = plays.clone();
+    for (key, play) in plays.as_object_mut().unwrap() {
+        let skill = |key: &str| key.split(' ').next().map(str::to_string);
+        let Some(starts) = play.get("starts").and_then(Value::as_i64) else { continue };
+        let befores = pairs(&all).filter(|(of, before)| skill(of) == skill(key) && before["then"] == starts);
+        let befores: Vec<&Value> = befores.map(|(_, before)| before).collect();
+        let Some(gains) = play.get_mut("onCast").and_then(Value::as_object_mut).filter(|_| !befores.is_empty()) else {
+            continue;
+        };
+        let is_late = |kind: &String| befores.iter().all(|before| before["onCast"].get(kind).is_none());
+        let (late, at_cast) = std::mem::take(gains).into_iter().partition(|(kind, _)| is_late(kind));
+        *gains = at_cast;
+        let late: serde_json::Map<String, Value> = late;
+        for (kind, amount) in late {
+            let effects =
+                play.as_object_mut().unwrap().entry("effects").or_insert_with(|| Value::Object(Default::default()));
+            let rows = effects.as_object_mut().unwrap().entry(kind).or_insert_with(|| Value::Array(Vec::new()));
+            rows.as_array_mut().unwrap().insert(0, vec![starts.into(), amount].into());
+        }
+    }
+    plays
+}
 // Each `all` a play takes later than its cast as what the gauge can hold: a bar goes no lower than empty.
 fn with_amounts(mut plays: Tables) -> Tables {
     let caps = data("resonators.json");
@@ -154,9 +183,9 @@ fn with_amounts(mut plays: Tables) -> Tables {
     }
     plays
 }
-// Each play with what `extract/data/names/` calls it, or its skill.
+// Each play with what `data/names/` calls it, or its skill.
 fn with_names(mut plays: Tables) -> Tables {
-    let names: std::collections::HashMap<String, Value> = resonators("names").into_iter().collect();
+    let names: std::collections::HashMap<String, Value> = resonators("names", &fields::NAME).into_iter().collect();
     for (id, plays) in &mut plays {
         let Some(names) = names.get(id) else { continue };
         for (key, play) in plays.as_object_mut().unwrap() {
@@ -177,20 +206,22 @@ fn cooldown(v: &Value) -> String {
     or_none(["cooldown", "cooldownPerTarget", "cooldownPerAttacker"].iter().find_map(|kind| exact(&v[*kind])))
 }
 // Every number written in a kit or a piece: the rows that something there stands for are among them.
-static NAMED: LazyLock<HashSet<String>> = LazyLock::new(|| {
+static NAMED: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(|| {
     let files = ["src/resonators", "src/weapons", "src/echoes"].iter().flat_map(|from| files_in(Path::new(from)));
-    let numbers = |file: PathBuf| {
-        let text = fs::read_to_string(file).unwrap();
-        text.split(|c: char| !c.is_ascii_digit()).filter(|n| n.len() > 7).map(String::from).collect::<Vec<_>>()
-    };
-    files.flat_map(numbers).collect()
+    Mutex::new(files.flat_map(|file| numbers(&fs::read_to_string(file).unwrap())).collect())
 });
+fn numbers(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_ascii_digit()).filter(|n| n.len() > 7).map(String::from).collect()
+}
 // The rows by which the calculator knows what a row asks after. None where they don't say all of it: a sequence's own is
 // the kit's, and what a press holds, or something no kit has, is nobody's.
 fn givers(asked: &Value) -> Option<String> {
-    let is_more = ["node", "skills", "plays", "abilities", "elsewhere"].iter().any(|of| asked.get(of).is_some());
+    let is_more = ["node", "skills", "plays", "abilities", "elsewhere", "cooldowns", "blueprints"]
+        .iter()
+        .any(|of| asked.get(of).is_some());
     let of = asked["buffs"].as_array().map_or(std::slice::from_ref(asked), Vec::as_slice);
-    let rows: Vec<_> = of.iter().map(Value::to_string).filter(|row| NAMED.contains(row)).collect();
+    let named = NAMED.lock().unwrap();
+    let rows: Vec<_> = of.iter().map(Value::to_string).filter(|row| named.contains(row)).collect();
     (!is_more && !rows.is_empty()).then(|| rows.join(", "))
 }
 fn sleeps(v: &Value) -> String {
@@ -198,8 +229,10 @@ fn sleeps(v: &Value) -> String {
     for clause in v["works"].as_array().into_iter().flatten() {
         let of_giver = clause.get("of").is_some();
         let mut ask = |what: String| needs.push(format!("Ask {{ what: Asks::{what}, of_giver: {of_giver} }}"));
+        fields::WORKS.check("a buff's works", clause);
         for (kind, asked) in pairs(clause).filter(|(kind, _)| *kind != "of") {
             let (fields, others): (Vec<_>, Vec<_>) = asked.as_array().unwrap().iter().partition(|one| one.is_string());
+            others.iter().for_each(|one| fields::ASKED.check("a buff's works", one));
             for field in fields {
                 match (kind.as_str(), field.as_str().unwrap()) {
                     ("all", "onField") | ("none", "offField") => ask("OnField".into()),
@@ -256,6 +289,7 @@ fn passive(id: &str, v: &Value) -> String {
 }
 fn bullet(id: &str, v: &Value) -> String {
     let fires = list(v["fires"].as_array().into_iter().flatten().map(|of| {
+        fields::FIRED.check(id, of);
         format!(
             "Fired {{ bullet: {}, after: {}, every: {}, at_end: {} }}",
             of["bullet"],
@@ -294,22 +328,29 @@ fn row_id(name: &str) -> String {
 }
 
 fn data(path: impl AsRef<Path>) -> Value {
-    let from = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../extract/data").join(path);
+    let from = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../data").join(path);
     serde_json::from_str(&fs::read_to_string(from).unwrap()).unwrap()
 }
 type Tables = Vec<(String, Value)>;
+fn checked(of: Tables, from: &str, fields: &Fields) -> Tables {
+    for (id, rows) in &of {
+        pairs(rows).for_each(|(name, v)| fields.check(&format!("{from} {id} {name}"), v));
+    }
+    of
+}
 // What each resonator's file in `from` has, by its id.
-fn resonators(from: &str) -> Tables {
-    let mut files = files_in(&Path::new("../extract/data").join(from));
+fn resonators(from: &str, fields: &Fields) -> Tables {
+    let mut files = files_in(&Path::new("../data").join(from));
     files.sort();
     let named = |file: &PathBuf| file.file_stem().unwrap().to_str().unwrap().to_string();
-    files.iter().map(|file| (named(file), data(Path::new(from).join(file.file_name().unwrap())))).collect()
+    let read = |file: &PathBuf| (named(file), data(Path::new(from).join(file.file_name().unwrap())));
+    checked(files.iter().map(read).collect(), from, fields)
 }
 // The `rows` or `passives` of each echo, sonata and weapon that has any, by its id.
-fn gear(of: &str) -> Tables {
+fn gear(of: &str, fields: &Fields) -> Tables {
     let entries = ["echoes", "sonatas", "weapons"].map(|kind| data(format!("gear/{kind}.json")));
     let has = |(id, entry): (&String, &Value)| Some((id.clone(), entry.get(of)?.clone()));
-    entries.iter().flat_map(|entries| pairs(entries).filter_map(has)).collect()
+    checked(entries.iter().flat_map(|entries| pairs(entries).filter_map(has)).collect(), of, fields)
 }
 type Wrap = (&'static str, &'static str, &'static str);
 fn tables(from: Tables, to: &str, prefix: &str, of: Wrap, row: fn(&str, &Value) -> String) {
@@ -334,7 +375,7 @@ fn files_in(path: &Path) -> Vec<PathBuf> {
 fn sources() {
     let root = env::var("CARGO_MANIFEST_DIR").unwrap();
     let mut out = String::from("static SOURCES: &[(&str, &str)] = &[");
-    for from in ["build.rs", "build", "Cargo.toml", "Cargo.lock", "src", "../extract/data"] {
+    for from in ["build.rs", "build", "Cargo.toml", "Cargo.lock", "src", "../data"] {
         println!("cargo:rerun-if-changed={from}");
         let mut files = files_in(&Path::new(&root).join(from));
         files.sort();
@@ -361,19 +402,43 @@ fn kits() {
     for file in files {
         let text = fs::read_to_string(&file).unwrap();
         let Some((id, _)) = text.split_once("resonator!(").and_then(|(_, of)| of.split_once(',')) else { continue };
-        let kit = Kit::read(&text);
+        let mut kit = Kit::read(&text);
+        if let Some(of) = &kit.pieces_of {
+            let mut left = pieces::rows(&data(format!("nodes/{of}.json")), &data(format!("buffs/{of}.json")));
+            left.retain(|(name, _)| !kit.has(name));
+            NAMED.lock().unwrap().extend(left.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
+            kit.pieces = left;
+        }
         let of = |kind: &str, named: fn(&str) -> bool| -> Vec<String> {
             kit.declared(kind).filter(|name| named(name)).cloned().collect()
         };
         let mut actions = of("Action", |_| true);
         let mut named = Vec::new();
+        let mut there = Vec::new();
         if let Some(of) = &kit.made_of {
-            let (statics, others) = made(of, &kit, &resonators[of]["forte"]);
+            let (statics, others) = made(of, &kit, &resonators[of]["forte"], &mut there);
             actions.extend(statics);
             named = [others, vec![of.clone()]].concat();
         }
-        let inherents = of("Effect", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
+        let by_play = kit.plays().into_iter().filter_map(|(key, name)| {
+            Some(There { skill: key.split(' ').next()?.parse().ok()?, name: name.to_string(), plays: vec![key] })
+        });
+        there.extend(by_play);
+        let apart = kit.plays_apart().into_iter();
+        there.extend(apart.map(|(key, name)| There { skill: 0, name: name.to_string(), plays: vec![key] }));
+        let mut inherents = of("Effect", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
         let mut sequences = of("Effect", |name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
+        let title = text.split_once("resonator!(").unwrap().1.split('"').nth(1).unwrap();
+        if let Some(of) = &kit.pieces_of {
+            let (statics, others) = pieces(of, title, &kit, &there, Some(&text));
+            let is_sequence = |name: &String| name.len() == 2;
+            sequences.extend(statics.iter().filter(|name| is_sequence(name)).cloned());
+            inherents.extend(statics.into_iter().filter(|name| !is_sequence(name) && name.len() == "INHERENT_1".len()));
+            named.extend([others, vec![of.clone(), format!("B{of}"), format!("P{of}")]].concat());
+        }
+        if env::var("ALL_PIECES").is_ok() && Path::new(&format!("../data/nodes/{id}.json")).exists() {
+            pieces(id, title, &kit, &there, None);
+        }
         sequences.sort();
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
         let refs = |of: &[String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
@@ -393,29 +458,49 @@ fn kits() {
 }
 // What `presses!` brings to a kit, `presses/<id>.rs`: a static for each press the data has whole, a const for one the kit
 // builds on or that is not. It gives the statics' names, and those of what they name in the kit.
-fn made(id: &str, kit: &Kit, caps: &Value) -> (Vec<String>, Vec<String>) {
+fn made(id: &str, kit: &Kit, caps: &Value, there: &mut Vec<There>) -> (Vec<String>, Vec<String>) {
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
-    let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let plays = with_late_gains(of("actions"));
+    let (inputs, names, tags, buffs) = (of("inputs"), of("names"), of("tags"), of("buffs"));
+    pairs(&tags).for_each(|(tag, v)| fields::TAG.check(tag, v));
+    let events = pairs(&inputs).filter(|(name, _)| *name != "tags").flat_map(|(_, events)| pairs(events));
+    for (event, ways) in events {
+        ways.as_array().into_iter().flatten().for_each(|way| fields::WAY.check(&format!("inputs {id} {event}"), way));
+    }
     let maker =
         Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, caps }, kit);
     let (mut out, mut statics) = (String::new(), Vec::new());
     for (group, skill) in maker.shared() {
         writeln!(out, "pub static COOLDOWN_{group}: Cooldown = crate::cooldowns::K{id}.cooldown({skill});").unwrap();
     }
-    for made in maker.made() {
+    let all = maker.made();
+    for (skill, why) in maker.left_out(&all) {
+        writeln!(out, "// left out, {skill}: {why}").unwrap();
+    }
+    for made in all {
         let is_built = maker.is_built(&made.handle);
+        if made.root.is_none() || is_built {
+            let names = if is_built { maker.built(&made.handle) } else { vec![made.handle.clone()] };
+            let names = names.into_iter().filter(|_| is_built || made.unsaid.is_empty() && !maker.is_the_kits(&made));
+            let own: Vec<String> =
+                made.code.split("play(M").skip(1).filter_map(|of| Some(of.split('"').nth(1)?.into())).collect();
+            there.extend(names.map(|name| {
+                let plays = if kit.writes(&name, "plays") { Vec::new() } else { own.clone() };
+                There { skill: made.skill, name, plays }
+            }));
+        }
         for by_hand in maker.by_hand(&made) {
             writeln!(out, "// whole, and by hand in the kit: {by_hand}").unwrap();
         }
         if maker.is_the_kits(&made) && !is_built {
             continue;
         }
-        let Made { handle, code, unsaid, root, .. } = made;
+        let Made { handle, code, unsaid, is_rooted, .. } = made;
         let is_static = unsaid.is_empty() && !is_built;
         if !unsaid.is_empty() {
             writeln!(out, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
         }
-        if root.is_some() && !is_static {
+        if !is_rooted {
             writeln!(out, "// {handle}: Action = Action {{ {code} }}").unwrap();
             continue;
         }
@@ -425,24 +510,99 @@ fn made(id: &str, kit: &Kit, caps: &Value) -> (Vec<String>, Vec<String>) {
     }
     let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join("presses");
     fs::create_dir_all(&to).unwrap();
-    let named = out.split("super::").skip(1).map(|rest| rest.split([',', ')', ']', ' ']).next().unwrap().to_string());
-    let named = named.collect::<BTreeSet<_>>().into_iter().collect();
+    let named = named_in(&out);
     fs::write(to.join(format!("{id}.rs")), out).unwrap();
     (statics, named)
 }
 
+// What `pieces!` brings to a kit, `pieces/<id>.rs`: a static for each sequence, inherent and buff of theirs the data has whole,
+// a const for one the kit declares or that is not. It gives the statics' names, and those of what they name in the kit.
+// Without the kit's text they are all made, with none of the kit's own standing in, to be held against those.
+fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) -> (Vec<String>, Vec<String>) {
+    let alone = text.is_none();
+    let of = |folder: &str| {
+        let file = format!("{folder}/{id}.json");
+        if Path::new("../data").join(&file).exists() { data(file) } else { Value::Null }
+    };
+    let (nodes, buffs, passives) = (of("nodes"), of("buffs"), of("passives"));
+    let (plays, tags, inputs) = (of("actions"), of("tags"), of("inputs"));
+    let of = pieces::Data {
+        id,
+        name,
+        nodes: &nodes,
+        buffs: &buffs,
+        passives: &passives,
+        plays: &plays,
+        tags: &tags,
+        inputs: &inputs,
+    };
+    let made = pieces::Maker::new(of, kit, there, alone).made();
+    // What something can hold: the rows of the others stand for nothing.
+    let takes = |code: &str, name: &str| {
+        code.match_indices(name)
+            .any(|(at, _)| !code[at + name.len()..].starts_with(|c: char| c == '_' || c.is_alphanumeric()))
+    };
+    let mut held: Vec<&Piece> = Vec::new();
+    for (_, node) in pieces::NODES {
+        let is_there = !kit.has(node) || text.is_some_and(|text| takes(text, &format!("pieces::{node}")));
+        held.extend(made.iter().filter(|piece| is_there && piece.name == node));
+    }
+    let mut next = 0;
+    while let Some(&by) = held.get(next) {
+        let given = made.iter().filter(|piece| takes(&by.code, &format!("&{}", piece.name)));
+        let new: Vec<&Piece> = given.filter(|piece| held.iter().all(|known| known.name != piece.name)).collect();
+        held.extend(new);
+        next += 1;
+    }
+    if !alone {
+        NAMED.lock().unwrap().extend(held.iter().flat_map(|piece| numbers(&piece.code)));
+    }
+    let (mut out, mut all, mut statics) = (String::new(), String::new(), Vec::new());
+    for Piece { name, code, unsaid } in made {
+        // What is held is one and the same by its place.
+        let is_given = !pieces::NODES.iter().any(|(_, node)| *node == name);
+        let is_static = alone || !kit.has(&name) && (unsaid.is_empty() || is_given);
+        if !unsaid.is_empty() {
+            writeln!(out, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
+        }
+        writeln!(out, "pub {} {name}: Effect = Effect {{ {code} }};", if is_static { "static" } else { "const" })
+            .unwrap();
+        writeln!(all, "({name:?}, {:?}, &{name}),", unsaid.join("; ")).unwrap();
+        statics.extend(is_static.then_some(name));
+    }
+    let folder = if alone {
+        writeln!(out, "pub static ALL: &[(&str, &str, &Effect)] = &[{all}];").unwrap();
+        "all_pieces"
+    } else {
+        "pieces"
+    };
+    let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join(folder);
+    fs::create_dir_all(&to).unwrap();
+    let named = named_in(&out);
+    fs::write(to.join(format!("{id}.rs")), out).unwrap();
+    (statics, named)
+}
+// What some code of a module takes from the kit around it.
+fn named_in(code: &str) -> Vec<String> {
+    let named = code.split("super::").skip(1).map(|rest| rest.split([',', ')', ']', ' ']).next().unwrap().to_string());
+    named.collect::<BTreeSet<_>>().into_iter().collect()
+}
+
 fn main() {
+    println!("cargo:rerun-if-env-changed=ALL_PIECES");
     sources();
     kits();
-    tables(with_names(with_amounts(resonators("actions"))), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
-    tables(resonators("actions"), "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
-    tables([resonators("buffs"), gear("rows")].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
-    tables(resonators("bullets"), "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
-    tables(
-        [resonators("passives"), gear("passives")].concat(),
-        "passives.rs",
-        "P",
-        ("Passives", "Passives(&", ")"),
-        passive,
-    );
+    let plays: Tables = resonators("actions", &fields::PLAY);
+    let plays: Tables = plays.into_iter().map(|(id, plays)| (id, with_late_gains(plays))).collect();
+    let (buffs, gears) = (resonators("buffs", &fields::BUFF), gear("rows", &fields::BUFF));
+    let (passives, others) = (resonators("passives", &fields::PASSIVE), gear("passives", &fields::PASSIVE));
+    let bullets = resonators("bullets", &fields::BULLET);
+    for (id, parts) in resonators("nodes", &fields::NODE) {
+        fields::NODES.check(&format!("nodes {id}"), &parts);
+    }
+    tables(with_names(with_amounts(plays.clone())), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
+    tables(plays, "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
+    tables([buffs, gears].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
+    tables(bullets, "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
+    tables([passives, others].concat(), "passives.rs", "P", ("Passives", "Passives(&", ")"), passive);
 }

@@ -5,24 +5,25 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
 # looking the game up
 - the look-up tools are the data export's, a repo of its own, in its `calc_export/`: the folder `DATA_EXPORT` names, else the
   one this repo sits in. there they are run as `python -X utf8 -I calc_export/look.py ...`, and find this repo by themselves inside
-  that one or beside it (`WUWA_CALC` names another copy). without the data export there is only what is in `extract/data/` and the docs
+  that one or beside it (`WUWA_CALC` names another copy). without the data export there is only what is in `data/` and the docs
 - `calc_export/look.py <resonator> <what> ...` first. it answers: a buff, passive, skill, bullet or damage row; the
   kit's text; who gives, takes or asks for an id or a tag; a skill's plays; a tag's id and names; an ability's or a
   blueprint's bytecode; a montage's notifies; a class of the client's C#. every line names the row, asset or offset it
   is from: cite that
-- and of the calculator's side: `inputs` (each button's branches in `extract/data/inputs/`), `play` (a skill's plays in
-  `extract/data/actions/`; two side by side), `kit` (the kit's presses by input and priority, and what each asks). a
+- and of the calculator's side: `inputs` (each button's branches in `data/inputs/`), `play` (a skill's plays in
+  `data/actions/`; two side by side), `kit` (the kit's presses by input and priority, and what each asks). a
   kit's static, const or function is read with `look.py <slug> kit <name>`, not with a regex of one's own
 - several look-ups go in one call with a `,` between them: `look.py anna kit BA1 , play 1213001 , inputs "Basic press"`
 - its answers are capped. narrow them in the tool (`--grep`, `--drop`, `--max`, `--width`, `--short`), not with a pipe,
   and ask for less (fewer ids, a regex, one function) before lifting the cap with `--all`
 - a whole kit to write: `calc_export/engine/fullkit.py <build> <slug>` (its `docs/calc/actions.md` # A new kit)
-- what a buff row asks for, and each row left out of `extract/data/buffs/` with why: `calc_export/engine/buffs.py
-  <slug> --show`. an echo, a sonata or a weapon: `calc_export/look.py - gear <name>` for its rows,
-  `calc_export/engine/gear.py --show <name>` for what is made of them (its `docs/calc/gear.md`)
+- what a buff row asks for, and each row left out of `data/buffs/` with why:
+  `calc_export/calcdata/bin/calcdata.exe buffs <slug> --show`. an echo, a sonata or a weapon: `calc_export/look.py - gear <name>` for its rows,
+  `calc_export/calcdata/bin/calcdata.exe gear --show <name>` for what is made of them (its `docs/calc/gear.md`)
 - a kit's frames against the game's: `calc_export/engine/check.py <build> <resonator>` (its `docs/calc/actions.md` #
   Checking against the calculator); its inputs and conditions: `calc_export/engine/inputcheck.py <resonator>` (`docs/calc/inputs.md`)
-- a kit against the presses the data makes for it, and what moving it onto them needs: `python tools/generated.py list <id>`, this repo's own; two
+- a kit against the presses the data makes for it, and what moving it onto them needs: `python tools/generated.py list <id>`, this repo's own;
+  its sequences and inherents, `pieces list <id>` of it; two
   answers of the `kits` command field by field: its `compare`
 - where none of these answers: the data export's own docs and readers (its README has the index), then a script in the
   agent's scratch folder that gets them through its `calc_export/wuwa_calc.py`, as the tools of `calc_export/engine/` do. a

@@ -23,6 +23,7 @@ presses!(
     1513,
     tag(-481286397): never,
     tag(1108568622): never,
+    tag(1618915889): own,
     skill(1513012): never,
     skill(1513104): never,
     skill(1513105): never,
@@ -32,6 +33,7 @@ presses!(
     skill(1513401): never,
     ..LUCIELLE_ACTION
 );
+pieces!(1513);
 const HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
 static STORM: Effect = Effect {
@@ -165,7 +167,6 @@ const fn per_er(per: f64, most: f64, to: (Stat, Tag)) -> Convert {
 }
 static REEL_IN_THE_BIG_ONE: Action = Action {
     plays: &[play(M1513, "1513401 AM_Burst01 3930f229")],
-    needs: &[Need::Least(Forte2, 4.0)],
     empties: &[Forte1],
     bullets: &[Bullet {
         at: At::Effect(Forte2),
@@ -204,8 +205,6 @@ static REEL_IN_THE_BIG_ONE: Action = Action {
     },
     ..LUCIELLE_ACTION
 };
-static REEL_IN_THE_BIG_ONE_WATCH: Action =
-    Action { holds: &[&WATCH_AT_STORMS_END], input_priority: 1, ..on_input(&REEL_IN_THE_BIG_ONE, Input::Liberation) };
 
 static HIGH_NOON: Action = Action { effect: Effect { at_cast: HEAL, ..BUFF }, ..presses::HIGH_NOON };
 static JUSTICE_CALLS: Action = Action {
@@ -464,11 +463,7 @@ static S3: Effect = Effect {
     at_start: &[Change { gives: &[own(&WATCH_AT_STORMS_END)], ..CHANGE }],
     ..PIECE
 };
-static S4: Effect = Effect {
-    name: "Lucielle S4: Beyond the Sunset",
-    when: Trigger::Action(&[&QUICK_DRAW_DUEL_SHOT]),
-    ..B1513.buff(sequence(4)).worn()
-};
+static S4: Effect = pieces::S4;
 const WAVE_CRASHERS: Trigger = Trigger::Action(&[&WAVE_CHASER1, &WAVE_CHASER2, &WAVE_CHASER3]);
 static S5: Effect = Effect {
     name: "Lucielle S5: Unspoken Understanding",
@@ -479,15 +474,10 @@ static S5: Effect = Effect {
     ],
     ..PIECE
 };
-static S6: Effect = Effect {
-    name: "Lucielle S6: What I Believe In",
-    rows: rows(&[sequence(6), buff(1513823001)]),
-    when: Trigger::Action(&[&REEL_IN_THE_BIG_ONE]),
-    ..B1513.buff(sequence(6)).worn()
-};
+static S6: Effect = pieces::S6;
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Second Heartbeat", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Moby Jr.'s Blessing", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
+static INHERENT_2: Effect = pieces::INHERENT_2;
 pub static LUCIELLE_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Lucielle",
@@ -539,16 +529,16 @@ pub static LUCIELLE: Loadout = Loadout {
         ]
         .concat();
         let visit = [rotation![HIGH_NOON], waves.clone()].concat();
-        let base = [rotation![SWAP_IN, BA1, BA2, BA3], waves, visit.clone()].concat();
+        let base = [rotation![SWAP_IN, BA1, BA2, BA3], waves, visit].concat();
         if sequence < 3 {
             return vec![base];
         }
         let opener = [
-            rotation![SWAP_IN, BA1, REEL_IN_THE_BIG_ONE_WATCH, ROD_TECHNIQUE_SKILL],
+            rotation![SWAP_IN_OPENER, BA1, REEL_IN_THE_BIG_ONE, ROD_TECHNIQUE_SKILL],
             echoes(),
             rotation![JUSTICE_CALLS],
         ];
-        vec![[opener.concat(), visit].concat(), base]
+        vec![[opener.concat(), base.clone()].concat(), base]
     },
     min_er: 260.0,
     ..LOADOUT

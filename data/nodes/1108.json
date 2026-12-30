@@ -1,0 +1,19 @@
+{
+  "name": "Hiyuki",
+  "S1": {"name": "Springless", "rows": [1108101101, 1108501309]},
+  "S2": {"name": "To Burn Cold in Silence", "rows": [1108101102, 1108501401, 1108501420]},
+  "S3": {"name": "No Self, No Bound", "rows": [1108101103, 1108501501, 1108501505]},
+  "S4": {"name": "Like Reeds on Tides", "rows": [1108101104, 1108501601, 1108501610]},
+  "S5": {"name": "Vessel of Thousand Wishes", "rows": [1108101105]},
+  "S6": {"name": "Into a Night Without End", "rows": [1108101106, 1108501830]},
+  "I1": {"name": "Fine Snow", "rows": [1108501140, 1108501130, 1108501120, 1108501103, 1108501101]},
+  "I2": {"name": "Ephemeral Realm", "rows": [1108501201]},
+  "normal": {"name": "Flaming Sakura Blade Art"},
+  "skill": {"name": "Frostblight"},
+  "liberation": {"name": "Foreclaiming"},
+  "intro": {"name": "Frostedge"},
+  "outro": {"name": "Snowlight Blessing", "rows": [2002204701]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Everfrost Dominion"},
+  "born": {"rows": [1108203001, 1108501112, 1108501108, 1108101208, 1108501001, 1108101205, 1108101002, 1108101203, 1108101200, 1108101108, 1108101201, 1108101107, 1108101202, 1108501406]}
+}

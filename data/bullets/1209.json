@@ -1,0 +1,19 @@
+{
+  "120900502": {"seconds": 25, "fires": [{"bullet": 120900503, "after": 0.01}, {"bullet": 120900504, "after": 0.02}, {"bullet": 120900508}], "gives": {"inside": [1209200005, 1209200006, 1209200007], "hits": "team"}},
+  "120900503": {"seconds": 2, "interval": 0.45, "hits": 5},
+  "120900504": {"seconds": 25, "gives": {"inside": [1209005002], "hits": "self"}},
+  "120900505": {"seconds": 5},
+  "120900506": {"seconds": 0.5, "fires": [{"bullet": 120900507, "after": 0.39}]},
+  "120900507": {"seconds": 0.1},
+  "120900508": {"seconds": 25, "interval": 3, "gives": {"target": [1209200004], "hits": "team"}},
+  "120900601": {"seconds": 0.5},
+  "120900604": {"seconds": 5},
+  "120900605": {"seconds": 5},
+  "120900904": {"seconds": 1},
+  "120900905": {"seconds": 1},
+  "120902101": {"seconds": 1.4},
+  "120902201": {"seconds": 1, "gives": {"target": [12090000408]}},
+  "120920002": {"seconds": 25, "fires": [{"bullet": 120920003}], "gives": {"inside": [1209005004, 1209200005, 1209200006, 1209200007, 1209200008], "hits": "team"}},
+  "120920003": {"seconds": 25, "interval": 3, "gives": {"target": [1209200004], "hits": "team"}},
+  "120940002": {"seconds": 25, "fires": [{"bullet": 120900503}, {"bullet": 120900504, "after": 0.02}, {"bullet": 120900508, "after": 0.01}], "gives": {"inside": [1209200001, 1209200005, 1209200005], "hits": "team"}}
+}

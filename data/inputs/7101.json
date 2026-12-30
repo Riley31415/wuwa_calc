@@ -1,0 +1,154 @@
+{
+  "BP_Input_MechaMd10011": {
+    "keeps": {"Basic": {"press": 0.25, "hold": 0.2, "release": 0.1}},
+    "Basic press": [
+      {"skill": 71013404, "when": [["tag", -236482044], ["tag", 1714216571]]},
+      {"skill": 71013407, "when": [["tag", -236482044]]},
+      {"skill": 71013501, "when": [["not", "tag", 211516544], ["tag", 627006810], ["tag", -1221493771]]},
+      {"skill": 71013102, "when": [["not", "tag", 211516544], ["tag", 627006810], ["tag", 1408042260], ["tag", 962119473]]},
+      {"skill": 71013103, "when": [["not", "tag", 211516544], ["tag", 627006810], ["tag", 1408042260], ["tag", 911786616]]},
+      {"skill": 71013101, "when": [["not", "tag", 211516544], ["tag", 627006810]]},
+      {"skill": 71012901, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", -1221493771]]},
+      {"skill": 71012101, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", -1855528081], ["tag", 123096699]]},
+      {"skill": 71012605, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", -1855528081]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505], ["not", "tag", -1392417441], ["not", "tag", 1408042260], ["tag", -615981271]]},
+      {"command": "nothing", "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505], ["not", "tag", -1392417441], ["not", "tag", 1408042260]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505], ["not", "tag", -1392417441], ["tag", -1035505158]]},
+      {"skill": 71012103, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505], ["not", "tag", -1392417441], ["tag", 571280469]]},
+      {"skill": 71012104, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505], ["not", "tag", -1392417441], ["tag", -613595493]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505], ["not", "tag", -1392417441], ["not", "tag", -152359979], ["tag", -1984776782]]},
+      {"skill": 71012101, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1726713505]]},
+      {"skill": 71012404, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", -1392417441]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1408042260], ["tag", -615981271]]},
+      {"command": "nothing", "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", 1408042260]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", -1035505158]]},
+      {"skill": 71012103, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", 571280469]]},
+      {"skill": 71012104, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["tag", -613595493]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304], ["not", "tag", -152359979], ["tag", -1984776782]]},
+      {"skill": 71012101, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["not", "tag", -1154813676], ["not", "tag", -1591851858], ["not", "tag", 347145304]]},
+      {"skill": 71012603, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["tag", 1552190994]]},
+      {"skill": 71012102, "when": [["not", "tag", 211516544], ["tag", -2077612243]]}
+    ],
+    "Basic hold": [
+      {"skill": 71013301, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["tag", 627006810]]},
+      {"skill": 71012603, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["tag", -2077612243], ["tag", -1268742031]]},
+      {"skill": 71012501, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["tag", -2077612243], ["not", "unread", "GetHeightAboveGround(600) <= 400"]]}
+    ],
+    "Basic release": [
+      {"skill": 71012101, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["not", "tag", 1408042260], ["not", "tag", -615981271], ["not", "tag", -488074998]]}
+    ],
+    "Skill press": [
+      {"skill": 71013404, "when": [["tag", -236482044], ["tag", 1714216571]]},
+      {"skill": 71013407, "when": [["tag", -236482044]]},
+      {"skill": 71013402, "when": [["not", "tag", 211516544], ["tag", 627006810]]},
+      {"skill": 71012404, "when": [["not", "tag", 211516544], ["tag", -2077612243], ["tag", 1726713505], ["not", "tag", 868948779]]},
+      {"skill": 71012401, "when": [["not", "tag", 211516544], ["tag", -2077612243]]}
+    ],
+    "Skill hold": [
+      {"skill": 71012401, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["any", ["tag", -1154813676], ["tag", -1591851858]]]}
+    ],
+    "Skill release": [
+      {"command": "nothing", "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["not", "tag", -1243357013], ["not", "tag", -1154813676], ["not", "tag", -1591851858]]},
+      {"skill": 71012603, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["not", "tag", -1243357013], ["tag", 1552190994]]},
+      {"skill": 71012403, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243]]}
+    ],
+    "Liberation hold": [
+      {"skill": 71012801, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["energy", "of its most", ">=", 1]]}
+    ],
+    "Liberation release": [
+      {"skill": 71012701, "when": [["not", "tag", 696718150], ["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243]]},
+      {"command": "nothing", "when": [["not", "tag", 696718150], ["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810]]},
+      {"skill": 71013201, "when": [["not", "tag", 696718150]]}
+    ],
+    "Jump press": [
+      {"skill": 71011010, "when": [["not", "tag", 211516544], ["tag", -1636452198]]}
+    ],
+    "Dodge press": [
+      {"skill": 71011005, "when": [["tag", 1748929007], ["tag", -1636452198], ["unread", "GetGameSettingInt(60402, 0) == 1"]]},
+      {"command": "nothing", "when": [["tag", 1748929007], ["tag", -1636452198]]},
+      {"skill": 71011004, "when": [["tag", 1748929007], ["tag", -236482044], ["not", "tag", 1770188552], ["not", "tag", 1736424637]]},
+      {"command": "nothing", "when": [["tag", 1748929007], ["tag", -236482044]]},
+      {"skill": 71011105, "when": [["tag", 1748929007], ["not", "unread", "CustomMovementMode == 16"], ["unread", "CustomMovementMode == 17"]]},
+      {"command": "nothing", "when": [["tag", 1748929007]]},
+      {"skill": 71011005, "when": [["moving"], ["tag", -1636452198], ["unread", "GetGameSettingInt(60402, 0) == 1"]]},
+      {"command": "nothing", "when": [["moving"], ["tag", -1636452198]]},
+      {"skill": 71011004, "when": [["moving"], ["tag", -236482044], ["not", "tag", 1770188552], ["not", "tag", 1736424637]]},
+      {"command": "nothing", "when": [["moving"], ["tag", -236482044]]},
+      {"skill": 71011105, "when": [["moving"], ["not", "unread", "CustomMovementMode == 16"], ["unread", "CustomMovementMode == 17"]]},
+      {"command": "nothing", "when": [["moving"], ["not", "unread", "CustomMovementMode == 16"]]},
+      {"skill": 71011101, "when": [["moving"], ["not", "tag", -1150819426], ["not", "tag", -1554313676], ["not", "tag", -609894000]]},
+      {"skill": 71011101, "when": [["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -60, 60, True, True)"]]},
+      {"skill": 71011104, "when": [["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, 60, 140, True, True)"]]},
+      {"skill": 71011103, "when": [["moving"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -140, -60, True, True)"]]},
+      {"skill": 71011102, "when": [["moving"]]},
+      {"skill": 71011005, "when": [["tag", -1636452198], ["unread", "GetGameSettingInt(60402, 0) == 1"]]},
+      {"command": "nothing", "when": [["tag", -1636452198]]},
+      {"skill": 71011004, "when": [["tag", -236482044], ["not", "tag", 1770188552], ["not", "tag", 1736424637]]},
+      {"command": "nothing", "when": [["tag", -236482044]]},
+      {"skill": 71011102, "when": [["unread", "CustomMovementMode == 16"], ["not", "tag", -1150819426], ["not", "tag", -1554313676], ["not", "tag", -609894000]]},
+      {"skill": 71011101, "when": [["unread", "CustomMovementMode == 16"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -60, 60, True, True)"]]},
+      {"skill": 71011104, "when": [["unread", "CustomMovementMode == 16"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, 60, 140, True, True)"]]},
+      {"skill": 71011103, "when": [["unread", "CustomMovementMode == 16"], ["not", "unread", "NearlyEqual_FloatFloat(VSize(MakeVector(BreakVector2D.1, BreakVector2D.2, 0)), 0, 0.01)"], ["unread", "InRange_FloatFloat(BreakRotator.3, -140, -60, True, True)"]]},
+      {"skill": 71011102, "when": [["unread", "CustomMovementMode == 16"]]},
+      {"skill": 71011105, "when": [["unread", "CustomMovementMode == 17"]]}
+    ],
+    "Dodge hold": [
+      {"command": "nothing", "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["not", "tag", -1855528081], ["not", "tag", -1976105343], ["not", "tag", -1892453170]]},
+      {"skill": 71012605, "when": [["not", "tag", -236482044], ["not", "tag", 211516544], ["not", "tag", 627006810], ["tag", -2077612243], ["any", ["not", "tag", -1855528081], ["not", "tag", 123096699]]]}
+    ],
+    "Dodge release": [
+      {"skill": 71011005, "when": [["tag", -236482044], ["not", "unread", "GetGameSettingInt(60402, 0) == 1"]]}
+    ],
+    "Aim press": [
+      {"skill": 71014201, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["not", "unread", "BreakRotator.2 <= 30"], ["unread", "GetMechaDynamicStuntSkillId(3) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(3)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["not", "unread", "BreakRotator.2 <= 30"]]},
+      {"skill": 71014401, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"], ["unread", "GetMechaDynamicStuntSkillId(5) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(5)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"]]},
+      {"skill": 71014301, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "BreakRotator.2 < -30"], ["unread", "GetMechaDynamicStuntSkillId(4) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(4)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "BreakRotator.2 < -30"]]},
+      {"skill": 71014101, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["tag", -1636452198], ["unread", "GetMechaDynamicStuntSkillId(2) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(2)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["tag", -1636452198]]},
+      {"skill": 71014001, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "GetMechaDynamicStuntSkillId(1) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(1)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621]]},
+      {"skill": 71014201, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["not", "unread", "GetTargetPitchFirst() <= 30"], ["unread", "GetMechaDynamicStuntSkillId(3) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(3)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["not", "unread", "GetTargetPitchFirst() <= 30"]]},
+      {"skill": 71014401, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"], ["unread", "GetMechaDynamicStuntSkillId(5) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(5)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"]]},
+      {"skill": 71014301, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "GetTargetPitchFirst() < -30"], ["unread", "GetMechaDynamicStuntSkillId(4) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(4)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "GetTargetPitchFirst() < -30"]]},
+      {"skill": 71014101, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -1636452198], ["unread", "GetMechaDynamicStuntSkillId(2) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(2)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -1636452198]]},
+      {"skill": 71014001, "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "GetMechaDynamicStuntSkillId(1) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(1)", "when": [["unread", "IsGamepadNow()"], ["tag", -236482044], ["not", "tag", -1489346905]]}
+    ],
+    "Aim release": [
+      {"skill": 71014201, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["not", "unread", "BreakRotator.2 <= 30"], ["unread", "GetMechaDynamicStuntSkillId(3) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(3)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["not", "unread", "BreakRotator.2 <= 30"]]},
+      {"skill": 71014401, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"], ["unread", "GetMechaDynamicStuntSkillId(5) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(5)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"]]},
+      {"skill": 71014301, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "BreakRotator.2 < -30"], ["unread", "GetMechaDynamicStuntSkillId(4) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(4)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "BreakRotator.2 < -30"]]},
+      {"skill": 71014101, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["tag", -1636452198], ["unread", "GetMechaDynamicStuntSkillId(2) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(2)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["tag", -1636452198]]},
+      {"skill": 71014001, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621], ["unread", "GetMechaDynamicStuntSkillId(1) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(1)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -269540621]]},
+      {"skill": 71014201, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["not", "unread", "GetTargetPitchFirst() <= 30"], ["unread", "GetMechaDynamicStuntSkillId(3) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(3)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["not", "unread", "GetTargetPitchFirst() <= 30"]]},
+      {"skill": 71014401, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"], ["unread", "GetMechaDynamicStuntSkillId(5) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(5)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "D_LineTraceSingle(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), Conv_VectorToVectorDouble(Vector_Down() * 1000)), 3, False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"]]},
+      {"skill": 71014301, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "GetTargetPitchFirst() < -30"], ["unread", "GetMechaDynamicStuntSkillId(4) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(4)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "GetTargetPitchFirst() < -30"]]},
+      {"skill": 71014101, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -1636452198], ["unread", "GetMechaDynamicStuntSkillId(2) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(2)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["tag", -1636452198]]},
+      {"skill": 71014001, "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905], ["unread", "GetMechaDynamicStuntSkillId(1) == 0"]]},
+      {"unread": "GetMechaDynamicStuntSkillId(1)", "when": [["not", "tag", 696718150], ["not", "unread", "IsGamepadNow()"], ["unread", "IsMechaStuntShortPress(time)"], ["tag", -236482044], ["not", "tag", -1489346905]]}
+    ],
+    "Move press": [
+      {"command": "nothing", "when": [["not", "tag", -2106325989], ["not", "tag", 1770188552], ["tag", -909376245], ["unread", "IsGamePadPressCombineButton(0)"]]},
+      {"skill": 71011006, "when": [["not", "tag", -2106325989], ["not", "tag", 1770188552], ["unread", "HasRightMoveAxisInput() < -0.2"]]},
+      {"skill": 71011007, "when": [["not", "tag", -2106325989], ["not", "tag", 1770188552], ["not", "unread", "HasRightMoveAxisInput() <= 0.2"]]}
+    ],
+    "holdAfter": {"Basic": 0.22, "Skill": 0.2, "Liberation": 0.2, "Dodge": 0.2}
+  },
+  "tags": {"-2106325989": "角色.Common.探索技能.禁用专注模式", "-2077612243": "角色.机甲通用.战斗模式.歼灭模式", "-1984776782": "角色.EMechaMd10011.技能.重击", "-1976105343": "角色.EMechaMd10011.事件.强化状态.允许进入强化状态", "-1892453170": "角色.EMechaMd10011.事件.强化状态.处于强化状态", "-1855528081": "角色.EMechaMd10011.技能.强化重击.循环", "-1636452198": "行为状态.动作状态.机甲喷射飞行.冲刺状态", "-1591851858": "角色.EMechaMd10011.技能.E技能.格挡2", "-1554313676": "角色.机甲通用.技能", "-1489346905": "角色.机甲通用.能量管理.能量耗尽", "-1392417441": "角色.EMechaMd10011.技能.强化重击.终结", "-1268742031": "角色.EMechaMd10011.事件.强化状态.允许终结", "-1243357013": "角色.EMechaMd10011.技能.E技能.蓄力", "-1221493771": "角色.Common.技能通用标识.极限闪避", "-1154813676": "角色.EMechaMd10011.技能.E技能.格挡1", "-1150819426": "行为状态.方向状态.注视方向", "-1035505158": "角色.EMechaMd10011.技能.普攻1", "-909376245": "角色.机甲通用.技能.探索模式技能.E技能.锁定目标", "-615981271": "角色.Common.技能通用标识.极限闪避反击", "-613595493": "角色.EMechaMd10011.技能.普攻3", "-609894000": "角色.机甲.EMechaMd10011.技能", "-488074998": "角色.Common.技能通用标识.蓄力", "-269540621": "行为状态.动作状态.机甲喷射飞行.专注模式", "-236482044": "行为状态.动作状态.机甲喷射飞行", "-152359979": "角色.EMechaMd10011.技能.普攻4", "123096699": "功能.功能制作.禁止体力恢复.空体力惩罚", "211516544": "角色.机甲通用.特技", "347145304": "角色.EMechaMd10011.技能.E技能.格挡3", "571280469": "角色.EMechaMd10011.技能.普攻2", "627006810": "角色.机甲通用.战斗模式.探索模式", "696718150": "角色.机甲通用.状态.水中", "868948779": "角色.EMechaMd10011.标记.a54ba556", "911786616": "角色.机甲通用.技能.探索模式技能.普攻2", "962119473": "角色.机甲通用.技能.探索模式技能.普攻1", "1408042260": "角色.Common.技能通用标识.普攻", "1552190994": "角色.机甲通用.活动.977a8da5.标记.格挡强化", "1714216571": "角色.机甲通用.技能.7e9c6997", "1726713505": "角色.EMechaMd10011.事件.满特殊能量", "1736424637": "角色.机甲通用.事件.技能事件.切换形态", "1748929007": "角色.Common.技能通用标识.闪避禁止", "1770188552": "行为状态.动作状态.机甲喷射飞行.翻滚技能中"}
+}

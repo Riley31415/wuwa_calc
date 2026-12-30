@@ -7,7 +7,7 @@ from `web/`, the only part with Node packages (`npm install` there once):
 npm run build                  # check the types, then build the pages into web/dist/: about 10 seconds
 npm run wasm                   # build engine/ into web/dist/wasm/
 npm run precompute             # all of web/dist/, as published: test the Rust, solve the teams that changed, build the WASM and the pages
-npm run solved                 # whether web/dist/ still matches engine/, extract/data/ and web/src/
+npm run solved                 # whether web/dist/ still matches engine/, data/ and web/src/
 npm run check                  # the source rules: line length, file length, import cycles
 npm run wrap                   # break the lines `check` finds too long
 ```
@@ -25,7 +25,7 @@ port ends.
   `engine/target/`, whose thousands of files a build writes. a new source folder goes in its `WATCHED`. esbuild is run
   once for a change, as its own `--watch` scans all day
 - the browser keeps the files and asks at each load whether they changed (`ETag`). only failed requests are logged
-- it rebuilds the WASM, with the `quick` profile, when `engine/` or `extract/data/` has changed, has then been still for a
+- it rebuilds the WASM, with the `quick` profile, when `engine/` or `data/` has changed, has then been still for a
   moment, and a page is open in front (it then listens to `/__reload`, the server's word of a change; a hidden tab does not).
   with none open it says in its output that a build is owed, and does it when one is: agents can save kits all day at no
   cost. about ten seconds from save to page, the first build longer
@@ -47,7 +47,7 @@ adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs`
 a push to `main` runs `.github/workflows/deploy.yml`, which makes the site and puts it, with `assets/` but its `raw/`, on
 GitHub Pages.
 
-- a change to `engine/` or `extract/data/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
+- a change to `engine/` or `data/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
   the pages. it starts from the `engine/target/` of the last such run, which makes compiling faster, and from its solves,
   so that only the teams the change can reach are solved again ([precompute.md](engine/precompute.md) # kept solves)
 - any other push takes the solves and WASM of the last run that succeeded, and runs `npm run build` for the pages alone

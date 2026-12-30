@@ -1,6 +1,5 @@
 use crate::buffs;
 use crate::buffs::B1213;
-use crate::cooldowns::P1213;
 use crate::echoes::jinzhou::{
     HERON, HERON_MAINSLOT, MOLTEN_RIFT, MOONLIT_CLOUDS, NM_INFERNO_RIDER_MAINSLOT, STONEWALL_BRACER_1,
     STONEWALL_BRACER_MAINSLOT,
@@ -23,6 +22,7 @@ presses!(
     tag(434985288): Need::Least(Forte2, 100.0),
     tag(-1003964011): Need::Least(Forte1, 100.0),
 );
+pieces!(1213);
 
 static ECLIPSE_PHANTOM: Effect = Effect { name: "Anna: Eclipse Phantom", rows: rows(&[buff(1213201001)]), ..BUFF };
 static BUD: Effect = Effect { name: "Anna: Bud of Desire", rows: rows(&[buff(1213201003)]), ..BUFF };
@@ -364,16 +364,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-const CASTS_WALTZ: Trigger = Trigger::Action(&[
-    &CRESCENT_MOON_WALTZ1,
-    &CRESCENT_MOON_WALTZ2,
-    &CRESCENT_MOON_WALTZ3,
-    &CRESCENT_MOON_WALTZ4,
-    &OVERTURE,
-    &FINALE,
-]);
-static S1: Effect = Effect { name: "Anna S1: Scarlet Verdict", when: CASTS_WALTZ, ..B1213.buff(sequence(1)).worn() };
-static S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..PIECE };
+static S2: Effect = pieces::S2;
 static BLOODBATHED_S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..B1213.buff(1213604004) };
 static S3: Effect = Effect {
     name: "Anna S3: Full Moon Crowned",
@@ -383,26 +374,7 @@ static S3: Effect = Effect {
     when: Trigger::Action(&[&ECLIPSE, &EVERNIGHT]),
     ..PIECE
 };
-static S4: Effect = Effect { name: "Anna S4: Beyond the Sun, Within the Shade", ..B1213.buff(1213604009).worn() };
-static S5: Effect =
-    Effect { name: "Anna S5: Flawed Justice", when: CASTS_LIBERATION, ..B1213.buff(sequence(5)).worn() };
-static S6: Effect = Effect {
-    name: "Anna S6: Evernight Revelry",
-    rows: rows(&[buff(1213604013)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[CASTS_PYRE, Trigger::Not(&Trigger::Held(&EVERNIGHT_REVELRY_LOCK))]),
-        gives: &[own(&EVERNIGHT_REVELRY), own(&EVERNIGHT_REVELRY_LOCK)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static EVERNIGHT_REVELRY: Effect = Effect {
-    name: "Anna S6: Evernight Revelry",
-    when: Trigger::Any(&[CASTS_WALTZ, CASTS_ECLIPSE]),
-    ..B1213.buff(1213604010)
-};
-static EVERNIGHT_REVELRY_LOCK: Effect =
-    Effect { rows: rows(&[passive(1213604013)]), duration: P1213.cooldown(1213604013), ..BUFF };
+static S6: Effect = pieces::S6;
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 

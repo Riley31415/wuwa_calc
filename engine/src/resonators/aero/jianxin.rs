@@ -7,12 +7,8 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::MARCATO_R5;
 
-presses!(1405, skill(1405006): never, skill(1405007): never, tag(-1424278746): never, tag(-1373945889): never);
-
-// The data has a summon's montages (FeilianZhu_Tafang) under the ids of these three as well.
-static BA1: Action = presses::BA1;
-static BA2: Action = presses::BA2;
-static BA3: Action = presses::BA3;
+presses!(1405, skill(1405006): never, skill(1405007): never, tag(-1424278746): never, tag(-1373945889): never, tag(-828137227): Need::Least(Forte1, 120.0));
+pieces!(1405);
 
 static CALMING_AIR_CD: Cooldown = Cooldown { upgrade: K1405.upgrade(&S2, 1405022), ..K1405.cooldown(1405011) };
 const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Concerto), ..BULLET }];
@@ -160,12 +156,7 @@ static TRANSCENDENCE: Action = Action {
 };
 static JIANXIN_OUTRO: Effect = Effect { name: "Jianxin: Outro", ..B1405.buff(2002201611) };
 
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Formless Release",
-    when: Trigger::Action(&[&PURIFICATION_FORCE_FIELD]),
-    ..B1405.buff(1405000010).worn()
-};
-static INHERENT_2: Effect = Effect { name: "Inherent: Reflection", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = Effect {
     name: "Jianxin S1: Verdant Branchlet",
@@ -193,8 +184,7 @@ static S1_BRANCHLET: Effect = Effect {
     }),
     ..BUFF
 };
-static S2: Effect = Effect { name: "Jianxin S2: Tao Seeker's Journey", ..PIECE };
-static S3: Effect = Effect { name: "Jianxin S3: Principles of Wuwei", ..PIECE };
+static S3: Effect = pieces::S3;
 static S4: Effect = Effect {
     name: "Jianxin S4",
     rows: rows(&[buff(1405040001)]),
@@ -206,8 +196,7 @@ static S4_REFLECTION: Effect = Effect {
     when: Trigger::Action(&[&PURIFICATION_FORCE_FIELD]),
     ..B1405.buff(1405040002)
 };
-static S5: Effect = Effect { name: "Jianxin S5", ..PIECE };
-static S6: Effect = Effect { name: "Jianxin S6", ..PIECE };
+static S6: Effect = pieces::S6;
 
 pub static JIANXIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS2, ..resonator!(1405, "Jianxin") };
 

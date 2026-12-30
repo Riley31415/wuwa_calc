@@ -1,0 +1,11 @@
+{
+  "1303300003": {"seconds": 0.25},
+  "1303600002": {"seconds": 0.8},
+  "1303600003": {"seconds": 0.8, "interval": 0.01, "hits": 99, "fires": [{"bullet": 1303600002}]},
+  "1303904002": {"seconds": 20, "interval": 0.2, "fires": [{"bullet": 1303904102}], "gives": {"target": [1303904001], "hits": "team"}},
+  "1303904012": {"seconds": 20, "interval": 0.2, "fires": [{"bullet": 1303904112}], "gives": {"target": [1303904001], "hits": "team"}},
+  "1303904102": {"seconds": 20, "interval": 0.2, "gives": {"target": [1303700016], "hits": "team"}},
+  "1303904112": {"seconds": 20, "interval": 0.2, "gives": {"target": [1303700016], "hits": "team"}},
+  "1303999001": {"seconds": 0.1, "fires": [{"bullet": 1303999002, "atEnd": true}]},
+  "1303999002": {"seconds": 0.1}
+}

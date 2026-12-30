@@ -9,6 +9,8 @@ use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::FROSTBURN;
 
+pieces!(1108);
+
 const PRESENT: Action = Action { holds: &[&PRESENT_SELF], ..ACTION };
 const PRESENT_BASIC: Action = Action { input_priority: 1, ..PRESENT };
 const FORECLAIMED: Action = Action { holds: &[&FORECLAIMED_SELF], ..ACTION };
@@ -529,13 +531,7 @@ static S4: Effect = Effect {
     at_cast: &[Change { when: ANY_SKILL, gives: &[team(&LIKE_REEDS_ON_TIDES), own(&HEALS)], ..CHANGE }],
     ..PIECE
 };
-static S5: Effect =
-    Effect { name: "Hiyuki S5: Vessel of Thousand Wishes", when: ANY_SKILL, ..B1108.buff(sequence(5)).worn() };
-static S6: Effect = Effect {
-    name: "Hiyuki S6: Into a Night Without End",
-    when: Trigger::Action(&[&INWARD_VISION, &BLADE_LIBERATION, &BLADE_LIBERATION_HOLD]),
-    ..B1108.buff(1108501830).worn()
-};
+static S6: Effect = pieces::S6;
 static NIGHT_WITHOUT_END: Effect = Effect {
     name: "Hiyuki S6: Into a Night Without End (Glacio Bite)",
     rows: rows(&[buff(1108501811)]),

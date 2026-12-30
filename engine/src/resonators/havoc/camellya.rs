@@ -19,8 +19,10 @@ presses!(
     tag(-1008174947): never,
     tag(-1024952566): never,
     tag(-835115959): Need::Least(Concerto, 10000.0),
+    above(1000): never,
     ..KIT_ACTION
 );
+pieces!(1603);
 
 static BLOSSOM_MODE: Effect = Effect {
     name: "Camellya: Blossom Mode",
@@ -42,6 +44,14 @@ static PERENNIAL_WINDOW: Effect = Effect {
     ..BUFF
 };
 
+// What hanging in the air in Blossom Mode costs from where a press of hers has ended (1603110003, 1603110004).
+const fn hang(from: i32) -> Rate {
+    Rate { from, to: NEVER, per_second: -500.0, midair: true }
+}
+const fn hangs(play: Play) -> [Rate; 2] {
+    [NO_REGEN[0], hang(play.end_skill)]
+}
+
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
     name: named("Blossom Mode"),
@@ -56,19 +66,36 @@ const BLOSSOM_DODGE_DEF: Action = Action {
 };
 static BLOSSOM_DODGE: Action =
     Action { cast: Cast::GroundDodge, cast_position: Grounded, form_of: Some(&GROUND_DODGE), ..BLOSSOM_DODGE_DEF };
-static BLOSSOM_AIR_DODGE: Action =
-    Action { cast: Cast::AirDodge, cast_position: Midair, form_of: Some(&AIR_DODGE), ..BLOSSOM_DODGE_DEF };
+static BLOSSOM_AIR_DODGE: Action = Action {
+    cast: Cast::AirDodge,
+    cast_position: Midair,
+    form_of: Some(&AIR_DODGE),
+    stamina_rate: &[Rate { from: 0, to: 21, per_second: 0.0, midair: true }, hang(21)],
+    ..BLOSSOM_DODGE_DEF
+};
 
 static CRIMSON_BLOSSOM: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
+    stamina_rate: &[hang(play(M1603, "1603010 AM_Skill01").end_skill)],
     ..presses::CRIMSON_BLOSSOM
 };
-static VINING_WALTZ4: Action =
-    Action { after: &[&VINING_WALTZ3, &VINING_WALTZ3_1603213, &BLAZING_WALTZ], ..presses::VINING_WALTZ4 };
+static VINING_WALTZ1_1603211: Action =
+    Action { stamina_rate: &hangs(play(M1603, "1603211 AM_Attack01_Ex")), ..presses::VINING_WALTZ1_1603211 };
+static VINING_WALTZ2_1603212: Action =
+    Action { stamina_rate: &hangs(play(M1603, "1603212 AM_Attack02_Ex")), ..presses::VINING_WALTZ2_1603212 };
+static VINING_WALTZ3_1603213: Action =
+    Action { stamina_rate: &hangs(play(M1603, "1603213 AM_Attack03_Ex")), ..presses::VINING_WALTZ3_1603213 };
+static BLAZING_WALTZ_AFTER_VINING_WALTZ: Action = Action {
+    stamina_rate: &hangs(play(M1603, "1603214 AM_Attack03_Ex_Loop")),
+    ..presses::BLAZING_WALTZ_AFTER_VINING_WALTZ
+};
+static VINING_WALTZ4_1603215: Action =
+    Action { stamina_rate: &hangs(play(M1603, "1603215 AM_Attack04_Ex")), ..presses::VINING_WALTZ4_1603215 };
 const ATONES: Play = play(M1603, "1603500 AM_Attack02_Ex_LimitDodge");
 static ATONEMENT: Action = Action {
     node: Node::Skill,
     plays: &[ATONES],
+    stamina_rate: &[hang(ATONES.end_skill)],
     input_priority: 13,
     holds: &[&BLOSSOM_MODE],
     form_of: Some(&DC),
@@ -89,7 +116,6 @@ static EPHEMERAL: Action = Action {
         ..BUFF
     },
     cast: Cast::Skill,
-    end_position: Grounded,
     ..presses::EPHEMERAL
 };
 static PERENNIAL: Action = Action {
@@ -105,11 +131,9 @@ static PERENNIAL: Action = Action {
     },
     cast: Cast::Skill,
     needs: CONCERTO_FILLED,
-    end_position: Grounded,
     ..presses::PERENNIAL
 };
-static EVERBLOOMING: Action =
-    Action { empties: &[Forte1], casts: &[(Forte1, 10000.0)], end_position: Grounded, ..presses::EVERBLOOMING };
+static EVERBLOOMING: Action = Action { empties: &[Forte1], casts: &[(Forte1, 10000.0)], ..presses::EVERBLOOMING };
 const OUTRO_DEF: Action = Action {
     name: named("Twining"),
     input: Input::SwapOut,
@@ -176,27 +200,6 @@ static S1: Effect = Effect {
     }],
     ..PIECE
 };
-static S2: Effect = Effect {
-    name: "Camellya S2: Calling Upon the Silent Rose",
-    when: Trigger::Action(&[&EPHEMERAL, &PERENNIAL]),
-    ..B1603.buff(sequence(2)).worn()
-};
-static S3: Effect = Effect {
-    name: "Camellya S3: A Bud Adorned by Thorns",
-    rows: rows(&[sequence(3), buff(1603806002)]),
-    pays: &[
-        Pay { when: Trigger::Action(&[&FERVOR_EFFLORESCENT]), stats: &[B1603.line(sequence(3))], ..PAY },
-        Pay { when: Trigger::Held(&SWEET_DREAM), stats: &[B1603.line(1603806002)], ..PAY },
-    ],
-    ..PIECE
-};
-static ROOTS_SET_DEEP: Effect = Effect { name: "Camellya S4: Roots Set Deep In Eternity", ..B1603.buff(1603807002) };
-static S4: Effect = Effect {
-    name: "Camellya S4: Roots Set Deep In Eternity",
-    rows: rows(&[buff(1603807001)]),
-    at_cast: &[Change { when: ON_INTRO, gives: &[team(&ROOTS_SET_DEEP)], ..CHANGE }],
-    ..PIECE
-};
 static S5: Effect = Effect {
     name: "Camellya S5: Infinity Held in Your Palm",
     rows: rows(&[sequence(5)]),
@@ -249,33 +252,42 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
     ..resonator!(1603, "Camellya")
 };
 
+// The same button gives another skill in the air, and a Tune Break or an echo played out sets her on the ground.
+const fn by_stand(name: &'static str, resolve: fn(&Fight, View) -> Option<&'static Action>) -> Action {
+    Action { name: named(name), resolve: Some(resolve), ..ACTION }
+}
+macro_rules! by_stand {
+    ($name:literal, $grounded:ident, $midair:ident) => {
+        by_stand($name, |_, view| Some(if view.position == Midair { &$midair } else { &$grounded }))
+    };
+}
+static WALTZ1: Action = by_stand!("Vining Waltz 1 Resolver", VINING_WALTZ1_1603111, VINING_WALTZ1_1603211);
+static WALTZ2: Action = by_stand!("Vining Waltz 2 Resolver", VINING_WALTZ2, VINING_WALTZ2_1603212);
+static WALTZ3: Action = by_stand!("Vining Waltz 3 Resolver", VINING_WALTZ3, VINING_WALTZ3_1603213);
+static BLAZING: Action = by_stand!("Blazing Waltz Resolver", BLAZING_WALTZ, BLAZING_WALTZ_AFTER_VINING_WALTZ);
+static WALTZ4: Action = by_stand!("Vining Waltz 4 Resolver", VINING_WALTZ4_HOLD, VINING_WALTZ4_1603215_HOLD);
+const WALTZ: Group = Group(&[&WALTZ1, &WALTZ2, &WALTZ3, &BLAZING, &WALTZ4]);
+
 fn always_outro(sequence: usize) -> Vec<Word> {
-    let s6 = sequence >= 6;
-    let opening = rotation![EVERBLOOMING, CRIMSON_BLOSSOM];
-    let echo = if s6 { rotation![NM_CROWNLESS] } else { rotation![NM_CROWNLESS.commit(0), DODGE] };
-    let middle = rotation![
-        VINING_WALTZ1_1603111,
-        VINING_WALTZ2,
-        VINING_WALTZ3,
-        BLAZING_WALTZ,
-        VINING_WALTZ4,
-        FERVOR_EFFLORESCENT,
-        VINING_WALTZ1_1603111,
-        EPHEMERAL,
-        VINING_WALTZ1_1603111,
-        VINING_WALTZ2,
-        VINING_WALTZ3,
-        BLAZING_WALTZ,
-        VINING_WALTZ4.commit(0),
+    let body = rotation![
+        EVERBLOOMING,
+        CRIMSON_BLOSSOM,
+        NM_CROWNLESS.commit(0),
         DODGE,
-        VINING_WALTZ1_1603111,
+        WALTZ,
+        FERVOR_EFFLORESCENT,
+        WALTZ1,
+        EPHEMERAL,
+        WALTZ.commit(0),
+        NM_CROWNLESS.commit(0),
+        DODGE,
     ];
-    let ending = if s6 {
+    let ending = if sequence >= 6 {
         rotation![FLORAL_RAVAGE, PERENNIAL.insta(), SWAP]
     } else {
-        rotation![FLORAL_RAVAGE.insta(), TWINING_EPHEMERAL]
+        rotation![WALTZ1, FLORAL_RAVAGE.insta(), TWINING_EPHEMERAL]
     };
-    [opening, echo, middle, ending].concat()
+    [body, ending].concat()
 }
 
 // disabled: the pre-visit casts Heavy and Burgeoning 4 inside Blossom Mode
@@ -287,7 +299,7 @@ fn double_opening() -> Vec<Word> {
 
         EVERBLOOMING,
         FERVOR_EFFLORESCENT, EPHEMERAL, CRIMSON_BLOSSOM,
-        VINING_WALTZ1_1603111, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4,
+        VINING_WALTZ1_1603111, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4_HOLD,
     ]
 }
 fn double() -> Vec<Word> {
@@ -295,14 +307,14 @@ fn double() -> Vec<Word> {
 }
 fn double_fast_sup() -> Vec<Word> {
     let ending = rotation![
-        NM_CROWNLESS, DODGE, VINING_WALTZ1_1603111, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4, FLORAL_RAVAGE, NM_CROWNLESS,
+        NM_CROWNLESS, DODGE, VINING_WALTZ1_1603111, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4_HOLD, FLORAL_RAVAGE, NM_CROWNLESS,
         TWINING_EPHEMERAL,
     ];
     [double_opening(), ending].concat()
 }
 fn double_s6() -> Vec<Word> {
     let ending = rotation![
-        NM_CROWNLESS, DODGE, VINING_WALTZ1_1603111, PERENNIAL, VINING_WALTZ1_1603111, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4, FLORAL_RAVAGE,
+        NM_CROWNLESS, DODGE, VINING_WALTZ1_1603111, PERENNIAL, VINING_WALTZ1_1603111, VINING_WALTZ2, VINING_WALTZ3, BLAZING_WALTZ, VINING_WALTZ4_HOLD, FLORAL_RAVAGE,
         TWINING_EPHEMERAL,
     ];
     [double_opening(), ending].concat()

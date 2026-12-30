@@ -1,0 +1,20 @@
+{
+  "name": "Jiyan",
+  "S1": {"name": "Benevolence", "rows": [1404901001]},
+  "S2": {"name": "Versatility", "rows": [1404902001]},
+  "S3": {"name": "Spectation", "rows": [1404903001]},
+  "S4": {"name": "Prudence", "rows": [1404904001]},
+  "S5": {"name": "Resolution", "rows": [1404905001]},
+  "S6": {"name": "Fortitude", "rows": [1404906001]},
+  "I1": {"name": "Heavenly Balance", "rows": [1404801001]},
+  "I2": {"name": "Tempest Taming", "rows": [1404802001, 1404802002]},
+  "normal": {"name": "Lone Lance"},
+  "skill": {"name": "Windqueller"},
+  "liberation": {"name": "Emerald Storm - Prelude"},
+  "intro": {"name": "Tactical Strike"},
+  "outro": {"name": "Discipline", "rows": [2002100731, 2002201210]},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "forte": {"name": "Qingloong at War"},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [1404201003, 1404300014, 1404900000, 1404900004, 1404900040, 1404900050, 1404900061, 1404900099]}
+}

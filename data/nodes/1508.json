@@ -1,0 +1,19 @@
+{
+  "name": "Chisa",
+  "S1": {"name": "Wandering Through the Desolate Corridors", "rows": [1508951001, 1508951002, 1508951003, 1508956010]},
+  "S2": {"name": "Into the Web of Endless Bonds", "rows": [1508952001, 1508952002, 1508952009]},
+  "S3": {"name": "Across the Confusion of the Long Night", "rows": [1508953001]},
+  "S4": {"name": "Severing the Endless Cycle of Tragic Fate", "rows": [1508954001]},
+  "S5": {"name": "Thousands of Lights to Guide the Way Home", "rows": [1508955001, 1508955002]},
+  "S6": {"name": "Thus, Hope is Rekindled with the Rising Dawn", "rows": [1508956001, 1508956002, 1508956004]},
+  "I1": {"name": "Inescapable Fate", "rows": [1508981001]},
+  "I2": {"name": "All Ends Here", "rows": [1508982001]},
+  "normal": {"name": "Reign of Silence"},
+  "skill": {"name": "Fractured Composition"},
+  "liberation": {"name": "Moment of Nihility"},
+  "intro": {"name": "Reverberance - Return"},
+  "outro": {"name": "Unraveling - Law Zero", "rows": [2002203610]},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "forte": {"name": "Sight of Unraveling - Oblivion", "rows": [1508990003]},
+  "born": {"rows": [1508100001, 1508800050, 1508800200, 1508800010, 1508801100, 1508300300, 1508510000, 1508970006, 1508970003, 1508951004, 1508951006, 1508970030, 1508999001, 1508999002, 1508999011, 1508999012, 1508999200]}
+}

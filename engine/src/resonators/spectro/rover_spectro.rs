@@ -8,7 +8,12 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
-presses!(1502, tag(213287230): always);
+presses!(
+    1502,
+    tag(213287230): always,
+    tag(-1221493771): own,
+);
+pieces!(1501);
 
 static AFTERTUNE_READY: Effect = Effect {
     name: "Spectro Rover: Heavy Attack Aftertune Ready",
@@ -21,7 +26,6 @@ const READIES_AFTERTUNE: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&AFTERTUNE_READY)], ..CHANGE }], ..BULLET }];
 
 static DC: Action = Action { bullets: READIES_AFTERTUNE, ..presses::DC };
-static HA: Action = Action { in_window: true, ..presses::HA };
 static RESONANCE: Action =
     Action { after: &[&BA3, &HA], input_priority: 2, bullets: READIES_AFTERTUNE, ..presses::RESONANCE };
 
@@ -33,7 +37,6 @@ static RESONATING_SPIN: Action = Action {
     }],
     ..presses::RESONATING_SPIN
 };
-const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
 
 static ECHOING_ORCHESTRA: Action = Action {
     bullets: &[Bullet {
@@ -59,24 +62,8 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Spectro Rover S1: Odyssey of Beginnings",
-    rows: rows(&[buff(1502901001)]),
-    at_cast: &[Change { when: SKILLS, gives: &[own(&S1_CRIT)], ..CHANGE }],
-    ..PIECE
-};
-static S1_CRIT: Effect = Effect { name: "Spectro Rover S1: Odyssey of Beginnings", ..B1502.buff(1502901002) };
-static S2: Effect = Effect { name: "Spectro Rover S2: Microcosmic Murmurs", ..B1502.buff(1502902001).worn() };
-static S3: Effect = Effect { name: "Spectro Rover S3: Visages of Dust", ..B1502.buff(1502903001).worn() };
 static S4: Effect = Effect { name: "Spectro Rover S4: Resonating Lamella", ..PIECE };
-static S5: Effect = Effect { name: "Spectro Rover S5: Temporal Virtuoso", ..B1502.buff(1502905001).worn() };
-static S6: Effect = Effect {
-    name: "Spectro Rover S6: Echoes of Wanderlust",
-    rows: rows(&[buff(1502906001)]),
-    after_hit: &[Change { when: SKILLS, gives: &[enemy(&S6_RES_SHRED)], ..CHANGE }],
-    ..PIECE
-};
-static S6_RES_SHRED: Effect = Effect { name: "Spectro Rover S6: Echoes of Wanderlust", ..B1502.buff(1502906002) };
+static S6: Effect = pieces::S6;
 
 static ROVER_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static ROVER_SPECTRO_RESONATOR: Resonator =

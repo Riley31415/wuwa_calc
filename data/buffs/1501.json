@@ -1,0 +1,20 @@
+{
+  "1501700060": {"stats": [], "cooldown": 10, "on": "cast", "gives": [1502700061], "when": [["skill", 1501401]]},
+  "1502700061": {"stats": [], "seconds": 0.2, "runsOut": [1502700062]},
+  "1502700062": {"cuts": {"genres": [2], "seconds": 10, "share": 1}},
+  "1502901001": {"stats": [], "on": "cast", "gives": [1502901002], "when": [["skill", 1502100, 1502101, 1501100, 1501101]]},
+  "1502901002": {"stats": [["CritRate", 15]], "seconds": 7, "needs": [{"all": [{"tag": "角色.R2T1PlayerFemaleMd10011.共鸣.共鸣1激活", "node": "S1", "buffs": [1502901001]}], "of": "giver"}]},
+  "1502902001": {"stats": [["DmgBonus", 20, "Spectro"]]},
+  "1502903001": {"stats": [["ER", 20]]},
+  "1502904001": {"stats": [], "on": "cast", "gives": [1502904002], "when": [["skill", 1502301, 1501301]]},
+  "1502904002": {"stats": [], "seconds": 5, "period": 1, "team": true, "needs": [{"all": [{"tag": "角色.R2T1PlayerFemaleMd10011.共鸣.共鸣4激活", "node": "S4", "buffs": [1502904001]}], "of": "giver"}], "plays": [["damage", 1502200001]], "on": "tick"},
+  "1502905001": {"stats": [["DmgBonus", 40, "Liberation"]]},
+  "1502906001": {"stats": [], "on": "hit", "to": "target", "gives": [1502906002], "when": [["skill", 1502100, 1502101, 1501100, 1501101]]},
+  "1502906002": {"stats": [["ResReduce", 10, "Spectro"]], "seconds": 20, "needs": [{"all": [{"tag": "角色.R2T1PlayerFemaleMd10011.共鸣.共鸣6激活", "node": "S6", "buffs": [1502906001]}], "of": "giver"}]},
+  "2002100731": {"stats": [], "seconds": 0.5},
+  "2002200110": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1501501]}]}], "runsOut": [2002200111, 2002200112], "cutShort": [2002200111, 2002200112]},
+  "2002200111": {"plays": [["bullet", 1502009006]]},
+  "2002200112": {"stats": [], "seconds": 3, "team": true, "one": true},
+  "2002200113": {"stats": [], "seconds": 3, "nothing": "time scale"},
+  "15018031001": {"stats": []}
+}

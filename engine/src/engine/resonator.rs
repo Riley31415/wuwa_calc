@@ -66,6 +66,20 @@ macro_rules! presses {
     };
 }
 pub(crate) use presses;
+// `pieces!(id)`: the sequences and inherents the data has whole, by the names `resonator!` takes, with the buffs they give,
+// but for those the kit declares; what the data has of one is `pieces::<name>`. Behind the id, joins as those of `presses!`.
+macro_rules! pieces {
+    ($id:literal $($said:tt)*) => {
+        #[allow(dead_code, unused_imports)]
+        mod pieces {
+            use super::*;
+            include!(concat!(env!("OUT_DIR"), "/pieces/", $id, ".rs"));
+        }
+        #[allow(unused_imports)]
+        use pieces::*;
+    };
+}
+pub(crate) use pieces;
 // What every resonator has of its own.
 pub const INNATE: &[StatLine] = &[
     (Stat::CritRate, 5.0, ANY),

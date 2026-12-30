@@ -17,7 +17,7 @@ const BY_ITEM: [&str; 3] = ["src/resonators/", "src/weapons/", "src/echoes/"];
 const PAGES: [&str; 3] = ["src/site/", "src/main.rs", "src/wasm.rs"];
 const SOLVES: [&str; 3] = ["states", "kept", "reach"];
 // Macros whose every entry declares what it starts with.
-const DECLARING: [&str; 4] = ["loaded", "echoes", "readies_outro", "presses"];
+const DECLARING: [&str; 5] = ["loaded", "echoes", "readies_outro", "presses", "pieces"];
 
 type Names = BTreeSet<String>;
 
@@ -104,9 +104,9 @@ impl Refs {
     }
 }
 
-// Something declared at the top of a file, or an entry of `extract/data/`.
+// Something declared at the top of a file, or an entry of `data/`.
 struct Declared {
-    // None: of `extract/data/`, which every file sees.
+    // None: of `data/`, which every file sees.
     file: Option<usize>,
     refs: Refs,
     is_macro: bool,
@@ -184,11 +184,11 @@ fn declared_by(entry: &[TokenTree]) -> Names {
 impl Reach {
     pub fn new() -> Reach {
         let mut reach = Reach::default();
-        // Counts for every team: the compiler, a file of `extract/data/` not read by entry, what is outside `src/` as
+        // Counts for every team: the compiler, a file of `data/` not read by entry, what is outside `src/` as
         // text (its comments too), and a file of `src/` not read by item as its tokens.
         let mut whole: Vec<(&str, String)> = vec![("toolchain", env!("TOOLCHAIN").into())];
         for &(path, text) in SOURCES {
-            if let Some(file) = path.strip_prefix("../extract/data/") {
+            if let Some(file) = path.strip_prefix("../data/") {
                 if !reach.declare_data(file, text) {
                     whole.push((path, text.into()));
                 }
@@ -265,12 +265,12 @@ impl Reach {
         match (folder, id) {
             ("actions", _) => self.declare([format!("M{id}"), format!("K{id}"), id.into()].into(), data(text.into())),
             ("names", _) => self.declare([format!("M{id}"), id.into()].into(), data(text.into())),
-            ("inputs" | "tags", _) if id != "shared" => self.declare([id.into()].into(), data(text.into())),
+            ("inputs" | "tags" | "nodes", _) if id != "shared" => self.declare([id.into()].into(), data(text.into())),
             ("buffs", _) => self.declare([format!("B{id}")].into(), data(text.into())),
             ("bullets", _) => self.declare([format!("F{id}")].into(), data(text.into())),
             ("passives", _) => self.declare([format!("P{id}")].into(), data(text.into())),
             ("gear", "echoes" | "sonatas" | "weapons") | ("", "resonators") => {
-                let (entries, echoes) = (read(text), read(source("../extract/data/gear/echoes.json")));
+                let (entries, echoes) = (read(text), read(source("../data/gear/echoes.json")));
                 for (entry, value) in entries.as_object().unwrap() {
                     let carried = value["echoes"].as_array().into_iter().flatten().map(|id| &echoes[id.to_string()]);
                     let carriers: Vec<_> = carried.map(|echo| format!("{} {}", echo["name"], echo["cost"])).collect();

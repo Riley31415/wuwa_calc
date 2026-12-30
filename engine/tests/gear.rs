@@ -6,7 +6,7 @@ use phrololab::gear::{echo_with, sonata, weapon};
 use serde_json::Value;
 
 fn ids(file: &str) -> impl Iterator<Item = u32> {
-    let path = format!("{}/../extract/data/gear/{file}.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/../data/gear/{file}.json", env!("CARGO_MANIFEST_DIR"));
     let entries: BTreeMap<u32, Value> = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
     entries.into_keys()
 }

@@ -16,13 +16,12 @@ use crate::solve::loadout::{LOADOUT, Loadout, five, mixed};
 use crate::weapons::pistol::SKULL_THRASHER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
+pieces!(1308);
+
 const LUCY: u32 = 1511;
 const FULL_HOT_HAND: f64 = 120.0;
 const REBECCA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
-const IN_HUNTRESS: Action = Action { holds: &[&HUNTRESS], ..REBECCA_ACTION };
-const IN_GUTS: Action = Action { holds: &[&GUTS], ..REBECCA_ACTION };
-const HUNTRESS_BASIC: Action = Action { input_priority: 1, ..IN_HUNTRESS };
-const GUTS_BASIC: Action = Action { input_priority: 1, ..IN_GUTS };
+presses!(1308, tag(-997735775): own, tag(874212399): own, tag(1512625754): never, ..REBECCA_ACTION);
 
 static HUNTRESS: Effect = Effect {
     name: "Rebecca: Huntress",
@@ -44,86 +43,35 @@ const fn changes_gun(frame: i32, to: &'static [Change]) -> Bullet {
     Bullet { at: At::Frame(frame), element: NONE, kind: NONE, subtype: NONE, at_hit: to, ..BULLET }
 }
 
-static HUNTRESS1: Action = Action {
-    plays: &[play(M1308, "1308101 AM_Attack01_S")],
-    cast_position: Grounded,
-    lacks: &[&GUTS],
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..HUNTRESS_BASIC
-};
-static HUNTRESS2: Action =
-    Action { plays: &[play(M1308, "1308102 AM_Attack02_S")], after: &[&HUNTRESS1], ..HUNTRESS_BASIC };
-static HUNTRESS3: Action =
-    Action { plays: &[play(M1308, "1308103 AM_Attack03_S_02")], after: &[&HUNTRESS2], ..HUNTRESS_BASIC };
-static HUNTRESS_HA: Action = Action {
-    plays: &[play(M1308, "1308111 AM_Attack_Hold01_S")],
-    cast_position: Grounded,
-    lacks: &[&MK31_HMG],
-    effect: Effect {
-        on_cast: Some(|f| {
-            if f.after(&HUNTRESS_DODGE) || f.after(&COMIN_IN_HOT_HUNTRESS) {
-                f.add_stamina(2000.0);
-            }
-        }),
-        ..BUFF
-    },
-    ..IN_HUNTRESS
+static HUNTRESS_HA: Action = Action { name: named("Huntress"), ..presses::TACTICAL_DODGE_GUTS_HA };
+static HUNTRESS_HA_OUT_OF_DODGE: Action = Action {
+    name: named("Huntress").note("Out of a Dodge"),
+    form_of: Some(&HUNTRESS_HA),
+    ..presses::TACTICAL_DODGE_GUTS_HA_1308113
 };
 static EAT_LEAD_HUNTRESS: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1308, "1308114 AM_Attack_Hold01_S_End")],
-    after: &[&HUNTRESS_HA],
-    input_priority: 2,
-    ..IN_HUNTRESS
-};
-static HUNTRESS_PLUNGE: Action = Action {
-    plays: &[play(M1308, "1308131 AM_AirAttack_End_S midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..HUNTRESS_BASIC
-};
-
-static BA1: Action = Action {
-    plays: &[play(M1308, "1308001 AM_Attack01_M")],
-    cast_position: Grounded,
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..GUTS_BASIC
-};
-static BA2: Action = Action { plays: &[play(M1308, "1308002 AM_Attack02_M")], after: &[&BA1], ..GUTS_BASIC };
-static BA3: Action = Action { plays: &[play(M1308, "1308003 AM_Attack03_M")], after: &[&BA2], ..GUTS_BASIC };
-static HA: Action = Action {
-    plays: &[play(M1308, "1308011 AM_Attack_Hold_M")],
-    cast_position: Grounded,
-    lacks: &[&MK31_HMG],
-    ..IN_GUTS
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1308, "1308031 AM_AirAttack_End_M midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..GUTS_BASIC
+    after: &[&HUNTRESS_HA, &HUNTRESS_HA_OUT_OF_DODGE],
+    input_priority: 15,
+    holds: &[&HUNTRESS],
+    ..REBECCA_ACTION
 };
 
 static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action {
-    plays: &[play(M1308, "1308121 AM_Skill02")],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[changes_gun(46, TO_GUTS)],
-    cast_position: Grounded,
-    ..IN_HUNTRESS
+    ..presses::ITS_BIG_BOOMIN_TIME
 };
+// The next press is let in before the loop it hands on to.
+const COME_N_GET_ME_LANDS: Play = play(M1308, "1308021 AM_Skill01_Start01");
 static COME_N_GET_ME: Action = Action {
-    plays: &[play(M1308, "1308021 AM_Skill01_Start01")],
+    plays: &[COME_N_GET_ME_LANDS],
     end_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[changes_gun(40, TO_HUNTRESS)],
-    cast_position: Grounded,
-    ..IN_GUTS
+    ..presses::COME_N_GET_ME
 };
 
 const fn hack_cooldown(rows: Rows) -> Effect {
@@ -135,40 +83,30 @@ fn hack_every_3s(f: &mut Fight, cooldown: E) {
         lay_shifting(f, &HACK_SHIFTING);
     }
 }
-const FULL_FORTE: Action =
-    Action { node: Node::Forte, input_priority: 1, needs: &[Need::Least(Forte1, 12000.0)], ..REBECCA_ACTION };
 const FORTY_HOT_HAND: &[(Kind, f64)] = &[(Forte2, 40.0)];
 static RAT_TAT_TAT_COOLDOWN: Effect =
     Effect { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700017)])) };
 static RAT_TAT_TAT_HUNTRESS: Action = Action {
-    plays: &[play(M1308, "1308112 AM_Attack_Hold_S_Ex")],
-    cast_position: Grounded,
-    lacks: &[&MK31_HMG],
     bullets: &[Bullet {
         at: At::Hit(5),
         gives: FORTY_HOT_HAND,
         at_hit: &[Change { when: Trigger::Held(&S6), plays: &[&RAT_TAT_TAT_STRIKE], ..CHANGE }],
         ..BULLET
     }],
-    holds: &[&HUNTRESS],
     effect: Effect { on_hit: Some(|f| hack_every_3s(f, &RAT_TAT_TAT_COOLDOWN)), ..BUFF },
-    ..FULL_FORTE
+    ..presses::RAT_TAT_TAT_HUNTRESS
 };
 static BANG_BANG_BANG_COOLDOWN: Effect =
     Effect { name: "Rebecca: Bang-bang-bang! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700018)])) };
 static BANG_BANG_BANG_GUTS: Action = Action {
-    plays: &[play(M1308, "1308012 AM_Attack_Hold_M_Ex")],
-    cast_position: Grounded,
-    lacks: &[&MK31_HMG],
     bullets: &[Bullet {
         at: At::Hit(1),
         gives: FORTY_HOT_HAND,
         at_hit: &[Change { when: Trigger::Held(&S6), plays: &[&BANG_BANG_BANG_STRIKE], ..CHANGE }],
         ..BULLET
     }],
-    holds: &[&GUTS],
     effect: Effect { on_hit: Some(|f| hack_every_3s(f, &BANG_BANG_BANG_COOLDOWN)), ..BUFF },
-    ..FULL_FORTE
+    ..presses::BANG_BANG_BANG_GUTS
 };
 
 static MK31_HMG: Effect = Effect {
@@ -179,10 +117,8 @@ static MK31_HMG: Effect = Effect {
     ..BUFF
 };
 static PARTY_TIL_DAWN: Action = Action {
-    plays: &[play(M1308, "1308301 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&MK31_HMG)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..REBECCA_ACTION
+    ..presses::PARTY_TIL_DAWN
 };
 const fn shots<const N: usize>(frames: [i32; N], shot: Bullet) -> [Bullet; N] {
     let mut out = [shot; N];
@@ -250,28 +186,29 @@ static YO_COOLDOWN: Effect = Effect {
     ..hack_cooldown(rows(&[passive(1308700016)]))
 };
 static YO_ITS_BIG_BOOMIN_TIME: Action = Action {
-    plays: &[play(M1308, "1308511 AM_QTE_S")],
-    lacks: &[&GUTS],
     bullets: &[changes_gun(58, TO_GUTS)],
     effect: Effect { on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
-    ..REBECCA_ACTION
+    ..presses::YO_ITS_BIG_BOOMIN_TIME
 };
 static HEY_COOLDOWN: Effect = Effect {
     name: "Rebecca: Hey, Leadhead, Come 'n' Get Me! (Hack cooldown)",
     ..hack_cooldown(rows(&[passive(1308700015)]))
 };
+const HEY_LANDS: Play = play(M1308, "1308501 AM_QTE_M_Start01");
 static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
-    plays: &[play(M1308, "1308501 AM_QTE_M_Start01")],
+    plays: &[HEY_LANDS],
     bullets: &[changes_gun(32, TO_HUNTRESS)],
     effect: Effect { on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
-    ..IN_GUTS
+    ..presses::HEY_LEADHEAD_COME_N_GET_ME
 };
 static COMIN_IN_HOT_HUNTRESS: Action = Action {
     name: named("Comin' in Hot!: Huntress"),
     plays: &[play(M1308, "1308412 AM_Dash_B_S_qte")],
     after: &[&COME_N_GET_ME, &HEY_LEADHEAD_COME_N_GET_ME],
     cast_position: Grounded,
-    ..HUNTRESS_BASIC
+    input_priority: 1,
+    holds: &[&HUNTRESS],
+    ..REBECCA_ACTION
 };
 
 static STREET_SMARTS: Effect = Effect {
@@ -281,19 +218,17 @@ static STREET_SMARTS: Effect = Effect {
     duration: B1308.lasts(1308403001),
     ..BUFF
 };
+fn spend_street_smarts(f: &mut Fight) {
+    if f.is_held(&STREET_SMARTS) {
+        f.remove(&STREET_SMARTS, 1);
+        f.add_stamina(2000.0);
+    }
+}
 const TACTICAL_DODGE: Action = Action {
     node: Node::Normal,
     cast_position: Grounded,
     lacks: GROUND.lacks,
-    effect: Effect {
-        on_cast: Some(|f| {
-            if f.is_held(&STREET_SMARTS) {
-                f.remove(&STREET_SMARTS, 1);
-                f.add_stamina(2000.0);
-            }
-        }),
-        ..GROUND.effect
-    },
+    effect: Effect { on_cast: Some(spend_street_smarts), ..GROUND.effect },
     ..REBECCA_ACTION
 };
 const TACTICAL_DODGE_HUNTRESS_DEF: Action = Action {
@@ -304,6 +239,7 @@ const TACTICAL_DODGE_HUNTRESS_DEF: Action = Action {
         &HUNTRESS2,
         &HUNTRESS3,
         &HUNTRESS_HA,
+        &HUNTRESS_HA_OUT_OF_DODGE,
         &EAT_LEAD_HUNTRESS,
         &COMIN_IN_HOT_HUNTRESS,
         &HUNTRESS_DODGE,
@@ -331,6 +267,16 @@ const TACTICAL_DODGE_GUTS_GROUNDDODGE_DEF: Action = Action {
         &HEY_LEADHEAD_COME_N_GET_ME,
     ],
     keeps_chain: true,
+    effect: Effect {
+        on_cast: Some(|f| {
+            // Both open the Basics' second stage to this dodge as they end (buff 1308201001).
+            if f.after(&ITS_BIG_BOOMIN_TIME) || f.after(&YO_ITS_BIG_BOOMIN_TIME) {
+                f.chain_as(BA1.press());
+            }
+            spend_street_smarts(f);
+        }),
+        ..GROUND.effect
+    },
     ..TACTICAL_DODGE
 };
 static GUTS_DODGE: Action = TACTICAL_DODGE_GUTS_GROUNDDODGE_DEF;
@@ -485,13 +431,7 @@ static INHERENT_1: Effect = Effect {
     }],
     ..PIECE
 };
-static LEFT_AN_OPENING: Effect = Effect { name: "Inherent: Left an Opening!", ..B1308.buff(1308800009) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Left an Opening!",
-    rows: rows(&[buff(1308800008)]),
-    at_cast: &[Change { when: Trigger::Action(&[&PARTY_TIL_DAWN]), gives: &[team(&LEFT_AN_OPENING)], ..CHANGE }],
-    ..PIECE
-};
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = Effect {
     name: "Rebecca S1: Try Not to Get in the Way!",
@@ -686,7 +626,7 @@ pub static REBECCA: Loadout = Loadout {
             HEY_LEADHEAD_COME_N_GET_ME.commit(0).then(JUMP),
             HUNTRESS_PLUNGE,
             ITS_BIG_BOOMIN_TIME.commit(0).then(DODGE),
-            BA1,
+            BA2,
         ];
         vec![[first, finish.clone(), second, finish].concat()]
     },

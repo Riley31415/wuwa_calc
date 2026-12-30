@@ -1,0 +1,19 @@
+{
+  "name": "Sigrika",
+  "S1": {"name": "The Gleam Meant for Radiance", "rows": [1412601001]},
+  "S2": {"name": "The Bitterness Steeped in Hope", "rows": [1412602001, 1412602002, 1412602003]},
+  "S3": {"name": "I Flee, Yet I Seek", "rows": [1412603001, 1412603005, 1412603006]},
+  "S4": {"name": "I Lose, Yet I Gain", "rows": [1412604001, 1412604002]},
+  "S5": {"name": "Until Submerged by the Dark", "rows": [1412605001]},
+  "S6": {"name": "True Names Resurfaced, Rising in Light", "rows": [1412606001, 1412606005, 1412606006, 1412606008]},
+  "I1": {"name": "True Names Invoked", "rows": [1412401003]},
+  "I2": {"name": "True Names Aligned", "rows": [1412607013, 1412607014]},
+  "normal": {"name": "One, Two, Three"},
+  "skill": {"name": "Royan Close Quarters Combat"},
+  "liberation": {"name": "Where Trust Leads Me!"},
+  "intro": {"name": "Solsworn Etymology"},
+  "outro": {"name": "In This Very Moment"},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "forte": {"name": "Within Infinity's Embrace"},
+  "born": {"rows": [1412000005, 1412000010, 1412000012, 1412000023, 1412003990, 1412003992, 1412003994, 1412607002, 1412607006, 1412666002, 1412666003, 1412666004, 1412666005, 1412666006, 1412666007, 1412666008, 1412666009, 1412666010, 1412666011, 1412666012, 1412666013, 1412666014, 1412666015, 1412666016, 1412666017, 1412666018, 1412999983, 1412999989, 1412999990, 1412999994, 1412999995, 1412999998]}
+}

@@ -12,76 +12,132 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   settled against the game as its kit moves, as a measured step of its own
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit
+- the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
+  the engine first: a buff given or taken at a later frame of a play, or for a part of it; a trigger on what a hit inflicts, on a tag that comes or
+  goes, on a bar's level or on a kill; a passive about another's hits; a buff that ticks and gives as it does. a node with nothing of its own but a tag
+  that only an ability's code reads has nothing to be made from
+- a sequence whose presses play a montage of its own, with damage rows of its own, while the kit multiplies the one before it: Lupa's S4, Jinhsi's
+  second inherent, Xiangli Yao's S6, Aero Rover's S5 and S6, Cartethyia's S3, Zani's S5, Cantarella's S3 and Phrolova's S2. the press wants the
+  montage as a way of it first, and then `pieces!` has no rate to say
 - kit against game, found and not yet settled: what Camellya's Perennial takes and gives, the Concerto of Aalto's
-  Flower in the Mist at its cast, Sanhua's S5 ice burst, the talent of Denia's Final Act in Breakdown Form
+  Flower in the Mist at its cast, Sanhua's S5 ice burst, the talent of Denia's Final Act in Breakdown Form, how long Zani's
+  Nightfall stays unlocked (buffs 1507002003 and 1507002011 last until it is cast, the kit has it through the chain and a dodge alone)
 
-- a hand-written press a fix now frees, each a step of its own: Lupa's Firestrike and Wolf's Claw, Cartethyia's Tempest Heavy 2, Verina's
-  mid-air Basics and Starflowers and Brant's mid-air chain (a tag the game counts can be joined); Changli's Heavy, her Charge out of a
-  jump and her mid-air held Heavy, with the bullets of hers the data now has; Suoming's Whirling Thunder 1 and 2 with their holds and the
-  held Unfurled Canopy 3; `in_window: true` said by hand in Encore, Spectro Rover and Jiyan; Jianxin's `bullets` on Chi Counter
+- still by hand though the data has part of it: Brant's mid-air chain, whose flips the kit has on no input, and Verina's ground
+  Starflowers, which no input gives here
+- a resolver that picks one press by a state can be the first press with the others in its `ways` (Sigrika's runes, Aemeath's Duet, Phoebe's
+  Starflash and Liberation, Carlotta's and Lily's by a Sequence, Buling's Liberation)
+- Anna's Evernight can't be joined to its bar: the game parts it from Eclipse by a state that stands for Eclipse's cooldown
 - Jiyan's Intro ends in the air by the data and on the ground in the kit: with the air end his rotation stops, and where he stands as the
   next press comes on is not read
-- Jinhsi's Overflowing Radiance, cast on the ground and played past the frame she leaves it, ends in the air; the kit keeps the stand it was
-  cast from. right for every rotation there is, which cut it before that or cast it in the air. an end by the frame of the cut
-  needs a word in the engine
 - Lucielle: the Liberation asks 4 Heartforge in the kit and full Energy alone in the game (`BP_Input_Luxier`); after Wave Chaser 3 the game
   gives a skill of its own, the same in all that is read; Moby Jr.'s Shock has a loop the kit lacks
 - Verina's mid-air swap-in is a skill of its own in the game, stronger with Forte
 
 ## The generator's (engine/build/)
 what the movers' reports list and is not fixed. in brackets the report and its number
-- a tag held for part of a play is judged only as the window opens, or not at all "from that frame on" (k1 8, k3 k)
-- a state that lasts until she lands has no word, and `never` on its tag also takes the form the skill's own play gives (k1 9)
-- handles that say less than the name in the kit, or belong to another press (k1 10, k2 7, k4 13)
-- a bar the kit renames to `None` can't be said by a join (k2 4)
-- a chain's gains at the cast come from its first play alone (k2 6)
-- another input's form of a press (`presses::X_HOLD`) can't be built on, so one wrong field means writing all of it (k2 12)
-- a condition is left out as settled by a press above even where that one has a cooldown (k3 c)
-- a skill's ways on the ground and in the air are merged though their montages differ (k3 d)
-- two joins of one meaning leave the lower press out of reach, and it is dropped (k3 m)
-- an `end_position` is of the whole play, also for a press cut before it leaves the ground (k4 5)
+- a tag that starts or ends while the window is open is judged as the window opens (k1 8, k3 k): Anna's Waltz, Lupa, both Rovers and Changli
+  have such plays. a press that comes only from some frame of another on has no word in the engine
+- a handle that says less than the name in the kit, or is for another press: the exporter's names (k1 10, k2 7, k4 13)
+- a condition is left out as settled by a press above even where that one has a cooldown (k3 c). in the game a press on cooldown still takes
+  the input ([extract/inputs.md](extract/inputs.md)), in the engine the next below comes out. following the game (`self.ready` out of
+  `Fight::verdict`) moves about a sixth of the solves and stops some Jinhsi fights, and wants the states that Anna, Hsin and Jinhsi write as
+  a cooldown written as states first: a decision. Calcharo's Extermination Orders 1 and 2 say their stages by hand for it (k7 i)
+- an `end_position` is of the whole play, also for a press cut before it leaves the ground (k4 5): Jinhsi's Overflowing Radiance, Jiyan's
+  Tactical Strike, Luuk's Resection 3, Lucielle's Wave Chaser 1, Baizhi's Plunge, Aemeath's Mech 4 and its Plunge, Zhezhi's mid-air Stroke
+  of Genius and Hsin's Illumining Intro keep the kit's. the next press is picked by where she stands, and the frame of the cut by that
+  press, so an end by frame has to settle both at once
 - a montage that asks a tag of its own skill, or of the one before, is parted into ways that are not there (k4 7)
-- an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill (k4 8)
+- an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill, unless the tag is joined as `own` (k4 8)
 - a start, a loop and an end are one whole play, and a skill that casts another is not followed (k4 10)
 - several tags for thresholds of one bar part a press into ways, one of which can never come out (k4 11)
 - the montage without the hit is taken for a skill that has both, and a stronger form comes without `form_of` (k4 12)
-- a branch whose skill has no play or no handle in the data is passed over without a word, and does not bar what stands below it. making
+- a branch whose skill has no play or no handle is only named in a comment, and does not bar what stands below it. making
   all of them bar took the wholeness of presses it says nothing about, so it wants the branches told apart first (found with k1 3)
+- a buff that works only in the air isn't read as "cast in the air" (Jingran's 1212000005 and 1212000006; k5 e)
+- a press the kit has on one input alone is made on another alone (Curtain Call on a held Liberation, though the Liberation gives it in
+  Maestro; k5 h)
+- a stance that shuts every branch of a button by a tag of the skill's own is not asked, so the generated presses stand above the kit's in
+  that stance, which has to outrank them by hand (Phrolova's Hecate in Maestro, tag 1361455570; m5)
+- a state's own press is no way of a first that the kit adds to, as it would come without what the kit adds: the kit writes it too, or a
+  rotation names it
+- a `forteN: ForteN` join stops the build where the kit's `Resonator` has no `max_forte` (`share` in `kit.rs`; Lingyang, Calcharo), and
+  `forte1` as a need isn't read there: Mercy's is the kit's (k6 a, k7 j)
+- a `play(..)` a kit's static writes makes the whole skill the kit's, a slice of it or the end of a let-go too, so its forms are neither
+  made nor missed by `tests/rows.rs`. behind a `const` the play is hidden, and then `pieces!` no longer finds the press by its hits either
+  (Lucilla's S3 names Letting It Go for that; k6 c, k7 h)
+- a press given only on a button's release is not made: Chisa's Hanging Finality 1508003, Zani's Breakthrough (k6 d)
+- a form with `inherits` loses the note the kit names it by (Chisa's held Blitzes; k6 e)
+- a held Basic in the air whose play the ability picks is not made (Galbrena, `1208008 AM_AirAttack_Loop1`; k6 f)
+- a join can't say "not this state" (Chisa, tag 1812379303; k6 g)
+- "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
+- an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs`; k6 k)
+- a play that goes on into another after its own `chainFrame` gets the other's (Rebecca's 1308021 and 1308501; k6 l)
+- a tag that only a buff nothing gives has is left to say, and `own` answers it (Qingxiao's 14130052 to 14130054; k6 m)
+- the next stage behind a skill is found by the `rows` of an effect alone, not by a `skill(..)` join (Carlotta's Chromatic Splendor; k7 a)
+- a skill's `own` tags count as gone at its end, but `TsAnimNotifyEndSkill` sets `ReadyEnd` alone and they last as long as the montage:
+  Danjin's 1602004 is taken for one that never comes first (k7 b)
+- a press that a state's own press stands above counts as missed there, so a Tune Break waits for the state's end (Lucilla's Basic 1; k7 d)
+- a kit's `const` built on `presses::X` is not seen, so X counts as missing (Ciaccona's Cadenza; k7 e)
+- a tag asked by its parent is not matched with the child a skill has (Ciaccona's Basic 2 after Harmonic Allegro; k7 g)
+- a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge then refuses Beyond Imagination (k7 k)
 
 ## The exporter's (the export tools)
-- an ability that plays one montage or another in turns and ends its skill by a delay (`GA_Common_AirShot`): neither is read (k4 9)
-- a count given by an ability's code is not known (k3 e)
-- a summon's montages are filed under the resonator (k3 g)
-- a mid-air way whose default montage is filed as a ground way, so that a stance or a play with no hit is taken (k3 h)
-- a buff given at the cast is taken for given whoever may give it (k3 i)
-- Concerto that a passive gives as a skill is cast is missing (k3 j)
-- a Liberation's cost of Energy is missing for some (k4, by kit)
-- where a move to the target leaves her in height, for Lucielle's Wave Chasers and Verina's Verdant Growth (k2, ends left)
+- in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
+  has no word for, and of `actions/` `launches`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
+  [extract/actions.md](extract/actions.md))
+- what an ability gives by a buff's stacks alone is exported as at none (Luuk's midair Basic, `GA_Weapon01_Attack02`)
+- which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
+- `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
+  Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried
+- a Liberation whose bar is spent by a notify or refilled by a row says so there and not at the cast: Mortefi's Energy leaves by his montage,
+  Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
+- names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
+  is on the other montage (k5 i)
+- where a move to the target leaves her in height, for Lucielle's Wave Chasers (k2, ends left): it goes to the middle of the target
+  (`TsAnimNotifyStatePositionBranchTarget`), whose base capsule is in no file of the client
+- some inherents have no row of their own: nothing says which `born` row is theirs, by name or by the tag it grants
+- a sequence or inherent whose tag only a damage row's variables ask for is a name in the files and no effect
+- a bullet an ability shoots past what the export runs has its hits and what it asks (`bullet <id>`), not when it is launched (Yinlin's third)
+- what `SpecialBuffInCode` does is not exported (Lupa)
+- `onCast` counts a trigger row of another game mode as the role's: Calcharo's Mercy and Death Messenger have 1000 Energy more than their
+  own rows (1301900014, 1301900016), from 1301990010, which 1301990015 gives on both casts. that row is the roguelike's, as `look.py
+  calcharo buff 1301990015 --modes` says, and `Triggers` of `export/combat/frames/Config.cs` asks no mode. the kit has its own rows' (k7 f)
+- `onCast` has 200 Forte for Roccia's Acrobatic Trick and the text 100: 1606001005, given as the skill starts, and 1606009004, given by
+  1606009003 on the same cast. nothing in the client gives her 1606009003 (`born` by rule, as the row of her Intro's 100 is). S1's own 100
+  (1606010110) is not in the sum. the kit has 100 (k7 f)
+- the same of Danjin's Chaoscleave: 20 Energy by 1602310201, which nothing gives (k7 f)
+- 1208027's `AM_Attack_Jump_start` has no `then`, so Galbrena's Ravage would be its start alone (k6 b)
+- a window that opens on the frame of `EndSkill`, or the one before, is no `chainFrame`: Lucilla's `AM_Skill_SpQTE`, `AM_Skill01_End2`,
+  `AM_Attack03_End2` and `AM_Skill_QTE`, Qingxiao's Judgement and Tune Break, which her Basics 4 and 3 follow by hand (k7 c)
+- handles that name another press: Chisa's CHAINSAW_MODE (Blitz 2's dodge counter), Lingyang's LIONS_VIGOR (Strive), Galbrena's
+  ASHFALL_BARRAGE_1208028 (Hellsent Barrage's plunge), Qingxiao's BA1_14130111 (her first Basic in the air) and Rebecca's
+  TACTICAL_DODGE_GUTS_HA (the Huntress Heavies; k6 h)
 
 ## Toward the full export
 - a wait a player chooses belongs in the rotation: the kits that still wait through a press's own `waits` take
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
-- not generated yet: Tune Breaks, Outros, a field's hits, and which Intro the game
-  casts (the ability that listens to the swap-in trigger is not exported)
+- not generated yet: Tune Breaks, Outros and a field's hits. The data has them now (`castBy`), and the generator reads it for Intros alone
+- an Intro that goes on into another skill is whole by its first one alone (Verina's Verdant Growth), and Hsin's four ask a mode no row of hers
+  gives (`QteType`, the tags of `双模式`): both are the kit's
 - damage is still paid from what a kit writes, not from the buff rows' own keys (conversions, amplifies, levels)
-- launch frames a kit writes by hand, where a bullet is shot by code the frame export does not follow
-- the gear times still by hand, each needing an export path of its own ([echoes.md](echoes.md))
-- the cooldown and charge changes the export now writes are read by no engine code yet; rows that take time off a
-  running cooldown are not exported at all
+- launch frames a kit writes by hand, where a bullet is shot by code the frame export does not follow: those it does are `launches`
+- the one gear time still by hand is Dreamless's, whose trigger nothing in the client gives
+- the cooldown and charge changes the export writes (`recharges`, and `cuts` off a running one) are read by no engine code yet
 - a buff's works-while requirement the engine cannot tie to anything it knows: sequence and inherent unlocks, modes,
   air, combat and near-death states, tags a skill holds ([engine/fight.md](engine/fight.md))
 
 ## Exporter gaps
 - a notify that moves the character to her target is not followed for height, so the landing frame of an air press
   that has one is unconfirmed; a mech's plunge has no landing frame at all
-- a notify state that begins before a montage's first frame is dropped
 - some tags the input branches ask for have no giver found: tags picked from a list at run time and tags given to
   another actor were not read
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 
 ## Engine
-- a hold comes out about a frame sooner than the game's, which weighs the time the button was down less the frame's own
-  (`CharacterInputComponent.ShouldTriggerHoldEvent`)
+- a hold comes out a frame or so sooner than the game's, which wants the time the button was down, less the frame's own, to be more than
+  `holdAfter` and not equal to it (`CharacterInputComponent.ShouldTriggerHoldEvent`, `InputController`): at an even frame rate a frame
+  later. it moves every team with a held press, so it is a decision
 - a held press of a hand-written kit still comes out after the usual hold and not its role's own `holdAfter`. A kit gets
   its own as it moves to `presses!`, which can move its teams
 - a generated `hold` is the least a charge's zone needs. Its end is not checked: a button let go too late counts as on time
@@ -92,16 +148,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   race them again on a quiet one ([engine/speed.md](engine/speed.md))
 
 ## Housekeeping
-- the data export's writers for this repo (its `calc_export/`) were moved as they were. what follows there: each reads the same tables and
-  code again for every resonator, which is most of its time, so they read once; then the writers are ported to C#, one at a time, the Python
-  one kept as the reference until the port writes the same bytes for every resonator. the look-ups, the checks and the banner tools stay Python.
-  one command for the whole export comes with it
 - the tests agents run again and again: have them streamlined
 - docs written before the rule against data tables and version-bound values still hold some: move those to the tool
   and command that exports them
 
 ## Waiting on something outside the repo
-- the Waybreaker: the live build's export has no kit, frames or buffs for it, so its kit stays by hand and unverified
 - the data is one game version behind the newest export
 - a recording or the server would settle: what a swap does during a time stop, and whether the live build lifts a
   character off the ground by the same rule as the beta build the native code was read in. The kit rows that need

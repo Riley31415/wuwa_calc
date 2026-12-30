@@ -9,8 +9,11 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::broadblade::{AGES_OF_HARVEST, KUMOKIRI, WILDFIRE_MARK};
 use crate::weapons::standard::{LUSTROUS_RAZOR, OLD_FANG_R5, RADIANCE_CLEAVER};
 
+pieces!(1301);
+
 const CALCHARO_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..CALCHARO_ACTION };
+
+presses!(1301, tag(1996802261): always, ..CALCHARO_ACTION);
 
 static DEATHBLADE_GEAR: Effect = Effect {
     name: "Calcharo: Deathblade Gear",
@@ -39,27 +42,6 @@ static STAGE3_OPEN: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1301, "1301001 AM_Attack01_New")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action { plays: &[play(M1301, "1301002 AM_Attack02_New")], after: &[&BA1, &DC], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1301, "1301003 AM_Attack03_New")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action = Action { plays: &[play(M1301, "1301004 AM_Attack04_New")], after: &[&BA3], ..BASIC_ATTACK };
-static HA: Action =
-    Action { plays: &[play(M1301, "1301649 AM_Attack10_1")], cast_position: Grounded, ..CALCHARO_ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1301, "1301300 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static DC: Action = Action { plays: &[play(M1301, "1301700 AM_Attack04_LimitDodge")], ..CALCHARO_ACTION };
 static DODGED: Action = Action {
     input_priority: 0,
     end_skill: Some(18),
@@ -78,15 +60,18 @@ static DODGED_FORWARD: Action = Action {
     ..PERFECT
 };
 
-const EXTERMINATION_ORDER: Action = Action { keeps_chain: true, ..CALCHARO_ACTION };
 const GAINS_CRUELTY: Bullet = Bullet {
     at: At::Hit(1),
     at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR)), gains: &[(Forte1, 1.0)], ..CHANGE }],
     ..BULLET
 };
 const OPENS_STAGE: Bullet = Bullet { commit: Some(0), element: NONE, kind: NONE, ..BULLET };
+// His shadow deals the hits, in plays of its own.
+const ORDER1_PLAYS: &[Play] =
+    &[play(M1301, "1301610 AM_Skill01_New"), play(M1301, "1301911 AM_Skill01_Shadow_New").apart()];
 static EXTERMINATION_ORDER1: Action = Action {
-    plays: &[play(M1301, "1301610 AM_Skill01_New"), play(M1301, "1301911 AM_Skill01_Shadow_New").apart()],
+    plays: ORDER1_PLAYS,
+    lacks: &[&STAGE2_OPEN, &STAGE3_OPEN],
     bullets: &[
         Bullet {
             at: At::Frame(K1301.opens(1301610)),
@@ -95,12 +80,13 @@ static EXTERMINATION_ORDER1: Action = Action {
         },
         GAINS_CRUELTY,
     ],
-    cast_position: Grounded,
-    ..EXTERMINATION_ORDER
+    keeps_chain: true,
+    ..presses::EXTERMINATION_ORDER1
 };
+const ORDER2_PLAYS: &[Play] =
+    &[play(M1301, "1301620 AM_Skill02_New"), play(M1301, "1301912 AM_Skill02_Shadow_New").apart()];
 static EXTERMINATION_ORDER2: Action = Action {
-    plays: &[play(M1301, "1301620 AM_Skill02_New"), play(M1301, "1301912 AM_Skill02_Shadow_New").apart()],
-    input_priority: 1,
+    plays: ORDER2_PLAYS,
     holds: &[&STAGE2_OPEN],
     bullets: &[
         Bullet {
@@ -110,27 +96,13 @@ static EXTERMINATION_ORDER2: Action = Action {
         },
         GAINS_CRUELTY,
     ],
-    cast_position: Grounded,
-    ..EXTERMINATION_ORDER
+    keeps_chain: true,
+    ..presses::EXTERMINATION_ORDER2
 };
-static EXTERMINATION_ORDER3: Action = Action {
-    plays: &[play(M1301, "1301630 AM_Skill03_New")],
-    input_priority: 1,
-    holds: &[&STAGE3_OPEN],
-    bullets: &[GAINS_CRUELTY],
-    cast_position: Grounded,
-    ..EXTERMINATION_ORDER
-};
-static MERCY: Action = Action {
-    input: Input::BasicHold,
-    node: Node::Forte,
-    plays: &[play(M1301, "1301650 AM_Attack10_2")],
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 3.0)],
-    casts: &[(Forte1, -3.0), (Energy, 600.0)],
-    cast_position: Grounded,
-    ..CALCHARO_ACTION
-};
+static EXTERMINATION_ORDER3: Action =
+    Action { bullets: &[GAINS_CRUELTY], keeps_chain: true, ..presses::EXTERMINATION_ORDER3 };
+static MERCY: Action =
+    Action { needs: &[Need::Least(Forte1, 3.0)], casts: &[(Forte1, -3.0), (Energy, 600.0)], ..presses::MERCY };
 
 static OUT_OF_DEATHBLADE: Action = Action {
     name: named("Deathblade Gear Wait"),
@@ -144,51 +116,24 @@ static OUT_OF_DEATHBLADE_RESOLVER: Action = Action {
 };
 
 static PHANTOM_ETCHING_LIBERATION: Action = Action {
-    plays: &[play(M1301, "1301400 AM_Burst01")],
-    lacks: &[&DEATHBLADE_GEAR],
     empties: &[Forte2],
     casts: &[(Forte2, 5.0)],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR), own(&NECESSARY_MEANS_READY)], ..CHANGE }],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..CALCHARO_ACTION
+    ..presses::PHANTOM_ETCHING_LIBERATION
 };
-const IN_DEATHBLADE: Action = Action { node: Node::Liberation, holds: &[&DEATHBLADE_GEAR], ..CALCHARO_ACTION };
-const HOUNDS_ROAR: Action = Action {
-    input_priority: 2,
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
-    ..IN_DEATHBLADE
-};
-static HOUNDS_ROAR1: Action = Action {
-    plays: &[play(M1301, "1301401 AM_Attack01_Burst")],
-    input_priority: 1,
-    cast_position: Grounded,
-    ..HOUNDS_ROAR
-};
-static HOUNDS_ROAR2: Action = Action {
-    plays: &[play(M1301, "1301402 AM_Attack02_Burst"), play(M1301, "1301902 AM_Attack02_Burst_Shadow").apart()],
-    after: &[&HOUNDS_ROAR1],
-    ..HOUNDS_ROAR
-};
-static HOUNDS_ROAR3: Action =
-    Action { plays: &[play(M1301, "1301403 AM_Attack03_Burst")], after: &[&HOUNDS_ROAR2], ..HOUNDS_ROAR };
-static HOUNDS_ROAR4: Action =
-    Action { plays: &[play(M1301, "1301404 AM_Attack04_Burst")], after: &[&HOUNDS_ROAR3], ..HOUNDS_ROAR };
-static HOUNDS_ROAR5: Action = Action {
-    plays: &[play(M1301, "1301405 AM_Attack05_Burst"), play(M1301, "1301905 AM_Attack05_Burst_Shadow").apart()],
-    after: &[&HOUNDS_ROAR4, &PHANTOM_ETCHING_DC],
-    ..HOUNDS_ROAR
-};
-static PHANTOM_ETCHING_HA: Action = Action {
-    plays: &[play(M1301, "1301648 AM_BurstAttack10_1")],
-    input_priority: 2,
-    cast_position: Grounded,
-    ..IN_DEATHBLADE
-};
-static PHANTOM_ETCHING_DC: Action =
-    Action { plays: &[play(M1301, "1301800 AM_Attack04_Burst_LimitDodge")], input_priority: 11, ..IN_DEATHBLADE };
+const GAINS_INTENT: &[Bullet] = &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }];
+static HOUNDS_ROAR1: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR1 };
+const ROAR2_PLAYS: &[Play] =
+    &[play(M1301, "1301402 AM_Attack02_Burst"), play(M1301, "1301902 AM_Attack02_Burst_Shadow").apart()];
+static HOUNDS_ROAR2: Action = Action { plays: ROAR2_PLAYS, bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR2 };
+static HOUNDS_ROAR3: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR3 };
+static HOUNDS_ROAR4: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR4 };
+const ROAR5_PLAYS: &[Play] =
+    &[play(M1301, "1301405 AM_Attack05_Burst"), play(M1301, "1301905 AM_Attack05_Burst_Shadow").apart()];
+static HOUNDS_ROAR5: Action = Action { plays: ROAR5_PLAYS, bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR5 };
 
 const MESSENGER_S6_PLAY: Play = play(M1301, "1301651 AM_BurstAttack10_2Special");
 const PHANTOM_PLAY: Play = Play { hits: &[MESSENGER_S6_PLAY.hits[7], MESSENGER_S6_PLAY.hits[8]], ..MESSENGER_S6_PLAY };
@@ -199,21 +144,13 @@ static PHANTOM: Action = Action {
     ..CALCHARO_ACTION
 };
 static DEATH_MESSENGER: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1301, "1301651 AM_BurstAttack10_2")],
-    also: &[Input::BasicHold],
-    input_priority: 3,
-    needs: &[Need::Least(Forte2, 5.0)],
     casts: &[(Energy, 500.0)],
     effect: Effect { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..IN_DEATHBLADE
+    ..presses::DEATH_MESSENGER
 };
 
-static WANTED_OUTLAW: Action = Action {
-    plays: &[play(M1301, "1301992 AM_SkillQTE_Shadow").apart(), play(M1301, "1303603 AM_SkillQTE")],
-    ..CALCHARO_ACTION
-};
+const OUTLAW_PLAYS: &[Play] = &[play(M1301, "1301992 AM_SkillQTE_Shadow").apart(), play(M1301, "1303603 AM_SkillQTE")];
+static WANTED_OUTLAW: Action = Action { plays: OUTLAW_PLAYS, ..presses::WANTED_OUTLAW_1303603 };
 static INTERRUPTED_INTRO: Action = Action {
     name: named("Wanted Outlaw").note("Interrupted"),
     input: Input::Intro,
@@ -249,30 +186,21 @@ static SHADOWY_RAID: Action = Action {
     ..CALCHARO_ACTION
 };
 
-static BLOODSHED_AWAKEN: Effect = Effect { name: "Inherent: Bloodshed Awaken", ..B1301.buff(1301500011) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Bloodshed Awaken",
-    rows: rows(&[buff(1301500001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&MERCY]), gives: &[own(&BLOODSHED_AWAKEN)], ..CHANGE }],
-    ..PIECE
-};
-static INHERENT_2: Effect = Effect { name: "Inherent: Revenant Rush", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
-static COVERT_NEGOTIATION_CD: Effect =
-    Effect { rows: rows(&[buff(1301600001)]), duration: B1301.cooldown(1301600001), ..BUFF };
+static S1_COOLDOWN: Effect = Effect { rows: rows(&[buff(1301600001)]), duration: B1301.cooldown(1301600001), ..BUFF };
 static S1: Effect = Effect {
-    name: "Calcharo S1: Covert Negotiation",
-    rows: rows(&[buff(1301600001)]),
     after_hit: &[Change {
         when: Trigger::All(&[
             Trigger::Action(&[&EXTERMINATION_ORDER1, &EXTERMINATION_ORDER2, &EXTERMINATION_ORDER3]),
-            Trigger::Not(&Trigger::Held(&COVERT_NEGOTIATION_CD)),
+            Trigger::Not(&Trigger::Held(&S1_COOLDOWN)),
         ]),
-        gives: &[own(&COVERT_NEGOTIATION_CD)],
+        gives: &[own(&S1_COOLDOWN)],
         gains: &[(Energy, 1000.0)],
         ..CHANGE
     }],
-    ..PIECE
+    ..pieces::S1
 };
 static ZERO_SUM_GAME: Effect = Effect { name: "Calcharo S2: Zero-Sum Game", ..B1301.buff(1301600013) };
 static S2: Effect = Effect {
@@ -285,7 +213,6 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static S3: Effect = Effect { name: "Calcharo S3: Iron Fist Diplomacy", ..B1301.buff(1301600004).worn() };
 static DARK_ALLIANCE: Effect = Effect { name: "Calcharo S4: Dark Alliance", ..B1301.buff(1301600007) };
 static S4: Effect = Effect {
     name: "Calcharo S4: Dark Alliance",
@@ -299,7 +226,7 @@ static S5: Effect = Effect {
     stats: &[B1301.line(1301600009)],
     ..PIECE
 };
-static S6: Effect = Effect { name: "Calcharo S6: The Ultimatum", ..PIECE };
+static S6: Effect = pieces::S6;
 
 pub static CALCHARO_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1301, "Calcharo") };
 

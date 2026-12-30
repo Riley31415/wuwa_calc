@@ -1,0 +1,19 @@
+{
+  "name": "Luuk Herssen",
+  "S1": {"name": "Gold Kindled in Ash", "rows": [1510010070, 1510010072]},
+  "S2": {"name": "Avalanche Roaring in Eyes", "rows": [1510010100, 15100100500, 15100100510, 15100100520, 15100100530, 15100100540, 15100100550]},
+  "S3": {"name": "Spine Tempered by Golden Rain", "rows": [1510102070, 1510102010, 1510102050]},
+  "S4": {"name": "Pulse Thrumming Under Rime", "rows": [1510010080]},
+  "S5": {"name": "Through the Stillness of Snowstorm", "rows": [1510010090, 1510010091, 1510010092]},
+  "S6": {"name": "Dawn Unfurling over Frostlands", "rows": [1510010120, 1510010122, 1510010123, 1510010124]},
+  "I1": {"name": "Pulses Under the Snow", "rows": [1510101010, 1510101050, 1510101070]},
+  "I2": {"name": "Uncaused Diagnosis", "rows": [1510010056]},
+  "normal": {"name": "Such is Light"},
+  "skill": {"name": "Reunion of All the Fallen"},
+  "liberation": {"name": "Rewritten in Winter's Margins"},
+  "intro": {"name": "Before Injection of Dawn"},
+  "outro": {"name": "Bow to the Last Light", "rows": [2002204111]},
+  "tuneBreak": {"name": "Silent Debate of Light"},
+  "forte": {"name": "Spark from the Frost"},
+  "born": {"rows": [1510001059, 1510001061, 1510001063, 1510001064, 1510001065, 1510001066, 1510001067, 1510001070, 1510001071, 1510001080, 1510001083, 1510001087, 1510010000, 1510010010, 1510010012, 1510010030, 1510010050, 1510010051, 1510010052, 1510010053, 1510010054, 1510010055, 1510010060, 1510010061, 1510010071, 1510010130, 1510010131, 1510020001, 1510020006]}
+}

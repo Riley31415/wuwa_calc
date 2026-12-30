@@ -6,12 +6,14 @@ use crate::echoes::mengzhou::{LAMP, MYRIAD_SNARE, MYRIAD_SNARE_MAINSLOT};
 use crate::echoes::septimont::COV;
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::shared::deals;
 use crate::solve::loadout::{LOADOUT, Loadout, NO_SET, five, mixed};
 use crate::weapons::battlepass::{AUREATE_ZENITH, AUTUMNTRACE};
 use crate::weapons::broadblade::{JINGRAN_SIG, THUNDERFLARE_DOMINION, VERDANT_SUMMIT};
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 presses!(1212, tag(1140455475): never, above(1000): never);
+pieces!(1212);
 
 static YANG_FONT: Effect =
     Effect { name: "Jingran: Yang Font", rows: rows(&[buff(1212000001)]), lost_with_it: &[&YANG_CLEANSE], ..BUFF };
@@ -74,27 +76,9 @@ static SCORCHING_YANG: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
     ..presses::SCORCHING_YANG
 };
-const GUIDE_START: Play = play(M1212, "12120401 AM_Skill_G_02 midair");
-const GUIDE_LOOP: Play = play(M1212, "12120401 AM_Skill_G_02_Loop midair");
-const GUIDE_END: Play = play(M1212, "12120401 AM_Skill_G_02_End midair");
-static AFTERLIFES_GUIDE: Action = Action {
-    plays: &[GUIDE_START, GUIDE_LOOP, GUIDE_END],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..presses::AFTERLIFES_GUIDE
-};
 static ENCROACHING_YIN: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
     ..presses::ENCROACHING_YIN
-};
-const TRAVERSE_START: Play = play(M1212, "12120402 AM_Skill_N_02 midair");
-const TRAVERSE_LOOP: Play = play(M1212, "12120402 AM_Skill_N_02_Loop midair");
-const TRAVERSE_END: Play = play(M1212, "12120402 AM_Skill_N_02_End midair");
-static NETHERWORLD_TRAVERSE: Action = Action {
-    plays: &[TRAVERSE_START, TRAVERSE_LOOP, TRAVERSE_END],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..presses::NETHERWORLD_TRAVERSE
 };
 
 static BURIAL_OF_THOUSAND_SOULS: Action = Action { end_position: Grounded, ..presses::BURIAL_OF_THOUSAND_SOULS };
@@ -272,13 +256,6 @@ static INHERENT_2: Effect = Effect {
 };
 
 const ON_LIBERATION: Trigger = Trigger::Action(&[&BURIAL_OF_THOUSAND_SOULS]);
-static S1: Effect = Effect {
-    name: "Jingran S1: Yin and Yang in Harmony, the Ultimate Law of Being",
-    rows: rows(&[sequence(1)]),
-    stats: &[B1212.line(sequence(1))],
-    when: Trigger::Action(&[&SCORCHING_YANG, &AFTERLIFES_GUIDE, &ENCROACHING_YIN, &NETHERWORLD_TRAVERSE]),
-    ..PIECE
-};
 static NETHERWORLDS_BOON: Effect = Effect {
     name: "Jingran S2: Netherworld's Boon",
     rows: rows(&[buff(1212900207), buff(1212900208), buff(1212900209)]),
@@ -324,7 +301,7 @@ static S4: Effect = Effect {
     }),
     ..PIECE
 };
-static S5: Effect = Effect { name: "Jingran S5: Ends Return to Beginnings, Truth of Life Laid Bare", ..PIECE };
+static S5: Effect = pieces::S5;
 static PARADE_GAP: Effect = Effect { rows: rows(&[passive(1212000023)]), duration: P1212.cooldown(1212000023), ..BUFF };
 static PARADE_OF_THOUSAND_SOULS: Effect = Effect {
     name: "Jingran S6: Parade of Thousand Souls",
@@ -368,7 +345,7 @@ pub static JINGRAN_RESONATOR: Resonator = Resonator {
             ..CHANGE
         }],
         on_hit: Some(|f| {
-            if f.is_held(&EARTH_CHARM) {
+            if deals(f) && f.is_held(&EARTH_CHARM) {
                 gain_shield(f);
             }
         }),

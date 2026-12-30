@@ -16,7 +16,9 @@ presses!(
     tag(1988523871): never,
     tag(1524936646): never,
     tag(615330790): always,
+    tag(-1580467527): never,
 );
+pieces!(1510);
 
 const UNTIL_SWAP: Effect = Effect { lost_on_swap: true, ..BUFF };
 static BREACH_NEXT: Effect = Effect {
@@ -76,10 +78,7 @@ const ARM_AUREOLE: &[Change] = &[
 const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
 
 static BA4: Action = Action { effect: Effect { at_cast: ARM_AUREOLE, ..BUFF }, ..presses::BA4 };
-static DC: Action = Action { cast_position: Grounded, ..presses::DC };
-const COUNTER_IN_THE_AIR: Play = play(M1510, "1510504 AM_Skill01_Normal_DodgeAttack midair");
-static DC_MID_AIR: Action =
-    Action { name: noted("Mid-Air"), plays: &[COUNTER_IN_THE_AIR], input_priority: 3, cast_position: Midair, ..ACTION };
+static DC_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::DC_MID_AIR };
 
 static DISSECTION3: Action = Action {
     effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
@@ -208,7 +207,7 @@ static GOLDEN_RULE_COOLDOWN: Effect = Effect {
     ..BUFF
 };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Pulses Under the Snow", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Uncaused Diagnosis",
     rows: rows(&[buff(1510010056), buff(1510010050), buff(1510010055)]),
@@ -225,11 +224,7 @@ static UNCAUSED_DIAGNOSIS: Effect = Effect { name: "Inherent: Uncaused Diagnosis
 const STRAIN_AMP: Convert =
     Convert { when: Trigger::Enemy(&STRAIN_INTERFERED), from: TBB, step: 10.0, to: (Amp, ANY), late: true, ..CONVERT };
 
-static S1: Effect = Effect {
-    name: "Luuk S1: Gold Kindled in Ash",
-    when: Trigger::Action(&[&MA1, &DISSECTION2, &DISSECTION3, &RESECTION2, &RESECTION3, &PLUNGE]),
-    ..B1510.buff(1510010072).worn()
-};
+static S1: Effect = pieces::S1;
 static S2: Effect = Effect {
     name: "Luuk S2: Avalanche Roaring in Eyes",
     rows: rows(&[buff(1510010100), buff(15100100500), buff(15100100550)]),
@@ -259,19 +254,7 @@ static S4: Effect = Effect {
     ..PIECE
 };
 static PULSE_UNDER_RIME: Effect = Effect { name: "Luuk S4: Pulse Thrumming Under Rime", ..B1510.buff(1510010081) };
-static S5: Effect = Effect {
-    name: "Luuk S5: Through the Stillness of Snowstorm",
-    rows: rows(&[sequence(5), buff(1510010090), buff(1510010091), buff(1510010092)]),
-    pays: &[
-        Pay {
-            when: Trigger::Action(&[&BEFORE_INJECTION_OF_DAWN, &BOW_TO_THE_LAST_LIGHT]),
-            stats: &[B1510.line(1510010092)],
-            ..PAY
-        },
-        Pay { when: Trigger::Action(&[&GOLDEN_REFLUX]), stats: &[B1510.line(sequence(5))], ..PAY },
-    ],
-    ..PIECE
-};
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",
     rows: rows(&[

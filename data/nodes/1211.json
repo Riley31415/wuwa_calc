@@ -1,0 +1,19 @@
+{
+  "name": "Denia",
+  "S1": {"name": "Silent Glows in a Dimlit Dream", "rows": [1211702101, 1211702102, 1211702103]},
+  "S2": {"name": "Tossed in the Tides of Reality", "rows": [1211702201, 1211702202, 1211702203, 1211702206]},
+  "S3": {"name": "Through Dark and Wind, the Erlking Follows", "rows": [1211702301, 1211300002, 1211702303]},
+  "S4": {"name": "From the Far Beyond, to the Far Beyond", "rows": [1211702401]},
+  "S5": {"name": "If Lies Patch Up a Heart", "rows": [1211702501]},
+  "S6": {"name": "May You Find Your Sun in the Silence", "rows": [1211702601, 1211702603, 1211702604, 1211702605]},
+  "I1": {"name": "Vestiges of Falsehood"},
+  "I2": {"name": "Etched Colors"},
+  "normal": {"name": "Dreamweaver's Banquet"},
+  "skill": {"name": "Bubbles and Baits"},
+  "liberation": {"name": "Final Act"},
+  "intro": {"name": "Formal Greetings"},
+  "outro": {"name": "Unfinished Lies", "rows": [2002204201]},
+  "tuneBreak": {"name": "Shattered Hours"},
+  "forte": {"name": "\"Flawless\""},
+  "born": {"rows": [1211100001, 1211100031, 1211100032, 1211300000, 1211300001, 1211300100, 1211300200, 1211300300, 1211300400, 1211300500, 1211221001, 1211390001, 1211390011, 1211700101, 1211700201, 1211100003, 1211100004, 1211390003, 1211390006, 1211701115]}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Augusta",
+  "S1": {"name": "Stained in Scorched Earth", "rows": [1306008010, 1306008012]},
+  "S2": {"name": "Cleansed in Crimson War", "rows": [1306008020]},
+  "S3": {"name": "Forged in Rot and Ruin", "rows": [1306008030]},
+  "S4": {"name": "Ascent in Sun and Glory", "rows": [1306008040]},
+  "S5": {"name": "Unshaken in Wrathful Tides", "rows": [1306008050]},
+  "S6": {"name": "Engraved in Radiant Light", "rows": [1306008060, 1306008061]},
+  "I1": {"name": "Glory's Favor", "rows": [1306003020, 1306007010]},
+  "I2": {"name": "Blazing Valor", "rows": [1306003024, 1306007020]},
+  "normal": {"name": "Hunter's Path"},
+  "skill": {"name": "Warrior's Blade"},
+  "liberation": {"name": "Sunward Conquest"},
+  "intro": {"name": "Stride of Goldenflare"},
+  "outro": {"name": "Battlesong of the Unyielding", "rows": [1306004010]},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "forte": {"name": "Call Me By the Sun"},
+  "born": {"rows": [1306000000, 1306000902, 1306000903, 1306000990, 1306001000, 1306001001, 1306002003, 1306002004, 1306002005, 1306002006, 1306002007, 1306002008, 1306002009, 1306002021, 1306002022, 1306002023, 1306002031, 1306002032, 1306002033, 1306002034, 1306003013, 1306003016, 1306003018, 1306003026, 1306003036, 1306003038, 1306004020, 1306004022, 1306005001, 1306005002, 1306005004, 1306005006, 1306005008]}
+}

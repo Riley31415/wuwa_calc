@@ -1,0 +1,19 @@
+{
+  "name": "Yangyang",
+  "S1": {"name": "Sapphire Skies, Soaring Sparrows", "rows": [1402901001]},
+  "S2": {"name": "Nesting Twigs, in Beaks They Harrow", "rows": [1402902001]},
+  "S3": {"name": "Nature Sings in Symphony", "rows": [1402903001]},
+  "S4": {"name": "Close Your Eyes and Listen in", "rows": [1402904001]},
+  "S5": {"name": "Winds Whisper in Harmony", "rows": [1402905001]},
+  "S6": {"name": "A Tribute to Life's Sweet Hymn", "rows": [1402906001]},
+  "I1": {"name": "Compassion", "rows": [1402801001]},
+  "I2": {"name": "Lazuline Mercy", "rows": [1402802001]},
+  "normal": {"name": "Feather as Blade"},
+  "skill": {"name": "Zephyr Domain"},
+  "liberation": {"name": "Wind Spirals"},
+  "intro": {"name": "Cerulean Song"},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Echoing Feathers"},
+  "outro": {"name": "Whispering Breeze", "rows": [2002100731, 2002200210]},
+  "born": {"rows": [1402701010, 1402701012]}
+}

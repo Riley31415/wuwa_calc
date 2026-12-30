@@ -70,6 +70,7 @@ presses!(
     unread("获取黑板Int.3==0"): never,
     unread("GetEntityEnable(获取黑板Int.3)"): PHANTASMIC_IMPRINT,
 );
+pieces!(1105);
 
 static BA2_1105007: Action = Action { name: named("Dimming Brush"), ..presses::BA2_1105007 };
 static PLUNGE: Action = Action {
@@ -80,7 +81,7 @@ static PLUNGE: Action = Action {
     end_position: Grounded,
     ..ACTION
 };
-static HA_1105012: Action = Action { ..presses::HA_1105012 };
+static HA_1105012: Action = presses::HA_1105012;
 
 static MANIFESTATION: Action =
     Action { bullets: &[calls_imprint(18, CALLS_TWO), imprint_stands(18, TWO_STAND)], ..presses::MANIFESTATION };
@@ -191,17 +192,6 @@ static CARVE_AND_DRAW: Action = Action {
 };
 static ZHEZHI_OUTRO: Effect = Effect { name: "Zhezhi: Outro", ..buffs!(B1105, 2002202111, 2002202112) };
 
-static CALLIGRAPHERS_TOUCH: Effect = Effect { name: "Inherent: Calligrapher's Touch", ..B1105.buff(1105001028) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Calligrapher's Touch",
-    rows: rows(&[buff(1105001027)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&STROKE_OF_GENIUS, &CREATIONS_ZENITH]),
-        gives: &[own(&CALLIGRAPHERS_TOUCH)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 static IVORY_HERALD: Effect = Effect { name: "Zhezhi: Ivory Herald", ..B1105.buff(1105001033) };
 static FLOURISH: Effect = Effect {
     name: "Inherent: Flourish",
@@ -217,38 +207,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Zhezhi S1: Brushwork's Finish",
-    rows: rows(&[buff(1105009201)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&CREATIONS_ZENITH]),
-        gives: &[own(&BRUSHWORKS_FINISH)],
-        gains: &[(Energy, 1500.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static BRUSHWORKS_FINISH: Effect = Effect { name: "Zhezhi S1: Brushwork's Finish", ..B1105.buff(1105009220) };
-static S2: Effect = Effect { name: "Zhezhi S2: Vivid Strokes", ..PIECE };
-static S3: Effect = Effect {
-    name: "Zhezhi S3: Reflection's Grace",
-    rows: rows(&[buff(1105009301)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH]),
-        gives: &[own(&REFLECTIONS_GRACE)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static REFLECTIONS_GRACE: Effect = Effect { name: "Zhezhi S3: Reflection's Grace", ..B1105.buff(1105009310) };
-static S4: Effect = Effect {
-    name: "Zhezhi S4: Hue's Spectrum",
-    rows: rows(&[buff(1105009401)]),
-    at_cast: &[Change { when: Trigger::Action(&[&LIVING_CANVAS]), gives: &[team(&HUES_SPECTRUM)], ..CHANGE }],
-    ..PIECE
-};
-static HUES_SPECTRUM: Effect = Effect { name: "Zhezhi S4: Hue's Spectrum", ..B1105.buff(1105009410) };
-static S5: Effect = Effect { name: "Zhezhi S5: Composition's Clue", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Zhezhi S6: Infinite Legacy",
     rows: rows(&[buff(1105009601)]),
@@ -266,13 +225,7 @@ static MATRIX: Effect = Effect {
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static MATRIX_TEAM: Effect = Effect {
-    name: "Zhezhi: Matrix Buff",
-    rows: rows(&[buff(9102000302)]),
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 30.0, SKILL)],
-    ..BUFF
-};
+static MATRIX_TEAM: Effect = Effect { name: "Zhezhi: Matrix Buff", ..B1105.buff(9102000302) };
 
 pub static ZHEZHI_RESONATOR: Resonator =
     Resonator { matrix: Some(&MATRIX), max_forte: Some([9000.0, 0.0, 0.0]), ..resonator!(1105, "Zhezhi") };

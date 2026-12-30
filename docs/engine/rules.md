@@ -8,7 +8,7 @@ off changed no result in the best builds of every team at S0R1 and S6R5 (2,661) 
 
 | switch | the rule |
 | --- | --- |
-| `STAMINA` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `extract/data/` has |
+| `STAMINA` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
 | `SWAP_COOLDOWN` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
 | `FADE` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
 

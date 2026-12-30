@@ -14,7 +14,6 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
 presses!(
     1207,
-    skill(1207404): never,
     tag(-655218981): Need::Least(Forte2, 2.0),
     above(1000): never,
     tag(957809415): never,
@@ -22,8 +21,11 @@ presses!(
     tag(1378206937): never,
     tag(1011466213): never,
     tag(894022880): never,
-    tag(927578118): never
+    tag(927578118): never,
+    count(682210009): Need::Least(Forte2, 1.0),
+    tag(682210009): Need::Least(Forte2, 1.0),
 );
+pieces!(1207);
 use self::BA1_1207401 as MA1;
 
 static FERAL_FANG_READY: Effect = Effect {
@@ -64,46 +66,9 @@ static BURNING_MATCHPOINT: Effect = Effect {
 
 // Wolfaith marks 50 Wolflame as spent: the bar keeps it, and only the Dance empties both.
 const FOR_WOLFAITH: &[(Kind, f64)] = &[(Forte2, 1.0)];
-const FIRST_WOLFAITH: &[Need] = &[Need::Least(Forte1, 5000.0), Need::Most(Forte2, 0.0)];
-const SECOND_WOLFAITH: &[Need] = &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 1.0), Need::Most(Forte2, 1.0)];
-static MA3: Action = Action { after: &[&MA2, &TRY_FOCUSING_EH], ..presses::MA3 };
-static FIRESTRIKE: Action = Action {
-    plays: &[
-        play(M1207, "1207404 AM_AirAttack03SP_Start midair"),
-        play(M1207, "1207404 AM_AirAttack03SP_Loop midair"),
-        play(M1207, "1207404 AM_AirAttack03SP_End midair"),
-    ],
-    input_priority: 2,
-    after: &[&MA2, &TRY_FOCUSING_EH],
-    cast_position: Midair,
-    end_position: Grounded,
-    needs: FIRST_WOLFAITH,
-    casts: FOR_WOLFAITH,
-    ..ACTION
-};
-static WOLFS_GNAWING: Action = Action { needs: FIRST_WOLFAITH, casts: FOR_WOLFAITH, ..presses::WOLFS_GNAWING };
-static WOLFS_CLAW: Action = Action {
-    input: Input::BasicHold,
-    input_priority: 2,
-    after: &[],
-    needs: SECOND_WOLFAITH,
-    casts: FOR_WOLFAITH,
-    ..presses::WOLFS_CLAW
-};
-static FIRESTRIKE_TAP: Action = Action {
-    input_priority: 2,
-    after: &[&MA2, &TRY_FOCUSING_EH],
-    cast_position: Midair,
-    needs: SECOND_WOLFAITH,
-    ..on_input(&FIRESTRIKE, Input::Basic)
-};
-static WOLFS_CLAW_TAP: Action = Action {
-    input_priority: 2,
-    after: &[&FIRESTRIKE, &FIRESTRIKE_TAP, &WOLFS_GNAWING],
-    cast_position: Grounded,
-    needs: SECOND_WOLFAITH,
-    ..on_input(&WOLFS_CLAW, Input::Basic)
-};
+static FIRESTRIKE: Action = Action { casts: FOR_WOLFAITH, ..presses::FIRESTRIKE };
+static WOLFS_GNAWING: Action = Action { casts: FOR_WOLFAITH, ..presses::WOLFS_GNAWING };
+static WOLFS_CLAW: Action = Action { casts: FOR_WOLFAITH, ..presses::WOLFS_CLAW };
 
 const WOLFLAME_HIT: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
 static SHEWOLFS_HUNT: Action = Action {
@@ -126,7 +91,6 @@ static LUPA_MARK: Effect = Effect {
 };
 
 static FIRE_KISSED_GLORY: Action = Action {
-    end_position: Grounded,
     casts: &[(Forte1, 15000.0)],
     empties: &[Forte1, Forte2],
     effect: Effect {
@@ -182,9 +146,7 @@ static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     ..BUFF
 };
 
-static TRY_FOCUSING_EH: Action = Action { lacks: &[&WILD_HUNT], ..presses::TRY_FOCUSING_EH };
 static NOWHERE_TO_RUN: Action = Action {
-    holds: &[&WILD_HUNT],
     effect: Effect {
         every_cast: Some(|f| {
             f.revoke_on(f.team(), &WILD_HUNT);
@@ -267,7 +229,7 @@ static WILDFIRE_BANNER: Effect = Effect {
     ..BUFF
 };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Remember My Name", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Applause of Victory",
     rows: rows(&[passive(12079000011), passive(12079000012), passive(12079000013), passive(12079000014)]),
@@ -280,43 +242,6 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static NAMELESS_ONE: Effect = Effect {
-    name: "Lupa S1: Behold the Nameless One",
-    rows: rows(&[buff(12070001003)]),
-    duration: B1207.lasts(12070001003),
-    stats: &[B1207.line(12070001003)],
-    ..BUFF
-};
-static S1: Effect = Effect {
-    name: "Lupa S1: Behold the Nameless One",
-    rows: rows(&[buff(12070001002), buff(12070001008)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&FIRE_KISSED_GLORY]),
-        gives: &[own(&NAMELESS_ONE)],
-        gains: &[(Concerto, 1000.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static HER_HUNTING_FIELD: Effect = Effect {
-    name: "Lupa S2: Every Ground, Her Hunting Field",
-    rows: rows(&[buff(12070002003)]),
-    max_stacks: 2,
-    duration: B1207.lasts(12070002003),
-    stats: &[B1207.line(12070002003)],
-    per_stack: true,
-    ..BUFF
-};
-static S2: Effect = Effect {
-    name: "Lupa S2: Every Ground, Her Hunting Field",
-    rows: rows(&[buff(12070002002)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&FIRE_KISSED_GLORY, &WOLFS_GNAWING, &WOLFS_CLAW, &FIRESTRIKE]),
-        gives: &[team(&HER_HUNTING_FIELD)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 static S3: Effect = Effect {
     name: "Lupa S3: Wolflame Howls in Her Wake",
     rows: rows(&[sequence(3)]),
@@ -329,23 +254,6 @@ static S4: Effect = Effect {
     rows: rows(&[sequence(4)]),
     stats: &[(MulMv, 125.0, ANY)],
     when: Trigger::Action(&[&CLIMAX]),
-    ..PIECE
-};
-static THUNDEROUS_TRIUMPH: Effect = Effect {
-    name: "Lupa S5: Embrace the Thunderous Triumph",
-    rows: rows(&[buff(12070005002)]),
-    duration: B1207.lasts(12070005002),
-    stats: &[B1207.line(12070005002)],
-    ..BUFF
-};
-static S5: Effect = Effect {
-    name: "Lupa S5: Embrace the Thunderous Triumph",
-    rows: rows(&[buff(12070005001)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&TRY_FOCUSING_EH, &NOWHERE_TO_RUN]),
-        gives: &[own(&THUNDEROUS_TRIUMPH)],
-        ..CHANGE
-    }],
     ..PIECE
 };
 static S6_COOLDOWN: Effect = Effect { rows: rows(&[buff(12070006003)]), duration: B1207.lasts(12070006003), ..BUFF };
@@ -440,7 +348,7 @@ pub static LUPA: Loadout = Loadout {
             MA1,
             MA2,
             FIRESTRIKE,
-            WOLFS_CLAW,
+            WOLFS_CLAW_HOLD,
             CLIMAX,
             STAND_BY_ME_WARRIOR,
         ]]

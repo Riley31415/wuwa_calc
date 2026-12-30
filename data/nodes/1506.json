@@ -1,0 +1,20 @@
+{
+  "name": "Phoebe",
+  "S1": {"name": "Warm Light and Bedside Wishes", "rows": [1506000030]},
+  "S2": {"name": "A Boat Adrift in Tears", "rows": [1506000040]},
+  "S3": {"name": "Daisy Wreaths and Dreams", "rows": [1506000050]},
+  "S4": {"name": "Ringing Bells on Wings Aloft", "rows": [1506000060]},
+  "S5": {"name": "Prayer to the Distant Light", "rows": [1506000070]},
+  "S6": {"name": "Whispering Chirps in Silence", "rows": [1506000080]},
+  "I1": {"name": "Presence", "rows": [1506000010]},
+  "I2": {"name": "Revelation", "rows": [1506000020]},
+  "normal": {"name": "O Come Divine Light"},
+  "skill": {"name": "To Where Light Shines"},
+  "liberation": {"name": "Dawn of Enlightenment"},
+  "intro": {"name": "Golden Grace"},
+  "outro": {"name": "Attentive Heart", "rows": [1506000110]},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "forte": {"name": "Radiant Invocation"},
+  "matrix": {"rows": [9102000102, 9102000305]},
+  "born": {"rows": [1506000000, 1506200102, 1506200130]}
+}

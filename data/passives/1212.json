@@ -1,0 +1,12 @@
+{
+  "1212000022": {"on": "at or above", "about": [[1212000023, 8]], "gives": [1212000024]},
+  "1212000023": {"cooldown": 1, "on": "damage", "gives": [1212000030]},
+  "1212900102": {"cooldown": 4, "on": "tag", "about": [1996802261], "when": [["buff", 1212900800, "<", 25]], "gives": [1212900103, 1212900104]},
+  "1212900204": {"cooldown": 4, "on": "tag", "about": [1996802261], "gives": [1212900206, 1212900207, 1212900208]},
+  "1212900402": {"on": "shield", "by": "team", "when": [["value", "UpdateType", "==", 0]], "gives": [1212900403, 1212900404, 1212900405, 1212900406, 1212900407, 1212900408]},
+  "1212900803": {"on": "shield", "by": "team", "when": [["not", "target", "tag", -800108965], ["value", "UpdateType", "==", 0]], "gives": [1212900801, 1212900815]},
+  "1212900804": {"cooldown": 0.5, "on": "shield", "when": [["value", "UpdateType", "==", 0]], "gives": [1212900802]},
+  "1212900811": {"on": "shield", "by": "team", "when": [["not", "target", "tag", -800108965], ["value", "UpdateType", "==", 0]], "gives": [1212900812, 1212900815]},
+  "1212900813": {"cooldown": 4, "on": "tag", "about": [1996802261], "gives": [1212900803]},
+  "1212900820": {"cooldown": 0.5, "on": "shield", "by": "team", "when": [["not", "target", "tag", -800108965], ["value", "UpdateType", "==", 0]], "gives": [1212900821]}
+}

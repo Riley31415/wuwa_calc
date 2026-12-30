@@ -12,7 +12,16 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, LASER_SHEARER};
 use crate::weapons::sword::{GLINT_OF_CLOUDS, RED_SPRING};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1413,
+    tag(-1832183119): own,
+    tag(1319693281): own,
+    tag(-512477991): own,
+    tag(913062114): never,
+    tag(864090242): Need::Least(Forte1, 10000.0),
+    above(1000): never,
+);
+pieces!(1413);
 
 static EPHEMERAL_TRANSCENDENCE: Effect = Effect {
     name: "Qingxiao: Ephemeral Transcendence",
@@ -28,39 +37,7 @@ static ASCENDANT_READY: Effect = Effect {
 };
 const READIES_ASCENDANT: Effect = Effect { at_cast: &[Change { gives: &[own(&ASCENDANT_READY)], ..CHANGE }], ..BUFF };
 
-static BA1: Action = Action {
-    plays: &[play(M1413, "1413010 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&EPHEMERAL_TRANSCENDENCE],
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { plays: &[play(M1413, "1413020 AM_Attack02")], after: &[&BA1], effect: READIES_ASCENDANT, ..BASIC_ATTACK };
-static MA1: Action = Action {
-    plays: &[play(M1413, "14130111 AM_AirAttack01")],
-    cast_position: Midair,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static MA2: Action =
-    Action { plays: &[play(M1413, "14130112 AM_AttackEX01")], after: &[&MA1], cast_position: Midair, ..BASIC_ATTACK };
-static MA3: Action = Action {
-    plays: &[play(M1413, "14130113 AM_AirAttack02_2"), play(M1413, "14130113 AM_AirAttack02_End midair")],
-    after: &[&MA2],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..BASIC_ATTACK
-};
-static MA3_SKILL: Action = Action {
-    name: noted("Skill"),
-    plays: &[play(M1413, "14130114 AM_AirAttack02_2"), play(M1413, "14130114 AM_AirAttack02_End midair")],
-    input_priority: 0,
-    cast_position: Midair,
-    end_position: Grounded,
-    ..BASIC_ATTACK
-};
+static BA2: Action = Action { effect: READIES_ASCENDANT, ..presses::BA2 };
 // From her Intro, or `GA_AttackDash_QingXiao`: an air dodge or an attack begun in the air.
 static SWORD_FLIGHT: Effect = Effect {
     rows: rows(&[buff(14130020)]),
@@ -68,25 +45,15 @@ static SWORD_FLIGHT: Effect = Effect {
     lost_on_swap: true,
     ..BUFF
 };
-static PLUNGE: Action = Action {
-    plays: &[play(M1413, "14130110 AM_AirAttack_End midair")],
-    input_priority: 0,
-    cast_position: Midair,
-    holds: &[&SWORD_FLIGHT],
-    end_position: Grounded,
-    ..BASIC_ATTACK
-};
+static PLUNGE: Action = Action { input: Input::Jump, holds: &[&SWORD_FLIGHT], ..presses::PLUNGE };
 static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static BA3: Action = Action {
-    plays: &[play(M1413, "1413030 AM_Attack03")],
-    after: &[&BA2, &MA3, &MA3_SKILL, &PLUNGE, &TUNE_BREAK],
-    effect: READIES_ASCENDANT,
-    ..BASIC_ATTACK
-};
-static DC: Action = Action { plays: &[play(M1413, "14130130 AM_Attack03")], effect: READIES_ASCENDANT, ..ACTION };
+static BA3: Action =
+    Action { after: &[&BA2, &MA3, &MA3_14130114, &PLUNGE, &TUNE_BREAK], effect: READIES_ASCENDANT, ..presses::BA3 };
+static DC: Action = Action { effect: READIES_ASCENDANT, ..presses::DC };
 
 static HA: Action = Action {
     plays: &[play(M1413, "1413070 AM_Skill01")],
+    hold: 18,
     end_position: Midair,
     needs: &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
     casts: &[(Forte1, -10000.0), (Forte2, -10000.0)],
@@ -113,11 +80,9 @@ static HA: Action = Action {
 };
 
 static JUDGEMENT: Action = Action {
-    plays: &[play(M1413, "1413060 AM_AttackSpecial02")],
-    cast_position: Grounded,
     casts: &[(Forte1, 0.0)],
     bullets: &[Bullet {
-        at: At::Frame(80),
+        at: At::Frame(64),
         element: NONE,
         kind: NONE,
         subtype: NONE,
@@ -128,28 +93,23 @@ static JUDGEMENT: Action = Action {
         }],
         ..BULLET
     }],
-    ..ACTION
+    ..presses::JUDGEMENT
 };
-static BA4: Action =
-    Action { plays: &[play(M1413, "1413040 AM_Attack04")], after: &[&BA3, &DC, &JUDGEMENT], ..BASIC_ATTACK };
-static ASCENDANT: Action = Action {
-    plays: &[play(M1413, "1413050 AM_AttackSpecial01")],
-    input_priority: 1,
-    after: &[&BA2, &BA3, &DC],
-    cast_position: Grounded,
-    holds: &[&ASCENDANT_READY],
-    end_position: Midair,
-    ..ACTION
-};
+static BA4: Action = Action { after: &[&BA3, &DC, &JUDGEMENT], ..presses::BA4 };
 
-const EPHEMERAL: Action = Action {
-    input_priority: 3,
-    holds: &[&EPHEMERAL_TRANSCENDENCE],
-    end_position: Midair,
-    node: Node::Forte,
-    effect: Effect { stats: &[(MulMv, 100.0, ANY)], when: Trigger::If(|f| f.forte(1) < 10000.0), ..BUFF },
-    ..BASIC_ATTACK
-};
+const fn ephemeral(of: Action, bullets: &'static [Bullet]) -> Action {
+    Action {
+        element: AERO,
+        kind: BASIC,
+        scaling: Scaling::Atk,
+        node: Node::Forte,
+        effect: BEFORE_RECKONING,
+        bullets,
+        ..of
+    }
+}
+const BEFORE_RECKONING: Effect =
+    Effect { stats: &[(MulMv, 100.0, ANY)], when: Trigger::If(|f| f.forte(1) < 10000.0), ..BUFF };
 macro_rules! hits {
     ($(($at:literal, $mv:literal, $energy:literal, $concerto:literal, $offtune:literal, $forte1:literal)),* $(,)?) => {
         &[$(Bullet {
@@ -165,103 +125,69 @@ macro_rules! hits {
         }),*]
     };
 }
-static EPHEMERAL_TRANSCENDENCE1: Action = Action {
-    element: AERO,
-    kind: BASIC,
-    scaling: Scaling::Atk,
-    plays: &[play(M1413, "1413080 AM_AttackEX01")],
-    also: &[Input::SwapIn],
-    input_priority: 2,
-    bullets: hits![
+static EPHEMERAL_TRANSCENDENCE1: Action = ephemeral(
+    presses::EPHEMERAL_TRANSCENDENCE1,
+    hits![
         (12, 4489.0, 81.0, 162.0, 2580.0, 1022.0),
         (16, 2245.0, 41.0, 81.0, 1290.0, 511.0),
         (19, 2245.0, 41.0, 81.0, 1290.0, 511.0),
     ],
-    ..EPHEMERAL
-};
-static EPHEMERAL_TRANSCENDENCE2: Action = Action {
-    element: AERO,
-    kind: BASIC,
-    scaling: Scaling::Atk,
-    plays: &[play(M1413, "1413081 AM_AttackEX02")],
-    after: &[&EPHEMERAL_TRANSCENDENCE1],
-    bullets: hits![
+);
+static EPHEMERAL_TRANSCENDENCE2: Action = ephemeral(
+    presses::EPHEMERAL_TRANSCENDENCE2,
+    hits![
         (14, 2311.0, 42.0, 83.0, 1328.0, 527.0),
         (17, 2311.0, 42.0, 83.0, 1328.0, 527.0),
         (20, 2311.0, 42.0, 83.0, 1328.0, 527.0),
         (26, 2311.0, 42.0, 83.0, 1328.0, 527.0),
         (29, 2311.0, 42.0, 83.0, 1328.0, 527.0),
     ],
-    ..EPHEMERAL
-};
-static EPHEMERAL_TRANSCENDENCE3: Action = Action {
-    element: AERO,
-    kind: BASIC,
-    scaling: Scaling::Atk,
-    plays: &[play(M1413, "1413082 AM_AttackEX03")],
-    after: &[&EPHEMERAL_TRANSCENDENCE2],
-    bullets: hits![
+);
+static EPHEMERAL_TRANSCENDENCE3: Action = ephemeral(
+    presses::EPHEMERAL_TRANSCENDENCE3,
+    hits![
         (10, 2088.0, 38.0, 75.0, 1200.0, 476.0),
         (20, 3132.0, 57.0, 113.0, 1800.0, 714.0),
         (30, 2088.0, 38.0, 75.0, 1200.0, 476.0),
         (40, 3132.0, 57.0, 113.0, 1800.0, 714.0),
         (50, 2088.0, 38.0, 75.0, 1200.0, 476.0),
     ],
-    ..EPHEMERAL
-};
-static EPHEMERAL_TRANSCENDENCE4: Action = Action {
-    element: AERO,
-    kind: BASIC,
-    scaling: Scaling::Atk,
-    plays: &[play(M1413, "1413083 AM_AttackEX04")],
-    after: &[&EPHEMERAL_TRANSCENDENCE3],
-    bullets: hits![
+);
+static EPHEMERAL_TRANSCENDENCE4: Action = ephemeral(
+    presses::EPHEMERAL_TRANSCENDENCE4,
+    hits![
         (10, 1810.0, 33.0, 65.0, 1040.0, 412.0),
         (23, 1810.0, 33.0, 65.0, 1040.0, 412.0),
         (32, 1810.0, 33.0, 65.0, 1040.0, 412.0),
         (43, 1810.0, 33.0, 65.0, 1040.0, 412.0),
         (61, 10856.0, 195.0, 390.0, 6240.0, 2472.0),
     ],
-    ..EPHEMERAL
-};
-static EPHEMERAL_TRANSCENDENCE_DC: Action = Action {
-    element: AERO,
-    kind: BASIC,
-    scaling: Scaling::Atk,
-    plays: &[play(M1413, "14130131 AM_AttackEX04")],
-    input_priority: 11,
-    bullets: hits![
+);
+static EPHEMERAL_TRANSCENDENCE_DC: Action = ephemeral(
+    presses::EPHEMERAL_TRANSCENDENCE_DC,
+    hits![
         (10, 2645.0, 48.0, 95.0, 1520.0, 603.0),
         (23, 2645.0, 48.0, 95.0, 1520.0, 603.0),
         (32, 2645.0, 48.0, 95.0, 1520.0, 603.0),
         (43, 2645.0, 48.0, 95.0, 1520.0, 603.0),
         (61, 15866.0, 285.0, 570.0, 9120.0, 3614.0),
     ],
-    ..EPHEMERAL
-};
+);
 static HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1413, "14130100 AM_Skill02")],
-    input_priority: 1,
-    end_position: Midair,
-    needs: &[Need::Least(Forte1, 10000.0)],
-    holds: &[&EPHEMERAL_TRANSCENDENCE],
     casts: &[(Forte1, -10000.0)],
     empties: &[Forte2],
-    ..ACTION
+    bullets: &[],
+    ..presses::HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE
 };
 
 static BILLOWS_BENEATH_HEAVEN: Action = Action {
-    plays: &[play(M1413, "14130140 AM_Burst01")],
-    end_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&HEAVENS_CLARITY)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    end_position: Grounded,
+    ..presses::BILLOWS_BENEATH_HEAVEN
 };
 static TONALITY_SHIFT: Action = Action {
-    plays: &[play(M1413, "14130150 AM_QTE")],
-    end_position: Midair,
     effect: Effect { at_cast: &[Change { gives: &[own(&RESONANT_CHIME), own(&SWORD_FLIGHT)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::TONALITY_SHIFT
 };
 static JUQUE_PERDITION: Action = Action {
     name: named("Basic - Juque Perdition").note("S1"),
@@ -351,7 +277,7 @@ static HEAVENS_CLARITY: Effect = Effect {
     lost_at_end: RUNS_RECKONING,
     at_cast: &[Change { when: Trigger::Action(&[&HA]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
     on_hit: Some(|f| {
-        if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &MA1, &MA2, &MA3, &MA3_SKILL, &DC, &ASCENDANT])
+        if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &BA1_14130111, &MA2, &MA3, &MA3_14130114, &DC, &ASCENDANT])
             && let Some(hit) = f.hit()
         {
             f.gain(&[(Forte1, hit.gives[Forte1].max(0.0)), (Forte2, hit.gives[Forte2].max(0.0))]);
@@ -396,10 +322,10 @@ const SPENDS_SEALS: &[&Action] = &[
     &BA2,
     &BA3,
     &BA4,
-    &MA1,
+    &BA1_14130111,
     &MA2,
     &MA3,
-    &MA3_SKILL,
+    &MA3_14130114,
     &EPHEMERAL_TRANSCENDENCE1,
     &EPHEMERAL_TRANSCENDENCE2,
     &EPHEMERAL_TRANSCENDENCE3,
@@ -438,11 +364,7 @@ static S2: Effect = Effect {
     when: Trigger::Action(&[&HA]),
     ..B1413.buff(sequence(2)).worn()
 };
-static S3: Effect = Effect {
-    name: "Qingxiao S3: Dreams Fade, Sword Abides",
-    when: Trigger::Action(&[&BILLOWS_BENEATH_HEAVEN]),
-    ..B1413.buff(1413701301).worn()
-};
+static S3: Effect = pieces::S3;
 static WORLD_IN_CHORUS: Effect = Effect {
     name: "Qingxiao S3: World in Chorus",
     rows: rows(&[buff(1413701204)]),
@@ -470,11 +392,7 @@ static S4: Effect = Effect {
 };
 static SIDE_BY_SIDE: Effect =
     Effect { name: "Qingxiao S4: Wherever the Road Leads, Side by Side", ..B1413.buff(1413701402) };
-static S5: Effect = Effect {
-    name: "Qingxiao S5: Cold Steel That Longs to Warm the Snow",
-    when: Trigger::Action(&[&JUDGEMENT]),
-    ..B1413.buff(sequence(5)).worn()
-};
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
     rows: rows(&[buff(1413701601), buff(1413701602)]),
@@ -510,7 +428,7 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
                 Trigger::Any(&[
                     Trigger::Cast(&[Cast::AirDodge]),
                     Trigger::Action(&[
-                        &MA1,
+                        &BA1_14130111,
                         &MA2,
                         &EPHEMERAL_TRANSCENDENCE1,
                         &EPHEMERAL_TRANSCENDENCE2,
@@ -557,8 +475,8 @@ pub static QINGXIAO: Loadout = Loadout {
                 CALAMITY_EFFIGY.insta(),
                 SWAP,
                 TONALITY_SHIFT,
-                MA1,
-                MA3_SKILL,
+                BA1_14130111,
+                MA3_14130114,
                 JUDGEMENT,
                 HA,
                 EPHEMERAL_TRANSCENDENCE1,
@@ -588,7 +506,7 @@ pub static QINGXIAO: Loadout = Loadout {
             //     CALAMITY_EFFIGY.insta(),
             //     SWAP,
             //     TONALITY_SHIFT,
-            //     MA1,
+            //     BA1_14130111,
             //     MA2,
             //     MA3,
             //     BA3,

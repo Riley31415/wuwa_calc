@@ -15,6 +15,7 @@ use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
 presses!(1505, tag(1348980261): never, tag(842942875): never, tag(480284552): never);
+pieces!(1505);
 
 static REALM_LIFE: Effect = Effect { rows: rows(&[buff(1505402004)]), duration: B1505.lasts(1505402004), ..BUFF };
 static REALM_LIFE_S1: Effect = Effect { rows: rows(&[buff(1505402044)]), duration: B1505.lasts(1505402044), ..BUFF };
@@ -184,7 +185,7 @@ static BINARY_BUTTERFLY: Action = Action {
 };
 static SHOREKEEPER_OUTRO: Effect = Effect { name: "Shorekeeper: Outro", ..B1505.buff(2002202312) };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Life Entwined", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 
 const IN_REALM: Trigger = Trigger::If(|f| realm_stage(f) > 0);
 static ROVER_GRAVITATION: Effect = Effect {
@@ -207,8 +208,7 @@ static INHERENT_2: Effect = Effect {
     ..B1505.buff(1505701002).worn()
 };
 
-static S1: Effect = Effect { name: "Shorekeeper S1: Unspoken Conjecture", ..PIECE };
-static S2: Effect = Effect { name: "Shorekeeper S2: Night's Gift and Refusal", ..PIECE };
+static S2: Effect = pieces::S2;
 static S2_TEAM: Effect = Effect { name: "Shorekeeper S2: Night's Gift and Refusal", ..B1505.buff(1505402140) };
 static S3: Effect = Effect {
     name: "Shorekeeper S3: Infinity Awaits Me",
@@ -222,7 +222,7 @@ static S4: Effect = Effect {
     when: Trigger::Action(&[&CHAOS_THEORY]),
     ..B1505.buff(1505402143).worn()
 };
-static S5: Effect = Effect { name: "Shorekeeper S5: Echoes in Silence", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Shorekeeper S6: To the New World",
     rows: rows(&[sequence(6), buff(1505402142)]),

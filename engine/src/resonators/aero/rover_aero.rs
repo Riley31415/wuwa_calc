@@ -11,91 +11,25 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::{BLOODPACT_AERO_AMP, BLOODPACTS_PLEDGE, BLOODPACTS_PLEDGE_R5};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1408,
+    above(1000): never,
+    tag(-1061662636): never,
+    tag(933428714): never,
+);
+pieces!(1406);
+
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 const HEAL_MARK: Bullet = Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK };
 
-static BA1: Action = Action {
-    name: named("Wind Cutter").stage(1),
-    plays: &[play(M1408, "1408001 AM_W_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action {
-    name: named("Wind Cutter").stage(2),
-    plays: &[play(M1408, "1408002 AM_W_Attack02")],
-    after: &[&BA1],
-    ..BASIC_ATTACK
-};
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static HA: Action = Action {
-    name: named("Wind Cutter"),
-    plays: &[play(M1408, "1408101 AM_W_Attack10")],
-    cast_position: Grounded,
-    ..ACTION
-};
-static HA_AFTER_DODGE: Action = Action {
-    name: named("Wind Cutter").note("After Dodge"),
-    plays: &[play(M1408, "1408009 AM_W_Attack10_Child")],
-    input_priority: 10,
-    after_casts: &[Cast::PerfectDodge],
-    form_of: Some(&HA),
-    ..ACTION
-};
-static BA3: Action = Action {
-    name: named("Wind Cutter").stage(3),
-    plays: &[play(M1408, "1408003 AM_W_Attack03")],
-    after: &[&BA2, &HA],
-    ..BASIC_ATTACK
-};
-static MA: Action = Action {
-    name: named("Wind Cutter Plunge"),
-    plays: &[play(M1408, "1408007 AM_AirAttack_End02 midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    name: named("Wind Cutter").stage(4),
-    plays: &[play(M1408, "1408004 AM_W_Attack04")],
-    after: &[&BA3, &MA],
-    ..BASIC_ATTACK
-};
+static HA_AFTER_DODGE: Action = Action { input_priority: 1, form_of: Some(&HA), ..presses::HA_AFTER_DODGE };
+static AWAKENING_GALE: Action = presses::AWAKENING_GALE;
 static BA4_UNLESS_FULL: Action = Action {
     name: named("Wind Cutter 4 Resolver"),
     resolve: Some(|f, _| (f.forte(1) < 120.0).then_some(&BA4)),
     ..ACTION
 };
-static DC: Action =
-    Action { name: named("Wind Cutter"), plays: &[play(M1408, "1408010 AM_W_Attack03_Child")], ..ACTION };
-const RAZOR_WIND_DEF: Action = Action {
-    name: named("Razor Wind"),
-    in_window: true,
-    cast_position: Grounded,
-    end_position: Midair,
-    input_priority: 1,
-    ..ACTION
-};
-static RAZOR_WIND: Action =
-    Action { plays: &[play(M1408, "1408103 AM_W_Attack04_1")], after: &[&BA3, &DC], ..RAZOR_WIND_DEF };
-static RAZOR_WIND_AFTER_HEAVY: Action = Action {
-    name: named("Razor Wind").note("After Heavy"),
-    plays: &[play(M1408, "1408105 AM_W_Attack04_1EX2")],
-    after: &[&HA],
-    form_of: Some(&RAZOR_WIND),
-    ..RAZOR_WIND_DEF
-};
 
-static AWAKENING_GALE: Action = Action {
-    name: named("Awakening Gale"),
-    plays: &[play(M1408, "1408201 AM_Skill01")],
-    cast_position: Grounded,
-    end_position: Midair,
-    ..ACTION
-};
 const CONVERTS_TO_EROSION: Bullet = Bullet {
     on_hit: Some(|f| {
         let mut removed = 0;
@@ -110,80 +44,29 @@ const CONVERTS_TO_EROSION: Bullet = Bullet {
     ..BULLET
 };
 static SKYFALL_SEVERANCE: Action = Action {
-    name: named("Skyfall Severance"),
-    plays: &[play(M1408, "1408204 AM_W_Attack11")],
-    cast_position: Midair,
     bullets: &[
         Bullet { at: At::Hit(1), ..CONVERTS_TO_EROSION },
         Bullet { at: At::Hit(2), ..CONVERTS_TO_EROSION },
         Bullet { at: At::Hit(3), ..CONVERTS_TO_EROSION },
         Bullet { at: At::Hit(4), ..CONVERTS_TO_EROSION },
     ],
-    ..ACTION
+    ..presses::SKYFALL_SEVERANCE
 };
 
-const FULL_WINDSTRINGS: &[Need] = &[Need::Least(Forte1, 120.0)];
 static UNBOUND_FLOW1: Action = Action {
-    name: named("Unbound Flow").stage(1),
-    input: Input::Skill,
-    node: Node::Forte,
-    plays: &[play(M1408, "1408202 AM_Skill02")],
-    input_priority: 1,
-    cast_position: Grounded,
-    needs: FULL_WINDSTRINGS,
     bullets: &[Bullet {
         at: At::Frame(67),
         at_hit: &[Change { when: Trigger::Not(&Trigger::Active), plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE }],
         ..MARK
     }],
-    ..ACTION
+    ..presses::UNBOUND_FLOW1
 };
-static UNBOUND_FLOW1_AFTER_PLUNGE: Action = Action {
-    input_priority: 2,
-    after: &[&MA],
-    cast_position: Grounded,
-    needs: FULL_WINDSTRINGS,
-    ..on_input(&UNBOUND_FLOW1, Input::Basic)
-};
-const UNBOUND_FLOW2_DEF: Action = Action {
-    name: named("Unbound Flow").stage(2),
-    node: Node::Forte,
-    plays: &[play(M1408, "1408203 AM_Skill03")],
-    input_priority: 2,
-    after: &[&UNBOUND_FLOW1],
-    ..ACTION
-};
-static UNBOUND_FLOW2: Action =
-    Action { input: Input::Skill, cast_position: Grounded, also: &[Input::Basic], ..UNBOUND_FLOW2_DEF };
-static UNBOUND_FLOW2_SWAP: Action = Action { input: Input::None, form_of: Some(&UNBOUND_FLOW2), ..UNBOUND_FLOW2_DEF };
+static UNBOUND_FLOW1_SKILL: Action = presses::UNBOUND_FLOW1_SKILL;
+static UNBOUND_FLOW2_SWAP: Action = form_on(&UNBOUND_FLOW2, Input::None);
 
-static OMEGA_STORM: Action = Action {
-    name: named("Omega Storm"),
-    plays: &[play(M1408, "1408301 AM_Burst01")],
-    bullets: &[Bullet { at: At::Frame(151), ..HEAL_MARK }],
-    ..ACTION
-};
-static RELENTLESS_SQUALL: Action = Action {
-    name: named("Relentless Squall"),
-    plays: &[play(M1408, "1408401 AM_SkillQTE")],
-    end_position: Midair,
-    ..ACTION
-};
-const CLOUDBURST_DANCE: Action =
-    Action { node: Node::Forte, cast_position: Midair, bullets: &[HEAL_MARK], ..BASIC_ATTACK };
-static CLOUDBURST_DANCE1: Action = Action {
-    name: named("Cloudburst Dance").stage(1),
-    plays: &[play(M1408, "1408005 AM_W_Attack05")],
-    after: &[&AWAKENING_GALE, &RELENTLESS_SQUALL, &RAZOR_WIND],
-    ..CLOUDBURST_DANCE
-};
-static CLOUDBURST_DANCE2: Action = Action {
-    name: named("Cloudburst Dance").stage(2),
-    plays: &[play(M1408, "1408006 AM_W_Attack06")],
-    input_priority: 2,
-    after: &[&CLOUDBURST_DANCE1],
-    ..CLOUDBURST_DANCE
-};
+static OMEGA_STORM: Action = Action { bullets: &[Bullet { at: At::Frame(151), ..HEAL_MARK }], ..presses::OMEGA_STORM };
+static CLOUDBURST_DANCE1: Action = Action { bullets: &[HEAL_MARK], ..presses::CLOUDBURST_DANCE1 };
+static CLOUDBURST_DANCE2: Action = Action { bullets: &[HEAL_MARK], ..presses::CLOUDBURST_DANCE2 };
 static STORMS_ECHO: Action = Action {
     name: named("Storm's Echo"),
     input: Input::SwapOut,
@@ -193,14 +76,7 @@ static STORMS_ECHO: Action = Action {
 };
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 
-static SAND_IN_THE_STORM: Effect = Effect { name: "Inherent: Sand in the Storm", ..B1406.buff(1406107002) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Sand in the Storm",
-    rows: rows(&[buff(1406107001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&RELENTLESS_SQUALL]), gives: &[own(&SAND_IN_THE_STORM)], ..CHANGE }],
-    ..PIECE
-};
-static INHERENT_2: Effect = Effect { name: "Inherent: Boundless Winds", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 static AEOLIAN_REALM: Effect = Effect {
     name: "Aero Rover: Aeolian Realm",
     rows: rows(&[buff(2002203011), buff(2002203010)]),
@@ -209,7 +85,7 @@ static AEOLIAN_REALM: Effect = Effect {
     ..BUFF
 };
 
-static S1: Effect = Effect { name: "Aero Rover S1: Storm Subsides in the Void", ..PIECE };
+static S1: Effect = pieces::S1;
 static S2_HEALS: Effect = Effect {
     rows: rows(&[buff(1406102002)]),
     sleeps: B1406.sleeps(1406102002),
@@ -232,19 +108,6 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static S3: Effect = Effect { name: "Aero Rover S3: Illusions Collapse in a Grip", ..B1406.buff(1406103001).worn() };
-static S4: Effect = Effect {
-    name: "Aero Rover S4: Boundaries Shatter in an Instant",
-    rows: rows(&[buff(1406104001)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&CLOUDBURST_DANCE1, &CLOUDBURST_DANCE2]),
-        gives: &[own(&S4_SKILL_BONUS)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S4_SKILL_BONUS: Effect =
-    Effect { name: "Aero Rover S4: Boundaries Shatter in an Instant", ..B1406.buff(1406104002) };
 static S5: Effect = Effect {
     name: "Aero Rover S5: Life and Death Intertwine",
     rows: rows(&[sequence(5)]),
@@ -304,7 +167,7 @@ pub static ROVER_AERO: Loadout = Loadout {
             CLOUDBURST_DANCE1,
             CLOUDBURST_DANCE2,
             SKYFALL_SEVERANCE,
-            MA,
+            PLUNGE,
             BA4,
             FALLACY,
             BELL_BORNE_GEOCHELONE,
@@ -314,9 +177,9 @@ pub static ROVER_AERO: Loadout = Loadout {
             AWAKENING_GALE,
             CLOUDBURST_DANCE1,
             CLOUDBURST_DANCE2,
-            MA,
+            PLUNGE,
             BA4_UNLESS_FULL,
-            UNBOUND_FLOW1.insta(),
+            UNBOUND_FLOW1_SKILL.insta(),
             STORMS_ECHO,
         ]]
     },

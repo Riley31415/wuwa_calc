@@ -10,11 +10,7 @@ use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 presses!(1203, tag(961166749): never);
-
-static HA: Action = Action { in_window: true, ..presses::HA };
-static CLOUDY_FRENZY: Action = Action { in_window: true, ..presses::CLOUDY_FRENZY };
-static COSMOS_HA: Action = Action { in_window: true, ..presses::COSMOS_HA };
-static COSMOS_RUPTURE: Action = Action { in_window: true, ..presses::COSMOS_RUPTURE };
+pieces!(1203);
 
 static COSMOS_RAVE: Effect = Effect {
     name: "Encore: Cosmos Rave",
@@ -48,13 +44,6 @@ static THERMAL_FIELD: Action = Action {
     ..ACTION
 };
 
-static WOOLIES_CHEER_DANCE: Effect = Effect { name: "Inherent: Woolies Cheer Dance", ..B1203.buff(1203801002) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Woolies Cheer Dance",
-    rows: rows(&[buff(1203801001)]),
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Skill]), gives: &[own(&WOOLIES_CHEER_DANCE)], ..CHANGE }],
-    ..PIECE
-};
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Angry Cosmos",
     rows: rows(&[buff(1203802001), buff(1203802002), buff(1203802003)]),
@@ -69,41 +58,8 @@ static INHERENT_1: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Encore S1",
-    rows: rows(&[buff(1203901001)]),
-    after_hit: &[Change { when: Trigger::Cast(&[Cast::Basic]), gives: &[own(&S1_STACKS)], ..CHANGE }],
-    ..PIECE
-};
 static S1_STACKS: Effect = Effect { name: "Encore S1: Wooly's Fairy Tale", ..B1203.buff(1203901002) };
-static S2_COOLDOWN: Effect = Effect { rows: rows(&[buff(1203902001)]), duration: B1203.cooldown(1203902001), ..BUFF };
-static S2: Effect = Effect {
-    name: "Encore S2",
-    rows: rows(&[buff(1203902001), buff(1203902002)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[
-            Trigger::Action(&[&ENERGETIC_WELCOME, &WOOLY_STRIKE]),
-            Trigger::Not(&Trigger::Held(&S2_COOLDOWN)),
-        ]),
-        gives: &[own(&S2_COOLDOWN)],
-        gains: &[(Energy, 1000.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S3: Effect = Effect {
-    name: "Encore S3",
-    when: Trigger::Action(&[&CLOUDY_FRENZY, &COSMOS_RUPTURE]),
-    ..B1203.buff(sequence(3)).worn()
-};
-static S4: Effect = Effect {
-    name: "Encore S4",
-    rows: rows(&[buff(1203904001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&COSMOS_RUPTURE]), gives: &[team(&S4_TEAM)], ..CHANGE }],
-    ..PIECE
-};
 static S4_TEAM: Effect = Effect { name: "Encore S4: Adventure? Let's go!", ..B1203.buff(1203904002) };
-static S5: Effect = Effect { name: "Encore S5", ..B1203.buff(1203905001).worn() };
 static S6: Effect = Effect {
     name: "Encore S6",
     rows: rows(&[buff(1203906001)]),

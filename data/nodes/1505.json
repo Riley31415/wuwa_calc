@@ -1,0 +1,19 @@
+{
+  "name": "Shorekeeper",
+  "S1": {"name": "Unspoken Conjecture", "rows": [1505900110]},
+  "S2": {"name": "Night's Gift and Refusal", "rows": [1505900210]},
+  "S3": {"name": "Infinity Awaits Me", "rows": [1505900310]},
+  "S4": {"name": "Overflowing Quietude", "rows": [1505900410]},
+  "S5": {"name": "Echoes in Silence", "rows": [1505900510]},
+  "S6": {"name": "To the New World", "rows": [1505900610]},
+  "I1": {"name": "Life Entwined"},
+  "I2": {"name": "Self Gravitation", "rows": [1505701012]},
+  "normal": {"name": "Origin Calculus"},
+  "skill": {"name": "Chaos Theory"},
+  "liberation": {"name": "End Loop"},
+  "tuneBreak": {"name": "Tune Break: Rectifier"},
+  "intro": {"name": "Proof of Existence"},
+  "outro": {"name": "Binary Butterfly", "rows": [2002202310]},
+  "forte": {"name": "Astral Chord"},
+  "born": {"rows": [1505000002, 1505007002, 1505007005, 1505403001, 1505403002, 1505403003, 1505700000, 1505701001]}
+}

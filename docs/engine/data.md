@@ -1,5 +1,5 @@
 # data
-What the engine takes from `extract/data/`, the game's data as the data export writes it (its `calc_export/engine/`): never
+What the engine takes from `data/`, the game's data as the data export writes it (its `calc_export/calcdata/`): never
 edited by hand. Two ways in:
 
 | from | read by | when |
@@ -7,24 +7,28 @@ edited by hand. Two ways in:
 | `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json`, `bullets/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310`, `F1310` | at compile time |
 | `rows` and `passives` of each entry in `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `build.rs`, into the same tables by the entry's id: `B8`, `B6000052`, `B21010016`, `P30` | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
-| `actions/`, `inputs/`, `names/`, `tags/` of a resonator, and its Forte caps | `build.rs` (`build/presses.rs`), into the presses of a kit with `presses!`: # presses | at compile time |
+| `actions/`, `inputs/`, `names/`, `tags/`, `buffs/` of a resonator, and its Forte caps | `build.rs` (`build/presses.rs`), into the presses of a kit with `presses!`: # presses | at compile time |
 
 - a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
   row that isn't there fails the build
-- `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `extract/data/` into the program
+- `build.rs` also writes the text of `build.rs`, `Cargo.toml`, `Cargo.lock`, `src/` and `data/` into the program
   (`SOURCES`), and the compiler's version (`TOOLCHAIN`): the precompute tells from them what a team's solves come from
   (`docs/engine/precompute.md` # kept solves). the WASM has none of it
 - `build.rs` reads the kits as well: `resonator!` has an arm for each kit that uses it, of what the kit declares
   (`docs/resonators.md` # kits), and `LISTED` has the same names for `Reach`
 - a new field in a row of `actions/`, `buffs/` or `bullets/` is written out in `play`, `skill`, `buff` or `bullet` of `build.rs`, and added to
-  `Play` (`engine/frames.rs`), `Skill` (`src/cooldowns.rs`), `Row` (`src/buffs.rs`) or `Flight` (`src/bullets.rs`). one `build.rs` doesn't know is ignored without a word, but for a name
-  in `onCast` or `effects`, which stops the build
+  `Play` (`engine/frames.rs`), `Skill` (`src/cooldowns.rs`), `Row` (`src/buffs.rs`) or `Flight` (`src/bullets.rs`). a field that
+  `build/fields.rs` does not list stops the build: it is listed there as read, or as known and left out. so that file says which fields the build
+  reads. what is left out makes no difference to it: a montage with nothing but such a field is still an empty one
+- of `nodes/<resonator id>.json`, what each sequence, inherent and talent gives (`docs/extract/gear.md` # the parts of a resonator), the talents are read by
+  nothing yet. nor is what a play gives and launches but for what a sequence or an inherent needs of it: # pieces
+- what a skill gives by a montage behind its first is not there at the cast: `build.rs` dates it at that montage's start
 - what a row's frames mean is `docs/resonators.md` # frames, and how a press is made of its row and its kit
   `docs/engine/fight.md`
 - reading the JSON at build time in place of the first use would save about 1 ms, 4 in a new page: not worth it
 
 # resonators
-- `extract/data/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
+- `data/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
   type, body, max Energy, Forte caps, base stats and talents. a kit writes none of them: `r.element()`, `r.weapon()`,
   `r.body()`, `r.max_energy()`, `r.max_forte()`, `r.stats()` and `r.talents()` read them (`src/gear.rs`). what a loadout
   has past them goes on its gear (the Waybreaker's mechsuit level is its weapon)
@@ -50,9 +54,13 @@ edited by hand. Two ways in:
   where it declares one (it hides the glob import) and the generated one where it does not. so an `after` or a `form_of` always
   names the press that is played
 - a press that comes in more ways than one is several, one for each: the first has the handle, the others are forms of it named for what
-  sets them apart (`FOEBREAKER_MID_AIR`, `FERAL_FANG_HOLD`). a montage that a state picks (`when` in `actions/`) is such a way too
+  sets them apart (`FOEBREAKER_MID_AIR`, `FERAL_FANG_HOLD`). a montage that a state picks (`when` in `actions/`) is such a way too.
+  the first of a skill's on a button names the others in `ways`, and a rotation that names it casts the one the button would give there
+  (`docs/engine/transitions.md` # inputs and paces). a way takes the rest of its press from the first, but for its own end and plays
+- a skill an input list gives that becomes no press is a comment in the generated file, `// left out, <skill>: <why>`
 - an exact count (`==`, `!=`) is read as its two bounds, against the most the kit's effect, or the row it is built on, can stack to: a
-  bound past it says nothing, and one past it that a press needs is the kit's to say
+  bound past it says nothing, and one past it that a press needs is the kit's to say. where every branch of a skill asks one count,
+  what comes behind that skill finds that count
 - a held button is asked at every length a branch tells apart, from its `holdAfter` on. what a shorter hold or a tap gives there needs
   no longer one, so each press has the shortest `hold` that gives it, and the one that asks least has the plain handle
 - a hold's own skill that deals nothing, and whose tag the release asks for, is the charge: no press, but the start of the play of what
@@ -66,6 +74,11 @@ edited by hand. Two ways in:
 - what gives no press (a command, a skill the kit says is `never`) still bars what the game asks after it: that is asked not to be met
 - two presses are held against each other only by what both ask in the same moment, so an order that differs from one moment to the next
   parts a press by what it comes after, and only a real circle is the kit's to settle
+- an Intro is made where the game casts it (`castBy`): one that nothing of hers casts is no press (another mode's), and where she has several each
+  asks what its trigger does. where the data has no trigger for any of hers, which of several comes is the kit's to say
+- where she stands is asked on each frame the next press can come on, from the window's opening to the skill's end: an Intro that lands
+  in between gives both the ground's presses and the air's
+- a Tune Break is in an `after` where its row has a window: the others open theirs as they end, and a chain is over by then
 - `in_window` is on a press the game refuses, behind some skill, before the window that our priorities would let it out ahead of
 - a press ends in the air or on the ground by its own `air` and `lands` at the frame the next one comes on. an end that differs by where it
   was cast from has no word but for an Intro
@@ -73,17 +86,37 @@ edited by hand. Two ways in:
   the tick of a state the kit has
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
+- a tag that starts or ends while the window is open is judged as it opens
 - not made: Outros, Tune Breaks, dodges, and what no input gives (a field's hits)
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
 
+# pieces
+`pieces!(<id>)` in a kit file (`docs/resonators.md` # sequences and inherents made from the data) brings in `OUT_DIR/pieces/<id>.rs`, which
+`build/pieces.rs` makes of `nodes/`, `buffs/`, `passives/`, `actions/`, `tags/` and `inputs/`:
+- a piece is the rows its node names, the rates of its sequence (`"S3"`), and the rows that work, or that a play gives, only with one of its
+  own (`works`, `node`). such a row is said where the resonator is born with it, where a skill gives it as it starts, or where every skill
+  it pays on holds it from its first frame to its last, which is as good as always. one given at a later frame has no word
+- a row's stats are its pay, `when` a `Trigger` and `on` the side it is asked on: `cast` is `at_cast`, `hit` `after_hit`, `end` `at_end`. a
+  `cooldown` is a buff of its own that the change gives and asks not to be held. what it gives is the kit's effect of that row, else one
+  made here, `S6_<row>`. rows given together that differ in what they pay alone are one buff (`buffs!`), and two that the kit has as one
+  effect are given once
+- a row of a node that another of its rows gives for a time (Jiyan's second inherent) is not worn: the game puts it on as she is made, so it
+  is over before a fight
+- `when` by a skill is the kit's presses of that skill, by damage rows the presses that deal those and no others
+- what its own node answers of `works`, `needs` and `ends` is settled, and so is the fight being on. what a buff's `sleeps` says (`.works`) is left to it
+- what has no word here is told (`unsaid`), and such a piece is a const for the kit to finish. a piece with nothing to do is whole only where
+  a press or a montage asks for it, as they carry it then. a row that does nothing and that nothing goes by is left out, and so is what
+  she takes and withstands (`HERS_TO_TAKE`)
+- the generator knows no resonator: it reads the kit's name, presses, joins and `rows` (`build/kit.rs`)
+
 # names
-`extract/data/names/<resonator id>.json` (`docs/extract/names.md`) is read by `build.rs` into each row of `M<id>`: `Play.name` is a
+`data/names/<resonator id>.json` (`docs/extract/names.md`) is read by `build.rs` into each row of `M<id>`: `Play.name` is a
 `Title` (`engine/title.rs`: a move, a stage, a note), of the play's own key where it has a row, else of its skill. `Action::name()` is
 what the action writes over the name of its last play that is not `.apart()`; `Press` has it with the prefix. No name is read in a fight.
 
 # buffs
-`extract/data/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which
+`data/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which
 the data export writes (`docs/extract/gear.md` # Resonators: what each number is read from, and what is left
 out). what gives a buff, when it works and what ends it early are the kit's:
 ```rust
@@ -91,7 +124,7 @@ static S1_CRIT: Effect = Effect { name: "Sanhua S1: Solitude's Embrace", ..B1102
 static ZHEZHI_OUTRO: Effect = Effect { name: "Zhezhi: Outro", ..buffs!(B1105, 2002202111, 2002202112) };
 static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, ..B1102.buff(1102905001).worn() };
 ```
-- `B1102` is a resonator's table, `extract/data/buffs/1102.json`: a row is not always in the table its number starts with
+- `B1102` is a resonator's table, `data/buffs/1102.json`: a row is not always in the table its number starts with
   (an Outro's is 2002...)
 - `.buff(id)` is the whole of it: its stat, paid for each stack, its time, its stacks and how they run out, whether a
   swap ends it, and what it needs to work (`works` and `waking`: `docs/engine/fight.md` # asleep). a field the kit
@@ -126,10 +159,10 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   and `sequence_bullet(5, 120999004)` where a skill or a bullet has its own: the import's `"S5"`, `"S3 12101201"` and
   `"S5 bullet 120999004"`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
   a move no other `MulMv` is on
-- before using a row, read what it asks for: the data export's `calc_export/engine/buffs.py <slug> --show`
+- before using a row, read what it asks for: the data export's `calc_export/calcdata/bin/calcdata.exe buffs <slug> --show`
 
 # bullets
-`extract/data/bullets/<resonator id>.json` has the times of the bullets that are no hit of a play: a field, a summon, a
+`data/bullets/<resonator id>.json` has the times of the bullets that are no hit of a play: a field, a summon, a
 sword left on the ground (`docs/extract/actions.md` # Bullets). each reader fails the build where the row has no such time:
 
 | what | reader (`src/bullets.rs`) | from |
@@ -170,7 +203,6 @@ frames. each fails the build where the row has no such time:
 - `tests/rows.rs` refuses each of these times, and a duration, written by hand where a row the effect names has the very
   same, and a press's or a shared cooldown the skill it plays has. a time that differs from its rows stays by hand, with
   a row in `docs/kits.md`
-- 7101 (the Waybreaker) is from before the seconds: its plays have a `cooldown` in frames, its kit the rest by hand
 
 # seconds
 `src/gear/seconds.rs` reads every time the data has in seconds, for `build.rs` and `src/gear.rs` both: `units`, as a
@@ -185,7 +217,7 @@ has the split):
   2 frames, not 1. none is: every echo's is 8, 12, 15, 20 or 25 s
 
 # gear
-`extract/data/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which
+`data/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which
 the data export writes from the game's rows (`docs/extract/gear.md`: what an entry has).
 `src/gear.rs` embeds the files, and makes what a name stands for the first time it is used, then keeps it. An entry is
 kept by the game's id, an echo's its monster's, and has its English `name`.

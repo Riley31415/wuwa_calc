@@ -40,7 +40,7 @@ fn imported(code: TokenStream) -> HashMap<String, Value> {
     named_in(code).into_iter().flat_map(rows).collect()
 }
 fn read(file: &str) -> Map<String, Value> {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../extract/data").join(file);
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data").join(file);
     serde_json::from_str(&fs::read_to_string(file).unwrap_or("{}".into())).unwrap()
 }
 static GEAR: LazyLock<Map<String, Value>> =
@@ -79,7 +79,7 @@ fn is_gear(of: &Type) -> bool {
         _ => false,
     }
 }
-// A row of a kind of its own, as `extract/data/` names it.
+// A row of a kind of its own, as `data/` names it.
 fn formed(kind: &str, of: &[String]) -> Option<String> {
     match (kind, of) {
         ("buff", [id]) => Some(id.clone()),
@@ -252,6 +252,15 @@ fn does_nothing(effect: &Expr) -> bool {
     effect.fields.iter().all(|field| is_named(&field.member)) && rest.as_deref() == Some("PIECE")
 }
 
+// One the data makes has the rows of its node.
+fn is_from_the_data(effect: &Expr) -> bool {
+    let of = match effect {
+        Expr::Struct(effect) => effect.rest.as_deref(),
+        whole => Some(whole),
+    };
+    matches!(of, Some(Expr::Path(of)) if of.path.segments.len() == 2 && of.path.segments[0].ident == "pieces")
+}
+
 fn wrong_with(
     effect: &Expr,
     consts: &HashMap<String, TokenStream>,
@@ -265,14 +274,14 @@ fn wrong_with(
     says.hear(effect.to_token_stream(), consts);
     let writes_a_time = says.lasts.iter().chain(&says.ticks).any(|time| *time > 0);
     let Some(rows) = says.rows else {
-        return (writes_a_time || !of_a_piece).then(|| "names no `rows`".into());
+        return (writes_a_time || !(of_a_piece || is_from_the_data(effect))).then(|| "names no `rows`".into());
     };
     if says.names_no_kind {
         return Some("names a row without its kind: `buff(..)`, `passive(..)`, `tag(..)`".into());
     }
     for (row, of) in rows.iter().filter_map(|row| Some((row, imported.get(row)?))) {
         if let Some((_, reader)) = lasting(of).iter().find(|(time, _)| says.lasts.contains(time)) {
-            return Some(format!("writes by hand a time of {row}, which `extract/data/` has: read it with `{reader}`"));
+            return Some(format!("writes by hand a time of {row}, which `data/` has: read it with `{reader}`"));
         }
         let by_hand = |time: &str| time_of(of, time).is_some_and(|every| says.ticks.contains(&every));
         if by_hand("period") || by_hand("interval") {
@@ -287,7 +296,7 @@ fn wrong_with(
     let paid = |row: &String| stats(row).filter(|stats| stats.as_array().is_some_and(|stats| !stats.is_empty()));
     let is_read = |paid: &Value| says.read.iter().any(|read| stats(read) == Some(paid));
     let row = rows.iter().find(|row| paid(row).is_some_and(|stats| !is_read(stats)))?;
-    Some(format!("writes {row} by hand, whose stat `extract/data/` has: read it with `buff`, `buffs!` or `line`"))
+    Some(format!("writes {row} by hand, whose stat `data/` has: read it with `buff`, `buffs!` or `line`"))
 }
 
 // A field of a struct, or of the struct of its file it is built on.

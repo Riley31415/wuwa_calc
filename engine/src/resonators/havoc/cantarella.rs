@@ -29,6 +29,7 @@ presses!(
     tag(2096962869): never,
     ..KIT_ACTION
 );
+pieces!(1607);
 
 const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 
@@ -60,12 +61,6 @@ static DELUSIVE_DIVE: Action = Action {
     ..presses::DELUSIVE_DIVE
 };
 
-// The data's ways of her presses in the air play no hits: these are the ground's names for the same montages.
-const STING_MA1_PLAY: Play = play(M1607, "1607021 AM_Sp_Attack01_Air");
-const STING_MA2_PLAY: Play = play(M1607, "1607022 AM_Sp_Attack02_Air");
-const STING_MA3_PLAY: Play = play(M1607, "1607023 AM_Sp_Attack03");
-const REVERIE_MID_AIR_PLAY: Play = play(M1607, "1607211 AM_Skill02");
-const DRAIN_MID_AIR_PLAY: Play = play(M1607, "1607221 AM_Sp_Attack04");
 const TIDAL_SURGE_PLAY: Play = play(M1607, "1607401 AM_Sp_SkillQTE");
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
@@ -74,46 +69,39 @@ const SPENDS_TRANCE: Bullet =
 static PHANTOM_STING1: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING1 };
 static PHANTOM_STING1_WITH_MIRAGE: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING1_WITH_MIRAGE };
 static SHADOWY_SWEEP_DC: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::SHADOWY_SWEEP_DC };
-static SHADOWY_SWEEP_DC_HOLD: Action =
-    Action { plays: SHADOWY_SWEEP_DC.plays, bullets: SHADOWY_SWEEP_DC.bullets, ..presses::SHADOWY_SWEEP_DC_HOLD };
 static PLUNGE_1607121: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PLUNGE_1607121 };
 static PHANTOM_STING2: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING2 };
 static PHANTOM_STING3: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING3 };
-static PHANTOM_STING_MA1: Action =
-    Action { plays: &[STING_MA1_PLAY], bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA1 };
-static PHANTOM_STING_MA2: Action =
-    Action { plays: &[STING_MA2_PLAY], bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA2 };
-static PHANTOM_STING_MA3: Action =
-    Action { plays: &[STING_MA3_PLAY], bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA3 };
+static PHANTOM_STING_MA1: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA1 };
+static PHANTOM_STING_MA2: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA2 };
+static PHANTOM_STING_MA3: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA3 };
 
 static GRACEFUL_STEP: Action = Action { casts: &[(Concerto, 1000.0)], ..presses::GRACEFUL_STEP };
 const LEAVES_DREAM: &[Change] =
     &[Change { when: Trigger::If(|f| f.on_bullet(-1)), gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
 static FLICKERING_REVERIE: Action = Action {
     subcast: Cast::Echo,
-    casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
+    casts: &[(Concerto, 1000.0)],
     effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
     ..presses::FLICKERING_REVERIE
 };
 static FLICKERING_REVERIE_MID_AIR: Action = Action {
-    plays: &[REVERIE_MID_AIR_PLAY],
     subcast: Cast::Echo,
-    casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
+    casts: &[(Concerto, 1000.0)],
     effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
     ..presses::FLICKERING_REVERIE_MID_AIR
 };
 static PERCEPTION_DRAIN: Action = Action {
     cast: Cast::Skill,
     subcast: Cast::Echo,
-    casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
+    casts: &[(Concerto, 1200.0), (Forte2, -3.0)],
     effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
     ..presses::PERCEPTION_DRAIN
 };
 static PERCEPTION_DRAIN_MID_AIR: Action = Action {
-    plays: &[DRAIN_MID_AIR_PLAY],
     cast: Cast::Skill,
     subcast: Cast::Echo,
-    casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
+    casts: &[(Concerto, 1200.0), (Forte2, -3.0)],
     effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
     ..presses::PERCEPTION_DRAIN_MID_AIR
 };
@@ -303,8 +291,7 @@ static S3: Effect = Effect {
     at_cast: &[Change { when: Trigger::All(&[ON_LIBERATION, Trigger::Not(&Trigger::Held(&MIRAGE))]), ..ENTERS_MIRAGE }],
     ..PIECE
 };
-static S4: Effect = Effect { name: "Cantarella S4: Behold Your Own Soul", ..B1607.buff(1607554001).worn() };
-static S5: Effect = Effect { name: "Cantarella S5: Rest in Your Reflection", ..PIECE };
+static S4: Effect = pieces::S4;
 static FALL_DEEPER: Effect =
     Effect { name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream", ..B1607.buff(1607556002) };
 static S6: Effect = Effect {

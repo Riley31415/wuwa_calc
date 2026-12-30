@@ -1,0 +1,17 @@
+{
+  "1213601001": {"on": "inflicts", "by": "team", "about": [3184], "when": [["target", "buff", 3187, "==", 0]], "signals": [[1, 4, 1]], "to": "target", "gives": [1213601002, 1213601003]},
+  "1213601002": {"on": "inflicts", "about": [3159], "gives": [2002205706]},
+  "1213601003": {"on": "damage", "when": [["target", "buff", 3187, "==", 0], ["target", "tag", 161284087], ["not", "subtype", 1501]], "to": "target", "gives": [3184]},
+  "1213601008": {"on": "inflicts", "by": "team", "about": [3169], "when": [["target", "buff", 1213601009, "==", 0]], "signals": [[1, 1, 1]], "to": "target", "gives": [1213601009, 1213601010, 1213601011]},
+  "1213602003": {"cooldownPerAttacker": 1, "on": "custom battle event", "by": "team", "about": ["1", "4", "1"], "gives": [[1213602000, 2]]},
+  "1213602004": {"cooldownPerAttacker": 8, "on": "custom battle event", "by": "team", "about": ["1", "1", "1"], "gives": [[1213602000, 10]]},
+  "1213602005": {"on": "cast", "when": [["skill", 1213105], ["buff", 1213602000, ">=", 1]], "gives": [1213602008, 1213602053]},
+  "1213602011": {"on": "inflicts", "about": [3182], "gives": [1213602019, 1213602020]},
+  "1213602012": {"on": "inflicts", "about": [3159], "gives": [1213602019, 1213602020]},
+  "1213602015": {"on": "intro", "by": "team", "when": [["outgoing", "buff", 1213602010, ">=", 1], ["is", "outgoing", "self"]], "does": [{"to": "incoming", "giver": "outgoing", "gives": [[1213602017, "GetBuffStack(GoDownEntity,1213602010)"], [1213604004, "GetBuffStack(GoDownEntity,1213602010)"], 1213602011, 1213602012, 1213604002, 1213604012]}, {"to": "outgoing", "takes": [[1213602010, "-1"]]}]},
+  "1213602022": {"on": "end", "when": [["skill", 1213112]], "takes": [1213602024]},
+  "1213602025": {"on": "cast", "when": [["skill", 1213112]], "gives": [1213602023]},
+  "1213603000": {"on": "tag", "about": [-1279779562], "gives": [1213603001, 1213603002, 1213603008]},
+  "1213604002": {"on": "inflicts", "about": [3182], "gives": [1213604005, 1213604003]},
+  "1213604013": {"cooldown": 25, "on": "cast", "when": [["skill", 1213012]], "gives": [1213604010]}
+}

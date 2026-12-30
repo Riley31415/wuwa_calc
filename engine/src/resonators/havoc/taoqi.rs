@@ -7,7 +7,8 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::DISCORD;
 
-presses!(1601, skill(1601062): never);
+presses!(1601, skill(1601062): never, tag(335588660): S3);
+pieces!(1601);
 
 const CONVERTS_SHIELDS: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }];
 static BA4: Action = Action { bullets: CONVERTS_SHIELDS, ..presses::BA4 };
@@ -100,15 +101,14 @@ static INHERENT_1: Effect = Effect {
     when: Trigger::Held(&ROCKSTEADY),
     ..PIECE
 };
-static INHERENT_2: Effect = Effect { name: "Inherent: Unyielding", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
-static S1: Effect = Effect { name: "Taoqi S1: Essense of Tranquility", ..PIECE };
+static S1: Effect = pieces::S1;
 static S2: Effect = Effect {
     name: "Taoqi S2: Silent Strength",
     when: Trigger::Action(&[&UNMOVABLE]),
     ..buffs!(B1601, 1601906011, 1601906012).worn()
 };
-static S3: Effect = Effect { name: "Taoqi S3: Keen-eyed Observer", ..PIECE };
 static S4: Effect = Effect { name: "Taoqi S4: Heavylifting Duty", ..PIECE };
 const TIMED_COUNTERS: Trigger = Trigger::Action(&[&TIMED_COUNTERS1, &TIMED_COUNTERS2, &TIMED_COUNTERS3]);
 static S5: Effect = Effect {

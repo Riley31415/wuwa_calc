@@ -14,6 +14,8 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::LULLABY;
 use crate::weapons::standard::CADENZA;
 
+pieces!(1512);
+
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static PHANTASM_MODE: Effect = Effect { name: "Lily: Woven Phantasm", rows: rows(&[buff(1512100000)]), ..BUFF };
@@ -337,17 +339,8 @@ static S3: Effect = Effect {
     at_hit: &[Change { when: FINALES, gains: &[(Energy, 1000.0)], ..CHANGE }],
     ..PIECE
 };
-static S4: Effect = Effect { name: "Lily S4: May Your Past Sink into Silence", ..PIECE };
-static S5: Effect = Effect { name: "Lily S5: May You Find Peace in Endless Light", ..PIECE };
-static S6: Effect = Effect {
-    name: "Lily S6: May My Reverie Never End",
-    rows: rows(&[buff(1512360601), buff(1512360602)]),
-    pays: &[
-        Pay { when: FINALES, stats: &[B1512.line(1512360601)], ..PAY },
-        Pay { when: ETERNALS, stats: &[B1512.line(1512360602)], ..PAY },
-    ],
-    ..PIECE
-};
+static S4: Effect = pieces::S4;
+static S5: Effect = pieces::S5;
 
 static ETERNAL_SCENT_ICD: Effect =
     Effect { rows: rows(&[buff(1512350007)]), duration: B1512.cooldown(1512350007), ..BUFF };
@@ -372,7 +365,7 @@ static INHERENT_1: Effect = Effect {
     ],
     ..PIECE
 };
-static INHERENT_2: Effect = Effect { name: "Inherent: Flowers for You", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 const BOTH_ENDS: Trigger = Trigger::Any(&[FINALES, ETERNALS]);
 pub static LILY_RESONATOR: Resonator = Resonator {

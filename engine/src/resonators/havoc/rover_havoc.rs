@@ -10,6 +10,7 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
 presses!(1604, tag(261389254): always, tag(1873083721): always, tag(-813102223): never, tag(-831871871): never);
+pieces!(1604);
 
 static DARK_SURGE: Effect = Effect {
     name: "Havoc Rover: Dark Surge",
@@ -30,7 +31,6 @@ static DARK_SURGE: Effect = Effect {
 static BA1: Action = Action { lacks: &[&DARK_SURGE], ..presses::BA1 };
 static UMBRA1: Action = Action { input_priority: -1, ..presses::UMBRA1 };
 static UMBRA5_S5: Action = Action { form_of: Some(&UMBRA5), ..presses::UMBRA5_S5 };
-static INSTANT_OF_ANNIHILATION: Action = presses::INSTANT_OF_ANNIHILATION;
 static DEVASTATION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
     ..presses::DEVASTATION
@@ -71,7 +71,6 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect { name: "Havoc Rover S1: Cryptic Insight", ..B1604.buff(1604004000).worn() };
 static S2: Effect = Effect {
     name: "Havoc Rover S2: Waning Crescent",
     rows: rows(&[buff(1604005000), buff(1604005001)]),
@@ -88,18 +87,7 @@ static S3: Effect = Effect {
     at_hit: &[Change { when: Trigger::Bullet(&UMBRA5, -1), gives: &[own(&HEALS)], ..CHANGE }],
     ..PIECE
 };
-static ANNIHILATED_SILENCE: Effect = Effect { name: "Havoc Rover S4: Annihilated Silence", ..B1604.buff(1604007001) };
-static S4: Effect = Effect {
-    name: "Havoc Rover S4: Annihilated Silence",
-    rows: rows(&[buff(1604007000)]),
-    after_hit: &[Change {
-        when: Trigger::Action(&[&DEVASTATION, &DEADENING_ABYSS]),
-        gives: &[enemy(&ANNIHILATED_SILENCE)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S5: Effect = Effect { name: "Havoc Rover S5: Aeon Symphony", rows: rows(&[buff(1604008000)]), ..PIECE };
+static S4: Effect = pieces::S4;
 static S6: Effect = Effect {
     name: "Havoc Rover S6: Ebbing Undercurrent",
     when: Trigger::Held(&DARK_SURGE),

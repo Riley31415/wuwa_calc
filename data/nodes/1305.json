@@ -1,0 +1,20 @@
+{
+  "name": "Xiangli Yao",
+  "S1": {"name": "Prodigy of Protégés", "rows": [1305071001]},
+  "S2": {"name": "Traces of Predecessors", "rows": [1305072001]},
+  "S3": {"name": "Ruins of Ancient", "rows": [1305073001]},
+  "S4": {"name": "Vessel of Rebirth", "rows": [1305074001]},
+  "S5": {"name": "End of Stars", "rows": [1305075001]},
+  "S6": {"name": "Solace of the Ordinary", "rows": [1305076001]},
+  "I1": {"name": "Knowing", "rows": [1305070001]},
+  "I2": {"name": "Focus", "rows": [1305070002]},
+  "normal": {"name": "Probe"},
+  "skill": {"name": "Deduction"},
+  "liberation": {"name": "Cogitation Model"},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "intro": {"name": "Principle"},
+  "outro": {"name": "Chain Rule", "rows": [2002100731, 2002202210]},
+  "forte": {"name": "Forever Seeking"},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [1305001010, 1305001020, 1305002000, 1305002006, 1305002010, 1305998000, 1305999001, 1305999002, 1305999004, 1305999005, 1305999006, 1305999007, 1305999008, 1305999009, 1305999010, 1305999011, 1305999012, 1305999022, 1305999024, 1305999035]}
+}

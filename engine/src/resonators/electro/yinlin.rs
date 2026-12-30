@@ -14,6 +14,7 @@ use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 presses!(1302, tag(645608518): never);
+pieces!(1302);
 
 static LIGHTNING_EXECUTION_READY: Effect = Effect {
     name: "Yinlin: Lightning Execution Ready",
@@ -41,7 +42,6 @@ static ELECTROMAGNETIC_BLAST: Action = Action {
 
 const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
 static CHAMELEON_CIPHER: Action = Action {
-    node: Node::Forte,
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change { when: MARKED, takes: &[enemy(&SINNERS_MARK)], gives: &[enemy(&PUNISHMENT_MARK)], ..CHANGE }],
@@ -149,11 +149,6 @@ static INHERENT_2: Effect = Effect {
 
 static YINLIN_OUTRO: Effect = Effect { name: "Yinlin: Outro", ..buffs!(B1302, 2002201711, 2002201712) };
 
-static S1: Effect = Effect {
-    name: "Yinlin S1: Morality's Crossroads",
-    when: Trigger::Action(&[&MAGNETIC_ROAR, &LIGHTNING_EXECUTION]),
-    ..B1302.buff(1302901001).worn()
-};
 static S2: Effect = Effect {
     name: "Yinlin S2: Ensnarled by Rapport",
     rows: rows(&[buff(1302902002), buff(1302902003)]),
@@ -171,17 +166,6 @@ static S3: Effect = Effect {
     when: Trigger::Action(&[&JUDGMENT_STRIKE]),
     ..PIECE
 };
-static S4: Effect = Effect {
-    name: "Yinlin S4: Steadfast Conviction",
-    rows: rows(&[buff(1302904001)]),
-    after_hit: &[Change {
-        when: Trigger::Action(&[&JUDGMENT_STRIKE]),
-        gives: &[team(&STEADFAST_CONVICTION)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static STEADFAST_CONVICTION: Effect = Effect { name: "Yinlin S4: Steadfast Conviction", ..B1302.buff(1302904010) };
 static S5: Effect = Effect {
     name: "Yinlin S5: Resounding Will",
     when: Trigger::All(&[Trigger::Action(&[&THUNDERING_WRATH]), MARKED]),
@@ -225,13 +209,7 @@ static MATRIX: Effect = Effect {
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };
-static MATRIX_TEAM: Effect = Effect {
-    name: "Yinlin: Matrix Buff",
-    rows: rows(&[buff(9102000202)]),
-    duration: Duration::Frames(60 * 30),
-    stats: &[(DmgBonus, 30.0, LIBERATION)],
-    ..BUFF
-};
+static MATRIX_TEAM: Effect = Effect { name: "Yinlin: Matrix Buff", ..B1302.buff(9102000202) };
 
 pub static YINLIN_RESONATOR: Resonator = Resonator {
     effect: Effect {

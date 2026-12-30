@@ -15,8 +15,8 @@
 - avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
 - no cycles of value imports (`npm run check`)
 - `.rs`: `rustfmt` clean; tests run in `engine/` with `cargo test --profile quick <part of a test's name>`
-- no images under `tools/` or `extract/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
-- `extract/data/` is written by the data export's `calc_export/engine/`, never by hand
+- no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
+- `data/` is written by the data export's `calc_export/calcdata/`, never by hand
 - a lasting rule goes in this file, a lasting fact in `docs/`. every fact lives in one place; anywhere else links to it
   (`docs/engine/fight.md` # timers) instead of repeating it
 - docs hold what spans files: how the parts fit, what a kit's author has to know, what was measured, what was tried and

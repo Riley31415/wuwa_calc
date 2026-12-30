@@ -117,7 +117,7 @@ How to write a kit is `docs/resonators.md`, a rotation `docs/rotations.md`. This
 A `Press` is what a fight plays. `Press::new` makes it of the game's rows (`plays`) and what the kit writes over them
 (the `Action` and its `bullets`).
 - all an `Action` leaves out is as its rows have it. a row is a `Play`, one montage of the game's, from a table
-  `build.rs` makes of each file of `extract/data/actions/` (`docs/engine/data.md`). `play(M1310, "...")` finds it by name as
+  `build.rs` makes of each file of `data/actions/` (`docs/engine/data.md`). `play(M1310, "...")` finds it by name as
   the crate compiles, and fails the build where there is no such move
 - it is made once and kept for good (`Made`, `Action::press`), so it can't depend on the fight. what neither the rows
   nor the kit have, such as a hit's element or a press's input, panics there
@@ -416,7 +416,8 @@ a full bar alone lets no break out: the button has to be up (`BREAK_BUTTON` in `
 - a Liberation or an Intro only hides it, until the skill ends (`docs/engine/transitions.md` # blocks)
 - the press asks no stand (`RoleBreakWeaknessComponent.OnMonsterBeginBroken`), and out of the air its montage lands. the
   automatic one is held back where a written press behind it needs the air, or where a plain swap would hand on another
-  stand than the one written for; not before an Outro, as the Intro behind it has a stand of its own
+  stand than the one written for; not before an Outro, as the Intro behind it has a stand of its own. what is written behind it is
+  looked up from the stand the break leaves her in
 - the hit filling the bar brings up nothing: the client asks the bar's full tag (弱点状态) as the hit lands, while that
   hit's off-tune is still a request to the server (`CharacterHitComponent.OnHit`). in game a hit landing before the
   reply, a few frames at most, does nothing either; here any hit after the filling one counts

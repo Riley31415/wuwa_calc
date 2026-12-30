@@ -1,0 +1,20 @@
+{
+  "name": "Roccia",
+  "S1": {"name": "When Shadows Engulf the Hull", "rows": [1606010101]},
+  "S2": {"name": "When the Luceanite Gleams", "rows": [1606010201]},
+  "S3": {"name": "When the Heart Sees and Hands Feel", "rows": [1606010301]},
+  "S4": {"name": "When Wonders Gather in the Box", "rows": [1606010401]},
+  "S5": {"name": "When Dreams Are Reborn on Stage", "rows": [1606010501]},
+  "S6": {"name": "When the Golden Wings Fly", "rows": [1606010601]},
+  "I1": {"name": "Immersive Performance", "rows": [1606010001]},
+  "I2": {"name": "Super Attractive Magic Box", "rows": [1606010003]},
+  "normal": {"name": "Pero, Easy"},
+  "skill": {"name": "Acrobatic Trick"},
+  "liberation": {"name": "Commedia Improvviso!"},
+  "intro": {"name": "Pero, Help"},
+  "outro": {"name": "Applause, Please!", "rows": [2002202610]},
+  "tuneBreak": {"name": "Tune Break: Gauntlets"},
+  "forte": {"name": "A Prop Master Prepares"},
+  "matrix": {"rows": [9102000102, 9102000303]},
+  "born": {"rows": [1606007002, 1606009001, 1606009003, 1606009005, 1606009906, 1606009909, 1606009912, 1606990001, 1606990002, 1606990003, 1606990004, 1606990005, 1606990009, 1606990012, 1606990014, 1606990016, 1606990019, 1606990022]}
+}

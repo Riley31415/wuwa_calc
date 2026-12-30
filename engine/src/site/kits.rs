@@ -2,6 +2,7 @@ use std::ptr;
 
 use serde_json::{Map, Value, json};
 
+use super::effects::Effects;
 use super::reach::LISTED;
 use crate::engine::action::{Action, NEVER, Need, P, Recharge, Shot, StackNeed};
 use crate::engine::effect::{Duration, E, Effect, Shows, Trigger, row_text};
@@ -26,7 +27,7 @@ const KINDS: [Kind; 10] = [
     Kind::Stamina,
     Kind::Heal,
 ];
-// As `extract/data/` has them.
+// As `data/` has them.
 const ELEMENTS: [&str; 8] = ["", "Aero", "Electro", "Fusion", "Glacio", "Spectro", "Havoc", "Physical"];
 const TYPES: [&str; 14] = [
     "",
@@ -47,7 +48,7 @@ const TYPES: [&str; 14] = [
 const SUBTYPES: [&str; 7] =
     ["", "Coordinated", "SpectroFrazzle", "AeroErosion", "FusionBurst", "GlacioChafe", "ElectroFlare"];
 
-fn number(n: f64) -> Value {
+pub fn number(n: f64) -> Value {
     if n.fract() == 0.0 && n.abs() < 1e15 { json!(n as i64) } else { json!(n) }
 }
 fn known(frame: i32) -> Option<i32> {
@@ -81,6 +82,11 @@ fn bars(of: &Bars) -> Value {
 }
 fn word<'a>(names: &[&'a str], word: u32, band: u32) -> &'a str {
     names[(word >> band & 0x3f) as usize]
+}
+// A tag by what the data calls it.
+pub fn tag_text(tag: Tag) -> &'static str {
+    let bands: [(&[&str], u32); 3] = [(&ELEMENTS, 0), (&TYPES, 6), (&SUBTYPES, 12)];
+    bands.into_iter().map(|(names, band)| word(names, tag.0, band)).find(|name| !name.is_empty()).unwrap_or("")
 }
 fn set(slots: &[(&str, bool)]) -> Vec<String> {
     slots.iter().filter(|(_, is_set)| *is_set).map(|(name, _)| name.to_string()).collect()
@@ -151,7 +157,7 @@ fn recharge(of: &Recharge, p: P, all: &[P]) -> Value {
     })
 }
 // The static of the kit that it is, or is another form of.
-fn item(p: P, r: &Resonator) -> Option<&'static str> {
+pub fn item(p: P, r: &Resonator) -> Option<&'static str> {
     let (.., names) = LISTED.iter().find(|(_, id, _)| *id == r.id)?;
     let names = &names[names.len() - r.actions.len()..];
     let mut of: Option<&'static Action> = Some(p.action);
@@ -288,6 +294,31 @@ fn dodges(moves: &Moves) -> Value {
     [Input::Dodge, Input::PerfectDodge].iter().flat_map(|&on| moves.on(on)).filter_map(named).collect()
 }
 
+// What a kit wears, what its Matrix is, and what each press does beside its hits, over all the effects those lead to.
+fn effects(r: &'static Resonator, all: &[P]) -> Value {
+    let mut of = Effects::new(r, all);
+    let (own, matrix) = (of.fields(&r.effect), r.matrix.map(|matrix| of.named(matrix)));
+    let sequences: Vec<String> = r.sequences.iter().map(|piece| of.named(piece)).collect();
+    let inherents: Vec<String> = r.inherents.iter().map(|piece| of.named(piece)).collect();
+    let mut presses = Map::new();
+    for p in all {
+        let name = item(p, r).unwrap_or(&p.name).to_string();
+        let hits: Map<String, Value> = p
+            .shots
+            .iter()
+            .enumerate()
+            .filter(|(_, shot)| !shot.at_hit.is_empty())
+            .map(|(nth, shot)| (nth.to_string(), of.changes(shot.at_hit)))
+            .collect();
+        let effect = of.fields(&p.action.effect);
+        let of_it = json!({ "effect": effect, "hits": hits });
+        if effect != json!({}) || !hits.is_empty() {
+            presses.insert(name, of_it);
+        }
+    }
+    json!({ "own": own, "matrix": matrix, "sequences": sequences, "inherents": inherents, "presses": presses, "all": of.all() })
+}
+
 // Every press that hits, for the data export's `check.py` to hold against the game: by the resonator's id, and by the
 // mainslot's.
 pub fn kits() -> Value {
@@ -310,6 +341,7 @@ pub fn kits() -> Value {
                 "presses": pressed(&all, r, &all),
                 "played": pressed(&unlisted, r, &all),
                 "maxForte": r.max_forte(),
+                "effects": effects(r, &[&all[..], &unlisted].concat()),
                 "tuneBreaks": moves.on(Input::TuneBreak).iter().map(|&p| action(p)).collect::<Value>(),
             })
         });

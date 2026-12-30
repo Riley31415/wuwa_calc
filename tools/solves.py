@@ -71,7 +71,7 @@ def cleared(which: str) -> None:
 
 def copied(which: str) -> None:
     cleared(which)
-    for folder in ("engine", "extract/data"):
+    for folder in ("engine", "data"):
         # as new files: cargo builds again only what is newer than its last build, which may have been of a later tree
         shutil.copytree(ROOT / folder, TREE[which] / folder, ignore=shutil.ignore_patterns("target"), copy_function=shutil.copy)
 
@@ -100,7 +100,7 @@ def solved(built_exe: Path, which: str, states: list[str]) -> None:
 def base(head: bool, states: list[str]) -> None:
     if head:
         cleared("base")
-        archive = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD", "engine", "extract/data"], stdout=subprocess.PIPE)
+        archive = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD", "engine", "data"], stdout=subprocess.PIPE)
         subprocess.run(["tar", "-xm", "-C", str(TREE["base"])], stdin=archive.stdout, check=True)
     else:
         copied("base")

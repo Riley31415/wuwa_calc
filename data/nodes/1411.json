@@ -1,0 +1,19 @@
+{
+  "name": "Qiuyuan",
+  "S1": {"name": "Sword Sheathed, Mind Unclouded", "rows": [1411000001, 1411930003]},
+  "S2": {"name": "O Blade, I, Who Teach No More", "rows": [1411000002]},
+  "S3": {"name": "O Blade, I, Who Save No More", "rows": [1411000003]},
+  "S4": {"name": "O Blade, I, Who Sacrifice No More", "rows": [1411000004]},
+  "S5": {"name": "O Blade, I, Who Await to be Wielded", "rows": [1411000005]},
+  "S6": {"name": "Thus I Heard, Thus I Saw, Thus I Spoke", "rows": [1411000006]},
+  "I1": {"name": "Quietude Within", "rows": [1411000010]},
+  "I2": {"name": "Drink Away Woes Age-Old", "rows": [1411000011, 1411910001]},
+  "normal": {"name": "Inkwash"},
+  "skill": {"name": "Through the Groves"},
+  "liberation": {"name": "Sundering Strike"},
+  "intro": {"name": "Attack the Must-Defend"},
+  "outro": {"name": "Strike Before Ready", "rows": [2002203410]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Verdant Edge"},
+  "born": {"rows": [1411100007, 1411100008, 1411100009, 1411300002, 1411400000, 1411800009, 1411800100, 1411930000, 1411930018, 1411930019, 1411932007, 1411932009, 1411990004]}
+}

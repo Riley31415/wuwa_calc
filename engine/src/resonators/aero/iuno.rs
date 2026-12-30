@@ -16,6 +16,8 @@ use crate::weapons::battlepass::{AETHER_STRIKE, STONARD};
 use crate::weapons::gauntlet::{IUNO_SIG, VERITYS_HANDLE};
 use crate::weapons::standard::{ABYSS_SURGES, MARCATO, PULSATION_BRACER};
 
+pieces!(1410);
+
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static LUNAR_CYCLE: Effect = Effect {
@@ -245,7 +247,7 @@ static FULL_MOON_DOMAIN: Effect = Effect {
 };
 static IUNO_OUTRO: Effect = Effect { name: "Iuno: Outro", ..B1410.buff(1410100023) };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Waxing Ascent", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Derivation",
     rows: rows(&[buff(1410010210), buff(1410010211)]),
@@ -280,8 +282,7 @@ static S1: Effect = Effect {
     sleeps: SLEEPLESS,
     ..B1410.buff(1410010311).worn()
 };
-static S2: Effect =
-    Effect { name: "Iuno S2: Day or Night, Let This Be Eternal", rows: rows(&[buff(1410010320)]), ..PIECE };
+static S2: Effect = pieces::S2;
 const MOONBOWS: [&Action; 7] =
     [&MOONBOW1, &MOONBOW2, &MOONBOW3, &MOONBOW_DC, &ENHANCED_MOONBOW1, &ENHANCED_MOONBOW2, &ENHANCED_MOONBOW3];
 const ARCS: &[&Action] = &[&ARC_BEYOND_THE_EDGE, &ENHANCED_ARC_BEYOND_THE_EDGE];
@@ -300,7 +301,6 @@ static S3: Effect = Effect {
     ..B1410.buff(1410010330).worn()
 };
 static S4: Effect = Effect { name: "Iuno S4: Rainy Season Dwell in My Eyes", ..PIECE };
-static S5: Effect = Effect { name: "Iuno S5: A Thousand Futile Glimpses", ..B1410.buff(1410010350).worn() };
 const FULLNESS: Trigger = Trigger::Action(&[&ABSOLUTE_FULLNESS]);
 static S6: Effect = Effect {
     name: "Iuno S6: I Am the Constant in the Chaos",

@@ -14,7 +14,14 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1109,
+    above(1000): never,
+    tag(-695877565): never,
+    tag(2084780484): never,
+    tag(293327046): Need::Least(Forte1, 150.0),
+);
+pieces!(1109);
 
 const IN_ECHO: Trigger = Trigger::Held(&MODE_ECHO);
 const IN_CHAFE: Trigger = Trigger::Held(&MODE_CHAFE);
@@ -26,9 +33,14 @@ static REMINISCENCE: Effect = Effect {
     ..BUFF
 };
 
-const INTRO: Action = Action { bullets: &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }], ..ACTION };
-static CLIP_IT: Action = Action { plays: &[play(M1109, "1109601 AM_Skill_QTE")], lacks: &[&REMINISCENCE], ..INTRO };
-static HARD_CUT: Action = Action { plays: &[play(M1109, "1109601 AM_Skill_SpQTE")], holds: &[&REMINISCENCE], ..INTRO };
+const CHAFES: &[Bullet] = &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }];
+static CLIP_IT: Action = Action { lacks: &[&REMINISCENCE], bullets: CHAFES, ..presses::CLIP_IT_HARD_CUT };
+static HARD_CUT: Action = Action {
+    plays: &[play(M1109, "1109601 AM_Skill_SpQTE")],
+    holds: &[&REMINISCENCE],
+    bullets: CHAFES,
+    ..presses::CLIP_IT_HARD_CUT
+};
 static MONTAGE: Action = Action {
     name: named("Montage"),
     input: Input::SwapOut,
@@ -44,75 +56,45 @@ static MONTAGE: Action = Action {
     ..ACTION
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1109, "1109001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&REMINISCENCE],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, lacks: &[&REMINISCENCE], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    plays: &[play(M1109, "1109002 AM_Attack02")],
-    after: &[&BA1, &PLUNGE, &COMPENSATE, &SPOTLIGHT],
-    ..BASIC_ATTACK
-};
+// A Tune Break that cuts Letting It Go ends Reminiscence with it, so the state is asked here and not left to the order.
+static BA1: Action = Action { lacks: &[&REMINISCENCE], ..presses::BA1 };
+static BA2: Action = Action { after: &[&BA1, &PLUNGE, &COMPENSATE, &SPOTLIGHT], ..presses::BA2 };
 // Let go before the pointer (`DT_Qta` 11090011) the shot goes off on 26; the pointer (11090012) starts there and is in
 // its first zone from 0.257s on (`DA_Qta_LimitedHold_Lusela`: 0.12 + 0.38t >= 0.25 - 0.125t).
 const LET_GO: i32 = 26;
 const FOCUSED: i32 = LET_GO + 16;
+const SNAPSHOT3: Play = play(M1109, "1109003 AM_Attack03_Start");
 static BA3_COMMENDABLE: Action = Action {
     name: named("Snapshot").stage(3).note("Commendable"),
+    plays: &[SNAPSHOT3.during(0, FOCUSED), play(M1109, "1109005 AM_Attack03_End2").later(FOCUSED)],
     input: Input::BasicHold,
-    plays: &[
-        play(M1109, "1109003 AM_Attack03_Start").during(0, FOCUSED),
-        play(M1109, "1109005 AM_Attack03_End2").later(FOCUSED),
-    ],
-    after: &[&BA2, &DC],
-    in_window: true,
-    ..BASIC_ATTACK
+    hold: presses::COMMENDABLE_HOLD.hold,
+    ..presses::COMMENDABLE
 };
 static BA3_UNREMARKABLE: Action = Action {
     name: named("Snapshot").stage(3).note("Unremarkable"),
-    plays: &[
-        play(M1109, "1109003 AM_Attack03_Start").during(0, LET_GO),
-        play(M1109, "1109004 AM_Attack03_End1").later(LET_GO),
-    ],
-    after: &[&BA2, &DC],
-    in_window: true,
-    ..BASIC_ATTACK
+    plays: &[SNAPSHOT3.during(0, LET_GO), play(M1109, "1109004 AM_Attack03_End1").later(LET_GO)],
+    ..presses::COMMENDABLE
 };
-static PLUNGE: Action = Action {
-    plays: &[play(M1109, "1109006 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action =
-    Action { plays: &[play(M1109, "1109501 AM_Attack02_LimitDodge")], lacks: &[&REMINISCENCE], ..ACTION };
 
 static SKILL_COOLDOWN: Cooldown = K1109.cooldown(1109201);
-const RESONANCE_SKILL: Action = Action { lacks: &[&REMINISCENCE], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
 static COMPENSATE: Action = Action {
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109202 AM_Skill01_End1")],
     effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&COMPENSATE, Time::frames(60 * 8))), ..BUFF },
-    cast_position: Grounded,
-    ..RESONANCE_SKILL
+    shared_cooldown: Some(&SKILL_COOLDOWN),
+    also: &[],
+    ..presses::PHANTOM_FRAME
 };
 static SPOTLIGHT: Action = Action {
     plays: &[play(M1109, "1109201 AM_Skill01_Start"), play(M1109, "1109203 AM_Skill01_End2")],
     input: Input::SkillHold,
+    hold: 0,
     bullets: &[Bullet { at: At::Hit(6), at_hit: &[Change { when: IN_CHAFE, ..LAYS_CHAFE }], ..BULLET }],
-    cast_position: Grounded,
-    ..RESONANCE_SKILL
+    shared_cooldown: Some(&SKILL_COOLDOWN),
+    also: &[],
+    ..presses::PHANTOM_FRAME
 };
 static CLEAR_AS_DAY: Action = Action {
-    plays: &[play(M1109, "1109401 AM_Burst01")],
-    needs: &[Need::Least(Forte1, 150.0)],
-    lacks: &[&REMINISCENCE],
     casts: &[(Forte1, -150.0)],
     effect: Effect {
         at_cast: &[
@@ -123,42 +105,11 @@ static CLEAR_AS_DAY: Action = Action {
         at_hit: &[Change { gains: &[(Forte1, 150.0)], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::CLEAR_AS_DAY
 };
 
-const TRACING_FORMS: Action = Action { holds: &[&REMINISCENCE], node: Node::Liberation, ..BASIC_ATTACK };
-static TRACING_FORMS1: Action = Action {
-    plays: &[play(M1109, "1109101 AM_Attack_Sp01")],
-    cast_position: Grounded,
-    input_priority: 2,
-    ..TRACING_FORMS
-};
-static TRACING_FORMS1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&REMINISCENCE], ..on_input(&TRACING_FORMS1, Input::SwapIn) };
-static REMINISCENCE_PLUNGE: Action = Action {
-    plays: &[play(M1109, "1109104 AM_AirAttack_Sp_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 2,
-    ..TRACING_FORMS
-};
-static REMINISCENCE_PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, holds: &[&REMINISCENCE], ..on_input(&REMINISCENCE_PLUNGE, Input::SwapIn) };
-static TRACING_FORMS2: Action = Action {
-    plays: &[play(M1109, "1109102 AM_Attack_Sp02")],
-    input_priority: 3,
-    after: &[&TRACING_FORMS1, &REMINISCENCE_PLUNGE],
-    ..TRACING_FORMS
-};
-static REMINISCENCE_DC: Action = Action {
-    plays: &[play(M1109, "1109502 AM_Attack_Sp02_LimitDodge")],
-    holds: &[&REMINISCENCE],
-    node: Node::Liberation,
-    ..ACTION
-};
 static TRACING_FORMS3: Action = Action {
-    plays: &[play(M1109, "1109103 AM_Attack_Sp03")],
-    input_priority: 3,
+    plays: &[presses::TRACING_FORMS3.plays[0]],
     after: &[&TRACING_FORMS2, &REMINISCENCE_DC, &HARD_CUT],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -169,16 +120,18 @@ static TRACING_FORMS3: Action = Action {
         }),
         ..BULLET
     }],
-    ..TRACING_FORMS
+    ..presses::TRACING_FORMS3
 };
 static LETTING_IT_GO: Action = Action {
     name: named("Letting It Go"),
-    plays: &[play(M1109, "1109103 AM_Attack_Sp04").alone()],
+    plays: &[presses::TRACING_FORMS3.plays[2].alone()],
     input: Input::Auto,
     input_priority: 2,
     after: &[&TRACING_FORMS3],
+    holds: &[&REMINISCENCE],
     bullets: &[Bullet { at: At::Effect(Concerto), ..BULLET }],
-    ..TRACING_FORMS
+    node: Node::Liberation,
+    ..ACTION
 };
 
 const OBLIVION: Action = Action {
@@ -318,13 +271,6 @@ static SLUMBERING_CHAFE: Effect = Effect {
     ..BUFF
 };
 static SLUMBERING_ECHO: Effect = Effect { name: "Lucilla S2: Slumbering Moonlight (echo)", ..B1109.buff(1109600208) };
-static S3: Effect = Effect {
-    name: "Lucilla S3: Days Fade Unheard",
-    rows: rows(&[sequence(3)]),
-    stats: &[B1109.line(sequence(3))],
-    when: Trigger::Action(&[&LETTING_IT_GO]),
-    ..PIECE
-};
 static S4: Effect = Effect {
     name: "Lucilla S4: The Past Fades Into Silence",
     rows: rows(&[buff(1109600401)]),
@@ -332,6 +278,7 @@ static S4: Effect = Effect {
     ..PIECE
 };
 static PAST_FADES: Effect = Effect { name: "Lucilla S4: The Past Fades Into Silence", ..B1109.buff(1109600403) };
+static S3: Effect = Effect { when: Trigger::Action(&[&LETTING_IT_GO]), ..pieces::S3 };
 static S5: Effect = Effect {
     name: "Lucilla S5: Time is Like a Stream",
     rows: rows(&[sequence(5)]),

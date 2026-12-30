@@ -194,8 +194,10 @@ pub struct Action {
     pub mainslot: Option<E>,
     // The press this is the same move as, on another input or frames.
     pub form_of: Option<&'static Action>,
-    // A form that is its original in all but its input and conditions.
+    // A form that is its original in all but its input, its conditions, and the plays and end it says itself.
     pub inherits: bool,
+    // The same skill's other ways to come out on this input: a rotation that names this one casts whichever is valid.
+    pub ways: &'static [&'static Action],
     // The press it stands for where it is written, or none, and what rides on it goes too.
     pub resolve: Option<fn(&Fight, View) -> Option<&'static Action>>,
     // Holds the clock this long, asked as it is cast.
@@ -249,6 +251,7 @@ pub const ACTION: Action = Action {
     mainslot: None,
     form_of: None,
     inherits: false,
+    ways: &[],
     resolve: None,
     waits: None,
     effect: BUFF,
@@ -256,7 +259,11 @@ pub const ACTION: Action = Action {
 };
 // The same press on another input, its conditions written anew.
 pub const fn on_input(of: &'static Action, input: Input) -> Action {
-    Action { form_of: Some(of), inherits: true, input, input_priority: of.input_priority, ..ACTION }
+    Action { input_priority: of.input_priority, ..form_on(of, input) }
+}
+// Its priority written anew too: a const can be built on it, which can't read a static.
+pub const fn form_on(of: &'static Action, input: Input) -> Action {
+    Action { form_of: Some(of), inherits: true, input, ..ACTION }
 }
 impl Action {
     // The same press on another input, on the same conditions.
@@ -281,6 +288,9 @@ impl Action {
             stacks: self.stacks,
             hold: self.hold,
             in_window: self.in_window,
+            ways: self.ways,
+            plays: if self.plays.is_empty() { of.plays } else { self.plays },
+            end_position: if self.end_position == Position::Any { of.end_position } else { self.end_position },
             ..of
         }))
     }

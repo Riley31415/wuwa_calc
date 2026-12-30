@@ -26,8 +26,10 @@ presses!(
     skill(1409054): never,
     skill(1409292): never,
     skill(1409293): never,
-    skill(1409282): never
+    skill(1409282): never,
+    tag(-1011587350): own,
 );
+pieces!(1409);
 use self::TEMPEST4_1409204 as TEMPEST4;
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 
@@ -186,21 +188,8 @@ static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
     ..ACTION
 };
 
-static TEMPEST_MA1: Action = Action { input_priority: 0, also: &[Input::SwapIn], ..presses::TEMPEST1_1409275 };
-static TEMPEST_MA2: Action = Action {
-    after: &[&TEMPEST_MA1],
-    bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(3), ..EROSION_BURST }],
-    ..presses::TEMPEST_MA2
-};
-static TEMPEST_MA3: Action =
-    Action { input: Input::BasicHold, input_priority: 1, casts: &[(Forte2, 10.0)], ..presses::TEMPEST_MA3 };
-static TEMPEST_MA3_TAP: Action = Action {
-    input_priority: 1,
-    after: &[&TEMPEST_MA2],
-    cast_position: Midair,
-    holds: &[&MANIFEST],
-    ..on_input(&TEMPEST_MA3, Input::Basic)
-};
+static TEMPEST_MA2: Action =
+    Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(3), ..EROSION_BURST }], ..presses::TEMPEST_MA2 };
 static TEMPEST_HA_ENHANCED: Action =
     Action { name: noted("Enhanced"), bullets: &[FLEURDELYS_EROSION], ..presses::TEMPEST_HA_1409212 };
 
@@ -209,15 +198,11 @@ static SWORD_TO_ANSWER_WAVES_CALL: Action = Action {
     ..presses::SWORD_TO_ANSWER_WAVES_CALL
 };
 static MAY_TEMPEST_BREAK_THE_TIDES: Action = Action {
-    casts: &[(Forte2, 5.0)],
-    end_position: Grounded,
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(5), ..EROSION_BURST }],
     ..presses::MAY_TEMPEST_BREAK_THE_TIDES
 };
 static SWORD_TO_CALL_FOR_FREEDOM: Action =
     Action { plays: &[play(M1409, "1409061 AM_SkillQTE")], holds: &[&MANIFEST], ..ACTION };
-static TEMPEST3_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&MANIFEST], ..on_input(&TEMPEST3, Input::SwapIn) };
 static TEMPEST5: Action =
     Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(2), ..EROSION_BURST }], ..presses::TEMPEST5 };
 
@@ -239,7 +224,6 @@ static A_KNIGHTS_HEARTFELT_PRAYERS: Action = manifests(presses::A_KNIGHTS_HEARTF
 static A_KNIGHTS_HEARTFELT_PRAYERS_MID_AIR: Action =
     Action { form_of: Some(&A_KNIGHTS_HEARTFELT_PRAYERS), ..manifests(presses::A_KNIGHTS_HEARTFELT_PRAYERS_MID_AIR) };
 static BLADE_OF_HOWLING_SQUALL: Action = Action {
-    needs: &[Need::Least(Forte2, 120.0)],
     casts: &[(Forte2, -120.0)],
     bullets: &[
         Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK },
@@ -443,7 +427,7 @@ static SACRIFICE: Effect = Effect {
     name: "Cartethyia S4: Sacrifice Made for Salvation",
     ..buffs!(B1409, 1409405002, 1409405003, 1409405004, 1409405005, 1409405006, 1409405007)
 };
-static S5: Effect = Effect { name: "Cartethyia S5: Hope Reshaped in Storms", ..PIECE };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Cartethyia S6: Freedom Found in Storm's Wake",
     rows: rows(&[buff(1409406001), buff(1409406021), buff(1409406022)]),
@@ -480,7 +464,7 @@ pub static CARTETHYIA_RESONATOR: Resonator = Resonator {
         name: "Cartethyia",
         on_cast: Some(|f| {
             if f.press.cast == Cast::AirDodge
-                && let Some(stage) = [&TEMPEST_MA1, &TEMPEST_MA2].into_iter().find(|stage| f.after(stage))
+                && let Some(stage) = [&TEMPEST1_1409275, &TEMPEST_MA2].into_iter().find(|stage| f.after(stage))
             {
                 f.chain_as(stage.press());
             }
@@ -512,7 +496,7 @@ pub static CARTETHYIA: Loadout = Loadout {
             FLEURDELYS,
             A_KNIGHTS_HEARTFELT_PRAYERS,
             SWORD_TO_ANSWER_WAVES_CALL,
-            TEMPEST_MA3,
+            TEMPEST_MA3_HOLD,
             TEMPEST3,
             TEMPEST4,
             TEMPEST5,

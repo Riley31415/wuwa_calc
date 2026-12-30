@@ -13,6 +13,8 @@ use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING, UNSPOKEN_RUE};
 
+pieces!(1309);
+
 const THUNDER_BANE_MV: f64 = 3977.0;
 // The data counts the Thunder Bane behind each hit, which the kit queues itself.
 const fn blades<const N: usize>(all: &[Hit]) -> [Hit; N] {
@@ -322,7 +324,7 @@ static ELECTRO_CORE: Effect = Effect {
 };
 static ELECTRO_CORE_AMP: Effect = Effect { name: "Electro Rover: Outro", ..B1309.buff(2002204805) };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Decipher", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static REGRESSION: Effect = Effect { name: "Inherent: Regression", ..B1309.buff(1309800009) };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Regression",
@@ -331,7 +333,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect { name: "Electro Rover S1: Celestial Ingenuity", ..PIECE };
+static S1: Effect = pieces::S1;
 static S2: Effect = Effect {
     name: "Electro Rover S2: Thousandfold Artifice",
     rows: rows(&[buff(1309820001)]),
@@ -356,7 +358,7 @@ static S4: Effect = Effect {
     when: Trigger::Action(&[&ULTIMATE_TACTICS]),
     ..PIECE
 };
-static S5: Effect = Effect { name: "Electro Rover S5: Principle of Change", ..B1309.buff(1309860001).worn() };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Electro Rover S6: Mind's Depths in a Casket",
     rows: rows(&[sequence(6)]),

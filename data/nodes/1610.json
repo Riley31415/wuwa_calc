@@ -1,0 +1,19 @@
+{
+  "name": "Yangyang: Xuanling",
+  "S1": {"name": "At the Wind's Breath, the Blossoms Wake", "rows": [1610007001, 1610007107]},
+  "S2": {"name": "River Carries Her Song Away", "rows": [1610007002, 1610007201, 1610007206]},
+  "S3": {"name": "My Grief Follows You into the Clouds", "rows": [1610007003, 1610007302, 1610007304, 1610007305]},
+  "S4": {"name": "Across the Miles, a Letter and My Longing", "rows": [1610007004, 1610007401]},
+  "S5": {"name": "Take Wing. Take Wing.", "rows": [1610007005, 1610007501, 1610007504]},
+  "S6": {"name": "Let the Azure Keep Its Light", "rows": [1610007006, 1610007601, 1610007606, 1610007608]},
+  "I1": {"name": "Unbroken Vow", "rows": [1610006017]},
+  "I2": {"name": "One Life, One Blade", "rows": [1610006062]},
+  "normal": {"name": "Succor and Smite"},
+  "skill": {"name": "Feather's Edge"},
+  "liberation": {"name": "Hush of a Thousand Voices"},
+  "intro": {"name": "Skybound Feather"},
+  "outro": {"name": "As the Wind Wills", "rows": [1610004900, 2002205001]},
+  "tuneBreak": {"name": "Tune Break - Sword"},
+  "forte": {"name": "The Way of Ten Thousand Voices"},
+  "born": {"rows": [1610002001, 1610003001, 1610004000, 1610004002, 1610004015, 1610004016, 1610005001, 1610006001, 1610006005, 1610006011, 1610006012, 1610006013, 1610006014, 1610006015, 1610006016, 1610006031, 1610006081, 1610006101, 1610006999, 1610007101, 1610007103, 1610007109, 1610007502]}
+}

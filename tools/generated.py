@@ -6,9 +6,13 @@
                                                                  # the ranking, the kits already moved left out
     python -I tools/generated.py compare <before> <after> [id ...]   # two answers of the `kits` command, field by field: what
                                                                  # moving a kit changed. `made` is what a fight plays
+    python -I tools/generated.py pieces count [--top N]      # the same of the sequences and inherents that `pieces!` makes: which are as
+                                                                 # the kit's, field by field through all they give, and what stops the rest
+    python -I tools/generated.py pieces list [id ...]        # by kit: each piece, what its rows say that has no word, and each
+                                                                 # difference (kit / game)
     python -I tools/generated.py clean                  # deletes the copy and its build
 
-`count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
+`compare` holds the effects against each other as well. `count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
 folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default 4). They print, and write
 nothing in the repo. "With the joins" is the most the joins can give: a state said may still differ from the kit's."""
 import argparse
@@ -38,16 +42,21 @@ def make(to):
     """The copy: each kit file given a module `counted` of all the generator makes for it, and `kits` told to print them."""
     shutil.rmtree(to, ignore_errors=True)
     shutil.copytree(ROOT / "engine", to / "engine", ignore=shutil.ignore_patterns("target"))
-    shutil.copytree(ROOT / "extract/data", to / "extract/data")
+    shutil.copytree(ROOT / "data", to / "data")
     root = to / "engine"
-    rows = []
+    rows, pieces = [], []
     for file in sorted((root / "src/resonators").glob("*/*.rs")):
         text = file.read_text(encoding="utf-8")
         got = re.search(r"resonator!\((\d+)", text)
+        if got and (to / f"data/nodes/{got[1]}.json").exists():
+            text += ("\n#[allow(dead_code, unused_imports)]\npub(crate) mod all_pieces {\n    use super::*;\n"
+                     f'    include!(concat!(env!("OUT_DIR"), "/all_pieces/{got[1]}.rs"));\n}}\n')
+            file.write_text(text, encoding="utf-8", newline="\n")
+            pieces.append(f"({got[1]}, crate::resonators::{file.parent.name}::{file.stem}::all_pieces::ALL)")
         played = Counter(re.findall(r"\bM(\d{4,5})\b|presses!\(\s*(\d{4,5})", text))
         if not played or not got: continue
         own = "".join(max(played, key=played.get))
-        if not (to / f"extract/data/inputs/{own}.json").exists(): continue
+        if not (to / f"data/inputs/{own}.json").exists(): continue
         text += ("\n#[allow(dead_code, unused_imports)]\npub(crate) mod counted {\n    use super::*;\n"
                  f'    include!(concat!(env!("OUT_DIR"), "/counted/{own}.rs"));\n}}\n')
         file.write_text(text, encoding="utf-8", newline="\n")
@@ -55,7 +64,7 @@ def make(to):
     for file in (root / "src/resonators").rglob("mod.rs"):
         file.write_text(re.sub(r"^mod ", "pub(crate) mod ", file.read_text(encoding="utf-8"), flags=re.M), encoding="utf-8", newline="\n")
     swap(root / "build.rs",
-        ("        let mut actions = of(\"Action\", |_| true);", "        let bare: String = text.split_whitespace().collect();\n        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + bare.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../extract/data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, &text, &resonators[data_id][\"forte\"]);\n        }\n        let mut actions = of(\"Action\", |_| true);"),
+        ("        let mut actions = of(\"Action\", |_| true);", "        let bare: String = text.split_whitespace().collect();\n        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + bare.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, &text, &resonators[data_id][\"forte\"]);\n        }\n        let mut actions = of(\"Action\", |_| true);"),
         ("fn main() {", '''fn counted(id: &str, text: &str, caps: &Value) {
     let mut code = String::new();
     for part in text.split("/*") {
@@ -88,7 +97,7 @@ def make(to):
         out
     };
     for made in maker.made() {
-        let (handle, code) = (&made.handle, local(if made.unsaid.iter().any(|of| of.starts_with("its handle")) { made.code.replace("on_input(&super::", "on_input(&").replace("form_of: Some(&super::", "form_of: Some(&") } else { made.code.clone() }));
+        let (handle, code) = (&made.handle, local(if made.unsaid.iter().any(|of| of.starts_with("its handle")) { made.code.replace("form_on(&super::", "form_on(&").replace("form_of: Some(&super::", "form_of: Some(&") } else { made.code.clone() }));
         writeln!(out, "pub static {handle}: Action = Action {{ {code} }};").unwrap();
         writeln!(all, "({handle:?}, {}, {:?}, &{handle}),", made.skill, made.unsaid.join("; ")).unwrap();
     }
@@ -105,6 +114,10 @@ fn main() {'''))
     }
     pub fn declared('''))
     kits = root / "src/site/kits.rs"
+    swap(kits, ('    json!({ "own": own, ', '''    let made = ALL_PIECES.iter().find(|(id, _)| *id == r.id).map_or(&[][..], |(_, all)| *all);
+    let made: Vec<Value> = made.iter().map(|(name, unsaid, e)| json!([name, unsaid, of.named(e)])).collect();
+    json!({ "made": made, "own": own, '''),
+        ("// What a kit wears, what", "static ALL_PIECES: &[(u32, &[(&str, &str, &Effect)])] = &[" + ", ".join(pieces) + "];\n// What a kit wears, what"))
     swap(kits, ('                "presses": pressed(&all, r, &all),', '''                "counted": counted(r),
                 "presses": pressed(&all, r, &all),'''),
         ("// Every press that hits, for", '''static COUNTED: &[(u32, &[(&str, i64, &str, &Action)])] = &[''' + ", ".join(rows) + '''];
@@ -127,7 +140,7 @@ def answered(again, cores):
         make(SCRATCH / "tree")
         flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
         args = ["cargo", "run", "--quiet", "--jobs", str(cores), "--target-dir", str(SCRATCH / "target"), "--", "kits"]
-        env = {**os.environ, "CARGO_PROFILE_DEV_DEBUG": "0", "RUSTFLAGS": "-Awarnings"}
+        env = {**os.environ, "ALL_PIECES": "1", "CARGO_PROFILE_DEV_DEBUG": "0", "RUSTFLAGS": "-Awarnings"}
         done = subprocess.run(args, cwd=SCRATCH / "tree/engine", env=env, stdout=subprocess.PIPE, creationflags=flags)
         if done.returncode:
             sys.exit("the copy did not build or run: its error is above")
@@ -280,7 +293,7 @@ def token(u): return u.removeprefix("no ").strip()
 
 
 def section(id, kit):
-    tags = json.loads((ROOT / f"extract/data/tags/{id}.json").read_text(encoding="utf-8"))
+    tags = json.loads((ROOT / f"data/tags/{id}.json").read_text(encoding="utf-8"))
     rows, asks, extra, missing, hand, fields = [], defaultdict(list), [], [], [], defaultdict(list)
     n = Counter()
     for press, gen in matched(kit):
@@ -379,6 +392,83 @@ def flat(of, above=""):
     return out
 
 
+PARTS = ["S1", "S2", "S3", "S4", "S5", "S6", "INHERENT_1", "INHERENT_2"]
+# What no fight goes by.
+SHOWN = ("name", "rows", "shows")
+# Whose order says nothing.
+LOOSE = ("stats", "pays", "gains", "at_cast", "at_hit", "after_hit", "at_end")
+
+
+class Effects:
+    """Two effects of a kit, or of it before and after, held against each other by all they lead to."""
+    def __init__(self, every, later=None): self.every, self.later, self.held = every, every if later is None else later, set()
+    def apart(self):
+        """The same with what is held so far, for a look that is not to count."""
+        other = Effects(self.every, self.later)
+        other.held = set(self.held)
+        return other
+    def against(self, a, b, at=""):
+        """Each field that differs, by its path: (path, a's, b's)."""
+        if (a, b) in self.held or a == b and self.every is self.later: return []
+        self.held.add((a, b))
+        x, y = self.every[a], self.later[b]
+        return [of for field in sorted(x.keys() | y.keys()) if field not in SHOWN for of in self.fields(x.get(field), y.get(field), f"{at}{field}")]
+    def fields(self, x, y, at):
+        if x == y and x != "fn" and self.every is self.later: return []
+        if x == y == "fn" and self.every is not self.later: return []
+        if isinstance(x, str) and isinstance(y, str) and x in self.every and y in self.later: return self.against(x, y, at + " > ")
+        if isinstance(x, dict) and isinstance(y, dict) and x.keys() == y.keys():
+            return [of for key in x for of in self.fields(x[key], y[key], f"{at}.{key}")]
+        if isinstance(x, list) and isinstance(y, list) and len(x) == len(y):
+            if at.endswith(".gives") or at.endswith(".takes"):
+                n = lambda of: [[holder, effect, n or 1] if at.endswith(".gives") else [holder, effect, n] for holder, effect, n in of]
+                x, y = n(x), list(n(y))
+                out = []
+                for one in x:
+                    found = min(y, key=lambda of: len(self.apart().fields(one[1], of[1], "")) + 100 * (one[0] != of[0]))
+                    y.remove(found)
+                    out += [of for i in range(3) for of in self.fields(one[i], found[i], at)]
+                return out
+            if at.split(".")[-1].split(" ")[-1] in LOOSE:
+                x, y = (sorted(of, key=lambda one: json.dumps(one.get("stats", one) if isinstance(one, dict) else one)) for of in (x, y))
+            return [of for i, (p, q) in enumerate(zip(x, y)) for of in self.fields(p, q, at if len(x) == 1 else f"{at}[{i}]")]
+        return [] if x == y else [(at, x, y)]
+
+
+def held_pieces(kit):
+    """Each sequence and inherent: its name, what its rows say that has no word, and what the kit's has otherwise."""
+    of = kit["effects"]
+    worn = dict(zip(PARTS, [*of["sequences"], *of["inherents"]] if of["sequences"] else [*[None] * 6, *of["inherents"]]))
+    for name, unsaid, key in of["made"]:
+        if name in worn and worn[name]:
+            yield name, unsaid, worn[name], Effects(of["all"]).against(worn[name], key)
+
+
+def pieces(kits, what, ids, top):
+    tally, alone, by_kit, does = Counter(), Counter(), {}, Counter()
+    for id, kit in kits.items():
+        if ids and id not in ids: continue
+        mine = by_kit[f"{kit['name']} ({id})"] = Counter()
+        lines = []
+        for name, unsaid, key, differs in held_pieces(kit):
+            state = "alike" if not differs else "not said" if unsaid else "otherwise"
+            if unsaid and not differs: state = "alike, not said"
+            mine[state] += 1
+            kinds = {re.sub(r"^(passive )?-?\d+ ", "", re.sub(r"\d{5,}", "N", why))[:60] for why in unsaid.split("; ") if why}
+            tally.update(kinds)
+            if len(kinds) == 1: alone.update(kinds)
+            if state != "alike" or what == "list" and ids:
+                lines.append(f"- {name}: {state}" + (f"; to say: {short(unsaid, 400)}" if unsaid else ""))
+                lines += [f"  - {at}: {short(json.dumps(x, ensure_ascii=False), 200)} / {short(json.dumps(y, ensure_ascii=False), 200)}" for at, x, y in differs[:12]]
+        if what == "list": print(f"## {kit['name']} ({id})\n" + "\n".join(lines) + "\n")
+    if what == "count":
+        print(len(by_kit), "kits:", dict(sum(by_kit.values(), Counter())))
+        print("\npieces it stops, pieces it alone stops")
+        for cause, n in tally.most_common(top): print(f"{n:5} {alone[cause]:5}  {cause}")
+        print()
+        for name, mine in by_kit.items(): print(f"{name:26}", dict(mine))
+
+
 def compare(before, after, ids):
     n = 0
     a, b = (json.loads(Path(file).read_text(encoding="utf-8"))["kits"] for file in (before, after))
@@ -391,6 +481,16 @@ def compare(before, after, ids):
             out[key] = press
         return out
     for id in (id for id in a if id in b and (not ids or id in ids)):
+        x, y = (of[id].get("effects") for of in (a, b))
+        if x and y:
+            sides = Effects(x["all"], y["all"])
+            for part in ("own", "matrix", "sequences", "inherents", "presses"):
+                for at, was, now in sides.fields(x[part], y[part], part):
+                    print(id, "effect", at, json.dumps(was, ensure_ascii=False)[:160], "->", json.dumps(now, ensure_ascii=False)[:160])
+                    n += 1
+            for was, now in sorted(sides.held):
+                lost = [row for row in x["all"][was].get("rows", []) if row not in y["all"][now].get("rows", [])]
+                if lost: print(id, "rows no longer said:", was, lost)
         for part in ("presses", "played"):
             x, y = rows(a[id][part]), rows(b[id][part])
             for key in [*x, *(key for key in y if key not in x)]:
@@ -409,7 +509,7 @@ def compare(before, after, ids):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["count", "list", "compare", "clean"])
+    parser.add_argument("command", choices=["count", "list", "compare", "pieces", "clean"])
     parser.add_argument("of", nargs="*")
     parser.add_argument("--again", action="store_true")
     parser.add_argument("--cores", type=int, default=4)
@@ -420,6 +520,9 @@ def main():
         print("deleted", SCRATCH)
     elif args.command == "compare":
         compare(args.of[0], args.of[1], args.of[2:])
+    elif args.command == "pieces":
+        what, *ids = args.of or ["count"]
+        pieces(answered(args.again, args.cores), what, ids, args.top)
     elif args.command == "count":
         count(answered(args.again, args.cores), args.top)
     else:

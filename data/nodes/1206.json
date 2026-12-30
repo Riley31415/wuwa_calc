@@ -1,0 +1,20 @@
+{
+  "name": "Brant",
+  "S1": {"name": "By Currents and Winds", "rows": [1206999010]},
+  "S2": {"name": "For Smiles and Cheers", "rows": [1206999020, 1206999021]},
+  "S3": {"name": "Through Storms I Sail", "rows": [1206999030]},
+  "S4": {"name": "To Freedom I Sing", "rows": [1206999040, 1206999042]},
+  "S5": {"name": "All the World's an Actor's Stage", "rows": [1206999050, 1206999051]},
+  "S6": {"name": "All the World's a Captain's Carnevale", "rows": [1206999060]},
+  "I1": {"name": "Voyager's Blaze", "rows": [1206990010]},
+  "I2": {"name": "Trial by Fire and Tide", "rows": [1206990020]},
+  "normal": {"name": "Captain's Rhapsody"},
+  "skill": {"name": "Anchors Aweigh!"},
+  "liberation": {"name": "To the Horizon"},
+  "intro": {"name": "Applaud for Me!"},
+  "outro": {"name": "The Course is Set!", "rows": [2002202810]},
+  "tuneBreak": {"name": "Tune Break: Sword"},
+  "forte": {"name": "Ocean Odyssey", "rows": [1206000200, 1206999041, 1206000205, 12069990410]},
+  "matrix": {"rows": [9102000101]},
+  "born": {"rows": [1206000400, 1206000401, 1206000500, 1206000600, 1206000700, 1206000701, 1206555000, 1206777770, 1206999011, 1206999012, 1206999999]}
+}

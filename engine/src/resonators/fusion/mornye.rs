@@ -11,7 +11,16 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::broadblade::STARFIELD_CALIBRATOR;
 use crate::weapons::standard::DISCORD;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1209,
+    tag(262865373): never,
+    tag(-1476752271): never,
+    tag(-1273752856): Need::Least(Forte1, 10000.0),
+    tag(-653403950): Need::Least(Forte1, 10000.0),
+    tag(502657563): never,
+    tag(1243526558): never,
+);
+pieces!(1209);
 
 static WIDE_FIELD: Effect = Effect {
     name: "Mornye: Wide Field Observation Mode",
@@ -29,25 +38,6 @@ static PARRY: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action =
-    Action { plays: &[play(M1209, "1209001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action =
-    Action { plays: &[play(M1209, "1209002 AM_Attack02")], after: &[&BA1, &DC, &EXPECTATION_ERROR], ..BASIC_ATTACK };
-static BA3: Action = Action { plays: &[play(M1209, "1209003 AM_Attack03")], after: &[&BA2, &PLUNGE], ..BASIC_ATTACK };
-static BA4: Action = Action { plays: &[play(M1209, "1209004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static HA: Action = Action { plays: &[play(M1209, "1209024 AM_H_Attack")], cast_position: Grounded, ..ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1209, "1209025 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    lacks: &[&WIDE_FIELD],
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&WIDE_FIELD], ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action { plays: &[play(M1209, "1209014 AM_Move_Limit_Attack01")], ..ACTION };
 static DODGE_BACK: Action = Action { input_priority: 0, end_skill: Some(20), anim_priority: &[(0, 6)], ..GROUND };
 static DODGE_FORWARD: Action = Action {
     name: named("Forward"),
@@ -59,72 +49,25 @@ static DODGE_FORWARD: Action = Action {
     ..GROUND
 };
 
-const IN_WIDE_FIELD: Action =
-    Action { cast_position: Midair, holds: &[&WIDE_FIELD], stamina_rate: NO_REGEN, ..BASIC_ATTACK };
-const fn gives_forte2(hit: i32, gives: &'static [(Kind, f64)]) -> Bullet {
-    Bullet { at: At::Hit(hit), gives, ..BULLET }
-}
-const WBA1_MASS: &[(Kind, f64)] = &[(Forte1, 0.0), (Forte2, 250.0)];
-static WIDE_FIELD_OBSERVATION_MODE_MA1: Action = Action {
-    plays: &[play(M1209, "1209007 AM_AirAttack01")],
-    input_priority: 0,
-    bullets: &[
-        gives_forte2(1, WBA1_MASS),
-        gives_forte2(2, WBA1_MASS),
-        gives_forte2(3, WBA1_MASS),
-        gives_forte2(4, WBA1_MASS),
-    ],
-    ..IN_WIDE_FIELD
-};
-const WBA2_MASS: &[(Kind, f64)] = &[(Forte1, 0.0), (Forte2, 300.0)];
-static WIDE_FIELD_OBSERVATION_MODE_MA2: Action = Action {
-    plays: &[play(M1209, "1209008 AM_AirAttack02")],
-    after: &[&WIDE_FIELD_OBSERVATION_MODE_MA1],
-    after_casts: &[Cast::AirDodge],
-    bullets: &[
-        gives_forte2(1, WBA2_MASS),
-        gives_forte2(2, WBA2_MASS),
-        gives_forte2(3, WBA2_MASS),
-        gives_forte2(4, WBA2_MASS),
-    ],
-    ..IN_WIDE_FIELD
-};
-static WIDE_FIELD_OBSERVATION_MODE_MA3: Action = Action {
-    plays: &[play(M1209, "1209009 AM_AirAttack03")],
-    after: &[&WIDE_FIELD_OBSERVATION_MODE_MA2, &WIDE_FIELD_OBSERVATION_MODE_DC],
-    bullets: &[
-        gives_forte2(1, &[(Forte1, 0.0), (Forte2, 900.0)]),
-        gives_forte2(2, &[(Forte2, 450.0)]),
-        gives_forte2(3, &[(Forte1, 0.0), (Forte2, 450.0)]),
-    ],
-    ..IN_WIDE_FIELD
-};
-static WIDE_FIELD_OBSERVATION_MODE_DC: Action = Action {
-    plays: &[play(M1209, "1209015 AM_Move_Limit_AirAttack")],
-    input_priority: 11,
-    bullets: &[gives_forte2(4, &[(Forte2, 1200.0)])],
-    ..IN_WIDE_FIELD
-};
+static WIDE_FIELD_OBSERVATION_MODE_MA1: Action =
+    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_MA1 };
+static WIDE_FIELD_OBSERVATION_MODE_MA2: Action =
+    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_MA2 };
+static WIDE_FIELD_OBSERVATION_MODE_MA3: Action =
+    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_MA3 };
+static WIDE_FIELD_OBSERVATION_MODE_DC: Action =
+    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_DC };
 static GEOPOTENTIAL_SHIFT: Action = Action {
     name: named("Geopotential Shift"),
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
-    cast_position: Grounded,
-    end_position: Midair,
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 10000.0)],
-    node: Node::Forte,
     bullets: &[Bullet { at: At::Frame(58), gives: &[(Forte1, -10000.0)], ..RAISES_FIELD }],
     effect: ENTERS_WIDE_FIELD,
-    ..ACTION
+    ..presses::SYNTONY_FIELD
 };
 static INVERSION: Action = Action {
-    plays: &[play(M1209, "1209006 AM_AttackL_ex")],
-    renames: &[(Forte1, Kind::None)],
-    needs: &[Need::Least(Forte2, 10000.0)],
-    node: Node::Forte,
-    casts: &[(Forte2, -10000.0)],
+    stamina_rate: NO_REGEN,
     effect: Effect { at_hit: &[Change { gives: &[enemy(&OBSERVATION_MARKER)], ..CHANGE }], ..BUFF },
-    ..IN_WIDE_FIELD
+    ..presses::INVERSION
 };
 
 const FIELD_BLAST: Bullet = Bullet { commit: Some(0), mv: Some(SHIFT_PLAY.hits[1].mv), ..BULLET };
@@ -172,13 +115,12 @@ static SYNTONY_HEALS: Effect = Effect {
 
 // The data has the field's own blasts among its hits.
 const SHIFT_PLAY: Play = play(M1209, "1209005 AM_AttackL");
+const ARRIVAL: Play = play(M1209, "1209400 AM_SkillQTE");
 
 static EXPECTATION_ERROR: Action = Action {
     name: named("Expectation Error"),
-    plays: &[play(M1209, "1209021 AM_Skill01")],
-    cast_position: Grounded,
     effect: Effect { at_cast: &[Change { gives: &[own(&PARRY), own(&HEALS)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::RESOLUTION
 };
 static OPTIMAL_SOLUTION: Action = Action {
     input: Input::Auto,
@@ -188,19 +130,12 @@ static OPTIMAL_SOLUTION: Action = Action {
     ..ACTION
 };
 static DISTRIBUTED_ARRAY: Action = Action {
-    plays: &[play(M1209, "1209023 AM_Skill02")],
-    bullets: &[
-        gives_forte2(1, &[(Forte1, 0.0), (Forte2, 1500.0)]),
-        gives_forte2(2, &[(Forte2, 1500.0)]),
-        gives_forte2(3, &[(Forte1, 0.0), (Forte2, 1500.0)]),
-        gives_forte2(4, &[(Forte2, 1500.0)]),
-        Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..EVENT },
-    ],
-    ..IN_WIDE_FIELD
+    stamina_rate: NO_REGEN,
+    bullets: &[Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..EVENT }],
+    ..presses::DISTRIBUTED_ARRAY
 };
 const IN_FIELD: Trigger = Trigger::Any(&[Trigger::Team(&SYNTONY_FIELD), Trigger::Team(&HIGH_SYNTONY_FIELD)]);
 static CRITICAL_PROTOCOL: Action = Action {
-    plays: &[play(M1209, "1209200 AM_Burst")],
     effect: Effect {
         at_cast: &[Change {
             when: IN_FIELD,
@@ -210,15 +145,14 @@ static CRITICAL_PROTOCOL: Action = Action {
         }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::CRITICAL_PROTOCOL
 };
 static CONVERGENCE: Action = Action {
-    plays: &[play(M1209, "1209400 AM_SkillQTE").first_hits(1)],
-    end_position: Midair,
+    plays: &[ARRIVAL.first_hits(1)],
     bullets: &[Bullet { at: At::Frame(70), commit: Some(38), ..RAISES_FIELD }],
     empties: &[Forte1],
     effect: ENTERS_WIDE_FIELD,
-    ..ACTION
+    ..presses::CONVERGENCE
 };
 static RECURSION: Action = Action {
     name: named("Recursion"),
@@ -334,29 +268,9 @@ static S1: Effect = Effect {
     }],
     ..PIECE
 };
-static S2: Effect = Effect { name: "Mornye S2: Morning Star of Entropy", ..PIECE };
-static S3_COOLDOWN: Effect = Effect { rows: rows(&[buff(1209700033)]), duration: B1209.lasts(1209700033), ..BUFF };
-static S3: Effect = Effect {
-    name: "Mornye S3: Blueprint of Recursion",
-    rows: rows(&[buff(1209700034), passive(1209700034), buff(1209700031), buff(1209700032)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&DISTRIBUTED_ARRAY]), Trigger::Not(&Trigger::Held(&S3_COOLDOWN))]),
-        gives: &[own(&S3_COOLDOWN)],
-        gains: &[(Concerto, 2500.0), (Forte2, 10000.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S4: Effect = Effect { name: "Mornye S4: Latent Variables of the Cosmos", ..PIECE };
-static S5: Effect = Effect {
-    name: "Mornye S5: Time Dilation Effect",
-    rows: rows(&[sequence(5)]),
-    pays: &[
-        Pay { when: PROTOCOL, stats: &[B1209.line(sequence_skill(5, 1209200))], ..PAY },
-        Pay { when: Trigger::Action(&[&PARTICLE_JET]), stats: &[B1209.line(sequence_bullet(5, 120999004))], ..PAY },
-    ],
-    ..PIECE
-};
+static S2: Effect = pieces::S2;
+static S3: Effect = pieces::S3;
+static S4: Effect = pieces::S4;
 static S6: Effect =
     Effect { name: "Mornye S6: To the Far Shores of the Stars", when: PROTOCOL, ..B1209.buff(1209700066).worn() };
 
@@ -377,7 +291,6 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    max_forte: Some([10000.0, 10000.0, 0.0]),
     ..resonator!(1209, "Mornye")
 };
 

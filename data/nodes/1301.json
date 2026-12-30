@@ -1,0 +1,19 @@
+{
+  "name": "Calcharo",
+  "S1": {"name": "Covert Negotiation", "rows": [1301600001]},
+  "S2": {"name": "Zero-Sum Game", "rows": [1301600003]},
+  "S3": {"name": "Iron Fist Diplomacy", "rows": [1301600004]},
+  "S4": {"name": "Dark Alliance", "rows": [1301600006]},
+  "S5": {"name": "Unconventional Compact", "rows": [1301600008]},
+  "S6": {"name": "The Ultimatum", "rows": [1301600010]},
+  "I1": {"name": "Bloodshed Awaken", "rows": [1301500001]},
+  "I2": {"name": "Revenant Rush", "rows": [1301500002]},
+  "normal": {"name": "Gnawing Fangs"},
+  "skill": {"name": "Extermination Order"},
+  "liberation": {"name": "Phantom Etching"},
+  "tuneBreak": {"name": "Tune Break: Broadblade"},
+  "intro": {"name": "Wanted Outlaw"},
+  "outro": {"name": "Shadowy Raid", "rows": [1301600007, 2002100731, 2002201410]},
+  "forte": {"name": "Hunting Mission"},
+  "born": {"rows": [1301110001, 1301400000, 1301700001, 1301990005, 1301990006, 1301990013, 1301990014, 1301990015, 1301990017, 1301990020]}
+}
