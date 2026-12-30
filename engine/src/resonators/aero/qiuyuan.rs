@@ -49,7 +49,7 @@ static DC: Action = Action {
     ..ACTION
 };
 
-const THUS_SPOKE: Action = Action { input_priority: 2, ..ACTION };
+const THUS_SPOKE: Action = Action { node: Node::Forte, input_priority: 2, ..ACTION };
 const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
 static THUS_SPOKE_THE_BLADE_INKWASH1: Action = Action {
     plays: &[play(M1411, "1411020 AM_EX_Attack01")],

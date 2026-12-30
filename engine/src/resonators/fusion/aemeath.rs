@@ -19,7 +19,7 @@ const TO_AEMEATH: Change = Change { takes: &[own(&MECH_FORM)], gives: &[own(&AEM
 const AEMEATH: Action = Action { holds: &[&AEMEATH_FORM], ..AEMEATH_ACTION };
 const MECH: Action = Action { holds: &[&MECH_FORM], ..AEMEATH_ACTION };
 const AEMEATH_BASIC: Action = Action { input_priority: 1, ..AEMEATH };
-const MECH_BASIC: Action = Action { input_priority: 1, ..MECH };
+const MECH_BASIC: Action = Action { node: Node::Skill, input_priority: 1, ..MECH };
 
 static SERAPHIC_DUO: Effect = Effect {
     name: "Aemeath: Seraphic Duo",
@@ -176,6 +176,7 @@ static MECH4: Action = Action {
     ..MECH_BASIC
 };
 static MECH_CHARGED_I: Action = Action {
+    node: Node::Skill,
     plays: &[
         play(M1210, "12102006 AM_AttackL01_GD").during(0, CHARGE),
         play(M1210, "12102007 AM_AttackL01_End_GD_Child").later(CHARGE),
@@ -184,6 +185,7 @@ static MECH_CHARGED_I: Action = Action {
     ..CHARGED
 };
 static MECH_CHARGED_II: Action = Action {
+    node: Node::Skill,
     plays: &[play(M1210, "12102009 AM_AttackL01_End_Ex_GD")],
     casts: &[(Stamina, -2000.0)],
     input_priority: 1,
@@ -191,6 +193,7 @@ static MECH_CHARGED_II: Action = Action {
     ..CHARGED
 };
 static MECH_CHARGED_II_FULL_CHARGE: Action = Action {
+    node: Node::Skill,
     name: noted("Full Charge"),
     plays: &[
         play(M1210, "12102006 AM_AttackL01_GD").during(0, FULL_CHARGE_MECH),
@@ -209,7 +212,7 @@ static MECH_PLUNGE: Action = Action {
     also: &[Input::SwapIn],
     ..MECH_BASIC
 };
-static MECH_DC: Action = Action { plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
+static MECH_DC: Action = Action { node: Node::Skill, plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
 
 static FORM_SWITCH_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60), ..COOLDOWN };
 // Her skill changes the form and hands over to an attack of the other one, which is what plays.
@@ -219,8 +222,12 @@ const FORM_SWITCH: Action = Action {
     shared_cooldown: Some(&FORM_SWITCH_COOLDOWN),
     ..AEMEATH_ACTION
 };
-const SWITCH_TO_MECH: Action =
-    Action { holds: &[&AEMEATH_FORM], effect: Effect { at_cast: &[TO_MECH], ..BUFF }, ..FORM_SWITCH };
+const SWITCH_TO_MECH: Action = Action {
+    node: Node::Skill,
+    holds: &[&AEMEATH_FORM],
+    effect: Effect { at_cast: &[TO_MECH], ..BUFF },
+    ..FORM_SWITCH
+};
 const SWITCH_TO_AEMEATH: Action =
     Action { holds: &[&MECH_FORM], effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF }, ..FORM_SWITCH };
 static MECH1_FORM_SWITCH: Action = Action {

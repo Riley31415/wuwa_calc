@@ -16,7 +16,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from engine.rows import number  # noqa: E402
+from engine.rows import MODE, number  # noqa: E402
 from look import assets, game, rows  # noqa: E402
 from look.who import signed  # noqa: E402
 from wuwa_extract import ROOT  # noqa: E402
@@ -54,8 +54,6 @@ SETTLED = [
     (r"tag 角色\.Common\.BUFF通用标识\.无QTE则强制出场技", False, "a scripted scene's forced arrival"),
 ]
 SETTLED = [(re.compile(asked), answer) for asked, answer, _ in SETTLED]
-# Another game mode's upgrades, a trial's or a boss fight's states, never held whatever gives them: the rows of a resonator's that do are the mode's own or ask for its tags.
-MODE = re.compile(r"(.*\.)?(肉鸽[^.]*|Rogue|Roguelike|TowerDefence|副本|[^.]*Boss战)(\..*)?")
 # The tags asked for that a class of the game sets by itself.
 CODE = {
     "行为状态.动作状态.受击": "CharacterUnifiedStateComponent.MoveTagList",
@@ -72,6 +70,9 @@ CODE = {
     "关卡.Common.镜头": "QuickHackController",
     **{f"角色.BulingMd10011.卦象.结算准备.{of}": "SpecialSkillBuling.SetSpecialEnergyTag" for of in ("空", "1AB", "2BA", "3AA", "4BB", "5A", "6B")},
 }
+# The fields of a buff row that keep it from being given, or its tags from standing.
+UNDER = ("ApplicationTagRequirements", "ApplicationTagIgnores", "ApplicationSourceTagRequirements", "ApplicationSourceTagIgnores",
+         "OngoingTagRequirements", "OngoingTagIgnores", "ExtraEffectRequirements")
 GROUND = "IsMovingOnGround()"
 SAME = {"isInAir": (GROUND, False), "tag 行为状态.位置状态.地面": (GROUND, True), "tag 行为状态.位置状态.空中": (GROUND, False)}
 
@@ -82,6 +83,7 @@ class Givers:
 
     def __init__(self, kit=None):
         self.of, self.main, self.priority = collections.defaultdict(lambda: collections.defaultdict(set)), set(), {}
+        self.added = {}
         self.spans, self.casts = collections.defaultdict(lambda: collections.defaultdict(set)), collections.defaultdict(set)
         if not kit:
             return
@@ -100,6 +102,7 @@ class Givers:
             for p in of["plays"]:
                 for tag, *span in p.get("tags", []):
                     self.spans[game.names().name(tag)][f"{skill} {p['montage']}"].add(tuple(span))
+        self.added = self.stacks(kit)
         for package in kit.assets("/([Gg][AaBb]|BP)_"):
             name = package.rsplit("/", 1)[1]
             for code in assets.functions(package).values():
@@ -108,6 +111,37 @@ class Givers:
     def add(self, kind, which, tags):
         for tag in tags:
             self.of[game.names().name(tag)][kind].add(which)
+
+    def stacks(self, kit):
+        """The spans of each buff a play gives by itself, a stack each: {tag: {play: [[from, until or None]]}}. From its skill's row
+        and its montages' notifies; not those a buff row or an ability puts under a condition."""
+        granting = {int(row["Id"]): row for row in kit.rows("buff").values() if row["GrantedTags"] and row["DurationPolicy"]
+                    and not any(row[field] for field in UNDER) and row["Probability"] >= 10000}
+        out = collections.defaultdict(lambda: collections.defaultdict(list))
+        for _, skill, row in rows.tables(kit, rows.SKILLS):
+            of = kit.frames["skills"].get(skill)
+            own = {game.names().name(tag) for tag in bp.default(row.get("SkillTag") or [])}
+            shipped = [montage["AssetPathName"].split(".")[0].replace("/Game/", "Client/Content/") for montage in row.get("Animations") or []]
+            paths = {path.rsplit("/", 1)[1].lower(): path for path in shipped}
+            for play in {p["montage"]: p for p in of["plays"] if p.get("montage")}.values() if of else ():
+                end, given = next((play[k] for k in ("end", "then", "length") if k in play), 0), []
+                if not play.get("starts"):
+                    given += [(buff, 0, None) for buff in row.get("SkillStartBuff") or []] + [(buff, 0, end) for buff in row.get("SkillBuff") or []]
+                path = paths.get(play["montage"].lower())
+                for notify in assets.montage(path)[1] if path and os.path.exists(game.file(path)) else ():
+                    at, buff = notify["frame"] + play.get("starts", 0), (notify.get("props") or {}).get("BuffId")
+                    if notify["name"] in ("AddBuff", "S:AddBuff"):
+                        given.append((buff, at, None if notify["name"] == "AddBuff" else notify["end"] + play.get("starts", 0)))
+                    elif notify["name"] == "RemoveBuff":
+                        given = [(of, since, at if of == buff and since <= at else until) for of, since, until in given]
+                for buff, since, until in given:
+                    if not (row_of := granting.get(buff)) or (ends := row_of.get("RemovalTagRequirements")) and {game.names().name(t) for t in ends} <= own:
+                        continue
+                    if until is None and row_of["DurationPolicy"] == 2 and (lasts := max(row_of["DurationMagnitude"])) >= 0:
+                        until = since + round(lasts * 60)
+                    for tag in row_of["GrantedTags"]:
+                        out[game.names().name(tag)][f"{skill} {play['montage']}"].append([since, until])
+        return out
 
     def under(self, tag):
         """Those of a tag and of its children, which count as it (TagContainer.ContainsTag)."""
@@ -135,6 +169,8 @@ class Givers:
         out = {"name": tag, "skills": sorted(givers["skill"]), "cooldowns": sorted(givers["cooldown"]),
                "plays": {play: sorted(map(list, of)) for play, of in sorted(spans.items())}, "buffs": sorted(givers["buff"]),
                "abilities": {name: sorted(self.casts.get(name, ())) for name in sorted(givers["ability"])},
+               "added": {play: sorted(of, key=lambda span: span[0]) for name, plays in sorted(self.added.items()) if f"{name}.".startswith(f"{tag}.")
+                         for play, of in sorted(plays.items())},
                "blueprints": sorted(givers["blueprint"]), "code": CODE.get(tag)}
         if not any(of for kind, of in out.items() if kind != "name"):
             out["elsewhere"] = sorted(i for name, ids in granted().items() if f"{name}.".startswith(f"{tag}.") for i in ids)
@@ -426,6 +462,12 @@ def arrivals(kit, words):
     return out
 
 
+def states(play):
+    """The tags that pick a play over its skill's others."""
+    of = {re.split(r"[<>=!]", part)[0] for part in (play.get("held") or "").split(" + ")}
+    return {tag for tag in of if tag and not tag.startswith("gauge") and not MODE.fullmatch(game.names().name(tag))}
+
+
 def folders(kit, root):
     """The input blueprints of a resonator, a form's of its own behind."""
     tables = {skill["table"].split("/")[0] for skill in kit.frames["skills"].values()}
@@ -473,7 +515,8 @@ def made(job):
     if to:
         write(os.path.join(to, "inputs", f"{kit.id if slug else 'shared'}.json"), out)
     if slug and to:
-        told = {k: Run.givers.told(name) for k, name in sorted((common | out["tags"]).items(), key=lambda x: int(x[0]))}
+        held = {str(signed(tag)): game.names().name(tag) for of in kit.frames["skills"].values() for play in of["plays"] for tag in states(play)}
+        told = {k: Run.givers.told(name) for k, name in sorted((common | out["tags"] | held).items(), key=lambda x: int(x[0]))}
         with open(os.path.join(to, "tags", f"{kit.id}.json"), "w", encoding="utf-8", newline="\n") as f:
             f.write("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in told.items()) + "\n}\n")
     counts = [sum(len(v) for k, v in of.items() if " " in k) for name, of in out.items() if name != "tags"]

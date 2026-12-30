@@ -13,24 +13,7 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
-
-static BA1: Action =
-    Action { plays: &[play(M1302, "1302001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1302, "1302002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1302, "1302003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { plays: &[play(M1302, "1302004 AM_Attack04")], after: &[&BA3, &RAGING_STORM, &DC], ..BASIC_ATTACK };
-static HA: Action = Action { plays: &[play(M1302, "1302010 AM_XuliAttack01")], cast_position: Grounded, ..ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1302, "1302060 AM_Airattack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ACTION
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action { plays: &[play(M1302, "1302070 AM_LimitAttack")], ..ACTION };
+presses!(1302, tag(645608518): never);
 
 static LIGHTNING_EXECUTION_READY: Effect = Effect {
     name: "Yinlin: Lightning Execution Ready",
@@ -41,21 +24,12 @@ static LIGHTNING_EXECUTION_READY: Effect = Effect {
     ..BUFF
 };
 static MAGNETIC_ROAR: Action = Action {
-    plays: &[play(M1302, "1302020 AM_Skill01")],
     effect: Effect {
         on_cast: Some(|f| f.hold(&EXECUTION_MODE, 4)),
         at_cast: &[Change { gives: &[own(&LIGHTNING_EXECUTION_READY)], ..CHANGE }],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..ACTION
-};
-static LIGHTNING_EXECUTION: Action = Action {
-    plays: &[play(M1302, "1302021 AM_Skill02")],
-    input_priority: 1,
-    holds: &[&LIGHTNING_EXECUTION_READY],
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::MAGNETIC_ROAR
 };
 static ELECTROMAGNETIC_BLAST: Action = Action {
     name: named("Skill - Electromagnetic Blast"),
@@ -64,23 +38,17 @@ static ELECTROMAGNETIC_BLAST: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
     ..ACTION
 };
-static THUNDERING_WRATH: Action =
-    Action { plays: &[play(M1302, "1302040 AM_Burst01")], cast_position: Grounded, ..ACTION };
 
 const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
 static CHAMELEON_CIPHER: Action = Action {
     node: Node::Forte,
-    plays: &[play(M1302, "1302013 AM_Attack06")],
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 10000.0)],
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change { when: MARKED, takes: &[enemy(&SINNERS_MARK)], gives: &[enemy(&PUNISHMENT_MARK)], ..CHANGE }],
         ..BULLET
     }],
     effect: Effect { at_cast: &[Change { gives: &[own(&JUDGING)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::CHAMELEON_CIPHER
 };
 static JUDGMENT_STRIKE: Action = Action {
     name: named("Forte - Judgment Strike"),
@@ -97,8 +65,7 @@ static FURIOUS_THUNDER: Action = Action {
     ..ACTION
 };
 
-static RAGING_STORM: Action =
-    Action { plays: &[play(M1302, "1302050 AM_SkillQte")], casts: &[(Energy, 800.0)], ..ACTION };
+static RAGING_STORM: Action = Action { casts: &[(Energy, 800.0)], ..presses::RAGING_STORM };
 static STRATEGIST: Action = Action {
     name: named("Strategist"),
     input: Input::SwapOut,

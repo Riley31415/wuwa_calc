@@ -200,6 +200,7 @@ static PRISMATIC_OVERBLAST_CAST: Action = Action {
     ..LYNAE_ACTION
 };
 static TO_A_VIVID_TOMORROW: Action = Action {
+    node: Node::Liberation,
     plays: &[play(M1509, "1509063 AM_SkillQte02")],
     input_priority: 3,
     after: &[&PRISMATIC_OVERBLAST_CAST],

@@ -3,14 +3,16 @@
 What each press is called, from the game's own text, and what a kit calls it by. `python -I extract/engine/names.py` writes
 `extract/data/names/<resonator id>.json`; `--show` prints each name with the rule and the row it came from.
 
-Before it: `actions.py` and `inputs.py`, and wuwa_extract's `fullkit.py live all`, whose blueprints say which skills are cast on
-arriving without an Intro.
+Before it: `actions.py` and `inputs.py`.
 
 ```json
 "1102003": {"group": "Frigid Light", "stage": 3, "handle": "BA3"},
 "1105103": {"group": "Manifestation", "note": "Mid-Air", "handle": "MANIFESTATION_MID_AIR"},
 "13112205 AM_Skill02 9cf65cdd": {"group": "Illumining Form: Stilling All Horizons", "handle": "STILLING_ALL_HORIZONS"}
 ```
+
+`talent` is the skill-tree entry whose level scales it, by the kit's word (`Normal`, `Skill`, `Forte`, `Liberation`, `Intro`): the entry the
+game itself links the skill to (**C#** `RoleSkillData.SetSkillReferenceMapBySkillId`).
 
 A row is a skill's, by its id. A play has a row of its own, by its key in `actions/`, only where it is called something else than its
 skill. `group` is the move, `stage` its number where the move has several, `note` what stands in brackets. How the engine takes them

@@ -115,6 +115,7 @@ static MIASMA_LOCK: Action = Action {
 // Not COORDINATED: the game data does not mark it as coordinated damage.
 static THUNDER_CREST: Action = Action {
     name: named("Liberation - Blight Rain, Miasmic Thunder"),
+    node: Node::Liberation,
     plays: &[play(M1312, "1312073").apart()],
     field: true,
     ..ACTION

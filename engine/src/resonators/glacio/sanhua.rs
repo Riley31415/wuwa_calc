@@ -9,12 +9,11 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(1102, tag(-693023716): never);
 
 static FREEZING_THORNS: Action = Action {
-    plays: &[play(M1102, "1102040 AM_SkillQte")],
     effect: Effect { at_cast: &[Change { gives: &[own(&THORN)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::FREEZING_THORNS
 };
 static SILVERSNOW: Action = Action {
     name: named("Silversnow"),
@@ -25,44 +24,16 @@ static SILVERSNOW: Action = Action {
     ..ACTION
 };
 static ETERNAL_FROST: Action = Action {
-    plays: &[play(M1102, "1102020 AM_Skill02")],
     effect: Effect { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::ETERNAL_FROST
 };
 static GLACIAL_GAZE: Action = Action {
-    plays: &[play(M1102, "1102030 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::GLACIAL_GAZE
 };
-
-static BA1: Action =
-    Action { plays: &[play(M1102, "1102001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action {
-    plays: &[play(M1102, "1102002 AM_Attack02")],
-    after: &[&BA1],
-    cast_position: Grounded,
-    also: &[Input::SwapIn],
-    ..BASIC_ATTACK
-};
-static BA3: Action =
-    Action { plays: &[play(M1102, "1102003 AM_Attack03")], after: &[&BA2, &DC, &FREEZING_THORNS], ..BASIC_ATTACK };
-static BA4: Action = Action { plays: &[play(M1102, "1102004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static BA5: Action = Action { plays: &[play(M1102, "1102005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static DC: Action = Action { plays: &[play(M1102, "1102009 AM_Attack02_Limit")], ..ACTION };
-static HA: Action = Action { plays: &[play(M1102, "1102010 AM_Skill01_2")], cast_position: Grounded, ..ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1102, "1102007 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
+static HA: Action = presses::HA;
 
 static DETONATE: Action = Action {
-    plays: &[play(M1102, "1102011 AM_Skill01_1")],
-    input_priority: 1,
     after: &[&BA5, &ETERNAL_FROST, &FREEZING_THORNS, &GLACIAL_GAZE],
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -84,7 +55,7 @@ static DETONATE: Action = Action {
         }),
         ..BUFF
     },
-    ..ACTION
+    ..presses::DETONATE
 };
 const ICE_BURST: Action = Action { node: Node::Normal, ..ACTION };
 const THORN_HIT: Hit = play(M1102, "bullet 1102040010").hits[0];

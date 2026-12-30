@@ -6,6 +6,8 @@ import json
 import re
 import unicodedata
 
+# Another game mode's or an event's upgrades, a trial's or a boss fight's states, never held whatever gives them: the rows of a resonator's that do are the mode's own or ask for its tags.
+MODE = re.compile(r"系统\.活动\..*|(.*\.)?(肉鸽[^.]*|Rogue|Roguelike|TowerDefence|副本|[^.]*Boss战)(\..*)?")
 STATS = {
     "Atk": ("BonusAtk", None), "LifeMax": ("BonusHp", None), "Def": ("BonusDef", None), "Crit": ("CritRate", None),
     "CritDamage": ("CritDmg", None), "EnergyEfficiency": ("ER", None), "HealChange": ("HealingBonus", None),

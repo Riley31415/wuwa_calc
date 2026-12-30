@@ -7,6 +7,7 @@ edited by hand. Two ways in:
 | `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json`, `bullets/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310`, `F1310` | at compile time |
 | `rows` and `passives` of each entry in `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `build.rs`, into the same tables by the entry's id: `B8`, `B6000052`, `B21010016`, `P30` | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
+| `actions/`, `inputs/`, `names/`, `tags/` of a resonator, and its Forte caps | `build.rs` (`build/presses.rs`), into the presses of a kit with `presses!`: # presses | at compile time |
 
 - a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
   row that isn't there fails the build
@@ -36,6 +37,27 @@ edited by hand. Two ways in:
   plays', and a bullet's over its action's. a hit that deals damage and lacks one stops the program with the action's
   name
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
+
+# presses
+`presses!(<id>)` in a kit file (`docs/resonators.md` # presses made from the data) brings in `OUT_DIR/presses/<id>.rs`, which `build.rs` writes:
+`build/kit.rs` reads what the kit declares and joins, `build/presses.rs` makes a press of each skill its input lists give.
+- each list is resolved as the game walks it, top down and first match wins, for every moment a press can come in: with
+  nothing playing, and in the window of each other skill, on the ground and in the air. a press found with nothing playing has no
+  `after`; one found only behind some skills has those. its `input_priority` is its height among the others of its input
+- a press is whole when each condition has a word here: the ground, the window, a bar, or a state joined to one of the kit's
+  effects. a whole one is a `static`. one that is not, or that the kit builds on, is a `const`, `presses::<handle>`
+- one press is one static. the generated text names every press as `&super::<handle>`, which is the kit's own static
+  where it declares one (it hides the glob import) and the generated one where it does not. so an `after` or a `form_of` always
+  names the press that is played
+- a press that comes in more ways than one is several, one for each: the first has the handle, the others are forms of it named for what
+  sets them apart (`FOEBREAKER_MID_AIR`, `FERAL_FANG_HOLD`). a montage that a state picks (`when` in `actions/`) is such a way too
+- a condition that the others of the list already settle is left out: what a press lies above in `input_priority` is not asked again. a tag
+  is taken as held behind a play that gives it for as long as the next press can come (`plays`, `added`, `skills` in `tags/`), and a
+  counted chain (`plusCount`) as at the stage the play before it leaves
+- the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
+- not made: Outros, Tune Breaks, dodges, and what no input gives (a field's hits)
+- weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
+  every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
 
 # names
 `extract/data/names/<resonator id>.json` (`docs/extract/names.md`) is read by `build.rs` into each row of `M<id>`: `Play.name` is a

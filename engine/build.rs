@@ -1,11 +1,17 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::LazyLock;
 use std::{collections::HashSet, env, fmt::Write, fs};
 
-use proc_macro2::TokenStream;
+use kit::Kit;
+use presses::{Data, Made, Maker};
 use serde_json::Value;
 
+#[path = "build/kit.rs"]
+mod kit;
+#[path = "build/presses.rs"]
+mod presses;
 #[path = "src/gear/seconds.rs"]
 mod seconds;
 
@@ -310,7 +316,7 @@ fn files_in(path: &Path) -> Vec<PathBuf> {
 fn sources() {
     let root = env::var("CARGO_MANIFEST_DIR").unwrap();
     let mut out = String::from("static SOURCES: &[(&str, &str)] = &[");
-    for from in ["build.rs", "Cargo.toml", "Cargo.lock", "src", "../extract/data"] {
+    for from in ["build.rs", "build", "Cargo.toml", "Cargo.lock", "src", "../extract/data"] {
         println!("cargo:rerun-if-changed={from}");
         let mut files = files_in(&Path::new(&root).join(from));
         files.sort();
@@ -326,32 +332,33 @@ fn sources() {
     println!("cargo:rustc-env=TOOLCHAIN={toolchain}");
 }
 
-// What a kit declares at its top level, by its type. Nothing of one that isn't Rust: the compiler says where.
-fn declared(kit: &str) -> Vec<[String; 2]> {
-    let code: Vec<String> =
-        kit.parse::<TokenStream>().unwrap_or_default().into_iter().map(|tree| tree.to_string()).collect();
-    let statics = code.windows(4).filter(|of| of[0] == "static" && of[2] == ":");
-    statics.map(|of| [of[3].clone(), of[1].clone()]).collect()
-}
-// `resonator!`, an arm a kit: its presses as they are declared, its inherents and sequences by their names.
+// `resonator!`, an arm a kit: its presses as they are declared and then those of the data, its inherents and sequences by
+// their names.
 fn kits() {
     let mut arms = String::from("macro_rules! resonator {\n");
     let mut listed = String::from("pub(super) static LISTED: &[(&str, u32, &[&str])] = &[\n");
     let mut files = files_in(Path::new("src/resonators"));
     files.sort();
+    let resonators = data("resonators.json");
     for file in files {
         let text = fs::read_to_string(&file).unwrap();
         let Some((id, _)) = text.split_once("resonator!(").and_then(|(_, of)| of.split_once(',')) else { continue };
-        let declared = declared(&text);
-        let of = |kind: &str, named: fn(&str) -> bool| -> Vec<&String> {
-            declared.iter().filter(|[of, name]| of == kind && named(name)).map(|[_, name]| name).collect()
+        let kit = Kit::read(&text);
+        let of = |kind: &str, named: fn(&str) -> bool| -> Vec<String> {
+            kit.declared(kind).filter(|name| named(name)).cloned().collect()
         };
-        let actions = of("Action", |_| true);
+        let mut actions = of("Action", |_| true);
+        let mut named = Vec::new();
+        if let Some(of) = &kit.made_of {
+            let (statics, others) = made(of, &kit, &resonators[of]["forte"]);
+            actions.extend(statics);
+            named = [others, vec![of.clone()]].concat();
+        }
         let inherents = of("Effect", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
         let mut sequences = of("Effect", |name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
         sequences.sort();
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
-        let refs = |of: &[&String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
+        let refs = |of: &[String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
         let (pieces, presses) = (refs(&sequences), refs(&actions));
         writeln!(
             arms,
@@ -360,11 +367,49 @@ fn kits() {
         )
         .unwrap();
         let path = file.to_str().unwrap().replace('\\', "/");
-        writeln!(listed, "({path:?}, {id}, &{:?}),", [inherents, sequences, actions].concat()).unwrap();
+        writeln!(listed, "({path:?}, {id}, &{:?}),", [inherents, sequences, named, actions].concat()).unwrap();
     }
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out.join("kits.rs"), arms + "}\n").unwrap();
     fs::write(out.join("listed.rs"), listed + "];\n").unwrap();
+}
+// What `presses!` brings to a kit, `presses/<id>.rs`: a static for each press the data has whole, a const for one the kit
+// builds on or that is not. It gives the statics' names, and those of what they name in the kit.
+fn made(id: &str, kit: &Kit, caps: &Value) -> (Vec<String>, Vec<String>) {
+    let of = |folder: &str| data(format!("{folder}/{id}.json"));
+    let (plays, inputs, names, tags) = (of("actions"), of("inputs"), of("names"), of("tags"));
+    let maker = Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, caps }, kit);
+    let (mut out, mut statics) = (String::new(), Vec::new());
+    for (group, skill) in maker.shared() {
+        writeln!(out, "pub static COOLDOWN_{group}: Cooldown = crate::cooldowns::K{id}.cooldown({skill});").unwrap();
+    }
+    for made in maker.made() {
+        let is_built = maker.is_built(&made.handle);
+        for by_hand in maker.by_hand(&made) {
+            writeln!(out, "// whole, and by hand in the kit: {by_hand}").unwrap();
+        }
+        if maker.is_the_kits(&made) && !is_built {
+            continue;
+        }
+        let Made { handle, code, unsaid, is_form, .. } = made;
+        let is_static = unsaid.is_empty() && !is_built;
+        if !unsaid.is_empty() {
+            writeln!(out, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
+        }
+        if is_form && !is_static {
+            writeln!(out, "// {handle}: Action = Action {{ {code} }}").unwrap();
+            continue;
+        }
+        let word = if is_static { "static" } else { "const" };
+        writeln!(out, "pub {word} {handle}: Action = Action {{ {code} }};").unwrap();
+        statics.extend(is_static.then_some(handle));
+    }
+    let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join("presses");
+    fs::create_dir_all(&to).unwrap();
+    let named = out.split("super::").skip(1).map(|rest| rest.split([',', ')', ']', ' ']).next().unwrap().to_string());
+    let named = named.collect::<BTreeSet<_>>().into_iter().collect();
+    fs::write(to.join(format!("{id}.rs")), out).unwrap();
+    (statics, named)
 }
 
 fn main() {

@@ -1,10 +1,10 @@
 """Writes what the game's text calls each resonator's presses, by skill: extract/data/names/<resonator id>.json, a move's `group`, its
-`stage` where it has several, a `note` where two skills would show one name, and the `handle` a kit calls it by (docs/extract/names.md). A row by `<skill id> <montage>` is a
-play's whose name is not its skill's.
+`stage` where it has several, a `note` where two skills would show one name, the `handle` a kit calls it by, and the `talent` its hits level with (docs/extract/names.md).
+A row by `<skill id> <montage>` is a play's whose name or talent is not its skill's.
 
 usage: python -I names.py [<slug or id> ...] [--build live|beta|<build>] [--calc <a copy of this repo>] [--to <folder>] [--show]   (from extract/engine/)
   no name: every resonator; --to: in place of extract/data/names; --show: each name with the rule and the row it is from, in place of writing
-  first: actions.py and inputs.py, whose files it reads, and wuwa_extract's fullkit.py live all, for the swap-ins' blueprints"""
+  first: actions.py and inputs.py, whose files it reads"""
 import argparse
 import collections
 import difflib
@@ -15,7 +15,7 @@ import sys
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from engine import fullkit, inputs  # noqa: E402
+from engine import inputs  # noqa: E402
 from look import game, rows as tables  # noqa: E402
 from wuwa_extract import ROOT  # noqa: E402
 
@@ -30,6 +30,7 @@ TERM = re.compile(r"([\d.]+)%(?:\s*\*\s*(\d+))?")
 ENTRY = {"Basic": "Normal Attack", "Midair": "Normal Attack", "Heavy": "Normal Attack", "DodgeCounter": "Normal Attack", "Skill": "Resonance Skill",
          "Liberation": "Resonance Liberation", "Intro": "Intro Skill", "Outro": "Outro Skill"}
 OWN = ("Skill", "Liberation", "Intro", "Outro")
+TALENTS = {"Normal Attack": "Normal", "Resonance Skill": "Skill", "Resonance Liberation": "Liberation", "Intro Skill": "Intro", "Forte Circuit": "Forte"}
 NUMBERS = "一二三四五六七八九"
 STAGE_TAG = re.compile(rf"(?:普攻|攻击|重击|[aA])(\d|[{NUMBERS}])段?$")
 LEVELS = 10
@@ -67,6 +68,12 @@ def word(text):
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().replace("'", "")
     text = re.sub(r"[^A-Z0-9]+", "_", text.upper()).strip("_")
     return DIGITS[int(text[0])] + text[1:] if text[:1].isdigit() else text
+
+
+def last_stage(way):
+    """The last skill a branch's count goes on to."""
+    most = [way["skill"] + n - 1 for word, *of in way.get("when", []) if word == "count" and of[:2] == [way.get("plusCount"), "<"] for n in of[2:]]
+    return way.get("upTo", min(most, default=way["skill"]))
 
 
 class Handles:
@@ -236,10 +243,10 @@ class Kit:
         for name, events in self.inputs.items():
             for event, ways in events.items():
                 for way in ways if name != "tags" and " " in event else ():
-                    for skill in range(way["skill"], way.get("upTo", way["skill"]) + 1) if "skill" in way else ():
+                    for skill in range(way["skill"], last_stage(way) + 1) if "skill" in way else ():
                         self.ways[skill].append((event, way.get("when", [])))
         places = {s: {next((c[0] for c in when if c[0] in ("air", "ground")), "any") for _, when in of} for s, of in self.ways.items()}
-        self.swaps = set(swapped(kit)) - set(self.ways)
+        self.swaps = {skill for skill, of in self.ways.items() if {event for event, _ in of} == {inputs.ARRIVES}}
         for skill, of in self.casts.items():
             of["midair"] = places.get(skill) == {"air"} or of["midair"] and "ground" not in places.get(skill, ())
         self.places = places
@@ -439,6 +446,27 @@ class Kit:
         rows = {key: (group, stage, told.get(key) or notes.get(int(key.split(" ", 1)[0])), why) for key, (group, stage, why) in out.items()}
         return self.handled(rows, pressed)
 
+    def talent(self, keys):
+        """The tree entry whose `DamageList` has a hit's damage row, the first of several (RoleSkillData.SetSkillReferenceMapBySkillId); of a press
+        with hits of two, the one that has the most of its multipliers."""
+        of = collections.Counter()
+        for hit in (h for key in keys for h in self.actions[key].get("hits", []) if "damage" in h):
+            entry = next((e for e in self.entries if hit["damage"] in e.damage), None)
+            of[TALENTS.get(entry.type) if entry else None] += hit["mv"]
+        return max(of, key=of.get) if of else None
+
+    def talents(self):
+        """The talent of each skill, of the montages it plays in no special case, and of each of its plays where that is another."""
+        plays, out = collections.defaultdict(list), {}
+        for key in self.actions:
+            if (skill := key.split(" ", 1)[0]).isdigit():
+                plays[skill].append(key)
+        for skill, keys in plays.items():
+            plain = [key for key in keys if len(key.split(" ")) < 3 and not self.actions[key].get("otherwise")]
+            out[skill] = self.talent(plain) or self.talent(keys)
+            out.update((key, own) for key in keys if (own := self.talent([key])) and own != out[skill])
+        return out
+
     def handled(self, rows, pressed):
         """Each row with its handle. Of several with one, a press's of the lowest id has it, and the others' end in their skill's id."""
         def cast(key):
@@ -506,12 +534,6 @@ class Kit:
         return None
 
 
-def swapped(kit):
-    """The skills cast on arriving with no Intro."""
-    root = game.combat("roleblueprints")
-    return {skill for way in fullkit.swap_ins(kit.data, kit.frames, fullkit.tag_names(game.BUILD), root)["ways"] for skill in way["casts"]}
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slugs", nargs="*")
@@ -528,12 +550,15 @@ def main():
         os.makedirs(to, exist_ok=True)
     for slug in args.slugs or sorted(k["slug"] for k in game.kits()):
         kit = Kit(slug, data)
-        rows = sorted(kit.moves().items(), key=lambda row: (int(row[0].split(" ", 1)[0]), row[0]))
+        named, talents = kit.moves(), kit.talents()
+        named.update((key, named[skill]) for key in talents if key not in named and (skill := key.split(" ", 1)[0]) in named)
+        rows = sorted(named.items(), key=lambda row: (int(row[0].split(" ", 1)[0]), row[0]))
         written += len(rows)
         if args.show:
-            print(*(f"{kit.slug} {key} {handle}: {group} {stage or ''} {f'({note})' if note else ''} <- {why}: {kit.of.get(int(key.split(' ', 1)[0]))}" for key, (group, stage, note, handle, why) in rows), sep="\n")
+            print(*(f"{kit.slug} {key} {handle}: {group} {stage or ''} {f'({note})' if note else ''} [{talents.get(key)}] <- {why}: {kit.of.get(int(key.split(' ', 1)[0]))}" for key, (group, stage, note, handle, why) in rows), sep="\n")
             continue
-        out = {key: {"group": group} | ({"stage": stage} if stage else {}) | ({"note": note} if note else {}) | {"handle": handle} for key, (group, stage, note, handle, _) in rows}
+        out = {key: {"group": group} | ({"stage": stage} if stage else {}) | ({"note": note} if note else {}) | {"handle": handle}
+               | ({"talent": talent} if (talent := talents.get(key)) else {}) for key, (group, stage, note, handle, _) in rows}
         with open(os.path.join(to, f"{kit.id}.json"), "w", encoding="utf-8", newline="\n") as f:
             f.write("{\n" + ",\n".join(f'  "{key}": {json.dumps(row, ensure_ascii=False)}' for key, row in out.items()) + "\n}\n")
     print(f"{written} names from {game.BUILD}")

@@ -6,6 +6,7 @@ use phrololab::resonators::loadout;
 use phrololab::resonators::teams::TEAMS;
 use phrololab::site::kept::Kept;
 use phrololab::site::precompute::{self, Precomputed};
+use phrololab::site::states::{self, State};
 use phrololab::site::{self, kits};
 use phrololab::solve::loadout::{Loadout, Pick};
 use phrololab::solve::team::run_team;
@@ -26,11 +27,11 @@ fn build(line: &str) -> Option<Vec<(&'static Loadout, Pick)>> {
 }
 
 // Writes the folder the site reads its solves from; 1 where some team has no build.
-fn precomputed(folder: &Path, stamp: &str, kept: Option<&String>) -> i32 {
+fn precomputed(folder: &Path, states: &[State], stamp: &str, kept: Option<&String>) -> i32 {
     let started = Instant::now();
     let kept = kept.map(|folder| Kept::new(folder.into()));
     let threads = thread::available_parallelism().map_or(1, |n| n.get());
-    let Precomputed { files, reused } = precompute::precompute(threads, kept.as_ref(), &|done, all| {
+    let Precomputed { files, reused } = precompute::precompute(threads, states, kept.as_ref(), &|done, all| {
         if done % 50 == 0 || done == all {
             eprintln!("{done}/{all} teams  {:.0}s", started.elapsed().as_secs_f64());
         }
@@ -58,12 +59,23 @@ fn main() {
     let [_, mode, builds, rest @ ..] = &args[..] else {
         eprintln!(
             "phrololab trace <builds>\nphrololab bench <builds> [rounds]\nphrololab solve <requests>\n\
-             phrololab precompute <folder> [stamp] [kept solves]\nphrololab kits"
+             phrololab precompute <folder> [stamp] [kept solves]\n\
+             phrololab precompute <folder> --states <state> ...\nphrololab kits"
         );
         process::exit(2);
     };
     if mode == "precompute" {
-        process::exit(precomputed(Path::new(builds), rest.first().map_or("", String::as_str), rest.get(1)));
+        let folder = Path::new(builds);
+        process::exit(match rest {
+            [flag, names @ ..] if flag == "--states" => match states::named(names) {
+                Ok(states) => precomputed(folder, &states, "", None),
+                Err(why) => {
+                    eprintln!("{why}");
+                    2
+                }
+            },
+            _ => precomputed(folder, &states::states(), rest.first().map_or("", String::as_str), rest.get(1)),
+        });
     }
     let text = fs::read_to_string(builds).expect("a file of builds");
     let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("F ")).collect();

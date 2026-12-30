@@ -127,6 +127,19 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   | no hold through a time stop | 6 | 192.6, 195.4 s | 653.7, 661.5 G |
   | the window rule | 6 | 195.4, 196.0 s | 661.5, 666.0 G |
   | the last two again: before, one, both | 8 | 193.8, 193.2, 194.3 s | 658.2, 655.9, 659.9 G |
+- buffs that are held but asleep (`docs/engine/fight.md` # asleep), kits and gear with them, against the tree before.
+  whole precomputes in turns, medians, 6 runs each, other work on the machine. the last row on 8 cores and below normal
+  priority, both sides:
+
+  | | `release`: cycles before, after | `solve`: cycles before, after |
+  | --- | --- | --- |
+  | as first merged | 619.0, 643.5 G (+4.0%) | 681.8, 687.0 G (+0.8%) |
+  | no forced inlining, and a gain or loss asks only who asks after it | 619.2, 629.5 G (+1.7%) | 672.1, 691.5 G (+2.9%) |
+  | the same, `Fight::collect` alone forced inline | 629.1, 637.5 G (+1.3%) | 676.6, 687.8 G (+1.7%) |
+
+  the last is what stands. the two profiles want opposite things of the inlining, so a change to those functions is raced
+  in both: `solve` has 16 code units and `release`, which the page's WASM is built with, one. a plain `#[inline]` on
+  `collect` and `run_ticks` gave +3.8% and +1.1%. one fight by `bench` said nothing: its pairs were 7 to 16% apart
 
 # where to read what was done
 | doc | its # speed has |

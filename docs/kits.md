@@ -199,6 +199,7 @@ the kit does what the code does, but where a row says it follows the text: these
 | Luuk | S1's 150% "Mid-air Attack DMG Bonus" does not reach Mid-air Attack - Gavel of Earthshaker: its row (1510010072) lists skills 1510101, 1510102, 1510103, 1510111, 1510112 and 1510401, and Gavel is skill 1510305, which other rows name where they mean it (1510009103, 1510010121). the same in live 4.0.8 and beta 4.0.3 |
 | Phoebe | Silent Prayer is an aura on the enemies around the one on field, 30s (1506000111 puts 1506000112 to 1506000114 on them every 0.2s), so the whole team's Spectro Frazzle gains from it, where the text gives it to the incoming Resonator |
 | Phoebe | Refracted Holy Light comes from Basic 1 to 3 and the normal Dodge Counter alone (their 对法阵 bullets), and not in a ring's first 1.2s (1506100224) |
+| Taoqi | Timed Counters and Fortified Defense scale with DEF, as their damage rows say (`look.py taoqi damage`), where the text names DEF for Unmovable alone |
 | Suoming | a Thunder Crest a second, six at most: damage on field holds a 3s buff that calls one each second (1312006013), and the Outro's 8s hold six charges (1312006011). Its damage row (1312071002) is not marked Coordinated, where the text calls it one |
 | Waybreaker | Resonance Overrun's 80% Amplification comes with every Barrage: an unconditional start buff of the skill, where the full zh-Hans, EN, JA and KO texts ask for a full Overclock Charge |
 | Waybreaker | Harmonic Response has a 25s cooldown from its end (7101010003) |
@@ -217,6 +218,7 @@ the kit does what the code does, but where a row says it follows the text: these
 | Jingran | Fortune in Disguise (1212900806): the text's 2.5% is for each stack, and so is the kit's. the client has two copies of the sum, one capping the total and one each stack, and runs neither for this attribute (23): the server does |
 | Rebecca | S6 (1308906001) is the one row of policy 10, which the client has no case for: by the text it raises her Basic DMG Bonus from every source by 40% of itself (`raises` in the import). the server does the sum |
 | Iuno | S4 gives nobody off the field a stack of Blessing of the Wan Light: 1410010101 can't be put on anyone off the field (`RemovalTagIgnores` 前台, `BaseBuffComponent.CheckAdd`) |
+| Thousand-Puppet Pavilion | a Blade answers Havoc Bane from anyone of the team, where the text says the Resonator: passives 280043001 and 280043002 listen to `LocalFormation` (`BuffInstigatorTrigger`). only while its wearer is on field: buff 280043001 is asleep off it, which takes the passives away (`ExtraEffectManager.OnBuffInhibitedChanged`) |
 
 real zeros, not gaps: Sanhua's Ice Thorn burst (Concerto), Verina's Photosynthesis Mark tick.
 

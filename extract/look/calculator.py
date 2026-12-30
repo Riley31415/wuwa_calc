@@ -9,7 +9,7 @@ from pathlib import Path
 
 from wuwa_extract import ROOT
 
-SOURCES = ("build.rs", "Cargo.toml", "Cargo.lock", "src", "../extract/data")
+SOURCES = ("build.rs", "build", "Cargo.toml", "Cargo.lock", "src", "../extract/data")
 ITEM = re.compile(r"(?:pub(?:\([^)]*\))? )?(?:static|const|fn|struct|enum|type) (?:mut )?(\w+)")
 FIELDS = ("after", "afterCasts", "holds", "lacks", "needs", "cooldown", "inWindow")
 
@@ -70,19 +70,22 @@ def items(text):
 
 
 def source(page, kit, asked, calc):
-    played = {path: collections.Counter(re.findall(r'"(\d{4})\d+ ', text)).most_common(1) for path, text in files(calc).items()}
+    played = {path: collections.Counter(re.findall(r'(?:"|presses!\()(\d{4})(?:\d+ |\b)', text)).most_common(1) for path, text in files(calc).items()}
     path = next((path for path, most in played.items() if most and most[0][0] == kit.id), None)
     if not path:
         raise SystemExit(f"no kit plays a skill of {kit.slug} ({kit.id})")
     every = items(files(calc)[path])
+    made = sorted(Path(calc or ROOT, "engine", "target").glob(f"*/build/phrololab-*/out/presses/{kit.id}.rs"), key=lambda file: file.stat().st_mtime)
+    if made and "presses!(" in files(calc)[path]:
+        every += [(f"presses::{name}", number, body) for name, number, body in items(made[-1].read_text(encoding="utf-8"))]
     page.add(path.relative_to(Path(calc or ROOT)).as_posix())
     for name in asked:
-        same = [item for item in every if re.fullmatch(name, item[0], re.I)]
+        same = [item for item in every if re.fullmatch(name, item[0].removeprefix("presses::"), re.I)]
         same = same or [item for item in every if any(re.search(name, said, re.I) for said in re.findall(r'\b(?:label|name): (?:(?:named|noted)\()?"([^"]*)"', "\n".join(item[2])))]
         if not same:
             page.add(f"no item or label {name}; it has: {' '.join(item[0] for item in every)}")
-        for _, number, body in same:
-            page.lines += [f"{number}:", *(f"  {line}" for line in body)]
+        for own, number, body in same:
+            page.lines += [f"{made[-1]}:{number}:" if own.startswith("presses::") else f"{number}:", *(f"  {line}" for line in body)]
 
 
 def told(field, value):

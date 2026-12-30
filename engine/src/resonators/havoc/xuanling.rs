@@ -567,10 +567,10 @@ static WITHERED_WOOD: Effect = Effect {
     rows: rows(&[buff(1610007602), passive(1610007602)]),
     max_stacks: 5,
     duration: B1610.lasts(1610007602),
+    sleeps: B1610.sleeps(1610007602),
     // Never off its own Shadow: a marker that inflicts on any hit (Chisa's Snare) would chain them.
     every_hit: Some(|f| {
-        if f.on_field != Some(f.active)
-            || f.is_held(&WITHERED_WOOD_ICD)
+        if f.is_held(&WITHERED_WOOD_ICD)
             || f.runs(&SHADOW_WITHERED_WOOD)
             || !NEGATIVE_STATUSES.iter().any(|status| f.applied(status) > 0)
             || f.triggered

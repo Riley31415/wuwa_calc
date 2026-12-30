@@ -348,6 +348,7 @@ pub const fn sleeps(needs: &'static [Ask]) -> Sleeps {
 }
 pub const ON_FIELD: Ask = ask(Asks::OnField);
 pub const OFF_FIELD: Ask = ask(Asks::OffField);
+pub const GIVER_ON_FIELD: Ask = Ask { of_giver: true, ..ON_FIELD };
 pub const fn ask(what: Asks) -> Ask {
     Ask { what, of_giver: false }
 }

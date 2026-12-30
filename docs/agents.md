@@ -19,6 +19,8 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
   <name>` for what is made of them (`docs/extract/gear.md`)
 - a kit's frames against the game's: `extract/engine/check.py <build> <resonator>` (`docs/extract/actions.md` # Checking
   against the calculator)
+- a kit against the presses the data makes for it, and what moving it onto them needs: `extract/engine/generated.py list <id>`; two
+  answers of the `kits` command field by field: its `compare`
 - where none of these answers: wuwa_extract's own docs and readers (its README has the index), then a script in the
   agent's scratch folder that gets them through `extract/wuwa_extract.py`, as the tools of `extract/engine/` do. a
   lookup worth a second use becomes a command of `look.py`, not a script left in scratch
@@ -35,17 +37,21 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
   which
 
 # measuring a change
-- `python tools/solves.py base` before a change, `diff` after it: every team solved by both and compared. how many
-  solves moved and by how much, in which teams, by resonator, whose picks changed, what failed, and both CPU times.
+- `python tools/solves.py base` before a change, `diff` after it: every team solved by both at s0r1 and s6r5, each with
+  everybody's Matrix and without, and compared. how many solves moved and by how much, in which teams, by resonator,
+  whose picks changed, what failed, and both CPU times.
   `teams <name> ...` gives the numbers of the teams those resonators are in, to pick one for `trace` or `casts`.
   `base --head` takes the last commit as the before, where the change is already made
+- `base --states all` solves all 18 states: for a change that only a cost with a main DPS reaches (a sequence or a
+  refinement one member alone has, how a cost is shared out), or s0r0 (the standard weapons). `--states <name>,...`
+  takes some. the `diff` after it solves the same ones
 - `trace <team> [state]` plays that team's best build in both, and prints the rows around the first that differs. `casts
   <team> [name] [state]` has both sides' casts of it beside each other
 - `keep`, or `diff --keep`, makes the tree just measured the before of the next change: `base` is only for the first.
   `diff --to <file>` saves what it says
 - a measure (`base`, `diff`, a build, the tests) is run in the foreground with a long timeout, never polled with `sleep`
-- a side is the whole precompute, about 180 s of CPU. `clean` when done: the copy, its build and both sets of answers
-  are outside the repo, and are scratch
+- a side is about 90 s of CPU, with `--states all` about 215 s. `clean` when done: the copy, its build and both sets of
+  answers are outside the repo, and are scratch
 - one fight: `cargo run --profile quick -- trace builds.txt` (`docs/engine/overview.md` # commands)
 - a claim about speed is measured as `docs/engine/speed.md` says, not by `diff`'s two CPU times alone
 
@@ -55,14 +61,14 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
   a copy measures itself
 - one heavy job (a build, a precompute) at a time for each agent. `solves.py` leaves four processors free and runs
   below normal priority; anything started by hand does the same
-- what is deleted and when is `CLAUDE.md` # scope
+- what is deleted and when is `CLAUDE.md`'s # orchestrators and fable and # Project Specific
 
 # a brief
 a brief has what only its writer knows:
 - the goal, what is already ruled out, and the files it is about
 - what to hand back: the patch, what was confirmed in the game with the class or asset named, what `diff` said, what
   is still open
-- the two things `CLAUDE.md` wants said in each: that scratch builds are deleted, and wuwa_extract's rule for the
+- the two things `CLAUDE.md` wants said in each: that an agent cleans up its own scratch, and wuwa_extract's rule for the
   game's files
 - this doc, for the rest
 

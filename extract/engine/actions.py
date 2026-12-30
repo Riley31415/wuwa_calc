@@ -17,7 +17,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from look import game  # noqa: E402
 from wuwa_extract import ROOT, provider  # noqa: E402
-from engine.rows import IDS, RATIOS, STATS, number  # noqa: E402
+from engine.rows import IDS, MODE, RATIOS, STATS, number  # noqa: E402
+from look.who import signed  # noqa: E402
 
 HIDES_BREAK = {"战斗状态.技能限制.5713a400", "功能.逻辑状态标识.6067066e.af898fe9"}
 HOLDS = {"角色.Common.BUFF通用标识.不能切人": "swap", "角色.BaseRole.状态通用标识.输入硬直": "input", "战斗状态.输入限制.禁止闪避": "dodge",
@@ -110,6 +111,26 @@ NONE_LEFT = re.compile(r"((?<!!)=0|<1)$")
 
 def holds(play):
     return " + ".join(part for part in (play.get("held") or "").split(" + ") if not NONE_LEFT.search(part))
+
+
+STATE = re.compile(r"(.+?)(?:([<>]=?|=)(-?[\d.]+))?")
+
+
+def when(play):
+    """What picks a play over the others of its skill, in the words of the inputs' conditions; none for another mode's."""
+    out = []
+    for part in filter(None, (play.get("held") or "").split(" + ")):
+        of, sign, n = STATE.fullmatch(part).groups()
+        sign = "==" if sign == "=" else sign
+        if of.startswith("gauge"):
+            out.append([of.replace("gauge", "forte"), sign, number(float(n))])
+        elif MODE.fullmatch(game.names().name(of)):
+            return None
+        elif NONE_LEFT.search(part):
+            out.append(["not", "tag", signed(of)])
+        else:
+            out.append(["count", signed(of), sign, number(float(n))] if sign else ["tag", signed(of)])
+    return out
 
 
 def fits(when, held):
@@ -265,7 +286,7 @@ def strays(role, rates, wanted):
 
 
 def moves(role, rates, inputs, tables):
-    out, times = {}, timed(role["skills"], tables)
+    out, states, times = {}, {}, timed(role["skills"], tables)
     for skill_id, skill in role["skills"].items():
         # its own table also holds skills numbered under another role, and dodges and the like at six digits
         own = skill_id.startswith(str(role["role"])) or len(skill_id) > 6 and not skill["table"].startswith("common/")
@@ -283,7 +304,7 @@ def moves(role, rates, inputs, tables):
                 frames = move(play, skill, rates, dict(role["gauges"]), inputs.get(skill_id, []), seconds)
             key = " ".join(filter(None, (skill_id, play.get("montage"))))
             held = (play.get("held") or "").split(".")[-1].replace("gauge", "forte")
-            names = "midair" if play.get("midair") else None, held
+            names, state = ("midair" if play.get("midair") else None, held), when(play)
             if READING.search(held):
                 if frames in (row for of, row in out.items() if of == key or of.startswith(f"{key} ")):
                     continue
@@ -294,8 +315,11 @@ def moves(role, rates, inputs, tables):
             base, n = key, 2
             while out.get(key, frames) != frames:
                 key, n = f"{base} {n}", n + 1
-            out[key] = frames
-    return out
+            if key in out and states.get(key) != state:
+                states[key] = None
+            else:
+                out[key], states[key] = frames, state
+    return {key: frames | ({"when": states[key]} if states.get(key) else {}) for key, frames in out.items()}
 
 
 def talent(stat, value, ratio):

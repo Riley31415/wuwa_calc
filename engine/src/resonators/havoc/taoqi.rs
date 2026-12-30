@@ -7,28 +7,10 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::DISCORD;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(1601, skill(1601062): never);
 
-static BA1: Action =
-    Action { plays: &[play(M1601, "1601001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1601, "1601002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1601, "1601003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-const BA4_DEF: Action = Action {
-    plays: &[play(M1601, "1601004 AM_Attack04")],
-    after: &[&BA3],
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }],
-    ..BASIC_ATTACK
-};
-static BA4: Action = BA4_DEF;
-static PLUNGE: Action = Action {
-    plays: &[play(M1601, "1601005 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-static DC: Action = Action { plays: &[play(M1601, "1601022 AM_LimitAttack")], ..ACTION };
+const CONVERTS_SHIELDS: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }];
+static BA4: Action = Action { bullets: CONVERTS_SHIELDS, ..presses::BA4 };
 static HA: Action = Action {
     name: named("Concealed Edge"),
     plays: &[play(M1601, "1601011 AM_Skill01_End")],
@@ -67,39 +49,19 @@ static HA: Action = Action {
 // };
 // static HEAVYLIFTING_COOLDOWN: Effect = Effect { duration: Duration::Frames(60 * 15), ..BUFF };
 
-static HA4_AFTER_INTRO: Action = Action {
-    name: noted("After Intro"),
-    plays: &[play(M1601, "1601028 AM_Attack05")],
-    after: &[&DEFENSE_FORMATION],
-    needs: &[Need::Most(Forte1, 0.0)],
-    in_window: true,
-    ..BA4_DEF
-};
-const TIMED_COUNTER: Action = Action {
-    cast: Cast::Basic,
-    scaling: Scaling::Atk,
-    node: Node::Forte,
-    needs: &[Need::Least(Forte1, 1.0)],
-    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }],
-    ..BASIC_ATTACK
-};
-static TIMED_COUNTERS1: Action =
-    Action { plays: &[play(M1601, "1601025 AM_Skill04_1")], after: &[&DEFENSE_FORMATION], ..TIMED_COUNTER };
-static TIMED_COUNTERS2: Action =
-    Action { plays: &[play(M1601, "1601026 AM_Skill04_2")], after: &[&TIMED_COUNTERS1], ..TIMED_COUNTER };
-static TIMED_COUNTERS3: Action =
-    Action { plays: &[play(M1601, "1601027 AM_Skill04_3")], after: &[&TIMED_COUNTERS2], ..TIMED_COUNTER };
+static HA4_AFTER_INTRO: Action = Action { name: noted("After Intro"), bullets: CONVERTS_SHIELDS, ..presses::HA4 };
+const fn timed_counter(of: Action) -> Action {
+    Action { node: Node::Forte, bullets: &[Bullet { at: At::Hit(1), on_hit: Some(gain_shield), ..BULLET }], ..of }
+}
+static TIMED_COUNTERS1: Action = timed_counter(presses::TIMED_COUNTERS1);
+static TIMED_COUNTERS2: Action = timed_counter(presses::TIMED_COUNTERS2);
+static TIMED_COUNTERS3: Action = timed_counter(presses::TIMED_COUNTERS3);
 
 static FORTIFIED_DEFENSE: Action = Action {
-    scaling: Scaling::Atk,
-    plays: &[play(M1601, "1601030 AM_Skill02")],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&ROCKSTEADY).n(3)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::FORTIFIED_DEFENSE
 };
-static UNMOVABLE: Action = Action { plays: &[play(M1601, "1601040 AM_Burst01")], cast_position: Grounded, ..ACTION };
-static DEFENSE_FORMATION: Action = Action { plays: &[play(M1601, "1601061 AM_SkillQte")], ..ACTION };
 static IRON_WILL: Action = Action {
     name: named("Iron Will"),
     input: Input::SwapOut,

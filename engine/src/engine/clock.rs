@@ -129,7 +129,6 @@ impl Fight {
         Time::frames(self.ticks_ran_to()) - held.clock_from
     }
     // From one game frame to another, `real_from` being the first on the real clock.
-    #[inline(always)]
     pub fn run_ticks(&mut self, from: i32, to: i32, motion_stop: i32, real_from: i32) {
         self.expire(from);
         if motion_stop > 0 {

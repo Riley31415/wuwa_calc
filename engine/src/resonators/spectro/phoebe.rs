@@ -124,7 +124,7 @@ const REFRACTS: Change = Change {
     ..CHANGE
 };
 
-const CHAMUELS_STAR: Action = Action { holds: &[&RING_OF_MIRRORS], ..BASIC_ATTACK };
+const CHAMUELS_STAR: Action = Action { node: Node::Skill, holds: &[&RING_OF_MIRRORS], ..BASIC_ATTACK };
 static CHAMUELS_STAR1: Action = Action {
     plays: &[play(M1506, "1506004 AM_Attack01Ex")],
     cast_position: Grounded,

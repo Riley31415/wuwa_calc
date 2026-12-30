@@ -319,8 +319,9 @@ and its row says which:
 - a tick as its buff wakes goes by the row's `waking` (`PeriodicInhibitionPolicy`): `RunsOn`, when it would have come all
   the same, `Restarts`, a period from then, or `AtOnce`. a first tick at once comes only where the buff is put up awake
 - what it asks is `Sleeps { needs, waking }`, a list whose every `Ask` has to hold: `ON_FIELD`, `OFF_FIELD`, or the
-  game's rows of which any, all, none or not all are held, by its holder or by whoever gave it (`of_giver`). a row is
-  held where an effect that names it in its `rows` is held and works, by them or by the team
+  game's rows of which any, all, none or not all are held, by its holder or by whoever gave it (`of_giver`, as in
+  `GIVER_ON_FIELD`, for a mark on the enemy). a row is held where an effect that names it in its `rows` is held and
+  works, by them or by the team
 - `.buff(id)` takes it from the row, `.sleeps(id)` for an effect that writes the rest itself, `.works(id)` as the `when` of one
   part of an effect that does more than the row (`docs/engine/data.md` # buffs)
 - it is asked where the answer can change alone: as someone takes or leaves the field, and as an effect is put up

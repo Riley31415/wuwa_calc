@@ -263,16 +263,16 @@ const BLOOMING_JADEHAVEN_GEAR: [Effect; 5] = ranks!(R => {
     };
     static HUNDREDFOLD_ARTIFICE_FLARE: Effect = Effect {
         name: "Blooming Jadehaven: Hundredfold Artifice (flare)",
-        rows: rows(&[buff(110058108)]),
+        rows: rows(&[buff(110058107), buff(110058108)]),
         duration: B21050116.lasts(110058108),
         stats: &[(Amp, [30.0, 37.5, 45.0, 52.5, 60.0][R], ELECTRO_FLARE)],
-        when: Trigger::Active,
+        sleeps: sleeps(&[GIVER_ON_FIELD]),
         ..BUFF
     };
     Effect {
         grants: &[Change {
             when: Trigger::Any(&[Trigger::Inflicts(&[&FLARE]), UNISON_RESPONDED]),
-            gives: &[own(&HUNDREDFOLD_ARTIFICE), own(&HUNDREDFOLD_ARTIFICE_FLARE)],
+            gives: &[own(&HUNDREDFOLD_ARTIFICE), enemy(&HUNDREDFOLD_ARTIFICE_FLARE)],
             ..CHANGE
         }],
         ..PIECE

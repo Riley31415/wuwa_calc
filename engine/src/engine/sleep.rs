@@ -6,6 +6,18 @@ use super::time::Time;
 // How often what falls asleep may put others to sleep, or wake them, before it is left as it is.
 const MOST_ROUNDS: usize = 8;
 
+impl Ask {
+    fn rows(&self) -> Rows {
+        match self.what {
+            Asks::OnField | Asks::OffField => &[],
+            Asks::Any(rows) | Asks::Every(rows) | Asks::NoneOf(rows) | Asks::NotEvery(rows) => rows,
+        }
+    }
+    fn is_after(&self, effect: E) -> bool {
+        self.rows().iter().any(|row| effect.rows.contains(row))
+    }
+}
+
 impl Fight {
     // The team's: a bit for each of them it works for.
     fn works_for(&self, h: &Held) -> u32 {
@@ -16,7 +28,7 @@ impl Fight {
     }
     pub(super) fn has_all(&self, needs: &[Ask], effect: E, layer: usize, who: usize) -> bool {
         needs.iter().all(|Ask { what, of_giver }| {
-            let who = if *of_giver { self.source_of(effect).unwrap_or(who) } else { who };
+            let who = if *of_giver { self.source_in(layer, effect).unwrap_or(who) } else { who };
             let holds = |rows: Rows| self.holds_row(who, rows, layer);
             match what {
                 Asks::OnField => self.on_field == Some(who),
@@ -44,6 +56,7 @@ impl Fight {
     pub fn set_field(&mut self, to: Option<usize>) {
         self.on_field = to;
         if self.has_sleepers && self.settled_for != Some(to) {
+            self.settled_for = Some(to);
             self.settle(|sleeper| {
                 sleeper.sleeps.needs.iter().any(|ask| matches!(ask.what, Asks::OnField | Asks::OffField))
             });
@@ -54,17 +67,16 @@ impl Fight {
     }
     pub(super) fn stir_by(&mut self, effect: E) {
         if self.is_asked_after(effect) {
-            self.settle(|_| true);
+            self.settle(|sleeper| sleeper.sleeps.needs.iter().any(|ask| ask.is_after(effect)));
         }
     }
     // One just put up.
     pub(super) fn lay_down(&mut self, on: usize, effect: E) {
         self.has_sleepers = true;
         self.settled_for = self.settled_for.filter(|on| *on == self.on_field);
-        for need in effect.sleeps.needs {
-            if let Asks::Any(rows) | Asks::Every(rows) | Asks::NoneOf(rows) | Asks::NotEvery(rows) = need.what {
-                let new = rows.iter().filter(|row| !self.asked_after.contains(row)).copied().collect::<Vec<_>>();
-                self.asked_after.extend(new);
+        for row in effect.sleeps.needs.iter().flat_map(|need| need.rows()) {
+            if !self.asked_after.contains(row) {
+                self.asked_after.push(*row);
             }
         }
         let is_it = |h: &Held| h.layer == self.layer && std::ptr::eq(h.effect, effect);
@@ -88,9 +100,8 @@ impl Fight {
         }
     }
     // Puts to sleep and wakes whatever now has to: first of those that may, then of all where one did.
-    fn settle(&mut self, may: fn(E) -> bool) {
+    fn settle(&mut self, may: impl Fn(E) -> bool) {
         let (who, layer) = (self.who, self.layer);
-        self.settled_for = Some(self.on_field);
         for round in 0..MOST_ROUNDS {
             let mut is_settled = true;
             for on in 0..self.pools.len() {

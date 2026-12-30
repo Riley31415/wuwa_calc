@@ -66,7 +66,7 @@ static STANDARD_DEFENSE_PROTOCOL: Action = Action {
 static TARGETED_ACTION: Action = Action {
     input: Input::Skill,
     cast: Cast::Skill,
-    node: Node::Forte,
+    node: Node::Skill,
     plays: &[play(M1507, "1507301 AM_AttackSP2")],
     cast_position: Grounded,
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],

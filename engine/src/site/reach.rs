@@ -17,7 +17,7 @@ const BY_ITEM: [&str; 3] = ["src/resonators/", "src/weapons/", "src/echoes/"];
 const PAGES: [&str; 3] = ["src/site/", "src/main.rs", "src/wasm.rs"];
 const SOLVES: [&str; 3] = ["states", "kept", "reach"];
 // Macros whose every entry declares what it starts with.
-const DECLARING: [&str; 3] = ["loaded", "echoes", "readies_outro"];
+const DECLARING: [&str; 4] = ["loaded", "echoes", "readies_outro", "presses"];
 
 type Names = BTreeSet<String>;
 
@@ -263,8 +263,9 @@ impl Reach {
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
         let id = name.trim_end_matches(".json");
         match (folder, id) {
-            ("actions", _) => self.declare([format!("M{id}"), format!("K{id}")].into(), data(text.into())),
-            ("names", _) => self.declare([format!("M{id}")].into(), data(text.into())),
+            ("actions", _) => self.declare([format!("M{id}"), format!("K{id}"), id.into()].into(), data(text.into())),
+            ("names", _) => self.declare([format!("M{id}"), id.into()].into(), data(text.into())),
+            ("inputs" | "tags", _) if id != "shared" => self.declare([id.into()].into(), data(text.into())),
             ("buffs", _) => self.declare([format!("B{id}")].into(), data(text.into())),
             ("bullets", _) => self.declare([format!("F{id}")].into(), data(text.into())),
             ("passives", _) => self.declare([format!("P{id}")].into(), data(text.into())),

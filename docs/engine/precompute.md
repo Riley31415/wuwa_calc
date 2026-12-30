@@ -5,6 +5,8 @@ Every team solved ahead of time, so that a page only asks for what a visitor cha
 # a run
 `phrololab precompute <folder> [stamp] [kept solves]` solves every team of `TEAMS` in every state it differs in, and
 writes 19 files. It exits with 1 where a team has no valid build, and names the team and why.
+`phrololab precompute <folder> --states <state> ...` solves only the states named, by their files' names below, and
+writes those files and an `index.json`. nothing is kept or read then: a kept team is all its states.
 
 - a state (`State`) is one of the 9 costs of `COSTS`, with everybody's Matrix or without: how the site first shows a
   team at it. a team nobody has a Matrix in is solved without it alone

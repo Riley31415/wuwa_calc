@@ -244,7 +244,7 @@ static SUBLIME_IS_THE_SUN: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-const THUNDER_RAGE: Action = Action { name: named("Heavy - Thunder Rage").note("S6"), node: Node::Forte, ..ACTION };
+const THUNDER_RAGE: Action = Action { name: named("Heavy - Thunder Rage").note("S6"), node: Node::Normal, ..ACTION };
 const SPINSLASH_RAGE_PLAY: Play = Play { hits: &[SPINSLASH_HITS[1], SPINSLASH_HITS[3]], ..SPINSLASH_S6_PLAY };
 static SPINSLASH_RAGE: Action = Action { plays: &[SPINSLASH_RAGE_PLAY.apart()], ..THUNDER_RAGE };
 const UPPERCUT_RAGE_PLAY: Play =

@@ -164,16 +164,16 @@ const FROSTBURN_GEAR: [Effect; 5] = ranks!(R => {
     };
     static SELF_NO_MORE_CHAFE: Effect = Effect {
         name: "Frostburn: Self No More (chafe)",
-        rows: rows(&[buff(110048136)]),
+        rows: rows(&[buff(110048131), buff(110048136)]),
         duration: B21020086.lasts(110048136),
         stats: &[(Amp, [20.0, 25.0, 30.0, 35.0, 40.0][R], GLACIO_CHAFE)],
-        when: Trigger::Active,
+        sleeps: sleeps(&[GIVER_ON_FIELD]),
         ..BUFF
     };
     Effect {
         grants: &[Change {
             when: Trigger::Inflicts(&[&CHAFE]),
-            gives: &[own(&SELF_NO_MORE), own(&SELF_NO_MORE_CHAFE)],
+            gives: &[own(&SELF_NO_MORE), enemy(&SELF_NO_MORE_CHAFE)],
             ..CHANGE
         }],
         ..PIECE

@@ -299,7 +299,7 @@ static PILLARS_ALIGNED_SKILL: Action = Action {
     ..ILLUMINING
 };
 const IN_DOMINION: Action = Action { node: Node::Forte, holds: &[&MECHANISM_DOMINION], ..ACTION };
-const PILLARS_BASIC: Action = Action { input_priority: 3, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
+const PILLARS_BASIC: Action = Action { node: Node::Normal, input_priority: 3, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
 static PILLARS_ALIGNED1: Action = Action {
     plays: &[play(M1311, "13112201 AM_Skill_Attack01")],
     input_priority: 2,
@@ -320,6 +320,7 @@ static PILLARS_ALIGNED4: Action = Action {
     ..PILLARS_BASIC
 };
 static PILLARS_ALIGNED_DC: Action = Action {
+    node: Node::Normal,
     plays: &[play(M1311, "13112006 AM_Skill_Attack02_Child")],
     input_priority: 11,
     bullets: &[PILLAR_FLARE],
@@ -480,6 +481,7 @@ static PILLARS_FLARE: Action = Action {
 };
 static SOARING_PILLAR: Action = Action {
     name: named("Liberation - Soaring Pillar"),
+    node: Node::Liberation,
     field: true,
     plays: &[play(M1311, "13112404").apart()],
     ..ACTION

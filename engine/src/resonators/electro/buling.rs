@@ -146,6 +146,7 @@ static IN_SHADOW_THUNDER_STIRS: Action = Action {
 
 static LIBERATION_CD: Cooldown = K1307.cooldown(1307051);
 static HARMONY: Action = Action {
+    node: Node::Forte,
     plays: &[play(M1307, "1307051 AM_Burst01 c01fa921").first_hits(1)],
     input_priority: 1,
     holds: &[&YIN_YANG_BALANCE],

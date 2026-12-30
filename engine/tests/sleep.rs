@@ -117,3 +117,15 @@ fn what_ends_it_ends_it_asleep() {
     held.effect.end(&mut f, phase::CAST);
     assert_eq!(f.stacks_of(&LEFT_ON_SWAP), 0);
 }
+#[test]
+fn the_enemys_works_while_its_giver_has_what_it_asks() {
+    static MARK: Effect = Effect { sleeps: sleeps(&[GIVER_ON_FIELD]), ..STEADY };
+    let mut f = fight();
+    f.apply_on(f.enemy(), &MARK, 1);
+    let works = |f: &Fight| [0, 1, 2].map(|who| f.holds(who, &MARK));
+    assert_eq!(works(&f), [true; 3]);
+    f.set_field(Some(1));
+    assert_eq!(works(&f), [false; 3]);
+    f.set_field(Some(0));
+    assert_eq!(works(&f), [true; 3]);
+}

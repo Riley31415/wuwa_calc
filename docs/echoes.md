@@ -68,7 +68,8 @@ what each buff of a piece names (`docs/engine/data.md` # gear), and how its row 
   `P30.cooldown(31000030003)`
 - rows that one trigger gives together are one effect here, which names them all and reads the first
 - a state that ends a bullet at its end (`DestroyBullet`) has the time of what stands in that bullet: Frostburn's and
-  Blooming Jadehaven's auras
+  Blooming Jadehaven's auras. what such a bullet gives is on the target (110048131, 110058107): it amplifies the status
+  whoever dealt it, and works while its giver is on field (`GIVER_ON_FIELD`)
 - an echo's cooldown is its cast's, in the entry. one whose casts are written anew takes it from there
   (`casts[0].cooldown`)
 

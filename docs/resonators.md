@@ -59,6 +59,32 @@ beside this.
   an Intro (`Input::Intro`), an Outro or `SWAP` (`Input::SwapOut`) and a swap-in with no Intro (`Input::SwapIn`) keep an
   input of their own, for `input_priority`
 
+## presses made from the data
+Sanhua, Yinlin and Taoqi are written this way; the other kits still write every press by hand.
+- `presses!(1102);` in a kit file brings in every press the data has whole, by the handle `extract/data/names/` gives it.
+  the kit does not write those, and names them in rotations, hooks and `after` as if it did: `BA1`, `&BA3`. what makes
+  them, and when one is not whole, is `docs/engine/data.md` # presses
+- a press that needs something the data lacks (a hook, an `effect`, a shot) is a static of the kit built on the data's, with
+  only what is added or differs: `static ETERNAL_FROST: Action = Action { effect: ..., ..presses::ETERNAL_FROST };`. it
+  stands in for the data's: a generated press that names the handle names the kit's static. its name may differ from
+  the handle (`HA4_AFTER_INTRO` on `presses::HA4`). never build on one skill twice but for a form of the first
+- a press the data does not have whole is there only as `presses::X`, a const, with what is missing in a comment above
+  it: `// the kit's to say: ...`, and its other forms as comments below, in `engine/target/<profile>/build/phrololab-*/out/presses/<id>.rs`. the kit takes it as it is
+  (`static HA: Action = presses::HA;`) or writes over what is wrong
+- what a state the game asks for is in the kit is said once, for every press that asks it. a tag, a buff or a skill's next stage is found
+  by the `rows` of the kit's effects. where that finds none, behind the id: `presses!(1302, tag(645608518): never)`. it reads
+  `<what the data asks>: <what it is here>`. on the left `tag(..)`, `buff(..)`, `skill(..)`, `form(<blueprint>)` or the text the comment has;
+  on the right an effect's name, `Need::Least(Forte1, 100.0)`, `always` or `never`. a `skill(..): never` is not made at all
+- a state nothing here can bring about is a join as well: `aiming: never`, or `tag(..): never` for a Sequence whose hits the kit writes
+- each way a press comes in has a handle of its own (`docs/engine/data.md` # presses): a rotation names the way it plays
+- `node` is the game's link of the skill to its talent. a kit whose hit reads another writes `node`, and why in `docs/kits.md`
+- a default all its presses share, such as `renames`, goes there too: `presses!(1407, ..CIACCONA_ACTION)`
+- the kit still writes the Outro, the Tune Break, a hit from the field, and which Intro is hers where the data has several
+- moving a kit onto it: `extract/engine/generated.py list <id>` has the joins to say and what differs. write what the `kits`
+  command says before and after, and hold them against each other with its `compare`: `made` and the conditions of every press.
+  a press the generator calls whole can still differ from the one written by hand, which is then a question for the game
+- `tests/rows.rs` refuses a press that such a kit writes by hand, or takes as it is, where the data has it whole
+
 ## conditions
 - a cast's condition is its condition fields, all of them met: `after`, `after_casts`, `cast_position`
   (`docs/rotations.md` # chains and positions), `holds`, `lacks`, and `needs`: `Need::Least(bar, n)` and

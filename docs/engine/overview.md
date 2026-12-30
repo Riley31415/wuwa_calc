@@ -30,6 +30,7 @@ in `engine/`:
 | `src/weapons/`, `src/echoes/` | weapons by type; echoes and sonata sets by region, main stats and substats |
 | `src/solve/` | the build search, and what a fight scores: the table after |
 | `build.rs` | turns `actions/`, `names/`, `buffs/`, `passives/` and `bullets/` of `extract/data/` into tables at compile time, makes `resonator!` from what the kits declare, and keeps the sources' text for the precompute (`docs/engine/data.md`) |
+| `build/` | what `build.rs` makes a kit's presses with (`docs/engine/data.md` # presses) |
 | `src/buffs.rs` | what a kit takes from `extract/data/buffs/`, and a piece of gear from its entry's `rows` |
 | `src/bullets.rs` | what it takes from `extract/data/bullets/`: how long a bullet lives, when it hits and fires others |
 | `src/cooldowns.rs` | what they take from `extract/data/passives/` and an entry's `passives`, and of a skill from `actions/`: cooldowns, charges, the next stage's window |
@@ -78,7 +79,8 @@ cargo run --release -- bench builds.txt 20       # how long a team takes, over 2
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
 cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/look.py, extract/engine/check.py and inputcheck.py
 cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
-                                                 # folder too, only those not kept there (docs/engine/precompute.md)
+                                                 # folder too, only those not kept there. `--states <state> ...` for only some
+                                                 # (docs/engine/precompute.md)
 cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 ```
 
@@ -96,7 +98,7 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 
 # tests
 all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second
-time). 30 of them:
+time). 34 of them:
 
 | file | what it holds the engine to |
 | --- | --- |

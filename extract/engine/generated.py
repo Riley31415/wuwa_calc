@@ -1,0 +1,430 @@
+"""Holds each press of the kits against the one that build.rs makes of the data (docs/engine/data.md # presses): what a kit gains by
+`presses!`, and what its mover has to say or settle.
+
+    python -I extract/engine/generated.py count [--top N]        # presses whole and not over all kits, and what stops the rest
+    python -I extract/engine/generated.py list [id ...]          # by kit: the joins to say, and every difference (kit / game). no id: with
+                                                                 # the ranking, the kits already moved left out
+    python -I extract/engine/generated.py compare <before> <after> [id ...]   # two answers of the `kits` command, field by field: what
+                                                                 # moving a kit changed. `made` is what a fight plays
+    python -I extract/engine/generated.py clean                  # deletes the copy and its build
+
+`count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
+folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default 4). They print, and write
+nothing in the repo. "With the joins" is the most the joins can give: a state said may still differ from the kit's."""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zlib
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+SCRATCH = Path(tempfile.gettempdir()) / "phrololab_generated" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
+
+
+def swap(path, *pairs):
+    text = path.read_text(encoding="utf-8")
+    for old, new in pairs:
+        assert old in text, (path, old)
+        text = text.replace(old, new, 1)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+def make(to):
+    """The copy: each kit file given a module `counted` of all the generator makes for it, and `kits` told to print them."""
+    shutil.rmtree(to, ignore_errors=True)
+    shutil.copytree(ROOT / "engine", to / "engine", ignore=shutil.ignore_patterns("target"))
+    shutil.copytree(ROOT / "extract/data", to / "extract/data")
+    root = to / "engine"
+    rows = []
+    for file in sorted((root / "src/resonators").glob("*/*.rs")):
+        text = file.read_text(encoding="utf-8")
+        got = re.search(r"resonator!\((\d+)", text)
+        played = Counter(re.findall(r"\bM(\d{4,5})\b|presses!\((\d{4,5})", text))
+        if not played or not got: continue
+        own = "".join(max(played, key=played.get))
+        if not (to / f"extract/data/inputs/{own}.json").exists(): continue
+        text += ("\n#[allow(dead_code, unused_imports)]\npub(crate) mod counted {\n    use super::*;\n"
+                 f'    include!(concat!(env!("OUT_DIR"), "/counted/{own}.rs"));\n}}\n')
+        file.write_text(text, encoding="utf-8", newline="\n")
+        rows.append(f"({got[1]}, crate::resonators::{file.parent.name}::{file.stem}::counted::ALL)")
+    for file in (root / "src/resonators").rglob("mod.rs"):
+        file.write_text(re.sub(r"^mod ", "pub(crate) mod ", file.read_text(encoding="utf-8"), flags=re.M), encoding="utf-8", newline="\n")
+    swap(root / "build.rs",
+        ("        let mut actions = of(\"Action\", |_| true);", "        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + text.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../extract/data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, &text, &resonators[data_id][\"forte\"]);\n        }\n        let mut actions = of(\"Action\", |_| true);"),
+        ("fn main() {", '''fn counted(id: &str, text: &str, caps: &Value) {
+    let mut code = String::new();
+    for part in text.split("/*") {
+        code += part.split_once("*/").map_or(part, |(_, after)| after);
+    }
+    let text = code.as_str();
+    let mut kit = Kit::read(text);
+    if kit.base.is_none() {
+        kit.base = kit.renaming();
+    }
+    let of = |folder: &str| data(format!("{folder}/{id}.json"));
+    let (plays, inputs, names, tags) = (of("actions"), of("inputs"), of("names"), of("tags"));
+    let maker = Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, caps }, &kit);
+    let (mut out, mut all) = (String::new(), String::new());
+    for (group, skill) in maker.shared() {
+        writeln!(out, "pub static COOLDOWN_{group}: Cooldown = crate::cooldowns::K{id}.cooldown({skill});").unwrap();
+    }
+    let local = |code: String| {
+        let mut parts = code.split("super::");
+        let mut out = parts.next().unwrap().to_string();
+        for part in parts {
+            let name = part.split(|c: char| !c.is_alphanumeric() && c != '_').next().unwrap();
+            let is_item = |line: &str| {
+                let line = line.trim_start_matches("pub ").trim_start_matches("pub(crate) ");
+                ["static", "const"].iter().any(|word| line.starts_with(&format!("{word} {name}: ")))
+            };
+            out += if text.lines().any(is_item) { "super::" } else { "" };
+            out += part;
+        }
+        out
+    };
+    for made in maker.made() {
+        let (handle, code) = (&made.handle, local(if made.unsaid.iter().any(|of| of.starts_with("its handle")) { made.code.replace("on_input(&super::", "on_input(&").replace("form_of: Some(&super::", "form_of: Some(&") } else { made.code.clone() }));
+        writeln!(out, "pub static {handle}: Action = Action {{ {code} }};").unwrap();
+        writeln!(all, "({handle:?}, {}, {:?}, &{handle}),", made.skill, made.unsaid.join("; ")).unwrap();
+    }
+    writeln!(out, "pub static ALL: &[(&str, i64, &str, &Action)] = &[{all}];").unwrap();
+    let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join("counted");
+    fs::create_dir_all(&to).unwrap();
+    fs::write(to.join(format!("{id}.rs")), out).unwrap();
+}
+
+fn main() {'''))
+    swap(root / "build/kit.rs", ("    pub fn declared(", '''    pub fn renaming(&self) -> Option<String> {
+        let of = self.items.iter().find(|item| !item.is_static && item.name.ends_with("_ACTION") && item.field("renames").is_some());
+        of.map(|item| item.name.clone())
+    }
+    pub fn declared('''))
+    kits = root / "src/site/kits.rs"
+    swap(kits, ('                "presses": pressed(&all, r, &all),', '''                "counted": counted(r),
+                "presses": pressed(&all, r, &all),'''),
+        ("// Every press that hits, for", '''static COUNTED: &[(u32, &[(&str, i64, &str, &Action)])] = &[''' + ", ".join(rows) + '''];
+fn counted(r: &Resonator) -> Value {
+    let Some((_, all)) = COUNTED.iter().find(|(id, _)| *id == r.id) else { return json!([]) };
+    let press = |a: &'static Action| std::panic::catch_unwind(|| a.press()).ok();
+    let presses: Vec<P> = all.iter().filter_map(|(.., a)| press(a)).collect();
+    all.iter().map(|(handle, skill, unsaid, a)| {
+        let of = press(a).map(|p| asked(p, r, &presses));
+        json!({ "handle": handle, "skill": skill, "unsaid": unsaid, "also": a.also.iter().map(|input| format!("{input:?}")).collect::<Value>(), "press": of })
+    }).collect()
+}
+
+// Every press that hits, for'''))
+
+
+def answered(again, cores):
+    file = SCRATCH / "kits.json"
+    if not again:
+        make(SCRATCH / "tree")
+        flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
+        args = ["cargo", "run", "--quiet", "--jobs", str(cores), "--target-dir", str(SCRATCH / "target"), "--", "kits"]
+        env = {**os.environ, "CARGO_PROFILE_DEV_DEBUG": "0", "RUSTFLAGS": "-Awarnings"}
+        done = subprocess.run(args, cwd=SCRATCH / "tree/engine", env=env, stdout=subprocess.PIPE, creationflags=flags)
+        if done.returncode:
+            sys.exit("the copy did not build or run: its error is above")
+        file.write_bytes(done.stdout)
+    return json.loads(file.read_text(encoding="utf-8"))["kits"]
+
+
+def skills(press): return {int(p.split()[0]) for p in press["plays"] if p.split()[0].isdigit()}
+def names(of): return sorted("+".join(p["plays"]) or p["name"] for p in of)
+def states(of): return sorted("+".join(map(str, e["rows"])) or e["name"] for e in of)
+FRAMES = ["chainFrame", "breakPoint", "endSkill", "fieldFrames", "qteFrames", "castPriority", "animPriority", "clearsBreak", "blocks", "timestop", "motionStop"]
+DEALT = ["mv", "scaling", "type", "subtype", "element"]
+
+def montages(press, of=None):
+    out = [p.replace(" midair", "") for p in press["plays"] if "Loop" not in p]
+    # What a run-up of the generated one adds is told by its frames.
+    return out[-len(montages(of)):] if of and montages(of) else out
+def levels(of):
+    out = []
+    for frame, level in of:
+        if not out or out[-1][1] != level: out.append([frame, level])
+    return out
+def differences(kit, gen, added_by=None):
+    """What the kit's press has otherwise than the generated one: (cause, field) each."""
+    out = []
+    added_by = [] if added_by is None else added_by
+    a, b = kit["made"], gen["made"]
+    a, b = ({**x, "animPriority": levels(x["animPriority"])} for x in (a, b))
+    alike = lambda f: a[f] == b[f] or f == "animPriority" and [x for x in a[f] if x[0]] == [x for x in b[f] if x[0]]
+    if montages(kit) != montages(gen, kit) and not (len(a["shots"]) == len(b["shots"]) and all(x["at"] == y["at"] and x["mv"] == y["mv"] for x, y in zip(a["shots"], b["shots"])) and all(map(alike, FRAMES))):
+        out.append(("other montages of the skill", f"{kit['plays']} / {gen['plays']}"))
+    if kit["cast"] != gen["cast"]: out.append(("cast", f"{kit['cast']} / {gen['cast']}"))
+    if a["node"] != b["node"]: out.append(("node", f"{a['node']} / {b['node']}"))
+    if a["renames"] != b["renames"]: out.append(("renames", str(a["renames"])))
+    frames = [f for f in FRAMES if a[f] != b[f]]
+    if frames: out.append(("frames by hand", ", ".join(f"{f} {a[f]} / {b[f]}" for f in frames)))
+    markers = lambda of: [x for x in of["shots"] if x["mv"] or x["scaling"] and x["type"]]
+    own = lambda x, y: {k: v for k, v in x.items() if k not in y and not k.startswith(("Concerto", "Energy", "Stamina", "Offtune"))}
+    plain = lambda x, y: {k: v for k, v in x.items() if k not in own(x, y)}
+    more = len(markers(a)) == len(markers(b)) and len(b["shots"]) == len(markers(b)) != len(a["shots"])
+    mine = a["shots"]
+    a = {**a, "shots": markers(a) if more else mine}
+    if more: added_by.append("a marker or a gain of its own among the hits")
+    if len(a["shots"]) == len(b["shots"]):
+        shots = [{**x, "gives": plain(x["gives"], y["gives"])} for x, y in zip(a["shots"], b["shots"])]
+        if shots != a["shots"]: added_by.append("a bar of its own on a hit")
+        a = {**a, "shots": shots}
+    if own(a["gives"], b["gives"]):
+        added_by.append("a bar of its own at the cast")
+        a = {**a, "gives": plain(a["gives"], b["gives"])}
+    if len(a["shots"]) != len(b["shots"]): out.append(("hits", f"{len(a['shots'])} / {len(b['shots'])}"))
+    else:
+        for x, y in zip(a["shots"], b["shots"]):
+            if x["at"] != y["at"] or x["commit"] != y["commit"]: out.append(("hits", "at")); break
+        if any(x[f] != y[f] for x, y in zip(a["shots"], b["shots"]) for f in DEALT): out.append(("what a hit deals", ""))
+        if any(x["gives"] != y["gives"] for x, y in zip(a["shots"], b["shots"])): out.append(("bars given", "on a hit"))
+    if a["gives"] != b["gives"] or a["empties"] != b["empties"]: out.append(("bars given", f"at the cast {a['gives']} / {b['gives']}"))
+    if a["stamina"] != b["stamina"] or a["staminaRate"] != b["staminaRate"]: out.append(("stamina by hand", ""))
+    x, y = a["cooldown"], b["cooldown"]
+    if bool(x) != bool(y) or x and any(x[f] != y[f] for f in ("seconds", "charges", "upgrade")): out.append(("cooldown", f"{x} / {y}"))
+    if a["subcast"] != b["subcast"]: out.append(("subcast", a["subcast"]))
+    if a["pace"] != b["pace"]: out.append(("pace", a["pace"]))
+    if set(a["is"]) - set(b["is"]): out.append(("field", str(a["is"])))
+    at = lambda of: of["position"] if of["position"] != "Any" else "Grounded"
+    if at(kit) != at(gen): out.append(("where it is pressed", f"{kit['position']} / {gen['position']}"))
+    end = lambda of: of["ends"] if of["ends"] != "Any" else at(of)
+    if end(kit) != end(gen): out.append(("where it ends", f"{end(kit)} / {end(gen)}"))
+    if names(kit["after"]) != names(gen["after"]) or sorted(kit["afterCasts"]) != sorted(gen["afterCasts"]):
+        out.append(("what it comes after", f"{names(kit['after'])} / {names(gen['after'])}"))
+    if (states(kit["holds"]), states(kit["lacks"])) != (states(gen["holds"]), states(gen["lacks"])):
+        out.append(("states asked", f"{states(kit['holds'])} {states(kit['lacks'])} / {states(gen['holds'])} {states(gen['lacks'])}"))
+    if sorted(map(str, kit["needs"])) != sorted(map(str, gen["needs"])): out.append(("bars asked", f"{kit['needs']} / {gen['needs']}"))
+    return out
+ASKS = ("states asked", "bars asked", "what it comes after", "where it is pressed", "unsaid: comes in more ways than one", "unsaid: its place among the others of its input")
+PLAYED = ("hits", "what a hit deals", "bars given", "frames by hand", "stamina by hand", "cooldown", "where it ends", "cast", "node", "unsaid: which of its montages it plays")
+UNREAD = ("tag", "count", "buff", "skill", "forteN", "form", "unread", "one of several states", "aiming", "moving", "above", "gauge")
+def rooted(causes):
+    """Without what only follows from another cause: a state that is not joined leaves its press short of it, another montage has other hits."""
+    out = []
+    for cause, why in causes:
+        word = re.sub(r"\(.*", "", cause.removeprefix("unsaid: ").removeprefix("no "))
+        out.append((f"a state of the game with no join: {word}", why) if cause.startswith("unsaid: ") and word in UNREAD else (cause, why))
+    kinds = {c for c, _ in out}
+    if any(c.startswith("a state of the game") for c in kinds): out = [x for x in out if x[0] not in ASKS]
+    if "other montages of the skill" in kinds: out = [x for x in out if x[0] not in PLAYED]
+    return out
+def added(kit, gen):
+    a, b = kit["made"], gen["made"]
+    return a["hooks"] != b["hooks"] or a["effect"] != b["effect"] or any(x["hooks"] for x in a["shots"])
+
+
+def pressed(kit):
+    for press in kit["presses"]:
+        if skills(press) and press["input"] not in ("Dodge", "PerfectDodge", "TuneBreak"):
+            yield press
+
+
+def matched(kit):
+    """Each press of the kit with the generated one that is most like it, or None."""
+    for press in pressed(kit):
+        near = [g for g in kit["counted"] if g["press"] and press["input"] in [g["press"]["input"], *g["also"]]
+                and skills(press) & (skills(g["press"]) | {g["skill"]})]
+        like = lambda g: (montages(press) != montages(g["press"], press), len(differences(press, g["press"])), len(g["unsaid"]))
+        yield press, min(near, key=like) if near else None
+
+
+def is_made(kit, press):
+    return any(g["press"] and skills(press) & skills(g["press"]) for g in kit["counted"])
+
+
+def stopped(kit, press, gen):
+    """Why the press is not whole, and what the kit adds to it."""
+    adds = []
+    if not gen:
+        return [("the generator gives it on no such input" if is_made(kit, press) else "the inputs never give the skill", "")], adds
+    causes = differences(press, gen["press"], adds)
+    causes += [("unsaid: " + re.sub(r"forte\d", "forteN", re.sub(r"\(.*", "", said)), said) for said in gen["unsaid"].split("; ") if said]
+    if added(press, gen["press"]):
+        adds.append("a hook or an effect")
+    return rooted(causes), adds
+
+
+def count(kits, top):
+    tally, alone, states, by_kit = Counter(), Counter(), Counter(), {}
+    for kit in filter(lambda kit: kit["counted"], kits.values()):
+        mine = by_kit[kit["name"]] = Counter()
+        for press, gen in matched(kit):
+            causes, adds = stopped(kit, press, gen)
+            kinds = {cause for cause, _ in causes}
+            mine["not whole" if kinds else "whole but for what the kit adds" if adds else "whole"] += 1
+            tally.update(kinds)
+            if len(kinds) == 1:
+                alone.update(kinds)
+    print(len(by_kit), "kits:", dict(sum(by_kit.values(), Counter())))
+    print("\npresses it stops, presses it alone stops")
+    for cause, n in tally.most_common(top):
+        print(f"{n:5} {alone[cause]:5}  {cause}")
+    print()
+    for name, mine in sorted(by_kit.items(), key=lambda of: of[1]["not whole"] / of[1].total()):
+        print(f"{name:18}", dict(mine))
+
+
+JOIN = "a state of the game with no join: "
+HAND = {"unsaid: which Intro the game casts", "unsaid: which of its montages it plays", "unsaid: its cast", "unsaid: its handle, which the kit has for another press", "subcast", "field"}
+short = lambda s, n=170: s if len(s) <= n else s[:n - 3] + "..."
+eff = lambda es: {e["name"] or "+".join(map(str, e["rows"])) for e in es}
+labels = lambda of: sorted({"/".join(sorted({p.split(" ")[0] for p in x["plays"]})) + " " + x["name"] if x["plays"] else x["name"] for x in of})
+bars = lambda x, y: ", ".join(f"{b} {x.get(b, 0)} / {y.get(b, 0)}" for b in sorted({*x, *y}) if x.get(b, 0) != y.get(b, 0))
+def token(u): return u.removeprefix("no ").strip()
+
+
+def section(id, kit):
+    tags = json.loads((ROOT / f"extract/data/tags/{id}.json").read_text(encoding="utf-8"))
+    rows, asks, extra, missing, hand, fields = [], defaultdict(list), [], [], [], defaultdict(list)
+    n = Counter()
+    for press, gen in matched(kit):
+        n["all"] += 1
+        if not gen:
+            also = is_made(kit, press)
+            hand.append(f"`{press['item']}` ({press['input']}): " + ("made, but on another input" if also else "no input gives") + f" {press['plays'][-1]}")
+            n["by hand"] += 1
+            continue
+        said = [u for u in gen["unsaid"].split("; ") if u]
+        causes, _ = stopped(kit, press, gen)
+        kinds = {c for c, _ in causes}
+        open_ = {c for c in kinds if not c.startswith(JOIN)}
+        n["whole"] += not kinds
+        n["after"] += not open_
+        n["alone"] += bool(kinds) and not open_
+        kit_holds, gen_holds = eff(press["holds"]), eff(gen["press"]["holds"])
+        kit_lacks, gen_lacks = eff(press["lacks"]), eff(gen["press"]["lacks"])
+        tokens = [u for u in said if re.sub(r"\(.*", "", token(u)) in UNREAD]
+        for u in tokens: asks[token(u)].append((press, u.startswith("no "), kit_holds - gen_holds, kit_lacks - gen_lacks, [x for x in press["needs"] if x not in gen["press"]["needs"]]))
+        for c, why in causes:
+            if c.startswith(JOIN): continue
+            if c in HAND or c.startswith("unsaid"): hand.append(f"`{press['item']}`: {c.removeprefix('unsaid: ')}" + (f" ({short(why, 90)})" if c == "subcast" or c == "field" else ""))
+            elif c == "states asked":
+                a = [f"asks {', '.join(sorted(kit_holds - gen_holds))}"] if kit_holds - gen_holds else []
+                a += [f"refuses {', '.join(sorted(kit_lacks - gen_lacks))}"] if kit_lacks - gen_lacks else []
+                b = [f"asks {', '.join(sorted(gen_holds - kit_holds))}"] if gen_holds - kit_holds else []
+                b += [f"refuses {', '.join(sorted(gen_lacks - kit_lacks))}"] if gen_lacks - kit_lacks else []
+                extra.append(((" and ".join(a) and "kit " + " and ".join(a)), (" and ".join(b) and "game " + " and ".join(b)), press["item"]))
+            elif c == "what it comes after":
+                a, b = set(labels(press["after"])), set(labels(gen["press"]["after"]))
+                cut = lambda s: ", ".join(sorted(s)[:5]) + (f" and {len(s) - 5} more" if len(s) > 5 else "") or "nothing more"
+                fields[c].append(f"`{press['item']}`: " + ("kit asks for none; game's: " + cut(b) if not a else "game asks for none; kit's: " + cut(a) if not b else f"only the kit: {cut(a - b)}; only the game: {cut(b - a)}"))
+            elif c == "bars given":
+                x, y = press["made"], gen["press"]["made"]
+                if why == "on a hit":
+                    at = [f"hit {i}: " + bars(k["gives"], g["gives"]) for i, (k, g) in enumerate(zip(x["shots"], y["shots"]), 1) if bars(k["gives"], g["gives"])]
+                    fields[c].append(f"`{press['item']}`: " + short("; ".join(at), 200))
+                else:
+                    said_ = [bars(x["gives"], y["gives"])] + ([f"empties {x['empties'] or 'nothing'} / {y['empties'] or 'nothing'}"] if x["empties"] != y["empties"] else [])
+                    fields[c].append(f"`{press['item']}`: at the cast " + ", ".join(s for s in said_ if s))
+            else: fields[c].append(f"`{press['item']}`: {short(why, 200) if why else 'see it'}")
+    # joins
+    out = [f"## {kit['name']} ({id})", f"{n['all']} presses of the data's: {n['whole']} whole now, {n['after']} once the joins are said, {n['by hand']} that no input gives here.", ""]
+    if asks:
+        out += ["**Joins to say**", "", "| the data asks | the game's name, and what gives it | asked by | likely the kit's |", "| --- | --- | --- | --- |"]
+        everything = list(matched(kit))
+        for u, got in sorted(asks.items(), key=lambda x: -len(x[1])):
+            m = re.search(r"-?\d+", u)
+            tag = tags.get(m[0], {}) if m and u.startswith(("tag", "count")) else {}
+            who = "; ".join(f"{k} " + ", ".join(list(map(str, tag[k]))[:4]) + (f" and {len(tag[k]) - 4} more" if len(tag[k]) > 4 else "") if not isinstance(tag[k], str) else f"{k} {tag[k]}" for k in ("skills", "plays", "added", "cooldowns", "buffs", "abilities", "blueprints", "code", "elsewhere") if tag.get(k))
+            votes, total = Counter(), Counter()
+            for press, no, holds, lacks, needs in got:
+                for e in lacks if no else holds: votes[e] += 1
+                for x in needs: votes[f"`{x[0]} {x[1]} {x[2]}`"] += 1
+            for press, gen in everything:
+                if not gen: continue
+                for e in eff(press["holds"]) | eff(press["lacks"]): total[e] += 1
+                for x in press["needs"]: total[f"`{x[0]} {x[1]} {x[2]}`"] += 1
+            best = sorted(votes, key=lambda e: -2 * votes[e] / (len(got) + total[e]))[:2]
+            likely = ", ".join(f"{e} ({votes[e]} of {len(got)})" for e in best) or ("`never`, if nothing of the kit's gives it" if tag and not who or set(tag) == {"name", "elsewhere"} else "no state of the kit's: look it up")
+            items = sorted({p["item"] for p, *_ in got})
+            out.append(f"| `{u}` | {tag.get('name', '')}{': ' if who and tag.get('name') else ''}{short(who, 200)} | {', '.join(items[:4])}{f' and {len(items) - 4} more' if len(items) > 4 else ''} | {likely} |")
+        out.append("")
+    if extra:
+        by = defaultdict(list)
+        for a, b, item in extra: by[a, b].append(item)
+        out += ["**States one side asks and the other does not** (no join missing on these)", ""]
+        out += [f"- {'; '.join(x for x in key if x)}: {', '.join(f'`{i}`' for i in dict.fromkeys(items))}" for key, items in sorted(by.items(), key=lambda x: -len(x[1]))] + [""]
+    if fields:
+        out += ["**Where the kit and the data differ** (kit / game)", ""]
+        for c, lines in fields.items():
+            out += [f"- {c}:"] + [f"  - {line}" for line in dict.fromkeys(lines)]
+        out.append("")
+    if hand: out += ["**By hand, or to settle**", ""] + [f"- {line}" for line in dict.fromkeys(hand)] + [""]
+    return "\n".join(out), (n["after"] / n["all"], n["whole"] / n["all"], id, kit["name"], n, len(asks), len(extra), len(hand))
+
+
+def listed(kits, ids):
+    moved = set()
+    for file in (ROOT / "engine/src/resonators").glob("*/*.rs"):
+        moved |= set(re.findall(r"^presses!\((\d+)", file.read_text(encoding="utf-8"), re.M))
+    wanted = [id for id, kit in kits.items() if kit["counted"] and (id in ids if ids else id not in moved)]
+    made = sorted((section(id, kits[id]) for id in wanted), key=lambda of: of[1][:3], reverse=True)
+    if not ids:
+        print("## Ranking\n\n| | kit | presses | whole now | with the joins | no input gives | joins to say | state differences | by hand or to settle |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        for i, (score, _, id, name, n, joins, extra, hand) in enumerate((of for _, of in made), 1): print(f"| {i} | {name} ({id}) | {n['all']} | {n['whole']} | {n['after']} ({score:.0%}) | {n['by hand']} | {joins} | {extra} | {hand} |")
+        print()
+    print("\n".join(text for text, _ in made))
+
+
+def flat(of, above=""):
+    out = {}
+    for key, value in of.items():
+        out.update(flat(value, f"{above}{key}.") if isinstance(value, dict) else {above + key: value})
+    return out
+
+
+def compare(before, after, ids):
+    n = 0
+    a, b = (json.loads(Path(file).read_text(encoding="utf-8"))["kits"] for file in (before, after))
+    def rows(presses):
+        out = {}
+        for press in presses:
+            key = f"{press['item']} {press['input']}"
+            while key in out:
+                key += "'"
+            out[key] = press
+        return out
+    for id in (id for id in a if id in b and (not ids or id in ids)):
+        for part in ("presses", "played"):
+            x, y = rows(a[id][part]), rows(b[id][part])
+            for key in [*x, *(key for key in y if key not in x)]:
+                if key not in x or key not in y:
+                    print(id, part, "gone" if key in x else "new", key, (x.get(key) or y[key])["plays"])
+                    n += 1
+                    continue
+                p, q = flat(x[key]), flat(y[key])
+                for field in sorted(field for field in p.keys() | q.keys() if p.get(field) != q.get(field)):
+                    was, now = (json.dumps(of.get(field), ensure_ascii=False)[:160] for of in (p, q))
+                    print(id, key, field, was, "->", now)
+                    n += 1
+    print(n, "differences")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["count", "list", "compare", "clean"])
+    parser.add_argument("of", nargs="*")
+    parser.add_argument("--again", action="store_true")
+    parser.add_argument("--cores", type=int, default=4)
+    parser.add_argument("--top", type=int)
+    args = parser.parse_args()
+    if args.command == "clean":
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+        print("deleted", SCRATCH)
+    elif args.command == "compare":
+        compare(args.of[0], args.of[1], args.of[2:])
+    elif args.command == "count":
+        count(answered(args.again, args.cores), args.top)
+    else:
+        listed(answered(args.again, args.cores), args.of)
+
+
+if __name__ == "__main__":
+    main()

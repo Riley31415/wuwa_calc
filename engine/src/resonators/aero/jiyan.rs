@@ -121,6 +121,7 @@ const EMERALD_STORM: Action = Action {
 static PRELUDE: Action =
     Action { plays: &[play(M1404, "1404300 AM_BurstStart")], cast_position: Grounded, ..EMERALD_STORM };
 static FINALE: Action = Action {
+    node: Node::Forte,
     plays: &[play(M1404, "1404304 AM_Burst_Attack04")],
     input_priority: 1,
     needs: &[Need::Least(Forte1, 30.0)],

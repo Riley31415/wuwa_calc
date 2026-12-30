@@ -52,6 +52,20 @@ impl Resonator {
 // `resonator!(id, name)`: a kit's `INHERENT_1` and `_2`, its `S1` to `S6` and every `Action` it declares, by `build.rs`.
 include!(concat!(env!("OUT_DIR"), "/kits.rs"));
 pub(crate) use resonator;
+// `presses!(id)`: every press the data has whole, by its handle, but for those the kit declares; what of the data one of
+// these is built on is `presses::<handle>`. Behind the id, what a state the data asks for is in the kit.
+macro_rules! presses {
+    ($id:literal $($said:tt)*) => {
+        #[allow(dead_code, unused_imports)]
+        mod presses {
+            use super::*;
+            include!(concat!(env!("OUT_DIR"), "/presses/", $id, ".rs"));
+        }
+        #[allow(unused_imports)]
+        use presses::*;
+    };
+}
+pub(crate) use presses;
 // What every resonator has of its own.
 pub const INNATE: &[StatLine] = &[
     (Stat::CritRate, 5.0, ANY),

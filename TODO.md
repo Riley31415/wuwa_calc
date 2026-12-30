@@ -19,7 +19,6 @@ better toolchain for exporting data to tables, or directly to rust?
 
 loop 3/4 fast path
 
-
 #
 clean up action fields
 clean up Effect fields

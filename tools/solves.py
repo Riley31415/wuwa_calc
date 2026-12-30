@@ -1,7 +1,10 @@
-"""What a change to the engine, a kit or the data moves: every team solved before and after, and compared.
+"""What a change to the engine, a kit or the data moves: every team solved before and after at s0r1 and
+s6r5, each with everybody's Matrix and without, and compared.
 
     python tools/solves.py base            # before the change: the tree as it is, copied, built and solved
     python tools/solves.py base --head     # or the last commit, where the change is already made
+    python tools/solves.py base --states all              # in every state of the precompute, not those four
+    python tools/solves.py base --states s6r5mdps,s2r1mdps_mx  # or in the ones named
     python tools/solves.py diff [--top 20] # after: the tree built and solved, then what moved, by how much, and both CPU times
     python tools/solves.py diff --keep     # then the tree it measured is the before of the next change, with no `base` in between
     python tools/solves.py keep            # the same afterwards, once `trace` or `casts` has shown why it moved
@@ -11,11 +14,13 @@
     python tools/solves.py teams <name> ...      # the numbers of the teams those resonators are all in, once a side is built
     python tools/solves.py clean           # deletes the copy, its build and every answer (docs: scratch builds are deleted)
 
-<team> is its number in `diff`'s list, [state] a file of the precompute (default `default`). `casts` leaves out
-a cast that is as far behind the other side's as the one before it; --top N: its lines too (default 40). --cores N: how many processors
-to use (default all but 4), at below-normal priority. It works on the repo it is in, so a copy of the repo measures itself;
-everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it: the tree can
-be edited once `diff` is done. The tree itself is built in engine/target."""
+<team> is its number in `diff`'s list, [state] one that was solved (default `default`). a state is named as its file of
+the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves those its
+before has, so `--states` is for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
+before it; --top N: its lines too (default 40). --cores N: how many processors to use (default all but 4), at
+below-normal priority. It works on the repo it is in, so a copy of the repo measures itself; everything it makes is
+outside the repo, in the folder `clean` names, a copy of each side's sources and program among it: the tree can be
+edited once `diff` is done. The tree itself is built in engine/target."""
 import argparse
 import contextlib
 import ctypes
@@ -34,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_solves" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
 TREE, OUT = ({side: SCRATCH / f"{start}{side}" for side in ("base", "work")} for start in ("", "out_"))
 EXE = "phrololab.exe" if os.name == "nt" else "phrololab"
+STATES = ("default", "default_mx", "s6r5", "s6r5_mx")
 STEPS = (0.0001, 0.001, 0.01, 0.03)
 
 
@@ -79,28 +85,35 @@ def copied(which: str) -> None:
         shutil.copytree(ROOT / folder, TREE[which] / folder, ignore=shutil.ignore_patterns("target"), copy_function=shutil.copy)
 
 
-def solved(built_exe: Path, which: str) -> None:
+def states_of(which: str) -> list[str]:
+    return sorted(path.stem for path in OUT[which].glob("*.json") if path.name != "index.json")
+
+
+def solved(built_exe: Path, which: str, states: list[str]) -> None:
     exe = Path(shutil.copy(built_exe, TREE[which] / EXE))
     shutil.rmtree(OUT[which], ignore_errors=True)
     start = time.time()
-    process = subprocess.Popen([str(exe), "precompute", str(OUT[which]), "harness"], cwd=TREE[which] / "engine",
+    named = ["--states", *states] if states else []
+    process = subprocess.Popen([str(exe), "precompute", str(OUT[which]), *named], cwd=TREE[which] / "engine",
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
     said = process.communicate()[0].splitlines()
     cpu = cpu_seconds(process)
     if process.returncode:
         print("\n".join(said[-12:]))
+    if process.returncode > 1:
+        sys.exit(f"{which}: not solved")
     (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": time.time() - start}))
     print(f"{which}: {said[-1] if said else ''}, {time.time() - start:.0f} s, cpu {cpu:.1f} s")
 
 
-def base(head: bool) -> None:
+def base(head: bool, states: list[str]) -> None:
     if head:
         cleared("base")
         archive = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD", "engine", "extract/data"], stdout=subprocess.PIPE)
         subprocess.run(["tar", "-xm", "-C", str(TREE["base"])], stdin=archive.stdout, check=True)
     else:
         copied("base")
-    solved(built(TREE["base"], SCRATCH / "target"), "base")
+    solved(built(TREE["base"], SCRATCH / "target"), "base", states)
 
 
 def keep() -> None:
@@ -153,12 +166,10 @@ def failed(solve: list) -> bool:
     return len(best(solve)) > 8 and bool(best(solve)[8])
 
 
-def compared() -> tuple[list, dict]:
+def compared(states: list[str]) -> tuple[list, dict]:
     rows, count = [], {"solves": 0, "errors": [0, 0], "one-sided": 0}
-    for path in sorted(OUT["base"].glob("*.json")):
-        if path.name == "index.json":
-            continue
-        was, now = (dict(json.loads((folder / path.name).read_text(encoding="utf-8"))["solves"]) for folder in (OUT["base"], OUT["work"]))
+    for state in states:
+        was, now = (dict(json.loads((folder / f"{state}.json").read_text(encoding="utf-8"))["solves"]) for folder in (OUT["base"], OUT["work"]))
         for key, old in was.items():
             new = now.get(key)
             count["solves"] += 1
@@ -167,7 +178,7 @@ def compared() -> tuple[list, dict]:
             if new is None or (dps(old) is None) != (dps(new) is None):
                 count["one-sided"] += 1
             elif old != new and dps(old) is not None:
-                rows.append({"team": int(key[1:].split("|")[0]), "state": path.stem, "was": dps(old), "now": dps(new),
+                rows.append({"team": int(key[1:].split("|")[0]), "state": state, "was": dps(old), "now": dps(new),
                              "moved": dps(new) / dps(old) - 1, "other": old[0] != new[0]})
     return sorted(rows, key=lambda row: -abs(row["moved"])), count
 
@@ -178,12 +189,14 @@ def mean(rows: list) -> str:
 
 def diff(top: int) -> None:
     run_of("base")
+    states = states_of("base")
     (SCRATCH / "catalog.json").unlink(missing_ok=True)
     copied("work")
-    solved(built(ROOT, ROOT / "engine" / "target"), "work")
-    rows, count = compared()
+    solved(built(ROOT, ROOT / "engine" / "target"), "work", states)
+    rows, count = compared(states)
     teams, of = catalog()
     up, down = [row for row in rows if row["moved"] > 0], [row for row in rows if row["moved"] < 0]
+    print(f"states: {', '.join(states)}")
     print(f"{count['solves']} solves, {len(rows)} moved in {len({row['team'] for row in rows})} teams: {len(up)} up (mean {mean(up)}), "
           f"{len(down)} down (mean {mean(down)}), {sum(row['other'] for row in rows)} with another build")
     print(f"errors {count['errors'][0]} -> {count['errors'][1]}, a build on one side only: {count['one-sided']}")
@@ -222,7 +235,6 @@ def build_line(team: int, state: str, teams: list) -> str:
 
 
 def traced(team: int, state: str) -> dict:
-    run_of("base"), run_of("work")
     teams, of = catalog()
     builds = SCRATCH / "builds.txt"
     builds.write_text(build_line(team, state, teams) + "\n")
@@ -259,7 +271,7 @@ def casts(team: int, name: str, state: str, top: int) -> None:
     lines = traced(team, state)
     was, now = (casts_of(lines[which], name) for which in ("base", "work"))
     if not was and not now:
-        sys.exit(f"no cast of {name or 'anyone'} in either: not a state, nor in the team")
+        sys.exit(f"no cast of {name or 'anyone'} in either: not in the team, nor a state that was solved ({', '.join(states_of('base'))})")
     rows, behind, same = [], 0, 0
     for tag, a, b, c, d in difflib.SequenceMatcher(None, [said for _, said in was], [said for _, said in now], autojunk=False).get_opcodes():
         if tag == "equal":
@@ -298,6 +310,7 @@ def main() -> None:
     parser.add_argument("team", nargs="?")
     parser.add_argument("of", nargs="*", help="[name] [state]")
     parser.add_argument("--head", action="store_true")
+    parser.add_argument("--states", help="for `base`: all, or names with a comma between")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--to", type=Path)
     parser.add_argument("--top", type=int)
@@ -308,10 +321,12 @@ def main() -> None:
         shutil.rmtree(SCRATCH, ignore_errors=True)
         print(f"deleted {SCRATCH}")
         return
+    if args.states and args.command != "base":
+        parser.error("--states is for `base`: the rest goes by what that solved")
     limit(args.cores)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
-        base(args.head)
+        base(args.head, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES))
     elif args.command == "diff":
         with open(args.to or os.devnull, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(Both(sys.stdout, file)):
             diff(args.top or 15)
@@ -324,13 +339,17 @@ def main() -> None:
     elif not (args.team or "").isdigit():
         sys.exit(f"{args.command} <team>: its number, which `teams <name>` lists")
     else:
-        states = [of for of in args.of if (OUT["base"] / f"{of}.json").is_file()]
+        run_of("base"), run_of("work")
+        known = states_of("base")
+        states = [of for of in args.of if of in known]
         rest = " ".join(of for of in args.of if of not in states)
         state = states[-1] if states else "default"
+        if state not in known:
+            sys.exit(f"{state} was not solved, only {', '.join(known)}: name one")
         if args.command == "casts":
             casts(int(args.team), rest, state, args.top or 40)
         elif rest:
-            sys.exit(f"no state {rest}")
+            sys.exit(f"{rest} was not solved, only {', '.join(known)}: `base --states` has others solved")
         else:
             trace(int(args.team), state, args.around)
 

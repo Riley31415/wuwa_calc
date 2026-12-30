@@ -47,6 +47,7 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | [extract/names.md](docs/extract/names.md) | writing `extract/data/names/`, or asking where a press's name or handle is from |
 | [extract/gear.md](docs/extract/gear.md) | writing `extract/data/gear/` or `buffs/` again, or having a row read a new way |
 | [agents.md](docs/agents.md) | briefing an agent or working as one: looking the game up, measuring what a change moves, scratch and load |
+| [pending.md](docs/pending.md) | picking up the move to data-made kits: what is done but not merged, what is next, what is open |
 
 ## License
 

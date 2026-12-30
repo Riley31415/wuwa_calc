@@ -31,11 +31,17 @@ One line a play of the export:
   on, both from the press and as the export has them, so that the chain is the play without `starts`, then the one whose `starts`
   is its `then`. A `then` past `endSkill` is not reached where another press follows. `otherwise` marks a montage the ability plays only
   in another case (in the air, charged): no part of the plain chain
+- `when` is what a play is played in, for one that a state picks: a list in the words `inputs/` has (`["tag", id]`, `["count", id, "==", n]`,
+  `["forte1", ">", 0]`). A key that ends in a state and has no `when` is another mode's, or its text could not be read
 - `air` is from which frame to which she is in the air when it was pressed on the ground, `lands` the frame she touches the ground when it
-  was pressed in the air, each only before `endSkill`: the game's own tag for it, worked out from what the montages, their notifies and the
-  ability do to her height (wuwa_extract's `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
+  was pressed in the air to stay on it, each only before `endSkill`: the game's own tag for it, from its movement mode (wuwa_extract's
+  `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
   air where an `air` span has the frame the next one comes on, and one that starts in the air ends on the ground from its `lands` on. A
   play with `otherwise` or a tag at the end of its key has no `lands` where the plain route never plays it, as nothing says how high it begins
+- `lands` counts from one named height, `jumpHeight`: the top of the body's own standing jump. The real one is anywhere up to it, and a kit's
+  own chain is a rotation's choice that no asset fixes. So it is the latest she lands after a plain jump: a press made lower lands sooner, one
+  made above it, after a move that climbs, later. Where the frame the next press comes on is close to `lands`, the height decides which
+  stand it ends in (Luuk's Aureole of Execution: Glare, Carlotta's Era of New Wave, Lupa's Feral Fang)
 - The level of a row is its skill's highest, up to 10 (**C#** `RoleSkillData.GetReferencedSkillLevel`), and 1 where the
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a

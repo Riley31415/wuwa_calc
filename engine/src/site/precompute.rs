@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::kept::Kept;
 use super::pack;
 use super::reach::Reach;
-use super::states::{Part, State, read, solved, states, written};
+use super::states::{Part, State, read, solved, written};
 use crate::resonators::teams::TEAMS;
 use crate::solve::search::{Member, Team};
 
@@ -64,9 +64,15 @@ fn much_to_search(team: &Team) -> usize {
     team.iter().map(|m| m.of.sets.len() * rotations(m)).product()
 }
 
-// Every listed team at every cost, a team to a thread at a time, the largest first. With `kept`, only those an earlier
-// run did not solve from the same kits, gear and engine.
-pub fn precompute(threads: usize, kept: Option<&Kept>, progress: &(dyn Fn(usize, usize) + Sync)) -> Precomputed {
+// Every listed team in the states, a team to a thread at a time, the largest first. With `kept`, only those an earlier
+// run did not solve from the same kits, gear and engine: what it keeps doesn't say which states it is of, so every run
+// with it is given the same.
+pub fn precompute(
+    threads: usize,
+    states: &[State],
+    kept: Option<&Kept>,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Precomputed {
     let teams = || TEAMS.iter().map(|team| (&team.members[..], team.shown));
     let keys = kept.map_or(Vec::new(), |_| Reach::new().keys(teams()));
     let (next, reused) = (AtomicUsize::new(0), AtomicUsize::new(0));
@@ -81,7 +87,7 @@ pub fn precompute(threads: usize, kept: Option<&Kept>, progress: &(dyn Fn(usize,
             let known = kept.and_then(|kept| read(&kept.of(&keys[at])?));
             reused.fetch_add(usize::from(known.is_some()), Ordering::Relaxed);
             let parts = known.unwrap_or_else(|| {
-                let parts = solved(&team.members, team.shown);
+                let parts = solved(&team.members, team.shown, states);
                 let whole = parts.iter().all(|(_, part)| part.error.is_none());
                 if let Some(kept) = kept.filter(|_| whole) {
                     kept.keep(&keys[at], &written(&parts));
@@ -100,7 +106,6 @@ pub fn precompute(threads: usize, kept: Option<&Kept>, progress: &(dyn Fn(usize,
         kept.forget_all_but(&keys.into_iter().collect::<HashSet<_>>());
     }
     done.sort_by_key(|&(state, at, _)| (state, at));
-    let states = states();
     let mut by_state: Vec<Vec<(usize, Part)>> = states.iter().map(|_| Vec::new()).collect();
     done.into_iter().for_each(|(state, at, part)| by_state[state].push((at, part)));
     let files = states.iter().zip(&by_state).map(|(state, parts)| file(state, parts)).collect();

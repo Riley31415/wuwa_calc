@@ -493,8 +493,11 @@ impl Fight {
     }
 
     pub fn source_of(&self, effect: E) -> Option<usize> {
+        self.source_in(self.layer, effect)
+    }
+    pub(super) fn source_in(&self, layer: usize, effect: E) -> Option<usize> {
         let by = |layer: usize| self.layers.of[layer].source.get(effect.index()).filter(|&&who| who != NOBODY);
-        by(self.layer).or_else(|| by(FIGHT)).map(|&who| who as usize)
+        by(layer).or_else(|| by(FIGHT)).map(|&who| who as usize)
     }
     // What an effect puts up is its source's, not its holder's.
     fn attribute(&mut self, effect: E) {

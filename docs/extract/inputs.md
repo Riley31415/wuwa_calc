@@ -48,7 +48,7 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
 is only reached where those above it are not met, and does not repeat that.
 
-What is the same in every fight is answered on the way and leaves no trace: `SETTLED` and `MODE` in the tool, each with its reason.
+What is the same in every fight is answered on the way and leaves no trace: `SETTLED` in the tool and `MODE` in `rows.py`, each with its reason.
 A tag is only dropped by `SETTLED` where nothing of the resonator's gives it. Two tags that only different main skills give are never
 taken to stand at once, as one main skill plays at a time (`BaseSkillComponent.DoCheckInterrupt`).
 
@@ -67,13 +67,14 @@ stands in the blueprint of the form it is of.
 
 ### Who gives a tag
 
-`tags/<resonator id>.json` has every tag their inputs and the shared ones ask, by the id `["tag", id]` has. Under each, whatever gives the
+`tags/<resonator id>.json` has every tag their inputs, the shared ones and the `when` of their plays ask, by the id `["tag", id]` has. Under each, whatever gives the
 tag or a child of it:
 
 | key | it is held |
 | --- | --- |
 | `skills` | from the skill's cast to its end (`SkillTag`) |
 | `plays` | by `"<skill> <montage>"`, from one frame to another, one span for each notify (`TsAnimNotifyStateAddTag`) |
+| `added` | in stacks, by `"<skill> <montage>"`: a span for each stack of a buff that the play gives by itself, from its skill's row (`SkillStartBuff`, `SkillBuff`) or a notify (`AddBuff`), until the play takes it off again or `null`. A buff under a condition is left out |
 | `cooldowns` | while the skill has no charge left (`CooldownConfig.CdTags`) |
 | `buffs` | while the row stands and is awake (`GrantedTags`) |
 | `abilities`, `blueprints` | from a call of the resonator's ability, with the skills that run it, or of a blueprint of theirs, until it is taken: when is in the code (`look.py <kit> code <name>`) |

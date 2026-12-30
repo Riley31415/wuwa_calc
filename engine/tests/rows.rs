@@ -379,6 +379,19 @@ fn every_gear_says_what_it_stands_for() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+#[test]
+fn no_kit_writes_a_press_the_data_has_whole() {
+    let files = files_in(&Path::new(env!("OUT_DIR")).join("presses"));
+    assert!(!files.is_empty());
+    let mut wrong = Vec::new();
+    for path in files {
+        let text = fs::read_to_string(&path).unwrap();
+        let by_hand = text.lines().filter_map(|line| line.strip_prefix("// whole, and by hand in the kit: "));
+        wrong.extend(by_hand.map(|name| format!("{} {name}", path.file_stem().unwrap().display())));
+    }
+    assert!(wrong.is_empty(), "leave these to `presses!`, or build them on `presses::<handle>`:\n{}", wrong.join("\n"));
+}
+
 // Without the `$` of a macro's names, so that they read as any, and without what it repeats.
 fn plain(code: TokenStream) -> TokenStream {
     let is = |tree: &TokenTree, signs: &str| matches!(tree, TokenTree::Punct(p) if signs.contains(p.as_char()));

@@ -24,6 +24,14 @@ pub struct Part {
 pub fn states() -> Vec<State> {
     COSTS.iter().flat_map(|cost| [false, true].map(|matrix| State { cost, matrix })).collect()
 }
+// Those of the names, whatever the order they are named in.
+pub fn named(names: &[String]) -> Result<Vec<State>, String> {
+    let all: Vec<String> = states().iter().map(State::name).collect();
+    if names.is_empty() || names.iter().any(|name| !all.contains(name)) {
+        return Err(format!("no state \"{}\": they are {}", names.join(" "), all.join(", ")));
+    }
+    Ok(states().into_iter().filter(|state| names.contains(&state.name())).collect())
+}
 fn has_matrix(m: &Member) -> bool {
     m.of.resonator.matrix.is_some()
 }
@@ -60,9 +68,8 @@ fn part(team: &Team, solved: &Solved) -> Part {
     let error = solved.rows.iter().find_map(|row| row.run.as_ref().err());
     Part { rows: solved.rows.len(), best, solve: packed.text(), error: error.cloned() }
 }
-// A team in every state it differs in, by the state's place: one nobody has a Matrix in is solved without it alone.
-pub fn solved(team: &Team, shown: bool) -> Vec<(usize, Part)> {
-    let states = states();
+// A team in each of the states it differs in, by the state's place: one nobody has a Matrix in is solved without it alone.
+pub fn solved(team: &Team, shown: bool, states: &[State]) -> Vec<(usize, Part)> {
     let own = states.iter().enumerate().filter(|(_, state)| !state.matrix || team.iter().any(has_matrix));
     let own: Vec<(usize, Filters)> = own.map(|(at, state)| (at, state.filters(team))).collect();
     let mut fights = Fought::default();
