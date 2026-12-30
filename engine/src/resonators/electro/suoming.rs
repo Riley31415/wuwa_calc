@@ -13,30 +13,17 @@ use crate::weapons::sword::{RED_SPRING, UNSPOKEN_RUE};
 static DEEP_MIND: Effect = Effect { name: "Suoming: Deep Mind", rows: rows(&[buff(1312000001)]), ..BUFF };
 static AWAKENED_MIND: Effect = Effect { name: "Suoming: Awakened Mind", rows: rows(&[buff(1312900001)]), ..BUFF };
 
-const FURLED: Action = Action { holds: &[&AWAKENED_MIND], ..ACTION };
-static BA1: Action =
-    Action { plays: &[play(M1312, "1312001 AM_Attack01")], cast_position: Grounded, lacks: &[&DEEP_MIND], ..FURLED };
-static BA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&AWAKENED_MIND], lacks: &[&DEEP_MIND], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action =
-    Action { plays: &[play(M1312, "1312002 AM_Attack02")], input_priority: 1, after: &[&BA1, &RIFT_CLEAVER], ..FURLED };
-static BA3: Action = Action {
-    plays: &[play(M1312, "1312003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&BA2, &DC, &CRIMSON_GLEAM],
-    ..FURLED
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1312, "1312007 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ACTION
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action { plays: &[play(M1312, "1312004 AM_Attack02")], ..FURLED };
+presses!(
+    1312,
+    tag(-2122255074): DEEP_MIND,
+    tag(1738514775): Need::Least(Forte1, 800.0),
+    tag(1660849406): SEAL_MASTER,
+    above(1000): never,
+    skill(1312040): never,
+    skill(1312041): never
+);
 
 static RIFT_CLEAVER: Action = Action {
-    plays: &[play(M1312, "1312005 AM_Skill_02")],
     effect: Effect {
         on_cast: Some(|f| {
             if !f.is_held(&UNISON) {
@@ -55,48 +42,29 @@ static RIFT_CLEAVER: Action = Action {
         }),
         ..BUFF
     },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::RIFT_CLEAVER
 };
 static CRIMSON_GLEAM: Action =
     Action { input: Input::Auto, plays: &[play(M1312, "1312053 AM_AttackGP")], after: &[&RIFT_CLEAVER], ..ACTION };
 
-const UNFURLED: Action = Action { input_priority: 1, holds: &[&DEEP_MIND], ..ACTION };
-static UNFURLED_CANOPY1: Action =
-    Action { plays: &[play(M1312, "1312011 AM_Attack_II_01")], cast_position: Grounded, input_priority: 0, ..UNFURLED };
-static UNFURLED_CANOPY1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&DEEP_MIND], ..on_input(&UNFURLED_CANOPY1, Input::SwapIn) };
-static UNFURLED_CANOPY2: Action =
-    Action { plays: &[play(M1312, "1312012 AM_Attack_II_02")], after: &[&UNFURLED_CANOPY1], ..UNFURLED };
-static UNFURLED_CANOPY3: Action = Action {
-    plays: &[play(M1312, "1312013 AM_Attack_II_03")],
-    after: &[&UNFURLED_CANOPY2, &RIFT_CLEAVER, &UNFURLED_CANOPY_DC],
-    ..UNFURLED
-};
-static UNFURLED_CANOPY4: Action = Action {
-    plays: &[play(M1312, "1312014 AM_Attack_II_04")],
-    after: &[&UNFURLED_CANOPY3, &CRIMSON_GLEAM],
-    ..UNFURLED
-};
-static WHIRLING_THUNDER1: Action = Action {
-    plays: &[play(M1312, "1312021 AM_Attack_III_01")],
-    after: &[&UNFURLED_CANOPY2, &UNFURLED_CANOPY_DC],
-    ..UNFURLED
-};
-static WHIRLING_THUNDER2: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1312, "1312022 AM_Attack_III_02")],
-    after: &[&WHIRLING_THUNDER1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
-    ..UNFURLED
-};
-static WHIRLING_THUNDER2_TAP: Action = Action {
-    input_priority: 1,
-    after: &[&WHIRLING_THUNDER1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER],
+static UNFURLED_CANOPY3_HOLD: Action = Action {
+    after: &[&RIFT_CLEAVER],
+    cast_position: Grounded,
     holds: &[&DEEP_MIND],
-    ..on_input(&WHIRLING_THUNDER2, Input::Basic)
+    input_priority: 1,
+    ..on_input(&UNFURLED_CANOPY3, Input::BasicHold)
 };
-static UNFURLED_CANOPY_DC: Action =
-    Action { plays: &[play(M1312, "1312015 AM_Attack_II_02")], input_priority: 0, ..UNFURLED };
+static WHIRLING_THUNDER1: Action =
+    Action { after: &[&UNFURLED_CANOPY2, &UNFURLED_CANOPY_DC], ..presses::WHIRLING_THUNDER1 };
+const BEFORE_WHIRLING_THUNDER2: &[&Action] = &[&WHIRLING_THUNDER1, &INTRO_THUNDER_RENDING, &INTRO_WHIRLING_THUNDER];
+static WHIRLING_THUNDER2: Action = Action { after: BEFORE_WHIRLING_THUNDER2, ..presses::WHIRLING_THUNDER2 };
+static WHIRLING_THUNDER2_HOLD: Action = Action {
+    after: BEFORE_WHIRLING_THUNDER2,
+    cast_position: Grounded,
+    holds: &[&DEEP_MIND],
+    input_priority: 1,
+    ..on_input(&WHIRLING_THUNDER2, Input::BasicHold)
+};
 const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[
     &UNFURLED_CANOPY1,
     &UNFURLED_CANOPY2,
@@ -107,10 +75,8 @@ const SEAL_MASTER_STAGES: Trigger = Trigger::Action(&[
 ]);
 
 static MIASMA_LOCK: Action = Action {
-    plays: &[play(M1312, "1312050 AM_Burst01")],
-    holds: &[&DEEP_MIND],
     effect: Effect { at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::MIASMA_LOCK
 };
 // Not COORDINATED: the game data does not mark it as coordinated damage.
 static THUNDER_CREST: Action = Action {
@@ -175,29 +141,9 @@ static INTRO_WHIRLING_THUNDER: Action = Action {
 const INTROS: Trigger =
     Trigger::Action(&[&INTRO_FLASH_RIFT, &INTRO_THUNDER_RENDING, &INTRO_SEALED_DELUSION, &INTRO_WHIRLING_THUNDER]);
 
-const FULL_FORTE: Action =
-    Action { node: Node::Forte, input_priority: 1, needs: &[Need::Least(Forte1, 800.0)], ..ACTION };
-static SEALED_DELUSION: Action = Action {
-    plays: &[play(M1312, "1312010 AM_Skill_01")],
-    holds: &[&AWAKENED_MIND],
-    effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF },
-    cast_position: Grounded,
-    ..FULL_FORTE
-};
-static UNFORSAKEN_MIND: Action = Action {
-    plays: &[play(M1312, "1312030 AM_Skill_01_SP")],
-    holds: &[&DEEP_MIND],
-    cast_position: Grounded,
-    ..FULL_FORTE
-};
+static SEALED_DELUSION: Action =
+    Action { effect: Effect { on_cast: Some(enter_deep_mind), ..BUFF }, ..presses::SEALED_DELUSION };
 static ENGRAVED_HEART_HOLD: Action = Action {
-    node: Node::Forte,
-    in_window: true,
-    plays: &[
-        play(M1312, "1312031 AM_Attack_01_SP_Start"),
-        play(M1312, "1312031 AM_Attack_01_SP_Loop_L"),
-        play(M1312, "1312031 AM_Attack_01_SP_End"),
-    ],
     input: Input::SkillHold,
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
     input_priority: 2,
@@ -207,7 +153,7 @@ static ENGRAVED_HEART_HOLD: Action = Action {
         at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::ENGRAVED_HEART_HOLD
 };
 
 const OUTRO_DEF: Action = Action {
@@ -263,9 +209,6 @@ static SEAL_MASTER: Effect = Effect {
     on_cast: Some(|f| {
         if SEAL_MASTER_STAGES.met(f) {
             f.gain(&[(Concerto, 500.0)]);
-        }
-        if f.runs(&UNFURLED_CANOPY4) {
-            f.chain_as(UNFURLED_CANOPY1.press());
         }
     }),
     pays: &[Pay { when: SEAL_MASTER_STAGES, stats: &[(MulMv, 100.0, ANY), (OfftuneMult, 40.0, ANY)], ..PAY }],

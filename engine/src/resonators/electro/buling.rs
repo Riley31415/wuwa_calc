@@ -1,6 +1,6 @@
 use crate::buffs::B1307;
 use crate::bullets::F1307;
-use crate::cooldowns::{K1307, P1307};
+use crate::cooldowns::P1307;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::mainstats::Main;
 use crate::echoes::mengzhou::{FORMRENDER, FORMRENDER_MAINSLOT, TINGED_YEARNING};
@@ -13,7 +13,12 @@ use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1307,
+    tag(-1605189918): always,
+    tag(481974939): always,
+    tag(726762077): always,
+);
 
 static MINOR_YANG: Effect = Effect { name: "Buling: Minor Yang", rows: rows(&[buff(1307300021)]), ..BUFF };
 static MINOR_YIN: Effect = Effect { name: "Buling: Minor Yin", rows: rows(&[buff(1307300022)]), ..BUFF };
@@ -21,53 +26,24 @@ static YIN_YANG_BALANCE: Effect = Effect { name: "Buling: Yin-Yang Balance", row
 
 const GAINS_THUNDER: Effect = Effect { on_hit: Some(|f| gain_trigram(f, THUNDER)), ..BUFF };
 
-static BA1: Action = Action {
-    plays: &[play(M1307, "1307001 AM_Attack01")],
-    cast_position: Grounded,
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
 static BA2: Action = Action {
-    plays: &[play(M1307, "1307002 AM_Attack02")],
-    after: &[&BA1],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| gain_trigram(f, MOUNTAIN)), ..BULLET }],
-    ..BASIC_ATTACK
+    ..presses::BA2
 };
-static BA3: Action = Action { plays: &[play(M1307, "1307003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { plays: &[play(M1307, "1307004 AM_Attack04")], after: &[&BA3, &DC], effect: GAINS_THUNDER, ..BASIC_ATTACK };
-static BA4_AFTER_SKILL: Action = Action {
-    name: noted("After Skill"),
-    plays: &[play(M1307, "1307006 AM_Attack04_1")],
-    after: &[&IN_SHADOW_THUNDER_STIRS],
-    effect: GAINS_THUNDER,
-    form_of: Some(&BA4),
-    ..BASIC_ATTACK
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1307, "1307022 AM_AirSkill01_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    effect: GAINS_THUNDER,
-    ..BASIC_ATTACK
-};
-static DC: Action = Action { plays: &[play(M1307, "1307031 AM_Attack03_Limitdodge")], ..ACTION };
+static BA4: Action = Action { effect: GAINS_THUNDER, ..presses::BA4 };
+static BA4_AFTER_SKILL: Action =
+    Action { name: noted("After Skill"), effect: GAINS_THUNDER, form_of: Some(&BA4), ..presses::BA4_1307006 };
+static PLUNGE: Action = Action { effect: GAINS_THUNDER, ..presses::PLUNGE };
 
 static MOUNTAIN_OVER_THUNDER_READY: Effect = Effect { rows: rows(&[tag(-1011739628)]), ..BUFF };
 static THUNDER_OVER_MOUNTAIN_READY: Effect = Effect { rows: rows(&[tag(-763924872)]), ..BUFF };
 static TWIN_MOUNTAINS_READY: Effect = Effect { rows: rows(&[tag(1061036332)]), ..BUFF };
 static TWIN_THUNDERS_READY: Effect = Effect { rows: rows(&[tag(-1546961632)]), ..BUFF };
 
-const TRIGRAM_HEAVY: Action = Action {
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 2.0)],
-    bullets: &[Bullet { on_hit: Some(|f| bank_minor(f, &MINOR_YANG, &MINOR_YIN)), ..SPENDS_TRIGRAMS }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&NO_GAIN)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
+const GAINS_NONE: Effect = Effect { at_cast: &[Change { gives: &[own(&NO_GAIN)], ..CHANGE }], ..BUFF };
+const fn trigram_heavy(bullets: &'static [Bullet], of: Action) -> Action {
+    Action { bullets, effect: GAINS_NONE, ..of }
+}
 const TRIGRAM_HEAVIES: &[&Action] = &[&MOUNTAIN_OVER_THUNDER, &THUNDER_OVER_MOUNTAIN, &TWIN_MOUNTAINS, &TWIN_THUNDERS];
 static NO_GAIN: Effect = Effect {
     rows: rows(&[buff(1307101021)]),
@@ -77,36 +53,21 @@ static NO_GAIN: Effect = Effect {
 };
 const SPENDS_TRIGRAMS: Bullet =
     Bullet { at: At::Frame(40), gives: &[(Concerto, 1500.0), (Forte1, -2.0)], element: NONE, kind: NONE, ..BULLET };
-static MOUNTAIN_OVER_THUNDER: Action = Action {
-    plays: &[play(M1307, "1307011 AM_Attack_Hold01AB")],
-    holds: &[&MOUNTAIN_OVER_THUNDER_READY],
-    cast_position: Grounded,
-    ..TRIGRAM_HEAVY
-};
-static THUNDER_OVER_MOUNTAIN: Action = Action {
-    plays: &[play(M1307, "1307012 AM_Attack_Hold01BA")],
-    holds: &[&THUNDER_OVER_MOUNTAIN_READY],
-    cast_position: Grounded,
-    ..TRIGRAM_HEAVY
-};
-static TWIN_MOUNTAINS: Action = Action {
-    plays: &[play(M1307, "1307013 AM_Attack_Hold02AA")],
-    holds: &[&TWIN_MOUNTAINS_READY],
-    bullets: &[Bullet {
+const BANKS_YANG: &[Bullet] = &[Bullet { on_hit: Some(|f| bank_minor(f, &MINOR_YANG, &MINOR_YIN)), ..SPENDS_TRIGRAMS }];
+static MOUNTAIN_OVER_THUNDER: Action = trigram_heavy(BANKS_YANG, presses::MOUNTAIN_OVER_THUNDER);
+static THUNDER_OVER_MOUNTAIN: Action = trigram_heavy(BANKS_YANG, presses::THUNDER_OVER_MOUNTAIN);
+static TWIN_MOUNTAINS: Action = trigram_heavy(
+    &[Bullet {
         on_hit: Some(|f| {
             bank_minor(f, &MINOR_YIN, &MINOR_YANG);
             heal(f);
         }),
         ..SPENDS_TRIGRAMS
     }],
-    cast_position: Grounded,
-    ..TRIGRAM_HEAVY
-};
-static TWIN_THUNDERS: Action = Action {
-    name: named("Twin Thunders"),
-    plays: &[play(M1307, "1307014 AM_Attack_Hold02BB")],
-    holds: &[&TWIN_THUNDERS_READY],
-    bullets: &[Bullet {
+    presses::TWIN_MOUNTAINS,
+);
+static TWIN_THUNDERS: Action = trigram_heavy(
+    &[Bullet {
         on_hit: Some(|f| {
             bank_minor(f, &MINOR_YIN, &MINOR_YANG);
             heal(f);
@@ -114,19 +75,16 @@ static TWIN_THUNDERS: Action = Action {
         }),
         ..SPENDS_TRIGRAMS
     }],
-    cast_position: Grounded,
-    ..TRIGRAM_HEAVY
-};
+    Action { name: named("Twin Thunders"), ..presses::SUMMON_AND_SMITE },
+);
 static TWIN_THUNDERS_HEALS: Effect = Effect {
     rows: rows(&[buff(1307400003), buff(1307400023)]),
     ..coordinated("Buling: Twin Thunders (heals)", 7, 60, &BULING_RESONATOR, Fire::Do(heal))
 };
 static GHOST_GATE_OMEN: Action = Action {
     name: named("Ghost Gate Omen"),
-    plays: &[play(M1307, "1307015 AM_Attack_Hold03")],
-    cast_position: Grounded,
     bullets: &[Bullet { at: At::Frame(30), element: NONE, kind: NONE, on_hit: Some(lose_newest), ..BULLET }],
-    ..ACTION
+    ..presses::HA
 };
 static HA: Action = Action {
     name: named("Heavy - Trigram"),
@@ -138,19 +96,13 @@ static HA: Action = Action {
 };
 
 static IN_SHADOW_THUNDER_STIRS: Action = Action {
-    plays: &[play(M1307, "1307041 AM_Skill01")],
     effect: Effect { on_cast: Some(|f| gain_trigram(f, THUNDER)), ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::IN_SHADOW_THUNDER_STIRS
 };
 
-static LIBERATION_CD: Cooldown = K1307.cooldown(1307051);
+const HARMONY_PLAY: Play = play(M1307, "1307052 AM_Burst01 c01fa921").first_hits(1);
 static HARMONY: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1307, "1307051 AM_Burst01 c01fa921").first_hits(1)],
-    input_priority: 1,
-    holds: &[&YIN_YANG_BALANCE],
-    shared_cooldown: Some(&LIBERATION_CD),
+    plays: &[HARMONY_PLAY],
     bullets: &[
         Bullet {
             element: NONE,
@@ -182,14 +134,7 @@ static HARMONY: Action = Action {
         }],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..ACTION
-};
-static FLASHING_THUNDER_SPELL: Action = Action {
-    plays: &[play(M1307, "1307051 AM_Burst01")],
-    shared_cooldown: Some(&LIBERATION_CD),
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::FLASHING_THUNDER_SPELL_1307052
 };
 static LIB: Action = Action {
     name: named("Lib"),
@@ -239,12 +184,11 @@ static FIVE_THUNDERS_SPELL_ARRAY: Effect = Effect {
 };
 
 static SUMMON_AND_SMITE: Action = Action {
-    plays: &[play(M1307, "1307061 AM_SkillQte")],
     bullets: &[
         Bullet { at: At::Hit(1), on_hit: Some(|f| inflict_flare(f, 4)), ..BULLET },
         Bullet { element: NONE, kind: NONE, at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET },
     ],
-    ..ACTION
+    ..presses::SUMMON_AND_SMITE_1307061
 };
 static EXORCISM_SPELL: Action = Action {
     name: named("Exorcism Spell"),

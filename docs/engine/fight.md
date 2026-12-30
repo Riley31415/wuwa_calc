@@ -162,7 +162,8 @@ action has no motion value of its own: every one is a bullet's. most bullets com
 whether it opens a visit.
 - its conditions are met (`conditions`): it follows one of its `after` or `after_casts`, any form of that press
   counting; `cast_position`; each of `holds` is held by them, the team or the enemy, and none of `lacks`; the bars meet
-  `needs`. an Intro also finds in `holds` what is on its way to it (`next(&X)`)
+  `needs`, and the most stacks any of those three has of an effect meet `stacks`. an Intro also finds in `holds`, and there alone,
+  what is on its way to it (`next(&X)`)
 - no press above it on its input (`input_priority`) has its own conditions met and a charge ready, forms of the same
   press aside
 - as a visit opens (`View::opening`) neither the chain nor the presses above count
@@ -315,7 +316,8 @@ and its row says which:
   and grants don't run and its ticks don't fire. its time runs on, its stacks stay, giving it again renews it, and
   what ends it still does
 - `Trigger::Held`, `Team` and `Enemy`, `is_held` and `holds` ask for one that works, as the game's tags and `HasActiveBuff`
-  do. `stacks_of`, `stacks_on` and `held` count a sleeping one, as `GetBuffTotalStackById` does
+  do. `stacks_of`, `stacks_on` and `held` count a sleeping one, as `GetBuffTotalStackById` does. a press's `stacks` leaves it
+  out: the input blueprints ask that function for the active alone
 - a tick as its buff wakes goes by the row's `waking` (`PeriodicInhibitionPolicy`): `RunsOn`, when it would have come all
   the same, `Restarts`, a period from then, or `AtOnce`. a first tick at once comes only where the buff is put up awake
 - what it asks is `Sleeps { needs, waking }`, a list whose every `Ask` has to hold: `ON_FIELD`, `OFF_FIELD`, or the

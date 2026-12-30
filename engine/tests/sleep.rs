@@ -108,6 +108,17 @@ fn the_teams_is_awake_for_whoever_has_what_it_asks() {
     assert_eq!(works(&f), [false, false, true]);
 }
 #[test]
+fn a_press_counts_the_stacks_of_what_is_awake_alone() {
+    static ONE: Action = Action { input: Input::Skill, stacks: &[StackNeed::Least(&RUNS_ON, 1)], ..ACTION };
+    static NONE: Action = Action { input: Input::Skill, stacks: &[StackNeed::Most(&RUNS_ON, 0)], ..ACTION };
+    let mut f = fight();
+    f.apply(&RUNS_ON, 1);
+    let open = |f: &Fight| [&ONE, &NONE].map(|press| f.open(press, f.view(0)));
+    assert_eq!(open(&f), [true, false]);
+    f.set_field(Some(1));
+    assert_eq!(open(&f), [false, true]);
+}
+#[test]
 fn what_ends_it_ends_it_asleep() {
     let mut f = fight();
     f.apply(&LEFT_ON_SWAP, 1);

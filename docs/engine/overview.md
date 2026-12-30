@@ -98,13 +98,13 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 
 # tests
 all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second
-time). 34 of them:
+time). 37 of them:
 
 | file | what it holds the engine to |
 | --- | --- |
 | `teams.rs` | team and loadout lists that hold together: each loadout an id of its own, every listed team with rotations that go together. every press has what the data lacks from its kit, comes out as the data has it, and takes a tag its kit writes on a hit |
 | `gear.rs` | `extract/data/gear/` read whole |
-| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it. a tick lands on the first frame at or past its time and keeps the rest for the next |
+| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a press that asks for so many stacks comes out at those alone, and a held input once its button was down as long as the press asks. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it. a tick lands on the first frame at or past its time and keeps the rest for the next |
 | `sleep.rs` | what is held and asleep pays nothing, its time running on, and its ticks wake as its row says |
 | `page.rs` | answers that don't turn on what was asked before |
 | `every.rs` | the best build at a price against every build tried by hand, for three kinds of team |

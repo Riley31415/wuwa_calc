@@ -1,4 +1,4 @@
-use super::action::{Action, NEVER, P, Recharge};
+use super::action::{Action, NEVER, P, Recharge, StackNeed};
 use super::effect::{E, Holder};
 use super::fight::{Fight, Member};
 use super::frames::Kind;
@@ -57,8 +57,17 @@ impl Fight {
         let coming = |g: E| p.cast == Cast::Intro && self.is_handed(Holder::Next, g);
         let met = a.holds.iter().all(|g| held(g) || coming(g))
             && !a.lacks.iter().any(|g| held(g))
-            && p.needs.iter().all(|&need| self.bar_meets(who, need));
+            && p.needs.iter().all(|&need| self.bar_meets(who, need))
+            && a.stacks.iter().all(|&of| self.stacks_meet(who, of));
         if met { Verdict::Met } else { Verdict::Unmet }
+    }
+    fn stacks_meet(&self, who: usize, asked: StackNeed) -> bool {
+        let awake = |on, of| self.held(on, of).filter(|h| h.works(who)).map_or(0, |h| h.stacks);
+        let has = |of: E| [who, self.team(), self.enemy()].iter().map(|&on| awake(on, of)).max().unwrap();
+        match asked {
+            StackNeed::Least(of, n) => has(of) >= n,
+            StackNeed::Most(of, n) => has(of) <= n,
+        }
     }
     // Whether the input gives this press there, and not one above it.
     pub fn verdict(&self, p: P, who: usize, view: View) -> Verdict {

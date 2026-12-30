@@ -111,6 +111,13 @@ impl Need {
     }
 }
 
+// So many stacks of an effect, both inclusive, on whom `holds` finds it.
+#[derive(Clone, Copy)]
+pub enum StackNeed {
+    Least(E, i32),
+    Most(E, i32),
+}
+
 // Presses that name one spend it together. `upgrade`: while this is held, this time and these charges instead.
 pub struct Cooldown {
     pub time: Time,
@@ -175,6 +182,9 @@ pub struct Action {
     pub holds: &'static [E],
     pub lacks: &'static [E],
     pub needs: &'static [Need],
+    pub stacks: &'static [StackNeed],
+    // On a held input: the frames the button is down at the least before it comes out.
+    pub hold: i32,
     // Taken only in the chaining window of the press it comes out of or past its end, whatever their priorities.
     pub in_window: bool,
     pub end_position: Position,
@@ -230,6 +240,8 @@ pub const ACTION: Action = Action {
     holds: &[],
     lacks: &[],
     needs: &[],
+    stacks: &[],
+    hold: HOLD_BUFFER,
     in_window: false,
     end_position: Position::Any,
     keeps_chain: false,
@@ -266,6 +278,8 @@ impl Action {
             holds: self.holds,
             lacks: self.lacks,
             needs: self.needs,
+            stacks: self.stacks,
+            hold: self.hold,
             in_window: self.in_window,
             ..of
         }))
@@ -382,6 +396,7 @@ pub struct Press {
     pub input: Input,
     pub input_priority: i32,
     pub needs: Vec<Need>,
+    pub hold: i32,
     pub after_casts: &'static [Cast],
     pub conditions: bool,
     pub chain_bound: bool,
@@ -402,6 +417,10 @@ fn sorted(frames: impl Iterator<Item = i32>) -> Vec<i32> {
 }
 
 impl Press {
+    // The frames its button is down before it comes out.
+    pub fn held_for(&self) -> i32 {
+        if self.input.held() { self.hold } else { 0 }
+    }
     fn new(a: &'static Action) -> Press {
         let all: Vec<Play> = a.plays.iter().map(|p| p.settled()).collect();
         // What another body deals gives its hits alone.
@@ -510,8 +529,13 @@ impl Press {
             cooldown: shared.or(recharge),
             input,
             input_priority: if after_dodge && a.input_priority == 0 { 10 } else { a.input_priority },
-            conditions: chain_bound || !needs.is_empty() || !a.holds.is_empty() || !a.lacks.is_empty(),
+            conditions: chain_bound
+                || !needs.is_empty()
+                || !a.holds.is_empty()
+                || !a.lacks.is_empty()
+                || !a.stacks.is_empty(),
             needs,
+            hold: a.hold,
             after_casts,
             chain_bound,
             in_window: a.in_window,

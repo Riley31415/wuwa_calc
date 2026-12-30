@@ -13,7 +13,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "export" / "banners"))
+sys.path.insert(0, str(ROOT / "extract" / "banners"))
+from assets import all_jobs, is_stale  # noqa: E402
 from client import full_page  # noqa: E402
 
 WEB = ROOT / "web"
@@ -366,6 +367,23 @@ def _wasm_loop() -> None:
         time.sleep(RUST_POLL_SECONDS)
 
 
+def _assets_loop() -> None:
+    while True:
+        try:
+            if any(is_stale(job) for job in all_jobs()):
+                LOGS.mkdir(parents=True, exist_ok=True)
+                with open(LOGS / "assets.log", "w", encoding="utf-8") as log:
+                    made = subprocess.run([sys.executable, str(ROOT / "tools" / "assets.py")], cwd=ROOT, stdout=log,
+                                          stderr=subprocess.STDOUT,
+                                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                if made.returncode:
+                    print("an asset cannot be made: web/dist/logs/assets.log", flush=True)
+                    time.sleep(RESCAN_SECONDS)
+        except OSError:
+            pass
+        time.sleep(POLL_SECONDS)
+
+
 def pythonw() -> Path:
     exe = Path(sys.executable)
     beside = exe.with_name("pythonw.exe")
@@ -458,6 +476,7 @@ def main() -> int:
 
     children = []
     if not serve_only:
+        threading.Thread(target=_assets_loop, daemon=True).start()
         # `--watch=forever`: plain --watch stops as its stdin closes, and pythonw has none
         children = [
             start_watcher("tsc", TSC, ["--watch", "--preserveWatchOutput"]),

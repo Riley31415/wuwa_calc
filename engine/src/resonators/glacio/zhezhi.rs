@@ -62,66 +62,25 @@ const ONE_STANDS: &[Change] = &[Change {
     ..CHANGE
 }];
 
-static BA1: Action = Action { plays: &[play(M1105, "1105001 AM_Attack01")], cast_position: Grounded, ..ACTION };
-static BA1_SWAP_IN: Action = Action {
-    name: noted("Swap-In"),
-    plays: &[play(M1105, "1105006 AM_Attack01_1")],
-    cast_position: Grounded,
-    input: Input::SwapIn,
-    form_of: Some(&BA1),
-    ..ACTION
-};
-static BA2: Action = Action {
-    plays: &[play(M1105, "1105002 AM_Attack02")],
-    input_priority: 1,
-    after: &[&BA1, &STROKE_OF_GENIUS, &CREATIONS_ZENITH],
-    ..ACTION
-};
-static BA3: Action =
-    Action { plays: &[play(M1105, "1105003 AM_Attack03")], input_priority: 1, after: &[&BA2, &DC], ..ACTION };
+presses!(1105, tag(-872281383): never);
 
-static MA: Action = Action {
-    name: named("Dimming Brush"),
-    plays: &[play(M1105, "1105007 AM_Attack02_Air")],
-    cast_position: Midair,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
+static BA2_1105007: Action = Action { name: named("Dimming Brush"), ..presses::BA2_1105007 };
 static PLUNGE: Action = Action {
     plays: &[play(M1105, "1105004 AM_Airattack_End midair")],
     input_priority: 1,
-    after: &[&MA],
+    after: &[&BA2_1105007],
     cast_position: Midair,
     end_position: Grounded,
     ..ACTION
 };
-static DC: Action = Action { plays: &[play(M1105, "1105005 AM_LimmitAtt")], casts: &[(Concerto, 1000.0)], ..ACTION };
-static HA: Action = Action {
-    plays: &[play(M1105, "1105010 AM_Attack04")],
-    cast_position: Grounded,
-    effect: Effect {
-        on_cast: Some(|f| {
-            if let Some(before) = f.me().last_press {
-                f.chain_as(before);
-            }
-        }),
-        ..BUFF
-    },
-    ..ACTION
-};
+static HA_1105012: Action = Action { ..presses::HA_1105012 };
 
-static MANIFESTATION: Action = Action {
-    plays: &[play(M1105, "1105101 AM_Skill01")],
-    bullets: &[calls_imprint(18, CALLS_TWO), imprint_stands(18, TWO_STAND)],
-    cast_position: Grounded,
-    ..ACTION
-};
+static MANIFESTATION: Action =
+    Action { bullets: &[calls_imprint(18, CALLS_TWO), imprint_stands(18, TWO_STAND)], ..presses::MANIFESTATION };
 static MANIFESTATION_MID_AIR: Action = Action {
-    plays: &[play(M1105, "1105103 AM_Skill02_Air")],
     bullets: &[calls_imprint(24, CALLS_TWO), imprint_stands(24, TWO_STAND)],
-    cast_position: Midair,
     form_of: Some(&MANIFESTATION),
-    ..ACTION
+    ..presses::MANIFESTATION_MID_AIR
 };
 const IMPRINT_SKILL: Action = Action { node: Node::Forte, holds: &[&PHANTASMIC_IMPRINT], ..ACTION };
 const DELIGHT_STACK: Effect = Effect { rows: rows(&[buff(1105120001)]), duration: B1105.lasts(1105120001), ..BUFF };
@@ -187,57 +146,23 @@ static CREATIONS_ZENITH_MID_AIR: Action = Action {
     form_of: Some(&CREATIONS_ZENITH),
     ..ZENITH
 };
-static CONJURATION: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1105, "1105015 AM_Attack05")],
-    bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)],
-    input_priority: 1,
-    after: &[&BA3, &MANIFESTATION, &STROKE_OF_GENIUS, &CREATIONS_ZENITH, &MA, &PLUNGE],
-    after_casts: &[Cast::PerfectDodge],
-    cast_position: Grounded,
-    node: Node::Forte,
-    ..ACTION
-};
-static CONJURATION_TAP: Action = Action {
-    after: &[&MANIFESTATION],
-    cast_position: Grounded,
-    in_window: true,
-    ..on_input(&CONJURATION, Input::Basic)
-};
+static CONJURATION: Action =
+    Action { bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)], ..presses::CONJURATION };
 static CONJURATION_MID_AIR: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1105, "1105016 AM_Attack05_Air")],
     bullets: &[calls_imprint(30, CALLS_ONE), imprint_stands(30, ONE_STANDS)],
-    cast_position: Midair,
-    node: Node::Forte,
     form_of: Some(&CONJURATION),
-    ..ACTION
+    ..presses::CONJURATION_MID_AIR
 };
-static CONJURATION_MID_AIR_TAP: Action = Action {
-    after: &[&MANIFESTATION_MID_AIR],
-    input_priority: 2,
-    cast_position: Midair,
-    ..on_input(&CONJURATION_MID_AIR, Input::Basic)
+const CALLS_SPIRITS: Effect = Effect {
+    on_cast: Some(|f| {
+        let spirits = if f.is_held(&S2) { 27 } else { 21 };
+        f.hold_on(f.team(), &INKLIT_SPIRITS, spirits);
+    }),
+    ..BUFF
 };
-
-const CANVAS: Action = Action {
-    effect: Effect {
-        on_cast: Some(|f| {
-            let spirits = if f.is_held(&S2) { 27 } else { 21 };
-            f.hold_on(f.team(), &INKLIT_SPIRITS, spirits);
-        }),
-        ..BUFF
-    },
-    ..ACTION
-};
-static LIVING_CANVAS: Action =
-    Action { plays: &[play(M1105, "1105040 AM_Burst01")], cast_position: Grounded, ..CANVAS };
-static LIVING_CANVAS_MID_AIR: Action = Action {
-    plays: &[play(M1105, "1105041 AM_Burst01_Air")],
-    cast_position: Midair,
-    form_of: Some(&LIVING_CANVAS),
-    ..CANVAS
-};
+static LIVING_CANVAS: Action = Action { effect: CALLS_SPIRITS, ..presses::LIVING_CANVAS };
+static LIVING_CANVAS_MID_AIR: Action =
+    Action { effect: CALLS_SPIRITS, form_of: Some(&LIVING_CANVAS), ..presses::LIVING_CANVAS_MID_AIR };
 const COORDINATED_SPIRIT: Action = Action { node: Node::Liberation, field: true, ..ACTION };
 static INKLIT_SPIRIT: Action = Action {
     name: named("Liberation - Inklit Spirit"),
@@ -280,7 +205,6 @@ static SPIRIT_ANSWERS: Effect = Effect {
     })
 };
 
-static RADIANT_RUIN: Action = Action { plays: &[play(M1105, "1105030 AM_SkillQTE")], ..ACTION };
 static CARVE_AND_DRAW: Action = Action {
     name: named("Carve and Draw"),
     input: Input::SwapOut,
@@ -411,7 +335,7 @@ pub static ZHEZHI: Loadout = Loadout {
             HERON.insta().then(DODGE),
             LIVING_CANVAS,
             MANIFESTATION,
-            CONJURATION,
+            CONJURATION_HOLD,
             STROKE_OF_GENIUS.commit(0),
             JUMP,
             STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT.commit(0),

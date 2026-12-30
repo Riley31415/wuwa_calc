@@ -19,6 +19,19 @@ use crate::weapons::pistol::MEOW;
 use crate::weapons::standard::CADENZA;
 
 const LUCIELLE_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
+presses!(
+    1513,
+    tag(-481286397): never,
+    tag(1108568622): never,
+    skill(1513012): never,
+    skill(1513104): never,
+    skill(1513105): never,
+    skill(1513106): never,
+    skill(1513201): never,
+    skill(1513304): never,
+    skill(1513401): never,
+    ..LUCIELLE_ACTION
+);
 const HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
 static STORM: Effect = Effect {
@@ -88,28 +101,7 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
 }
 
 static DC: Action = Action { plays: &[play(M1513, "1513012 AM_LinitAttack")], lacks: &[&WAVE_FORM], ..LUCIELLE_ACTION };
-static BA1: Action = Action {
-    plays: &[play(M1513, "1513001 AM_Attack01")],
-    cast_position: Grounded,
-    also: &[Input::SwapIn],
-    ..LUCIELLE_ACTION
-};
-static BA2: Action =
-    Action { plays: &[play(M1513, "1513002 AM_Attack02_2")], input_priority: 1, after: &[&BA1], ..LUCIELLE_ACTION };
-static BA3: Action = Action {
-    plays: &[play(M1513, "1513003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&BA2, &DC],
-    effect: Effect { at_cast: HEAL, ..BUFF },
-    ..LUCIELLE_ACTION
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1513, "1513601 AM_DownAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..LUCIELLE_ACTION
-};
+static BA3: Action = Action { effect: Effect { at_cast: HEAL, ..BUFF }, ..presses::BA3 };
 
 static FLASH: Action =
     Action { plays: &[play(M1513, "1513201 AM_Attack_Hold01_End")], input: Input::None, ..LUCIELLE_ACTION };
@@ -127,38 +119,16 @@ static OVERCHARGE: Action =
     Action { plays: &[play(M1513, "1513201 AM_Attack_Hold01_End02")], input: Input::None, ..LUCIELLE_ACTION };
 
 static ROD_TECHNIQUE_SKILL: Action = Action {
-    plays: &[play(M1513, "1513301 AM_Skill01")],
-    lacks: &[&STORM],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }; 7],
     effect: Effect { at_cast: HEAL, ..BUFF },
-    cast_position: Grounded,
-    ..LUCIELLE_ACTION
+    ..presses::ROD_TECHNIQUE_SKILL
 };
 
 const RESTORES_FOR_HP: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| restore_heartforge(f, true)), ..BULLET };
 const WAVE_CHASER: Action = Action { node: Node::Forte, ..LUCIELLE_ACTION };
 const ENTERS_FORM: Effect = Effect { at_cast: &[Change { gives: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
-const WAVE_CHASER1_DEF: Action = Action {
-    plays: &[play(M1513, "1513103 AM_Attack03_Sp")],
-    also: &[Input::SkillHold],
-    input_priority: 2,
-    holds: &[&STORM],
-    bullets: &[RESTORES_FOR_HP],
-    effect: ENTERS_FORM,
-    ..WAVE_CHASER
-};
-static WAVE_CHASER1: Action = Action { input: Input::Skill, ..WAVE_CHASER1_DEF };
-static WAVE_CHASER1_SWAP_IN: Action =
-    Action { input: Input::SwapIn, also: &[], form_of: Some(&WAVE_CHASER1), ..WAVE_CHASER1_DEF };
-static WAVE_CHASER1_IN_FORM: Action =
-    Action { also: &[Input::BasicHold], holds: &[&STORM, &WAVE_FORM], ..on_input(&WAVE_CHASER1, Input::Basic) };
-static WAVE_CHASER1_CHAINED: Action = Action {
-    also: &[Input::BasicHold],
-    after: &[&ROD_TECHNIQUE_SKILL, &WAVE_CHASER3],
-    holds: &[&STORM],
-    lacks: &[&WAVE_FORM],
-    ..on_input(&WAVE_CHASER1, Input::Basic)
-};
+static WAVE_CHASER1: Action =
+    Action { bullets: &[RESTORES_FOR_HP], effect: ENTERS_FORM, end_position: Position::Any, ..presses::WAVE_CHASER1 };
 const NEXT_WAVE: Action =
     Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 3, ..WAVE_CHASER };
 static WAVE_CHASER2: Action = Action {
@@ -237,11 +207,7 @@ static REEL_IN_THE_BIG_ONE: Action = Action {
 static REEL_IN_THE_BIG_ONE_WATCH: Action =
     Action { holds: &[&WATCH_AT_STORMS_END], input_priority: 1, ..on_input(&REEL_IN_THE_BIG_ONE, Input::Liberation) };
 
-static HIGH_NOON: Action = Action {
-    plays: &[play(M1513, "1513501 AM_Skill_QTE")],
-    effect: Effect { at_cast: HEAL, ..BUFF },
-    ..LUCIELLE_ACTION
-};
+static HIGH_NOON: Action = Action { effect: Effect { at_cast: HEAL, ..BUFF }, ..presses::HIGH_NOON };
 static JUSTICE_CALLS: Action = Action {
     name: named("Justice Calls"),
     input: Input::SwapOut,
@@ -562,7 +528,7 @@ pub static LUCIELLE: Loadout = Loadout {
         let waves = [
             rotation![
                 ROD_TECHNIQUE_SKILL,
-                WAVE_CHASER1,
+                WAVE_CHASER1_SKILL,
                 WAVE_CHASER2.commit(0),
                 DODGE,
                 WAVE_CHASER2,

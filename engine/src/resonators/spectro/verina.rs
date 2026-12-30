@@ -14,26 +14,20 @@ use crate::resonators::spectro::jinhsi::JINHSI_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::VARIATION;
 
+presses!(
+    1503,
+    skill(1503011): never,
+    skill(1503012): never,
+    skill(1503013): never,
+    skill(1503014): never,
+    skill(1503106): never,
+    skill(1503406): never
+);
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 const NO_FORTE: &[Need] = &[Need::Most(Forte1, 0.0)];
 const A_FORTE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const SPEND_FORTE: &[(Kind, f64)] = &[(Forte1, -1.0)];
 
-static BA1: Action =
-    Action { plays: &[play(M1503, "1503001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1503, "1503002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action =
-    Action { plays: &[play(M1503, "1503003 AM_Attack03")], after: &[&BA2], cast_position: Grounded, ..BASIC_ATTACK };
-static BA3_SWAP_IN: Action = Action {
-    name: noted("Swap-In"),
-    plays: &[play(M1503, "1503008 AM_EnterSkill_Floor")],
-    cast_position: Grounded,
-    input: Input::SwapIn,
-    form_of: Some(&BA3),
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action { plays: &[play(M1503, "1503004 AM_Attack05")], after: &[&BA3, &DC], ..BASIC_ATTACK };
-static BA5: Action = Action { plays: &[play(M1503, "1503005 AM_Attack06")], after: &[&BA4], ..BASIC_ATTACK };
 static HA: Action = Action {
     input: Input::BasicHold,
     plays: &[play(M1503, "1503608 AM_Skill03_End")],
@@ -100,9 +94,6 @@ static HA_MID_AIR: Action = Action {
     end_position: Grounded,
     ..ACTION
 };
-static DC: Action = Action { plays: &[play(M1503, "1503007 AM_Attack03_Limitdodge")], ..ACTION };
-static BOTANY_EXPERIMENT: Action =
-    Action { plays: &[play(M1503, "1503021 AM_Skill02")], cast_position: Grounded, ..ACTION };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
 const STARFLOWER_MIDAIR: Action = Action {
@@ -159,13 +150,11 @@ const BLOSSOMS: Trigger = Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&ARBOREA
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 static ARBOREAL_FLOURISH: Action = Action {
-    plays: &[play(M1503, "1503031 AM_Burst01")],
     bullets: &[
         Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK)], ..CHANGE }], ..BULLET },
         Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET },
     ],
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::ARBOREAL_FLOURISH
 };
 static PHOTOSYNTHESIS_MARK: Effect = Effect {
     name: "Verina: Photosynthesis Mark",

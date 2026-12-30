@@ -47,7 +47,7 @@ But for a row's own words, only where two skills of one kind would show the same
 | note | from |
 | --- | --- |
 | `(Swap-In)` | the skill is cast on arriving without an Intro |
-| `(Mid-Air)` | its branch in `inputs/` or its montage is in the air, and another's is on the ground |
+| `(Mid-Air)` | its branch in `inputs/` or its montage is in the air, and another's is on the ground. What a release gives stands where the hold before it does, as the release itself may ask no ground |
 | `(After X)` | its branch asks for a tag, and X is what holds it: the kind of cast where all of that kind do or it has one move, else the move |
 | `(Flip)` | the row's own words behind its stage (`Stage 1: Flip`), whether or not another has the name |
 | `(S5)` | its branch asks for the tag a Sequence gives |

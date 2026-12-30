@@ -163,6 +163,18 @@ impl Kit {
         let mut named = effects.filter(|item| self.rows(item).iter().any(|row| rows.contains(row)));
         named.next().filter(|_| named.next().is_none()).map(|item| item.name.as_str())
     }
+    // As the effect writes it, or as the row it is built on has it.
+    pub fn max_stacks(&self, effect: &str, of_row: &dyn Fn(&str) -> Option<i64>) -> i64 {
+        let Some(item) = self.item(effect) else { return 1 };
+        if let Some(own) = self.field(item, "max_stacks") {
+            return text(&own).parse().unwrap_or(1);
+        }
+        let base = item.base().unwrap_or_default();
+        if base.contains(".buff(") || base.contains("buffs!(") {
+            return self.rows(item).iter().find_map(|row| of_row(row)).unwrap_or(1);
+        }
+        self.max_stacks(&base, of_row)
+    }
     fn rows(&self, item: &Item) -> Vec<String> {
         let whole = text(&item.value);
         let base = item.base().unwrap_or_default();

@@ -4,8 +4,8 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 # what the page shows
 - `assets/webp/banners/`, a folder per source, with `drip/` and `posters/` in `assets/raw/banners/`
   ([assets.md](assets.md)):
-  - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's and the
-    Waybreaker's have their name printed on
+  - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's, Amethyst's,
+    Cairn's and the Waybreaker's have their name printed on
   - `drip/<id>_alt.webp`: a fan piece, the preview's art only where there is no drip art (# alt art)
   - `posters/<id>.webp`: the official portrait poster, name and logo printed on, up to 1080 wide: everyone but the
     Rovers and the Waybreaker
@@ -69,6 +69,9 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - posters: the wiki's `<name> Card` (Xuanling's is `Yangyang Xuanling Card.jpg`), shrunk to 1080 wide, WebP q85. The
   wiki refuses a plain download: fetch it from a wiki page open in `browse.py`'s Chrome
 - the Waybreaker's drip art (7101) is the wiki's `Strider Mechsuit.png`, its official announcement, name printed on
+- `amethyst` and `cairn` are the reveal posts' art from the official X account (`x.com/Wuthering_Waves`, status
+  2137745428397384088 and 2138107834902405476, fetched with `?format=jpg&name=orig`), name printed on, scaled to
+  1920x1080. They go by name until they have an id: rename each to `<id>.webp` then, and `tools/assets.py` serves it
 - Anna's and Lucielle's drip art (1213, 1513) is the wiki's `<name> Character Sheet.png`, name printed on. Their plates
   are painted from the convene screen instead (which the `fit` step renders as it needs it): the set's
   convene idle at frame 0 over its convene backdrop (`T_LuckdrawBg<name>_R`), the set placed and scaled as its
@@ -90,11 +93,11 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 # alt art
 Nine fan pieces for 4.0, from the official fan account 鸣潮先行公约
 (`https://www.bilibili.com/opus/1284604227005448290`, Dec 22 2026), scaled to 1920×1080.
-- ids: 1213 Anna, 1512 Lily, 1513 Lucielle, whose previews use their drip art instead. The unreleased
+- ids: 1213 Anna, 1512 Lily, 1513 Lucielle, whose previews use their drip art instead, as do `amethyst` and `cairn`. The unreleased
   go by name until they have an id: `april`, `cairn`, `gordia`, `iya`, `simulsys`, `amethyst`. The resonators page
   lists them grayed out, by the patch in `UNRELEASED` (`web/src/resonators.ts`), and not by attribute
 - the post names no characters: they were told apart by eye. `amethyst` is matched to the textures of the client's
-  `R2T1AimoxishiMd10011`, and isn't announced
+  `R2T1AimoxishiMd10011`
 - artists, as the post lists them (it doesn't say who drew which): 九钱算六卦, -inoriac-, KANA酱, 大地寂寂, 来自异世界的雨,
   咸DOOOOOR, nomi同学, 華野, 若干爪. It says the works are authorized (for that post)
 
@@ -264,4 +267,7 @@ The table in # banner sources is every resonator with a banner. One with no anim
 
 # peebs
 `assets/raw/peebs` is by @yumetheyumyum, except: artist unknown 1206, 1207, 1409 (+_alt), 1410, 1506 (+_alt), 1508,
-1508_alt_alt; artist's account deleted 1209, 1210, 1412, iris.
+1508_alt_alt; artist's account deleted 1209, 1210, 1412, iris; 1207_christmas is by ChemX32.
+- the Rovers' four ids show the female Rover. The male one's peeb and icon are kept in
+  `assets/raw/unused/`, which `tools/assets.py` makes nothing from
+- no page shows `scar` or `1207_christmas` yet

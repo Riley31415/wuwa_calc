@@ -91,6 +91,13 @@ Sanhua, Yinlin and Taoqi are written this way; the other kits still write every 
   `Need::Most(bar, n)`, both inclusive, on `Forte1`.., `Concerto`, `Stamina` (a cost brings its own:
   `docs/engine/fight.md` # stamina) or `Offtune` (the target's bar: a Tune Break's full one). a press cast where they
   aren't met stops the fight
+- so many stacks of an effect is `stacks: &[StackNeed::Least(&X, 2)]` or `StackNeed::Most(&X, 2)`, both inclusive, counted on whom
+  `holds` finds it: both of one number for exactly that many. one or more is `holds`, none is `lacks`. it takes the place of an
+  effect a stack, and of a hook that hands out a second one at a count
+- how long a held input is down before it gives the press is `hold: 45`, in frames; left out it is `HOLD_BUFFER`. a charge that only
+  grows while the button is down is that length: each zone it has to reach is a press of its own, a form of the first, with the
+  stacks or states that open the zone sooner (Sanhua's `DETONATE_WITH_CLARITY`). a charge that has a montage plays it ahead of the
+  release: `plays: &[charge.during(0, 12), release.later(12)]`
 - take a condition from text that gates the cast ("when X is full, Heavy Attack is replaced with...", "requires full
   Concerto", "with 4 Meta Vectors"), never off what it spends: "consumes all X" alone is a spend. Iuno's Absolute
   Fullness needs a full Concerto and spends none; Hsin's Stilling All Horizons needs an empty Forte 2 and empties it;
@@ -113,13 +120,13 @@ Sanhua, Yinlin and Taoqi are written this way; the other kits still write every 
   the cast and lost at the end stands in for it
 - a tag a skill holds as it runs, which another press asks for or against, is an effect that lasts `WHILE_IT_PLAYS`
   (`resonators/shared.rs`) and is lost to any other cast. `at_end` is no end of a skill: it fires where the chain opens
-- a press the game can't separate from another by state (the hold's length, a parry, a hit landing) is listed for the
-  user, not guessed
+- a press the game can't separate from another by state (a parry, a hit landing) is listed for the user, not guessed
 
 ## which press an input makes
 - `input_priority` (default 0): of the presses on an input whose conditions hold with a charge ready, the highest comes
   out, and any below it is invalid there. no two may be valid at one priority. nothing checks that: where two are, the
-  one declared first in the file comes out, so moving a press can change which
+  one declared first in the file comes out, so moving a press can change which. held presses of different `hold` may share one: a
+  rotation names the length it means
 - the order is the game's own: `look.py <slug> inputs <input>` lists an input's branches, and the first that holds is
   what the press gives. a press of a higher branch gets the higher priority
 - a press the text says replaces another ("when X is full, Heavy Attack is replaced with Y", a stage that follows stage

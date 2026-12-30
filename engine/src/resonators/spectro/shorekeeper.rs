@@ -14,7 +14,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(1505, tag(1348980261): never, tag(842942875): never);
 
 static REALM_LIFE: Effect = Effect { rows: rows(&[buff(1505402004)]), duration: B1505.lasts(1505402004), ..BUFF };
 static REALM_LIFE_S1: Effect = Effect { rows: rows(&[buff(1505402044)]), duration: B1505.lasts(1505402044), ..BUFF };
@@ -118,72 +118,21 @@ const COLLAPSES: Bullet = Bullet { on_hit: Some(collapse_core), ..BULLET };
 const FIRST_COLLAPSES: Bullet = Bullet { at: At::Hit(1), ..COLLAPSES };
 const SECOND_COLLAPSES: Bullet = Bullet { at: At::Hit(2), ..COLLAPSES };
 
-static BA1: Action = Action {
-    plays: &[play(M1505, "1505001 AM_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    bullets: &[FIRST_COLLAPSES],
-    ..BASIC_ATTACK
-};
-static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    plays: &[play(M1505, "1505002 AM_Attack02")],
-    after: &[&BA1, &MA, &TRANSMUTATION, &CHAOS_THEORY],
-    cast_position: Grounded,
-    bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    plays: &[play(M1505, "1505003 AM_Attack03")],
-    after: &[&BA2, &DC],
-    bullets: &[FIRST_COLLAPSES],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    plays: &[play(M1505, "1505004 AM_Attack04")],
-    after: &[&BA3],
-    bullets: &[FIRST_COLLAPSES],
-    ..BASIC_ATTACK
-};
-static DC: Action = Action {
-    plays: &[play(M1505, "1505012 AM_Attack02_limitdodge")],
-    bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES],
-    ..ACTION
-};
-const PLUNGE_DEF: Action = Action {
-    plays: &[play(M1505, "1505202 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ACTION
-};
-static MA: Action =
-    Action { needs: &[Need::Most(Forte1, 4.0)], bullets: &[FIRST_COLLAPSES], also: &[Input::SwapIn], ..PLUNGE_DEF };
-
-const FULL_SEGMENTS: &[Need] = &[Need::Least(Forte1, 5.0)];
-static ILLATION: Action = Action {
-    plays: &[play(M1505, "1505211 AM_AttackL02")],
-    needs: FULL_SEGMENTS,
-    node: Node::Forte,
-    effect: TURNS_CORES,
-    cast_position: Grounded,
-    ..ACTION
-};
-static TRANSMUTATION: Action = Action {
-    plays: &[play(M1505, "1505212 AM_AirAttack_End midair")],
-    needs: FULL_SEGMENTS,
-    node: Node::Forte,
-    effect: TURNS_CORES,
-    also: &[Input::SwapIn],
-    ..PLUNGE_DEF
-};
+static BA1: Action = Action { bullets: &[FIRST_COLLAPSES], ..presses::BA1 };
+static BA2: Action = Action { bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES], ..presses::BA2 };
+static BA3: Action = Action { bullets: &[FIRST_COLLAPSES], ..presses::BA3 };
+static BA4: Action = Action { bullets: &[FIRST_COLLAPSES], ..presses::BA4 };
+static DC: Action = Action { bullets: &[FIRST_COLLAPSES, SECOND_COLLAPSES], ..presses::DC };
+static PLUNGE: Action = Action { bullets: &[FIRST_COLLAPSES], ..presses::PLUNGE };
+static ILLATION: Action = Action { effect: TURNS_CORES, ..presses::ILLATION };
+static TRANSMUTATION: Action = Action { effect: TURNS_CORES, ..presses::TRANSMUTATION_1505212 };
 
 const HEALS_SELF: Change = Change { gives: &[own(&HEALS)], ..CHANGE };
 const HEALING: &[Bullet] = &[Bullet { at: At::Effect(Heal), at_hit: &[HEALS_SELF], ..BULLET }];
-static CHAOS_THEORY: Action =
-    Action { plays: &[play(M1505, "1505301 AM_Skill01")], bullets: HEALING, cast_position: Grounded, ..ACTION };
+static CHAOS_THEORY: Action = Action { bullets: HEALING, ..presses::CHAOS_THEORY };
+static CHAOS_THEORY_MID_AIR: Action =
+    Action { bullets: HEALING, form_of: Some(&CHAOS_THEORY), ..presses::CHAOS_THEORY_MID_AIR };
 static END_LOOP: Action = Action {
-    plays: &[play(M1505, "1505401 AM_Burst01")],
-    cast_position: Grounded,
     effect: Effect {
         on_cast: Some(|f| {
             let team = f.team();
@@ -198,15 +147,16 @@ static END_LOOP: Action = Action {
         }),
         ..BUFF
     },
-    ..ACTION
+    ..presses::END_LOOP
 };
 
 fn rover_on_team(f: &Fight) -> Option<usize> {
     f.members.iter().position(|m| m.resonator.name.ends_with(" Rover"))
 }
-static ENLIGHTENMENT: Action = Action { plays: &[play(M1505, "1505505 AM_SkillQte01")], bullets: HEALING, ..ACTION };
+static ENLIGHTENMENT: Action = Action { bullets: HEALING, ..presses::ENLIGHTENMENT };
+const DISCERNMENT_PLAY: Play = play(M1505, "1505505 AM_Burst02");
 static DISCERNMENT: Action = Action {
-    plays: &[play(M1505, "1505505 AM_Burst02")],
+    plays: &[DISCERNMENT_PLAY],
     input_priority: 1,
     holds: &[&SUPERNAL_REALM],
     bullets: HEALING,
@@ -324,7 +274,7 @@ fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
         ],
         rotation![BA1, BA2, BA3, ILLATION.commit(0), DODGE],
         echoes(),
-        rotation![END_LOOP, JUMP, MA.insta(), BINARY_BUTTERFLY, ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
+        rotation![END_LOOP, JUMP, PLUNGE.insta(), BINARY_BUTTERFLY, ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
         echoes(),
         rotation![END_LOOP],
         intro_end.clone(),
@@ -357,7 +307,7 @@ pub static SHOREKEEPER: Loadout = Loadout {
     },
     rotations: |sequence| {
         let outro = || rotation![BINARY_BUTTERFLY];
-        let plunge = || rotation![ILLATION.commit(0), JUMP, MA.insta(), BINARY_BUTTERFLY];
+        let plunge = || rotation![ILLATION.commit(0), JUMP, PLUNGE.insta(), BINARY_BUTTERFLY];
         let after_liberation = || [rotation![BA1, BA2], plunge()].concat();
         let long = visits([rotation![BA1, BA2, BA3], plunge()].concat(), after_liberation());
         if sequence < 3 {

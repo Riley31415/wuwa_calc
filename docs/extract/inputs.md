@@ -16,6 +16,8 @@ Before them: wuwa_extract's `export/combat/kit/inputs.py`, and its kit build and
 - One press of a button runs up to three functions, each on its own: its press at once, its hold when the button has been down for
   `holdAfter`, its release with the time held. Only what the first skill leaves behind reaches the next one, but for the
   blueprints that keep a field between them: Lynae's, Danjin's and Sanhua's
+- **C#** `CharacterInputComponent.GetCommand` runs the blueprint's `<button><state>事件` just before the function itself, on the same
+  frame. What it sets is read as set there: Sanhua's release takes the gauge and her Clarity in it
 - A function returns one skill. **C#** `InputFunctionCommon.CreateSkillCommand` refuses it where its priority does not get past the
   skill playing: no other branch is tried, and the *event* is kept for `keeps` seconds and its function run again at the next
   break point (`CharacterInputComponent.QueryInputCaches`), where it may give another skill. A release is never kept
@@ -39,7 +41,7 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 | `["tag", id]`, `["count", id, sign, n]` | she holds the tag or a child of it, or so many. The id is the run-time one a kit's `tag(..)` takes; `tags` names it |
 | `["forte1", sign, n]`, `["forte1", "of its most", sign, share]` | the gauge is there; `energy` and `stamina` too |
 | `["window"]`, `["ended"]` | the skill playing takes the next input (`SkillAcceptInput`), or is ready to end (`IsMainSkillReadyEnd`) |
-| `["held", sign, seconds]` | a release came after so long |
+| `["held", sign, seconds]` | a release came after so long. A gauge that only the button's own hold fills (the skill's start buff, a step a period) is read as the time that takes, its first tick on application |
 | `["buff", id, sign, n]`, `["playing", skill]`, `["next stage", skill, sign, n]` | a buff's stacks, the main skill, a chain's stage |
 | `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below |
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |
@@ -74,7 +76,7 @@ tag or a child of it:
 | --- | --- |
 | `skills` | from the skill's cast to its end (`SkillTag`) |
 | `plays` | by `"<skill> <montage>"`, from one frame to another, one span for each notify (`TsAnimNotifyStateAddTag`) |
-| `added` | in stacks, by `"<skill> <montage>"`: a span for each stack of a buff that the play gives by itself, from its skill's row (`SkillStartBuff`, `SkillBuff`) or a notify (`AddBuff`), until the play takes it off again or `null`. A buff under a condition is left out |
+| `added` | in stacks, by `"<skill> <montage>"`: a span for each stack of a buff that the play gives by itself, from its skill's row (`SkillStartBuff`, `SkillBuff`) or a notify (`AddBuff`), until the play takes it off again or `null`. A buff under a condition is left out. A skill with no montage stands by its id alone |
 | `cooldowns` | while the skill has no charge left (`CooldownConfig.CdTags`) |
 | `buffs` | while the row stands and is awake (`GrantedTags`) |
 | `abilities`, `blueprints` | from a call of the resonator's ability, with the skills that run it, or of a blueprint of theirs, until it is taken: when is in the code (`look.py <kit> code <name>`) |

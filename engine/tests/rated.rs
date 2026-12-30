@@ -6,6 +6,7 @@ use phrololab::engine::prelude::*;
 use phrololab::engine::trace::{Moment, Trace};
 use phrololab::gear::{Weapons, weapon};
 use phrololab::resonators::LOADOUTS;
+use phrololab::resonators::glacio::sanhua::SANHUA;
 use phrololab::resonators::teams::TEAMS;
 use phrololab::solve::fought::{Fought, Trial};
 use phrololab::solve::loadout::{Loadout, Pick};
@@ -540,7 +541,10 @@ fn a_press_that_waits_comes_out_once_what_it_waits_for_was_seen() {
             let Some(seen) = shown.iter().copied().filter(|&at| at <= to).max().filter(|&at| at > from) else {
                 panic!("a wait from {from} to {to} with no sign in it")
             };
-            let delays = [0, INPUT_PRECISION, INPUT_PRECISION + HOLD_BUFFER];
+            let mut own = fight.rows[row + 1..].iter().filter(|r| r.who == fight.rows[row].who);
+            let next = own.find(|r| !matches!(r.press.input, Input::None | Input::Auto));
+            let held = next.map_or(0, |next| next.press.held_for());
+            let delays = [0, INPUT_PRECISION, INPUT_PRECISION + held];
             let delay = delays.iter().position(|&delay| to - seen == delay);
             waits[delay.unwrap_or_else(|| panic!("{} frames past the sign", to - seen))] += 1;
             assert_eq!(press.frames, wait.frames);
@@ -579,4 +583,64 @@ fn a_press_that_waits_for_its_own_cooldown_goes_as_one_that_is_not_told_to() {
         }
     }
     assert!(played > 100, "{played} teams");
+}
+
+static PILED: Effect = Effect { max_stacks: 4, ..BUFF };
+static WITH_TWO: Action = Action {
+    input: Input::Skill,
+    input_priority: 99,
+    stacks: &[StackNeed::Least(&PILED, 2), StackNeed::Most(&PILED, 2)],
+    ..ACTION
+};
+thread_local!(static HITS_ASKED: Cell<usize> = const { Cell::new(0) });
+static ASKER: Weapons = LazyLock::new(|| {
+    const ASKS: Effect = Effect {
+        on_hit: Some(|f| {
+            for n in 0..=4 {
+                f.revoke(&PILED);
+                f.apply(&PILED, n);
+                assert_eq!(f.open(&WITH_TWO, f.view(f.who)), n == 2, "{n} stacks");
+            }
+            f.revoke(&PILED);
+            HITS_ASKED.set(HITS_ASKED.get() + 1);
+        }),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [ASKS; 5])
+});
+static ASKERS: [&Weapons; 1] = [&ASKER];
+#[test]
+fn a_press_comes_out_at_the_stacks_it_asks_alone() {
+    let mut dice = Dice(0x2545f4914f6cdd1d);
+    for _ in 0..20 {
+        let _ = run_team(&armed(&any_team(&mut dice), &ASKERS, 0, 0), false);
+    }
+    assert!(HITS_ASKED.get() > 100, "{} hits", HITS_ASKED.get());
+}
+
+#[test]
+fn a_held_input_comes_out_once_its_button_was_down_as_long_as_it_asks() {
+    let mut dice = Dice(0x369dea0f31a53f85);
+    let mut compared = 0;
+    for _ in 0..200 {
+        let mut team = any_listed(&mut dice);
+        let Some(at) = team.iter().position(|(of, _)| of.id == SANHUA.id) else { continue };
+        let of = team[at].0;
+        let starts = [100, 130].map(|hold| {
+            team[at].0 = rewritten(of, move |_, step| {
+                if let Does::Press(a) = step.does
+                    && a.press().input == Input::BasicHold
+                {
+                    step.does = Does::Press(Box::leak(Box::new(Action { hold, ..on_input(a, Input::BasicHold) })));
+                }
+            });
+            let fight = Fights { traced: true, ..Fights::default() }.run(&team).ok()?.traced.unwrap();
+            let nth = fight.rows.iter().position(|p| p.press.hold == hold).unwrap();
+            Some(fight.rows[nth].at - fight.rows[nth - 1].at)
+        });
+        let [Some(shorter), Some(longer)] = starts else { continue };
+        assert_eq!(longer - shorter, 30, "{shorter}, {longer}");
+        compared += 1;
+    }
+    assert!(compared > 10, "{compared} fights");
 }

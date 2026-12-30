@@ -9,10 +9,12 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::{EMERALD_OF_GENESIS, OVERTURE};
 use crate::weapons::sword::BLAZING_BRILLIANCE;
 
-presses!(1102, tag(-693023716): never);
+presses!(1102, tag(-693023716): never, tag(-632499539): never, tag(1605467167): never);
 
+static BA5: Action =
+    Action { effect: Effect { at_cast: &[Change { gives: &[own(&CLARITY)], ..CHANGE }], ..BUFF }, ..presses::BA5 };
 static FREEZING_THORNS: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&THORN)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&THORN), own(&CLARITY)], ..CHANGE }], ..BUFF },
     ..presses::FREEZING_THORNS
 };
 static SILVERSNOW: Action = Action {
@@ -24,17 +26,15 @@ static SILVERSNOW: Action = Action {
     ..ACTION
 };
 static ETERNAL_FROST: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&PRISM)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&PRISM), own(&CLARITY)], ..CHANGE }], ..BUFF },
     ..presses::ETERNAL_FROST
 };
 static GLACIAL_GAZE: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER), own(&CLARITY).n(2)], ..CHANGE }], ..BUFF },
     ..presses::GLACIAL_GAZE
 };
-static HA: Action = presses::HA;
 
 static DETONATE: Action = Action {
-    after: &[&BA5, &ETERNAL_FROST, &FREEZING_THORNS, &GLACIAL_GAZE],
     bullets: &[Bullet {
         at: At::Hit(1),
         on_hit: Some(|f| {
@@ -48,6 +48,7 @@ static DETONATE: Action = Action {
         ..BULLET
     }],
     effect: Effect {
+        at_cast: &[Change { takes: &[own(&CLARITY)], ..CHANGE }],
         on_cast: Some(|f| {
             if f.is_held(&S2) {
                 f.add_stamina(1000.0);
@@ -97,6 +98,7 @@ static BURST_GLACIER: Action = Action {
     ..ICE_BURST
 };
 const BURSTS: Trigger = Trigger::Action(&[&BURST_THORN, &BURST_PRISM, &BURST_GLACIER]);
+static CLARITY: Effect = Effect { name: "Sanhua: Clarity", ..B1102.buff(1102012003) };
 static THORN: Effect =
     Effect { name: "Sanhua: Ice Thorn", rows: rows(&[bullet(1102040001)]), duration: F1102.lasts(1102040001), ..BUFF };
 static PRISM: Effect =
@@ -195,10 +197,17 @@ pub static SANHUA: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Skill, Sub::FlatAtk, Sub::Liberation, Sub::Heavy])
     },
     rotations: |sequence| {
-        let visit = rotation![ETERNAL_FROST, GLACIAL_GAZE, DETONATE, HERON.insta(), BELL_BORNE_GEOCHELONE, SILVERSNOW,];
+        let visit = rotation![
+            ETERNAL_FROST,
+            GLACIAL_GAZE,
+            DETONATE_WITH_2_CLARITY,
+            HERON.insta(),
+            BELL_BORNE_GEOCHELONE,
+            SILVERSNOW,
+        ];
         vec![if sequence < 5 {
             let opener = [rotation![SWAP_IN, BA2, BA3, BA4], visit.clone()].concat();
-            [opener, rotation![FREEZING_THORNS, DETONATE], visit].concat()
+            [opener, rotation![FREEZING_THORNS, DETONATE_WITH_CLARITY], visit].concat()
         } else {
             [rotation![SWAP_IN, BA2, BA3, FREEZING_THORNS], visit].concat()
         }]

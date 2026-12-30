@@ -18,7 +18,7 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 ## Toward the full export
 - a wait a player chooses belongs in the rotation: the kits that still wait through a press's own `waits` take
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
-- not generated yet: Tune Breaks, Outros, a field's hits, a held attack's charge conditions, and which Intro the game
+- not generated yet: Tune Breaks, Outros, a field's hits, and which Intro the game
   casts (the ability that listens to the swap-in trigger is not exported)
 - damage is still paid from what a kit writes, not from the buff rows' own keys (conversions, amplifies, levels)
 - launch frames a kit writes by hand, where a bullet is shot by code the frame export does not follow
@@ -37,8 +37,10 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 
 ## Engine
-- two words the generator needs and the engine lacks: an exact stack count on a press's `holds` (a least and a most,
-  as a bar's need has), and a held attack's charge (the hold carries the stage it reached, the release asks for it)
+- a held press of a hand-written kit still comes out after the usual hold and not its role's own `holdAfter`. A kit gets
+  its own as it moves to `presses!`, which can move its teams
+- a generated `hold` is the least a charge's zone needs. Its end is not checked: a button let go too late counts as on time
+- `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
 - the cooldown rule adds the input precision alone for a held input; `wait_for` adds the hold buffer too. Making them
   agree moves teams, so it is a decision before it is a change
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:

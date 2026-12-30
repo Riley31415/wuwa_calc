@@ -98,6 +98,7 @@ taken as given about the fight or the player:
 | Waybreaker | the support casts follow the client's behaviour tree (`BT_EMechaMd10011`): its waits run from each cast's start, not its end, and a back dodge at 61 cuts Resonance Smite 2 before its fifth hit. between two combos it wanders for 1 to 2s at random (`TsTaskBattleWander`), taken as 1.5s |
 | Waybreaker | Harmonic Response answers the Intro its own Outro leads to |
 | Zhezhi | Stroke of Genius ends grounded, cast in mid-air too (1105120): its ability (`GA_Zhezhi_Skill03`) moves her nowhere, and the fall isn't timed |
+| Zhezhi | her plunge comes only straight after her mid-air Basic (1105007): in the game the count that asks for it (buff 1105007001) stays until she lands; what her mid-air Strokes, whose rows name it too, do to it is not read |
 | Lucy | Network Backdoor (passive 1511710007) comes in the game from a kill of an enemy her Pulse Interference marked: in the Matrix alone, each Netrunner cast is taken as one kill |
 
 ## open
@@ -160,8 +161,8 @@ taken as given about the fight or the player:
 
 ## swap-ins
 every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
-- one with a skill of its own (Baizhi, Carlotta, Encore, Taoqi, Verina, Zhezhi) is taken to chain into what the pressed
-  stage with its damage does; Baizhi's into Basic 1
+- one with a skill of its own (Baizhi, Carlotta, Encore, Spectro Rover, Taoqi, Verina, Zhezhi) is taken to chain into what
+  the pressed stage with its damage does; Baizhi's into Basic 1
 - Carlotta's banks no Moldable Crystals, as its damage rows have none: not seen in game
 - Waybreaker's is predicted: the client has no blueprint for a mech
 - a move's stay on the field (`field_frames`, `docs/resonators.md` # frames) is `end_skill` where the press names no
@@ -172,11 +173,11 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 ## departures from the game
 | kit | what differs |
 |---|---|
+| every kit not on `presses!` | a held input comes out after the usual 12 frames. the game's own time is each role's, `holdAfter` in `extract/data/inputs/`, which only a generated press takes |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
 | Phrolova | the game takes a note off her store as `GA_Fuluoluo_Burst` reads it, the kit when its 4s are over: the note in force is the same, the store shows one more. the game's reads are 0.02s after each 4s (1608301004 ticks at once) |
 | Cartethyia | which Plunging Attack comes out is picked by the Sword Shadows as it is cast. the game counts them 8 frames in, as it recalls them (`GA_AirAttack`, on the event `AM_AirAttack_Start` sends) |
 | Waybreaker | Resonance Overrun (710130001) and Impetus Surge only stand still off the field in the game: the kit takes them on a swap, as the text says |
-| Sanhua | Detonate is a hold let go of in a zone of a bar that fills by 3 every 0.034s through whatever she does (skill 1102012, no animation): from 0.64s with two Clarity (zone 30 to 70) to 0.81s with none (45 to 55). a hold here is one length for every press, so the kit gives Detonate out of the four that hide the charge whole |
 | Lynae | with S6 her Lumiflow holds 36000 for 12000, and in Kaleidoscopic Parade it fills by 480 every 0.2s while she moves (15090000142), 1440 with S6 (15090000149), and drains as she stands. a third of the bar pays for a Leap either way, so the kit keeps 12000, and leaves out both as nobody steers her between presses here. the Leaps never run short of it |
 
 ## where the game's code and its text differ
@@ -231,7 +232,7 @@ presses and effects no kit has:
 | Aalto | the eight hits (1403020) the Mist Avatar scatters when it is struck (passive 1403021, `GA_Qiushui_SubAttackCheck`): nothing strikes it here |
 | Augusta | the Dodge Counters of her other states: 1306710 with the tag 叠层奖励, 1306720 and 1306740 with S叠层满 (`BP_Input_Aogusita`) |
 | Brant | the Slash of a Grapple that misses |
-| Baizhi, Buling, Camellya, Carlotta, Chisa, Ciaccona, Danjin, Denia, Galbrena, Havoc Rover, Iuno, Jingran, Lingyang, Lucielle, Phoebe, Sanhua, Shorekeeper, Suisui, Yangyang, Zani and others | what a grounded press gives when it is pressed in the air, where the game has another skill for it: the kit's press is valid on the ground alone (`extract/data/inputs/` has the skill) |
+| Baizhi, Buling, Camellya, Carlotta, Chisa, Ciaccona, Danjin, Denia, Galbrena, Havoc Rover, Iuno, Jingran, Lingyang, Lucielle, Phoebe, Sanhua, Suisui, Yangyang, Zani and others | what a grounded press gives when it is pressed in the air, where the game has another skill for it: the kit's press is valid on the ground alone (`extract/data/inputs/` has the skill) |
 | Calcharo | a second Extermination Order 3 (1301640, two hits): no input, skill or buff in the exports casts it |
 | Cartethyia | the transform Liberation's HP cost |
 | Chisa | lock-on; Thread Withdrawn: parked in the kit, its frames are in the import |
@@ -246,6 +247,7 @@ presses and effects no kit has:
 | Phoebe | Prayer: nothing holds Absolution Litany or Utter Confession to its 120 points, 24s of regen |
 | Phoebe | her Matrix buff: `newtowerrole` gives her 9102000102 (20%) and 9102000305, which gives the team 20% Spectro DMG for 30s (9102000306); what triggers it was not read further |
 | Rebecca | Overload |
+| Shorekeeper | the Collapsed Cores her plain Heavy Attack leaves as she turns back, one for each point of the bar it drew from (`GA_ButterFly_skill` 移除蝴蝶运动状态): no rotation plays it |
 | Waybreaker | Fire Support's 10% more behind a Shield (710130005): the engine has no state for a shield being held |
 | Waybreaker | Force Brake; flight |
 | Waybreaker | Overclock Charge and Altered Overdrive (about ×2 on every damaging move but the Tune Break, no move of its own): one target gives under a third of a bar in a fight |
@@ -272,7 +274,6 @@ its branch read (`look.py <slug> inputs <skill>`) before it is a press
 | Lucy | 1511032, 1511312 |
 | Lynae | 1509024, 1509045, 1509061, 1509062, 1509064 |
 | Rebecca | 1308701, 1308702 |
-| Shorekeeper | 1505201, 1505302 |
 | Suisui | 1110101, 1110106 |
 | Yangyang | 1402017, 1402411 |
 | Zani | 1507004 and 1507805 (let go before 60), 1507006 and 1507806 (after a dodge), 1507404, 1507421 |

@@ -63,6 +63,8 @@ pub struct Awaited {
     // Who presses once it is, and on what.
     pub who: usize,
     pub input: Input,
+    // The frames its button is down before it comes out.
+    pub held: i32,
     // Pressed before that, the input would have given a press.
     pub takes_early: bool,
     // The wait's own, once it has started.

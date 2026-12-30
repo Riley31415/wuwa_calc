@@ -246,12 +246,21 @@ class Kit:
                     for skill in range(way["skill"], last_stage(way) + 1) if "skill" in way else ():
                         self.ways[skill].append((event, way.get("when", [])))
         places = {s: {next((c[0] for c in when if c[0] in ("air", "ground")), "any") for _, when in of} for s, of in self.ways.items()}
+        for skill in [skill for skill, place in places.items() if place == {"any"}]:
+            places[skill] = self.let_go(skill, places) or places[skill]
         self.swaps = {skill for skill, of in self.ways.items() if {event for event, _ in of} == {inputs.ARRIVES}}
         for skill, of in self.casts.items():
             of["midair"] = places.get(skill) == {"air"} or of["midair"] and "ground" not in places.get(skill, ())
         self.places = places
         self.spell()
         self.link()
+
+    def let_go(self, skill, places):
+        """Where what is let go of stands: where its hold does, whose tag every branch that gives it asks."""
+        holds = {s for s, of in self.ways.items() if any(event.endswith(" hold") for event, _ in of)}
+        tags = [{self.inputs["tags"].get(str(c[1])) for c in when if c[0] == "tag"} if event.endswith(" release") else set() for event, when in self.ways[skill]]
+        of = [{s for s in holds if asked & set(self.skills.get(s, {}).get("tags", ()))} for asked in tags]
+        return set().union(*(places[s] for s in set().union(*of))) if all(of) else None
 
     def stage(self, skill):
         """By its tag (`普攻2`), else as its developer counts it (`电锯第2段`, `空中-II`)."""

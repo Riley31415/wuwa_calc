@@ -377,8 +377,9 @@ fn kits() {
 // builds on or that is not. It gives the statics' names, and those of what they name in the kit.
 fn made(id: &str, kit: &Kit, caps: &Value) -> (Vec<String>, Vec<String>) {
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
-    let (plays, inputs, names, tags) = (of("actions"), of("inputs"), of("names"), of("tags"));
-    let maker = Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, caps }, kit);
+    let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let maker =
+        Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, caps }, kit);
     let (mut out, mut statics) = (String::new(), Vec::new());
     for (group, skill) in maker.shared() {
         writeln!(out, "pub static COOLDOWN_{group}: Cooldown = crate::cooldowns::K{id}.cooldown({skill});").unwrap();

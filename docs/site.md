@@ -19,8 +19,8 @@ http://127.0.0.1:8731/index.html. it also takes a port (`dev.py 9000`), `--serve
 and `--detach` (run in the background). it restarts itself in its own terminal when `dev.py` is saved or the process on its
 port ends.
 
-- logs: type errors in `web/dist/logs/tsc.log`, the bundler's in `web/dist/logs/esbuild.log`, the Rust's in
-  `engine/target/cargo.log`
+- logs: type errors in `web/dist/logs/tsc.log`, the bundler's in `web/dist/logs/esbuild.log`, the assets' in
+  `web/dist/logs/assets.log`, the Rust's in `engine/target/cargo.log`
 - it rebuilds the WASM whenever `engine/` or `extract/data/` changes, with the `quick` profile: 5 to 10 seconds from save to
   page, after a first build of about a minute. the solves it serves are those of the last precompute; without one the
   pages solve their teams themselves

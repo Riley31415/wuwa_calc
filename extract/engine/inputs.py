@@ -10,13 +10,14 @@ import argparse
 import collections
 import functools
 import json
+import math
 import multiprocessing
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from engine.rows import MODE, number  # noqa: E402
+from engine.rows import MODE, number, period  # noqa: E402
 from look import assets, game, rows  # noqa: E402
 from look.who import signed  # noqa: E402
 from wuwa_extract import ROOT  # noqa: E402
@@ -83,7 +84,7 @@ class Givers:
 
     def __init__(self, kit=None):
         self.of, self.main, self.priority = collections.defaultdict(lambda: collections.defaultdict(set)), set(), {}
-        self.added = {}
+        self.added, self.fills = {}, {}
         self.spans, self.casts = collections.defaultdict(lambda: collections.defaultdict(set)), collections.defaultdict(set)
         if not kit:
             return
@@ -102,7 +103,7 @@ class Givers:
             for p in of["plays"]:
                 for tag, *span in p.get("tags", []):
                     self.spans[game.names().name(tag)][f"{skill} {p['montage']}"].add(tuple(span))
-        self.added = self.stacks(kit)
+        self.added, self.fills = self.stacks(kit), self.filled(kit)
         for package in kit.assets("/([Gg][AaBb]|BP)_"):
             name = package.rsplit("/", 1)[1]
             for code in assets.functions(package).values():
@@ -123,7 +124,8 @@ class Givers:
             own = {game.names().name(tag) for tag in bp.default(row.get("SkillTag") or [])}
             shipped = [montage["AssetPathName"].split(".")[0].replace("/Game/", "Client/Content/") for montage in row.get("Animations") or []]
             paths = {path.rsplit("/", 1)[1].lower(): path for path in shipped}
-            for play in {p["montage"]: p for p in of["plays"] if p.get("montage")}.values() if of else ():
+            plays = {p["montage"]: p for p in of["plays"] if p.get("montage")} if of else {}
+            for play in plays.values() or ([{"montage": ""}] if skill.isdigit() and not shipped else ()):
                 end, given = next((play[k] for k in ("end", "then", "length") if k in play), 0), []
                 if not play.get("starts"):
                     given += [(buff, 0, None) for buff in row.get("SkillStartBuff") or []] + [(buff, 0, end) for buff in row.get("SkillBuff") or []]
@@ -140,7 +142,17 @@ class Givers:
                     if until is None and row_of["DurationPolicy"] == 2 and (lasts := max(row_of["DurationMagnitude"])) >= 0:
                         until = since + round(lasts * 60)
                     for tag in row_of["GrantedTags"]:
-                        out[game.names().name(tag)][f"{skill} {play['montage']}"].append([since, until])
+                        out[game.names().name(tag)][f"{skill} {play['montage']}".strip()].append([since, until])
+        return out
+
+    def filled(self, kit):
+        """The gauges each skill fills by itself from its cast on: {skill: {attribute: (seconds from one step to the next, a step, steps)}}."""
+        out = collections.defaultdict(dict)
+        for _, skill, row in rows.tables(kit, rows.SKILLS):
+            for of in (kit.rows("buff").get(str(buff)) or {} for buff in row.get("SkillStartBuff") or []):
+                attribute, (step, *_) = of.get("GameAttributeID"), of.get("ModifierMagnitude") or [0]
+                if attribute in GAUGES and step > 0 and of["DurationPolicy"] == 2 and of["BExecutePeriodicEffectOnApplication"] and (every := period(of)):
+                    out[int(skill)][attribute] = every, step, int(max(of["DurationMagnitude"]) / every) + 1
         return out
 
     def under(self, tag):
@@ -192,6 +204,8 @@ ADDED = re.compile(r"(?<!\w)(?:AddTag|AddTagWithDuration|AddLooseGameplayTags?|�
 
 class Run(bp.Run):
     givers = Givers()
+    # The gauges the button's hold fills until it is let go: {attribute: (from when it is down, *filled)}.
+    charges = {}
 
     def __init__(self, blueprint, assumed):
         super().__init__(blueprint, assumed)
@@ -231,6 +245,10 @@ class Run(bp.Run):
                 return not self.ask(tag)
             if self.settled(tag) is False or self.assumed.get(tag) is False:
                 return {"==": 0 == n, "<": 0 < n, "<=": 0 <= n}[sign]
+        if (m := re.fullmatch(r"GetAttributeCurrentValue\((\d+)\) (<=|<) (-?[\d.]+)", asked)) and int(m[1]) in self.charges:
+            since, every, step, steps = self.charges[int(m[1])]
+            over = math.floor(float(m[3]) / step) + 1 if m[2] == "<=" else math.ceil(float(m[3]) / step)
+            return over > steps or self.compare("time", "<", f"{round(since + max(over - 1, 0) * every, 3):g}")
         answer = self.settled(asked)
         return super().ask(asked) if answer is None else answer
 
@@ -256,6 +274,13 @@ class Frame(bp.Frame):
             asked = [(f"{of}: " if "GetDynamicEntity" in of else "") + f"tag {bp.text(tag)}" for tag in bp.flat(tags)]
             return bp.Symbol(" or ".join(asked), lambda run: any(run.ask(one) for one in asked))
         return super().call(e, on)
+
+    def native(self, function, args):
+        if function != "InRange_FloatFloat" or not bp.text(args[0]).startswith("GetAttributeCurrentValue("):
+            return super().native(function, args)
+        of, least, most, takes_least, takes_most = args
+        ends = (">=" if takes_least else ">", bp.text(least)), ("<=" if takes_most else "<", bp.text(most))
+        return bp.Symbol(f"{function}({bp.text(of)})", lambda run: all(run.compare(bp.text(of), *end) for end in ends))
 
     def go(self):
         made = super().go()
@@ -287,6 +312,7 @@ class Tree:
             raise RuntimeError(f"{self.blueprint.path} {function}: over {bp.MOST_PATHS} runs")
         try:
             run = Run(self.blueprint, assumed)
+            self.dispatch(run, f"{function}事件")
             result = Frame(run, self.blueprint.owner(function), function, [bp.Symbol("isInAir" if function == ARRIVAL else "time")]).go()
         except bp.Unknown as e:
             asked = str(e)
@@ -297,6 +323,16 @@ class Tree:
         if isinstance(result, Command):
             return self.add((None, "command", result.kind))
         return self.add((None, "skill", bp.text(result.number))) if isinstance(result, bp.Skill) and result.number else 0
+
+    def dispatch(self, run, event):
+        """The function of the same press that is run just ahead (CharacterInputComponent.GetCommand), for the fields it leaves. One it does not
+        come to is empty: what an earlier press left there was spent by the skill that press gave."""
+        if not (owner := self.blueprint.owner(event)):
+            return
+        Frame(run, owner, event, [bp.Symbol("time")]).go()
+        stored = [e.get("Variable") or {} for e in owner.code[event] if e["Token"].startswith("EX_Let")]
+        for field in (bp.variable(of) for of in stored if of.get("Token") == "EX_InstanceVariable"):
+            run.fields.setdefault(field, 0)
 
     @functools.cache  # noqa: B019
     def branches(self, node, rest=0):
@@ -443,9 +479,17 @@ def ways(blueprint, function, words):
     return [words.branch(when, tree.result(to)) for when, to in joined(tree.branches(tree.read(function)))]
 
 
-def decided(blueprint, words):
-    return {f"{name} {of}": ways(blueprint, button + state, words) for button, name in bp.BUTTONS.items() for state, of in STATES.items()
-            if blueprint.owner(button + state)}
+def decided(blueprint, words, hold_after):
+    out = {}
+    for button, name in bp.BUTTONS.items():
+        Run.charges = {}
+        for state, of in STATES.items():
+            if blueprint.owner(button + state):
+                out[f"{name} {of}"] = given = ways(blueprint, button + state, words)
+                if of == "hold" and name in hold_after:
+                    Run.charges = {gauge: (hold_after[name], *fill) for way in given for gauge, fill in Run.givers.fills.get(way.get("skill"), {}).items()}
+    Run.charges = {}
+    return out
 
 
 def arrivals(kit, words):
@@ -497,7 +541,8 @@ def made(job):
     actions, words, out = {n["Key"]: n["Value"]["SourceString"] for n in names}, Words(), {}
     base = bp.Blueprint.at(root, BASE)
     Run.givers = Givers()
-    shared = settings(base, actions) | decided(base, words)
+    shared = settings(base, actions)
+    shared |= decided(base, words, shared.get("holdAfter", {}))
     common = {str(k): v for k, v in words.tags.items() if str(k) in re.findall(r"-?\d+", json.dumps(shared))}
     if slug:
         kit, words = game.Kit(slug), Words()
@@ -505,7 +550,8 @@ def made(job):
         arriving = arrivals(kit, words)
         for path in folders(kit, root):
             blueprint, folder = bp.Blueprint.at(root, path), path.split("/")[6]
-            of = settings(blueprint, actions) | decided(blueprint, words) | ({ARRIVES: arriving.pop(folder)} if folder in arriving else {})
+            of = settings(blueprint, actions)
+            of |= decided(blueprint, words, of.get("holdAfter", {})) | ({ARRIVES: arriving.pop(folder)} if folder in arriving else {})
             out[path.rsplit("/", 1)[1]] = {k: of.get(k, []) for k in shared | of if of.get(k, []) != shared.get(k, [])}
         assert not arriving, f"{slug}: no input blueprint beside what {', '.join(arriving)} casts on arriving"
     else:

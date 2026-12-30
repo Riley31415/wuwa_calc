@@ -67,8 +67,8 @@ def make(to):
         kit.base = kit.renaming();
     }
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
-    let (plays, inputs, names, tags) = (of("actions"), of("inputs"), of("names"), of("tags"));
-    let maker = Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, caps }, &kit);
+    let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let maker = Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, caps }, &kit);
     let (mut out, mut all) = (String::new(), String::new());
     for (group, skill) in maker.shared() {
         writeln!(out, "pub static COOLDOWN_{group}: Cooldown = crate::cooldowns::K{id}.cooldown({skill});").unwrap();
@@ -138,6 +138,7 @@ def answered(again, cores):
 def skills(press): return {int(p.split()[0]) for p in press["plays"] if p.split()[0].isdigit()}
 def names(of): return sorted("+".join(p["plays"]) or p["name"] for p in of)
 def states(of): return sorted("+".join(map(str, e["rows"])) or e["name"] for e in of)
+def asked(press): return states(press["holds"]) + [f"{states(of['of'])[0]} {of['sign']} {of['n']}" for of in press["stacks"]], states(press["lacks"])
 FRAMES = ["chainFrame", "breakPoint", "endSkill", "fieldFrames", "qteFrames", "castPriority", "animPriority", "clearsBreak", "blocks", "timestop", "motionStop"]
 DEALT = ["mv", "scaling", "type", "subtype", "element"]
 
@@ -197,8 +198,7 @@ def differences(kit, gen, added_by=None):
     if end(kit) != end(gen): out.append(("where it ends", f"{end(kit)} / {end(gen)}"))
     if names(kit["after"]) != names(gen["after"]) or sorted(kit["afterCasts"]) != sorted(gen["afterCasts"]):
         out.append(("what it comes after", f"{names(kit['after'])} / {names(gen['after'])}"))
-    if (states(kit["holds"]), states(kit["lacks"])) != (states(gen["holds"]), states(gen["lacks"])):
-        out.append(("states asked", f"{states(kit['holds'])} {states(kit['lacks'])} / {states(gen['holds'])} {states(gen['lacks'])}"))
+    if asked(kit) != asked(gen): out.append(("states asked", "{} {} / {} {}".format(*asked(kit), *asked(gen))))
     if sorted(map(str, kit["needs"])) != sorted(map(str, gen["needs"])): out.append(("bars asked", f"{kit['needs']} / {gen['needs']}"))
     return out
 ASKS = ("states asked", "bars asked", "what it comes after", "where it is pressed", "unsaid: comes in more ways than one", "unsaid: its place among the others of its input")

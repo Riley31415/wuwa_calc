@@ -8,7 +8,14 @@ use crate::weapons::gauntlet::SOLSWORN_CIPHERS;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
 const SIGRIKA_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { input_priority: 2, ..SIGRIKA_ACTION };
+presses!(
+    1412,
+    tag(-1351112970): Need::Least(Forte2, 100.0),
+    tag(386737032): Need::Least(Forte2, 50.0),
+    tag(1039422942): Need::Least(Forte1, 2.0),
+    tag(1896584801): never,
+    ..SIGRIKA_ACTION
+);
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static DECIPHER: Effect = Effect {
@@ -140,49 +147,9 @@ const IN_DIVERGENT: &[E] = &[&DECIPHER, &DIVERGENT];
 const HALF_FULL: Need = Need::Least(Forte2, 50.0);
 const NOT_FULL: Need = Need::Most(Forte2, 99.0);
 
-static BA1: Action = Action {
-    plays: &[play(M1412, "1412001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: DECIPHERING,
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1412, "1412501 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static DC_MID_AIR: Action = Action {
-    plays: &[play(M1412, "1412603 AM_DodgeAirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..SIGRIKA_ACTION
-};
-static DC: Action = Action { plays: &[play(M1412, "1412601 AM_Dodgeatk")], cast_position: Grounded, ..SIGRIKA_ACTION };
-static HA: Action = Action { plays: &[play(M1412, "1412201 AM_Skill_2")], cast_position: Grounded, ..SIGRIKA_ACTION };
-const BA2_DEF: Action = Action { plays: &[play(M1412, "1412002 AM_Attack02")], ..BASIC_ATTACK };
-static BA2: Action =
-    Action { cast_position: Grounded, after: &[&BA1, &HA, &PLUNGE, &DC_MID_AIR, &SOLSWORN_ETYMOLOGY], ..BA2_DEF };
-static BA2_START: Action = Action {
-    form_of: Some(&BA2),
-    cast_position: Grounded,
-    lacks: DECIPHERING,
-    needs: &[HALF_FULL],
-    also: &[Input::SwapIn],
-    input_priority: 1,
-    ..BA2_DEF
-};
-static BA3: Action =
-    Action { plays: &[play(M1412, "1412003 AM_Attack03")], after: &[&BA2, &BOOMY_BOOM], ..BASIC_ATTACK };
 static BA4: Action = Action {
-    plays: &[play(M1412, "1412004 AM_Attack04")],
-    after: &[&BA3, &DC],
     bullets: &[Bullet { at: At::Frame(60), at_hit: &[Change { gives: &[own(&DECIPHER)], ..CHANGE }], ..MARK }],
-    ..BASIC_ATTACK
+    ..presses::BA4
 };
 
 static RUNES_SPENT: Effect = Effect {
@@ -192,20 +159,17 @@ static RUNES_SPENT: Effect = Effect {
     ..BUFF
 };
 const SPENDS_RUNES: Effect = Effect { at_cast: &[Change { gives: &[own(&RUNES_SPENT)], ..CHANGE }], ..BUFF };
-const ELUCIDATED_DEF: Action = Action {
-    plays: &[play(M1412, "1412005 AM_Attack04_burst")],
-    cast_position: Grounded,
-    effect: SPENDS_RUNES,
-    ..SIGRIKA_ACTION
-};
-static ELUCIDATED: Action = Action { input_priority: 3, holds: DECIPHERING, bullets: GAINS_TRUST, ..ELUCIDATED_DEF };
+const fn spends_runes(of: Action) -> Action {
+    Action { effect: SPENDS_RUNES, ..of }
+}
+static ELUCIDATED: Action = Action { bullets: GAINS_TRUST, ..spends_runes(presses::ELUCIDATED) };
 static ELUCIDATED_CONVERGENT: Action = Action {
     name: noted("Convergent"),
     input_priority: 5,
     holds: IN_CONVERGENT,
     needs: &[NOT_FULL],
     bullets: TRUST_CONVERGENT,
-    ..ELUCIDATED_DEF
+    ..spends_runes(presses::ELUCIDATED)
 };
 static ELUCIDATED_DIVERGENT: Action = Action {
     name: noted("Divergent"),
@@ -213,50 +177,36 @@ static ELUCIDATED_DIVERGENT: Action = Action {
     holds: IN_DIVERGENT,
     needs: &[NOT_FULL],
     bullets: TRUST_DIVERGENT,
-    ..ELUCIDATED_DEF
+    ..spends_runes(presses::ELUCIDATED)
 };
-const DECIPHER_DEF: Action = Action {
-    plays: &[play(M1412, "1412602 AM_Dodgeatk_A5")],
-    cast_position: Grounded,
-    effect: SPENDS_RUNES,
-    ..SIGRIKA_ACTION
-};
-static DECIPHER_COUNTER: Action =
-    Action { input_priority: 11, holds: DECIPHERING, bullets: GAINS_TRUST, ..DECIPHER_DEF };
+static DECIPHER_COUNTER: Action = Action { bullets: GAINS_TRUST, ..spends_runes(presses::DECIPHER) };
 static DECIPHER_COUNTER_CONVERGENT: Action = Action {
     name: noted("Convergent"),
-    input_priority: 13,
+    input_priority: 15,
     holds: IN_CONVERGENT,
     needs: &[NOT_FULL],
     bullets: TRUST_CONVERGENT,
-    ..DECIPHER_DEF
+    ..spends_runes(presses::DECIPHER)
 };
 static DECIPHER_COUNTER_DIVERGENT: Action = Action {
     name: noted("Divergent"),
-    input_priority: 12,
+    input_priority: 14,
     holds: IN_DIVERGENT,
     needs: &[NOT_FULL],
     bullets: TRUST_DIVERGENT,
-    ..DECIPHER_DEF
+    ..spends_runes(presses::DECIPHER)
 };
 
-static BOOMY_BOOM: Action =
-    Action { plays: &[play(M1412, "1412100 AM_Skill01")], cast_position: Grounded, ..SIGRIKA_ACTION };
-const BIG_BOOMY_BOOM_DEF: Action = Action {
-    plays: &[play(M1412, "1412101 AM_Attack02_wind")],
-    effect: SPENDS_RUNES,
-    cast_position: Grounded,
-    ..SIGRIKA_ACTION
-};
+static BOOMY_BOOM: Action = Action { input_priority: 0, needs: &[], ..presses::BOOMY_BOOM };
 static BIG_BOOMY_BOOM: Action =
-    Action { input_priority: 1, holds: DECIPHERING, bullets: GAINS_ANSWER, ..BIG_BOOMY_BOOM_DEF };
+    Action { input_priority: 1, holds: DECIPHERING, bullets: GAINS_ANSWER, ..spends_runes(presses::BIG_BOOMY_BOOM) };
 static BIG_BOOMY_BOOM_CONVERGENT: Action = Action {
     name: noted("Convergent"),
     input_priority: 3,
     holds: IN_CONVERGENT,
     needs: &[NOT_FULL],
     bullets: ANSWER_CONVERGENT,
-    ..BIG_BOOMY_BOOM_DEF
+    ..spends_runes(presses::BIG_BOOMY_BOOM)
 };
 static BIG_BOOMY_BOOM_DIVERGENT: Action = Action {
     name: noted("Divergent"),
@@ -264,20 +214,13 @@ static BIG_BOOMY_BOOM_DIVERGENT: Action = Action {
     holds: IN_DIVERGENT,
     needs: &[NOT_FULL],
     bullets: ANSWER_DIVERGENT,
-    ..BIG_BOOMY_BOOM_DEF
-};
-const SOLISKIN_TO_THE_AID_DEF: Action = Action {
-    plays: &[play(M1412, "1412102 AM_Attack03_knife")],
-    effect: SPENDS_RUNES,
-    cast_position: Grounded,
-    ..SIGRIKA_ACTION
+    ..spends_runes(presses::BIG_BOOMY_BOOM)
 };
 static SOLISKIN_TO_THE_AID: Action = Action {
     input_priority: 4,
-    holds: DECIPHERING,
     needs: &[HALF_FULL],
     bullets: GAINS_ANSWER,
-    ..SOLISKIN_TO_THE_AID_DEF
+    ..spends_runes(presses::SOLISKIN_TO_THE_AID)
 };
 static SOLISKIN_TO_THE_AID_CONVERGENT: Action = Action {
     name: noted("Convergent"),
@@ -285,7 +228,7 @@ static SOLISKIN_TO_THE_AID_CONVERGENT: Action = Action {
     holds: IN_CONVERGENT,
     needs: &[HALF_FULL, NOT_FULL],
     bullets: ANSWER_CONVERGENT,
-    ..SOLISKIN_TO_THE_AID_DEF
+    ..spends_runes(presses::SOLISKIN_TO_THE_AID)
 };
 static SOLISKIN_TO_THE_AID_DIVERGENT: Action = Action {
     name: noted("Divergent"),
@@ -293,7 +236,7 @@ static SOLISKIN_TO_THE_AID_DIVERGENT: Action = Action {
     holds: IN_DIVERGENT,
     needs: &[HALF_FULL, NOT_FULL],
     bullets: ANSWER_DIVERGENT,
-    ..SOLISKIN_TO_THE_AID_DEF
+    ..spends_runes(presses::SOLISKIN_TO_THE_AID)
 };
 const RUNE_PRESSES: &[&Action] = &[
     &ELUCIDATED,
@@ -411,52 +354,51 @@ static RUNIC_SOLISKIN: Action = Action {
 const RUNICS: &[&Action] = &[&RUNIC_OUTBURST, &RUNIC_CHAIN_WHIP, &RUNIC_SOLISKIN];
 
 const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET };
-const SCHEMATA_OF_RUNES_DEF: Action = Action {
-    cast_position: Grounded,
-    node: Node::Forte,
-    plays: &[play(M1412, "1412202 AM_SpSkill")],
-    lacks: &[&RUNES_SPENT],
-    input_priority: 2,
-    needs: &[Need::Least(Forte1, 2.0)],
-    effect: Effect {
-        on_cast: Some(|f| {
-            f.revoke(&VITALITY_SPENT);
-            let vitality = f.stacks_of(&SOLISKIN_VITALITY);
-            if (1..30).contains(&vitality) {
-                spend_vitality(f, vitality);
-            }
-        }),
-        ..BUFF
-    },
-    ..SIGRIKA_ACTION
-};
-static SCHEMATA_OF_RUNES: Action = Action { input_priority: 1, bullets: &[SCHEMATA_HIT], ..SCHEMATA_OF_RUNES_DEF };
+const fn schemata(of: Action) -> Action {
+    Action {
+        effect: Effect {
+            on_cast: Some(|f| {
+                f.revoke(&VITALITY_SPENT);
+                let vitality = f.stacks_of(&SOLISKIN_VITALITY);
+                if (1..30).contains(&vitality) {
+                    spend_vitality(f, vitality);
+                }
+            }),
+            ..BUFF
+        },
+        ..of
+    }
+}
+static SCHEMATA_OF_RUNES: Action = Action { bullets: &[SCHEMATA_HIT], ..schemata(presses::SCHEMATA_OF_RUNES) };
 static SCHEMATA_OUTBURST: Action = Action {
     name: noted("Outburst"),
+    input_priority: 2,
     holds: &[&OUTBURST_READY],
     bullets: &[
         SCHEMATA_HIT,
         Bullet { at: At::Frame(25), on_hit: Some(|f| spend_runes(f, &OUTBURST_READY, &RUNIC_OUTBURST)), ..MARK },
     ],
-    ..SCHEMATA_OF_RUNES_DEF
+    ..schemata(presses::SCHEMATA_OF_RUNES)
 };
 static SCHEMATA_SOLISKIN: Action = Action {
     name: noted("Soliskin"),
+    input_priority: 2,
     holds: &[&SOLISKIN_READY],
     bullets: &[
         SCHEMATA_HIT,
         Bullet { at: At::Frame(31), on_hit: Some(|f| spend_runes(f, &SOLISKIN_READY, &RUNIC_SOLISKIN)), ..MARK },
     ],
-    ..SCHEMATA_OF_RUNES_DEF
+    ..schemata(presses::SCHEMATA_OF_RUNES)
 };
 static SCHEMATA_CHAIN_WHIP: Action = Action {
     name: noted("Chain Whip"),
+    input_priority: 2,
     holds: &[&CHAIN_WHIP_READY],
     bullets: &[
         SCHEMATA_HIT,
         Bullet { at: At::Frame(35), on_hit: Some(|f| spend_runes(f, &CHAIN_WHIP_READY, &RUNIC_CHAIN_WHIP)), ..MARK },
     ],
-    ..SCHEMATA_OF_RUNES_DEF
+    ..schemata(presses::SCHEMATA_OF_RUNES)
 };
 static ANY_SCHEMATA: Action = Action {
     name: named("Schemata of Runes Resolver"),
@@ -472,8 +414,6 @@ static ANY_SCHEMATA: Action = Action {
 static LEARN_MY_TRUE_NAME: Action = Action {
     cast: Cast::Skill,
     node: Node::Forte,
-    plays: &[play(M1412, "1412104 AM_Skill02")],
-    needs: &[Need::Least(Forte2, 100.0)],
     casts: &[(Forte2, -100.0)],
     effect: Effect {
         on_cast: Some(|f| {
@@ -482,16 +422,12 @@ static LEARN_MY_TRUE_NAME: Action = Action {
         }),
         ..BUFF
     },
-    cast_position: Grounded,
-    ..SIGRIKA_ACTION
+    ..presses::LEARN_MY_TRUE_NAME
 };
 static WHERE_TRUST_LEADS_ME: Action = Action {
-    plays: &[play(M1412, "1412301 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..SIGRIKA_ACTION
+    ..presses::WHERE_TRUST_LEADS_ME
 };
-static SOLSWORN_ETYMOLOGY: Action = Action { plays: &[play(M1412, "1412401 AM_Skill_Qte")], ..SIGRIKA_ACTION };
 static IN_THIS_VERY_MOMENT: Action = Action {
     name: named("In This Very Moment"),
     input: Input::SwapOut,
@@ -659,13 +595,13 @@ pub static SIGRIKA: Loadout = Loadout {
         let fast = rotation![
             SOLSWORN_ETYMOLOGY,
             NAMELESS_EXPLORER,
-            BA2,
+            BA2_OTHERWISE,
             BA3,
             BA4,
             ANY_ELUCIDATED,
             ANY_SCHEMATA,
             WHERE_TRUST_LEADS_ME,
-            BA2_START,
+            BA2,
             BA3,
             BA4,
             ANY_ELUCIDATED,
@@ -694,11 +630,11 @@ pub static SIGRIKA_DOUBLE: Loadout = Loadout {
             NAMELESS_EXPLORER,
             ANY_SCHEMATA.commit(0),
             DODGE,
-            BA2,
+            BA2_OTHERWISE,
             BA3,
             BA4,
             ANY_DECIPHER_SKILL,
-            BA2,
+            BA2_OTHERWISE,
             BA3,
             BA4,
             ANY_ELUCIDATED,

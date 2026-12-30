@@ -11,6 +11,31 @@ use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::{BLOODPACTS_PLEDGE_R5, EMERALD_OF_GENESIS, LASER_SHEARER};
 use crate::weapons::sword::UNFLICKERING_VALOR;
 
+presses!(
+    1206,
+    skill(1206010): never,
+    skill(1206020): never,
+    skill(1206030): never,
+    skill(1206040): never,
+    tag(236499830): never,
+    tag(500701717): never,
+    tag(1820175576): never,
+    tag(-1160803615): never,
+    tag(1815333266): never,
+    tag(1557313800): never,
+    tag(-115781308): never,
+    tag(-1374457142): never,
+    tag(-487968213): never,
+    tag(-99003689): never,
+    tag(1156869890): never,
+    tag(-75969508): never,
+    tag(531569781): never,
+    tag(-822413300): never,
+    tag(1744128763): never,
+    tag(1794461620): never,
+    tag(-123237829): Need::Least(Forte1, 10000.0)
+);
+
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
 static INTERLUDE_APPLAUSE: Effect = Effect {
@@ -20,12 +45,9 @@ static INTERLUDE_APPLAUSE: Effect = Effect {
     ..BUFF
 };
 static APPLAUD_FOR_ME: Action = Action {
-    plays: &[play(M1206, "1206400 AM_SkillQTE_F")],
-    end_position: Midair,
-    casts: &[(Forte1, 0.0)],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&INTERLUDE_APPLAUSE)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::APPLAUD_FOR_ME
 };
 static THE_COURSE_IS_SET: Action = Action {
     name: named("The Course is Set!"),
@@ -35,19 +57,11 @@ static THE_COURSE_IS_SET: Action = Action {
     ..ACTION
 };
 
-static ANCHORS_AWEIGH: Action =
-    Action { plays: &[play(M1206, "1206201 AM_Skill01")], cast_position: Grounded, end_position: Midair, ..ACTION };
 static TO_THE_HORIZON: Action = Action {
-    plays: &[play(M1206, "1206300 AM_Burst_Fall")],
-    end_position: Midair,
     effect: Effect { at_end: &[Change { gives: &[own(&AFLAME), own(&MY_MOMENT)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::TO_THE_HORIZON
 };
 static RETURNED_FROM_ASHES: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1206, "1206203 AM_Skill_DS01_Start"), play(M1206, "1206203 AM_Skill_DS01_End")],
-    input_priority: 1,
-    needs: &[Need::Least(Forte1, 10000.0)],
     end_position: Grounded,
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -67,16 +81,7 @@ static RETURNED_FROM_ASHES: Action = Action {
         }),
         ..BUFF
     },
-    ..ACTION
-};
-static HA: Action = Action { plays: &[play(M1206, "1206100 AM_Attack10_N")], cast_position: Grounded, ..ACTION };
-static DC: Action = Action { plays: &[play(M1206, "1206501 AM_LimitAttack01")], ..ACTION };
-static ANCHORS_AWEIGH_MID_AIR: Action = Action {
-    input: Input::Skill,
-    plays: &[play(M1206, "1206200 AM_Skill_DS00_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ACTION
+    ..presses::RETURNED_FROM_ASHES
 };
 
 const MIDAIR_ATTACK: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
@@ -150,22 +155,13 @@ static MA4: Action = Action {
     ..MIDAIR_ATTACK
 };
 
-static BA1: Action =
-    Action { plays: &[play(M1206, "1206001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA1_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action { plays: &[play(M1206, "1206002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action = Action { plays: &[play(M1206, "1206003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action = Action { plays: &[play(M1206, "1206004 AM_Attack04")], after: &[&BA3, &DC], ..BASIC_ATTACK };
-static RHAPSODIC_RIFF: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1206, "1206101 AM_Attack10_L")],
+static RHAPSODIC_RIFF_AFTER_MIDAIR: Action = Action {
     input_priority: 1,
-    after: &[&BA2, &BA4],
+    after: &[&MA4],
     cast_position: Grounded,
-    ..ACTION
+    in_window: false,
+    ..on_input(&RHAPSODIC_RIFF, Input::Basic)
 };
-static RHAPSODIC_RIFF_AFTER_MIDAIR: Action =
-    Action { after: &[&MA4], cast_position: Grounded, ..on_input(&RHAPSODIC_RIFF, Input::Basic) };
 static BREAK: Action = Action { end_position: Midair, ..tune_break(90, 70, SWORD_BREAK) };
 
 const MIDAIR_ATTACKS: &[&Action] =

@@ -1,4 +1,4 @@
-use super::action::{HOLD_BUFFER, INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
+use super::action::{INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
 use super::effect::NOTHING;
 use super::fight::*;
 use super::frames::Kind;
@@ -174,11 +174,11 @@ impl Fight {
         }
     }
     // Whether it has to wait for that: `who` presses on this input once it is there, `by` standing around until then.
-    fn awaits(&mut self, step: Step, until: Until, (who, input): (usize, Input), by: Option<usize>) -> bool {
+    fn awaits(&mut self, step: Step, until: Until, (who, input, held): (usize, Input, i32), by: Option<usize>) -> bool {
         if self.sees(until.sight, who) {
             return false;
         }
-        self.awaited = Some(Awaited { until, who, input, takes_early: self.takes(who, input), row: None });
+        self.awaited = Some(Awaited { until, who, input, held, takes_early: self.takes(who, input), row: None });
         self.steps.put_back(step);
         self.steps.put_back(Step { who: by, ..Step::wait(Wait::real(LONGEST_WAIT, until.why)) });
         true
@@ -195,7 +195,7 @@ impl Fight {
     // Ends the wait being stood out where what it is for is seen.
     fn ends_wait(&mut self) -> bool {
         let Some((awaited, row)) = self.awaited.and_then(|a| Some((a, a.row?))) else { return false };
-        let Awaited { until, who, input, takes_early, .. } = awaited;
+        let Awaited { until, who, input, held, takes_early, .. } = awaited;
         let now = self.clock.real;
         if !self.sees(until.sight, who) {
             if now >= self.plays_to {
@@ -205,9 +205,8 @@ impl Fight {
             return false;
         }
         // Where a press before it would have come out, the player has to see it first. Else they mash.
-        let reacts = INPUT_PRECISION + if input.held() { HOLD_BUFFER } else { 0 };
         self.awaited = None;
-        self.plays_to = now + if takes_early { reacts } else { 0 };
+        self.plays_to = now + if takes_early { INPUT_PRECISION + held } else { 0 };
         self.trace_waited(row, self.plays_to - self.rows[row].at);
         if let Some(end) = self.timed.iter_mut().find(|t| t.row == Some(row) && t.is_end()) {
             end.due = self.plays_to;
@@ -243,15 +242,15 @@ impl Fight {
         }
         if self.presser.is_some_and(|p| p != who)
             && let Some(until) = step.wait_for.filter(|_| step.does != Does::Intro)
-            && self.awaits(step, until, (who, Input::SwapIn), self.presser)
+            && self.awaits(step, until, (who, Input::SwapIn, 0), self.presser)
         {
             return false;
         }
         self.presser = Some(who);
         if still_there {
             self.last_actor = Some(who);
-            let held = matches!(step.does, Does::Press(a) if a.press().input.held());
-            let frames = INPUT_PRECISION + if held { HOLD_BUFFER } else { 0 };
+            let held = if let Does::Press(a) = step.does { a.press().held_for() } else { 0 };
+            let frames = INPUT_PRECISION + held;
             self.drop_unspawned(self.members[who].playing, now + frames);
             self.wait_before(step, Wait::real(frames, Reason::Input));
             return false;
@@ -295,7 +294,7 @@ impl Fight {
         let now = self.clock.game;
         // An Intro has waited ahead of the Outro that hands to it.
         if let Some(until) = step.wait_for.filter(|_| step.does != Does::Intro)
-            && self.awaits(step, until, (self.active, p.input), None)
+            && self.awaits(step, until, (self.active, p.input, p.held_for()), None)
         {
             return true;
         }
@@ -303,7 +302,7 @@ impl Fight {
             && !p.plain_swap
             && self.free_at() >= self.no_swap_until
             && let Some(until) = self.next_waits_for()
-            && self.awaits(step, until, (self.next, Input::Intro), None)
+            && self.awaits(step, until, (self.next, Input::Intro, 0), None)
         {
             return true;
         }
@@ -731,16 +730,16 @@ impl Watch {
         (!self.swaps && pressed >= 0 && shut && self.misfired < pressed).then_some(0)
     }
     fn held_out(&self, f: i32, from: i32) -> Option<i32> {
-        const HOLD: i32 = INPUT_PRECISION + HOLD_BUFFER;
+        let hold = INPUT_PRECISION + self.next.hold;
         let (x, was) = (self.press, &self.next_open);
-        if f < self.target.max(from + HOLD) {
+        if f < self.target.max(from + hold) {
             return None;
         }
         let was_open = was.within(INPUT_PRECISION, f);
         if f == if self.swaps { x.end_skill } else { was.replay } || !was_open && f >= x.end_skill {
-            return Some(f.min(HOLD));
+            return Some(f.min(hold));
         }
-        (was_open && f >= self.target + INPUT_PRECISION).then_some(HOLD)
+        (was_open && f >= self.target + INPUT_PRECISION).then_some(hold)
     }
     // The first frame a hold can start on: its button may be down already.
     fn hold_from(&self) -> Option<i32> {
@@ -790,7 +789,7 @@ impl Fight {
             step: written,
             timing,
             start,
-            horizon: last + INPUT_PRECISION + HOLD_BUFFER + 1,
+            horizon: last + INPUT_PRECISION + next.hold + 1,
             swaps,
             stood: m.position,
             row,

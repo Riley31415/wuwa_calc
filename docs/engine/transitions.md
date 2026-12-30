@@ -1,7 +1,7 @@
 # transitions
 How a press hands over to the next: what it is pressed on and what it may cut (inputs and paces, priority, blocks,
 dodges, the swap cooldown), then the cut itself (written timings, the watch that finds it, buffers, holds and mashes,
-swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10), `HOLD_BUFFER` (12). The names are those of
+swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10), a held input's own length (`Action::hold`, `HOLD_BUFFER` = 12 where the press gives none). The names are those of
 `engine/src/engine/`: a press's frames and blocks are in `action.rs`, the watch and the cut in `run.rs`, the Tune
 Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/engine/rules.md` # what is switched off).
 
@@ -117,7 +117,7 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   before it playing. performances run long (Lily's Into the Dream Cradle, Ciaccona's Liberation)
 - swapping back into one still on the field casts no swap-in: the player takes over what is playing (`takes_field()`).
   they keep their position and the press they follow. the rotation's first press is taken to be the right one to
-  override it: it comes out `INPUT_PRECISION` after the swap (a hold, `HOLD_BUFFER` more) whatever the move's priority,
+  override it: it comes out `INPUT_PRECISION` after the swap (a hold, its `hold` more) whatever the move's priority,
   on its own input and conditions. the move ends there, the hits it hadn't committed dropped; a state it held is the
   kit's to end (Ciaccona's Recital, Lily's Wake Up)
 - only the swap cooldown and a transform (`docs/echoes.md` # transforms) refuse a swap. an Intro into a move still
@@ -144,8 +144,8 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
   cuts on the first frame the timing's rules (`decide()`) are met on frames already seen, with no look-ahead: buffs its
   own hits grant, gauges its hooks fill, all read as they really land. a resolver written next is resolved again each
   time it is asked (its form may change as the hits land)
-- none by its horizon (`Watch::horizon`): the fight stops, and says so. the horizon is 23 frames (`INPUT_PRECISION +
-  HOLD_BUFFER + 1`) past the last of its end, its no-swap frames, its last bullet and anything else of its owner's still
+- none by its horizon (`Watch::horizon`): the fight stops, and says so. the horizon is `INPUT_PRECISION`, the next press's
+  `hold` and a frame past the last of its end, its no-swap frames, its last bullet and anything else of its owner's still
   due
 - the next press is the next written one that is left in, past any summon (`next_written`)
 - an answer counts on (`Watch::counts_from`):
@@ -190,8 +190,8 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
     Basic 1 into Skill, open throughout: precise). or, past the skill's end, castable at f after `INPUT_PRECISION`
     frames it wasn't. its input may give no other press through those frames that would come out (a charge ready and let
     out by this press's priority, transform and no-swap frames: a mash into one on its cooldown is safe)
-- a held input never reads what its tap would give: pressed `INPUT_PRECISION + HOLD_BUFFER` (22) before it comes
-  out, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
+- a held input never reads what its tap would give: pressed `INPUT_PRECISION` and its `hold` before it comes
+  out, 22 frames at the usual length, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
   castable frame after), and never sooner than `INPUT_PRECISION` before this press's cast where this press is on
   the same button (Basic into a held Basic: out at 12 at the soonest), else never before its cast (Basic into a
   held Skill, a jump, dodge or echo into any hold: out at 22 at the soonest) (`hold_from()`). castable on any of the
@@ -232,7 +232,7 @@ it.
   change, so it is exact, and needs no rule for each thing waited for. before that, a function of the kit's worked the
   frames out: Phrolova's was a frame late for each enhanced attack still queued
 - the player's part (`Fight::takes`): where the input would have given a press just before that (X itself too, only
-  worse), they have to see it first, and X comes out `INPUT_PRECISION` after it (a hold, `HOLD_BUFFER` more). where it
+  worse), they have to see it first, and X comes out `INPUT_PRECISION` after it (a hold, its `hold` more). where it
   gave none they mash it, and it comes out on that frame. a swap is always given, so Rebecca's and Phrolova's come 10
   frames after Hot Hand is full and Hecate is done
 - it is asked as the press before X has ended: what is seen by then is not waited for, even if it came within the 10

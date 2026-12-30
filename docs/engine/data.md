@@ -44,13 +44,19 @@ edited by hand. Two ways in:
 - each list is resolved as the game walks it, top down and first match wins, for every moment a press can come in: with
   nothing playing, and in the window of each other skill, on the ground and in the air. a press found with nothing playing has no
   `after`; one found only behind some skills has those. its `input_priority` is its height among the others of its input
-- a press is whole when each condition has a word here: the ground, the window, a bar, or a state joined to one of the kit's
-  effects. a whole one is a `static`. one that is not, or that the kit builds on, is a `const`, `presses::<handle>`
+- a press is whole when each condition has a word here: the ground, the window, a bar, how long the button was down, or a state or
+  so many stacks of one joined to one of the kit's effects. a whole one is a `static`. one that is not, or that the kit builds on, is a `const`, `presses::<handle>`
 - one press is one static. the generated text names every press as `&super::<handle>`, which is the kit's own static
   where it declares one (it hides the glob import) and the generated one where it does not. so an `after` or a `form_of` always
   names the press that is played
 - a press that comes in more ways than one is several, one for each: the first has the handle, the others are forms of it named for what
   sets them apart (`FOEBREAKER_MID_AIR`, `FERAL_FANG_HOLD`). a montage that a state picks (`when` in `actions/`) is such a way too
+- an exact count (`==`, `!=`) is read as its two bounds, against the most the kit's effect, or the row it is built on, can stack to: a
+  bound past it says nothing, and one past it that a press needs is the kit's to say
+- a held button is asked at every length a branch tells apart, from its `holdAfter` on. what a shorter hold or a tap gives there needs
+  no longer one, so each press has the shortest `hold` that gives it, and the one that asks least has the plain handle
+- a hold's own skill that deals nothing, and whose tag the release asks for, is the charge: no press, but the start of the play of what
+  its release gives, up to the first frame that lets it out
 - a condition that the others of the list already settle is left out: what a press lies above in `input_priority` is not asked again. a tag
   is taken as held behind a play that gives it for as long as the next press can come (`plays`, `added`, `skills` in `tags/`), and a
   counted chain (`plusCount`) as at the stage the play before it leaves

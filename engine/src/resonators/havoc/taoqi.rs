@@ -11,13 +11,6 @@ presses!(1601, skill(1601062): never);
 
 const CONVERTS_SHIELDS: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(convert_shields), ..BULLET }];
 static BA4: Action = Action { bullets: CONVERTS_SHIELDS, ..presses::BA4 };
-static HA: Action = Action {
-    name: named("Concealed Edge"),
-    plays: &[play(M1601, "1601011 AM_Skill01_End")],
-    cast_position: Grounded,
-    casts: &[(Stamina, -3000.0)],
-    ..ACTION
-};
 // Never valid: it answers an enemy attack, and none is modelled.
 // static PARRY: Action = Action {
 //     name: named("Heavy - Strategic Parry"),

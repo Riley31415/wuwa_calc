@@ -36,11 +36,11 @@ FACES = {
     1307: (.39, .255, LOWER, 1), 1402: (.55, .21, LOWER, 1), 1403: (.44, .19, LOWER, 1),
     1504: (.49, .285, LOWER, 1), 1601: (.37, .19, LOWER, 1), 1602: (.47, .187, LOWER, 1),
     7101: (.49, .112, UPPER, .57),
-    "amethyst": (.472, .258, UPPER, .7), "april": (.461, .232, UPPER, .7), "cairn": (.661, .226, UPPER, ZOOMED),
+    "amethyst": (.721, .329, UPPER, .65), "april": (.461, .232, UPPER, .7), "cairn": (.599, .344, UPPER, .6),
     "gordia": (.515, .207, UPPER, ZOOMED), "iya": (.5125, .266, UPPER, ZOOMED), "simulsys": (.495, .308, UPPER, .7),
 }
 # the left edge of an art whose drip has its name printed on, past the lettering
-PAST_NAME = {1213: .2, 1513: .37}
+PAST_NAME = {1213: .2, 1513: .37, "amethyst": .31, "cairn": .25}
 ROVERS = {1309, 1406, 1501, 1604}
 
 

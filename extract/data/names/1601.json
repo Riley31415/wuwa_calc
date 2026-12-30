@@ -4,7 +4,7 @@
   "1601003": {"group": "Concealed Edge", "stage": 3, "handle": "BA3", "talent": "Normal"},
   "1601004": {"group": "Concealed Edge", "stage": 4, "handle": "BA4", "talent": "Normal"},
   "1601005": {"group": "Concealed Edge Plunge", "handle": "PLUNGE", "talent": "Normal"},
-  "1601011": {"group": "Concealed Edge", "note": "Mid-Air", "handle": "HA_MID_AIR", "talent": "Normal"},
+  "1601011": {"group": "Concealed Edge", "handle": "HA", "talent": "Normal"},
   "1601020": {"group": "Strategic Parry", "handle": "STRATEGIC_PARRY", "talent": "Forte"},
   "1601022": {"group": "Concealed Edge", "handle": "DC", "talent": "Normal"},
   "1601025": {"group": "Timed Counters", "stage": 1, "handle": "TIMED_COUNTERS1", "talent": "Forte"},
@@ -17,5 +17,5 @@
   "1601062": {"group": "Defense Formation", "handle": "DEFENSE_FORMATION_1601062", "talent": "Intro"},
   "1601070": {"group": "Concealed Edge", "stage": 2, "note": "Swap-In", "handle": "BA2_SWAP_IN", "talent": "Normal"},
   "1601071": {"group": "Concealed Edge Plunge", "handle": "PLUNGE_1601071", "talent": "Normal"},
-  "1601110": {"group": "Concealed Edge", "handle": "HA"}
+  "1601110": {"group": "Concealed Edge", "handle": "HA_1601110"}
 }

@@ -3,7 +3,7 @@ use std::ptr;
 use serde_json::{Map, Value, json};
 
 use super::reach::LISTED;
-use crate::engine::action::{Action, NEVER, Need, P, Recharge, Shot};
+use crate::engine::action::{Action, NEVER, Need, P, Recharge, Shot, StackNeed};
 use crate::engine::effect::{Duration, E, Effect, Shows, Trigger, row_text};
 use crate::engine::frames::Kind;
 use crate::engine::gauges::Bars;
@@ -213,6 +213,13 @@ fn asked(p: P, r: &Resonator, all: &[P]) -> Value {
         let rows = |e: &E| e.rows.iter().map(|&row| row_text(row)).collect::<Value>();
         of.iter().map(|e| json!({ "name": e.name, "rows": rows(e) })).collect()
     };
+    let stacks = |of: &StackNeed| {
+        let (e, sign, n) = match *of {
+            StackNeed::Least(e, n) => (e, ">=", n),
+            StackNeed::Most(e, n) => (e, "<=", n),
+        };
+        json!({ "of": effects(&[e]), "sign": sign, "n": n })
+    };
     let need = |n: &Need| match *n {
         Need::Least(kind, n) => json!([format!("{kind:?}"), ">=", number(n)]),
         Need::Most(kind, n) => json!([format!("{kind:?}"), "<=", number(n)]),
@@ -230,6 +237,8 @@ fn asked(p: P, r: &Resonator, all: &[P]) -> Value {
         "inWindow": a.in_window,
         "holds": effects(a.holds),
         "lacks": effects(a.lacks),
+        "stacks": a.stacks.iter().map(stacks).collect::<Value>(),
+        "hold": p.input.held().then_some(p.hold),
         "needs": p.needs.iter().map(need).collect::<Value>(),
         "cooldown": p.cooldown.is_some(),
         "root": a.root().press().name,
