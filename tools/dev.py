@@ -5,21 +5,53 @@
     python tools/dev.py --detach           # in the background, its output in web/dist/logs/dev.log
 
 Writes web/dist/bundle/, tools/, wasm/ and logs/, assets/webp/ and engine/target/. When it builds what: docs/site.md."""
-import ctypes
-import json
 import os
-import shutil
-import socket
 import subprocess
 import sys
-import threading
 import time
+
+FAILED_SECONDS = 3
+RESTART = 75  # the server's exit code when dev.py was saved
+
+
+def supervise() -> int:
+    me = os.path.abspath(__file__)
+    while True:
+        seen, began = os.stat(me).st_mtime_ns, time.monotonic()
+        child = subprocess.Popen([sys.executable, me, *sys.argv[1:], "--child"])
+        try:
+            code = child.wait()
+            if code == 0:
+                return 0
+            if code == RESTART:
+                print("dev.py changed: restarting", flush=True)
+            elif time.monotonic() - began < FAILED_SECONDS:
+                print(f"the server ended at once (code {code}): waiting for dev.py to change", flush=True)
+                while os.stat(me).st_mtime_ns == seen:
+                    time.sleep(1)
+            else:
+                print(f"the server ended (code {code}): starting it again", flush=True)
+        except KeyboardInterrupt:
+            child.wait()
+            return 0
+
+
+# before the other imports, so that the process that only waits loads none of them
+if __name__ == "__main__" and not {"--child", "--detach"} & {*sys.argv} and "pythonw" not in sys.executable.lower():
+    raise SystemExit(supervise())
+
+import ctypes
+import json
+import select
+import shutil
+import socket
+import threading
 import zlib
-from collections import deque
 from collections.abc import Callable
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from stat import S_ISREG
 
 ROOT = Path(__file__).resolve().parent.parent
 from assets import all_jobs, is_stale
@@ -62,7 +94,7 @@ TOOLS_ARGS = [
 POLL_SECONDS = 2.0
 SETTLE_SECONDS = 0.15
 RUST_STILL_SECONDS = 2.0
-FAILED_SECONDS = 3
+HEARTBEAT_SECONDS = 30  # finds the event streams whose tab is gone
 
 _pages, _scripts, _rust, _assets = (threading.Event() for _ in range(4))
 PAGE_FOLDERS = ("web/src", "web/dist/bundle", "web/dist/wasm", "tools", "assets")
@@ -79,13 +111,14 @@ KINDS = (
 WATCHED = {"web/src": True, "web/dist": True, "tools": True, "extract/data": True, "assets": True,
            "engine": False, "engine/src": True, "engine/build": True}
 
-# a page in front asks for its stamp twice a second, a hidden one once a second and later once a minute
-ASKS, ASKS_SECONDS = 4, 3.0
-_asked = deque(maxlen=ASKS)
+_saved = threading.Event()
+
+# the event streams' sockets: a page keeps one only while its tab is in front
+_fronts = set()
 
 # a checksum, not a counter, so it survives a restart
 _stamp = "0"
-_lock = threading.Lock()
+_moved = threading.Condition()
 
 
 # what reads the game is not in this repo: with none found, only the banner test page's full-size textures are missing
@@ -108,18 +141,27 @@ def full_pages() -> Callable[[str], Path] | None:
 full_page = full_pages()
 
 
+def _gone(front: socket.socket) -> bool:
+    try:
+        return bool(select.select([front], [], [], 0)[0]) and not front.recv(1, socket.MSG_PEEK)
+    except (OSError, ValueError):
+        return True
+
+
 def _looking() -> bool:
-    asked = list(_asked)
-    return len(asked) == ASKS and time.monotonic() - asked[0] < ASKS_SECONDS
+    return any(not _gone(front) for front in list(_fronts))
 
 
 def _heard(path: str) -> None:
+    if path == "tools/dev.py":
+        _saved.set()
     for event, folders, exts in KINDS:
         if Path(path).suffix.lower() in exts and any(path.startswith(f"{folder}/") for folder in folders):
             event.set()
 
 
 def _heard_any(watched: str) -> None:
+    _saved.set()
     for event, folders, _ in KINDS:
         if any(f"{folder}/".startswith(f"{watched}/") or f"{watched}/".startswith(f"{folder}/") for folder in folders):
             event.set()
@@ -233,14 +275,41 @@ def _pages_loop() -> None:
                 _sweep_chunks()
                 _stamp_pages()
                 cur = _snapshot()
-            with _lock:
+            with _moved:
                 _stamp = str(zlib.crc32(repr(sorted(cur.items())).encode()))
+                _moved.notify_all()
             last = cur
         _still(_pages, SETTLE_SECONDS)
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 30  # an idle connection, and its thread, ends after this
+    disable_nagle_algorithm = True  # headers and body are two writes
+    tag = None
+
+    def send_head(self):
+        self.tag = None
+        path = Path(self.translate_path(self.path))
+        try:
+            status = (path / "index.html" if self.path.split("?")[0].endswith("/") else path).stat()
+            if S_ISREG(status.st_mode):
+                self.tag = f'"{status.st_size:x}-{status.st_mtime_ns:x}"'
+        except (OSError, ValueError):
+            pass  # missing: super() answers
+        if self.tag and self.headers.get("If-None-Match") == self.tag:
+            self.send_response(304)
+            self.end_headers()
+            return None
+        return super().send_head()
+
+    # the browser asks at every load, and what it has already is not sent again
+    def end_headers(self):
+        if self.tag:
+            self.send_header("ETag", self.tag)
+        self.send_header("Cache-Control", "no-cache")
+        self.tag = None
+        super().end_headers()
 
     # what isn't in the built site is served off the repo: assets, tools, export.
     # spine/<id>.png is a banner set's full-size page, for tools/banners/
@@ -251,27 +320,42 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             return str(full_page(within.stem))
         return str(SITE / within if (SITE / within).exists() else ROOT / within)
 
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-store, must-revalidate")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
-        super().end_headers()
+    def send_events(self):
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        sent = None
+        with _moved:
+            _fronts.add(self.connection)
+            _moved.notify_all()
+        try:
+            while True:
+                with _moved:
+                    _moved.wait_for(lambda: _stamp != sent, HEARTBEAT_SECONDS)
+                    now = _stamp
+                self.wfile.write(b":\n\n" if now == sent else f"data: {now}\n\n".encode())
+                sent = now
+        except OSError:
+            pass  # the tab closed, was hidden or reloaded
+        finally:
+            _fronts.discard(self.connection)
 
     def do_GET(self):
-        if self.path == "/__livereload":
-            _asked.append(time.monotonic())
-            with _lock:
-                body = _stamp.encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+        if self.path == "/__reload":
+            self.send_events()
             return
         page = self.path.split("?")[0].split("#")[0]
         if not page.endswith("/") and Path(super().translate_path(page) + ".html").is_file():
             self.path = page + ".html" + self.path[len(page):]
         super().do_GET()
+
+    def log_request(self, code="-", size="-"):
+        if code == "-" or int(code) >= 400:
+            super().log_request(code, size)
+
+    def log_error(self, fmt, *args):
+        pass  # log_request has it
 
     def log_message(self, fmt, *args):
         # never onto an inherited pipe: once its reader is gone a write blocks, wedging every request
@@ -288,6 +372,11 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
                 fh.write(line)
         except Exception:
             pass
+
+
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows it lets a second server share the port
+    request_queue_size = 128
 
 
 def port_taken(port: int) -> bool:
@@ -398,8 +487,8 @@ def _wasm_loop() -> None:
         _still(_rust, RUST_STILL_SECONDS)
         if not _looking():
             print("engine/ or extract/data/ changed and no page is open: a WASM build is owed, for when one is", flush=True)
-            while not _looking():
-                time.sleep(1)
+            with _moved:
+                _moved.wait_for(_looking)
             if _rust.is_set():
                 continue
         _build_wasm()
@@ -433,42 +522,23 @@ def detach() -> None:
     )
 
 
-def compiles() -> bool:
-    try:
-        compile(Path(__file__).read_text(encoding="utf-8"), __file__, "exec")
-        return True
-    except (OSError, SyntaxError, ValueError) as e:
-        print(f"dev.py changed but does not compile, the running server stays: {e}", flush=True)
-        return False
-
-
-def supervise() -> int:
+def _restart_when_saved() -> None:
     me = Path(__file__).resolve()
     seen = me.stat().st_mtime_ns
     while True:
-        began, child = time.monotonic(), subprocess.Popen([sys.executable, str(me), *sys.argv[1:], "--child"])
+        _saved.wait()
+        time.sleep(SETTLE_SECONDS)
+        _saved.clear()
         try:
-            while child.poll() is None:
-                time.sleep(0.5)
-                if me.stat().st_mtime_ns != seen:
-                    seen = me.stat().st_mtime_ns
-                    if compiles():
-                        print("dev.py changed: restarting", flush=True)
-                        child.terminate()
-                        child.wait()
-                        began = 0.0
-            if child.returncode == 0:
-                return 0
-            if time.monotonic() - began < FAILED_SECONDS:
-                print(f"the server ended at once (code {child.returncode}): waiting for dev.py to change", flush=True)
-                while me.stat().st_mtime_ns == seen:
-                    time.sleep(0.5)
-                seen = me.stat().st_mtime_ns
-            elif began:
-                print(f"the server ended (code {child.returncode}): starting it again", flush=True)
-        except KeyboardInterrupt:
-            child.wait()
-            return 0
+            now = me.stat().st_mtime_ns
+            if now == seen:
+                continue
+            seen = now
+            compile(me.read_text(encoding="utf-8"), str(me), "exec")
+        except (OSError, SyntaxError, ValueError) as e:
+            print(f"dev.py changed but does not compile, the running server stays: {e}", flush=True)
+            continue
+        os._exit(RESTART)
 
 
 def main() -> int:
@@ -512,6 +582,9 @@ def main() -> int:
     for folder, deep in WATCHED.items():
         threading.Thread(target=_listen, args=(folder, deep), daemon=True).start()
 
+    if "--child" in args:
+        threading.Thread(target=_restart_when_saved, daemon=True).start()
+
     if not full_page:
         print("no data export (DATA_EXPORT names its folder): tools/banners/animtest.html without the full-size textures")
 
@@ -527,7 +600,7 @@ def main() -> int:
             print("no cargo: serving without rebuilding the WASM")
 
     threading.Thread(target=_pages_loop, daemon=True).start()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(NoCacheHandler, directory=str(SITE)))
+    httpd = Server(("127.0.0.1", port), partial(NoCacheHandler, directory=str(SITE)))
     what = "hot reload" if serve_only else "tsc --watch + esbuild + cargo + hot reload"
     print(f"serving http://127.0.0.1:{port}/index.html  ({what}; ctrl-c to stop)")
     try:
@@ -547,4 +620,4 @@ if __name__ == "__main__":
         LOGS.mkdir(parents=True, exist_ok=True)
         sys.stdout = sys.stderr = open(LOGS / "dev.log", "w", encoding="utf-8", buffering=1)
         raise SystemExit(main())
-    raise SystemExit(main() if "--child" in sys.argv or "--detach" in sys.argv else supervise())
+    raise SystemExit(main())

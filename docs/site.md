@@ -24,8 +24,9 @@ port ends.
 - nothing in it runs by the clock: Windows tells it of a change in the folders a page or the WASM is made from, never in
   `engine/target/`, whose thousands of files a build writes. a new source folder goes in its `WATCHED`. esbuild is run
   once for a change, as its own `--watch` scans all day
+- the browser keeps the files and asks at each load whether they changed (`ETag`). only failed requests are logged
 - it rebuilds the WASM, with the `quick` profile, when `engine/` or `extract/data/` has changed, has then been still for a
-  moment, and a page is open in front (it asks for its reload stamp all the time; a hidden tab asks too seldom to count).
+  moment, and a page is open in front (it then listens to `/__reload`, the server's word of a change; a hidden tab does not).
   with none open it says in its output that a build is owed, and does it when one is: agents can save kits all day at no
   cost. about ten seconds from save to page, the first build longer
 - the WASM's build, `tsc` and the assets run under `tools/quiet.py`, the WASM's on one core: a build after a small edit

@@ -36,21 +36,21 @@
 </script>
 
 <script>
-  (function poll() {
-    let last = null;
-    const tick = async () => {
-      try {
-        const res = await fetch("/__livereload", { cache: "no-store" });
-        // only a 404 means "not on dev.py"; any other miss is the server restarting
-        if (res.status === 404) { clearInterval(timer); return; }
-        if (!res.ok) return;
-        const v = await res.text();
-        if (last === null) { last = v; return; }
-        if (v !== last) location.reload();
-      } catch {}
+  (function () {
+    let last = null, events = null;
+    const listen = () => {
+      events?.close();
+      events = null;
+      if (document.hidden) return;
+      // connects again by itself after a restart; a 404 means "not on dev.py" and ends it
+      events = new EventSource("/__reload");
+      events.onmessage = ({ data }) => {
+        last ??= data;
+        if (data !== last) location.reload();
+      };
     };
-    const timer = setInterval(tick, 500);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+    document.addEventListener("visibilitychange", listen);
+    listen();
   })();
 </script>
 
