@@ -100,9 +100,8 @@ static IN_SHADOW_THUNDER_STIRS: Action = Action {
     ..presses::IN_SHADOW_THUNDER_STIRS
 };
 
-const HARMONY_PLAY: Play = play(M1307, "1307052 AM_Burst01 c01fa921").first_hits(1);
 static HARMONY: Action = Action {
-    plays: &[HARMONY_PLAY],
+    plays: &[play(M1307, "1307052 AM_Burst01 c01fa921").first_hits(1)],
     bullets: &[
         Bullet {
             element: NONE,

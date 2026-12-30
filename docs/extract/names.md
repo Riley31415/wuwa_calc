@@ -1,9 +1,8 @@
-# Names for the calculator
+# Names: names/
 
-What each press is called, from the game's own text, and what a kit calls it by. `python -I extract/engine/names.py` writes
-`extract/data/names/<resonator id>.json`; `--show` prints each name with the rule and the row it came from.
-
-Before it: `actions.py` and `inputs.py`.
+What each press is called, from the game's own text, and what a kit calls it by: `extract/data/names/<resonator id>.json`. The data export
+writes it: where each name is found in the text is its `docs/calc/names.md`, and its `names.py --show` prints each with the rule and the
+row it came from.
 
 ```json
 "1102003": {"group": "Frigid Light", "stage": 3, "handle": "BA3"},
@@ -17,28 +16,6 @@ game itself links the skill to (**C#** `RoleSkillData.SetSkillReferenceMapBySkil
 A row is a skill's, by its id. A play has a row of its own, by its key in `actions/`, only where it is called something else than its
 skill. `group` is the move, `stage` its number where the move has several, `note` what stands in brackets. How the engine takes them
 is `docs/engine/data.md` # names, and how a kit writes over one `docs/resonators.md` # naming.
-
-## Where the name is
-
-The text of the skill tree, in wuwa_extract's `configkit.json`: `kitText.skills[]` has each entry's name, its description, whose
-headings and coloured words are the moves' names, and its rows of numbers (`SkillDescription.AttributeName`), as in `Mid-air Attack
-Stage 2 DMG`. `chain[]` has the Sequences'.
-
-1. **The row whose numbers are the press's hits.** Its hits' multipliers are compared at each of ten levels with the row's, hit by
-   hit and then as sums. The row is the name, less the words for the kind of attack, the stage and what it pays
-2. Several rows with the same numbers: the one whose damage rows the play has, then the one of the press's own kind, then the words
-   and the characters it shares with the developers' name of the skill (`DT_SkillInfo` `SkillName`), then the one no other skill took
-3. A row that names no move (`Stage 1 DMG`, `Heavy Attack DMG`): the entry's name. In another entry than its own kind's, or for a
-   dodge counter the entry has no plain heading for, the one move the headings name of that kind
-4. Rows that only together are the press: the beginning they share, else the entry's name
-5. A Skill, Liberation, Intro or Outro alone of its kind, whose row is a part of it: the entry's name
-6. A skill the developers name for a Sequence (共鸣N): the move that Sequence's text has in colour, where it has one
-7. No row: the one heading of its kind no other press took, else the name of the entry of its kind
-8. The stage is the row's, else the skill's tag's (`SkillTag`), else the developers' name's
-9. ` Plunge` where the skill is a fall (下落, 落地, or a play that ends on landing) and the row's name is not the fall's alone
-
-A dodge counter has no stage of its own unless its row has one. A name spelled in several ways is spelled as the headings have it.
-The text's two misspellings are in `MISSPELT`.
 
 ## Notes
 

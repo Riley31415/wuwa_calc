@@ -492,7 +492,8 @@ impl Fight {
             let keeps = first && next.action.keeps_chain;
             first = keeps;
             if next.swap_out {
-                return (at == view.position).then_some(tb);
+                // The Intro behind an Outro has a stand of its own; a plain swap hands on the one she leaves in.
+                return (next.cast == Cast::Outro || at == view.position).then_some(tb);
             }
             let stand = next.action.cast_position;
             if stand != Position::Any && stand != at {

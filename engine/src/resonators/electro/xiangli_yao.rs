@@ -9,7 +9,13 @@ use crate::weapons::battlepass::{AETHER_STRIKE, STONARD};
 use crate::weapons::gauntlet::{IUNO_SIG, VERITYS_HANDLE};
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1305,
+    tag(1955985684): INTUITION,
+    tag(-1290889463): never,
+    tag(-1223778987): never,
+    tag(-1274111844): never,
+);
 
 static INTUITION: Effect = Effect {
     name: "Xiangli Yao: Intuition",
@@ -20,97 +26,24 @@ static INTUITION: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1305, "1305001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&INTUITION],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action =
-    Action { plays: &[play(M1305, "1305002 AM_Attack02")], after: &[&BA1, &HA, &PRINCIPLE], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&INTUITION], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1305, "1305003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { plays: &[play(M1305, "1305004 AM_Attack04")], after: &[&BA3], in_window: true, ..BASIC_ATTACK };
-static BA5: Action = Action { plays: &[play(M1305, "1305005 AM_Attack05")], after: &[&BA4], ..BASIC_ATTACK };
-static HA: Action =
-    Action { plays: &[play(M1305, "1305021 AM_Attack11")], cast_position: Grounded, lacks: &[&INTUITION], ..ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1305, "1305043 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-static DC: Action = Action { plays: &[play(M1305, "1305020 AM_Attack05_LimitDodge")], ..ACTION };
-static DEDUCTION: Action = Action {
-    plays: &[play(M1305, "1305051 AM_Skill01_Ground")],
-    lacks: &[&INTUITION],
-    cast_position: Grounded,
-    ..ACTION
-};
-static DECIPHER: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1305, "1305052 AM_Skill02_Air")],
-    input_priority: 1,
-    lacks: &[&INTUITION],
-    needs: &[Need::Least(Forte1, 100.0)],
-    end_position: Midair,
-    cast_position: Grounded,
-    ..ACTION
-};
+// Said for Divergence on its cooldown, when the button gives nothing.
+static DEDUCTION: Action = Action { lacks: &[&INTUITION], ..presses::DEDUCTION };
+static DECIPHER: Action = Action { lacks: &[&INTUITION], ..presses::DECIPHER };
 
-static COGITATION_MODEL: Action = Action {
-    plays: &[play(M1305, "1305061 AM_Burst01")],
-    effect: Effect { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
-};
-const PIVOT: Action = Action { node: Node::Liberation, holds: &[&INTUITION], ..BASIC_ATTACK };
-static IMPALE1: Action = Action {
-    plays: &[play(M1305, "1305011 AM_Attack03_Pro")],
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }],
-    cast_position: Grounded,
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..PIVOT
-};
-static IMPALE2: Action =
-    Action { plays: &[play(M1305, "1305012 AM_Attack04_Pro")], after: &[&IMPALE1, &UNFATHOMED], ..PIVOT };
-static IMPALE3: Action = Action {
-    plays: &[play(M1305, "1305013 AM_Attack05_Pro")],
-    bullets: &[Bullet { at: At::Hit(2), gives: &[(Forte2, 2.0)], ..BULLET }],
-    after: &[&IMPALE2],
-    ..PIVOT
-};
-static DIVERGENCE: Action =
-    Action { plays: &[play(M1305, "1305031 AM_Attack12")], end_position: Midair, cast_position: Grounded, ..PIVOT };
+static COGITATION_MODEL: Action =
+    Action { effect: Effect { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF }, ..presses::COGITATION_MODEL };
+static IMPALE1: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }], ..presses::IMPALE1 };
+static IMPALE3: Action =
+    Action { bullets: &[Bullet { at: At::Hit(2), gives: &[(Forte2, 2.0)], ..BULLET }], ..presses::IMPALE3 };
+const UNFATHOMED_PLAY: Play = play(M1305, "1305020 AM_Attack12_LimitDodge");
 static UNFATHOMED: Action = Action {
     node: Node::Liberation,
-    plays: &[play(M1305, "1305020 AM_Attack12_LimitDodge")],
-    bullets: &[Bullet { at: At::Hit(3), gives: &[(Forte2, 2.0)], ..BULLET }],
-    input_priority: 11,
+    plays: &[UNFATHOMED_PLAY],
+    form_of: Some(&DC),
+    input_priority: 13,
     holds: &[&INTUITION],
     ..ACTION
-};
-static LAW_OF_REIGNS: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1305, "1305053 AM_Skill02_Ground_Spec")],
-    input_priority: 2,
-    needs: &[Need::Least(Forte2, 5.0)],
-    holds: &[&INTUITION],
-    cast_position: Grounded,
-    ..ACTION
-};
-static REVAMP: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1305, "1305044 AM_AirAttack_Start_Pro"), play(M1305, "1305044 AM_AirAttack_End_Pro midair")],
-    bullets: &[Bullet { at: At::Hit(6), gives: &[(Forte2, 3.0)], ..BULLET }],
-    after: &[&DECIPHER, &DIVERGENCE],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..BASIC_ATTACK
 };
 const LAW_S1_PLAY: Play = play(M1305, "1305053 AM_Skill02_Ground_Spec 共鸣1");
 const MATRIX_HITS: &[Hit] = LAW_S1_PLAY.hits;
@@ -125,7 +58,6 @@ static CONVOLUTION_MATRICES: Action = Action {
     ..ACTION
 };
 
-static PRINCIPLE: Action = Action { plays: &[play(M1305, "1305081 AM_SkillQTE")], ..ACTION };
 static CHAIN_RULE: Action = Action {
     name: named("Chain Rule"),
     input: Input::SwapOut,
@@ -243,14 +175,14 @@ pub static XIANGLI_YAO: Loadout = Loadout {
             PRINCIPLE,
             COGITATION_MODEL,
             DIVERGENCE,
-            REVAMP,
+            REVAMP_WITH_INTUITION,
             LAW_OF_REIGNS,
             IMPALE1,
             IMPALE2,
             IMPALE3,
             LAW_OF_REIGNS,
             DIVERGENCE,
-            REVAMP,
+            REVAMP_WITH_INTUITION,
             LAW_OF_REIGNS,
             NM_MEPHIS.insta(),
             CHAIN_RULE,

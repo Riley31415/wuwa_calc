@@ -77,7 +77,7 @@ cargo test --release
 cargo run --release -- trace builds.txt          # every moment of each fight, then its totals
 cargo run --release -- bench builds.txt 20       # how long a team takes, over 20 rounds
 cargo run --release -- solve requests.txt        # one JSON request a line, one answer a line
-cargo run --release -- kits                      # every press of every kit and echo as JSON, for extract/look.py, extract/engine/check.py and inputcheck.py
+cargo run --release -- kits                      # every press of every kit and echo as JSON, for the data export's look.py, check.py and inputcheck.py
 cargo run --release -- precompute <folder>       # every team's solves: `npm run precompute`. given a stamp and a second
                                                  # folder too, only those not kept there. `--states <state> ...` for only some
                                                  # (docs/engine/precompute.md)

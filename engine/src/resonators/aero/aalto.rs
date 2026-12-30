@@ -8,7 +8,13 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::STATIC_MIST;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1403,
+    aiming: never,
+    skill(1403015): never,
+    skill(1403040): never,
+    skill(1403072): never,
+);
 
 fn through_mist(f: &mut Fight, hazey: &'static Action) {
     if !f.is_held(&MIST) {
@@ -68,70 +74,47 @@ const SPREADS_MIST: Bullet =
     Bullet { element: NONE, kind: NONE, subtype: NONE, at_hit: &[Change { gives: &[own(&MIST)], ..CHANGE }], ..BULLET };
 
 static BA1: Action = Action {
-    plays: &[play(M1403, "1403001 AM_Attack01")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA1)), ..BULLET }],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
+    ..presses::BA1
 };
 static BA2: Action = Action {
-    plays: &[play(M1403, "1403002 AM_Attack02")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA2)), ..BULLET }],
-    after: &[&BA1],
-    ..BASIC_ATTACK
+    ..presses::BA2
 };
 const BA3_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_BA3)), ..BULLET };
-static BA3: Action = Action {
-    plays: &[play(M1403, "1403003 AM_Attack03")],
-    bullets: &[Bullet { at: At::Hit(1), ..BA3_SHOT }, Bullet { at: At::Hit(2), ..BA3_SHOT }],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
-static BA3_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA3, Input::SwapIn) };
+static BA3: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), ..BA3_SHOT }, Bullet { at: At::Hit(2), ..BA3_SHOT }], ..presses::BA3 };
 const BA4_SHOT: Bullet = Bullet { on_hit: Some(|f| through_mist(f, &HAZEY_BA4)), ..BULLET };
 static BA4: Action = Action {
-    plays: &[play(M1403, "1403004 AM_Attack04")],
     bullets: &[
         Bullet { at: At::Hit(1), ..BA4_SHOT },
         Bullet { at: At::Hit(2), ..BA4_SHOT },
         Bullet { at: At::Frame(24 + MIST_OPENS), commit: Some(24), ..SPREADS_MIST },
     ],
-    after: &[&BA3],
-    ..BASIC_ATTACK
+    ..presses::BA4
 };
 static BA5: Action = Action {
-    plays: &[play(M1403, "1403005 AM_Attack05")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_BA5)), ..BULLET }],
-    after: &[&BA4],
-    ..BASIC_ATTACK
+    ..presses::BA5
 };
-static HA: Action = Action {
-    plays: &[play(M1403, "1403040 AM_AimShot_Attack 瞄准蓄力完成").later(50)],
-    end_skill: Some(52),
-    cast_position: Grounded,
-    ..ACTION
-};
+const CHARGED_SHOT: Play = play(M1403, "1403040 AM_AimShot_Attack 瞄准蓄力完成").later(50);
+static HA: Action = Action { plays: &[CHARGED_SHOT], end_skill: Some(52), cast_position: Grounded, ..ACTION };
 static MA: Action = Action {
-    plays: &[play(M1403, "1403062 AM_AirAttack01_FR")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_MA)), ..BULLET }],
-    cast_position: Midair,
-    also: &[Input::SwapIn],
-    ..ACTION
+    plays: &[play(M1403, "1403062 AM_AirAttack01_FR")],
+    ..presses::BA
 };
 static DC: Action = Action {
-    plays: &[play(M1403, "1403009 AM_Limit_Attack")],
     bullets: &[Bullet { at: At::Hit(1), on_hit: Some(|f| through_mist(f, &HAZEY_DC)), ..BULLET }],
-    ..ACTION
+    ..presses::DC
 };
 
 static SHIFT_TRICK_COOLDOWN: Cooldown = Cooldown { upgrade: K1403.upgrade(&S1, 1403015), ..K1403.cooldown(1403010) };
 static SHIFT_TRICK: Action = Action {
-    plays: &[play(M1403, "1403010 AM_Skill01_Self")],
     bullets: &[Bullet { at: At::Frame(8 + MIST_OPENS), commit: Some(8), ..SPREADS_MIST }],
     shared_cooldown: Some(&SHIFT_TRICK_COOLDOWN),
     effect: Effect { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::SHIFT_TRICK
 };
 static MIST_AVATAR: Effect = Effect {
     name: "Aalto: Mist Avatar",
@@ -140,11 +123,8 @@ static MIST_AVATAR: Effect = Effect {
     ..BUFF
 };
 static FLOWER_IN_THE_MIST: Action = Action {
-    plays: &[play(M1403, "1403080 AM_Burst01")],
-    casts: &[(Concerto, 0.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::FLOWER_IN_THE_MIST
 };
 const PAST_THE_CAST: Trigger = Trigger::Not(&Trigger::Action(&[&FLOWER_IN_THE_MIST]));
 static GATE: Effect = Effect { name: "Aalto: Gate of Quandary", when: PAST_THE_CAST, ..B1403.buff(1403080001) };
@@ -176,7 +156,6 @@ static MISTCLOAK_DASH: Action = Action { input_priority: 0, holds: &[&MIST], ..M
 static MISTCLOAK_GATE: Action =
     Action { input_priority: 1, holds: &[&GATE], form_of: Some(&MISTCLOAK_DASH), ..MISTCLOAK_DEF };
 
-static FEINT_SHOT: Action = Action { plays: &[play(M1403, "1403070 AM_SkillQte")], ..ACTION };
 static DISSOLVING_MIST: Action = Action {
     name: named("Dissolving Mist"),
     input: Input::SwapOut,

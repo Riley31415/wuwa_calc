@@ -1,5 +1,4 @@
 use crate::buffs::B1411;
-use crate::cooldowns::K1411;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW, SIERRA_GALE,
@@ -8,91 +7,39 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{FENRICO, FENRICO_MAINSLOT, LAW_OF_HARMONY};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
+use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, NO_SET, five, mixed};
 use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::EMERALD_SENTENCE;
 
-static INKSPLASH_OF_MIND: Effect = Effect {
-    name: "Qiuyuan: Inksplash of Mind",
-    rows: rows(&[buff(1411800001)]),
-    duration: B1411.lasts(1411800001),
-    lost_at_cast: Trigger::Action(&[&TO_SACRIFICE]),
-    ..BUFF
-};
+presses!(
+    1411,
+    tag(-838078431): Need::Least(Forte1, 200.0),
+    tag(-55429165): Need::Least(Forte1, 200.0),
+    tag(2129430272): never,
+    tag(-664874578): never,
+    tag(453721696): Need::Least(Concerto, 10000.0),
+    tag(1421603257): never,
+    tag(-1341940254): never,
+    tag(1090818054): never,
+    skill(1411020): never,
+    skill(1411210): never,
+);
 
-static BA1: Action =
-    Action { plays: &[play(M1411, "1411001 AM_Attack01")], cast_position: Grounded, also: &[Input::SwapIn], ..ACTION };
-static BA2: Action =
-    Action { plays: &[play(M1411, "1411002 AM_Attack02")], input_priority: 2, after: &[&BA1], ..ACTION };
-const ON_FORTE: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
-static BA3: Action = Action {
-    plays: &[play(M1411, "1411003 AM_Attack03")],
-    bullets: ON_FORTE,
-    input_priority: 2,
-    after: &[&BA2],
-    ..ACTION
-};
-static HA: Action = Action { plays: &[play(M1411, "1411100 AM_Attack_Hold")], cast_position: Grounded, ..ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1411, "1411010 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-
-static DC: Action = Action {
-    plays: &[play(M1411, "1411500 AM_Move_Attack")],
-    needs: &[Need::Most(Forte1, 199.0)],
-    bullets: ON_FORTE,
-    ..ACTION
-};
-
-const THUS_SPOKE: Action = Action { node: Node::Forte, input_priority: 2, ..ACTION };
-const ENOUGH_SOLILOQUY: &[Need] = &[Need::Least(Forte1, 200.0)];
+static BA3: Action = Action { bullets: ON_FORTE, ..presses::BA3 };
+static DC: Action = Action { bullets: ON_FORTE, ..presses::DC };
 static THUS_SPOKE_THE_BLADE_INKWASH1: Action = Action {
     plays: &[play(M1411, "1411020 AM_EX_Attack01")],
-    input_priority: 1,
-    needs: ENOUGH_SOLILOQUY,
+    needs: &[Need::Least(Forte1, 200.0)],
     cast_position: Grounded,
-    also: &[Input::SwapIn],
-    ..THUS_SPOKE
-};
-static THUS_SPOKE_THE_BLADE_INKWASH2: Action = Action {
-    plays: &[play(M1411, "1411030 AM_EX_Attack02")],
-    after: &[&THUS_SPOKE_THE_BLADE_INKWASH1],
-    needs: ENOUGH_SOLILOQUY,
-    ..THUS_SPOKE
-};
-static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action {
-    plays: &[play(M1411, "1411040 AM_EX_Attack03")],
-    bullets: ON_FORTE,
-    after: &[&THUS_SPOKE_THE_BLADE_INKWASH2, &ATTACK_THE_MUST_DEFEND],
-    ..THUS_SPOKE
-};
-static THUS_SPOKE_THE_BLADE_INKWASH4: Action = Action {
-    plays: &[play(M1411, "1411050 AM_EX_Attack04")],
-    after: &[&THUS_SPOKE_THE_BLADE_INKWASH3, &HA],
-    ..THUS_SPOKE
-};
-
-static SKILL_COOLDOWN: Cooldown = K1411.cooldown(1411200);
-static THROUGH_THE_GROVES: Action = Action {
-    plays: &[play(M1411, "1411200 AM_Skill04")],
-    cast_position: Grounded,
-    shared_cooldown: Some(&SKILL_COOLDOWN),
+    node: Node::Forte,
     ..ACTION
 };
-static UNDAUNTED_WAYFARER: Action =
-    Action { plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")], shared_cooldown: Some(&SKILL_COOLDOWN), ..ACTION };
+static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action { bullets: ON_FORTE, ..presses::THUS_SPOKE_THE_BLADE_INKWASH3 };
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     name: named("Straw Cape in Drizzly Rain"),
-    plays: &[play(M1411, "1411280 AM_EX_Skill01_Qianghua")],
-    cast_position: Grounded,
     cooldown: Some(B1411.time(1411932014)),
-    input_priority: 1,
-    needs: &[Need::Least(Concerto, 10000.0)],
     holds: &[&S3],
     lacks: &[&INKSPLASH_OF_MIND],
     effect: Effect {
@@ -104,15 +51,43 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
         }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::THROUGH_THE_GROVES_1411280
 };
 static SUNDERING_STRIKE_CAST: Action = Action {
-    plays: &[play(M1411, "1411300 AM_Burst01")],
     effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
+    ..presses::SUNDERING_STRIKE
+};
+static TO_TEACH: Action = Action { subcast: Cast::Echo, ..presses::TO_TEACH };
+static TO_SAVE: Action = Action { subcast: Cast::Echo, ..presses::TO_SAVE };
+static TO_SACRIFICE: Action = Action {
+    subcast: Cast::Echo,
+    bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }],
+    ..presses::TO_SACRIFICE
+};
+// A held Basic gives no second one while it plays.
+static HEAVY_PLAYS: Effect = Effect {
+    rows: rows(&[tag(2014703263)]),
+    duration: WHILE_IT_PLAYS,
+    lost_at_cast: Trigger::Not(&Trigger::Action(&[&HA])),
+    ..BUFF
+};
+static HA: Action =
+    Action { effect: Effect { at_cast: &[Change { gives: &[own(&HEAVY_PLAYS)], ..CHANGE }], ..BUFF }, ..presses::HA };
+static UNDAUNTED_WAYFARER: Action = Action {
+    plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")],
+    shared_cooldown: Some(&presses::COOLDOWN_1411200),
     ..ACTION
 };
-static ATTACK_THE_MUST_DEFEND: Action = Action { plays: &[play(M1411, "1411400 AM_SkillQte")], ..ACTION };
+static INKSPLASH_OF_MIND: Effect = Effect {
+    name: "Qiuyuan: Inksplash of Mind",
+    rows: rows(&[buff(1411800001)]),
+    duration: B1411.lasts(1411800001),
+    lost_at_cast: Trigger::Action(&[&TO_SACRIFICE]),
+    ..BUFF
+};
+
+const ON_FORTE: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
+
 static STRIKE_BEFORE_READY: Action = Action {
     name: named("Strike Before Ready"),
     input: Input::SwapOut,
@@ -138,29 +113,6 @@ static INKSPLASH_EXIT: Action = Action {
     ..ACTION
 };
 
-const BLADE: Action =
-    Action { subcast: Cast::Echo, node: Node::Forte, input_priority: 2, holds: &[&INKSPLASH_OF_MIND], ..ACTION };
-static TO_TEACH: Action = Action {
-    plays: &[play(M1411, "1411110 AM_EX_Attack_Hold_01")],
-    cast_position: Grounded,
-    input_priority: 1,
-    ..BLADE
-};
-static TO_SAVE: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1411, "1411120 AM_EX_Attack_Hold_02_2")],
-    also: &[Input::Basic],
-    after: &[&TO_TEACH],
-    ..BLADE
-};
-static TO_SACRIFICE: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1411, "1411130 AM_EX_Attack_Hold_03")],
-    also: &[Input::Basic],
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }],
-    after: &[&TO_SAVE],
-    ..BLADE
-};
 const BLADES: &[&Action] = &[&TO_TEACH, &TO_SAVE, &TO_SACRIFICE];
 
 static FULL_FLASK: Effect =
@@ -329,12 +281,12 @@ pub static QIUYUAN: Loadout = Loadout {
     ],
     rotations: |_| {
         let echoes = rotation![FENRICO, HERON.insta().then(DODGE), BELL_BORNE_GEOCHELONE, FALLACY];
-        let blades = rotation![TO_TEACH, TO_SAVE, TO_SACRIFICE, STRIKE_BEFORE_READY];
+        let blades = rotation![TO_TEACH, TO_SAVE_HOLD, TO_SACRIFICE_HOLD, STRIKE_BEFORE_READY];
         vec![
             [
-                rotation![SWAP_IN, BA1, HA, THUS_SPOKE_THE_BLADE_INKWASH4],
+                rotation![SWAP_IN, BA1, HA, THUS_SPOKE_THE_BLADE_INKWASH4_AFTER_HA],
                 echoes.clone(),
-                rotation![SUNDERING_STRIKE_CAST, HA, THUS_SPOKE_THE_BLADE_INKWASH4.commit(0), DODGE],
+                rotation![SUNDERING_STRIKE_CAST, HA, THUS_SPOKE_THE_BLADE_INKWASH4_AFTER_HA.commit(0), DODGE],
                 rotation![
                     THUS_SPOKE_THE_BLADE_INKWASH1,
                     THUS_SPOKE_THE_BLADE_INKWASH2.insta(),
@@ -345,8 +297,12 @@ pub static QIUYUAN: Loadout = Loadout {
                 blades.clone(),
                 // rotation![ATTACK_THE_MUST_DEFEND, UNDAUNTED_WAYFARER.insta()],
                 // echoes.clone(),
-                // rotation![SUNDERING_STRIKE_CAST, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), TO_TEACH, TO_SAVE, TO_SACRIFICE],
-                rotation![ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH3, THUS_SPOKE_THE_BLADE_INKWASH4],
+                // rotation![SUNDERING_STRIKE_CAST, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), TO_TEACH, TO_SAVE_HOLD, TO_SACRIFICE_HOLD],
+                rotation![
+                    ATTACK_THE_MUST_DEFEND,
+                    THUS_SPOKE_THE_BLADE_INKWASH3_AFTER_ATTACK_THE_MUST_DEFEND,
+                    THUS_SPOKE_THE_BLADE_INKWASH4
+                ],
                 echoes,
                 rotation![SUNDERING_STRIKE_CAST, UNDAUNTED_WAYFARER],
                 blades,
@@ -363,15 +319,15 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
         if sequence < 3 {
             return vec![];
             // return vec![rotation![
-            //     ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH3, THUS_SPOKE_THE_BLADE_INKWASH4, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY,
-            //     UNDAUNTED_WAYFARER, TO_TEACH, TO_SAVE, TO_SACRIFICE, HA, THUS_SPOKE_THE_BLADE_INKWASH4, SUNDERING_STRIKE_CAST, HA,
-            //     THUS_SPOKE_THE_BLADE_INKWASH4.commit(0), DODGE, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), DODGE, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(),
-            //     TO_TEACH, TO_SAVE, TO_SACRIFICE, STRIKE_BEFORE_READY,
+            //     ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH3_AFTER_ATTACK_THE_MUST_DEFEND, THUS_SPOKE_THE_BLADE_INKWASH4, FENRICO, HERON, BELL_BORNE_GEOCHELONE, FALLACY,
+            //     UNDAUNTED_WAYFARER, TO_TEACH, TO_SAVE_HOLD, TO_SACRIFICE_HOLD, HA, THUS_SPOKE_THE_BLADE_INKWASH4_AFTER_HA, SUNDERING_STRIKE_CAST, HA,
+            //     THUS_SPOKE_THE_BLADE_INKWASH4_AFTER_HA.commit(0), DODGE, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(), DODGE, THUS_SPOKE_THE_BLADE_INKWASH1, THUS_SPOKE_THE_BLADE_INKWASH2.insta(),
+            //     TO_TEACH, TO_SAVE_HOLD, TO_SACRIFICE_HOLD, STRIKE_BEFORE_READY,
             // ]];
         }
         vec![rotation![
             ATTACK_THE_MUST_DEFEND,
-            THUS_SPOKE_THE_BLADE_INKWASH3,
+            THUS_SPOKE_THE_BLADE_INKWASH3_AFTER_ATTACK_THE_MUST_DEFEND,
             FENRICO,
             QUIETUDE_WAIT_RESOLVER,
             THUS_SPOKE_THE_BLADE_INKWASH4,
@@ -380,15 +336,15 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
             FALLACY,
             UNDAUNTED_WAYFARER,
             TO_TEACH,
-            TO_SAVE,
-            TO_SACRIFICE,
+            TO_SAVE_HOLD,
+            TO_SACRIFICE_HOLD,
             SUNDERING_STRIKE_CAST,
             STRAW_CAPE_IN_DRIZZLY_RAIN,
             THUS_SPOKE_THE_BLADE_INKWASH3,
             THUS_SPOKE_THE_BLADE_INKWASH4,
             TO_TEACH,
-            TO_SAVE,
-            TO_SACRIFICE,
+            TO_SAVE_HOLD,
+            TO_SACRIFICE_HOLD,
             SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3,
         ]]
     },

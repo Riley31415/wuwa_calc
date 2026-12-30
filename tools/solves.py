@@ -17,10 +17,10 @@ s6r5, each with everybody's Matrix and without, and compared.
 <team> is its number in `diff`'s list, [state] one that was solved (default `default`). a state is named as its file of
 the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves those its
 before has, so `--states` is for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
-before it; --top N: its lines too (default 40). --cores N: how many processors to use (default all but 4), at
-below-normal priority. It works on the repo it is in, so a copy of the repo measures itself; everything it makes is
-outside the repo, in the folder `clean` names, a copy of each side's sources and program among it: the tree can be
-edited once `diff` is done. The tree itself is built in engine/target."""
+before it; --top N: its lines too (default 40). --cores N: how many processors to use (default the budget of
+tools/quiet.py, whose limits it runs under). It works on the repo it is in, so a copy of the repo measures itself;
+everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
+the tree can be edited once `diff` is done. The tree itself is built in engine/target."""
 import argparse
 import contextlib
 import ctypes
@@ -35,23 +35,14 @@ import time
 import zlib
 from pathlib import Path
 
+import quiet
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_solves" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
 TREE, OUT = ({side: SCRATCH / f"{start}{side}" for side in ("base", "work")} for start in ("", "out_"))
 EXE = "phrololab.exe" if os.name == "nt" else "phrololab"
 STATES = ("default", "default_mx", "s6r5", "s6r5_mx")
 STEPS = (0.0001, 0.001, 0.01, 0.03)
-
-
-def limit(cores: int) -> None:
-    if os.name != "nt":
-        return
-    kernel = ctypes.windll.kernel32
-    kernel.GetCurrentProcess.restype = ctypes.c_void_p
-    kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-    kernel.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-    kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(), (1 << cores) - 1)
-    kernel.SetPriorityClass(kernel.GetCurrentProcess(), subprocess.BELOW_NORMAL_PRIORITY_CLASS)
 
 
 def cpu_seconds(process: subprocess.Popen) -> float:
@@ -315,7 +306,7 @@ def main() -> None:
     parser.add_argument("--to", type=Path)
     parser.add_argument("--top", type=int)
     parser.add_argument("--around", type=int, default=18)
-    parser.add_argument("--cores", type=int, default=max(1, (os.cpu_count() or 8) - 4))
+    parser.add_argument("--cores", type=int, default=quiet.BUDGET)
     args = parser.parse_intermixed_args()
     if args.command == "clean":
         shutil.rmtree(SCRATCH, ignore_errors=True)
@@ -323,7 +314,7 @@ def main() -> None:
         return
     if args.states and args.command != "base":
         parser.error("--states is for `base`: the rest goes by what that solved")
-    limit(args.cores)
+    quiet.limit(args.cores)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
         base(args.head, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES))

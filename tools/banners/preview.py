@@ -1,4 +1,4 @@
-"""The resonators page's previews: python extract/banners/preview.py [id ...] (all without ids) writes assets/webp/banners/preview/<id>@<scale>x.webp."""
+"""The resonators page's previews: python tools/banners/preview.py [id ...] (all without ids) writes assets/webp/banners/preview/<id>@<scale>x.webp."""
 import sys
 from pathlib import Path
 

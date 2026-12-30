@@ -2,7 +2,8 @@
 
 # fixing custom and gaps
 fix all kits.md gaps
-move iris moe and wuwalab references to a credits/about page
+fix all pending issues
+move iris moe and wuwalab references to a credits/about page after removing all custom frames
 
 # llm
 see "Phrololab LLM accessibility" old chat log
@@ -11,13 +12,7 @@ instead of damage optimizer, literally compute them all
 test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
 
-#
-compile time, or one time, rotation cut per character for easy combining
-character rotations do not depend on the other members of the team EXCEPT: energy generation, which must be solved by correct ER instead, and cooldown times which must be solved by inserting a wait for the prior character before swapping/outroing
 
-better toolchain for exporting data to tables, or directly to rust?
-
-loop 3/4 fast path
 
 #
 clean up action fields
@@ -35,6 +30,10 @@ Warm-up in a second worker	next small request about 55 ms to 10–20 ms	needs ch
 goatcounter
 update push setting in github
 also have a compute time + stats page gear/teams/etc browser compute speed
+
+# rotation optimizer
+check if we can import real time to the same engine
+use to search for fast rotations
 
 # summon input
 more realistic summon echoes

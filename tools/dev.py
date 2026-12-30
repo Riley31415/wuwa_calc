@@ -1,3 +1,10 @@
+"""The dev server: compiles, serves and hot-reloads the site at http://127.0.0.1:8731/index.html.
+
+    python tools/dev.py [port]             # restarts itself when this file is saved
+    python tools/dev.py --serve-only       # no compilers
+    python tools/dev.py --detach           # in the background, its output in web/dist/logs/dev.log
+
+Writes web/dist/bundle/, tools/, wasm/ and logs/, assets/webp/ and engine/target/. When it builds what: docs/site.md."""
 import ctypes
 import json
 import os
@@ -8,14 +15,15 @@ import sys
 import threading
 import time
 import zlib
+from collections import deque
+from collections.abc import Callable
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "extract" / "banners"))
-from assets import all_jobs, is_stale  # noqa: E402
-from client import full_page  # noqa: E402
+from assets import all_jobs, is_stale
+from quiet import join_job
 
 WEB = ROOT / "web"
 CRATE = ROOT / "engine"
@@ -26,10 +34,13 @@ WASM = SITE / "wasm" / "phrololab.wasm"
 TSC = WEB / "node_modules" / "typescript" / "bin" / "tsc"
 ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
+QUIET = [sys.executable, str(ROOT / "tools" / "quiet.py")]
+# a build after a small edit takes as long on one core as on two
+WASM_CPUS = "2"
 
 CARGO_ARGS = [
     "rustc", "--manifest-path", "engine/Cargo.toml", "--profile", "quick", "--target", "wasm32-unknown-unknown",
-    "--lib", "--crate-type", "cdylib", "--", "-Zthreads=8", "-Cstrip=symbols",
+    "--lib", "--crate-type", "cdylib", "--", f"-Zthreads={WASM_CPUS}", "-Cstrip=symbols",
 ]
 # lets the stable compiler take -Zthreads, which reads the crate on several cores
 CARGO_ENV = {**os.environ, "RUSTC_BOOTSTRAP": "1"}
@@ -48,48 +59,104 @@ TOOLS_ARGS = [
     "--outdir=dist/tools", "--entry-names=[name]", "--log-level=warning",
 ]
 
-WATCH_EXTS = {".html", ".css", ".js", ".wasm"}
-SKIP_DIRS = {"node_modules", ".git", "target", "__pycache__"}
-BUILT = (("web", "dist", "bundle"), ("web", "dist", "wasm"))
 POLL_SECONDS = 2.0
-RUST_POLL_SECONDS = 0.5
 SETTLE_SECONDS = 0.15
-RESCAN_SECONDS = 30
+RUST_STILL_SECONDS = 2.0
 FAILED_SECONDS = 3
-_changed = threading.Event()
+
+_pages, _scripts, _rust, _assets = (threading.Event() for _ in range(4))
+PAGE_FOLDERS = ("web/src", "web/dist/bundle", "web/dist/wasm", "tools", "assets")
+PAGE_EXTS = {".html", ".css", ".js", ".wasm"}
+RUST_FOLDERS = ("engine", "engine/src", "engine/build", "extract/data")
+RUST_EXTS = {".rs", ".toml", ".lock", ".json"}
+KINDS = (
+    (_pages, PAGE_FOLDERS, PAGE_EXTS),
+    (_scripts, ("web/src",), {".ts", ".json"}),
+    (_rust, RUST_FOLDERS, RUST_EXTS),
+    (_assets, ("assets",), {".png", ".webp", ".gif", ".jpg"}),
+)
+# never all of engine/: a build writes thousands of files in its target/
+WATCHED = {"web/src": True, "web/dist": True, "tools": True, "extract/data": True, "assets": True,
+           "engine": False, "engine/src": True, "engine/build": True}
+
+# a page in front asks for its stamp twice a second, a hidden one once a second and later once a minute
+ASKS, ASKS_SECONDS = 4, 3.0
+_asked = deque(maxlen=ASKS)
 
 # a checksum, not a counter, so it survives a restart
 _stamp = "0"
 _lock = threading.Lock()
 
 
-def _wanted(rel: str) -> bool:
-    # of web/dist/ only what a page loads
-    parts = rel.replace("\\", "/").split("/")
-    if Path(parts[-1]).suffix not in WATCH_EXTS or SKIP_DIRS.intersection(parts):
-        return False
-    return parts[:2] != ["web", "dist"] or tuple(parts[:3]) in BUILT
+# what reads the game is not in this repo: with none found, only the banner test page's full-size textures are missing
+def data_export() -> Path | None:
+    named = os.environ.get("DATA_EXPORT")
+    folders = [Path(named)] if named else []
+    return next((folder for folder in [*folders, ROOT.parent] if (folder / "calc_export").is_dir()), None)
 
 
-def _snapshot() -> dict:
-    state = {}
-    for folder, dirs, files in os.walk(ROOT):
-        at = Path(folder).relative_to(ROOT).parts
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS
-                   and (at[:2] != ("web", "dist") or (*at, d)[:3] in BUILT)]
+def full_pages() -> Callable[[str], Path] | None:
+    export = data_export()
+    if not export:
+        return None
+    os.environ["WUWA_CALC"] = str(ROOT)
+    sys.path.append(str(export / "calc_export" / "banners"))
+    from client import full_page
+    return full_page
+
+
+full_page = full_pages()
+
+
+def _looking() -> bool:
+    asked = list(_asked)
+    return len(asked) == ASKS and time.monotonic() - asked[0] < ASKS_SECONDS
+
+
+def _heard(path: str) -> None:
+    for event, folders, exts in KINDS:
+        if Path(path).suffix.lower() in exts and any(path.startswith(f"{folder}/") for folder in folders):
+            event.set()
+
+
+def _heard_any(watched: str) -> None:
+    for event, folders, _ in KINDS:
+        if any(f"{folder}/".startswith(f"{watched}/") or f"{watched}/".startswith(f"{folder}/") for folder in folders):
+            event.set()
+
+
+def _files(folder: str, exts: set[str] | None = None, deep: bool = True) -> dict[str, int]:
+    found = {}
+    for at, dirs, files in os.walk(ROOT / folder):
+        dirs[:] = [d for d in dirs if deep and d != "__pycache__"]
         for f in files:
-            p = os.path.join(folder, f)
-            if _wanted(os.path.relpath(p, ROOT)):
-                try:
-                    state[p] = os.stat(p).st_mtime
-                except OSError:
-                    pass
-    return state
+            if exts and Path(f).suffix.lower() not in exts:
+                continue
+            path = os.path.join(at, f)
+            try:
+                found[os.path.relpath(path, ROOT).replace("\\", "/")] = os.stat(path).st_mtime_ns
+            except OSError:
+                pass
+    return found
 
 
-def _watch_folder(folder: Path) -> bool:
+def _snapshot() -> dict[str, int]:
+    return {path: edited for folder in PAGE_FOLDERS for path, edited in _files(folder, PAGE_EXTS).items()}
+
+
+def _scan(folder: str, deep: bool) -> None:
+    last = _files(folder, deep=deep)
+    while True:
+        time.sleep(POLL_SECONDS)
+        now = _files(folder, deep=deep)
+        for path, _ in now.items() ^ last.items():
+            _heard(path)
+        last = now
+
+
+def _listen(folder: str, deep: bool) -> None:
     if os.name != "nt":
-        return False
+        return _scan(folder, deep)
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.CreateFileW.restype = ctypes.c_void_p
     k32.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
@@ -98,34 +165,36 @@ def _watch_folder(folder: Path) -> bool:
                                           ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32), ctypes.c_void_p,
                                           ctypes.c_void_p]
     # FILE_LIST_DIRECTORY, share all, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS (needed to open a folder)
-    handle = k32.CreateFileW(str(folder), 1, 7, None, 3, 0x02000000, None)
+    handle = k32.CreateFileW(str(ROOT / folder), 1, 7, None, 3, 0x02000000, None)
     if not handle or handle == ctypes.c_void_p(-1).value:
-        return False
+        print(f"no change watcher on {folder}: scanning it every {POLL_SECONDS:g} s", flush=True)
+        return _scan(folder, deep)
     notify = 0x1 | 0x2 | 0x8 | 0x10 | 0x100  # file name, dir name, size, last write, creation
+    buf = ctypes.create_string_buffer(64 * 1024)
+    got = ctypes.c_uint32()
+    while True:
+        if not k32.ReadDirectoryChangesW(handle, buf, len(buf), deep, notify, ctypes.byref(got), None, None):
+            time.sleep(POLL_SECONDS)
+            _heard_any(folder)
+            continue
+        if got.value == 0:  # buffer overflow: something changed, no names
+            _heard_any(folder)
+            continue
+        off = 0
+        while True:  # FILE_NOTIFY_INFORMATION: next offset, action, name bytes, name (UTF-16)
+            nxt, _, size = ctypes.cast(ctypes.byref(buf, off), ctypes.POINTER(ctypes.c_uint32 * 3)).contents
+            name = ctypes.wstring_at(ctypes.byref(buf, off + 12), size // 2)
+            _heard(f"{folder}/{name}".replace("\\", "/"))
+            if not nxt:
+                break
+            off += nxt
 
-    def run():
-        buf = ctypes.create_string_buffer(256 * 1024)
-        got = ctypes.c_uint32()
-        while True:
-            if not k32.ReadDirectoryChangesW(handle, buf, len(buf), True, notify, ctypes.byref(got), None, None):
-                time.sleep(POLL_SECONDS)
-                _changed.set()
-                continue
-            if got.value == 0:  # buffer overflow: something changed, no names
-                _changed.set()
-                continue
-            off = 0
-            while True:  # FILE_NOTIFY_INFORMATION: next offset, action, name bytes, name (UTF-16)
-                nxt, _, size = ctypes.cast(ctypes.byref(buf, off), ctypes.POINTER(ctypes.c_uint32 * 3)).contents
-                if _wanted(ctypes.wstring_at(ctypes.byref(buf, off + 12), size // 2)):
-                    _changed.set()
-                    break
-                if not nxt:
-                    break
-                off += nxt
 
-    threading.Thread(target=run, daemon=True).start()
-    return True
+def _still(changed: threading.Event, seconds: float) -> None:
+    changed.wait()
+    changed.clear()
+    while changed.wait(seconds):
+        changed.clear()
 
 
 def _sweep_chunks() -> None:
@@ -153,41 +222,32 @@ def _stamp_pages() -> None:
         pass
 
 
-def _watch_loop() -> None:
+def _pages_loop() -> None:
     global _stamp
-    last = _snapshot()
-    with _lock:
-        _stamp = str(zlib.crc32(repr(sorted(last.items())).encode()))
-    polling = not _watch_folder(ROOT)
-    if polling:
-        print(f"hot reload by scanning every {POLL_SECONDS:g} s (no change watcher)")
+    last = None
     while True:
-        if polling:
-            time.sleep(POLL_SECONDS)
-        else:
-            _changed.wait(RESCAN_SECONDS)
-            time.sleep(SETTLE_SECONDS)
-            _changed.clear()
         cur = _snapshot()
         if cur != last:
-            # before the stamp, so the deletions are already in the snapshot the page reloads onto
-            _sweep_chunks()
-            _stamp_pages()
-            cur = _snapshot()
+            if last is not None:
+                # before the stamp, so the deletions are already in the snapshot the page reloads onto
+                _sweep_chunks()
+                _stamp_pages()
+                cur = _snapshot()
             with _lock:
                 _stamp = str(zlib.crc32(repr(sorted(cur.items())).encode()))
             last = cur
+        _still(_pages, SETTLE_SECONDS)
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     # what isn't in the built site is served off the repo: assets, tools, export.
-    # spine/<id>.png is a banner set's full-size page, for extract/banners/
+    # spine/<id>.png is a banner set's full-size page, for tools/banners/
     def translate_path(self, path):
         built = super().translate_path(path)
         within = Path(built).relative_to(SITE)
-        if within.parts[:1] == ("spine",):
+        if within.parts[:1] == ("spine",) and full_page:
             return str(full_page(within.stem))
         return str(SITE / within if (SITE / within).exists() else ROOT / within)
 
@@ -199,6 +259,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/__livereload":
+            _asked.append(time.monotonic())
             with _lock:
                 body = _stamp.encode()
             self.send_response(200)
@@ -258,7 +319,7 @@ def listener_pid(port: int) -> int | None:
 
 
 def reap_orphans() -> list[int]:
-    # a dev.py killed hard leaves its watchers running, and two esbuild watchers race on one bundle
+    # a dev.py killed hard may leave its watchers running
     try:
         out = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
@@ -287,101 +348,72 @@ def reap_orphans() -> list[int]:
     return orphans
 
 
-def kill_with_me() -> None:
-    if os.name != "nt":
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-
-        class Basic(ctypes.Structure):
-            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
-                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
-                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
-                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
-
-        class Extended(ctypes.Structure):
-            _fields_ = [("Basic", Basic), ("IoInfo", ctypes.c_uint64 * 6), ("ProcessMemoryLimit", ctypes.c_size_t),
-                        ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
-                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
-
-        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        k32.CreateJobObjectW.restype = wintypes.HANDLE
-        k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
-        k32.GetCurrentProcess.restype = wintypes.HANDLE
-        k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
-        k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
-        job = k32.CreateJobObjectW(None, None)
-        info = Extended()
-        info.Basic.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        if job and k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
-            k32.AssignProcessToJobObject(job, k32.GetCurrentProcess())
-            globals()["_job"] = job  # the handle must stay open for the life of the process
-    except Exception:
-        pass
-
-
-def start_watcher(name: str, bin_path: Path, args: list[str]) -> subprocess.Popen | None:
+def installed(name: str, bin_path: Path) -> bool:
     if not bin_path.exists():
         print(f"no web/node_modules/{name}: run `npm install` in web/; serving without it")
-        return None
+    return bin_path.exists()
+
+
+def start_tsc() -> subprocess.Popen:
     LOGS.mkdir(parents=True, exist_ok=True)
-    log = open(LOGS / f"{name}.log", "w", encoding="utf-8", buffering=1)
-    return subprocess.Popen(
-        ["node", str(bin_path), *args], cwd=WEB, stdout=log, stderr=subprocess.STDOUT,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    log = open(LOGS / "tsc.log", "w", encoding="utf-8", buffering=1)
+    return subprocess.Popen([*QUIET, "--", "node", str(TSC), "--watch", "--preserveWatchOutput"], cwd=WEB, stdout=log,
+                            stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def _rust_edited() -> float:
-    sources = [CRATE / "build.rs", CRATE / "Cargo.toml", *(CRATE / "src").rglob("*.rs"), *(ROOT / "extract" / "data").rglob("*.json")]
-    try:
-        return max(p.stat().st_mtime for p in sources)
-    except OSError:
-        return 0.0
+def _run(command: list[str], log: Path, cwd: Path = ROOT, env: dict | None = None) -> bool:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "w", encoding="utf-8", buffering=1) as out:
+        return not subprocess.run(command, cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+
+
+def _scripts_loop() -> None:
+    while True:
+        # not esbuild's own --watch: it scans its files all day, and a whole bundle takes a tenth of a second
+        for name, args in (("esbuild", ESBUILD_ARGS), ("tools", TOOLS_ARGS)):
+            if not _run(["node", str(ESBUILD), *args], LOGS / f"{name}.log", WEB):
+                print(f"web/src/ does not bundle, the pages keep the last: web/dist/logs/{name}.log", flush=True)
+        _still(_scripts, SETTLE_SECONDS)
+
+
+def _rust_edited() -> int:
+    return max(edited for folder in RUST_FOLDERS for edited in _files(folder, RUST_EXTS, WATCHED[folder]).values())
 
 
 def _build_wasm() -> None:
-    CARGO_LOG.parent.mkdir(exist_ok=True)
-    with open(CARGO_LOG, "w", encoding="utf-8", buffering=1) as log:
-        built = subprocess.run(
-            ["cargo", *CARGO_ARGS], cwd=ROOT, env=CARGO_ENV, stdout=log, stderr=subprocess.STDOUT,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-    if built.returncode == 0:
+    began = time.monotonic()
+    if _run([*QUIET, "--cpus", WASM_CPUS, "--", "cargo", *CARGO_ARGS], CARGO_LOG, env=CARGO_ENV):
         WASM.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CARGO_WASM, WASM)
+        print(f"WASM built in {time.monotonic() - began:.0f} s", flush=True)
     else:
         print("engine/ does not build, the pages keep the last WASM: engine/target/cargo.log", flush=True)
 
 
 def _wasm_loop() -> None:
-    built = WASM.stat().st_mtime if WASM.exists() else 0.0
-    if _rust_edited() <= built:
-        built = _rust_edited()
+    if not WASM.exists() or _rust_edited() > WASM.stat().st_mtime_ns:
+        _rust.set()
     while True:
-        edited = _rust_edited()
-        if edited and edited != built:
-            built = edited
-            _build_wasm()
-        time.sleep(RUST_POLL_SECONDS)
+        _still(_rust, RUST_STILL_SECONDS)
+        if not _looking():
+            print("engine/ or extract/data/ changed and no page is open: a WASM build is owed, for when one is", flush=True)
+            while not _looking():
+                time.sleep(1)
+            if _rust.is_set():
+                continue
+        _build_wasm()
 
 
 def _assets_loop() -> None:
     while True:
         try:
             if any(is_stale(job) for job in all_jobs()):
-                LOGS.mkdir(parents=True, exist_ok=True)
-                with open(LOGS / "assets.log", "w", encoding="utf-8") as log:
-                    made = subprocess.run([sys.executable, str(ROOT / "tools" / "assets.py")], cwd=ROOT, stdout=log,
-                                          stderr=subprocess.STDOUT,
-                                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                if made.returncode:
+                if not _run([*QUIET, "--", sys.executable, str(ROOT / "tools" / "assets.py")], LOGS / "assets.log"):
                     print("an asset cannot be made: web/dist/logs/assets.log", flush=True)
-                    time.sleep(RESCAN_SECONDS)
         except OSError:
             pass
-        time.sleep(POLL_SECONDS)
+        _still(_assets, SETTLE_SECONDS)
 
 
 def pythonw() -> Path:
@@ -472,26 +504,31 @@ def main() -> int:
     if reaped := reap_orphans():
         print(f"stopped orphaned watchers: {reaped}")
     _sweep_chunks()
-    kill_with_me()
+    if os.name == "nt":
+        join_job()  # what it started ends with it, however it ends
 
-    children = []
+    for made in ("bundle", "wasm"):
+        (SITE / made).mkdir(parents=True, exist_ok=True)
+    for folder, deep in WATCHED.items():
+        threading.Thread(target=_listen, args=(folder, deep), daemon=True).start()
+
+    if not full_page:
+        print("no data export (DATA_EXPORT names its folder): tools/banners/animtest.html without the full-size textures")
+
+    tsc = None
     if not serve_only:
         threading.Thread(target=_assets_loop, daemon=True).start()
-        # `--watch=forever`: plain --watch stops as its stdin closes, and pythonw has none
-        children = [
-            start_watcher("tsc", TSC, ["--watch", "--preserveWatchOutput"]),
-            start_watcher("esbuild", ESBUILD, [*ESBUILD_ARGS, "--watch=forever"]),
-            start_watcher("tools", ESBUILD, [*TOOLS_ARGS, "--watch=forever"]),
-        ]
-
+        tsc = start_tsc() if installed("typescript", TSC) else None
+        if installed("esbuild", ESBUILD):
+            threading.Thread(target=_scripts_loop, daemon=True).start()
         if shutil.which("cargo"):
             threading.Thread(target=_wasm_loop, daemon=True).start()
         else:
             print("no cargo: serving without rebuilding the WASM")
 
-    threading.Thread(target=_watch_loop, daemon=True).start()
+    threading.Thread(target=_pages_loop, daemon=True).start()
     httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(NoCacheHandler, directory=str(SITE)))
-    what = "hot reload" if serve_only else "tsc --watch + esbuild --watch + cargo + hot reload"
+    what = "hot reload" if serve_only else "tsc --watch + esbuild + cargo + hot reload"
     print(f"serving http://127.0.0.1:{port}/index.html  ({what}; ctrl-c to stop)")
     try:
         httpd.serve_forever()
@@ -499,10 +536,9 @@ def main() -> int:
         print("\nstopping")
     finally:
         httpd.server_close()
-        for child in children:
-            if child and child.poll() is None:
-                # /T: esbuild's native binary is a grandchild that terminate() leaves running
-                subprocess.run(["taskkill", "/F", "/T", "/PID", str(child.pid)], capture_output=True)
+        if tsc and tsc.poll() is None:
+            # /T: node is a child of the wrapper's
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(tsc.pid)], capture_output=True)
     return 0
 
 

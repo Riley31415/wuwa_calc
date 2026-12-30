@@ -14,7 +14,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
-presses!(1505, tag(1348980261): never, tag(842942875): never);
+presses!(1505, tag(1348980261): never, tag(842942875): never, tag(480284552): never);
 
 static REALM_LIFE: Effect = Effect { rows: rows(&[buff(1505402004)]), duration: B1505.lasts(1505402004), ..BUFF };
 static REALM_LIFE_S1: Effect = Effect { rows: rows(&[buff(1505402044)]), duration: B1505.lasts(1505402044), ..BUFF };
@@ -154,9 +154,8 @@ fn rover_on_team(f: &Fight) -> Option<usize> {
     f.members.iter().position(|m| m.resonator.name.ends_with(" Rover"))
 }
 static ENLIGHTENMENT: Action = Action { bullets: HEALING, ..presses::ENLIGHTENMENT };
-const DISCERNMENT_PLAY: Play = play(M1505, "1505505 AM_Burst02");
 static DISCERNMENT: Action = Action {
-    plays: &[DISCERNMENT_PLAY],
+    plays: &[play(M1505, "1505505 AM_Burst02")],
     input_priority: 1,
     holds: &[&SUPERNAL_REALM],
     bullets: HEALING,

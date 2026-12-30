@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash *)",
+      "Bash(git reset --hard *)"
+    ]
+  },
+  "hooks": {
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "-X",
+              "utf8",
+              "-I",
+              "-S",
+              "-c",
+              "import os,sys;f=os.path.expanduser('~/.claude/hooks/'+sys.argv.pop(1));os.path.isfile(f) and exec(compile(open(f,encoding='utf-8').read(),f,'exec'))",
+              "brief.py",
+              "Rules of this project for every agent. Before you start, read `docs/agents.md` in full and keep to it: how to look the game up, measure a change and keep scratch."
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

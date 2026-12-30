@@ -21,10 +21,12 @@ pub struct Made {
     pub handle: String,
     pub skill: i64,
     pub code: String,
-    // Another way to a press, or another input of it: it takes the rest from the static, as no const can.
-    pub is_form: bool,
+    // Of another way to a press, or another input of it, that press: it takes the rest from its static, as no const can.
+    pub root: Option<String>,
     // What the data asks for it that has no word here: such a press is the kit's to finish.
     pub unsaid: Vec<String>,
+    // The plays it is made of.
+    keys: Vec<String>,
 }
 
 // The game's rows of the plain dodges and the perfect ones.
@@ -91,20 +93,30 @@ fn is_met(has: f64, sign: &str, n: f64) -> bool {
 
 // Where an input is pressed: in or out of the window of a skill, or with nothing playing.
 #[derive(Clone, Copy)]
-struct Moment {
-    skill: Option<i64>,
+struct Moment<'a> {
+    after: Option<After<'a>>,
     window: bool,
     air: bool,
     held: i64,
 }
 // A skill, by the state that picks other montages of it: the end of their keys, none for the plain ones.
 type Press<'a> = (i64, &'a str);
+// What a press comes after: a skill, and which of its montages where the kit plays more than one, by its name. None otherwise.
+type After<'a> = (i64, &'a str);
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Gives<'a> {
     Press(Press<'a>),
+    // The next event is asked in its place.
     Nothing,
-    // A skill or a command that is no press here.
-    Other,
+    // A command, or a skill the kit says is none of these: what stands below it is not given.
+    Another,
+    // A skill the data has no play or no name of.
+    Unknown,
+}
+impl Gives<'_> {
+    fn is_press(&self) -> bool {
+        matches!(self, Gives::Press(_))
+    }
 }
 // What an input gives where its conditions are met, and no entry before it is.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -114,17 +126,21 @@ struct Entry<'a> {
 }
 // What is given with one skill playing or none, on the ground or in the air.
 struct At<'a> {
-    after: Option<i64>,
+    after: Option<After<'a>>,
     air: bool,
     // How long the button was held, in milliseconds.
     held: i64,
     // Whether that skill lets the next one in before its end.
     opens: bool,
+    // The states it leaves up, of those that are asked elsewhere.
+    holds: HashSet<What>,
     entries: Vec<Entry<'a>>,
 }
 // The branches of one event in one blueprint; a form's last keeps the plain one's from being asked.
 struct List<'a> {
     event: &'static str,
+    // How long its button has to be down, in milliseconds.
+    from: i64,
     ways: Vec<&'a Value>,
     form: Option<Asked>,
     is_last: bool,
@@ -138,15 +154,15 @@ impl List<'_> {
 type On = (&'static str, &'static [&'static str]);
 // One way to a press: on the ground or in the air or either, after one of these skills (none: anything).
 #[derive(Clone, PartialEq)]
-struct Way {
+struct Way<'a> {
     air: Option<bool>,
-    after: BTreeSet<i64>,
+    after: BTreeSet<After<'a>>,
     asks: All,
     // At the least, in milliseconds.
     held: i64,
 }
-impl Way {
-    fn is_at(&self, after: Option<i64>, air: bool, held: i64) -> bool {
+impl Way<'_> {
+    fn is_at(&self, after: Option<After>, air: bool, held: i64) -> bool {
         self.air != Some(!air)
             && self.held == held
             && if let Some(after) = after { self.after.contains(&after) } else { self.after.is_empty() }
@@ -155,7 +171,7 @@ impl Way {
 struct Pressed<'a> {
     input: &'static str,
     press: Press<'a>,
-    way: Way,
+    way: Way<'a>,
     level: i32,
     in_window: bool,
     unsaid: Vec<String>,
@@ -168,9 +184,19 @@ fn last_stage(way: &Value) -> i64 {
     let most = way["when"].as_array().into_iter().flatten().find(below).and_then(|of| of[3].as_i64());
     way["upTo"].as_i64().unwrap_or(first + most.map_or(4, |n| n - 1))
 }
+fn millis(seconds: &Value) -> Option<i64> {
+    seconds.as_f64().map(|seconds| (seconds * 1000.0).round() as i64)
+}
+// How long a button is down before its hold is asked.
+fn holds_after(blueprint: &Value, button: &str) -> i64 {
+    millis(&blueprint["holdAfter"][button]).unwrap_or(USUAL_HOLD * 1000 / 60)
+}
 // The end of a play's key, behind its skill and its montage.
 fn tail(key: &str) -> &str {
     key.splitn(3, ' ').nth(2).unwrap_or_default()
+}
+fn montage(key: &str) -> &str {
+    key.split(' ').nth(1).unwrap_or_default()
 }
 
 pub struct Maker<'a> {
@@ -180,6 +206,8 @@ pub struct Maker<'a> {
     skills: HashMap<i64, Vec<&'a str>>,
     // The kit's presses that play each skill, in place of the data's.
     own: HashMap<i64, Vec<String>>,
+    // And the montages each of those plays.
+    montages: HashMap<String, HashSet<String>>,
     // Those it builds on the data's.
     built: HashMap<String, Vec<String>>,
     // The skills a count goes through, by its tag: the first and the last.
@@ -188,18 +216,24 @@ pub struct Maker<'a> {
     charges: HashMap<i64, i64>,
     known: RefCell<HashMap<Vec<Entry<'a>>, Vec<Entry<'a>>>>,
     effects: RefCell<HashMap<String, Option<String>>>,
+    // The tags by the states they are asked as.
+    asked_as: RefCell<BTreeMap<What, BTreeSet<i64>>>,
 }
 
 impl<'a> Maker<'a> {
     pub fn new(of: Data<'a>, kit: &'a Kit) -> Maker<'a> {
-        let (mut skills, mut own, mut built) = (HashMap::new(), HashMap::new(), HashMap::new());
+        let (mut skills, mut own, mut built) = (HashMap::new(), HashMap::<i64, Vec<String>>::new(), HashMap::new());
+        let mut montages: HashMap<String, HashSet<String>> = HashMap::new();
         for (key, _) in pairs(of.plays) {
             if let Ok(skill) = key.split(' ').next().unwrap().parse() {
                 skills.entry(skill).or_insert_with(Vec::new).push(key.as_str());
             }
         }
-        for (skill, name) in kit.plays() {
-            own.entry(skill).or_insert_with(Vec::new).push(name.to_string());
+        for (key, name) in kit.plays() {
+            let Ok(skill) = key.split(' ').next().unwrap().parse() else { continue };
+            let names = own.entry(skill).or_default();
+            names.extend((!names.iter().any(|of| of == name)).then(|| name.to_string()));
+            montages.entry(name.into()).or_default().insert(montage(&key).into());
         }
         for (handle, name) in kit.built_on() {
             built.entry(handle).or_insert_with(Vec::new).push(name.to_string());
@@ -212,7 +246,19 @@ impl<'a> Maker<'a> {
         });
         let stages = stages.collect();
         let charges = charges(&of);
-        Maker { stages, charges, of, kit, skills, own, built, known: RefCell::default(), effects: RefCell::default() }
+        Maker {
+            stages,
+            charges,
+            of,
+            kit,
+            skills,
+            own,
+            montages,
+            built,
+            known: RefCell::default(),
+            effects: RefCell::default(),
+            asked_as: RefCell::default(),
+        }
     }
     fn play(&self, key: &str) -> &Value {
         &self.of.plays[key]
@@ -222,16 +268,37 @@ impl<'a> Maker<'a> {
     }
     // What the press of a skill goes by in the kit.
     fn items(&self, skill: i64) -> Vec<String> {
+        self.items_of((skill, ""))
+    }
+    fn items_of(&self, (skill, of): After) -> Vec<String> {
         // One names all its forms.
         let firsts = |of: &Vec<String>| of.iter().filter(|name| !self.kit.is_form(name, of)).cloned().collect();
-        if let Some(own) = self.own.get(&skill) {
-            return firsts(own);
+        let plays_it = |name: &&String| of.is_empty() || self.montages[*name].contains(of);
+        let own = self.own.get(&skill).into_iter().flatten().filter(plays_it).cloned().collect();
+        let mut out: Vec<String> = firsts(&own);
+        let plain = self.plain(skill);
+        let is_made = !self.is_never(skill)
+            && !self.is_own(skill, &plain)
+            && (of.is_empty() || plain.iter().any(|key| montage(key) == of));
+        if let Some(handle) = self.handle(skill).filter(|_| is_made) {
+            match self.built.get(handle) {
+                Some(built) => out.extend(firsts(built)),
+                None => out.extend((!self.kit.has(handle)).then(|| handle.to_string())),
+            }
         }
-        let Some(handle) = self.handle(skill) else { return vec![] };
-        if let Some(built) = self.built.get(handle) {
-            return firsts(built);
-        }
-        if self.kit.has(handle) { vec![] } else { vec![handle.into()] }
+        out
+    }
+    // What the press of the skill's own handle plays.
+    fn plain(&self, skill: i64) -> Vec<&'a str> {
+        [false, true].into_iter().flat_map(|air| self.chain((skill, ""), air).0).collect()
+    }
+    // Whether a press of the kit's has one of these montages of the skill.
+    fn is_own(&self, skill: i64, keys: &[&str]) -> bool {
+        self.own_of(skill, keys).next().is_some()
+    }
+    fn own_of(&self, skill: i64, keys: &[&str]) -> impl Iterator<Item = &String> {
+        let plays_one = |name: &&String| keys.iter().any(|key| self.montages[*name].contains(montage(key)));
+        self.own.get(&skill).into_iter().flatten().filter(plays_one)
     }
     // The states that pick other montages of a skill, each with what it asks.
     fn states(&self, skill: i64) -> Vec<(&'a str, &'a Value)> {
@@ -244,10 +311,14 @@ impl<'a> Maker<'a> {
         }
         out
     }
-    // The montages one press of a skill runs through, less a run-up that is no more than its frames.
-    fn chain(&self, (skill, state): Press, air: bool) -> (Vec<&'a str>, bool) {
+    // The montages one press of a skill runs through, less a run-up that is no more than its frames, and whether it has no others.
+    fn chain(&self, press: Press, air: bool) -> (Vec<&'a str>, bool) {
+        let (mut chains, is_whole) = self.chains(press, air);
+        if chains.is_empty() { (vec![], false) } else { (chains.remove(0), is_whole && chains.is_empty()) }
+    }
+    // Each run of montages a press can play, by which of them comes first, and whether those are all.
+    fn chains(&self, (skill, state): Press, air: bool) -> (Vec<Vec<&'a str>>, bool) {
         let all = self.skills.get(&skill).map(Vec::as_slice).unwrap_or_default();
-        let montage = |key: &str| key.split(' ').nth(1).map(String::from);
         let midair = |key: &str| tail(key).split(' ').next() == Some("midair");
         let is_midair = air && all.iter().any(|key| tail(key) == "midair");
         let when =
@@ -273,23 +344,7 @@ impl<'a> Maker<'a> {
                     && !of_state.iter().any(|of| montage(of) == montage(key))
         };
         let plain: Vec<&str> = all.iter().filter(plain).copied().collect();
-        let mut chain: Vec<&str> = Vec::new();
-        // A montage that goes on behind the skill's end is a stand: no part of the press, and no other way to play it.
-        let (mut at, mut has_ended, mut stands) = (None, false, 0);
-        for &key in &plain {
-            let play = self.play(key);
-            if !chain.is_empty() && (at.is_none() || play["starts"].as_i64() != at) {
-                continue;
-            }
-            if has_ended {
-                stands += 1;
-            } else {
-                chain.push(key);
-            }
-            at = play["then"].as_i64();
-            has_ended |= at > play["endSkill"].as_i64().or(at);
-        }
-        let is_whole = !chain.is_empty() && chain.len() + stands == plain.len();
+        let (mut chains, left) = self.linked(plain);
         let runs_up = |key: &str| {
             const FRAMES: [&str; 11] = [
                 "cast",
@@ -308,23 +363,99 @@ impl<'a> Maker<'a> {
             pairs(play).all(|(field, _)| FRAMES.contains(&field.as_str()))
                 && pairs(&play["animPriority"]).all(|(_, level)| *level == play["castPriority"])
         };
-        while chain.len() > 1
-            && runs_up(chain[0])
-            && ["castPriority", "onCast"].iter().all(|of| self.play(chain[0])[*of] == self.play(chain[1])[*of])
-        {
-            chain.remove(0);
+        for chain in &mut chains {
+            while chain.len() > 1
+                && runs_up(chain[0])
+                && ["castPriority", "onCast"].iter().all(|of| self.play(chain[0])[*of] == self.play(chain[1])[*of])
+            {
+                chain.remove(0);
+            }
         }
-        (chain, is_whole)
+        (chains, left.is_empty())
+    }
+    // Each of them behind the ones it goes on from, and those that go on from none of them.
+    fn linked(&self, mut left: Vec<&'a str>) -> (Vec<Vec<&'a str>>, Vec<&'a str>) {
+        let mut chains: Vec<Vec<&str>> = Vec::new();
+        while let Some(first) = left.iter().position(|key| chains.is_empty() || self.play(key)["starts"].is_null()) {
+            let mut chain = vec![left.remove(first)];
+            // A montage that goes on behind the skill's end is a stand: no part of the press, and no other way to play it.
+            let goes_on = |key: &str| {
+                let play = self.play(key);
+                (play["then"].as_i64(), play["then"].as_i64() > play["endSkill"].as_i64().or(play["then"].as_i64()))
+            };
+            let (mut at, mut has_ended) = goes_on(chain[0]);
+            let mut nth = if chains.is_empty() { first } else { 0 };
+            while let Some(next) =
+                left[nth..].iter().position(|key| at.is_some() && self.play(key)["starts"].as_i64() == at)
+            {
+                nth += next;
+                let key = left.remove(nth);
+                if !has_ended {
+                    chain.push(key);
+                }
+                let (then, ends) = goes_on(key);
+                (at, has_ended) = (then, has_ended || ends);
+            }
+            chains.push(chain);
+        }
+        (chains, left)
+    }
+    // Those a skill plays in no state that is known, the ones for a state that was not read among them.
+    fn runs(&self, skill: i64, air: bool) -> Vec<Vec<&'a str>> {
+        let is_other = |key: &&str| {
+            let play = self.play(key);
+            play["otherwise"] == true && play["when"].is_null() && tail(key) == if air { "midair" } else { "" }
+        };
+        let mut others: Vec<&str> = self.skills.get(&skill).into_iter().flatten().copied().filter(is_other).collect();
+        let mut runs = self.chains((skill, ""), air).0;
+        while !others.is_empty() {
+            let (more, left) = self.linked(others);
+            runs.extend(more);
+            others = left;
+        }
+        runs
+    }
+    // What a skill plays before the next press comes on.
+    fn run(&self, (skill, of): After, air: bool) -> Vec<&'a str> {
+        let mut runs = self.runs(skill, air);
+        let own = runs.iter().position(|run| !of.is_empty() && run.iter().any(|key| montage(key) == of));
+        if runs.is_empty() { vec![] } else { runs.swap_remove(own.unwrap_or(0)) }
+    }
+    // A skill as what comes before a press: where it has several montages, once for each that a press of the kit plays.
+    fn afters(&self, skill: i64) -> Vec<After<'a>> {
+        let ways = [false, true].into_iter().flat_map(|air| self.runs(skill, air));
+        let names: BTreeSet<&str> = ways.map(|chain| montage(chain.last().unwrap())).collect();
+        let is_played = |of: &&str| self.is_own(skill, &[of]) || !self.items_of((skill, of)).is_empty();
+        let is_several = names.len() > 1;
+        let played: Vec<&str> = names.into_iter().filter(is_played).collect();
+        if is_several && !played.is_empty() {
+            played.into_iter().map(|of| (skill, of)).collect()
+        } else {
+            vec![(skill, "")]
+        }
     }
 
     // Whether a tag stands there, or what of the kit's says so.
     fn tag(&self, id: i64, at: Moment, gives: Option<i64>) -> Answer {
-        if let Some(said) = self.said(&format!("tag({id})")) {
+        let answer = self.tag_there(id, at, gives);
+        if let Asks(of) = &answer {
+            self.asked_as.borrow_mut().entry(of.what.clone()).or_default().insert(id);
+        }
+        answer
+    }
+    // The states asked elsewhere that stand there for certain, as the play before gives them.
+    fn left_up(&self, at: Moment) -> HashSet<What> {
+        let is_up = |id: &i64| matches!(self.tag_there(*id, at, None), Known(true));
+        self.asked_as.borrow().iter().filter(|(_, ids)| ids.iter().any(is_up)).map(|(of, _)| of.clone()).collect()
+    }
+    fn tag_there(&self, id: i64, at: Moment, gives: Option<i64>) -> Answer {
+        if let Some(said) = self.said(&format!("tag({id})")).or_else(|| self.said(&format!("count({id})"))) {
             return said;
         }
         let by = &self.of.tags[id.to_string()];
         let of = |kind: &str| by[kind].as_array().into_iter().flatten().filter_map(Value::as_i64).collect::<Vec<_>>();
-        if at.skill.is_some_and(|skill| of("skills").contains(&skill) || self.holds_as_it_opens(skill, &by["plays"])) {
+        if at.after.is_some_and(|of_it| of("skills").contains(&of_it.0) || self.holds_as_it_opens(of_it, &by["plays"]))
+        {
             return Known(true);
         }
         let rows: Vec<String> =
@@ -332,7 +463,7 @@ impl<'a> Maker<'a> {
         if let Some(effect) = self.effect(&rows) {
             return asks(What::Held(effect, 1));
         }
-        if at.skill.is_some_and(|skill| self.adds(skill, by) > 0) {
+        if at.after.is_some_and(|after| self.adds(after, by) > 0) {
             return Known(true);
         }
         // Its own cooldown is asked by the fight.
@@ -343,27 +474,40 @@ impl<'a> Maker<'a> {
         if others.iter().all(|kind| by[*kind].is_null()) { Known(false) } else { unsaid(format!("tag({id})")) }
     }
     // How many of a tag's buffs a skill leaves up as the next press comes on.
-    fn adds(&self, skill: i64, by: &Value) -> usize {
-        let Some(opens) = self.opens(skill).or_else(|| Some(self.last(skill, false)?.1)) else {
+    fn adds(&self, after: After, by: &Value) -> usize {
+        let Some(opens) = self.opens(after).or_else(|| Some(self.last(after, false)?.1)) else {
             // One with no montage has no end to come on behind.
-            return by["added"][skill.to_string()].as_array().map_or(0, Vec::len);
+            return by["added"][after.0.to_string()].as_array().map_or(0, Vec::len);
         };
-        let spans =
-            self.chain((skill, ""), false).0.into_iter().filter_map(|key| by["added"][key].as_array()).flatten();
+        let spans = self.run(after, false).into_iter().filter_map(|key| by["added"][key].as_array()).flatten();
         spans.filter(|span| span[0].as_i64() <= Some(opens) && span[1].as_i64().is_none_or(|end| opens < end)).count()
     }
-    // How often a tag is counted there, where the data says: a skill of several stages comes out at its own count.
+    // How often a tag is counted there, where the data says and nothing of the kit's counts it: a skill of several stages comes
+    // out at its own count.
     fn counted(&self, id: i64, at: Moment) -> Option<i64> {
-        let Some(skill) = at.skill else { return Some(0) };
-        let adds = self.adds(skill, &self.of.tags[id.to_string()]) as i64;
-        let stages = self.stages.iter().find(|(tag, first, last)| *tag == id && (*first..=*last).contains(&skill));
-        (adds > 0).then(|| stages.map_or(0, |(_, first, _)| skill - first) + adds)
+        let is_the_kits = |of: &What| matches!(of, What::Held(..)) || self.a_count(id, of).is_some();
+        if matches!(self.tag_there(id, Moment { after: None, ..at }, None), Asks(of) if is_the_kits(&of.what)) {
+            return None;
+        }
+        let Some(after) = at.after else { return Some(0) };
+        let adds = self.adds(after, &self.of.tags[id.to_string()]) as i64;
+        let stages = self.stages.iter().find(|(tag, first, last)| *tag == id && (*first..=*last).contains(&after.0));
+        (adds > 0).then(|| stages.map_or(0, |(_, first, _)| after.0 - first) + adds)
     }
-    fn holds_as_it_opens(&self, skill: i64, spans: &Value) -> bool {
-        self.skills.get(&skill).into_iter().flatten().any(|key| {
-            let opens = self.play(key)["chainFrame"].as_i64().or(self.play(key)["endSkill"].as_i64());
-            let mut held = spans[*key].as_array().into_iter().flatten();
-            held.any(|span| span[0].as_i64() <= opens && opens <= span[1].as_i64())
+    // How much of a bar one of a tag is, where the kit counts it in one.
+    fn a_count(&self, id: i64, of: &What) -> Option<i64> {
+        match of {
+            What::Least(_, one) if self.kit.joins.contains_key(&format!("count({id})")) => Some(*one),
+            _ => None,
+        }
+    }
+    fn holds_as_it_opens(&self, after: After, spans: &Value) -> bool {
+        [false, true].iter().any(|&air| {
+            let Some((_, opens)) = self.last(after, air) else { return false };
+            self.run(after, air).into_iter().any(|key| {
+                let mut held = spans[format!("{} {}", after.0, montage(key))].as_array().into_iter().flatten();
+                held.any(|span| span[0].as_i64() <= Some(opens) && span[1].as_i64().is_none_or(|end| opens <= end))
+            })
         })
     }
     // The kit's effect that stands for one of these rows.
@@ -381,7 +525,8 @@ impl<'a> Maker<'a> {
             Join::Never => Known(false),
             Join::Always => Known(true),
             Join::Effect(name) => asks(What::Held(name.clone(), 1)),
-            Join::Need(bar, least) => asks(What::Least(bar.clone(), *least as i64)),
+            Join::Least(bar, least) => asks(What::Least(bar.clone(), *least as i64)),
+            Join::Most(bar, most) => asks(What::Least(bar.clone(), *most as i64 + 1)).turned(),
         })
     }
     fn bar(&self, gauge: &str, of: &[Value]) -> Answer {
@@ -411,7 +556,9 @@ impl<'a> Maker<'a> {
         let count = |nth: usize| asked[nth].as_f64().unwrap();
         let one = |of: Answer, has: &str, nth: usize| match of {
             Known(false) => Known(is_met(0.0, sign(nth), count(nth + 1))),
-            Asks(Asked { what: What::Held(effect, _), stands: true }) => {
+            Asks(Asked { what, stands: true })
+                if matches!(what, What::Held(..)) || has == "count" && self.a_count(id(), &what).is_some() =>
+            {
                 let n = count(nth + 1) as i64;
                 let (least, stands) = match sign(nth) {
                     ">=" => (n, true),
@@ -420,11 +567,14 @@ impl<'a> Maker<'a> {
                     "<=" => (n + 1, false),
                     sign => unreachable!("{sign} is parted by `bounds`"),
                 };
-                match self.most(&effect) {
+                let most = if let What::Held(effect, _) = &what { self.most(effect) } else { i64::MAX };
+                match what {
                     _ if least <= 0 => Known(stands),
-                    most if least > most && !stands => Known(true),
-                    most if least > most => unsaid(format!("{has}({})", asked[1])),
-                    _ => Asks(Asked { what: What::Held(effect, least), stands }),
+                    _ if least > most && !stands => Known(true),
+                    _ if least > most => unsaid(format!("{has}({})", asked[1])),
+                    What::Least(bar, one) => Asks(Asked { what: What::Least(bar, one * least), stands }),
+                    What::Held(effect, _) => Asks(Asked { what: What::Held(effect, least), stands }),
+                    What::Unsaid(_) => unreachable!("no count"),
                 }
             }
             // One or more, or none.
@@ -457,7 +607,7 @@ impl<'a> Maker<'a> {
             "ground" => Known(!at.air),
             "air" => Known(at.air),
             "window" => Known(at.window),
-            "ended" => Known(at.skill.is_none()),
+            "ended" => Known(at.after.is_none()),
             "held" => Known(is_met(at.held as f64, sign(1), (count(2) * 1000.0).round())),
             "tag" => self.tag(id(), at, gives),
             "count" => match self.counted(id(), at) {
@@ -470,11 +620,16 @@ impl<'a> Maker<'a> {
                 let effect = self.effect(&[format!("buff({})", id())]);
                 one(effect.map_or_else(|| unsaid(format!("buff({})", id())), |of| asks(What::Held(of, 1))), "buff", 2)
             }
-            "playing" => Known(at.skill == Some(id())),
-            "next stage" => match self.next_stage(id()) {
-                open if is_met(0.0, sign(2), count(3)) => open.turned(),
-                open => open,
-            },
+            "playing" => Known(at.after.is_some_and(|after| after.0 == id())),
+            // The skill that is open, or 0.
+            "next stage" => {
+                let next = self.stage_after(id()).map_or(-1.0, |next| next as f64);
+                match (is_met(next, sign(2), count(3)), is_met(0.0, sign(2), count(3))) {
+                    (true, false) => self.next_stage(id()),
+                    (false, true) => self.next_stage(id()).turned(),
+                    (is_met, _) => Known(is_met),
+                }
+            }
             // What a cast costs is asked by the fight.
             "stamina" => Known(sign(1).starts_with('>')),
             "energy" if event.starts_with("Liberation") => Known(sign(asked.len() - 2).starts_with('>')),
@@ -484,6 +639,9 @@ impl<'a> Maker<'a> {
                 self.said(&said).unwrap_or_else(|| unsaid(said))
             }
         }
+    }
+    fn stage_after(&self, skill: i64) -> Option<i64> {
+        self.skills.get(&skill)?.iter().find_map(|key| self.play(key)["nextSkill"].as_i64())
     }
     // Whether the stage after this skill's is open.
     fn next_stage(&self, skill: i64) -> Answer {
@@ -498,12 +656,8 @@ impl<'a> Maker<'a> {
     fn given(&self, way: &Value, at: Option<Moment>) -> Vec<(Option<i64>, Option<Answer>)> {
         if let Some(first) = way["nextStageOf"].as_i64() {
             let mut stages = vec![(Some(first), None)];
-            let next = |skill: i64| {
-                let mut plays = self.skills.get(&skill)?.iter();
-                plays.find_map(|key| self.play(key)["nextSkill"].as_i64())
-            };
             while let Some(stage) =
-                next(stages[0].0.unwrap()).filter(|stage| stages.iter().all(|of| of.0 != Some(*stage)))
+                self.stage_after(stages[0].0.unwrap()).filter(|stage| stages.iter().all(|of| of.0 != Some(*stage)))
             {
                 stages.insert(0, (Some(stage), Some(self.next_stage(stages[0].0.unwrap()))));
             }
@@ -516,7 +670,15 @@ impl<'a> Maker<'a> {
                 return vec![(Some((first + n).min(last)), None)];
             }
             let later = (first + 1..=last).rev().filter(|stage| self.skills.contains_key(stage));
-            let stages = later.map(|stage| (Some(stage), Some(unsaid(format!("count({tag})")))));
+            let fresh = Moment { after: None, window: false, air: false, held: 0 };
+            let is_reached = |stage: i64| {
+                let count = ["count".into(), tag.into(), ">=".into(), (stage - first).into()];
+                match self.ask(&count, at.unwrap_or(fresh), None, "") {
+                    Asks(of) if matches!(of.what, What::Unsaid(_)) => unsaid(format!("count({tag})")),
+                    said => said,
+                }
+            };
+            let stages = later.map(|stage| (Some(stage), Some(is_reached(stage))));
             return stages.chain([(skill, None)]).collect();
         }
         vec![(skill, None)]
@@ -528,7 +690,7 @@ impl<'a> Maker<'a> {
             if list.is_last {
                 out.insert(0, Entry { gives: Gives::Nothing, asks: form.clone() });
             }
-            let own = self.given_by(list, at, form);
+            let own = if at.held < list.from { vec![] } else { self.given_by(list, at, form) };
             // Where an event gives nothing, the next one is asked.
             let next = std::mem::take(&mut out);
             let mut ends = false;
@@ -570,7 +732,8 @@ impl<'a> Maker<'a> {
                 let gives = match skill.filter(is_here) {
                     Some(skill) => Gives::Press((skill, "")),
                     None if way["command"] == "nothing" => Gives::Nothing,
-                    None => Gives::Other,
+                    None if skill.is_none_or(|skill| self.is_never(skill)) => Gives::Another,
+                    None => Gives::Unknown,
                 };
                 if let Gives::Press((skill, _)) = gives {
                     for (state, when) in self.states(skill) {
@@ -584,15 +747,17 @@ impl<'a> Maker<'a> {
                         }
                     }
                 }
-                if let (Gives::Other, Some(charge), Some(release)) = (gives, skill, list.release()) {
+                if !gives.is_press()
+                    && let (Some(charge), Some(release)) = (skill, list.release())
+                {
                     let lists = self.asked(&[release]);
-                    let there = Moment { skill, window: self.opens(charge).is_some(), ..at };
-                    let goes_on = self.entries(&lists, there).into_iter().filter(|of| of.gives != Gives::Nothing);
+                    let there = Moment { after: Some((charge, "")), window: self.opens((charge, "")).is_some(), ..at };
+                    let goes_on = self.entries(&lists, there).into_iter().filter(|of| of.gives.is_press());
                     out.extend(goes_on.filter_map(|of| both(&of.asks, &asks).map(|asks| Entry { asks, ..of })));
                 }
                 match gives {
-                    Gives::Other if ends => out.push(Entry { gives: Gives::Nothing, asks }),
-                    Gives::Other => (),
+                    Gives::Unknown if ends => out.push(Entry { gives: Gives::Nothing, asks }),
+                    Gives::Unknown => (),
                     _ => out.push(Entry { gives, asks }),
                 }
                 if ends {
@@ -628,24 +793,23 @@ impl<'a> Maker<'a> {
         out
     }
     // Where the next press comes on.
-    fn last(&self, skill: i64, air: bool) -> Option<(&Value, i64)> {
-        let play = self.play(self.chain((skill, ""), air).0.last()?);
+    fn last(&self, after: After, air: bool) -> Option<(&Value, i64)> {
+        let play = self.play(self.run(after, air).last()?);
         Some((play, play["chainFrame"].as_i64().or(play["endSkill"].as_i64())?))
     }
-    fn ends_in_air(&self, skill: i64, air: bool) -> bool {
-        let Some((last, next)) = self.last(skill, air) else { return air };
+    fn ends_in_air(&self, after: After, air: bool) -> bool {
+        let Some((last, next)) = self.last(after, air) else { return air };
         if air {
             return last["lands"].as_i64().is_none_or(|lands| lands > next);
         }
-        let mut spans =
-            self.chain((skill, ""), air).0.into_iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
+        let mut spans = self.run(after, air).into_iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
         spans.any(|span| span[0].as_i64() <= Some(next) && Some(next) <= span[1].as_i64())
     }
-    fn opens(&self, skill: i64) -> Option<i64> {
-        if DODGES.iter().any(|(dodge, _)| *dodge == skill) {
+    fn opens(&self, after: After) -> Option<i64> {
+        if DODGES.iter().any(|(dodge, _)| *dodge == after.0) {
             return Some(0);
         }
-        self.last(skill, false)?.0["chainFrame"].as_i64()
+        self.last(after, false)?.0["chainFrame"].as_i64()
     }
     // The first frame of a play that a skill comes out of.
     fn lets_out(&self, play: &Value, skill: i64) -> Option<i64> {
@@ -653,19 +817,19 @@ impl<'a> Maker<'a> {
         let drops = pairs(&play["animPriority"]).filter(|(_, level)| level.as_i64() < Some(cast));
         drops.filter_map(|(frame, _)| frame.parse().ok()).chain(play["chainFrame"].as_i64()).min()
     }
-    fn cuts_before(&self, skill: i64, after: i64, opens: i64) -> bool {
-        let first = |skill: i64| self.chain((skill, ""), false).0;
-        let Some(cast) = first(skill).first().and_then(|key| self.play(key)["castPriority"].as_i64()) else {
+    fn cuts_before(&self, skill: i64, after: After, opens: i64) -> bool {
+        let Some(cast) = self.run((skill, ""), false).first().and_then(|key| self.play(key)["castPriority"].as_i64())
+        else {
             return false;
         };
-        let levels = first(after).into_iter().flat_map(|key| pairs(&self.play(key)["animPriority"]));
+        let levels = self.run(after, false).into_iter().flat_map(|key| pairs(&self.play(key)["animPriority"]));
         let mut levels: Vec<(i64, i64)> =
             levels.filter_map(|(frame, level)| Some((frame.parse().ok()?, level.as_i64()?))).collect();
         levels.sort_by_key(|(frame, _)| *frame);
         levels.iter().any(|&(frame, level)| frame < opens && level < cast)
     }
     // What a press can come after there.
-    fn contexts(&self, air: bool) -> Vec<i64> {
+    fn contexts(&self, air: bool) -> Vec<After<'a>> {
         let stances = self.stances();
         let intros = || self.skills.keys().copied().filter(|skill| self.is_intro(*skill));
         let mut all: BTreeSet<i64> = stances.keys().chain(self.own.keys()).copied().chain(intros()).collect();
@@ -673,31 +837,35 @@ impl<'a> Maker<'a> {
             self.skills.contains_key(skill) && !self.items(*skill).is_empty() && !self.is_charge(*skill)
         });
         all.extend(DODGES.iter().map(|(skill, _)| *skill));
-        let ends_here = |skill: &i64| {
-            let from = if self.is_intro(*skill) { [true, false] } else { *stances.get(skill).unwrap_or(&[true; 2]) };
-            match *skill {
+        let ends_here = |after: &After| {
+            let skill = after.0;
+            let from = if self.is_intro(skill) { [true, false] } else { *stances.get(&skill).unwrap_or(&[true; 2]) };
+            match skill {
                 100003 => air,
                 100001 => !air,
-                _ => [false, true].iter().any(|&of| from[of as usize] && self.ends_in_air(*skill, of) == air),
+                _ => [false, true].iter().any(|&of| from[of as usize] && self.ends_in_air(*after, of) == air),
             }
         };
-        all.into_iter().filter(ends_here).collect()
+        all.into_iter().flat_map(|skill| self.afters(skill)).filter(ends_here).collect()
     }
     fn is_charge(&self, skill: i64) -> bool {
         self.charges.values().any(|charge| *charge == skill)
     }
+    // The `input_priority` of a press with nothing below it, as `Press::new` has it where none is written.
+    fn lowest(&self, skill: i64) -> i32 {
+        if self.play(self.skills[&skill][0])["cast"] == "DodgeCounter" { 10 } else { 0 }
+    }
     // How long a button can be held to give something else, shortest first. A tap is not.
     fn lengths(&self, (input, events): On) -> Vec<i64> {
         let Some(button) = input.strip_suffix("Hold") else { return vec![0] };
-        let millis = |of: &Value| of.as_f64().map(|seconds| (seconds * 1000.0).round() as i64);
         let blueprints = || pairs(self.of.inputs).filter(|(name, _)| *name != "tags").map(|(_, events)| events);
-        let least =
-            blueprints().filter_map(|of| millis(&of["holdAfter"][button])).min().unwrap_or(USUAL_HOLD * 1000 / 60);
-        let ways = blueprints().filter_map(|of| of[events[1]].as_array()).flatten();
+        let own: Vec<i64> = blueprints().map(|of| holds_after(of, button)).collect();
+        let least = *own.iter().min().unwrap();
+        let ways = events.iter().flat_map(|event| blueprints().filter_map(|of| of[*event].as_array())).flatten();
         let asked = ways.filter_map(|way| way["when"].as_array()).flat_map(|when| either(when)).flatten();
         let asked = asked.filter(|of| of[0] == "held");
         let turns = asked.filter_map(|of| Some(millis(&of[2])? + i64::from(matches!(of[1].as_str()?, "<=" | ">"))));
-        turns.filter(|&turn| turn > least).chain([least]).collect::<BTreeSet<_>>().into_iter().collect()
+        turns.filter(|&turn| turn > least).chain(own).collect::<BTreeSet<_>>().into_iter().collect()
     }
     fn is_never(&self, skill: i64) -> bool {
         self.kit.joins.get(&format!("skill({skill})")) == Some(&Join::Never)
@@ -716,9 +884,14 @@ impl<'a> Maker<'a> {
                 Some(Asks(of)) => of,
                 _ => Asked { what: What::Unsaid(format!("form({name})")), stands: true },
             });
+            // What she arrives with is cast by her own blueprint, whichever the form's is of the inputs.
+            if form.is_some() && events == ARRIVAL.1 && blueprint[events[0]].is_null() {
+                continue;
+            }
             for event in events {
                 let ways = blueprint[*event].as_array().into_iter().flatten().collect();
-                out.push(List { event, ways, form: form.clone(), is_last: false });
+                let from = event.strip_suffix(" hold").map_or(0, |button| holds_after(blueprint, button));
+                out.push(List { event, from, ways, form: form.clone(), is_last: false });
             }
             if let (Some(form), Some(last)) = (form, out.last_mut()) {
                 last.is_last = true;
@@ -727,27 +900,12 @@ impl<'a> Maker<'a> {
         }
         out
     }
-    // A button's lists with one skill playing. What is let go of after the hold's own skill goes on from it.
-    fn in_turn(&self, (input, events): On, given: &[HashSet<i64>], after: Option<i64>) -> Vec<List<'a>> {
-        let goes_on = input.ends_with("Hold") && after.is_some_and(|skill| given[0].contains(&skill));
-        let events: Vec<&'static str> = if goes_on { events.iter().rev().copied().collect() } else { events.to_vec() };
-        self.asked(&events)
-    }
     fn pressed(&self, on: On) -> Vec<Pressed<'a>> {
         let (input, events) = on;
         let lengths = self.lengths(on);
-        let given: Vec<HashSet<i64>> = events
-            .iter()
-            .map(|event| {
-                self.asked(&[event])
-                    .iter()
-                    .flat_map(|of| of.ways.clone())
-                    .filter_map(|way| way["skill"].as_i64())
-                    .collect()
-            })
-            .collect();
-        let entries = |skill: Option<i64>, air: bool, window: bool, held: i64| {
-            self.entries(&self.in_turn(on, &given, skill), Moment { skill, window, air, held })
+        let lists = self.asked(events);
+        let entries = |after: Option<After<'a>>, air: bool, window: bool, held: i64| {
+            self.entries(&lists, Moment { after, window, air, held })
         };
         let taps: HashSet<Gives> = BUTTONS
             .iter()
@@ -755,21 +913,38 @@ impl<'a> Maker<'a> {
             .flat_map(|(_, events)| [false, true].map(|air| (events, air)))
             .flat_map(|(events, air)| {
                 let lists = self.asked(events);
-                let after = self.contexts(air).into_iter().map(|skill| (Some(skill), self.opens(skill).is_some()));
+                let after = self.contexts(air).into_iter().map(|after| (Some(after), self.opens(after).is_some()));
                 let moments = after.chain([(None, false)]).collect::<Vec<_>>().into_iter();
-                let there = move |(skill, window)| Moment { skill, window, air, held: 0 };
+                let there = move |(after, window)| Moment { after, window, air, held: 0 };
                 moments.flat_map(move |at| self.entries(&lists, there(at))).map(|of| of.gives).collect::<Vec<_>>()
             })
             .collect();
         let mut moments: Vec<At> = Vec::new();
         for (&held, air) in lengths.iter().flat_map(|held| [(held, false), (held, true)]) {
-            moments.push(At { after: None, air, held, opens: true, entries: entries(None, air, false, held) });
+            moments.push(At {
+                after: None,
+                air,
+                held,
+                opens: true,
+                holds: HashSet::new(),
+                entries: entries(None, air, false, held),
+            });
             let after = if input == ARRIVAL.0 { vec![] } else { self.contexts(air) };
-            let there = |skill: i64| {
-                let opens = self.opens(skill).is_some();
-                At { after: Some(skill), air, held, opens, entries: entries(Some(skill), air, opens, held) }
+            let there = |after: After<'a>| {
+                let opens = self.opens(after).is_some();
+                At {
+                    after: Some(after),
+                    air,
+                    held,
+                    opens,
+                    holds: HashSet::new(),
+                    entries: entries(Some(after), air, opens, held),
+                }
             };
             moments.extend(after.into_iter().map(there));
+        }
+        for at in moments.iter_mut().filter(|at| at.after.is_some()) {
+            at.holds = self.left_up(Moment { after: at.after, window: at.opens, air: at.air, held: at.held });
         }
         // What a shorter hold gives there, or a tap, needs no longer one.
         for nth in 0..moments.len() {
@@ -778,8 +953,13 @@ impl<'a> Maker<'a> {
                 |of: &&At| of.held < moments[nth].held && of.after == moments[nth].after && of.air == moments[nth].air;
             let shorter: Vec<Entry> =
                 moments.iter().filter(is_shorter).flat_map(|of| of.entries.iter().cloned()).collect();
+            // What the hold itself gives is out by then, a tap's or not.
+            let At { after, air, held, opens, .. } = moments[nth];
+            let there = Moment { after, window: after.is_some() && opens, air, held };
+            let by_hold: Vec<Gives> =
+                self.entries(&self.asked(&events[..1]), there).iter().map(|of| of.gives).collect();
             let is_given = |of: &Entry| {
-                !is_last && taps.contains(&of.gives)
+                !is_last && taps.contains(&of.gives) && !by_hold.contains(&of.gives)
                     || shorter.iter().any(|less| less.gives == of.gives && less.asks.is_subset(&of.asks))
             };
             moments[nth].entries.retain(|of| !is_given(of));
@@ -802,8 +982,9 @@ impl<'a> Maker<'a> {
                 found[nth].1.push(way);
             }
         }
-        let of_press = |(press, ways): (Press<'a>, Vec<Way>)| joined(ways).into_iter().map(move |way| (press, way));
-        let (ways, levels, circles) = placed(found.into_iter().flat_map(of_press).collect(), &moments);
+        let of_press = |(press, ways): (Press<'a>, Vec<Way<'a>>)| joined(ways).into_iter().map(move |way| (press, way));
+        let (ways, levels, circles) =
+            placed(found.into_iter().flat_map(of_press).collect(), &moments, |(skill, _)| self.lowest(*skill));
         let mut made = Vec::new();
         for (nth, (press, way)) in ways.into_iter().enumerate() {
             let mut unsaid: Vec<String> = Vec::new();
@@ -815,15 +996,24 @@ impl<'a> Maker<'a> {
                     unsaid.push(if of.stands { what.clone() } else { format!("no {what}") });
                 }
             }
-            let asks_window = |after: i64| {
-                let gives_early = |opens: i64| {
-                    let early = entries(Some(after), way.air == Some(true), false, way.held);
-                    early.iter().any(|entry| entry.gives == Gives::Press(press))
-                        || !self.cuts_before(press.0, after, opens)
-                };
-                self.opens(after).is_some_and(|opens| !gives_early(opens))
+            // Where it would cut in before the window: whether the game takes it there.
+            let is_early = |after: After<'a>| {
+                self.opens(after).filter(|&opens| self.cuts_before(press.0, after, opens))?;
+                let early = entries(Some(after), way.air == Some(true), false, way.held);
+                Some(early.iter().any(|entry| entry.gives == Gives::Press(press)))
             };
-            let in_window = way.after.iter().any(|&after| asks_window(after));
+            let gives = |at: &&At<'a>| {
+                at.held == way.held
+                    && way.air != Some(!at.air)
+                    && at.entries.iter().any(|of| of.gives == Gives::Press(press))
+            };
+            let in_window = if way.after.is_empty() {
+                let early: Vec<bool> =
+                    moments.iter().filter(gives).filter_map(|at| at.after).filter_map(is_early).collect();
+                !early.is_empty() && !early.contains(&true)
+            } else {
+                way.after.iter().any(|&after| is_early(after) == Some(false))
+            };
             made.push(Pressed { input, press, level: levels[nth], in_window, unsaid, way });
         }
         made
@@ -854,7 +1044,7 @@ impl<'a> Maker<'a> {
             })
             .collect();
 
-        let mut out: Vec<(Made, BTreeSet<i64>)> = Vec::new();
+        let mut out: Vec<(Made, BTreeSet<After>)> = Vec::new();
         let mut handles: HashSet<String> = HashSet::new();
         let mut numbered = |named: String| {
             let others = (2..).map(|nth| format!("{named}_{nth}"));
@@ -869,7 +1059,8 @@ impl<'a> Maker<'a> {
             ways.sort_by_key(|of| (Some(of.input) != data, -of.way.held));
             let (first, others) = ways.split_first().unwrap();
             let is_alike = |of: &&&Pressed| {
-                let alone = |on: &str| pressed.iter().filter(|of| of.input == on).all(|of| of.level == 0);
+                let alone =
+                    |on: &str| pressed.iter().filter(|of| of.input == on).all(|of| of.level == self.lowest(of.press.0));
                 of.input != first.input
                     && of.way.air == first.way.air
                     && of.way.asks == first.way.asks
@@ -903,7 +1094,7 @@ impl<'a> Maker<'a> {
                 let named = numbered(named);
                 let air = |of: &Pressed| of.way.air == Some(true);
                 let plays_alike = self.chain(press, air(form)) == self.chain(press, air(first))
-                    && self.ends_in_air(skill, air(form)) == self.ends_in_air(skill, air(first));
+                    && self.ends_in_air((skill, ""), air(form)) == self.ends_in_air((skill, ""), air(first));
                 let of = if plays_alike {
                     self.form(&handle, named, form)
                 } else {
@@ -923,7 +1114,7 @@ impl<'a> Maker<'a> {
     }
     // What tells a way to a press from its first, or a state's press from the plain one.
     fn apart(&self, of: &Pressed, first: Option<&Pressed>) -> String {
-        let handle = |skill: &i64| match DODGES.iter().find(|(dodge, _)| dodge == skill) {
+        let handle = |(skill, _): &After| match DODGES.iter().find(|(dodge, _)| dodge == skill) {
             Some(_) => "DODGE".to_string(),
             None => self.handle(*skill).unwrap_or("OTHER").to_string(),
         };
@@ -950,14 +1141,16 @@ impl<'a> Maker<'a> {
         }
     }
     // With what each comes after by its name in the kit, of those the kit has.
-    fn settled(&self, mut out: Vec<(Made, BTreeSet<i64>)>, arrivals: &HashMap<i64, i64>) -> Vec<Made> {
+    fn settled(&self, mut out: Vec<(Made, BTreeSet<After>)>, arrivals: &HashMap<i64, i64>) -> Vec<Made> {
         loop {
             let there: HashSet<i64> = out
                 .iter()
                 .filter(|(of, _)| of.unsaid.is_empty() || self.is_built(&of.handle))
                 .map(|(of, _)| of.skill)
                 .collect();
-            let is_there = |skill: &i64| {
+            let whole: HashSet<String> =
+                out.iter().filter(|(of, _)| of.unsaid.is_empty()).map(|(of, _)| of.handle.clone()).collect();
+            let is_there = |(skill, _): &After| {
                 there.contains(skill) || self.own.contains_key(skill) || DODGES.iter().any(|(dodge, _)| dodge == skill)
             };
             let mut is_settled = true;
@@ -966,15 +1159,20 @@ impl<'a> Maker<'a> {
                     made.unsaid.push("comes after what is no press of the kit's".into());
                     is_settled = false;
                 }
+                let has_root = |of: &String| whole.contains(of) || self.kit.has(of);
+                if made.unsaid.is_empty() && made.root.as_ref().is_some_and(|root| !has_root(root)) {
+                    made.unsaid.push("a way to a press the kit has not".into());
+                    is_settled = false;
+                }
             }
             if !is_settled {
                 continue;
             }
             for (made, after) in &mut out {
-                let is_form = |skill: &&i64| arrivals.get(*skill).is_some_and(|of| after.contains(of));
-                let after: Vec<i64> =
-                    after.iter().filter(|skill| is_there(skill) && !is_form(skill)).copied().collect();
-                made.code.insert_str(0, &self.after(&after, made.skill));
+                let is_form =
+                    |of: &&After| arrivals.get(&of.0).is_some_and(|same| after.iter().any(|after| after.0 == *same));
+                let after: Vec<After> = after.iter().filter(|of| is_there(of) && !is_form(of)).copied().collect();
+                made.code.insert_str(0, &self.after(&after, made.skill, &there));
             }
             return out.into_iter().map(|(made, _)| made).collect();
         }
@@ -982,24 +1180,31 @@ impl<'a> Maker<'a> {
     pub fn is_built(&self, handle: &str) -> bool {
         self.built.contains_key(handle)
     }
-    fn after(&self, after: &[i64], skill: i64) -> String {
+    fn after(&self, after: &[After], skill: i64, there: &HashSet<i64>) -> String {
         let is_counter = self.play(self.skills[&skill][0])["cast"] == "DodgeCounter";
-        if is_counter && after == [PERFECT] {
+        if is_counter && after == [(PERFECT, "")] {
             return String::new();
         }
         let dodge = |skill: i64| DODGES.iter().find(|(dodge, _)| *dodge == skill).map(|(_, name)| *name);
         let mut names: Vec<String> = Vec::new();
-        for &skill in after.iter().filter(|skill| **skill != PERFECT) {
-            match dodge(skill) {
+        for &of in after.iter().filter(|(skill, _)| *skill != PERFECT) {
+            match dodge(of.0) {
                 Some(name) => names.push(format!("&{name}")),
-                None => names.extend(self.items(skill).iter().map(|name| format!("&super::{name}"))),
+                None => {
+                    let own = self.own.get(&of.0).map(Vec::as_slice).unwrap_or_default();
+                    let is_there = |name: &String| there.contains(&of.0) || own.contains(name);
+                    let items = self.items_of(of).into_iter().filter(is_there);
+                    names.extend(items.map(|name| format!("&super::{name}")));
+                }
             }
         }
+        let mut known = HashSet::new();
+        names.retain(|name| known.insert(name.clone()));
         let mut out = String::new();
         if !names.is_empty() {
             out += &format!("after: &[{}], ", names.join(", "));
         }
-        if after.contains(&PERFECT) {
+        if after.contains(&(PERFECT, "")) {
             out += "after_casts: &[Cast::PerfectDodge], ";
         }
         out
@@ -1056,18 +1261,12 @@ impl<'a> Maker<'a> {
         if !is_whole {
             unsaid.push("which of its montages it plays".into());
         }
-        unsaid.extend(self.is_another(skill));
+        unsaid.extend(self.is_another(skill).into_iter().chain(self.asked_by_hits(skill)));
         let first = self.play(self.skills[&skill][0]);
         if first["cast"].is_null() {
             unsaid.push("its cast".into());
         }
-        let is_counter = first["cast"] == "DodgeCounter";
-        // A counter's usual place is 10 (`Press::new`).
-        let level = if is_counter && of.level > 0 { of.level + 9 } else { of.level };
-        let mut code = self.conditions(
-            &Pressed { level, way: of.way.clone(), unsaid: vec![], ..*of },
-            if is_counter { 10 } else { 0 },
-        );
+        let mut code = self.conditions(of, self.lowest(skill));
         let charge = self.charges.get(&skill).and_then(|charge| {
             let key = *self.skills[charge].first()?;
             Some((key, self.lets_out(self.play(key), skill)?))
@@ -1081,6 +1280,10 @@ impl<'a> Maker<'a> {
             None => chain.iter().map(|key| play(key)).collect(),
         };
         code.insert_str(0, &format!("plays: &[{}], ", plays.join(", ")));
+        let gains: Vec<String> = chain.iter().flat_map(|key| self.between_hits(key)).collect();
+        if !gains.is_empty() {
+            code += &format!("bullets: &[{}], ", gains.join(", "));
+        }
         if first["input"] != of.input {
             code += &format!("input: Input::{}, ", of.input);
         }
@@ -1088,9 +1291,13 @@ impl<'a> Maker<'a> {
             let also: Vec<String> = also.iter().map(|input| format!("Input::{input}")).collect();
             code += &format!("also: &[{}], ", also.join(", "));
         }
-        match (air, self.ends_in_air(skill, air)) {
-            (false, true) => code += "end_position: Midair, ",
-            (true, false) => code += "end_position: Grounded, ",
+        let ends = |air: bool| self.ends_in_air((skill, ""), air);
+        match (of.way.air, ends(false), ends(true)) {
+            (Some(false), true, _) | (None, true, true) => code += "end_position: Midair, ",
+            (Some(true), _, false) | (None, false, false) => code += "end_position: Grounded, ",
+            // It ends in the air from the ground alone: no word says that, and an Intro is cast on the ground.
+            (None, true, false) if of.input == "Intro" => code += "end_position: Midair, ",
+            (None, true, false) => unsaid.push("where it ends".into()),
             _ => (),
         }
         let own = |key: &str| self.of.names[key]["talent"].as_str();
@@ -1106,9 +1313,12 @@ impl<'a> Maker<'a> {
             code += &format!("charges: {charges}, ");
         }
         if let Some(group) = first["cooldownGroup"].as_i64()
-            && self.shared().iter().any(|(of, _)| *of == group)
+            && let Some((_, by)) = self.shared().into_iter().find(|(of, _)| *of == group)
         {
             code += &format!("shared_cooldown: Some(&COOLDOWN_{group}), ");
+            if self.play(self.skills[&by][0])["cooldownSeconds"] != first["cooldownSeconds"] {
+                code += &format!("cooldown: Some(crate::cooldowns::K{}.cooldown({skill}).time), ", self.of.id);
+            }
         }
         if let Some(name) = same.and_then(|same| self.items(*same).first().cloned()) {
             code += &format!("form_of: Some(&super::{name}), ");
@@ -1117,20 +1327,43 @@ impl<'a> Maker<'a> {
             Some(base) => format!("..super::{base}"),
             None => "..ACTION".into(),
         };
-        Made { handle: handle.into(), skill, code, is_form: false, unsaid }
+        let keys = chain.iter().map(|key| key.to_string()).collect();
+        Made { handle: handle.into(), skill, code, root: None, unsaid, keys }
+    }
+    // The gains and losses of a play that come with no hit. One bullet takes the next of its bar, so they are all named.
+    fn between_hits(&self, key: &str) -> Vec<String> {
+        let play = self.play(key);
+        let is_hit = |frame: &Value| play["hits"].as_array().into_iter().flatten().any(|hit| hit["hitFrame"] == *frame);
+        let bars = pairs(&play["effects"]).filter_map(|(gauge, rows)| Some((kind(gauge)?, rows.as_array()?)));
+        let is_counted = |bar: &str| bar != "Heal" && self.kit.bar(bar) != "None";
+        let bars = bars.map(|(bar, rows)| (bar, less_ticks(play, rows)));
+        let bars = bars.filter(|(bar, rows)| is_counted(bar) && !rows.iter().all(|row| is_hit(&row[0])));
+        bars.flat_map(|(bar, rows)| vec![format!("Bullet {{ at: At::Effect(Kind::{bar}), ..BULLET }}"); rows.len()])
+            .collect()
+    }
+    // A bar that picks between plays of a skill and that their own hits change: the game asks it at each of those hits, not once
+    // at the cast.
+    fn asked_by_hits(&self, skill: i64) -> Option<String> {
+        self.skills[&skill].iter().find_map(|key| {
+            let play = self.play(key);
+            let asked = play["when"].as_array()?.iter().filter_map(|of| of[0].as_str()).filter(|of| kind(of).is_some());
+            let is_changed = |bar: &&str| play["hits"].as_array().into_iter().flatten().any(|hit| !hit[*bar].is_null());
+            asked.into_iter().find(is_changed).map(|bar| format!("{bar} as each hit asks it"))
+        })
     }
     fn is_another(&self, skill: i64) -> Option<String> {
         self.items(skill).is_empty().then(|| "its handle, which the kit has for another press".into())
     }
     fn form(&self, root: &str, handle: String, of: &Pressed) -> Made {
         let (skill, _) = of.press;
+        let keys = self.chain(of.press, of.way.air == Some(true)).0.iter().map(|key| key.to_string()).collect();
         let own = self.items(skill).into_iter().next().filter(|_| self.handle(skill) == Some(root));
         let root = own.unwrap_or(root.into());
         let conditions = self.conditions(of, -1);
         let code = format!("{conditions}..on_input(&super::{root}, Input::{})", of.input);
         let mut unsaid = of.unsaid.clone();
-        unsaid.extend(self.is_another(skill));
-        Made { handle, skill, code, is_form: true, unsaid }
+        unsaid.extend(self.is_another(skill).into_iter().chain(self.asked_by_hits(skill)));
+        Made { handle, skill, code, root: Some(root), unsaid, keys }
     }
     // The cooldowns several of its presses spend together, each with a skill that has it.
     pub fn shared(&self) -> Vec<(i64, i64)> {
@@ -1154,20 +1387,29 @@ impl<'a> Maker<'a> {
             .map(|(group, skills)| (group, *skills.first().unwrap()))
             .collect()
     }
-    // The kit's own items that write what is whole here: its plays, or all of it as it is.
+    // The kit's own items that write what is whole here: its plays where it builds nothing on it, or all of it as it is.
     pub fn by_hand(&self, made: &Made) -> Vec<String> {
         if !made.unsaid.is_empty() {
             return vec![];
         }
-        let own = self.own.get(&made.skill).into_iter().flatten().cloned();
-        own.chain(self.kit.taken_whole(&made.handle).map(String::from)).collect()
+        let keys: Vec<&str> = made.keys.iter().map(String::as_str).collect();
+        let own = self.own_of(made.skill, &keys).filter(|_| !self.is_built(&made.handle)).cloned();
+        own.collect::<Vec<_>>().into_iter().chain(self.kit.taken_whole(&made.handle).map(String::from)).collect()
     }
     // Whether the kit has the press by another item, or an item of its own by this name.
     pub fn is_the_kits(&self, made: &Made) -> bool {
-        self.own.contains_key(&made.skill) || self.kit.has(&made.handle)
+        let keys: Vec<&str> = made.keys.iter().map(String::as_str).collect();
+        self.is_own(made.skill, &keys) || self.kit.has(&made.handle)
     }
 }
 
+// The changes of a bar by a play itself: a loss that goes on behind the skill's end is a tick of a state it gives.
+fn less_ticks<'a>(play: &Value, rows: &'a [Value]) -> &'a [Value] {
+    let end = play["endSkill"].as_i64();
+    let is_after = |row: &Value| row[1].as_f64() < Some(0.0) && end.is_some_and(|end| row[0].as_i64() > Some(end));
+    let is_tick = |row: &Value| rows.iter().any(|of| is_after(of) && of[1] == row[1]);
+    &rows[..rows.iter().rposition(|row| !is_tick(row)).map_or(0, |last| last + 1)]
+}
 // All that is asked, or none where one is not met or two rule each other out.
 fn met(mut asks: All, answers: impl Iterator<Item = Answer>) -> Option<All> {
     for answer in answers {
@@ -1237,6 +1479,15 @@ fn both(a: &All, b: &All) -> Option<All> {
 }
 fn turned(of: &Asked) -> Asked {
     Asked { stands: !of.stands, ..of.clone() }
+}
+// Whether so much or so little of a bar or an effect settles another amount of it.
+fn implies(by: &Asked, asked: &Asked) -> bool {
+    match (&by.what, &asked.what) {
+        (What::Least(bar, n), What::Least(of, m)) | (What::Held(bar, n), What::Held(of, m)) => {
+            bar == of && by.stands == asked.stands && if by.stands { n >= m } else { n <= m }
+        }
+        _ => by == asked,
+    }
 }
 // Whether the two can't be met at once.
 fn excludes(a: &All, b: &All) -> bool {
@@ -1308,7 +1559,7 @@ impl Mixes {
                 None => out.push((entry.gives, here)),
             }
         }
-        out.retain(|(gives, _)| *gives != Gives::Nothing);
+        out.retain(|(gives, _)| gives.is_press());
         out.sort_by_key(|(gives, _)| format!("{gives:?}"));
         out
     }
@@ -1336,11 +1587,10 @@ fn short(mut of: Vec<Entry>) -> Vec<Entry> {
                     of = less;
                     continue 'again;
                 }
-                if asked.stands || of[nth].gives == Gives::Nothing {
+                if asked.stands || !of[nth].gives.is_press() {
                     continue;
                 }
-                let below: Vec<usize> =
-                    (nth + 1..of.len()).filter(|below| of[*below].gives != Gives::Nothing).collect();
+                let below: Vec<usize> = (nth + 1..of.len()).filter(|below| of[*below].gives.is_press()).collect();
                 let skill = |at: usize| if let Gives::Press((skill, _)) = of[at].gives { Some(skill) } else { None };
                 let of_its_skill = |at: usize| below.iter().copied().filter(|of| skill(*of) == skill(at)).collect();
                 let alone = below.iter().map(|&at| vec![at]);
@@ -1362,21 +1612,37 @@ fn short(mut of: Vec<Entry>) -> Vec<Entry> {
                 }
             }
         }
-        return unbarred(of);
+        return told(unbarred(of));
     }
+}
+// Without the entries that are never first.
+fn told(mut of: Vec<Entry>) -> Vec<Entry> {
+    let Some(mixes) = Mixes::of(&of) else { return of };
+    let whole = mixes.first(&of);
+    for nth in (0..of.len()).rev() {
+        let less = [&of[..nth], &of[nth + 1..]].concat();
+        if mixes.first(&less) == whole {
+            of = less;
+        }
+    }
+    of
 }
 // Without the entries that give nothing: what stands below one is kept from where it is met.
 fn unbarred(of: Vec<Entry>) -> Vec<Entry> {
     let mut out: Vec<Entry> = Vec::new();
     let mut barred: Vec<All> = Vec::new();
     for entry in of {
-        if entry.gives == Gives::Nothing {
+        if !entry.gives.is_press() {
             barred.push(entry.asks);
             continue;
         }
         let mut kept = vec![entry];
         for bar in &barred {
             kept = kept.into_iter().flat_map(|entry| beside(bar, entry)).collect();
+        }
+        for entry in &mut kept {
+            let all = entry.asks.clone();
+            entry.asks.retain(|asked| !all.iter().any(|by| by != asked && implies(by, asked)));
         }
         out.extend(kept);
     }
@@ -1397,7 +1663,7 @@ fn beside<'a>(bar: &All, entry: Entry<'a>) -> Vec<Entry<'a>> {
     (0..left.len()).map(without).collect()
 }
 // Ways that differ only in what they come after, or in where she stands, are one.
-fn joined(ways: Vec<Way>) -> Vec<Way> {
+fn joined(ways: Vec<Way<'_>>) -> Vec<Way<'_>> {
     let mut out: Vec<Way> = Vec::new();
     for way in ways {
         let is_after = !way.after.is_empty();
@@ -1426,23 +1692,27 @@ fn joined(ways: Vec<Way>) -> Vec<Way> {
 // How high each way to a press stands on its input, by which the game asks first. One asked both before and after another is
 // parted by where it is; those that can't be are the last.
 fn placed<'a>(
-    mut ways: Vec<(Press<'a>, Way)>,
+    mut ways: Vec<(Press<'a>, Way<'a>)>,
     moments: &[At<'a>],
-) -> (Vec<(Press<'a>, Way)>, Vec<i32>, HashSet<usize>) {
+    lowest: impl Fn(&Press) -> i32,
+) -> (Vec<(Press<'a>, Way<'a>)>, Vec<i32>, HashSet<usize>) {
     loop {
-        let orders: Vec<Vec<usize>> = moments.iter().map(|at| order(&ways, at)).collect();
+        let asked: Vec<Vec<(usize, &All)>> = moments.iter().map(|at| order(&ways, at)).collect();
+        let orders: Vec<Vec<usize>> = asked.iter().map(|of| of.iter().map(|(way, _)| *way).collect()).collect();
         let mut above: HashSet<(usize, usize)> = HashSet::new();
-        for (at, order) in moments.iter().zip(&orders) {
+        for ((at, order), asked) in moments.iter().zip(&orders).zip(&asked) {
             let is_plain = |(of, _): &(&At, _)| of.after.is_none() && of.air == at.air && of.held == at.held;
             let plain = moments.iter().zip(&orders).find(is_plain).unwrap().1;
             // Where nothing comes on before the end, what is not given there comes behind it.
-            let below = plain.iter().filter(|way| at.opens && !order.contains(way));
+            let is_barred = |way: usize| ways[way].1.asks.iter().any(|of| !of.stands && at.holds.contains(&of.what));
+            let below = plain.iter().filter(|way| at.opens && !order.contains(way) && !is_barred(**way));
             for (nth, &upper) in order.iter().enumerate() {
                 // What another already stands above whenever it is met needs no more above it.
                 let is_kept =
                     |way: &&usize| order[..nth].iter().any(|over| ways[*over].1.asks.is_subset(&ways[**way].1.asks));
                 let lower = order[nth + 1..].iter().chain(below.clone().filter(|way| !is_kept(way)));
-                let lower = lower.filter(|&&lower| !excludes(&ways[upper].1.asks, &ways[lower].1.asks));
+                let asks_there = |way: usize| asked.iter().find(|of| of.0 == way).map_or(&ways[way].1.asks, |of| of.1);
+                let lower = lower.filter(|&&lower| !excludes(asks_there(upper), asks_there(lower)));
                 above.extend(lower.filter(|&&lower| ways[lower].0 != ways[upper].0).map(|&lower| (upper, lower)));
             }
         }
@@ -1455,7 +1725,7 @@ fn placed<'a>(
         let circles: HashSet<usize> = (0..ways.len()).filter(|way| reached.contains(&(*way, *way))).collect();
         let parted = circles.iter().copied().collect::<BTreeSet<_>>().into_iter().find_map(|way| {
             // What stands below it, of those it is in a circle with, by what it comes after.
-            let mut each: BTreeMap<i64, BTreeSet<usize>> = BTreeMap::new();
+            let mut each: BTreeMap<After, BTreeSet<usize>> = BTreeMap::new();
             let mut plain = BTreeSet::new();
             for (at, order) in moments.iter().zip(&orders) {
                 let Some(nth) = order.iter().position(|of| *of == way) else { continue };
@@ -1466,7 +1736,7 @@ fn placed<'a>(
                     Some(after) => each.entry(after).or_default().extend(below),
                 }
             }
-            let mut by: Vec<(BTreeSet<usize>, BTreeSet<i64>)> = Vec::new();
+            let mut by: Vec<(BTreeSet<usize>, BTreeSet<After>)> = Vec::new();
             for (after, below) in each {
                 match by.iter_mut().find(|(of, _)| *of == below) {
                     Some((_, skills)) => _ = skills.insert(after),
@@ -1491,7 +1761,7 @@ fn placed<'a>(
         orders.iter().flatten().for_each(|way| first.extend((!first.contains(way)).then_some(*way)));
         let place = |way: &usize| first.iter().position(|of| of == way);
         above.retain(|(upper, lower)| !reached.contains(&(*lower, *upper)) || place(upper) < place(lower));
-        let mut levels = vec![0; ways.len()];
+        let mut levels: Vec<i32> = ways.iter().map(|(press, _)| lowest(press)).collect();
         for _ in 0..ways.len() {
             for &(upper, lower) in &above {
                 levels[upper] = levels[upper].max(levels[lower] + 1);
@@ -1500,16 +1770,17 @@ fn placed<'a>(
         return (ways, levels, circles);
     }
 }
-// The ways an input gives there, first to last.
-fn order(ways: &[(Press, Way)], at: &At) -> Vec<usize> {
-    let mut out = Vec::new();
+// The ways an input gives there, first to last, each with what it asks there.
+fn order<'a>(ways: &[(Press, Way)], at: &'a At) -> Vec<(usize, &'a All)> {
+    let mut out: Vec<(usize, &All)> = Vec::new();
     for entry in &at.entries {
         let of = |is: &dyn Fn(&Way) -> bool| {
             ways.iter().position(|(press, way)| Gives::Press(*press) == entry.gives && is(way))
         };
         let own = of(&|way| way.is_at(at.after, at.air, at.held) && way.asks == entry.asks);
-        let or = |after: Option<i64>| of(&|way| way.is_at(after, at.air, at.held) && way.asks.is_subset(&entry.asks));
-        out.extend(own.or_else(|| or(at.after)).or_else(|| or(None)).filter(|way| !out.contains(way)));
+        let or = |after: Option<After>| of(&|way| way.is_at(after, at.air, at.held) && way.asks.is_subset(&entry.asks));
+        let way = own.or_else(|| or(at.after)).or_else(|| or(None));
+        out.extend(way.filter(|way| !out.iter().any(|of| of.0 == *way)).map(|way| (way, &entry.asks)));
     }
     out
 }

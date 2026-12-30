@@ -12,7 +12,7 @@ How a page asks the engine and what it gets back: `engine/src/site/` but for the
 | `pack.rs` | a solve in few characters |
 | `json.rs` | JSON straight to bytes |
 | `catalog.rs` | all there is to pick from |
-| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, and every press with all it is made of, for `extract/engine/check.py` and `inputcheck.py` to hold against the game. not in the WASM |
+| `kits.rs` | the `kits` command: every press that hits, every dodge and Tune Break, and every press with all it is made of, for the data export's `check.py` and `inputcheck.py` to hold against the game. not in the WASM |
 
 # the `kits` command
 a kit's `presses` are what an input can give, `played` its other actions: what a press or a buff plays, and what stands in for

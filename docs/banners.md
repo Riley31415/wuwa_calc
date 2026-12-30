@@ -17,7 +17,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - the full banner (`bannerLayers`, ids in `BANNER_ART`, `web/src/ui/banners.ts`): the drip art, or the static one for
   the ids in `STATIC_BANNER` (no drip art). A team page's backdrop uses it where
   there is no animated set
-- a preview is cut by `python extract/banners/preview.py [id ...]` from the drip art, else the alt art, else
+- a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the alt art, else
   the static one, else the poster, a lettered one cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand,
   holds where each face is, whether its eyes land 1/3 or 2/3 down, and how much of the art's width shows
 - animated set: `assets/webp/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
@@ -56,7 +56,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   to `showBackdrop`, which sets it on the backdrop as `--x --y --w --a`; the CSS above lays the art and the
   stage from those, and the player reads the same four to draw the right part of the plate. Each team code's
   backdrop (art, set folder, those four) is kept in localStorage (`wuwa.backdroplayers`) for team.html's head
-  script. `extract/banners/fit/fit.json` is never read by the site
+  script. `tools/banners/fit/fit.json` is never read by the site
 - no ground colour on the page: a set's mean colour (`sets.json`) is for animtest.html's comparison only
 
 # sources
@@ -75,17 +75,17 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - Anna's and Lucielle's drip art (1213, 1513) is the wiki's `<name> Character Sheet.png`, name printed on. Their plates
   are painted from the convene screen instead (which the `fit` step renders as it needs it): the set's
   convene idle at frame 0 over its convene backdrop (`T_LuckdrawBg<name>_R`), the set placed and scaled as its
-  `UiItem_LuckdrawRole<name>` prefab lays it out (wuwa_extract `export/convene/build/lgui_prefab.py`). No name text or
+  `UiItem_LuckdrawRole<name>` prefab lays it out (the data export's `export/convene/build/lgui_prefab.py`). No name text or
   UI. The game puts the character right of centre (its UI goes on the left), and the set runs past the screen's edges
-- static, from the client (the standard five): the standard selector's convene art, which `static.py` renders through
-  the extract viewer (`character/Role<name>`, past its entrance). Calcharo has wuwalab hero art too, which the site
+- static, from the client (the standard five): the standard selector's convene art, which the data export's `static.py` renders through
+  its viewer (`character/Role<name>`, past its entrance). Calcharo has wuwalab hero art too, which the site
   uses. The game's own backdrop (`T_LuckdrawBg07`, a flat grey; `T_LuckdrawBg04` in the older rows) left a grey band
   down the left, so each takes another of the client's generic ones, picked by hand to its art (`STANDARD` in
   `static.py`)
-- animated: the game client's luckdraw (convene banner) Spine sets, extracted in `../wuwa_extract` (its README):
+- animated: the game client's luckdraw (convene banner) Spine sets, extracted by the data export (its README):
   `export/out/<build>/convene/spine/<folder>/` holds each set's `.skel`, `.atlas` and one `.png` page. The folder is the
   client's name for the character (`C_Xin_01` is 1311 Hsin, `C_Lucy_1` 1511, `C_Rebecca_1` 1308); its convene config
-  links them (gacha row -> `GachaSpineItem_*` -> prefab -> folder; wuwa_extract `export/convene/build/make_sets.py`).
+  links them (gacha row -> `GachaSpineItem_*` -> prefab -> folder; `export/convene/build/make_sets.py` there).
   `sets.json` keeps each set's folder (`client`). The client cooks its pages at 6144 wide (3072 for the newest: 1212,
   1213, 1311, 1312, 1413, 1512, 1513), past every shrunk width (the widest is 1410's 3785)
 - fetch with curl: Python's own certificate store rejects api.wuwalab.com
@@ -161,70 +161,29 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 | 1610 | Xuanling | wuwalab hero (`xuanling`) | client `C_XuanLing_1` |
 
 # adding a resonator
-`extract/banners/setup.py` runs every step; each also runs on its own (# extract/banners/).
+the data export's `calc_export/banners/setup.py` runs every step; each also runs on its own (its `docs/calc/banners.md`).
 
-1. the set exported in `../wuwa_extract` (its README), and `python tools/dev.py` running (the fit and frame
-   steps drive the shipped player through it)
-2. `python extract/banners/setup.py all <id>:<folder>`: banner, set, shrink, fit, frame
+1. the set exported by the data export (its README), and `python tools/dev.py` running with the data export found
+   (`docs/agents.md` # looking the game up): the fit and frame steps drive the shipped player through it
+2. `python -X utf8 -I calc_export/banners/setup.py all <id>:<folder>`: banner, set, shrink, fit, frame
 3. add what it prints to `web/src/ui/banners.ts`: the id to `BANNER_ART`, `[id, [x, y, w, a]]` to
    `ANIMATED_ART`. A set needs its banner: with none there is no plate, and it isn't listed. A banner with no set
    whose subject is off the middle gets its centre in `BANNER_FOCUS`
-4. add its line to `FACES` in `extract/banners/preview.py` and run that for the id
-5. check it in `extract/banners/animtest.html?id=<id>` (it lists every set in `sets.json`)
+4. add its line to `FACES` in `tools/banners/preview.py` and run that for the id
+5. check it in `tools/banners/animtest.html?id=<id>` (it lists every set in `sets.json`)
 
-The fit step needs `opencv-python-headless` (and fetches LaMa, ~90 MB, into `models/` on first use); the
+The fit step needs `opencv-python-headless` (and fetches LaMa, ~90 MB, on first use); the
 frame step needs python playwright.
 
-# extract/banners/
-- `static.py [id ...]`: the standard five's `static/<id>/`, through the extract viewer, which it serves itself while
-  it runs
-- `setup.py`: the steps
-  - `banner`: the static banner, as in # sources
-  - `set`: the animated set, as in # sources (`<id>:<folder>`, or a plain id for the folder in `sets.json`), then
-    `shrink`. It overwrites the set's shipped files
-  - `shrink`: `measure.cjs` reads each set's setup pose (bounds and texels per skeleton unit, the
-    player's `texelsPerUnit`) into `sets.json`; then `texture.webp` = the client's page at half the width where a 1280
-    canvas draws the lower-quartile density 1:1, resampled premultiplied
-  - `fit`: the set's still, matched to its banner (SIFT, RANSAC, scale and shift only) into `fit/fit.json`
-    (`place` is the `ANIMATED_ART` entry); the plate: see # plates; and the ground colour, the OKLab mean of the still's
-    solid pixels, into `sets.json`. A set with no banner gets its ground only
-    - the still is the setup pose (every attachment, so the plate's hole covers all the idle shows) as the player draws
-      it, 1280 square off the client's page, through animtest (`behind=ground&full=1&side=1280&pose=setup`) over black
-      and over white: alpha is the ground's share of each pixel in linear light, colour what's left. Glows come out as
-      light, with no solid behind them, as the player draws them
-  - `frame`: the player's first frame read off its canvas over the plate (animtest `behind=plate`), saved
-    opaque as `firstframe.webp` (~2 s a set)
-- `client.py`: finds a set's files in wuwa_extract, in the newest build that has them. `dev.py` serves its page as
-  `spine/<id>.png` through it
-- `measure.cjs`: run by `setup.py`; loads `assets/spine-webgl.min.js` in node
+# tools/banners/
+- `preview.py [id ...]`: the resonators page's previews (# what the page shows)
 - `animtest.html`: the player on one set, with the shipped look plus what it could be (below)
 - `sets.json`: the shrunk width, the full-res canvas side (the sharpest tenth at 1:1, at most 4096) and the
   ground colour per set
 - `fit/`: `fit.json`, a few KB: what animtest.html lays a set out by. The site never reads it
-- `models/`: `lama.onnx`, ~90 MB, re-downloadable
-- no step keeps an image but what the site ships: the rest is made in memory. `models/` is in .gitignore. The rest is
-  committed, so it is public in the repo, though the site is published without it
+- all of it is committed, so it is public in the repo, though the site is published without it
 
-# plates
-`plate.webp` is the banner with the animated set's footprint painted out, so the set plays over a
-background with no second copy of itself.
-- the hole: the still's alpha (over 8 of 255) placed by the fit, dilated 12 px (an ellipse) past its glow
-- LaMa (Apache-2.0, the OpenCV model zoo's ONNX export, run by `cv2.dnn`, 512x512) over the whole banner
-  at 512 wide, mirrored top and bottom to a square. The hole is mirrored with it, or LaMa reads the
-  mirrored character as art to continue
-- LaMa collapses to a dark grey deep in a large hole (Changli, Zhezhi, Ciaccona: a grey slab on misty art).
-  There its low frequencies (Gaussian, sigma 12 at 512 wide) give way, from none at the edge to all 24 px in,
-  to a membrane of the art around the hole: push-pull, the known pixels averaged down by halves until none is
-  missing, each level filling the next up. LaMa's detail fades out over the next 40 px, where the set always
-  covers the plate (its detail there is the collapse's mottling). Tried and dropped: a median Lab shift (the
-  ring's a, b; with L it darkened Hiyuki's sky), TELEA-spreading the ring (dragged ribbons in), peeling the
-  hole outside-in, zeroing the hole in LaMa's input (the export masks it already), capping the detail at the
-  art's roughness. A dark sky beside a pale arch (Phoebe, 1506) fills pale where LaMa had kept it dark
-- again at 1024 wide on the hole's rim (64 px in from its edge) in overlapping 512 tiles, the first pass
-  standing in as art further in: detail where the art around the hole informs it, which is also where the
-  set's motion uncovers it
-- feathered in over the hole's edge (Gaussian, sigma 4), the banner's own pixels kept outside
-- ~30 s a set on CPU; the old fill (TELEA alone) smeared flat colour
+what makes a set, its plate and its first frame is the data export's `calc_export/banners/` (its `docs/calc/banners.md`).
 
 # animtest.html
 - Behind: the plate (shipped), the raw banner (the set beside its own copy where it moves), or the
@@ -235,7 +194,8 @@ background with no second copy of itself.
   stage, attach bottom (the stage covering the window, the banner scaled around it, its edges bare where the banner is
   narrower), center banner (the banner covering the window centred, the set on its fit)
 - Anchor: the art's bottom edge at the window's bottom (shipped), or centred (the old page)
-- Textures: shipped, or full res, the client's own page
+- Textures: shipped, or full res, the client's own page, which only a dev server that finds the data export can serve: the button is off
+  without
 - URL only: `side=<px>` sets the canvas's side, `pose=setup` holds the setup pose (both for `setup.py fit`)
 - Set: hidden shows the plate alone
 - Who: the sets, then each `BANNER_ART` id with no set (1301 Calcharo, ...), shown as the page shows them: the
@@ -254,7 +214,7 @@ background with no second copy of itself.
   Anchor: banner's bottom edge reproduces the banner's composition and covers the window; center stage within
   right banner keeps it whole as far as the window allows
 - little background to extract: the cutout covers 55–87% of its banner. The plate is real art only in an
-  outer band and painted in (# plates) inside, which shows only where the idle moves off the setup pose.
+  outer band and painted in (the data export's `docs/calc/banners.md` # Plates) inside, which shows only where the idle moves off the setup pose.
   The raw banner shows a frozen double of those parts there instead
 
 # coverage

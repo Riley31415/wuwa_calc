@@ -81,8 +81,10 @@ window.fetch = (url, init) => {
   return realFetch(m ? `./spine/${m[1]}.png` : url, init);
 };
 const json = (url) => realFetch(url).then((r) => r.json()).catch(() => ({}));
-const sets = await json("./extract/banners/sets.json");
-const fits = Object.fromEntries(Object.entries(await json("./extract/banners/fit/fit.json")).filter(([, f]) => f.place));
+const sets = await json("./tools/banners/sets.json");
+const fits = Object.fromEntries(Object.entries(await json("./tools/banners/fit/fit.json")).filter(([, f]) => f.place));
+// only a dev server that finds the data export has the full-size pages
+const hasFullSize = (await realFetch(`./spine/${Object.keys(sets)[0]}.png`, { method: "HEAD" })).ok;
 
 let groundPick = /^[0-9a-f]{6}$/i.test(params.get("ground") ?? "") ? `#${params.get("ground")}` : null;
 
@@ -174,7 +176,8 @@ const show = () => {
 };
 const apply = (id, can, art, first) => {
   for (const sel of [$("behind"), $("frame")]) for (const o of sel.options) o.disabled = can && !can.includes(o.value);
-  for (const b of [$("set"), $("full")]) b.disabled = only();
+  $("set").disabled = only();
+  $("full").disabled = only() || !hasFullSize;
   $("behind").value = behind;
   $("frame").value = frame;
   $("anchor").value = anchor;
@@ -192,14 +195,14 @@ const apply = (id, can, art, first) => {
   $("set").textContent = `Set: ${setShown ? "shown" : "hidden"}`;
   $("set").classList.toggle("on", !setShown);
   const native = sets[id]?.native;
-  if (!native) full = false;
+  if (!native || !hasFullSize) full = false;
   window.animtestSide = sidePick ?? (full ? native : undefined);
   $("full").textContent = sidePick ? `Textures: ${full ? "full res" : "shipped"}, canvas ${sidePick}`
     : full ? `Textures: full res, canvas ${native}`
     : `Textures: shipped, canvas ${Math.min(640, Math.ceil(Math.max(innerWidth, innerHeight) / 2))}`;
   $("full").classList.toggle("on", full);
   const g = groundPick ? `&ground=${groundPick.slice(1)}` : "";
-  history.replaceState(null, "", `extract/banners/animtest.html?id=${id}&blur=${blur ? 1 : 0}&full=${full ? 1 : 0}`
+  history.replaceState(null, "", `tools/banners/animtest.html?id=${id}&blur=${blur ? 1 : 0}&full=${full ? 1 : 0}`
     + `&behind=${pickBehind}&frame=${pickFrame}&anchor=${anchor}&set=${setShown ? 1 : 0}${g}`
     + (sidePick ? `&side=${sidePick}` : "") + (window.animtestSetup ? "&pose=setup" : ""));
   layout();

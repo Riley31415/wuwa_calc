@@ -34,7 +34,6 @@ static RESONATING_SPIN: Action = Action {
     ..presses::RESONATING_SPIN
 };
 const SKILLS: Trigger = Trigger::Action(&[&RESONATING_SLASHES, &RESONATING_SPIN]);
-static RESONATING_ECHOES: Action = Action { in_window: false, ..presses::RESONATING_ECHOES };
 
 static ECHOING_ORCHESTRA: Action = Action {
     bullets: &[Bullet {

@@ -7,41 +7,17 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::MARCATO_R5;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(1405, skill(1405006): never, skill(1405007): never, tag(-1424278746): never, tag(-1373945889): never);
 
-static BA1: Action =
-    Action { plays: &[play(M1405, "1405001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1405, "1405002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action {
-    name: noted("Swap-In"),
-    plays: &[play(M1405, "1405021 AM_Switch_Skill")],
-    cast_position: Grounded,
-    input: Input::SwapIn,
-    form_of: Some(&BA2),
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action { plays: &[play(M1405, "1405003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
-static BA4: Action = Action { plays: &[play(M1405, "1405004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static HA: Action = Action { plays: &[play(M1405, "1405005 AM_Attack06")], cast_position: Grounded, ..ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1405, "1405014 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-static DC: Action = Action { plays: &[play(M1405, "1405017 AM_Limit_Attack")], ..ACTION };
+// The data has a summon's montages (FeilianZhu_Tafang) under the ids of these three as well.
+static BA1: Action = presses::BA1;
+static BA2: Action = presses::BA2;
+static BA3: Action = presses::BA3;
 
 static CALMING_AIR_CD: Cooldown = Cooldown { upgrade: K1405.upgrade(&S2, 1405022), ..K1405.cooldown(1405011) };
 const ON_CONCERTO: &[Bullet] = &[Bullet { at: At::Effect(Concerto), ..BULLET }];
-static CALMING_AIR_CHI_COUNTER: Action = Action {
-    plays: &[play(M1405, "1405011 AM_Skill01_4")],
-    bullets: ON_CONCERTO,
-    shared_cooldown: Some(&CALMING_AIR_CD),
-    cast_position: Grounded,
-    ..ACTION
-};
+static CALMING_AIR_CHI_COUNTER: Action =
+    Action { bullets: ON_CONCERTO, shared_cooldown: Some(&CALMING_AIR_CD), ..presses::CHI_COUNTER };
 // static CHI_COUNTER: Action = Action {
 //     name: named("Calming Air: Chi Counter"),
 //     cast: Cast::Skill,
@@ -57,16 +33,8 @@ static CALMING_AIR_CHI_COUNTER: Action = Action {
 //     casts: &[(Concerto, 2200.0)],
 //     shared_cooldown: Some(&CALMING_AIR_CD),
 //     ..ACTION
-// };
-static SPECIAL_CHI_COUNTER: Action = Action {
-    name: named("Special Chi Counter"),
-    plays: &[play(M1405, "1405020 AM_Skill01_3")],
-    holds: &[&SPECIAL_CHI_COUNTER_READY],
-    bullets: &[shield(36)],
-    cast_position: Grounded,
-    input_priority: 1,
-    ..ACTION
-};
+static SPECIAL_CHI_COUNTER: Action =
+    Action { name: named("Special Chi Counter"), bullets: &[shield(36)], ..presses::CALMING_AIR };
 static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
     name: "Jianxin S6: Special Chi Counter Ready",
     rows: rows(&[buff(1405060002)]),
@@ -74,8 +42,6 @@ static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&SPECIAL_CHI_COUNTER]),
     ..BUFF
 };
-static PURIFICATION_FORCE_FIELD: Action =
-    Action { plays: &[play(M1405, "1405015 AM_Burst01")], cast_position: Grounded, ..ACTION };
 
 // One hold, split where each ring closes; the kit takes its Forte at once.
 const SPIRAL: Play = play(M1405, "1405007 AM_Attack07_Shield");
@@ -185,7 +151,6 @@ static YIELDING_PULL: Action = Action {
     ..FORTE_HEAVY
 };
 
-static ESSENCE_OF_TAO: Action = Action { plays: &[play(M1405, "1405018 AM_SkillQTE")], ..ACTION };
 static TRANSCENDENCE: Action = Action {
     name: named("Transcendence"),
     input: Input::SwapOut,

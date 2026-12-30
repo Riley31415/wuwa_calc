@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// The times of one of a resonator's bullets, as `extract/engine/bullets.py` writes them to `extract/data/`.
+// The times of one of a resonator's bullets, as the data export writes them to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Flight {
     frames: i32,

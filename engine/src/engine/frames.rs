@@ -31,12 +31,12 @@ pub struct Hit {
     pub scaling: Scaling,
     pub gives: &'static [(Kind, f64)],
 }
-// One montage of the game's, as `extract/engine/actions.py` writes it to `extract/data/`.
+// One montage of the game's, as the data export writes it to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Play {
     // The skill's id and the montage, as the data names it.
     pub key: &'static str,
-    // What the game's text calls it, as `extract/engine/names.py` has it.
+    // What the game's text calls it, as the data export has it.
     pub name: Title,
     // `Any` where the game names none: the kit does.
     pub cast: Cast,

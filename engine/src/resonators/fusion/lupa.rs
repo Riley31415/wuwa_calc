@@ -66,7 +66,6 @@ static BURNING_MATCHPOINT: Effect = Effect {
 const FOR_WOLFAITH: &[(Kind, f64)] = &[(Forte2, 1.0)];
 const FIRST_WOLFAITH: &[Need] = &[Need::Least(Forte1, 5000.0), Need::Most(Forte2, 0.0)];
 const SECOND_WOLFAITH: &[Need] = &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 1.0), Need::Most(Forte2, 1.0)];
-static HA: Action = presses::HA;
 static MA3: Action = Action { after: &[&MA2, &TRY_FOCUSING_EH], ..presses::MA3 };
 static FIRESTRIKE: Action = Action {
     plays: &[

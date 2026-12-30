@@ -1,6 +1,5 @@
 use crate::buffs;
 use crate::buffs::B1311;
-use crate::cooldowns::K1311;
 use crate::echoes::echo::{SUMMON, blow};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{SUHSIN_MAINSLOT, SWORN_VIGIL};
@@ -12,6 +11,15 @@ use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
 use crate::weapons::standard::COSMIC_RIPPLES;
+
+presses!(
+    1311,
+    form(BP_Input_XinyuehuShen): ILLUMINING_FORM,
+    tag(-773681040): Need::Least(Forte1, 10000.0),
+    tag(-336508915): MECHANISM_DOMINION,
+    tag(-751161556): Need::Least(Forte2, 30000.0),
+    above(1000): never,
+);
 
 static ANSWERING_FORM: Effect = Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..BUFF };
 static ILLUMINING_FORM: Effect = Effect {
@@ -37,8 +45,8 @@ static MECHANISM_DOMINION: Effect = Effect {
             &ILLUMINING_FORM3,
             &HEARTLOCK_COLLAPSE,
             &ILLUMINING_FORM_HA,
-            &UPWARD_CUT_ILLUMINING_FORM,
-            &ILLUMINING_FORM_PLUNGE,
+            &UPWARD_CUT_ILLUMINING_FORM_13112012,
+            &ILLUMINING_FORM_PLUNGE_13112011,
             &ILLUMINING_FORM_DC,
             &ILLUMINING_FORM_SKILL,
         ]);
@@ -68,60 +76,21 @@ const FLARE_5: Option<Hook> = Some(|f| {
     }
 });
 
-const ANSWERING: Action = Action { holds: &[&ANSWERING_FORM], ..ACTION };
-const ANSWERING_BASIC: Action = Action { input_priority: 1, ..ANSWERING };
-const OUT_OF_FORMS: &[E] = &[&MECHANISM_DOMINION, &ILLUMINING_FORM];
-static BA1: Action = Action {
-    plays: &[play(M1311, "13111001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: OUT_OF_FORMS,
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..ANSWERING_BASIC
-};
-static HA: Action = Action { plays: &[play(M1311, "13111101 AM_Hold")], cast_position: Grounded, ..ANSWERING };
-static PLUNGE: Action = Action {
-    name: named("Answering Form Plunge"),
-    plays: &[play(M1311, "13111005 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    lacks: OUT_OF_FORMS,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ANSWERING
-};
-static REIGN_AT_EASE_HA: Action =
-    Action { plays: &[play(M1311, "13111007 AM_Attack03_InAir")], cast_position: Midair, ..ANSWERING };
-static REIGN_AT_EASE_PLUNGE: Action = Action {
+static REIGN_AT_EASE_PLUNGE: Action = Action { name: named("Answering Form Plunge"), ..presses::REIGN_AT_EASE_PLUNGE };
+static REIGN_AT_EASE_HA_PLUNGE: Action = Action {
     name: named("Answering Form: Reign at Ease Plunge"),
-    plays: &[play(M1311, "13111008 AM_AirAttack_End_Ex midair")],
-    input_priority: 1,
     after: &[&REIGN_AT_EASE_HA],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ANSWERING
+    ..presses::REIGN_AT_EASE_PLUNGE_AFTER_ANSWERING_FORM_REIGN_AT_EASE
 };
-static BA2: Action = Action {
-    plays: &[play(M1311, "13111002 AM_Attack02")],
-    after: &[&BA1, &HA, &PLUNGE, &REIGN_AT_EASE_PLUNGE],
-    ..ANSWERING_BASIC
-};
-static BA3: Action = Action {
-    plays: &[play(M1311, "13111003 AM_Attack03")],
-    after: &[&BA2, &DC, &ANSWERING_FORM_INTRO, &MANIFOLD_ANSWERING],
-    ..ANSWERING_BASIC
-};
-static BA4: Action = Action {
-    plays: &[play(M1311, "13111004 AM_Attack04")],
-    cast_position: Grounded,
-    after: &[&BA3, &ANSWERING_FORM_SKILL, &ANSWERING_FORM_INTRO_FLARE],
-    ..ANSWERING_BASIC
-};
-static DC: Action = Action { plays: &[play(M1311, "13111501 AM_Attack02_Child_LimitDodge")], ..ANSWERING };
+static BA3: Action =
+    Action { after: &[&BA2, &DC, &INVOKED_FORM_ANSWERING, &ANSWERING_FORM_INTRO, &MANIFOLD_ANSWERING], ..presses::BA3 };
+const SKILL_START: Play = play(M1311, "13111201 AM_Skill01_Start");
+const SKILL_END: Play = play(M1311, "13111201 AM_Skill01_End_XY");
 static ANSWERING_FORM_SKILL: Action = Action {
-    plays: &[play(M1311, "13111201 AM_Skill01_Start"), play(M1311, "13111201 AM_Skill01_End_XY")],
+    plays: &[SKILL_START, SKILL_END],
     bullets: &[Bullet { at: At::Hit(-1), on_hit: Some(|f| detonate_heart(f, &ANSWERING_THUNDER)), ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&SKILL_RUNS)], ..CHANGE }], ..BUFF },
-    ..ANSWERING
+    ..presses::ANSWERING_FORM_SKILL
 };
 static SKILL_RUNS: Effect = Effect {
     rows: rows(&[tag(1789841994)]),
@@ -130,73 +99,47 @@ static SKILL_RUNS: Effect = Effect {
     ..BUFF
 };
 
-const REALM: Action = Action {
-    node: Node::Forte,
-    cast_position: Grounded,
-    needs: &[Need::Least(Forte1, 10000.0)],
-    casts: &[(Forte1, -10000.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF },
-    ..ANSWERING
-};
-static REALM_WANDERER: Action = Action { plays: &[play(M1311, "13111102 AM_Skill02")], input_priority: 1, ..REALM };
+const UNLOCKS_FORMSHIFT: Effect =
+    Effect { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF };
+static REALM_WANDERER: Action =
+    Action { casts: &[(Forte1, -10000.0)], effect: UNLOCKS_FORMSHIFT, ..presses::REALM_WANDERER };
 static REALM_PROTECTOR: Action = Action {
-    plays: &[play(M1311, "13111102 AM_Skill02 1655ef6e")],
-    input_priority: 2,
     cooldown: Some(B1311.time(1311400007)),
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
-    ..REALM
+    casts: &[(Forte1, -10000.0)],
+    effect: UNLOCKS_FORMSHIFT,
+    ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM
 };
 
 const COLLAPSE_HEARTLOCK: &[Change] =
     &[Change { when: Trigger::Held(&HEARTLOCK), takes: &[own(&HEARTLOCK)], plays: &[&HEARTLOCK_COLLAPSE], ..CHANGE }];
 const COLLAPSES: Bullet = Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..BULLET };
-const ILLUMINING: Action = Action { holds: &[&ILLUMINING_FORM], ..ACTION };
-const ILLUMINING_BASIC: Action = Action { input_priority: 1, ..ILLUMINING };
 static ILLUMINING_FORM1: Action = Action {
-    plays: &[play(M1311, "13112001 AM_Attack01")],
-    input_priority: 0,
     effect: Effect { at_cast: &[Change { gives: &[own(&HEARTLOCK)], ..CHANGE }], ..BUFF },
-    also: &[Input::SwapIn],
-    ..ILLUMINING_BASIC
+    ..presses::ILLUMINING_FORM1
 };
+const IBA2_BULLET: Play = play(M1311, "bullet 1311200205").later(18);
+const IBA2: Play = play(M1311, "13112002 AM_Attack02");
 const IBA2_HIT: Bullet = Bullet { gives: &[(Forte2, 1583.0)], ..BULLET };
 static ILLUMINING_FORM2: Action = Action {
     cast: Cast::Basic,
     input: Input::Basic,
-    plays: &[play(M1311, "bullet 1311200205").later(18), play(M1311, "13112002 AM_Attack02")],
+    plays: &[IBA2_BULLET, IBA2],
     cast_priority: 2,
-    after: &[&ILLUMINING_FORM1],
     bullets: &[
         Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..IBA2_HIT },
         Bullet { at: At::Hit(2), ..IBA2_HIT },
     ],
-    ..ILLUMINING_BASIC
+    ..presses::ILLUMINING_FORM2
 };
-static ILLUMINING_FORM3: Action = Action {
-    plays: &[play(M1311, "13112003 AM_Attack03")],
-    after: &[&ILLUMINING_FORM2, &ILLUMINING_FORM_HA, &ILLUMINING_FORM_DC],
-    ..ILLUMINING_BASIC
-};
-static ILLUMINING_FORM_HA: Action =
-    Action { plays: &[play(M1311, "13112004 AM_HoldAttack")], bullets: &[COLLAPSES], ..ILLUMINING };
-static UPWARD_CUT_ILLUMINING_FORM: Action =
-    Action { plays: &[play(M1311, "13112012 AM_JumpAttack")], cast_position: Grounded, ..ILLUMINING };
-static ILLUMINING_FORM_PLUNGE: Action = Action {
-    plays: &[play(M1311, "13112011 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ILLUMINING
-};
-static ILLUMINING_FORM_DC: Action =
-    Action { plays: &[play(M1311, "13112005 AM_HoldAttack_Child")], bullets: &[COLLAPSES], ..ILLUMINING };
+static ILLUMINING_FORM_HA: Action = Action { bullets: &[COLLAPSES], ..presses::ILLUMINING_FORM_HA };
+static ILLUMINING_FORM_DC: Action = Action { bullets: &[COLLAPSES], ..presses::ILLUMINING_FORM_DC };
 static ILLUMINING_FORM_SKILL: Action = Action {
-    plays: &[play(M1311, "13112101 AM_Skill01")],
-    cast_position: Grounded,
     bullets: &[
         COLLAPSES,
         Bullet { at: At::Hit(5), on_hit: Some(|f| detonate_heart(f, &ILLUMINING_THUNDER)), ..BULLET },
     ],
-    ..ILLUMINING
+    ..presses::ILLUMINING_FORM_SKILL
 };
 const HEARTLOCK_HIT: Bullet = Bullet { gives: &[(Forte2, 952.0)], ..BULLET };
 static HEARTLOCK_COLLAPSE: Action = Action {
@@ -273,135 +216,79 @@ const PILLAR_FLARE: Bullet = Bullet {
     }),
     ..BULLET
 };
-const fn pays_concerto(n: i32, concerto: &'static [(Kind, f64)]) -> Bullet {
-    Bullet { at: At::Hit(n), gives: concerto, ..BULLET }
-}
 static PILLARS_ALIGNED_SKILL: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1311, "13112200 AM_HoldEx")],
-    input_priority: 1,
-    cast_position: Grounded,
     lacks: &[&MECHANISM_DOMINION],
-    needs: &[Need::Least(Forte2, 30000.0)],
     casts: &[(Concerto, 2000.0)],
-    bullets: &[
-        Bullet { on_hit: FLARE_5, ..pays_concerto(1, &[(Concerto, 263.0)]) },
-        pays_concerto(2, &[(Concerto, 263.0)]),
-        pays_concerto(3, &[(Concerto, 263.0)]),
-        pays_concerto(4, &[(Concerto, 263.0)]),
-        pays_concerto(5, &[(Concerto, 27.0)]),
-        pays_concerto(6, &[(Concerto, 53.0)]),
-        pays_concerto(7, &[(Concerto, 53.0)]),
-        pays_concerto(8, &[(Concerto, 66.0)]),
-        pays_concerto(9, &[(Concerto, 66.0)]),
-    ],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_5, ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF },
-    ..ILLUMINING
+    ..presses::PILLARS_ALIGNED_SKILL
 };
-const IN_DOMINION: Action = Action { node: Node::Forte, holds: &[&MECHANISM_DOMINION], ..ACTION };
-const PILLARS_BASIC: Action = Action { node: Node::Normal, input_priority: 3, bullets: &[PILLAR_FLARE], ..IN_DOMINION };
-static PILLARS_ALIGNED1: Action = Action {
-    plays: &[play(M1311, "13112201 AM_Skill_Attack01")],
-    input_priority: 2,
-    also: &[Input::SwapIn],
-    ..PILLARS_BASIC
-};
+static PILLARS_ALIGNED1: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED1 };
 static PILLARS_ALIGNED2: Action =
-    Action { plays: &[play(M1311, "13112202 AM_Skill_Attack02")], after: &[&PILLARS_ALIGNED1], ..PILLARS_BASIC };
-static PILLARS_ALIGNED3: Action = Action {
-    plays: &[play(M1311, "13112203 AM_Skill_Attack03")],
-    after: &[&PILLARS_ALIGNED2, &PILLARS_ALIGNED_DC],
-    ..PILLARS_BASIC
-};
+    Action { after: &[&PILLARS_ALIGNED1], bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED2 };
+static PILLARS_ALIGNED3: Action =
+    Action { after: &[&PILLARS_ALIGNED2, &PILLARS_ALIGNED_DC], bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED3 };
 static PILLARS_ALIGNED4: Action = Action {
-    plays: &[play(M1311, "13112204 AM_Skill_Attack04")],
     after: &[&PILLARS_ALIGNED3],
     bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }],
-    ..PILLARS_BASIC
+    ..presses::PILLARS_ALIGNED4
 };
-static PILLARS_ALIGNED_DC: Action = Action {
-    node: Node::Normal,
-    plays: &[play(M1311, "13112006 AM_Skill_Attack02_Child")],
-    input_priority: 11,
-    bullets: &[PILLAR_FLARE],
-    ..IN_DOMINION
-};
+static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
-const HORIZONS: Action = Action {
+const LEAVES_DOMINION: Effect = Effect {
+    at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&PILLARS_UNLOCKED)], ..CHANGE }],
+    ..BUFF
+};
+static BEHOLDING_ALL_HORIZONS: Action = Action {
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&PILLARS_UNLOCKED)], ..CHANGE }],
-        ..BUFF
-    },
-    ..IN_DOMINION
+    effect: LEAVES_DOMINION,
+    ..presses::BEHOLDING_ALL_HORIZONS
 };
-static BEHOLDING_ALL_HORIZONS: Action =
-    Action { plays: &[play(M1311, "13112205 AM_Skill02")], input_priority: 1, ..HORIZONS };
 static STILLING_ALL_HORIZONS: Action = Action {
-    plays: &[play(M1311, "13112205 AM_Skill02 9cf65cdd")],
-    input_priority: 2,
     cooldown: Some(B1311.time(1311400008)),
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
-    ..HORIZONS
+    needs: &[Need::Most(Forte2, 0.0)],
+    empties: &[Forte2],
+    casts: &[(Concerto, 2000.0)],
+    effect: LEAVES_DOMINION,
+    ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 
-static INVOKED_FORM_COOLDOWN: Cooldown = K1311.cooldown(13111402);
-const INVOKED_FORM: Action =
-    Action { input: Input::Liberation, shared_cooldown: Some(&INVOKED_FORM_COOLDOWN), ..ACTION };
 const TO_ILLUMINING: Effect =
     Effect { at_cast: &[Change { takes: &[own(&ANSWERING_FORM)], gives: &[own(&ILLUMINING_FORM)], ..CHANGE }], ..BUFF };
 const TO_ANSWERING: Effect =
     Effect { at_cast: &[Change { takes: &[own(&ILLUMINING_FORM)], gives: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
 static INVOKED_FORM_ILLUMINING: Action = Action {
     name: named("Invoked Form: Illumining"),
-    plays: &[play(M1311, "13111402 AM_JumpAttack_bianshen")],
-    input_priority: 1,
-    cast_position: Grounded,
-    holds: &[&ANSWERING_FORM, &HEART_MANIFEST],
     effect: TO_ILLUMINING,
-    form_of: Some(&UPWARD_CUT_ILLUMINING_FORM),
-    ..INVOKED_FORM
+    form_of: Some(&UPWARD_CUT_ILLUMINING_FORM_13112012),
+    ..presses::UPWARD_CUT_ILLUMINING_FORM
 };
 static INVOKED_FORM_ILLUMINING_PLUNGE: Action = Action {
     name: named("Invoked Form: Illumining Plunge"),
-    plays: &[play(M1311, "13111403 AM_AirAttack_End midair")],
-    input_priority: 1,
-    cast_position: Midair,
-    end_position: Grounded,
-    holds: &[&ANSWERING_FORM, &HEART_MANIFEST],
-    lacks: &[&SKILL_RUNS],
     effect: TO_ILLUMINING,
-    form_of: Some(&ILLUMINING_FORM_PLUNGE),
-    ..INVOKED_FORM
+    form_of: Some(&ILLUMINING_FORM_PLUNGE_13112011),
+    ..presses::ILLUMINING_FORM_PLUNGE
 };
 static INVOKED_FORM_ANSWERING: Action = Action {
     name: named("Invoked Form: Answering"),
-    plays: &[play(M1311, "13112402 AM_Attack02_bianshen")],
-    cast_position: Grounded,
-    holds: &[&ILLUMINING_FORM],
     effect: TO_ANSWERING,
     form_of: Some(&BA2),
-    ..INVOKED_FORM
+    ..presses::BA2_13112402
 };
 static INVOKED_FORM_ANSWERING_PLUNGE: Action = Action {
     name: named("Invoked Form: Answering Plunge"),
-    plays: &[play(M1311, "13112403 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    holds: &[&ILLUMINING_FORM],
     effect: TO_ANSWERING,
-    form_of: Some(&PLUNGE),
-    ..INVOKED_FORM
+    form_of: Some(&REIGN_AT_EASE_PLUNGE),
+    ..presses::REIGN_AT_EASE_PLUNGE_13112403
 };
 static FORMSHIFT: Action = Action {
     name: named("Formshift"),
     element: ELECTRO,
     scaling: Scaling::Atk,
     kind: LIBERATION,
-    plays: &[play(M1311, "13111401 AM_Burst01")],
-    holds: &[&ANSWERING_FORM, &FORMSHIFT_UNLOCKED],
     bullets: &[Bullet {
         at: At::Frame(206),
         mv: Some(0.0),
@@ -436,7 +323,8 @@ static FORMSHIFT: Action = Action {
         }],
         ..BUFF
     },
-    ..ACTION
+    end_position: Grounded,
+    ..presses::NEXUS_ALIGHT
 };
 fn fill_flare(f: &mut Fight, to: i32) {
     let room = to - f.enemy_stacks(&FLARE);
@@ -445,9 +333,6 @@ fn fill_flare(f: &mut Fight, to: i32) {
     }
 }
 static PILLARS_ACROSS_HEAVEN: Action = Action {
-    plays: &[play(M1311, "13112401 AM_Burst02")],
-    input_priority: 1,
-    holds: &[&ILLUMINING_FORM, &PILLARS_UNLOCKED],
     bullets: &[Bullet {
         at: At::Hit(6),
         at_hit: &[Change {
@@ -472,7 +357,7 @@ static PILLARS_ACROSS_HEAVEN: Action = Action {
         }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::PILLARS_ACROSS_HEAVEN
 };
 static PILLARS_FLARE: Action = Action {
     name: named("Liberation - Pillars Across Heaven: Electro Flare"),
@@ -822,9 +707,9 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
                 &BA3,
                 &BA4,
                 &HA,
-                &PLUNGE,
-                &REIGN_AT_EASE_HA,
                 &REIGN_AT_EASE_PLUNGE,
+                &REIGN_AT_EASE_HA,
+                &REIGN_AT_EASE_HA_PLUNGE,
                 &DC,
                 &ANSWERING_FORM_SKILL,
                 &ANSWERING_FORM_INTRO,
@@ -906,7 +791,7 @@ pub static HSIN_FLARE: Loadout = Loadout {
             rotation![STILLING_ALL_HORIZONS, PILLARS_ACROSS_HEAVEN, BA1.insta(), LANTERNS],
         ]
         .concat();
-        let looped = [rotation![ANSWERING_FORM_INTRO_FLARE, BA4], visit.clone()].concat();
+        let looped = [rotation![ANSWERING_FORM_INTRO_FLARE, BA4_OTHERWISE], visit.clone()].concat();
         vec![if sequence < 2 {
             looped
         } else {
@@ -935,7 +820,7 @@ pub static HSIN_UNISON: Loadout = Loadout {
                 MANIFOLD_ANSWERING.previsit(),
                 MANIFOLD_ANSWERING_INTENT.previsit(),
                 BA3,
-                BA4,
+                BA4_OTHERWISE,
             ],
             formshift.clone(),
             rotation![MANIFOLD_ILLUMINING, MANIFOLD_ILLUMINING_INTENT],

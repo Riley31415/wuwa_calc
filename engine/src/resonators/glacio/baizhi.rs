@@ -15,52 +15,33 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::rectifier::STELLAR_SYMPHONY;
 use crate::weapons::standard::VARIATION;
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1103,
+    unread("GetEntityEnable(GetCustomEntityId(1))"): always,
+    tag(-995517649): never,
+    skill(1103003): never,
+    skill(1103801): never,
+);
+
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 const ONE_CONCENTRATION: &[(Kind, f64)] = &[(Forte1, 1.0)];
 
-static BA1: Action = Action {
-    plays: &[play(M1103, "1103005 AM_Attack01")],
-    bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action {
-    plays: &[play(M1103, "1103006 AM_Attack02")],
-    bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
-    after: &[&BA1],
-    ..BASIC_ATTACK
-};
-static BA3: Action = Action {
-    plays: &[play(M1103, "1103007 AM_Attack03")],
-    bullets: &[Bullet { at: At::Hit(7), gives: ONE_CONCENTRATION, ..BULLET }],
-    after: &[&BA2],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action {
-    plays: &[play(M1103, "1103008 AM_Attack04")],
-    bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }],
-    after: &[&BA3],
-    ..BASIC_ATTACK
-};
+static BA1: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA1 };
+static BA2: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA2 };
+static BA3: Action =
+    Action { bullets: &[Bullet { at: At::Hit(7), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA3 };
+static BA4: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA4 };
 static BASIC_SWAP_IN: Action = Action {
     plays: &[play(M1103, "1103803 AM_ChangeCharacterAttack02")],
     input: Input::SwapIn,
     cast_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
+    ..ACTION
 };
-const PLUNGE_DEF: Action = Action {
-    plays: &[play(M1103, "1103100 AM_AirAttack")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static MA: Action = PLUNGE_DEF;
-static BA: Action =
-    Action { plays: &[play(M1103, "1103802 AM_Skill01_End")], input: Input::SwapIn, form_of: Some(&MA), ..PLUNGE_DEF };
+static PLUNGE: Action = Action { end_position: Grounded, ..presses::PLUNGE };
+
 const DODGE_BACK: Action = Action {
     input_priority: 0,
     end_skill: Some(15),
@@ -76,7 +57,6 @@ static SUCCESSFUL_DODGE_FORWARD: Action = Action {
     form_of: Some(&SUCCESSFUL_DODGE),
     ..DODGE_BACK
 };
-static DC: Action = Action { plays: &[play(M1103, "1103004 AM_Attack05")], ..ACTION };
 
 static CONCENTRATION_HEALS: Effect = Effect {
     rows: rows(&[buff(1103200014), buff(1103200015), buff(1103200016), buff(1103200017)]),
@@ -91,17 +71,17 @@ fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
     f.revoke_on(f.team(), &CONCENTRATION_HEALS);
     f.apply_on(f.team(), &CONCENTRATION_HEALS, n as i32);
 }
+const ONE_LOOP: &[Play] = &[
+    play(M1103, "1103002 AM_Attack_Hold_Start"),
+    play(M1103, "1103002 AM_Attack_Hold_Loop").during(0, 65),
+    play(M1103, "1103002 AM_Attack_Hold_End").later(64),
+];
 static HA: Action = Action {
-    plays: &[
-        play(M1103, "1103002 AM_Attack_Hold_Start"),
-        play(M1103, "1103002 AM_Attack_Hold_Loop").during(0, 65),
-        play(M1103, "1103002 AM_Attack_Hold_End").later(64),
-    ],
+    plays: ONE_LOOP,
     chain_frame: Some(64),
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
     effect: Effect { on_cast: Some(|f| spend_concentration(f, 400.0, 250.0)), ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::HA
 };
 // static HA_LOOP: Action = Action {
 //     name: named("Destined Promise").note("Loop"),
@@ -132,7 +112,6 @@ static HA: Action = Action {
 //     ..ACTION
 // };
 static EMERGENCY_PLAN: Action = Action {
-    plays: &[play(M1103, "1103101 AM_Skill02")],
     bullets: &[
         Bullet { at: At::Frame(18), element: NONE, kind: NONE, at_hit: HEALS_SELF, ..BULLET },
         Bullet {
@@ -154,8 +133,7 @@ static EMERGENCY_PLAN: Action = Action {
         ],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::EMERGENCY_PLAN
 };
 
 static REMNANT: Action = Action {
@@ -186,9 +164,6 @@ static REMNANT_ENTITIES: Effect = Effect {
     ..BUFF
 };
 static MOMENTARY_UNION: Action = Action {
-    name: named("Momentary Union"),
-    plays: &[UNION],
-    cast_position: Grounded,
     bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }],
     effect: Effect {
         at_cast: &[
@@ -197,16 +172,15 @@ static MOMENTARY_UNION: Action = Action {
         ],
         ..BUFF
     },
-    ..ACTION
+    ..presses::MOMENTARY_UNION
 };
 
 static OVERFLOWING_FROST: Action = Action {
-    plays: &[play(M1103, "1103601 AM_SkillQte")],
     effect: Effect {
         at_cast: &[HEALS_SELF[0], Change { when: Trigger::Held(&S3), gives: &[own(&S3_VERITAS)], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::OVERFLOWING_FROST
 };
 static REJUVENATING_FLOW: Action = Action {
     name: named("Rejuvenating Flow"),

@@ -10,8 +10,21 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LUMINOUS_HYMN, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, OCEANS_GIFT_R5};
 
+presses!(
+    1506,
+    ..PHOEBE_ACTION,
+    tag(1615892223): RING_OF_MIRRORS,
+    tag(-1876550146): STARFLASH_READY,
+    tag(-1812350413): always,
+    tag(672724995): never,
+    tag(37344055): never,
+    tag(-248004880): never,
+    unread("GetDynamicEntity(GetCustomEntityId(EntityId,1)):tag行为状态.逻辑状态.隐身.不被子弹命中"): never,
+    unread("VSize(Conv_VectorDoubleToVector(D_Subtract_VectorVector(D_K2_GetActorLocation(),D_K2_GetActorLocation())))<600"): RING_OF_MIRRORS,
+    unread("D_LineTraceSingleForObjects(D_K2_GetActorLocation(),D_Add_VectorVector(D_K2_GetActorLocation(),EX_6E),[0,1,5],False,0,0,0,True,[1,0,0,1],[0,1,0,1],5)"): never,
+);
+
 const PHOEBE_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..PHOEBE_ACTION };
 
 static ABSOLUTION: Effect = Effect {
     name: "Phoebe: Absolution",
@@ -37,7 +50,7 @@ static REFRACTION_COOLDOWN: Effect =
 static STARFLASH_READY: Effect = Effect {
     name: "Phoebe: Starflash Ready",
     rows: rows(&[buff(1506200113), buff(1506200115)]),
-    lost_at_cast: Trigger::Action(&[&STARFLASH, &STARFLASH_ABSOLUTION, &STARFLASH_CONFESSION, &STARFLASH_S3]),
+    lost_at_cast: Trigger::Action(&[&STARFLASH, &STARFLASH_S3, &STARFLASH_CONFESSION, &STARFLASH_CONFESSION_S3]),
     ..BUFF
 };
 const READIES_STARFLASH: Effect = Effect {
@@ -75,36 +88,10 @@ const WINDS_UP: Trigger = Trigger::Action(&[
     &PLUNGE,
 ]);
 
-static BA1: Action = Action {
-    plays: &[play(M1506, "1506001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&RING_OF_MIRRORS],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, lacks: &[&RING_OF_MIRRORS], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action { plays: &[play(M1506, "1506002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action =
-    Action { plays: &[play(M1506, "1506003 AM_Attack03")], after: &[&BA2], effect: READIES_STARFLASH, ..BASIC_ATTACK };
-static DC: Action =
-    Action { plays: &[play(M1506, "1506031 AM_Move_Attack")], effect: READIES_STARFLASH, ..PHOEBE_ACTION };
-static PLUNGE: Action = Action {
-    plays: &[play(M1506, "1506020 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-const HAS_PRAYER: &[Need] = &[Need::Least(Forte2, 1.0)];
-static HA: Action = Action {
-    plays: &[play(M1506, "1506011 AM_Attack_Hold")],
-    needs: HAS_PRAYER,
-    lacks: &[&WIND_UP, &STARFLASH_READY],
-    cast_position: Grounded,
-    ..PHOEBE_ACTION
-};
+static BA3: Action = Action { effect: READIES_STARFLASH, ..presses::BA3 };
+static DC: Action = Action { effect: READIES_STARFLASH, ..presses::DC };
+static CHAMUELS_STAR3: Action = Action { effect: READIES_STARFLASH, ..presses::CHAMUELS_STAR3 };
+static CHAMUELS_STAR_DC: Action = Action { effect: READIES_STARFLASH, ..presses::CHAMUELS_STAR_DC };
 
 static REFRACTED_HOLY_LIGHT: Action = Action {
     name: named("Ring of Mirrors: Refracted Holy Light"),
@@ -124,40 +111,14 @@ const REFRACTS: Change = Change {
     ..CHANGE
 };
 
-const CHAMUELS_STAR: Action = Action { node: Node::Skill, holds: &[&RING_OF_MIRRORS], ..BASIC_ATTACK };
-static CHAMUELS_STAR1: Action = Action {
-    plays: &[play(M1506, "1506004 AM_Attack01Ex")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..CHAMUELS_STAR
-};
-static CHAMUELS_STAR1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&RING_OF_MIRRORS], ..on_input(&CHAMUELS_STAR1, Input::SwapIn) };
-static CHAMUELS_STAR2: Action =
-    Action { plays: &[play(M1506, "1506005 AM_Attack02Ex")], after: &[&CHAMUELS_STAR1], holds: &[], ..CHAMUELS_STAR };
-static CHAMUELS_STAR3: Action = Action {
-    plays: &[play(M1506, "1506006 AM_Attack03Ex")],
-    after: &[&CHAMUELS_STAR2],
-    holds: &[],
-    effect: READIES_STARFLASH,
-    ..CHAMUELS_STAR
-};
-static CHAMUELS_STAR_DC: Action = Action {
-    plays: &[play(M1506, "1506032 AM_Move_AttackEx")],
-    input_priority: 11,
-    holds: &[&RING_OF_MIRRORS],
-    effect: READIES_STARFLASH,
-    ..PHOEBE_ACTION
-};
-
 static TELEPORT_OPEN: Effect = Effect {
     rows: rows(&[skill(1506101)]),
     duration: Duration::Frames(K1506.stays_open(1506101)),
     lost_at_cast: Trigger::Action(&[&TO_WHERE_LIGHT_SHINES_TELEPORT]),
     ..BUFF
 };
+
 static TO_WHERE_LIGHT_SHINES: Action = Action {
-    plays: &[play(M1506, "1506101 AM_Skill01")],
     bullets: &[Bullet {
         at: At::Frame(K1506.opens(1506101)),
         commit: Some(0),
@@ -167,114 +128,73 @@ static TO_WHERE_LIGHT_SHINES: Action = Action {
         ..BULLET
     }],
     effect: Effect { at_cast: &[Change { gives: &[own(&RING_OF_MIRRORS), own(&RING_RISING)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..PHOEBE_ACTION
+    ..presses::TO_WHERE_LIGHT_SHINES
 };
-static TO_WHERE_LIGHT_SHINES_TELEPORT: Action = Action {
-    name: noted("Teleport"),
-    plays: &[play(M1506, "1506102 AM_Skill05")],
-    input_priority: 1,
-    holds: &[&TELEPORT_OPEN],
-    ..PHOEBE_ACTION
-};
+static TO_WHERE_LIGHT_SHINES_TELEPORT: Action =
+    Action { name: noted("Teleport"), ..presses::TO_WHERE_LIGHT_SHINES_MID_AIR };
 
-const ENTERS_MODE: Action = Action {
-    node: Node::Forte,
-    needs: &[Need::Most(Forte2, 0.0)],
-    lacks: &[&WIND_UP],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }],
-    ..PHOEBE_ACTION
-};
+const ENTERS_MODE: &[Need] = &[Need::Most(Forte2, 0.0)];
+const FRAZZLES: &[Bullet] =
+    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }];
 static ABSOLUTION_LITANY: Action = Action {
-    plays: &[play(M1506, "1506501 AM_Mode1")],
+    needs: ENTERS_MODE,
+    bullets: FRAZZLES,
     effect: Effect { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ENTERS_MODE
+    ..presses::ABSOLUTION_LITANY
 };
 static UTTER_CONFESSION: Action = Action {
-    plays: &[play(M1506, "1506502 AM_Mode2")],
+    needs: ENTERS_MODE,
+    bullets: FRAZZLES,
     effect: Effect { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ENTERS_MODE
+    ..presses::UTTER_CONFESSION
 };
 
-const STARFLASH_DEF: Action = Action {
-    cast_position: Grounded,
-    node: Node::Forte,
-    plays: &[play(M1506, "1506012 AM_Attack_HoldEx1")],
-    casts: &[(Forte2, -30.0)],
-    holds: &[&STARFLASH_READY],
-    lacks: &[&WIND_UP],
-    needs: HAS_PRAYER,
-    ..PHOEBE_ACTION
-};
-static STARFLASH: Action = STARFLASH_DEF;
 const AGAINST_FRAZZLE: Effect = Effect { stats: &[B1506.line(1506200116)], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
-static STARFLASH_ABSOLUTION: Action = Action {
-    name: noted("Absolution"),
-    input_priority: 2,
-    holds: &[&ABSOLUTION, &STARFLASH_READY],
-    casts: &[(Forte2, -15.0)],
-    effect: AGAINST_FRAZZLE,
-    ..STARFLASH_DEF
-};
-const STARFLASH_CONFESSION_DEF: Action = Action {
+static STARFLASH: Action = Action { name: noted("Absolution"), effect: AGAINST_FRAZZLE, ..presses::STARFLASH };
+static STARFLASH_S3: Action =
+    Action { name: noted("S3 Absolution"), effect: AGAINST_FRAZZLE, ..presses::STARFLASH_WITH_ABSOLUTION };
+const CONFESSION_LANDS: Bullet =
+    Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE).n(5)], ..CHANGE }], ..BULLET };
+static STARFLASH_CONFESSION: Action = Action {
     name: noted("Confession"),
-    plays: &[play(M1506, "1506013 AM_Attack_HoldEx2")],
-    input_priority: 1,
-    holds: &[&CONFESSION, &STARFLASH_READY],
-    lacks: &[&WIND_UP, &S3],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE).n(5)], ..CHANGE }], ..BULLET }],
-    ..STARFLASH_DEF
+    bullets: &[Bullet { at: At::Effect(Forte2), ..BULLET }, CONFESSION_LANDS],
+    ..presses::STARFLASH_1506013
 };
-static STARFLASH_CONFESSION: Action = STARFLASH_CONFESSION_DEF;
-const STARFLASH_S3_CONFESSION_DEF: Action = Action {
+static STARFLASH_CONFESSION_S3: Action = Action {
     name: noted("S3 Confession"),
-    plays: &[play(M1506, "1506013 AM_Attack_HoldEx2 共鸣3")],
-    holds: &[&CONFESSION, &S3, &STARFLASH_READY],
-    lacks: &[&WIND_UP],
-    ..STARFLASH_CONFESSION_DEF
+    bullets: STARFLASH_CONFESSION.bullets,
+    ..presses::STARFLASH_1506013_WITH_S3
 };
-static STARFLASH_S3: Action = STARFLASH_S3_CONFESSION_DEF;
 static STARFLASH_RESOLVER: Action = Action {
     name: named("Starflash Resolver"),
     resolve: Some(|f, _| {
+        let s3 = f.is_held(&S3);
         Some(if f.is_held(&ABSOLUTION) {
-            &STARFLASH_ABSOLUTION
-        } else if !f.is_held(&CONFESSION) {
-            &STARFLASH
-        } else if f.is_held(&S3) {
-            &STARFLASH_S3
+            if s3 { &STARFLASH_S3 } else { &STARFLASH }
+        } else if s3 {
+            &STARFLASH_CONFESSION_S3
         } else {
             &STARFLASH_CONFESSION
         })
     }),
     ..ACTION
 };
-const FREE: &[(Kind, f64)] = &[(Forte2, 0.0)];
 static FREE_STARFLASH_ABSOLUTION: Action = Action {
     name: named("Forte Heavy - Starflash").note("Ring of Mirrors, Absolution"),
+    form_of: None,
     input: Input::None,
     cast: Cast::None,
-    casts: FREE,
     effect: AGAINST_FRAZZLE,
-    ..STARFLASH_DEF
+    bullets: &[],
+    ..presses::STARFLASH_WITH_ABSOLUTION
 };
 static FREE_STARFLASH_CONFESSION: Action = Action {
-    name: named("Forte Heavy - Starflash").note("Ring of Mirrors, Confession"),
-    input: Input::None,
-    cast: Cast::None,
-    casts: FREE,
-    effect: BUFF,
-    ..STARFLASH_CONFESSION_DEF
-};
-static FREE_STARFLASH_S3: Action = Action {
     name: named("Forte Heavy - Starflash").note("Ring of Mirrors, S3 Confession"),
+    form_of: None,
     input: Input::None,
     cast: Cast::None,
-    casts: FREE,
-    effect: BUFF,
-    ..STARFLASH_S3_CONFESSION_DEF
+    bullets: &[CONFESSION_LANDS],
+    ..presses::STARFLASH_1506013_WITH_S3
 };
 
 const DAWN_HIT: Bullet = Bullet {
@@ -289,44 +209,37 @@ const DAWN_HIT: Bullet = Bullet {
 };
 const DAWN_ABSOLUTION_S1_HIT: Hit = play(M1506, "bullet 1506202005").hits[0];
 const DAWN_CONFESSION_S1_HIT: Hit = play(M1506, "bullet 1506202006").hits[0];
-static DAWN_COOLDOWN: Cooldown = K1506.cooldown(1506200);
-const DAWN_OF_ENLIGHTENMENT_DEF: Action = Action {
-    plays: &[play(M1506, "1506200 AM_Burst")],
-    cast_position: Grounded,
-    bullets: &[DAWN_HIT],
-    shared_cooldown: Some(&DAWN_COOLDOWN),
-    ..PHOEBE_ACTION
-};
-static DAWN: Action = DAWN_OF_ENLIGHTENMENT_DEF;
+static DAWN_OF_ENLIGHTENMENT: Action = Action { bullets: &[DAWN_HIT], ..presses::DAWN_OF_ENLIGHTENMENT };
 static DAWN_OF_ENLIGHTENMENT_ABSOLUTION: Action = Action {
     name: noted("Absolution"),
-    plays: &[play(M1506, "1506200 AM_Burst 65bec1d9")],
     input_priority: 2,
-    holds: &[&ABSOLUTION],
     lacks: &[&S1],
-    ..DAWN_OF_ENLIGHTENMENT_DEF
+    bullets: &[DAWN_HIT],
+    ..presses::DAWN_OF_ENLIGHTENMENT_WITH_ABSOLUTION
 };
 static DAWN_OF_ENLIGHTENMENT_ABSOLUTION_S1: Action = Action {
     name: noted("Absolution S1"),
-    plays: &[play(M1506, "1506200 AM_Burst 65bec1d9")],
     input_priority: 2,
     holds: &[&ABSOLUTION, &S1],
     bullets: &[Bullet { mv: Some(DAWN_ABSOLUTION_S1_HIT.mv), gives: DAWN_ABSOLUTION_S1_HIT.gives, ..DAWN_HIT }],
-    ..DAWN_OF_ENLIGHTENMENT_DEF
+    ..presses::DAWN_OF_ENLIGHTENMENT_WITH_ABSOLUTION
 };
 static DAWN_OF_ENLIGHTENMENT_CONFESSION: Action = Action {
     name: noted("Confession"),
+    form_of: Some(&DAWN_OF_ENLIGHTENMENT),
     input_priority: 1,
     holds: &[&CONFESSION],
     lacks: &[&S1],
-    ..DAWN_OF_ENLIGHTENMENT_DEF
+    bullets: &[DAWN_HIT],
+    ..presses::DAWN_OF_ENLIGHTENMENT
 };
 static DAWN_CONFESSION_S1: Action = Action {
     name: noted("Confession S1"),
+    form_of: Some(&DAWN_OF_ENLIGHTENMENT),
     input_priority: 1,
     holds: &[&CONFESSION, &S1],
     bullets: &[Bullet { mv: Some(DAWN_CONFESSION_S1_HIT.mv), gives: DAWN_CONFESSION_S1_HIT.gives, ..DAWN_HIT }],
-    ..DAWN_OF_ENLIGHTENMENT_DEF
+    ..presses::DAWN_OF_ENLIGHTENMENT
 };
 static DAWN_RESOLVER: Action = Action {
     name: named("Liberation Resolver"),
@@ -338,7 +251,7 @@ static DAWN_RESOLVER: Action = Action {
         Some(if f.is_held(&ABSOLUTION) {
             if s1 { &DAWN_OF_ENLIGHTENMENT_ABSOLUTION_S1 } else { &DAWN_OF_ENLIGHTENMENT_ABSOLUTION }
         } else if !f.is_held(&CONFESSION) {
-            &DAWN
+            &DAWN_OF_ENLIGHTENMENT
         } else if s1 {
             &DAWN_CONFESSION_S1
         } else {
@@ -348,7 +261,6 @@ static DAWN_RESOLVER: Action = Action {
     ..ACTION
 };
 
-static GOLDEN_GRACE: Action = Action { plays: &[play(M1506, "1506300 AM_SkillQte")], ..PHOEBE_ACTION };
 static ATTENTIVE_HEART: Action = Action {
     name: named("Attentive Heart"),
     input: Input::SwapOut,
@@ -401,13 +313,7 @@ static SILENT_PRAYER_S2: Effect = Effect {
 
 static S1: Effect = Effect { name: "Phoebe S1: Warm Light and Bedside Wishes", ..PIECE };
 static S2: Effect = Effect { name: "Phoebe S2: A Boat Adrift in Tears", ..PIECE };
-static S3: Effect = Effect {
-    name: "Phoebe S3: Daisy Wreaths and Dreams",
-    rows: rows(&[buff(1506000050)]),
-    stats: &[(MulMv, 91.0, ANY)],
-    when: Trigger::Action(&[&STARFLASH_ABSOLUTION, &FREE_STARFLASH_ABSOLUTION]),
-    ..PIECE
-};
+static S3: Effect = Effect { name: "Phoebe S3: Daisy Wreaths and Dreams", rows: rows(&[buff(1506000050)]), ..PIECE };
 static RINGING_BELLS: Effect = Effect { name: "Phoebe S4: Ringing Bells on Wings Aloft", ..B1506.buff(1506000061) };
 static S4: Effect = Effect {
     name: "Phoebe S4: Ringing Bells on Wings Aloft",
@@ -449,13 +355,7 @@ static S6: Effect = Effect {
             return;
         }
         f.apply(&WHISPERING_CHIRPS, 1);
-        f.queue(if f.is_held(&ABSOLUTION) {
-            &FREE_STARFLASH_ABSOLUTION
-        } else if f.is_held(&S3) {
-            &FREE_STARFLASH_S3
-        } else {
-            &FREE_STARFLASH_CONFESSION
-        });
+        f.queue(if f.is_held(&ABSOLUTION) { &FREE_STARFLASH_ABSOLUTION } else { &FREE_STARFLASH_CONFESSION });
     }),
     ..PIECE
 };

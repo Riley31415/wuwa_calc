@@ -18,13 +18,16 @@ use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 const JIYAN_ACTION: Action = Action { renames: &[(Forte1, Kind::None), (Forte2, Forte1)], ..ACTION };
 presses!(1404, above(1000): never, tag(383114877): never, tag(38843642): never, tag(408926366): never, ..JIYAN_ACTION);
 
-const LONE_LANCE: Play = play(M1404, "1404100 AM_attack6");
-const SLASH: Play = play(M1404, "1404100 AM_attack6_1").alone();
-const STRIKE: Play = play(M1404, "1404100 AM_attack6_2").alone();
-static HA: Action = Action { plays: &[LONE_LANCE], in_window: true, ..presses::HA };
-static ABYSSAL_SLASH: Action = Action { plays: &[SLASH], input: Input::Auto, after: &[&HA], ..JIYAN_ACTION };
-static WINDBORNE_STRIKE: Action =
-    Action { plays: &[STRIKE], input_priority: 1, after: &[&HA], end_position: Midair, ..JIYAN_ACTION };
+static HA: Action = Action { plays: &[play(M1404, "1404100 AM_attack6")], in_window: true, ..presses::HA };
+static ABYSSAL_SLASH: Action =
+    Action { plays: &[play(M1404, "1404100 AM_attack6_1").alone()], input: Input::Auto, after: &[&HA], ..JIYAN_ACTION };
+static WINDBORNE_STRIKE: Action = Action {
+    plays: &[play(M1404, "1404100 AM_attack6_2").alone()],
+    input_priority: 1,
+    after: &[&HA],
+    end_position: Midair,
+    ..JIYAN_ACTION
+};
 static PLUNGE: Action = Action { input_priority: 0, ..presses::PLUNGE };
 static FOLLOW_UP: Action = Action { name: named("Lone Lance Plunge").note("Follow-Up"), ..presses::FOLLOW_UP };
 
@@ -64,14 +67,6 @@ static FINALE: Action = Action {
     bullets: &[Bullet { at: At::Effect(Forte2), ..BULLET }],
     effect: ENTERS_QINGLOONG_MODE,
     ..presses::FINALE
-};
-
-static LANCE_OF_QINGLOONG1_AFTER_DODGE: Action = Action {
-    cast: Cast::DodgeCounter,
-    subcast: Cast::Heavy,
-    after_casts: &[],
-    input_priority: 11,
-    ..presses::LANCE_OF_QINGLOONG1_AFTER_DODGE
 };
 
 static TACTICAL_STRIKE: Action = Action { end_position: Grounded, ..presses::TACTICAL_STRIKE };

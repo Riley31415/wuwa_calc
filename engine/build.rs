@@ -136,6 +136,24 @@ fn play(name: &str, m: &Value) -> String {
     )
 }
 
+// Each `all` a play takes later than its cast as what the gauge can hold: a bar goes no lower than empty.
+fn with_amounts(mut plays: Tables) -> Tables {
+    let caps = data("resonators.json");
+    for (id, plays) in &mut plays {
+        for (key, play) in plays.as_object_mut().unwrap() {
+            for (gauge, rows) in play.get_mut("effects").and_then(Value::as_object_mut).into_iter().flatten() {
+                for amount in
+                    rows.as_array_mut().unwrap().iter_mut().filter_map(|row| row.get_mut(1)).filter(|n| *n == "all")
+                {
+                    let nth = gauge.strip_prefix("forte").and_then(|nth| nth.parse::<usize>().ok());
+                    let cap = nth.and_then(|nth| caps[&*id]["forte"][nth - 1].as_f64()).filter(|cap| *cap > 0.0);
+                    *amount = (-cap.unwrap_or_else(|| panic!("{id} {key}: all of {gauge}, which has no most"))).into();
+                }
+            }
+        }
+    }
+    plays
+}
 // Each play with what `extract/data/names/` calls it, or its skill.
 fn with_names(mut plays: Tables) -> Tables {
     let names: std::collections::HashMap<String, Value> = resonators("names").into_iter().collect();
@@ -392,12 +410,12 @@ fn made(id: &str, kit: &Kit, caps: &Value) -> (Vec<String>, Vec<String>) {
         if maker.is_the_kits(&made) && !is_built {
             continue;
         }
-        let Made { handle, code, unsaid, is_form, .. } = made;
+        let Made { handle, code, unsaid, root, .. } = made;
         let is_static = unsaid.is_empty() && !is_built;
         if !unsaid.is_empty() {
             writeln!(out, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
         }
-        if is_form && !is_static {
+        if root.is_some() && !is_static {
             writeln!(out, "// {handle}: Action = Action {{ {code} }}").unwrap();
             continue;
         }
@@ -416,7 +434,7 @@ fn made(id: &str, kit: &Kit, caps: &Value) -> (Vec<String>, Vec<String>) {
 fn main() {
     sources();
     kits();
-    tables(with_names(resonators("actions")), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
+    tables(with_names(with_amounts(resonators("actions"))), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
     tables(resonators("actions"), "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
     tables([resonators("buffs"), gear("rows")].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
     tables(resonators("bullets"), "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);

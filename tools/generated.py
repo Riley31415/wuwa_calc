@@ -1,12 +1,12 @@
 """Holds each press of the kits against the one that build.rs makes of the data (docs/engine/data.md # presses): what a kit gains by
 `presses!`, and what its mover has to say or settle.
 
-    python -I extract/engine/generated.py count [--top N]        # presses whole and not over all kits, and what stops the rest
-    python -I extract/engine/generated.py list [id ...]          # by kit: the joins to say, and every difference (kit / game). no id: with
+    python -I tools/generated.py count [--top N]        # presses whole and not over all kits, and what stops the rest
+    python -I tools/generated.py list [id ...]          # by kit: the joins to say, and every difference (kit / game). no id: with
                                                                  # the ranking, the kits already moved left out
-    python -I extract/engine/generated.py compare <before> <after> [id ...]   # two answers of the `kits` command, field by field: what
+    python -I tools/generated.py compare <before> <after> [id ...]   # two answers of the `kits` command, field by field: what
                                                                  # moving a kit changed. `made` is what a fight plays
-    python -I extract/engine/generated.py clean                  # deletes the copy and its build
+    python -I tools/generated.py clean                  # deletes the copy and its build
 
 `count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
 folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default 4). They print, and write
@@ -23,7 +23,7 @@ import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_generated" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
 
 
@@ -44,7 +44,7 @@ def make(to):
     for file in sorted((root / "src/resonators").glob("*/*.rs")):
         text = file.read_text(encoding="utf-8")
         got = re.search(r"resonator!\((\d+)", text)
-        played = Counter(re.findall(r"\bM(\d{4,5})\b|presses!\((\d{4,5})", text))
+        played = Counter(re.findall(r"\bM(\d{4,5})\b|presses!\(\s*(\d{4,5})", text))
         if not played or not got: continue
         own = "".join(max(played, key=played.get))
         if not (to / f"extract/data/inputs/{own}.json").exists(): continue
@@ -55,7 +55,7 @@ def make(to):
     for file in (root / "src/resonators").rglob("mod.rs"):
         file.write_text(re.sub(r"^mod ", "pub(crate) mod ", file.read_text(encoding="utf-8"), flags=re.M), encoding="utf-8", newline="\n")
     swap(root / "build.rs",
-        ("        let mut actions = of(\"Action\", |_| true);", "        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + text.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../extract/data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, &text, &resonators[data_id][\"forte\"]);\n        }\n        let mut actions = of(\"Action\", |_| true);"),
+        ("        let mut actions = of(\"Action\", |_| true);", "        let bare: String = text.split_whitespace().collect();\n        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + bare.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../extract/data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, &text, &resonators[data_id][\"forte\"]);\n        }\n        let mut actions = of(\"Action\", |_| true);"),
         ("fn main() {", '''fn counted(id: &str, text: &str, caps: &Value) {
     let mut code = String::new();
     for part in text.split("/*") {
@@ -362,7 +362,7 @@ def section(id, kit):
 def listed(kits, ids):
     moved = set()
     for file in (ROOT / "engine/src/resonators").glob("*/*.rs"):
-        moved |= set(re.findall(r"^presses!\((\d+)", file.read_text(encoding="utf-8"), re.M))
+        moved |= set(re.findall(r"^presses!\(\s*(\d+)", file.read_text(encoding="utf-8"), re.M))
     wanted = [id for id, kit in kits.items() if kit["counted"] and (id in ids if ids else id not in moved)]
     made = sorted((section(id, kits[id]) for id in wanted), key=lambda of: of[1][:3], reverse=True)
     if not ids:

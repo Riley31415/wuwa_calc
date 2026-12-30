@@ -62,7 +62,14 @@ const ONE_STANDS: &[Change] = &[Change {
     ..CHANGE
 }];
 
-presses!(1105, tag(-872281383): never);
+presses!(
+    1105,
+    tag(-872281383): never,
+    tag(-953726462): never,
+    skill(1105113): never,
+    unread("获取黑板Int.3==0"): never,
+    unread("GetEntityEnable(获取黑板Int.3)"): PHANTASMIC_IMPRINT,
+);
 
 static BA2_1105007: Action = Action { name: named("Dimming Brush"), ..presses::BA2_1105007 };
 static PLUNGE: Action = Action {
@@ -82,69 +89,38 @@ static MANIFESTATION_MID_AIR: Action = Action {
     form_of: Some(&MANIFESTATION),
     ..presses::MANIFESTATION_MID_AIR
 };
-const IMPRINT_SKILL: Action = Action { node: Node::Forte, holds: &[&PHANTASMIC_IMPRINT], ..ACTION };
-const DELIGHT_STACK: Effect = Effect { rows: rows(&[buff(1105120001)]), duration: B1105.lasts(1105120001), ..BUFF };
-// Held at one stack or more, and at two.
-static PAINTERS_DELIGHT: [Effect; 2] = [DELIGHT_STACK, DELIGHT_STACK];
-const STROKE: Action = Action {
-    name: named("Stroke of Genius"),
-    end_position: Grounded,
-    effect: Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0])], ..CHANGE }], ..BUFF },
-    input_priority: 1,
-    ..IMPRINT_SKILL
-};
-static STROKE_OF_GENIUS: Action =
-    Action { plays: &[play(M1105, "1105110 AM_Skill03")], cast_position: Grounded, ..STROKE };
+static PAINTERS_DELIGHT: Effect =
+    Effect { rows: rows(&[buff(1105120001)]), max_stacks: 2, duration: B1105.lasts(1105120001), ..BUFF };
+const ADDS_DELIGHT: Effect = Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT)], ..CHANGE }], ..BUFF };
+static STROKE_OF_GENIUS: Action = Action { effect: ADDS_DELIGHT, ..presses::STROKE_OF_GENIUS };
 static STROKE_OF_GENIUS_MID_AIR: Action = Action {
-    name: named("Stroke of Genius").note("Mid-Air"),
-    plays: &[play(M1105, "1105120 AM_Skill03_Air")],
-    cast_position: Midair,
+    name: noted("Mid-Air"),
+    effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
-    ..STROKE
-};
-const SECOND_STROKE: Action = Action {
-    input_priority: 2,
-    holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[0]],
-    effect: Effect {
-        at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT[0]), own(&PAINTERS_DELIGHT[1])], ..CHANGE }],
-        ..BUFF
-    },
-    form_of: Some(&STROKE_OF_GENIUS),
-    ..STROKE
+    end_position: Grounded,
+    ..presses::STROKE_OF_GENIUS_MID_AIR
 };
 static STROKE_OF_GENIUS_PAINTERS_DELIGHT: Action = Action {
     name: noted("Painter's Delight"),
-    plays: &[play(M1105, "1105111 AM_Skill04")],
-    cast_position: Grounded,
-    ..SECOND_STROKE
+    effect: ADDS_DELIGHT,
+    form_of: Some(&STROKE_OF_GENIUS),
+    ..presses::STROKE_OF_GENIUS_1105111
 };
 static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
     name: noted("Mid-Air, Painter's Delight"),
-    plays: &[play(M1105, "1105121 AM_Skill04_Air")],
-    cast_position: Midair,
-    ..SECOND_STROKE
+    effect: ADDS_DELIGHT,
+    form_of: Some(&STROKE_OF_GENIUS),
+    end_position: Grounded,
+    ..presses::STROKE_OF_GENIUS_1105121
 };
-const ZENITH: Action = Action {
-    input_priority: 3,
-    holds: &[&PHANTASMIC_IMPRINT, &PAINTERS_DELIGHT[1]],
-    effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&PAINTERS_DELIGHT[0]), own(&PAINTERS_DELIGHT[1])],
-            gives: &[own(&IVORY_HERALD)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
-    ..IMPRINT_SKILL
-};
-static CREATIONS_ZENITH: Action =
-    Action { plays: &[play(M1105, "1105112 AM_Skill05")], cast_position: Grounded, ..ZENITH };
+const SPENDS_DELIGHT: Effect =
+    Effect { at_cast: &[Change { takes: &[own(&PAINTERS_DELIGHT)], gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF };
+static CREATIONS_ZENITH: Action = Action { effect: SPENDS_DELIGHT, ..presses::CREATIONS_ZENITH };
 static CREATIONS_ZENITH_MID_AIR: Action = Action {
     name: noted("Mid-Air"),
-    plays: &[play(M1105, "1105122 AM_Skill05_Air")],
-    cast_position: Midair,
+    effect: SPENDS_DELIGHT,
     form_of: Some(&CREATIONS_ZENITH),
-    ..ZENITH
+    ..presses::CREATIONS_ZENITH_1105122
 };
 static CONJURATION: Action =
     Action { bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)], ..presses::CONJURATION };

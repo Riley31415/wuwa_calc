@@ -6,18 +6,20 @@ every team plays its rotation on a frame clock, and a search picks each team's b
 The engine, kits and solver are Rust: they solve every team ahead of time, and run as WASM on the pages for the rest.
 The pages are plain TypeScript with no framework and no runtime dependencies.
 
+The game's data is in the repo, so all of it builds, tests and serves from a clone. What writes that data from the game, the data export, is
+not public; `docs/` names its tools and docs by their path in it (`calc_export/`, `docs/calc/`).
+
 ## Layout
 
 | path | what it holds |
 | --- | --- |
 | `engine/` | the engine, kits, gear and solver |
-| `extract/` | what reads the game through wuwa_extract: `engine/` writes `data/` and checks the kits against it, `banners/` makes the resonators' art, `look.py` looks one thing up |
-| `extract/data/` | game data written by `extract/engine/`, never by hand: `resonators.json`, and by resonator id their `actions/`, `buffs/`, `passives/`, `bullets/`, `inputs/`, `tags/` and `names/`; echoes, sonatas and weapons in `gear/` |
+| `extract/data/` | game data, written by the data export and never by hand: `resonators.json`, and by resonator id their `actions/`, `buffs/`, `passives/`, `bullets/`, `inputs/`, `tags/` and `names/`; echoes, sonatas and weapons in `gear/` |
 | `web/src/` | the pages and the UI they share |
 | `web/build/` | source checks, the line wrapper, and what makes and checks `web/dist/` |
 | `web/kept/` | each team's solves from the last precompute, to use again: not in git |
 | `web/dist/` | everything built, and the dev server's `logs/`: not in git |
-| `tools/` | the dev server, what a change moves in the solves (`solves.py`) and internal tools |
+| `tools/` | the dev server, what a change moves in the solves (`solves.py`), the kits against the presses the data makes (`generated.py`), the resonators' previews and test page (`banners/`) and internal tools |
 | `assets/` | `webp/` is what the site serves, `raw/` the originals |
 
 ## Docs
@@ -42,10 +44,10 @@ The pages are plain TypeScript with no framework and no runtime dependencies.
 | [site.md](docs/site.md) | building or publishing the site, adding a page |
 | [assets.md](docs/assets.md) | adding or changing an icon, a gif or a font |
 | [banners.md](docs/banners.md) | adding or changing a resonator's art |
-| [extract/actions.md](docs/extract/actions.md) | writing `extract/data/actions/` again, or reading what `check.py` says of a kit's frames |
-| [extract/inputs.md](docs/extract/inputs.md) | writing `extract/data/inputs/` or `tags/`, or reading what `inputcheck.py` says of a kit's inputs and conditions |
-| [extract/names.md](docs/extract/names.md) | writing `extract/data/names/`, or asking where a press's name or handle is from |
-| [extract/gear.md](docs/extract/gear.md) | writing `extract/data/gear/` or `buffs/` again, or having a row read a new way |
+| [extract/actions.md](docs/extract/actions.md) | reading `extract/data/actions/`, `bullets/` or `resonators.json`, or asking what of a play is left to the kit |
+| [extract/inputs.md](docs/extract/inputs.md) | reading `extract/data/inputs/` or `tags/`, or asking how the game takes a press |
+| [extract/names.md](docs/extract/names.md) | reading `extract/data/names/`, or asking what a note or a handle says |
+| [extract/gear.md](docs/extract/gear.md) | reading `extract/data/gear/`, `buffs/` or `passives/` |
 | [agents.md](docs/agents.md) | briefing an agent or working as one: looking the game up, measuring what a change moves, scratch and load |
 | [pending.md](docs/pending.md) | picking up the move to data-made kits: what is done but not merged, what is next, what is open |
 

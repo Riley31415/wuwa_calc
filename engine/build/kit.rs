@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
@@ -15,7 +15,9 @@ pub enum Join {
     Never,
     Always,
     Effect(String),
-    Need(String, f64),
+    // So much of a bar or more, or no more than so much.
+    Least(String, f64),
+    Most(String, f64),
 }
 #[derive(Default)]
 pub struct Kit {
@@ -102,9 +104,11 @@ impl Kit {
         let join = match to.as_str() {
             "never" => Join::Never,
             "always" => Join::Always,
-            need if need.starts_with("Need::Least(") => {
-                let (bar, least) = need["Need::Least(".len()..].trim_end_matches(')').split_once(',').unwrap();
-                Join::Need(bar.into(), least.parse().unwrap())
+            need if need.starts_with("Need::") => {
+                let (word, of) = need["Need::".len()..].trim_end_matches(')').split_once('(').unwrap();
+                let (bar, amount) = of.split_once(',').unwrap();
+                let amount = amount.parse().unwrap();
+                if word == "Most" { Join::Most(bar.into(), amount) } else { Join::Least(bar.into(), amount) }
             }
             effect => Join::Effect(effect.into()),
         };
@@ -123,14 +127,11 @@ impl Kit {
     fn field(&self, of: &Item, name: &str) -> Option<Vec<TokenTree>> {
         of.field(name).or_else(|| self.field(self.item(&of.base()?)?, name))
     }
-    // The presses of the kit that play each skill, but for forms on another button.
-    pub fn plays(&self) -> Vec<(i64, &str)> {
-        let skills = |item: &Item| -> HashSet<i64> {
-            let literals = self.field(item, "plays").map(|plays| literals(&plays)).unwrap_or_default();
-            literals.iter().filter_map(|key| key.split(' ').next()?.parse().ok()).collect()
-        };
+    // The presses of the kit by the keys of what they play, but for forms on another button.
+    pub fn plays(&self) -> Vec<(String, &str)> {
+        let keys = |item: &Item| self.field(item, "plays").map(|plays| played(&plays)).unwrap_or_default();
         let presses = self.items.iter().filter(|item| item.is_static && item.kind == "Action");
-        presses.flat_map(|item| skills(item).into_iter().map(|skill| (skill, item.name.as_str()))).collect()
+        presses.flat_map(|item| keys(item).into_iter().map(|key| (key, item.name.as_str()))).collect()
     }
     // Whether a press is a form of one of these others.
     pub fn is_form(&self, name: &str, of: &[String]) -> bool {
@@ -199,6 +200,11 @@ impl Kit {
         let to = pairs.into_iter().find(|(from, _)| *from == gauge).map(|(_, to)| to.trim_start_matches("Kind::"));
         to.unwrap_or(gauge).into()
     }
+}
+// The keys of a list of plays, less those that stand apart from the press.
+fn played(plays: &[TokenTree]) -> Vec<String> {
+    let list = group(plays.last(), Delimiter::Bracket).unwrap_or(plays.to_vec());
+    list.split(|tree| is(tree, ',')).filter(|play| !text(play).contains(".apart()")).flat_map(literals).collect()
 }
 fn literals(of: &[TokenTree]) -> Vec<String> {
     let of_tree = |tree: &TokenTree| match tree {

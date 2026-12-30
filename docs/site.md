@@ -21,9 +21,18 @@ port ends.
 
 - logs: type errors in `web/dist/logs/tsc.log`, the bundler's in `web/dist/logs/esbuild.log`, the assets' in
   `web/dist/logs/assets.log`, the Rust's in `engine/target/cargo.log`
-- it rebuilds the WASM whenever `engine/` or `extract/data/` changes, with the `quick` profile: 5 to 10 seconds from save to
-  page, after a first build of about a minute. the solves it serves are those of the last precompute; without one the
-  pages solve their teams themselves
+- nothing in it runs by the clock: Windows tells it of a change in the folders a page or the WASM is made from, never in
+  `engine/target/`, whose thousands of files a build writes. a new source folder goes in its `WATCHED`. esbuild is run
+  once for a change, as its own `--watch` scans all day
+- it rebuilds the WASM, with the `quick` profile, when `engine/` or `extract/data/` has changed, has then been still for a
+  moment, and a page is open in front (it asks for its reload stamp all the time; a hidden tab asks too seldom to count).
+  with none open it says in its output that a build is owed, and does it when one is: agents can save kits all day at no
+  cost. about ten seconds from save to page, the first build longer
+- the WASM's build, `tsc` and the assets run under `tools/quiet.py`, the WASM's on one core: a build after a small edit
+  takes as long there as on two
+- the solves it serves are those of the last precompute; without one the pages solve their teams themselves
+- the banner test page (`tools/banners/animtest.html`) can show a set's full-size textures where the server finds the data export
+  (`docs/agents.md` # looking the game up). without it the server says so as it starts, and all else is the same
 - the pages have to be served, not opened off disk: browsers block module imports on `file://`
 - use `127.0.0.1` rather than `localhost`: the server binds IPv4 only, and on Windows `localhost` tries IPv6 first and
   stalls on every connection

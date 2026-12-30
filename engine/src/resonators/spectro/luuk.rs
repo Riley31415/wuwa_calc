@@ -8,10 +8,15 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::DAYBREAKERS_SPINE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
-const DISSECTION: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
-const RESECTION: Action = Action { input_priority: 0, ..DISSECTION };
-const AUREOLE_OF_EXECUTION: Action = Action { input_priority: 1, ..ACTION };
+presses!(
+    1510,
+    tag(1032197830): never,
+    tag(42678697): never,
+    tag(1395642524): never,
+    tag(1988523871): never,
+    tag(1524936646): never,
+    tag(615330790): always,
+);
 
 const UNTIL_SWAP: Effect = Effect { lost_on_swap: true, ..BUFF };
 static BREACH_NEXT: Effect = Effect {
@@ -70,125 +75,62 @@ const ARM_AUREOLE: &[Change] = &[
 ];
 const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
 
-static BA1: Action =
-    Action { plays: &[play(M1510, "1510001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1510, "1510002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1510, "1510003 AM_Attack03")], after: &[&BA2, &DC], ..BASIC_ATTACK };
-static BA4: Action = Action {
-    plays: &[play(M1510, "1510004 AM_Attack04")],
-    after: &[&BA3],
-    effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
-    ..BASIC_ATTACK
-};
-static HA: Action =
-    Action { plays: &[play(M1510, "1510010 AM_AttackL")], cast_position: Grounded, end_position: Midair, ..ACTION };
-static DC: Action =
-    Action { plays: &[play(M1510, "1510504 AM_Attack02_DodgeAttack")], cast_position: Grounded, ..ACTION };
-static DC_MID_AIR: Action = Action {
-    name: noted("Mid-Air"),
-    plays: &[play(M1510, "1510504 AM_Skill01_Normal_DodgeAttack")],
-    cast_position: Midair,
-    ..ACTION
-};
+static BA4: Action = Action { effect: Effect { at_cast: ARM_AUREOLE, ..BUFF }, ..presses::BA4 };
+static DC: Action = Action { cast_position: Grounded, ..presses::DC };
+const COUNTER_IN_THE_AIR: Play = play(M1510, "1510504 AM_Skill01_Normal_DodgeAttack midair");
+static DC_MID_AIR: Action =
+    Action { name: noted("Mid-Air"), plays: &[COUNTER_IN_THE_AIR], input_priority: 3, cast_position: Midair, ..ACTION };
 
-static MA1: Action = Action {
-    plays: &[play(M1510, "1510101 AM_Weapon01_Attack01")],
-    lacks: &[&IMPALE_READY],
-    input_priority: 0,
-    ..DISSECTION
-};
-static DISSECTION2: Action = Action {
-    plays: &[play(M1510, "1510102 AM_Weapon01_Attack02_Start")],
-    after: &[&MA1, &BEFORE_INJECTION_OF_DAWN],
-    ..DISSECTION
-};
-static DISSECTION2_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&DISSECTION2, Input::SwapIn) };
 static DISSECTION3: Action = Action {
-    plays: &[play(M1510, "1510103 AM_Weapon01_Attack03 ca655b52")],
-    after: &[&DISSECTION2, &RESECTION2],
     effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
-    ..DISSECTION
-};
-static RESECTION2: Action = Action {
-    plays: &[play(M1510, "1510111 AM_Weapon02_Attack01")],
-    after: &[&MA1, &BEFORE_INJECTION_OF_DAWN],
-    effect: STRAIN,
-    ..RESECTION
-};
-static RESECTION3: Action = Action {
-    plays: &[play(M1510, "1510112 AM_Weapon02_Attack02")],
     after: &[&DISSECTION2, &RESECTION2],
+    input_priority: 1,
+    ..presses::DISSECTION3
+};
+static RESECTION2: Action = Action { effect: STRAIN, ..presses::RESECTION2 };
+static RESECTION3: Action = Action {
     effect: Effect { at_cast: ARM_AUREOLE, ..STRAIN },
-    ..RESECTION
+    cast_position: Midair,
+    after: &[&DISSECTION2, &RESECTION2],
+    after_casts: &[],
+    ..presses::RESECTION3
 };
-static PLUNGE: Action = Action {
-    name: named("Such is Light Plunge"),
-    plays: &[play(M1510, "1510401 AM_AirAttack_End midair")],
-    after: &[&DISSECTION3, &RESECTION3],
-    end_position: Grounded,
-    ..DISSECTION
-};
-static PLUNGE_HOLD: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::BasicHold) };
+static PLUNGE: Action =
+    Action { name: named("Such is Light Plunge"), after: &[&DISSECTION3, &RESECTION3], ..presses::MA4 };
 const MIDAIR_CYCLE: &[&Action] = &[&MA1, &DISSECTION2, &DISSECTION3, &RESECTION2, &RESECTION3];
 
 static GOLDEN_REFLUX_COOLDOWN: Cooldown =
     Cooldown { upgrade: Some((&S5, Time::frames(60 * 6), 3)), ..K1510.cooldown(1510601) };
-static GOLDEN_REFLUX: Action = Action {
-    plays: &[play(M1510, "1510601 AM_Skill01_Normal")],
-    shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN),
-    end_position: Midair,
-    effect: STRAIN,
-    ..ACTION
-};
+static GOLDEN_REFLUX: Action =
+    Action { shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN), effect: STRAIN, ..presses::GOLDEN_REFLUX };
 static RING: Action = Action {
-    input: Input::Skill,
-    plays: &[play(M1510, "1510104 AM_Weapon02_Skill01_Start")],
-    holds: &[&RING_READY],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&ENDNOTES), own(&BREACH_NEXT), own(&IMPALE_READY)], ..CHANGE }],
         ..STRAIN
     },
-    input_priority: 3,
-    ..AUREOLE_OF_EXECUTION
+    ..presses::RING
 };
 static BREACH: Action = Action {
-    plays: &[play(M1510, "1510204 AM_Weapon01_Skill01")],
-    holds: &[&BREACH_READY],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&ENDNOTES), own(&GLARE_NEXT), own(&IMPALE_READY)], ..CHANGE }],
         ..STRAIN
     },
-    input_priority: 2,
-    ..AUREOLE_OF_EXECUTION
+    ..presses::BREACH
 };
+const GLARE_THROWN: Play = play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1);
 static GLARE: Action = Action {
-    plays: &[play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1)],
-    holds: &[&GLARE_READY],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&GAVEL_READY)], ..CHANGE }], ..BULLET }],
+    plays: &[GLARE_THROWN],
     effect: Effect { at_cast: &[Change { gives: &[own(&ENDNOTES)], ..CHANGE }], ..STRAIN },
-    ..AUREOLE_OF_EXECUTION
-};
-static GOLDEN_IMPALE: Action = Action {
-    plays: &[play(M1510, "1510602 AM_Skill01_Normal")],
-    node: Node::Skill,
-    input_priority: 9,
-    holds: &[&IMPALE_READY],
-    ..ACTION
+    ..presses::GLARE
 };
 static GAVEL_OF_EARTHSHAKER: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1510, "1510305 AM_Weapon01_Attack04_End midair")],
-    input_priority: 11,
-    cast_position: Midair,
-    end_position: Grounded,
-    holds: &[&GAVEL_READY],
     effect: Effect {
         on_cast: Some(|f| f.add_stamina(STAMINA_MAX)),
         at_hit: &[Change { plays: &[&ICHOR_DEPOSIT], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::GAVEL_OF_EARTHSHAKER
 };
 static ICHOR_DEPOSIT: Action = Action {
     name: named("Skill - Ichor Deposit"),
@@ -200,10 +142,7 @@ static ICHOR_DEPOSIT: Action = Action {
 const AUREOLES: &[&Action] = &[&RING, &BREACH, &GLARE];
 const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT]);
 
-static REWRITTEN_IN_WINTERS_MARGINS: Action =
-    Action { plays: &[play(M1510, "1510801 AM_Burst01")], end_position: Midair, ..ACTION };
-static BEFORE_INJECTION_OF_DAWN: Action =
-    Action { plays: &[play(M1510, "1510701 AM_QTE")], end_position: Midair, effect: STRAIN, ..ACTION };
+static BEFORE_INJECTION_OF_DAWN: Action = Action { effect: STRAIN, ..presses::BEFORE_INJECTION_OF_DAWN };
 static BOW_TO_THE_LAST_LIGHT: Action = Action {
     name: named("Bow to the Last Light"),
     input: Input::SwapOut,
@@ -425,15 +364,8 @@ pub static LUUK: Loadout = Loadout {
             rotation![GLARE, GAVEL_OF_EARTHSHAKER, REWRITTEN_IN_WINTERS_MARGINS],
         ]
         .concat();
-        let opener = rotation![
-            START,
-            BA1.insta(),
-            REWRITTEN_IN_WINTERS_MARGINS,
-            GOLDEN_REFLUX,
-            GOLDEN_REFLUX,
-            PLUNGE_HOLD,
-            SWAP
-        ];
+        let opener =
+            rotation![START, BA1.insta(), REWRITTEN_IN_WINTERS_MARGINS, GOLDEN_REFLUX, GOLDEN_REFLUX, MA4_HOLD, SWAP];
         vec![
             [judge.clone(), rotation![GOLDEN_REFLUX.insta(), BOW_TO_THE_LAST_LIGHT]].concat(),
             [opener, judge, dissection, rotation![RING.insta(), BOW_TO_THE_LAST_LIGHT]].concat(),

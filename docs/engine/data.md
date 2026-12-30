@@ -1,5 +1,5 @@
 # data
-What the engine takes from `extract/data/`, the game's data as `extract/engine/` writes it from wuwa_extract's exports: never
+What the engine takes from `extract/data/`, the game's data as the data export writes it (its `calc_export/engine/`): never
 edited by hand. Two ways in:
 
 | from | read by | when |
@@ -60,6 +60,18 @@ edited by hand. Two ways in:
 - a condition that the others of the list already settle is left out: what a press lies above in `input_priority` is not asked again. a tag
   is taken as held behind a play that gives it for as long as the next press can come (`plays`, `added`, `skills` in `tags/`), and a
   counted chain (`plusCount`) as at the stage the play before it leaves
+- a skill with several montages is several things to come after: a tag is judged by the montage that was played, where the next press
+  comes on, and an `after` names the kit's press that has that montage. a kit's press stands for the data's by its montage too
+- a new hold behind a held skill is a new hold, and only its release lets go of the old one. each blueprint has its own `holdAfter`
+- what gives no press (a command, a skill the kit says is `never`) still bars what the game asks after it: that is asked not to be met
+- two presses are held against each other only by what both ask in the same moment, so an order that differs from one moment to the next
+  parts a press by what it comes after, and only a real circle is the kit's to settle
+- `in_window` is on a press the game refuses, behind some skill, before the window that our priorities would let it out ahead of
+- a press ends in the air or on the ground by its own `air` and `lands` at the frame the next one comes on. an end that differs by where it
+  was cast from has no word but for an Intro
+- a gain between hits is a bullet of the press, and a dated `all` takes the gauge's most. a loss that goes on behind the skill's end is
+  the tick of a state the kit has
+- a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - not made: Outros, Tune Breaks, dodges, and what no input gives (a field's hits)
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
@@ -72,7 +84,7 @@ what the action writes over the name of its last play that is not `.apart()`; `P
 
 # buffs
 `extract/data/buffs/<resonator id>.json` has the numbers of a resonator's buffs, by the game's row, which
-`extract/engine/buffs.py` writes (`docs/extract/gear.md` # Resonators: what each number is read from, and what is left
+the data export writes (`docs/extract/gear.md` # Resonators: what each number is read from, and what is left
 out). what gives a buff, when it works and what ends it early are the kit's:
 ```rust
 static S1_CRIT: Effect = Effect { name: "Sanhua S1: Solitude's Embrace", ..B1102.buff(1102901002) };
@@ -114,7 +126,7 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   and `sequence_bullet(5, 120999004)` where a skill or a bullet has its own: the import's `"S5"`, `"S3 12101201"` and
   `"S5 bullet 120999004"`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
   a move no other `MulMv` is on
-- before using a row, read what it asks for: `python -I extract/engine/buffs.py <slug> --show`
+- before using a row, read what it asks for: the data export's `calc_export/engine/buffs.py <slug> --show`
 
 # bullets
 `extract/data/bullets/<resonator id>.json` has the times of the bullets that are no hit of a play: a field, a summon, a
@@ -174,7 +186,7 @@ has the split):
 
 # gear
 `extract/data/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which
-`extract/engine/gear.py` writes from the game's rows (`docs/extract/gear.md`: making the files, what makes one special).
+the data export writes from the game's rows (`docs/extract/gear.md`: what an entry has).
 `src/gear.rs` embeds the files, and makes what a name stands for the first time it is used, then keeps it. An entry is
 kept by the game's id, an echo's its monster's, and has its English `name`.
 

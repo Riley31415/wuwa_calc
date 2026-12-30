@@ -1,6 +1,5 @@
 use crate::buffs::B1604;
 use crate::bullets::F1604;
-use crate::cooldowns::K1604;
 use crate::echoes::jinzhou::{HAVOC_ECLIPSE, NM_CROWNLESS, NM_CROWNLESS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -10,7 +9,7 @@ use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(1604, tag(261389254): always, tag(1873083721): always, tag(-813102223): never, tag(-831871871): never);
 
 static DARK_SURGE: Effect = Effect {
     name: "Havoc Rover: Dark Surge",
@@ -28,106 +27,15 @@ static DARK_SURGE: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1604, "1604001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&DARK_SURGE],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA2: Action = Action { plays: &[play(M1604, "1604002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, lacks: &[&DARK_SURGE], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1604, "1604003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action =
-    Action { plays: &[play(M1604, "1604021 AM_Attack05")], after: &[&BA3, &HA, &DC], in_window: true, ..BASIC_ATTACK };
-static BA5: Action = Action { plays: &[play(M1604, "1604022 AM_Attack04")], after: &[&BA4], ..BASIC_ATTACK };
-static PLUNGE: Action = Action {
-    plays: &[play(M1604, "1604103 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    lacks: &[&DARK_SURGE],
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&DARK_SURGE], ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action { plays: &[play(M1604, "1604501 AM_LimitAttack01")], ..ACTION };
-static HA: Action = Action { plays: &[play(M1604, "1604114 AM_Skill01")], cast_position: Grounded, ..ACTION };
-
+static BA1: Action = Action { lacks: &[&DARK_SURGE], ..presses::BA1 };
+static UMBRA1: Action = Action { input_priority: -1, ..presses::UMBRA1 };
+static UMBRA5_S5: Action = Action { form_of: Some(&UMBRA5), ..presses::UMBRA5_S5 };
+static INSTANT_OF_ANNIHILATION: Action = presses::INSTANT_OF_ANNIHILATION;
 static DEVASTATION: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1604, "1604106 AM_Ex_Skill01_01")],
-    input_priority: 1,
-    lacks: &[&DARK_SURGE],
-    needs: &[Need::Least(Forte1, 100.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::DEVASTATION
 };
 
-const UMBRA: Action = Action { node: Node::Forte, holds: &[&DARK_SURGE], ..ACTION };
-const UMBRA_BASIC: Action = Action { input_priority: 1, ..UMBRA };
-static UMBRA1: Action = Action {
-    plays: &[play(M1604, "1604006 AM_Ex_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..UMBRA_BASIC
-};
-static UMBRA2: Action = Action { plays: &[play(M1604, "1604007 AM_Ex_Attack02")], after: &[&UMBRA1], ..UMBRA_BASIC };
-static UMBRA2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&DARK_SURGE], ..on_input(&UMBRA2, Input::SwapIn) };
-static UMBRA3: Action =
-    Action { plays: &[play(M1604, "1604008 AM_Ex_Attack03")], after: &[&UMBRA2, &THWACKBLADE], ..UMBRA_BASIC };
-static UMBRA4: Action =
-    Action { plays: &[play(M1604, "1604009 AM_Ex_Attack04")], after: &[&UMBRA3, &UMBRA_DC], ..UMBRA_BASIC };
-const EBA5_DEF: Action = Action { name: named("Umbra").stage(5), after: &[&UMBRA4], in_window: true, ..UMBRA_BASIC };
-static UMBRA5: Action = Action { plays: &[play(M1604, "1604011 AM_Ex_Attack05")], lacks: &[&S5], ..EBA5_DEF };
-static UMBRA5_S5: Action = Action {
-    name: named("Umbra").stage(5).note("S5"),
-    plays: &[play(M1604, "1604012 AM_Ex_Attack05_UP")],
-    holds: &[&DARK_SURGE, &S5],
-    form_of: Some(&UMBRA5),
-    ..EBA5_DEF
-};
-static UMBRA_PLUNGE: Action = Action {
-    plays: &[play(M1604, "1604107 AM_Ex_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    ..UMBRA_BASIC
-};
-static UMBRA_PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, holds: &[&DARK_SURGE], ..on_input(&UMBRA_PLUNGE, Input::SwapIn) };
-static UMBRA_DC: Action = Action { plays: &[play(M1604, "1604502 AM_LimitAttack02")], input_priority: 11, ..UMBRA };
-static UMBRA_HA: Action =
-    Action { plays: &[play(M1604, "1604123 AM_Skill01")], input_priority: 2, cast_position: Grounded, ..UMBRA };
-static THWACKBLADE: Action = Action {
-    plays: &[play(M1604, "1604124 AM_Ex_Skill01_02 命中")],
-    input: Input::BasicHold,
-    also: &[Input::Basic],
-    input_priority: 10,
-    after: &[&UMBRA_HA],
-    ..UMBRA
-};
-
-static SKILL_COOLDOWN: Cooldown = K1604.cooldown(1604101);
-static WINGBLADE: Action = Action {
-    plays: &[play(M1604, "1604101 AM_Skill02")],
-    shared_cooldown: Some(&SKILL_COOLDOWN),
-    cast_position: Grounded,
-    ..ACTION
-};
-static LIFETAKER: Action = Action {
-    plays: &[play(M1604, "1604122 AM_Ex_Skill02 命中")],
-    input_priority: 1,
-    shared_cooldown: Some(&SKILL_COOLDOWN),
-    cast_position: Grounded,
-    ..UMBRA
-};
-static DEADENING_ABYSS: Action =
-    Action { plays: &[play(M1604, "1604301 AM_Burst01")], cast_position: Grounded, ..ACTION };
-static INSTANT_OF_ANNIHILATION: Action =
-    Action { plays: &[play(M1604, "1604302 AM_SkillQte")], end_position: Midair, ..ACTION };
 const FIELD_HIT: Hit = play(M1604, "bullet 1604009010").hits[0];
 const FIELD_TICK: Bullet = Bullet { commit: Some(0), mv: Some(FIELD_HIT.mv), ..BULLET };
 const FIELD_TICKS_APART: i32 = F1604.every(1604009009, 1604009010);

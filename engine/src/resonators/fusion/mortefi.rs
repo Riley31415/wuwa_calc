@@ -10,53 +10,36 @@ use crate::weapons::battlepass::THUNDERBOLT;
 use crate::weapons::pistol::THE_LAST_DANCE;
 use crate::weapons::standard::{CADENZA, PHASIC_HOMOGENIZER, STATIC_MIST};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
+presses!(1204, aiming: never, skill(1204040): never, skill(1204062): never);
 
-static BA1: Action =
-    Action { plays: &[play(M1204, "1204001 AM_Attack01")], cast_position: Grounded, input_priority: 0, ..BASIC_ATTACK };
-static BA2: Action = Action { plays: &[play(M1204, "1204002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action = Action { plays: &[play(M1204, "1204003 AM_Attack03")], after: &[&BA2], ..BASIC_ATTACK };
-static BA4: Action = Action { plays: &[play(M1204, "1204004 AM_Attack04")], after: &[&BA3], ..BASIC_ATTACK };
-static BA4_SWAP_IN: Action = Action { cast_position: Grounded, ..on_input(&BA4, Input::SwapIn) };
 static HA: Action = Action {
     plays: &[play(M1204, "1204040 AimShot_Attack_Montage 瞄准蓄力完成").later(47)],
     end_skill: Some(49),
     cast_position: Grounded,
     ..ACTION
 };
-const MA1_DEF: Action = Action {
-    plays: &[play(M1204, "1204050 AM_AirAttack01_FR")],
-    cast_position: Midair,
-    end_skill: Some(18),
-    ..BASIC_ATTACK
-};
-static MA1: Action = Action { input_priority: 0, ..MA1_DEF };
-static MA1_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&MA1, Input::SwapIn) };
-static MA2: Action = Action { name: named("Impromptu Show").stage(2), after: &[&MA1], ..MA1_DEF };
-static DC: Action = Action { plays: &[play(M1204, "1204006 AM_Limit_Attack")], ..ACTION };
-
-static PASSIONATE_VARIATION: Action = Action {
-    plays: &[play(M1204, "1204011 AM_Skill01")],
-    effect: Effect { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
-};
-static FURY_FUGUE: Action = Action {
-    input: Input::Skill,
-    node: Node::Forte,
-    plays: &[play(M1204, "1204021 AM_Skill02")],
+static MA1: Action =
+    Action { plays: &[play(M1204, "1204050 AM_AirAttack01_FR")], end_skill: Some(18), ..presses::BA1_1204050 };
+static MA2: Action = Action {
+    name: named("Impromptu Show").stage(2),
+    after: &[&MA1],
     input_priority: 1,
-    needs: &[Need::Least(Forte1, 100.0)],
-    cast_position: Grounded,
-    ..ACTION
+    also: &[],
+    end_skill: Some(18),
+    form_of: Some(&MA1),
+    ..presses::BA1_1204050
+};
+static PASSIONATE_VARIATION: Action = Action {
+    effect: Effect { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
+    ..presses::PASSIONATE_VARIATION
 };
 static VIOLENT_FINALE: Action = Action {
-    plays: &[play(M1204, "1204070 AM_Burst01")],
     casts: &[(Energy, -12500.0)],
+    bullets: &[],
     effect: Effect { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
-    cast_position: Grounded,
-    ..ACTION
+    ..presses::VIOLENT_FINALE
 };
+
 const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, ..ACTION };
 const GIVES_VIBRATO: &[Change] =
     &[Change { when: Trigger::Team(&BURNING_RHAPSODY), gives: &[own(&VIBRATO)], ..CHANGE }];
@@ -86,7 +69,6 @@ const MARCATOS: Trigger = Trigger::Action(&[
     &S1_MARCATO_LEFT,
     &FUNERARY_MARCATO,
 ]);
-static DISSONANCE: Action = Action { plays: &[play(M1204, "1204060 AM_SkillQte")], ..ACTION };
 static RAGE_TRANSPOSITION: Action = Action {
     name: named("Rage Transposition"),
     input: Input::SwapOut,

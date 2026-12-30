@@ -11,15 +11,23 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::EVERBRIGHT_POLESTAR;
 
 const AEMEATH_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
+// A mech near the ground is on it: hovering is no air.
+presses!(
+    1210,
+    form(BP_Input_AimisiGD_2): MECH_FORM,
+    tag(225676701): MECH_FORM,
+    tag(-1267021124): never,
+    tag(-544204870): never,
+    tag(247622984): never,
+    above(1000): never,
+    ..AEMEATH_ACTION
+);
 
 static AEMEATH_FORM: Effect = Effect { name: "Aemeath: Aemeath Form", rows: rows(&[buff(1210011002)]), ..BUFF };
 static MECH_FORM: Effect = Effect { name: "Aemeath: Mech Form", rows: rows(&[buff(1210011001)]), ..BUFF };
 const TO_MECH: Change = Change { takes: &[own(&AEMEATH_FORM)], gives: &[own(&MECH_FORM)], ..CHANGE };
 const TO_AEMEATH: Change = Change { takes: &[own(&MECH_FORM)], gives: &[own(&AEMEATH_FORM)], ..CHANGE };
-const AEMEATH: Action = Action { holds: &[&AEMEATH_FORM], ..AEMEATH_ACTION };
 const MECH: Action = Action { holds: &[&MECH_FORM], ..AEMEATH_ACTION };
-const AEMEATH_BASIC: Action = Action { input_priority: 1, ..AEMEATH };
-const MECH_BASIC: Action = Action { node: Node::Skill, input_priority: 1, ..MECH };
 
 static SERAPHIC_DUO: Effect = Effect {
     name: "Aemeath: Seraphic Duo",
@@ -72,33 +80,9 @@ const LAYS_IN_S3: &[Bullet] = &[Bullet {
     ..BULLET
 }];
 
-static BA1: Action = Action {
-    plays: &[play(M1210, "12101001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&MECH_FORM, &FINALE_ENDING],
-    input_priority: 0,
-    ..AEMEATH_BASIC
-};
-static BA2: Action = Action {
-    plays: &[play(M1210, "12101002 AM_Attack02")],
-    after: &[&BA1, &AEMEATH_CHARGED_I, &PLUNGE, &CALL_OF_DAWN, &ENCORE],
-    ..AEMEATH_BASIC
-};
-static BA2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&AEMEATH_FORM], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action {
-    plays: &[play(M1210, "12101003 AM_Attack03")],
-    bullets: LAYS,
-    after: &[&BA2, &AEMEATH_CHARGED_II, &SONGS_ACROSS_THE_UNIVERSE, &TUNE_BREAK],
-    ..AEMEATH_BASIC
-};
-static BA4: Action = Action {
-    plays: &[play(M1210, "12101004 AM_Attack04")],
-    bullets: LAYS,
-    after: &[&BA3, &DC],
-    effect: GIVES_DUO,
-    ..AEMEATH_BASIC
-};
+static BA1: Action = Action { lacks: &[&FINALE_ENDING], ..presses::BA1 };
+static BA3: Action = Action { after: &[&BA2, &TUNE_BREAK], bullets: LAYS, ..presses::BA3 };
+static BA4: Action = Action { bullets: LAYS, effect: GIVES_DUO, ..presses::BA4 };
 const CHARGED: Action = Action {
     input: Input::BasicHold,
     cast: Cast::Heavy,
@@ -138,43 +122,13 @@ static AEMEATH_CHARGED_II_FULL_CHARGE: Action = Action {
     form_of: Some(&AEMEATH_CHARGED_II),
     ..CHARGED
 };
-static PLUNGE: Action = Action {
-    plays: &[play(M1210, "12101007 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    lacks: &[&MECH_FORM],
-    end_position: Grounded,
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..AEMEATH_BASIC
-};
-static DC: Action = Action { plays: &[play(M1210, "12101006 AM_LmitDodge_A3_New")], ..AEMEATH };
 
-static MECH1: Action = Action {
-    plays: &[play(M1210, "12102001 AM_Attack01_GD")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..MECH_BASIC
-};
-static MECH2: Action = Action {
-    plays: &[play(M1210, "12102002 AM_Attack02_GD")],
-    after: &[&MECH1, &MECH_PLUNGE, &MECH_CHARGED_I, &ARMAMENT_MERGE, &OVERDRIVE, &OVERTURE],
-    ..MECH_BASIC
-};
-static MECH2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&MECH_FORM], ..on_input(&MECH2, Input::SwapIn) };
 static MECH3: Action = Action {
-    plays: &[play(M1210, "12102003 AM_Attack03_GD")],
+    after: &[&MECH2, &AEMEATH_CHARGED_II, &MECH_CHARGED_II, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
     bullets: LAYS,
-    after: &[&MECH2, &MECH_CHARGED_II, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
-    ..MECH_BASIC
+    ..presses::MECH3
 };
-static MECH4: Action = Action {
-    plays: &[play(M1210, "12102004 AM_Attack04_GD")],
-    bullets: LAYS,
-    after: &[&MECH3, &MECH_DC],
-    effect: GIVES_DUO,
-    ..MECH_BASIC
-};
+static MECH4: Action = Action { end_position: Grounded, bullets: LAYS, effect: GIVES_DUO, ..presses::MECH4 };
 static MECH_CHARGED_I: Action = Action {
     node: Node::Skill,
     plays: &[
@@ -204,15 +158,7 @@ static MECH_CHARGED_II_FULL_CHARGE: Action = Action {
     form_of: Some(&MECH_CHARGED_II),
     ..CHARGED
 };
-static MECH_PLUNGE: Action = Action {
-    plays: &[play(M1210, "12102008 AM_AirAttack_GD_End")],
-    cast_position: Midair,
-    end_position: Grounded,
-    input_priority: 0,
-    also: &[Input::SwapIn],
-    ..MECH_BASIC
-};
-static MECH_DC: Action = Action { node: Node::Skill, plays: &[play(M1210, "12102005 AM_LimitDoge_A3_GD_New")], ..MECH };
+static MECH_PLUNGE: Action = Action { end_position: Grounded, ..presses::MECH_PLUNGE };
 
 static FORM_SWITCH_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60), ..COOLDOWN };
 // Her skill changes the form and hands over to an attack of the other one, which is what plays.
@@ -252,6 +198,7 @@ static MECH3_FORM_SWITCH: Action = Action {
     plays: MECH3.plays,
     bullets: LAYS,
     after: &[&SONGS_ACROSS_THE_UNIVERSE],
+    end_position: Midair,
     form_of: Some(&MECH3),
     ..SWITCH_TO_MECH
 };
@@ -288,19 +235,13 @@ static BA3_FORM_SWITCH: Action = Action {
     ..SWITCH_TO_AEMEATH
 };
 
-static ARMAMENT_MERGE: Action = Action {
-    plays: &[play(M1210, "12101102 AM_Skill02_GD")],
-    bullets: LAYS,
-    after: &[&BA2, &BA3, &BA4, &AEMEATH_CHARGED_I, &AEMEATH_CHARGED_II, &DC],
-    effect: Effect { at_cast: &[TO_MECH], ..BUFF },
-    ..AEMEATH
-};
+static ARMAMENT_MERGE: Action =
+    Action { bullets: LAYS, effect: Effect { at_cast: &[TO_MECH], ..BUFF }, ..presses::ARMAMENT_MERGE };
 static CALL_OF_DAWN: Action = Action {
-    plays: &[play(M1210, "12102102 AM_Skill01")],
+    end_position: Grounded,
     bullets: LAYS,
-    after: &[&MECH2, &MECH3, &MECH4, &MECH_CHARGED_I, &MECH_CHARGED_II, &MECH_DC],
     effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF },
-    ..MECH
+    ..presses::CALL_OF_DAWN
 };
 
 fn duet_lands(f: &mut Fight) {
@@ -337,34 +278,26 @@ const FILLS_RATE: Change = Change {
     gives: &[own(&INSTANT_RESPONSE)],
     ..CHANGE
 };
-const DUET: Action = Action {
-    node: Node::Forte,
-    input_priority: 1,
-    needs: &[Need::Least(Forte2, 10000.0)],
-    casts: &[(Forte2, -10000.0), (Forte3, 1.0)],
-    ..AEMEATH_ACTION
-};
+const DUET: &[(Kind, f64)] = &[(Forte3, 1.0)];
 static OVERTURE: Action = Action {
-    plays: &[play(M1210, "12101103 AM_Skill04_GD")],
     bullets: &[
         Bullet { at: At::Frame(160), on_hit: Some(duet_lands), ..EVENT },
         Bullet { at: At::Frame(166), on_hit: Some(releases_trail), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(180), at_hit: DUET_DETONATES, ..EVENT },
     ],
-    holds: &[&SERAPHIC_DUO, &AEMEATH_FORM],
+    casts: DUET,
     effect: Effect { at_cast: &[TO_MECH, FILLS_RATE], ..BUFF },
-    ..DUET
+    ..presses::OVERTURE
 };
 static ENCORE: Action = Action {
-    plays: &[play(M1210, "12102103 AM_Skill03")],
     bullets: &[
         Bullet { at: At::Frame(135), on_hit: Some(duet_lands), ..EVENT },
         Bullet { at: At::Frame(140), on_hit: Some(releases_trail), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(145), at_hit: DUET_DETONATES, ..EVENT },
     ],
-    holds: &[&SERAPHIC_DUO, &MECH_FORM],
+    casts: DUET,
     effect: Effect { at_cast: &[TO_AEMEATH, FILLS_RATE], ..BUFF },
-    ..DUET
+    ..presses::ENCORE
 };
 static SERAPHIC_DUET: Action = Action {
     name: named("Seraphic Duet Resolver"),
@@ -420,8 +353,6 @@ static STARBURST: Action = Action {
 };
 
 static OVERDRIVE: Action = Action {
-    plays: &[play(M1210, "12101201 AM_Burst01")],
-    lacks: &[&UNBOUND],
     casts: &[(Forte3, 1.0)],
     effect: Effect {
         at_cast: &[
@@ -435,18 +366,16 @@ static OVERDRIVE: Action = Action {
         ],
         ..BUFF
     },
-    ..AEMEATH_ACTION
+    ..presses::OVERDRIVE
 };
 static FINALE: Action = Action {
     input: Input::Liberation,
-    plays: &[play(M1210, "12101202 AM_Burst02")],
     also: &[Input::Skill],
-    input_priority: 2,
     needs: &[Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     casts: &[(Forte3, -4.0)],
     holds: &[&UNBOUND],
     effect: Effect { at_cast: &[TO_AEMEATH, Change { gives: &[own(&FINALE_ENDING)], ..CHANGE }], ..BUFF },
-    ..AEMEATH_ACTION
+    ..presses::FINALE
 };
 // Her Basic gives nothing in Finale's window: the first comes out at its end, 4 frames behind the time stop.
 static FINALE_ENDING: Effect = Effect {
@@ -495,20 +424,16 @@ static INSTANT_RESPONSE: Effect = Effect {
 
 const GIVES_STARLUME: Effect = Effect { at_cast: &[Change { gives: &[own(&STARLUME)], ..CHANGE }], ..BUFF };
 static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
-    plays: &[play(M1210, "12101008 AM_SkillQTE_New")],
+    form_of: Some(&DEBUT_OF_METEORIC_RADIANCE),
     bullets: LAYS,
     casts: &[(Concerto, 1000.0)],
     lacks: &[&MECH_FORM],
     effect: GIVES_STARLUME,
-    ..AEMEATH_ACTION
+    ..presses::DEBUT_OF_METEORIC_RADIANCE
 };
-static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
-    plays: &[play(M1210, "12101008 AM_SkillQTE_GD")],
-    bullets: LAYS,
-    casts: &[(Concerto, 1000.0)],
-    effect: GIVES_STARLUME,
-    ..MECH
-};
+const MECH_ARRIVAL: Play = play(M1210, "12101008 AM_SkillQTE_GD");
+static DEBUT_OF_METEORIC_RADIANCE: Action =
+    Action { plays: &[MECH_ARRIVAL], bullets: LAYS, casts: &[(Concerto, 1000.0)], effect: GIVES_STARLUME, ..MECH };
 static STARLUME: Effect = Effect {
     name: "Aemeath: Starlume Acceleration",
     rows: rows(&[buff(1210021015), buff(1210021016)]),
@@ -813,7 +738,7 @@ fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
     let body = rotation![
         SONGS_ACROSS_THE_UNIVERSE,
         SIGILLUM,
-        BA3,
+        BA3_OTHERWISE,
         BA4,
         OVERDRIVE,
         MECH2,

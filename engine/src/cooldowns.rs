@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// How long until a resonator's or a piece's passive answers again, by its row, as `extract/engine/` writes it.
+// How long until a resonator's or a piece's passive answers again, by its row, as the data export writes it.
 #[derive(Clone, Copy)]
 pub struct Passives(&'static [(u64, Time)]);
 
@@ -30,7 +30,7 @@ impl Passives {
     }
 }
 
-// The times of one of a resonator's skills, as `extract/engine/actions.py` writes them with each of its plays.
+// The times of one of a resonator's skills, as the data export writes them with each of its plays.
 #[derive(Clone, Copy)]
 pub struct Skill {
     cooldown: Time,

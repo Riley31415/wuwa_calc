@@ -15,6 +15,21 @@ use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
 use crate::weapons::rectifier::{LETHEAN_ELEGY, RIME_DRAPED_SPROUTS, STRINGMASTER, WHISPERS_OF_SIRENS};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
+presses!(
+    1607,
+    above(1000): never,
+    tag(-1737183401): MIRAGE,
+    tag(2053189737): STING2_NEXT,
+    tag(-408513885): STING3_NEXT,
+    tag(-638714302): Need::Least(Forte2, 3.0),
+    tag(-1580467527): never,
+    tag(457513750): never,
+    tag(-1828437537): never,
+    tag(-1824897694): never,
+    tag(2096962869): never,
+    ..KIT_ACTION
+);
+
 const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 
 static MIRAGE: Effect = Effect {
@@ -22,43 +37,18 @@ static MIRAGE: Effect = Effect {
     rows: rows(&[buff(1607301011)]),
     duration: B1607.lasts(1607301011),
     after_hit: &[Change { when: Trigger::If(|f| f.forte(1) <= 0.0), takes: &[own(&MIRAGE)], ..CHANGE }],
-    lost_with_it: &[&STING_NEXT[0], &STING_NEXT[1]],
+    lost_with_it: &[&STING2_NEXT, &STING3_NEXT],
     ..BUFF
 };
-// Which sting comes next, 2 or 3: it stands through her other presses and a swap.
-static STING_NEXT: [Effect; 2] =
-    [Effect { rows: rows(&[buff(1607101001)]), ..BUFF }, Effect { rows: rows(&[buff(1607101002)]), ..BUFF }];
+// Which sting comes next stands through her other presses and a swap.
+static STING2_NEXT: Effect = Effect { rows: rows(&[buff(1607101001)]), ..BUFF };
+static STING3_NEXT: Effect = Effect { rows: rows(&[buff(1607101002)]), ..BUFF };
 
-static BA1: Action = Action {
-    plays: &[play(M1607, "1607001 AM_Attack01")],
-    cast_position: Grounded,
-    also: &[Input::SwapIn],
-    ..KIT_ACTION
-};
-static BA2: Action =
-    Action { plays: &[play(M1607, "1607002 AM_Attack02")], input_priority: 1, after: &[&BA1], ..KIT_ACTION };
-static BA3: Action = Action {
-    plays: &[play(M1607, "1607003 AM_Attack03")],
-    input_priority: 1,
-    after: &[&BA2, &RIPPLE, &RIPPLE_REBIRTH],
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET }],
-    ..KIT_ACTION
-};
-static PLUNGE: Action = Action {
-    plays: &[play(M1607, "1607111 AM_AirAttack_Start"), play(M1607, "1607111 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..KIT_ACTION
-};
+static BA3: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET }], ..presses::BA3 };
 
-const TRANCE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const ENTERS_MIRAGE: Change = Change { when: Trigger::Not(&Trigger::Held(&MIRAGE)), gives: &[own(&MIRAGE)], ..CHANGE };
 static DELUSIVE_DIVE: Action = Action {
-    plays: &[play(M1607, "1607101 AM_H_Attack03")],
-    casts: &[(Stamina, -2000.0)],
-    end_position: Midair,
-    needs: TRANCE,
     bullets: &[Bullet {
         at: At::Frame(22),
         element: NONE,
@@ -67,86 +57,69 @@ static DELUSIVE_DIVE: Action = Action {
         at_hit: &[ENTERS_MIRAGE],
         ..BULLET
     }],
-    cast_position: Grounded,
-    ..KIT_ACTION
+    ..presses::DELUSIVE_DIVE
 };
-const PAYS_MIDAIR: Effect = Effect {
-    on_cast: Some(|f| {
-        if f.me().position == Midair {
-            f.add_stamina(-500.0);
-        }
-    }),
-    ..BUFF
-};
+
+// The data's ways of her presses in the air play no hits: these are the ground's names for the same montages.
+const STING_MA1_PLAY: Play = play(M1607, "1607021 AM_Sp_Attack01_Air");
+const STING_MA2_PLAY: Play = play(M1607, "1607022 AM_Sp_Attack02_Air");
+const STING_MA3_PLAY: Play = play(M1607, "1607023 AM_Sp_Attack03");
+const REVERIE_MID_AIR_PLAY: Play = play(M1607, "1607211 AM_Skill02");
+const DRAIN_MID_AIR_PLAY: Play = play(M1607, "1607221 AM_Sp_Attack04");
+const TIDAL_SURGE_PLAY: Play = play(M1607, "1607401 AM_Sp_SkillQTE");
+
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 const SPENDS_TRANCE: Bullet =
     Bullet { at: At::Hit(1), gives: &[(Forte1, -1.0), (Forte2, 1.0)], at_hit: HEALS_SELF, ..BULLET };
-const PHANTOM_STING: Action = Action {
-    node: Node::Forte,
-    input_priority: 3,
-    needs: TRANCE,
-    holds: &[&MIRAGE],
-    bullets: &[SPENDS_TRANCE],
-    effect: PAYS_MIDAIR,
-    ..KIT_ACTION
-};
-static PHANTOM_STING1: Action = Action {
-    plays: &[play(M1607, "1607011 AM_Sp_Attack01")],
-    input_priority: 2,
-    also: &[Input::SwapIn],
-    ..PHANTOM_STING
-};
-static PHANTOM_STING2: Action = Action {
-    plays: &[play(M1607, "1607012 AM_Sp_Attack02")],
-    also: &[Input::SwapIn],
-    holds: &[&MIRAGE, &STING_NEXT[0]],
-    ..PHANTOM_STING
-};
-static PHANTOM_STING3: Action = Action {
-    plays: &[play(M1607, "1607013 AM_Sp_Attack03")],
-    also: &[Input::SwapIn],
-    holds: &[&MIRAGE, &STING_NEXT[1]],
-    bullets: &[
-        Bullet { subtype: COORDINATED, ..SPENDS_TRANCE },
-        Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
-        Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
-    ],
-    ..PHANTOM_STING
-};
+static PHANTOM_STING1: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING1 };
+static PHANTOM_STING1_WITH_MIRAGE: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING1_WITH_MIRAGE };
+static SHADOWY_SWEEP_DC: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::SHADOWY_SWEEP_DC };
+static SHADOWY_SWEEP_DC_HOLD: Action =
+    Action { plays: SHADOWY_SWEEP_DC.plays, bullets: SHADOWY_SWEEP_DC.bullets, ..presses::SHADOWY_SWEEP_DC_HOLD };
+static PLUNGE_1607121: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PLUNGE_1607121 };
+static PHANTOM_STING2: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING2 };
+static PHANTOM_STING3: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING3 };
+static PHANTOM_STING_MA1: Action =
+    Action { plays: &[STING_MA1_PLAY], bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA1 };
+static PHANTOM_STING_MA2: Action =
+    Action { plays: &[STING_MA2_PLAY], bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA2 };
+static PHANTOM_STING_MA3: Action =
+    Action { plays: &[STING_MA3_PLAY], bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA3 };
 
-static GRACEFUL_STEP: Action = Action {
-    plays: &[play(M1607, "1607201 AM_Skill01")],
-    casts: &[(Concerto, 1000.0)],
-    cast_position: Grounded,
-    ..KIT_ACTION
-};
+static GRACEFUL_STEP: Action = Action { casts: &[(Concerto, 1000.0)], ..presses::GRACEFUL_STEP };
 const LEAVES_DREAM: &[Change] =
     &[Change { when: Trigger::If(|f| f.on_bullet(-1)), gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
 static FLICKERING_REVERIE: Action = Action {
     subcast: Cast::Echo,
-    plays: &[play(M1607, "1607210 AM_Skill02")],
-    input_priority: 1,
-    holds: &[&MIRAGE],
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
     effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
-    ..KIT_ACTION
+    ..presses::FLICKERING_REVERIE
+};
+static FLICKERING_REVERIE_MID_AIR: Action = Action {
+    plays: &[REVERIE_MID_AIR_PLAY],
+    subcast: Cast::Echo,
+    casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
+    effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
+    ..presses::FLICKERING_REVERIE_MID_AIR
 };
 static PERCEPTION_DRAIN: Action = Action {
     cast: Cast::Skill,
     subcast: Cast::Echo,
-    node: Node::Forte,
-    plays: &[play(M1607, "1607220 AM_Sp_Attack04")],
-    input_priority: 2,
-    needs: &[Need::Least(Forte2, 3.0)],
-    holds: &[&MIRAGE],
     casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
     effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
-    ..KIT_ACTION
+    ..presses::PERCEPTION_DRAIN
+};
+static PERCEPTION_DRAIN_MID_AIR: Action = Action {
+    plays: &[DRAIN_MID_AIR_PLAY],
+    cast: Cast::Skill,
+    subcast: Cast::Echo,
+    casts: &[(Concerto, 1200.0), (Forte1, 0.0), (Forte2, -3.0)],
+    effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
+    ..presses::PERCEPTION_DRAIN_MID_AIR
 };
 
 static FLOWING_SUFFOCATION: Action = Action {
     subcast: Cast::Echo,
-    plays: &[play(M1607, "1607301 AM_Burst01")],
     effect: Effect {
         on_cast: Some(|f| {
             let ticks = if f.is_held(&S5) { 26 } else { 21 };
@@ -154,7 +127,7 @@ static FLOWING_SUFFOCATION: Action = Action {
         }),
         ..BUFF
     },
-    ..KIT_ACTION
+    ..presses::FLOWING_SUFFOCATION
 };
 static DIFFUSION_TICK: Action = Action {
     name: named("Liberation - Diffusion"),
@@ -178,18 +151,20 @@ static DIFFUSION_ANSWERS: Effect = Effect {
 };
 
 static REBIRTH_CD: Cooldown = Cooldown { time: B1607.time(1607510004), ..COOLDOWN };
-const RIPPLE_DEF: Action = Action { plays: &[play(M1607, "1607401 AM_SkillQTE")], lacks: &[&MIRAGE], ..KIT_ACTION };
-static RIPPLE: Action = RIPPLE_DEF;
+static RIPPLE: Action = Action { lacks: &[&MIRAGE], ..presses::RIPPLE };
 static RIPPLE_REBIRTH: Action = Action {
     name: noted("Abyssal Rebirth"),
     input_priority: 1,
     shared_cooldown: Some(&REBIRTH_CD),
     effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
-    ..RIPPLE_DEF
+    form_of: Some(&RIPPLE),
+    lacks: &[&MIRAGE],
+    ..presses::RIPPLE
 };
 const TIDAL_SURGE_DEF: Action = Action {
-    plays: &[play(M1607, "1607401 AM_Sp_SkillQTE")],
+    plays: &[TIDAL_SURGE_PLAY],
     holds: &[&MIRAGE],
+    form_of: Some(&RIPPLE),
     bullets: &[
         Bullet { at: At::Hit(1), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
@@ -222,7 +197,13 @@ static JOLT: Action = Action {
     ..ACTION
 };
 const DREAM_FRAMES: i32 = 402;
-const INFLICTS_DREAM: &[&Action] = &[&FLICKERING_REVERIE, &PERCEPTION_DRAIN, &FLOWING_SUFFOCATION];
+const INFLICTS_DREAM: &[&Action] = &[
+    &FLICKERING_REVERIE,
+    &FLICKERING_REVERIE_MID_AIR,
+    &PERCEPTION_DRAIN,
+    &PERCEPTION_DRAIN_MID_AIR,
+    &FLOWING_SUFFOCATION,
+];
 static HAZY_DREAM: Effect = Effect {
     name: "Cantarella: Hazy Dream",
     rows: rows(&[
@@ -290,7 +271,13 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-const SKILLS: Trigger = Trigger::Action(&[&GRACEFUL_STEP, &FLICKERING_REVERIE, &PERCEPTION_DRAIN]);
+const SKILLS: Trigger = Trigger::Action(&[
+    &GRACEFUL_STEP,
+    &FLICKERING_REVERIE,
+    &FLICKERING_REVERIE_MID_AIR,
+    &PERCEPTION_DRAIN,
+    &PERCEPTION_DRAIN_MID_AIR,
+]);
 const ON_LIBERATION: Trigger = Trigger::Action(&[&FLOWING_SUFFOCATION]);
 static S1: Effect = Effect {
     name: "Cantarella S1: Embrace the Endless Waves",
@@ -324,7 +311,14 @@ static S6: Effect = Effect {
     name: "Cantarella S6: Fall, Fall... and Fall Deeper into the Dream",
     rows: rows(&[sequence(6), passive(1607510007)]),
     stats: &[(MulMv, 80.0, ANY)],
-    when: Trigger::Action(&[&PHANTOM_STING1, &PHANTOM_STING2, &PHANTOM_STING3]),
+    when: Trigger::Action(&[
+        &PHANTOM_STING1,
+        &PHANTOM_STING2,
+        &PHANTOM_STING3,
+        &PHANTOM_STING_MA1,
+        &PHANTOM_STING_MA2,
+        &PHANTOM_STING_MA3,
+    ]),
     at_cast: &[Change { when: ON_LIBERATION, gives: &[own(&FALL_DEEPER)], ..CHANGE }],
     ..PIECE
 };
@@ -336,20 +330,20 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
         name: "Cantarella",
         at_cast: &[
             Change {
-                when: Trigger::Action(&[&PHANTOM_STING1]),
-                takes: &[own(&STING_NEXT[1])],
-                gives: &[own(&STING_NEXT[0])],
+                when: Trigger::Action(&[&PHANTOM_STING1, &PHANTOM_STING_MA1]),
+                takes: &[own(&STING3_NEXT)],
+                gives: &[own(&STING2_NEXT)],
                 ..CHANGE
             },
             Change {
-                when: Trigger::Action(&[&PHANTOM_STING2]),
-                takes: &[own(&STING_NEXT[0])],
-                gives: &[own(&STING_NEXT[1])],
+                when: Trigger::Action(&[&PHANTOM_STING2, &PHANTOM_STING_MA2]),
+                takes: &[own(&STING2_NEXT)],
+                gives: &[own(&STING3_NEXT)],
                 ..CHANGE
             },
             Change {
-                when: Trigger::Action(&[&PHANTOM_STING3, &TIDAL_SURGE, &TIDAL_SURGE_REBIRTH]),
-                takes: &[own(&STING_NEXT[0]), own(&STING_NEXT[1])],
+                when: Trigger::Action(&[&PHANTOM_STING3, &PHANTOM_STING_MA3, &TIDAL_SURGE, &TIDAL_SURGE_REBIRTH]),
+                takes: &[own(&STING2_NEXT), own(&STING3_NEXT)],
                 ..CHANGE
             },
         ],
@@ -394,12 +388,12 @@ pub static CANTARELLA: Loadout = Loadout {
             NM_CROWNLESS.insta().then(DODGE),
             HECATE,
             FLOWING_SUFFOCATION,
-            DELUSIVE_DIVE,
-            PHANTOM_STING1,
-            FLICKERING_REVERIE,
-            PHANTOM_STING2,
-            PHANTOM_STING3,
-            PERCEPTION_DRAIN,
+            DELUSIVE_DIVE_WITH_FORTE1,
+            PHANTOM_STING_MA1,
+            FLICKERING_REVERIE_MID_AIR,
+            PHANTOM_STING_MA2,
+            PHANTOM_STING_MA3,
+            PERCEPTION_DRAIN_MID_AIR,
             GENTLE_TENTACLES,
         ]]
     },

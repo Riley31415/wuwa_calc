@@ -5,7 +5,7 @@ kit is one file in `engine/src/resonators/<attribute>/`, written in what `engine
 beside this.
 
 # kits
-- the game's code and data, read with wuwa_extract, are the source of truth (# sources). wuwalab, iris and the kit text
+- the game's code and data, read with the data export, are the source of truth (# sources). wuwalab, iris and the kit text
   on encore or nanoka only support it: where one disagrees with the game, the game wins
 - what every resonator of the game is (element, weapon type, body, stats, talents, caps) comes from
   `extract/data/resonators.json`, and a kit writes none of it: `docs/engine/data.md` # resonators
@@ -60,7 +60,8 @@ beside this.
   input of their own, for `input_priority`
 
 ## presses made from the data
-Sanhua, Yinlin and Taoqi are written this way; the other kits still write every press by hand.
+a kit with a `presses!` line is written this way. the kits move to it one by one: `python tools/generated.py list`, with no id,
+ranks those that have not.
 - `presses!(1102);` in a kit file brings in every press the data has whole, by the handle `extract/data/names/` gives it.
   the kit does not write those, and names them in rotations, hooks and `after` as if it did: `BA1`, `&BA3`. what makes
   them, and when one is not whole, is `docs/engine/data.md` # presses
@@ -68,19 +69,25 @@ Sanhua, Yinlin and Taoqi are written this way; the other kits still write every 
   only what is added or differs: `static ETERNAL_FROST: Action = Action { effect: ..., ..presses::ETERNAL_FROST };`. it
   stands in for the data's: a generated press that names the handle names the kit's static. its name may differ from
   the handle (`HA4_AFTER_INTRO` on `presses::HA4`). never build on one skill twice but for a form of the first
+- a gain or a cost the data dates comes as a bullet of the generated press (`At::Effect`): a kit's `casts` or `empties` for it would pay
+  it twice. a press that writes `plays` or `bullets` of its own over `presses::X` takes that list whole, so it says `bullets: &[]` or
+  names those bullets again. a Liberation's Energy stays in `casts`, where the Energy a member needs is read
 - a press the data does not have whole is there only as `presses::X`, a const, with what is missing in a comment above
   it: `// the kit's to say: ...`, and its other forms as comments below, in `engine/target/<profile>/build/phrololab-*/out/presses/<id>.rs`. the kit takes it as it is
   (`static HA: Action = presses::HA;`) or writes over what is wrong
 - what a state the game asks for is in the kit is said once, for every press that asks it. a tag, a buff or a skill's next stage is found
   by the `rows` of the kit's effects. where that finds none, behind the id: `presses!(1302, tag(645608518): never)`. it reads
   `<what the data asks>: <what it is here>`. on the left `tag(..)`, `buff(..)`, `skill(..)`, `form(<blueprint>)` or the text the comment has;
-  on the right an effect's name, `Need::Least(Forte1, 100.0)`, `always` or `never`. a `skill(..): never` is not made at all
+  on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)`, `always` or `never`. a `skill(..): never` is not
+  made at all, and what the game asks after it is kept from where it stands: not for a second skill that is the same press
+- a tag the game counts (`count(..)`) is an effect with so many stacks, found by its `rows` or said as `count(<tag>): THE_EFFECT`; or a
+  bar, `count(<tag>): Need::Least(Forte2, 1.0)`, where one of the tag is so much of it
 - a state nothing here can bring about is a join as well: `aiming: never`, or `tag(..): never` for a Sequence whose hits the kit writes
 - each way a press comes in has a handle of its own (`docs/engine/data.md` # presses): a rotation names the way it plays
 - `node` is the game's link of the skill to its talent. a kit whose hit reads another writes `node`, and why in `docs/kits.md`
 - a default all its presses share, such as `renames`, goes there too: `presses!(1407, ..CIACCONA_ACTION)`
 - the kit still writes the Outro, the Tune Break, a hit from the field, and which Intro is hers where the data has several
-- moving a kit onto it: `extract/engine/generated.py list <id>` has the joins to say and what differs. write what the `kits`
+- moving a kit onto it: `python tools/generated.py list <id>` has the joins to say and what differs. write what the `kits`
   command says before and after, and hold them against each other with its `compare`: `made` and the conditions of every press.
   a press the generator calls whole can still differ from the one written by hand, which is then a question for the game
 - `tests/rows.rs` refuses a press that such a kit writes by hand, or takes as it is, where the data has it whole
@@ -114,7 +121,7 @@ Sanhua, Yinlin and Taoqi are written this way; the other kits still write every 
   written press waits it out
 - a press the game takes only in the window of the skill playing, or once that has ended, is `in_window: true`
   (`docs/engine/transitions.md` # priority): every path to it in the role's input blueprint asks `window` or `ended`
-  (wuwa_extract's `combat/inputs.json`). write it where its `cast_priority` would cut the press it follows before that
+  (the data export's `combat/inputs.json`). write it where its `cast_priority` would cut the press it follows before that
   one's `chain_frame`: Hiyuki's Iai casts at 7 and holds 3 from frame 8, so one Iai would cut another there and not at
   its window, 41. a chain at one priority needs none, as equal priorities wait for the window already. no flag given at
   the cast and lost at the end stands in for it
@@ -143,7 +150,7 @@ Sanhua, Yinlin and Taoqi are written this way; the other kits still write every 
 
 ## swap-ins
 - the skill cast on arriving with no Intro is named by the client per role, for the ground, the air and each state;
-  never guess it from the pressed string. `python -I extract/engine/fullkit.py beta <slug>` prints
+  never guess it from the pressed string. the data export's `calc_export/engine/fullkit.py beta <slug>` prints
   each with its conditions, its frames and the pressed skill it copies. run it first for a new kit: it prints
   every skill's frames too, and its other sections are still TODO and name the file to read instead
 - `also: &[Input::SwapIn]` where X's own conditions are already the game's; else `Action { cast_position, holds, lacks,
@@ -199,7 +206,7 @@ an Outro has none: its tag lands once the character has left
     the answer only where the same things give, take and ask for the tag as for the kit's effect
   - `rows(&[])` is one not found, listed in `docs/kits.md` # gaps
   - a piece that does nothing names none. a press's own `effect` isn't asked
-- a resonator's Matrix buff is named in wuwa_extract's `db_NewTower.db`, table `newtowerrole`: 9102000101 is the 25%
+- a resonator's Matrix buff is named in the data export's `db_NewTower.db`, table `newtowerrole`: 9102000101 is the 25%
   one, 9102000102 the 20% one
 - a field written over `.buff()` is a difference on purpose. where it departs from the game it is in `docs/kits.md`
   ## departures from the game
@@ -304,7 +311,7 @@ every gauge value is a whole number; one that needs decimals means the gauge nee
 | forte | the import's own; a gauge a page shows in hundredths is in `HUNDREDTHS` (`web/src/game/looks.ts`) |
 
 # stamina
-- a press's cost is the skill's `StrengthCost` in the client's `DT_SkillInfo` (wuwa_extract, the `sk` export), signed as
+- a press's cost is the skill's `StrengthCost` in the client's `DT_SkillInfo` (the data export's `sk`), signed as
   there; a press with none has none in the data either (most Forte heavies). the plain dodges and perfect dodges carry
   theirs
 - the data brings all three: the cost, the gains and spends after the cast (`stamina_gains`) and the drains and
@@ -318,8 +325,8 @@ settle yet: where one disagrees with the game, the game wins. what only a suppor
 `docs/kits.md` # gaps. the in-game text is support too: where it and the code differ, the kit does what the code does
 (`docs/kits.md` # where the game's code and its text differ)
 
-## the game (wuwa_extract)
-`C:/Users/Riley/Documents/python/wuwa_extract`: read its `CLAUDE.md`, README and `docs/` first. under
+## the game (the data export)
+`docs/agents.md` # looking the game up says where it is: read its `CLAUDE.md`, README and `docs/` first. under
 `export/out/<build>/`:
 - `combat/frames/<slug>.json`: every skill's plays, with hits, priority, windows, blocks, gates and effects.
   `extract/data/actions/` is written from it (# generated frames)
@@ -402,7 +409,7 @@ timed by hand, off wuwalab, iriscalcs or a frame table the user pastes (the same
 response ones (no `cast`) take neither length. the engine field for each, with wuwalab's name for a press timed by hand:
 
 - `chain_frame`, `break_point` and `end_skill` (`docs/engine/transitions.md` # the window and the end) come from
-  wuwa_extract's frame export (`export/out/<build>/combat/frames/`, its `docs/game/framecount.md`): `next`, `breakPoint`
+  the data export's frames (`export/out/<build>/combat/frames/`, its `docs/game/framecount.md`): `next`, `breakPoint`
   and `end`, `length` where a play has no `end`; a window on or past the end is left out. only a play has a
   `break_point`. wuwalab's `total_frames` is one number for both, most often the window: with only that, write it as
   `end_skill` and say so in `docs/kits.md` # by hand, with a reason
@@ -433,10 +440,10 @@ response ones (no `cast`) take neither length. the engine field for each, with w
   enforced. an Intro's cooldown holds the handoff into it, never a wait row
 
 ## generated frames
-a kit reads its frames from `extract/data/actions/<resonator id>.json`, which `extract/engine/actions.py` writes from
-wuwa_extract's export, never edited by hand:
+a kit reads its frames from `extract/data/actions/<resonator id>.json`, which the data export writes from
+its frames, never edited by hand:
 
-- `python -I extract/engine/actions.py shorekeeper` (or `1505`) writes the file, without a name every file already
+- its `calc_export/engine/actions.py shorekeeper` (or `1505`) writes the file, without a name every file already
   there; `--build beta` reads the beta export (live by default). its `docs/game/framecount.md` covers the export itself
 - a play's key is `"<skill id> <montage>"`, with ` midair`, a tag or a number behind it only where one montage plays out
   several ways. the export already holds hitlag, travel over 250 cm and frames held by a motion stop

@@ -19,6 +19,7 @@ presses!(
     tag(-1450640201): never,
     tag(48831218): never,
     unread("GetCharacterMorphType()==0"): always,
+    above(1500): never,
     skill(1409021): never,
     skill(1409061): never,
     skill(1409053): never,

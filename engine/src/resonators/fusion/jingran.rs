@@ -11,10 +11,7 @@ use crate::weapons::battlepass::{AUREATE_ZENITH, AUTUMNTRACE};
 use crate::weapons::broadblade::{JINGRAN_SIG, THUNDERFLARE_DOMINION, VERDANT_SUMMIT};
 use crate::weapons::standard::{LUSTROUS_RAZOR, RADIANCE_CLEAVER};
 
-const YANG: Action = Action { holds: &[&YANG_FONT], ..ACTION };
-const YIN: Action = Action { holds: &[&YIN_VESSEL], ..ACTION };
-const YANG_BASIC: Action = Action { input_priority: 1, ..YANG };
-const YIN_BASIC: Action = Action { input_priority: 2, ..YIN };
+presses!(1212, tag(1140455475): never, above(1000): never);
 
 static YANG_FONT: Effect =
     Effect { name: "Jingran: Yang Font", rows: rows(&[buff(1212000001)]), lost_with_it: &[&YANG_CLEANSE], ..BUFF };
@@ -41,57 +38,22 @@ static YIN_CLEANSE: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action {
-    plays: &[play(M1212, "12120101 AM_Attack_G_01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..YANG_BASIC
-};
 static BA2: Action = Action {
-    plays: &[play(M1212, "12120102 AM_Attack_G_02")],
-    input_priority: 2,
     after: &[&BA1, &PLUNGE, &SHADOW_STEP, &AFTERLIFES_GUIDE, &SOUL_RAID, &QUESTION_THE_TOMBS, &TUNE_BREAK],
-    ..YANG_BASIC
-};
-static BA2_SWAP_IN: Action = Action { cast_position: Grounded, holds: &[&YANG_FONT], ..on_input(&BA2, Input::SwapIn) };
-static BA3: Action = Action { plays: &[play(M1212, "12120103 AM_Attack_G_03")], after: &[&BA2], ..YANG_BASIC };
-static BA4: Action =
-    Action { plays: &[play(M1212, "12120104 AM_Attack_G_04")], after: &[&BA3, &LIGHT_WATCH], ..YANG_BASIC };
-static PLUNGE: Action = Action {
-    plays: &[play(M1212, "12120501 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    also: &[Input::SwapIn],
-    ..ACTION
-};
-static DRINK_SOUL1: Action = Action {
-    plays: &[play(M1212, "12120201 AM_Attack_N_01")],
-    cast_position: Grounded,
-    input_priority: 1,
-    ..YIN_BASIC
+    ..presses::BA2
 };
 static DRINK_SOUL2: Action = Action {
-    plays: &[play(M1212, "12120202 AM_Attack_N_02")],
     after: &[
         &DRINK_SOUL1,
-        &PLUNGE,
+        &PLUNGE_12120502,
         &SHADOW_STEP,
         &NETHERWORLD_TRAVERSE,
         &STARDOME_MEANDER,
         &QUESTION_THE_TOMBS,
         &TUNE_BREAK,
     ],
-    ..YIN_BASIC
+    ..presses::DRINK_SOUL2
 };
-static DRINK_SOUL2_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&YIN_VESSEL], ..on_input(&DRINK_SOUL2, Input::SwapIn) };
-static DRINK_SOUL3: Action =
-    Action { plays: &[play(M1212, "12120203 AM_Attack_N_03")], after: &[&DRINK_SOUL2], ..YIN_BASIC };
-static DRINK_SOUL4: Action =
-    Action { plays: &[play(M1212, "12120204 AM_Attack_N_04")], after: &[&DRINK_SOUL3, &NETHER_DIVE], ..YIN_BASIC };
-static LIGHT_WATCH: Action = Action { plays: &[play(M1212, "12120105 AM_Attack_G_03_Child")], ..YANG };
-static NETHER_DIVE: Action =
-    Action { plays: &[play(M1212, "12120205 AM_Attack_N_03_Child")], input_priority: 11, ..YIN };
 static SHADOW_STEP: Action = Action {
     name: named("Shadow Step"),
     element: FUSION,
@@ -108,33 +70,34 @@ static SHADOW_STEP: Action = Action {
     ..ACTION
 };
 
-const SCORCHING_YANG_DEF: Action =
-    Action { plays: &[play(M1212, "12120301 AM_Skill_G_01")], cast_position: Grounded, end_position: Midair, ..ACTION };
-const FALLING_SKILL: Action = Action { input_priority: 1, cast_position: Midair, end_position: Grounded, ..ACTION };
 static SCORCHING_YANG: Action = Action {
-    holds: &[&YANG_FONT],
     effect: Effect { at_cast: &[Change { gives: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..SCORCHING_YANG_DEF
+    ..presses::SCORCHING_YANG
 };
+const GUIDE_START: Play = play(M1212, "12120401 AM_Skill_G_02 midair");
+const GUIDE_LOOP: Play = play(M1212, "12120401 AM_Skill_G_02_Loop midair");
+const GUIDE_END: Play = play(M1212, "12120401 AM_Skill_G_02_End midair");
 static AFTERLIFES_GUIDE: Action = Action {
-    plays: &[play(M1212, "12120401 AM_Skill_G_02"), play(M1212, "12120401 AM_Skill_G_02_End midair")],
-    holds: &[&YANG_CLEANSE],
-    ..FALLING_SKILL
+    plays: &[GUIDE_START, GUIDE_LOOP, GUIDE_END],
+    cast_position: Midair,
+    end_position: Grounded,
+    ..presses::AFTERLIFES_GUIDE
 };
 static ENCROACHING_YIN: Action = Action {
-    plays: &[play(M1212, "12120302 AM_Skill_N_01")],
-    holds: &[&YIN_VESSEL],
     effect: Effect { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..SCORCHING_YANG_DEF
+    ..presses::ENCROACHING_YIN
 };
+const TRAVERSE_START: Play = play(M1212, "12120402 AM_Skill_N_02 midair");
+const TRAVERSE_LOOP: Play = play(M1212, "12120402 AM_Skill_N_02_Loop midair");
+const TRAVERSE_END: Play = play(M1212, "12120402 AM_Skill_N_02_End midair");
 static NETHERWORLD_TRAVERSE: Action = Action {
-    plays: &[play(M1212, "12120402 AM_Skill_N_02"), play(M1212, "12120402 AM_Skill_N_02_End midair")],
-    holds: &[&YIN_CLEANSE],
-    ..FALLING_SKILL
+    plays: &[TRAVERSE_START, TRAVERSE_LOOP, TRAVERSE_END],
+    cast_position: Midair,
+    end_position: Grounded,
+    ..presses::NETHERWORLD_TRAVERSE
 };
 
-static BURIAL_OF_THOUSAND_SOULS: Action =
-    Action { plays: &[play(M1212, "12120801 AM_Burst01")], casts: &[(Forte1, 200.0)], ..ACTION };
+static BURIAL_OF_THOUSAND_SOULS: Action = Action { end_position: Grounded, ..presses::BURIAL_OF_THOUSAND_SOULS };
 const CHIMEI_DEF: Action = Action {
     name: named("Liberation - Chimei Wangliang"),
     node: Node::Liberation,
@@ -146,7 +109,6 @@ static CHIMEI_WANGLIANG: Action = CHIMEI_DEF;
 static PARADE_CHIMEI_WANGLIANG: Action = Action { field: true, ..CHIMEI_DEF };
 
 static QUESTION_THE_TOMBS: Action = Action {
-    plays: &[play(M1212, "12121001 AM_Skill_Qte_G")],
     effect: Effect {
         on_cast: Some(|f| {
             let shroud = f.team_stacks(&GHOST_SHROUD);
@@ -157,7 +119,7 @@ static QUESTION_THE_TOMBS: Action = Action {
         }),
         ..BUFF
     },
-    ..ACTION
+    ..presses::QUESTION_THE_TOMBS
 };
 static RISING_FORTUNE: Action = Action {
     name: named("Rising Fortune and Ebbing Evil"),
@@ -180,33 +142,27 @@ fn burn_life(f: &mut Fight) {
 }
 const LAUNCHES_CHIMEI: &[Change] =
     &[Change { when: Trigger::Held(&FIRE_OF_LIFE), plays: &[&CHIMEI_WANGLIANG], ..CHANGE }];
-const FORTE_HEAVY: Action = Action {
-    node: Node::Forte,
-    needs: &[Need::Least(Forte1, 300.0)],
-    casts: &[(Forte2, 0.0), (Energy, 0.0)],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: LAUNCHES_CHIMEI, ..BULLET }],
-    ..ACTION
-};
+const FORTE_GIVES: &[(Kind, f64)] = &[(Forte2, 0.0), (Energy, 0.0)];
+const LAUNCHES: &[Bullet] = &[Bullet { at: At::Hit(1), at_hit: LAUNCHES_CHIMEI, ..BULLET }];
 static STARDOME_MEANDER: Action = Action {
-    plays: &[play(M1212, "12120601 AM_Skill_G_SP")],
-    holds: &[&YANG_FONT],
     effect: Effect {
         on_cast: Some(burn_life),
         at_end: &[Change { takes: &[own(&YANG_FONT)], gives: &[own(&YIN_VESSEL)], ..CHANGE }],
         ..BUFF
     },
-    ..FORTE_HEAVY
+    casts: FORTE_GIVES,
+    bullets: LAUNCHES,
+    ..presses::STARDOME_MEANDER
 };
 static SOUL_RAID: Action = Action {
-    plays: &[play(M1212, "12120701 AM_Skill_N_SP")],
-    holds: &[&YIN_VESSEL],
     effect: Effect {
         on_cast: Some(burn_life),
         at_end: &[Change { takes: &[own(&YIN_VESSEL)], gives: &[own(&YANG_FONT)], ..CHANGE }],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..FORTE_HEAVY
+    casts: FORTE_GIVES,
+    bullets: LAUNCHES,
+    ..presses::SOUL_RAID
 };
 const FORTE_HEAVIES: Trigger = Trigger::Action(&[&STARDOME_MEANDER, &SOUL_RAID]);
 

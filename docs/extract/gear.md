@@ -1,52 +1,18 @@
-# Gear and buffs for the calculator
+# Gear and buffs: gear/, buffs/ and passives/
 
-How the mainslot echoes, sonata sets and weapons get from the client into `extract/data/gear/`, and the numbers of the
-resonators' own buffs into `extract/data/buffs/`. The calculator writes every buff's behaviour in Rust: the files have
-what always holds, and each buff's numbers without its conditions. How the engine reads them: `docs/engine/data.md`. The
-scripts are in `extract/engine/`.
+What `extract/data/gear/` holds of the mainslot echoes, sonata sets and weapons, and `extract/data/buffs/` and `passives/` of the
+resonators' own buffs. The calculator writes every buff's behaviour in Rust: the files have what always holds, and each buff's numbers
+without its conditions. How the engine reads them: `docs/engine/data.md`. The data export writes them: how, and what it can't read, is its
+`docs/calc/gear.md`; `gear.py`, `buffs.py` and `rows.py` below are in its `calc_export/engine/`.
 
-What a row means is a rule of the game: wuwa_extract's `docs/game/buffs.md`. This doc is about writing the files.
+What a row means is a rule of the game: the code reference's `docs/game/buffs.md`.
 
-## Making it
-
-Each script says at its top what has to run first.
-
-| what | made by |
-| --- | --- |
-| `extract/data/gear/{echoes,sonatas,weapons}.json` | `python -I extract/engine/gear.py` |
-| `extract/data/buffs/<resonator id>.json`, `extract/data/passives/<resonator id>.json` | `python -I extract/engine/buffs.py` |
-| the rows behind both, wuwa_extract's `export/out/<build>/combat/gear.json` | its `kitbuild.exe <build> gear` (`export/combat/kitbuild/Gear.cs`) |
-
-- `Gear.cs` gathers rows and judges nothing: each echo's `PhantomItem` and `PhantomSkill`, each set's pieces
-  (`PhantomFetterGroup`, `PhantomFetter`), and every buff, passive and damage row they reach. Its `outros` are the rows
-  each Outro reaches, its bullets' too, most of them outside its kit's own ids
-- `rows.py` says what a row does; `gear.py` puts frames, rows and names together. Attributes are named as the export
-  names them, which can be an old name (wuwa_extract's `docs/game/kits.md` # Attribute names)
-- An echo's hits, frames and buffs come from the frame export (wuwa_extract's `docs/game/framecount.md` # the file). Its
-  `answers`, what it casts by itself on its wearer's Intro or Outro, are shown and never written
-- `--to` writes elsewhere, to compare with what is published before replacing it. `--show` prints everything read of one
-  entry, its buffs included, and writes nothing
-
-## Buffs and unread
+## An entry
 
 Entries are written by id (an echo's `MonsterId`, a sonata's `PhantomFetterGroup`, a weapon's `WeaponConf`) with their
 English name. An entry has its constant stats, an echo also its cost and casts, and the times of its buffs (# times).
 Every trigger and condition is read and none is written. An echo that does more than deal damage has `"buffs": true`, so
 the calculator refuses it until its Rust is written; every sonata and weapon does more, so they have no mark.
-
-- **Nothing is dropped silently.** A row field, trigger, requirement or effect that `rows.py` has no rule for is noted
-  as unread, naming the row and the field, and gives an echo its `"buffs": true`. `READ` and `PLAIN` in `rows.py` list
-  the fields with a rule and those that change nothing. `HARMLESS` in `gear.py` lists the entries whose unread parts
-  change nothing the calculator plays, and why
-- To read a new one, find its class in the C#, add the rule there, and publish again
-- **Some effects are in no row the reader reaches**: a summon's, a passive script's, or in none at all (Dreamless on
-  Havoc Rover). So `untold()` also checks each echo's English text: a percentage, an energy amount, a shield or an Intro
-  or Outro it names that nothing read gives is listed as `text: ...`. The text is only ever a flag, never a number's
-  source. What only holding the echo key does is left out of the check
-- **The one number that does come from text** is a weapon's always-on stat: it is in no client row, so `ALWAYS` in
-  `gear.py` reads it from the first sentence of each rank
-- The calculator counts one shield per `SHIELD_COOLDOWN` (`rows.py`) for whatever listens, in place of a shield trigger's
-  own cooldown
 
 ## Times
 
@@ -78,7 +44,7 @@ and one or more of these in its place:
 | `converts` | by another stat: `to` and `from` (`[stat, tag]`), `per` for each `step` of `from` past `over`, up to `most`, and `plus` beside. `value` is `base` or `bonus` where it is only that part of `from`, `of` whose it is where not its holder's (`giver`, `attacker`, `target`), `fixed` where it is read once, as the row is given. A `from` of `Forte1` to `Forte4` is in the game's units of the gauge |
 | `sets` | the stat becomes this |
 | `raises` | the stat by this share of all of it, whatever its source (policy 10) |
-| `amps` | `[bucket, value, tag]`: an amplify that multiplies apart from the others (wuwa_extract's `docs/game/skills.md` # Amplify) |
+| `amps` | `[bucket, value, tag]`: an amplify that multiplies apart from the others (the code reference's `docs/game/skills.md` # Amplify) |
 | `once` | paid once, whatever its stacks |
 | `stacksOf` | paid for each stack of another `buff`, its holder's or `of` the target |
 | `levels` | a list, one for each level the row can be given at |
@@ -116,7 +82,7 @@ some buffs) and `recharges`. They stand beside `stats`.
   because a passive and a buff can have the same id, and some passives are given by no buff
 - A cooldown the game keeps as a buff that lasts (a tag no press is allowed with) is that buff's `seconds`
 - `lostOnSwap`: its giver or its holder leaving the field is enough to end it, whatever else they hold (`rows.py`
-  `lost_on_swap`). A row that is only put to sleep does not count. Some go later than the swap itself (wuwa_extract's
+  `lost_on_swap`). A row that is only put to sleep does not count. Some go later than the swap itself (the code reference's
   `docs/game/buffs.md` # when it ends): `--show` has the tags
 - **`works`: what has to be so for it to work.** Without, the game keeps it held and asleep (`docs/engine/fight.md` #
   asleep): **C#** `BaseBuffComponent.CheckActivate`, from the row's ongoing tags and the kinds 5 to 8 and 13 to 16 of its
@@ -138,12 +104,12 @@ some buffs) and `recharges`. They stand beside `stats`.
   `--show` prints what each row asks for, and a run ends with how many were not read, by why
 - Left out: the rows of other game modes, told by their tags, and an instant row, which is on nobody, but where it pays
   a stat
-- An unkeyed amplify on its target (`DamageAmplifyOnBeHit`) is an `Amp`, as one on the attacker is (wuwa_extract's
+- An unkeyed amplify on its target (`DamageAmplifyOnBeHit`) is an `Amp`, as one on the attacker is (the code reference's
   `docs/game/skills.md`)
 - **A sequence that has its moves deal by other damage rows** is `"S5": MulMv`: the one percentage that gives every such
   row's rate at every level, to the last digit. It is `"S3 <skill>"` where each skill has its own, and none where the
   hits of one skill have several or it adds instead. A row that has the sequence's rate only in one of the kit's modes
   is read in each. A sequence that adds a hit of its own is a bullet, not here
 - **Every row in a kit's own ids counts**, named by something or not, since nothing in the client says that a row is in
-  use (wuwa_extract's `docs/game/buffs.md` # which rows are in use). A mode's row without a tag of the mode slips in the
+  use (the code reference's `docs/game/buffs.md` # which rows are in use). A mode's row without a tag of the mode slips in the
   same way: ids of the form xx999xxx, xx095xxx, xx912xxx and xx666xxx are mostly roguelike ones

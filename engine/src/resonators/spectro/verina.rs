@@ -87,13 +87,7 @@ static MA3: Action = Action {
     effect: Effect { at_cast: &[COUNTS_THIRD], ..BUFF },
     ..BASIC_ATTACK
 };
-static HA_MID_AIR: Action = Action {
-    name: noted("Mid-Air"),
-    plays: &[play(M1503, "1503103 AM_AirSkill01_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..ACTION
-};
+static HA_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::HA };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
 const STARFLOWER_MIDAIR: Action = Action {

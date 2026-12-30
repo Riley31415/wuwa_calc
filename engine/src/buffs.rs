@@ -1,6 +1,6 @@
 use crate::engine::prelude::*;
 
-// The numbers of one of a resonator's or a piece's buffs, as `extract/engine/` writes them to `extract/data/`.
+// The numbers of one of a resonator's or a piece's buffs, as the data export writes them to `extract/data/`.
 #[derive(Clone, Copy)]
 pub struct Row {
     stats: Option<&'static [StatLine]>,

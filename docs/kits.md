@@ -16,7 +16,7 @@ section lists what a kit writes itself. The hand times came from wuwalab or iris
 | Jingran | Chimei Wangliang lands 33 frames after the heavy's first hit | the median flight of a ghost launched at random within 600 cm of the target (`DA_GhostMove`, 0.9s at most), worked out against the Matrix Mimic: 10% of them land by 6, 90% by about 40 |
 | Lily | Into the Dream Cradle's length and priority | the kit holds Slumberland as one press, which Wake Up cuts short |
 | Lingyang | the Pole Hop: 57 in Striding Lion, 56 in Mountain Roamer | a direction held, no press of its own. read by hand: raw frame 50 of both, plus their hitlag. the hop itself is not timed, since any press cuts it |
-| Mortefi | the 47 frames of the charge; mid-air Impromptu Show's length | the charge: # open |
+| Mortefi | the 47 frames of the charge; mid-air Impromptu Show's length and which hand fires | the charge: # open. the shot's ability ends its skill by a delay of its own, ahead of the montage, and turns to the other hand each shot (`GA_Common_AirShot`) |
 | Phrolova, Shorekeeper | the frames of Whispers in a Fleeting Dream, Apparition of Beyond and Flare Star Butterfly | the numbers are the import's. the butterfly's launch is random: the export marks its 38 as unsure, the kit has 36 |
 | Qingxiao | the hits of Ephemeral Transcendence | the export's plays (1413080, 1413081) have none |
 | Rebecca | the 12 frames between volley shots; the turret's spacing | the volleys' numbers are the import's, one bullet entry a volley. the turret shoots 54 times, 16 with Lucy: its skill starts its own 14s or 4s buff (`GA_Rebecca_ExitSkill_Jiqiangta`), and hitlag stretches 12 frames to 15.6 |
@@ -89,7 +89,7 @@ taken as given about the fight or the player:
 | Lucielle | Moby Jr.'s Shock lands 4 of its 5 ticks: the fifth is out of reach from 250 cm |
 | Lucilla | Perfect Focus always hits |
 | Lupa | Pack Hunt's Overlord/Calamity gate is always met |
-| Luuk | Aureole of Execution: Glare is thrown from 443 cm up (wuwa_extract `overrides.json`), which sets when it lands |
+| Luuk | Aureole of Execution: Glare is thrown from 443 cm up (the data export's `overrides.json`), which sets when it lands |
 | Qingxiao | the target is Overlord or Calamity Class |
 | Sigrika | S2's Divergent, gained out of combat, is held from the fight's start |
 | Suisui | the Outro always counts as 600 Floral Epistle; her Energy Regen effects are at their cap (260%) |
@@ -105,7 +105,7 @@ taken as given about the fight or the player:
 | kit | value |
 |---|---|
 | Aalto, Mortefi | the charged shot's 50 and 47 frames: the charge completes about 44 and 42 frames after the aim starts (bullets 1403040022 and 1204008022 send the event), and the rest, release to shot, isn't traced |
-| Lucielle | Wave Chaser 3's hit on 98 rests on wuwa_extract's `overrides.json`, which has bullet 1513105004 fly 11 frames (from iris). the 4.0.8 hotfix changed its speed (6500 to 21666, now on a curve) and its life (1.25s to 0.35s), so the 11 is in doubt |
+| Lucielle | Wave Chaser 3's hit on 98 rests on the data export's `overrides.json`, which has bullet 1513105004 fly 11 frames (from iris). the 4.0.8 hotfix changed its speed (6500 to 21666, now on a curve) and its life (1.25s to 0.35s), so the 11 is in doubt |
 | Calcharo, Encore, Iuno | their Outros' hits launch when the next Intro hands over (its `qteFrames` in the import): the engine counts them from the Outro's own cast |
 | Aemeath | S2's +20% a Tune Rupture instance, 5 stacks for 1s, runs on the server (1210062003, effect 128): it is averaged over the instances, 40% for 5 and 70% for 10. it is added to Rupturous Trail's 4% a stack, though the two have keys of their own (3 and 2, 1210072021): whether the server adds or multiplies them is not in the client |
 | Baizhi | the Remnant Entities' hits count from bullet 110360200's launch, 6 frames of flight. in the game it leaves an orbit 1 m round whoever is on the field, at 20 m/s: about 3 frames either way. each link of its chain can also start up to a tick late (`BulletMoveSystem.UpdateLiveTime`). a recording of the Liberation would settle both |
@@ -241,7 +241,6 @@ presses and effects no kit has:
 | Lucy | the time the player takes to pick in her Liberation's Quick Hack menu, up to 10s inside the time stop |
 | Lupa | S6's Climax without Burning Matchpoint |
 | Luuk | Ichor Blade: thrown by Breach, the Intro and mid-air dodges, 10 fixed damage every 0.15s for up to 5s, until his next damaging skill or he leaves the field |
-| Lynae | True Color: following Leap 3 stands in for its 3 points |
 | Lynae | S3's Premixed Hue: +55% Spectro DMG a stack to Additive Color, up to 25 (1509001303), one a second at 120 Lumiflow or more in combat (1509001301), one lost every 0.5s below |
 | Sanhua | S5's burst of a Glacier 5s after it is laid (1102030011), and of a Thorn or Prism as its life ends (1102040011, 1102020004): no rotation leaves one so long |
 | Phoebe | Prayer: nothing holds Absolution Litany or Utter Confession to its 120 points, 24s of regen |
@@ -264,7 +263,6 @@ its branch read (`look.py <slug> inputs <skill>`) before it is a press
 |---|---|
 | Aalto | 1403042 |
 | Augusta | 1306710, 1306720, 1306740 |
-| Cantarella | 1607100, 1607112, 1607113, 1607121 |
 | Cartethyia | 1409053, 1409054, 1409292 |
 | Chisa | 1508017, 1508201, 1508202 |
 | Ciaccona | 1407050, 1407102, 1407105 |
@@ -272,16 +270,14 @@ its branch read (`look.py <slug> inputs <skill>`) before it is a press
 | Jianxin | 1405006 |
 | Lingyang | 1104006, 1104017, 1104046 to 1104049 |
 | Lucy | 1511032, 1511312 |
-| Lynae | 1509024, 1509045, 1509061, 1509062, 1509064 |
+| Lynae | 1509061, 1509062, 1509064 |
 | Rebecca | 1308701, 1308702 |
 | Suisui | 1110101, 1110106 |
-| Yangyang | 1402017, 1402411 |
 | Zani | 1507004 and 1507805 (let go before 60), 1507006 and 1507806 (after a dodge), 1507404, 1507421 |
 
 a second skill that is the same in all the kit reads (hits, frames, what it gives, where it leads) is no gap: the first
-one's press stands for both. such are Carlotta's plunge after Chromatic Splendor (1107022 for 1107021), Havoc Rover's
-Basics after a Heavy Attack (1604115 and 1604116 for 1604021 and 1604022) and Suisui's out of a perfect dodge in Drizzle
-Stance (1110206, 1110107 to 1110109 for 1110006 to 1110009).
+one's press stands for both. such are Carlotta's plunge after Chromatic Splendor (1107022 for 1107021) and Suisui's Basics
+out of a perfect dodge in Drizzle Stance (1110206, 1110107 to 1110109 for 1110006 to 1110009).
 
 in the kit, in no rotation: Jiyan's Heavy Attack with Windborne Strike (Basic still held as it ends, `BasicHold`) and
 Abyssal Slash (let go: it plays itself, `Auto`), and Xiangli Yao's Dodge Counter - Unfathomed.
@@ -300,9 +296,8 @@ answers to an enemy's attack, which never comes here:
 ## stamina
 | kit | gap |
 |---|---|
-| all | entering the air within 1.2s of a forward dodge drains 1000 a second for 1.5s and stops the regen until the landing (wuwa_extract `docs/game/skills.md` # Stamina): not modelled, no rotation jumps out of one. How long an emptied bar stays shut is taken as 2s: buff 3023 scales its length by attribute 72, whose value isn't traced |
+| all | entering the air within 1.2s of a forward dodge drains 1000 a second for 1.5s and stops the regen until the landing (the code reference's `docs/game/skills.md` # Stamina): not modelled, no rotation jumps out of one. How long an emptied bar stays shut is taken as 2s: buff 3023 scales its length by attribute 72, whose value isn't traced |
 | Camellya | suspended in mid-air, her Blossom Mode drains 500 a second between presses, and each press costs 500 (skills 1603211 to 1603215): not modelled. Only Crimson Blossom cast in mid-air gets there, which no rotation does |
-| Cantarella | mid-air Phantom Sting pays its 500 from a hook, so it doesn't hold the regen as the cost of its own skills (1607021 to 1607023) does |
 | Iuno, Mornye | Meandering's 1000 and Wide Field Observation's 500 a second drain only while moving between presses: not modelled |
 | Rebecca | Heavy - Huntress held out of a Tactical Dodge pays its 2000 and gets it back, so it holds the regen where the free one doesn't |
 
@@ -333,7 +328,7 @@ read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | echo or set | gap |
 |---|---|
 | Capitaneus | hits with two of its four blades: the import has the other two fly away from the target |
-| Myriad Snare: Rustfire Chassis | crushes 5 times of the import's 19: the box follows the echo's root motion off the target (wuwa_extract `docs/game/echoes.md`) |
+| Myriad Snare: Rustfire Chassis | crushes 5 times of the import's 19: the box follows the echo's root motion off the target (the code reference's `docs/game/echoes.md`) |
 | Lady of the Sea | the ten small hits, 13.68% each, are two tornadoes that start at the echo and fly sideways, timed by hand: all ten need a target about 10 m wide |
 | Nightmare: Feilian Beringal | the five small hits, 21.88% each on 107, 228, 347, 466 and 588, come from a second entity's skill (1405003, `AM_FeilianZhu_Tafang_Loop_Yingzi`), which the exporter doesn't follow: read by hand |
 | Tempest Mephis | takes the import's 10 hits, some from notifies whose trigger chance is 0, as on Baizhi's basics, which do hit. no kit wears it |
@@ -344,7 +339,7 @@ read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
 | Mech Abomination | its +12% ATK for 15s is by hand: row 280009007, which the role's own skill of that cast gives as it starts (230003, `DT_Common_Role_SkillInfo`). the export reads the echo's skill alone (280008030) |
 | Dreamless | its +50% for 5s after a Liberation is by hand: row 280011002. it is given by the trigger 280011001, which nothing in the client gives |
-| the rest | an echo with `"buffs": true` in `extract/data/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/engine/data.md` # gear). `extract/engine/gear.py --show <name>` says what it does |
+| the rest | an echo with `"buffs": true` in `extract/data/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/engine/data.md` # gear). the data export's `calc_export/engine/gear.py --show <name>` says what it does |
 
 ## weapons
 | weapon | gap |

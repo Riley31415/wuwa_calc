@@ -280,7 +280,7 @@ its Energy bars hold only what is flat: no condition may ask for Energy, and a L
 off (`rules::STAMINA`: # rules that are off). a kit still writes it: nothing reads it until the switch is on.
 
 one bar for the whole team (`stamina.rs`), as in the game; no row or log shows it. the numbers are the
-client's, in its own units, and its rules are in wuwa_extract's `docs/game/skills.md` # Stamina
+client's, in its own units, and its rules are in the code reference's `docs/game/skills.md` # Stamina
 - 14000 at most and at the fight's start, 2400 back a second, on the game timer
 - a press's cost is `(Stamina, -n)` in its `casts`, paid as it is cast. a cost needs only 2 on the bar and spends what
   is there, down to 0
@@ -338,7 +338,7 @@ and its row says which:
   - **`Time`** (`engine/time.rs`), exact: how long a buff lasts, its period and first tick, what extends or shortens
     it, the cooldown of a trigger, a passive, a skill, an echo and a swap
   - **frames** (`i32`): all of an action (hits, cast, chain, end, stops, field and QTE frames, and its next stage's
-    window), and all of a bullet. those come from wuwa_extract's simulation at 60 ticks a second and have no other form
+    window), and all of a bullet. those come from the data export's simulation at 60 ticks a second and have no other form
 - a `Time` is a whole number of 1/6000 s, 100 a frame, so any time the game's data has in hundredths or thousandths of a
   second is exact in it, sums are too, and none is compared as a float. it acts on the first frame at or past it
   (`due`), and what comes next counts from the exact time, not from that frame: a tick every 0.14 s lands on 9, 17 and
@@ -414,6 +414,9 @@ a full bar alone lets no break out: the button has to be up (`BREAK_BUTTON` in `
   the two starting together on nearly every move, and a transform clears it as well. `docs/resonators.md` ## tune break
   has the moves that differ
 - a Liberation or an Intro only hides it, until the skill ends (`docs/engine/transitions.md` # blocks)
+- the press asks no stand (`RoleBreakWeaknessComponent.OnMonsterBeginBroken`), and out of the air its montage lands. the
+  automatic one is held back where a written press behind it needs the air, or where a plain swap would hand on another
+  stand than the one written for; not before an Outro, as the Intro behind it has a stand of its own
 - the hit filling the bar brings up nothing: the client asks the bar's full tag (弱点状态) as the hit lands, while that
   hit's off-tune is still a request to the server (`CharacterHitComponent.OnHit`). in game a hit landing before the
   reply, a few frames at most, does nothing either; here any hit after the filling one counts
@@ -506,5 +509,8 @@ precompute on 16 threads. every step left all answers the same bytes.
 | --- | --- |
 | an index of each pool's effects by phase | 0.824 of the time before these steps with it, 0.817 without: the lists are short |
 | forgetting the next tick less often | 0.852 with it, 0.853 without |
-| copying a rotation that repeats the one before | 4.6% at most if every repeat were known. the third loop has the second's presses in 28% of fights, but starts from the same state in 0.3% |
+| copying a rotation that repeats the one before | 4.6 to 6% at most if every repeat were known. the third loop has the second's presses and frames in 28% of fights and is paid the same in 18%, but starts from the same state in 0.3%: what differs is mostly read (what is left of buffs, the enemy's statuses, the off-tune bar), so it can't be left out of the comparison |
+| not playing the last rotation, and counting the one before it twice | up to 22% of a precompute, but the DPS shown is off in 64% of solves (by over 1% in 20%), and where it only picks the build, 3.3% of solves get another one |
+| a member's stay on the field played once and joined into every team it is in | a stay has the usual presses in 94 to 95% of loops, but their frames in 58% and what its hits are paid in 6%. what moves the frames is the Tune Break first (the team fills one bar), then cooldowns and how the member comes in; Energy never (`Regen::need`). hits and hooks, half of a precompute, would still run for each team: the most a kept stay spares is the search for cut frames, about 12%, less the check that it fits |
+| a wait for a cooldown moved from the press to before the swap ahead of it | always possible, but DPS moves in 40% of fights, by over 1% in 5.7%, as often down as up: another way to play, not a better one |
 | function hooks that say when they apply: a `Trigger` beside the function, and a mask an effect so that a hook the press or hit rules out is not collected | same answers, for 2.9 to 4.2% of one thread's time on 99 teams (1.6 to 2% on 24 page requests native, 4.1% through the WASM), over 74 files (+823 -684) and four new triggers. hook runs that change nothing are 84% of all (25.9M of 30.8M) but only about 9% of the time, with no kit standing out, and most of those left go by a bar, a stack or an earlier press, which what the moment is can't tell. the engine's half without the kits' is 1 to 2% slower, as every `Effect` grows |
