@@ -23,14 +23,13 @@
       {"skill": 1105015}
     ],
     "Skill press": [
-      {"skill": 1105110, "plusCount": 15975204, "when": [["ground"], ["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
-      {"command": "nothing", "when": [["ground"], ["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "window"], ["not", "ended"]]},
-      {"skill": 1105110, "plusCount": 15975204, "when": [["ground"], ["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"]]},
-      {"skill": 1105101, "when": [["ground"]]},
-      {"skill": 1105120, "plusCount": 15975204, "when": [["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
-      {"command": "nothing", "when": [["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"], ["not", "window"], ["not", "ended"]]},
-      {"skill": 1105120, "plusCount": 15975204, "when": [["not", "unread", "获取黑板 Int.3 == 0"], ["unread", "GetEntityEnable(获取黑板 Int.3)"]]},
-      {"skill": 1105103}
+      {"skill": 1105101, "when": [["ground"], ["not", "companion", "FlyTargetHe"]]},
+      {"skill": 1105110, "plusCount": 15975204, "when": [["ground"], ["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
+      {"command": "nothing", "when": [["ground"], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1105110, "plusCount": 15975204, "when": [["ground"]]},
+      {"skill": 1105103, "when": [["not", "companion", "FlyTargetHe"]]},
+      {"skill": 1105120, "plusCount": 15975204, "when": [["not", "tag", -335854695], ["not", "tag", -386187552], ["not", "tag", -369409933]]},
+      {"skill": 1105120, "plusCount": 15975204, "when": [["any", ["window"], ["ended"]]]}
     ],
     "Skill hold": [
       {"command": "event", "when": [["held", ">", 0.2], ["ground"], ["tag", -1910922832], ["tag", 661753427]]}

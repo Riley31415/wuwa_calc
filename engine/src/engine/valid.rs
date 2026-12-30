@@ -26,7 +26,7 @@ impl Fight {
         let m = &self.members[who];
         View { after: m.last_press, position: m.position, opening: false }
     }
-    fn follows(after: Option<P>, p: P) -> bool {
+    pub(super) fn follows(after: Option<P>, p: P) -> bool {
         let mut prev = after.map(|p| p.action);
         while let Some(a) = prev {
             if p.action.after.iter().any(|of| std::ptr::eq(*of, a)) || p.after_casts.contains(&a.press().cast) {
@@ -43,7 +43,7 @@ impl Fight {
             _ => self.members[who].bars[bar],
         }
     }
-    fn conditions(&self, p: P, who: usize, view: View) -> Verdict {
+    pub(super) fn conditions(&self, p: P, who: usize, view: View) -> Verdict {
         if !p.conditions {
             return Verdict::Met;
         }
@@ -61,7 +61,7 @@ impl Fight {
             && a.stacks.iter().all(|&of| self.stacks_meet(who, of));
         if met { Verdict::Met } else { Verdict::Unmet }
     }
-    fn stacks_meet(&self, who: usize, asked: StackNeed) -> bool {
+    pub(super) fn stacks_meet(&self, who: usize, asked: StackNeed) -> bool {
         let awake = |on, of| self.held(on, of).filter(|h| h.works(who)).map_or(0, |h| h.stacks);
         let has = |of: E| [who, self.team(), self.enemy()].iter().map(|&on| awake(on, of)).max().unwrap();
         match asked {
@@ -69,15 +69,21 @@ impl Fight {
             StackNeed::Most(of, n) => has(of) <= n,
         }
     }
-    // Whether the input gives this press there, and not one above it.
     pub fn verdict(&self, p: P, who: usize, view: View) -> Verdict {
+        let of = self.verdict_of(p, who, view);
+        #[cfg(feature = "shadow")]
+        self.shadow_ask(p, who, view, of == Verdict::Met);
+        of
+    }
+    // Whether the input gives this press there, and not one above it: that takes the input on its cooldown too.
+    pub(super) fn verdict_of(&self, p: P, who: usize, view: View) -> Verdict {
         let own = self.conditions(p, who, view);
         if own != Verdict::Met || view.opening {
             return own;
         }
         let above = self.members[who].moves.on(p.input).iter().take_while(|r| r.input_priority > p.input_priority);
         let mut over = above.filter(|r| !std::ptr::eq(r.action.root(), p.action.root()));
-        match over.find(|r| self.conditions(r, who, view) == Verdict::Met && self.ready(r, who)) {
+        match over.find(|r| self.conditions(r, who, view) == Verdict::Met) {
             Some(by) if by.chain_bound => Verdict::Missed,
             Some(_) => Verdict::Unmet,
             None => Verdict::Met,

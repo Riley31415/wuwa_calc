@@ -13,6 +13,10 @@ doctest = false
 name = "phrololab"
 test = false
 
+[features]
+# Asks the button tables beside every pick, and counts where the two differ: `src/engine/shadow.rs`.
+shadow = []
+
 [dependencies]
 serde_json = "1"
 

@@ -67,6 +67,7 @@
       {"skill": 100002, "when": [["not", "tag", 1748929007]]}
     ],
     "holdAfter": {"Basic": 0.35},
+    "holdRepeats": {"Basic": true},
     "Swap in": [
       {"skill": 12120202, "when": [["ground"], ["tag", 1663071424]]},
       {"skill": 12120102, "when": [["ground"]]},

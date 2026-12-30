@@ -116,11 +116,15 @@ fn play(name: &str, m: &Value) -> String {
         let midair = r.get(3).and_then(Value::as_bool).unwrap_or(false);
         format!("Rate {{ from: {}, to: {}, per_second: {:?}, midair: {midair} }}", r[0], r[1], r[2].as_f64().unwrap())
     }));
+    let holds =
+        m["holds"].as_array().into_iter().flatten().map(|n| n.as_i64().map_or("HOLD_BUFFER".into(), |n| n.to_string()));
+    let holds = format!("[{}]", holds.collect::<Vec<String>>().join(", "));
+    let air = list(m["air"].as_array().into_iter().flatten().map(|span| format!("({}, {})", span[0], span[1])));
     format!(
         "({name:?}, Play {{ key: {name:?}, name: {}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
-         stamina_rate: {rates}, slice: WHOLE }})",
+         stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, slice: WHOLE }})",
         self::name(&m["name"]),
         variant("Cast", &m["cast"], "Any"),
         variant("Input", &m["input"], "Any"),
@@ -138,6 +142,7 @@ fn play(name: &str, m: &Value) -> String {
         block("echo"),
         span(&m["timestop"]),
         span(&m["motionStop"]),
+        option(&m["lands"]),
     )
 }
 
@@ -179,6 +184,17 @@ fn with_amounts(mut plays: Tables) -> Tables {
                     *amount = (-cap.unwrap_or_else(|| panic!("{id} {key}: all of {gauge}, which has no most"))).into();
                 }
             }
+        }
+    }
+    plays
+}
+// How long a button of the resonator's is down before its hold comes out.
+fn with_holds(mut plays: Tables) -> Tables {
+    for (id, plays) in &mut plays {
+        let inputs = data(format!("inputs/{id}.json"));
+        for (key, play) in plays.as_object_mut().unwrap() {
+            let skill = key.split(' ').next().and_then(|skill| skill.parse().ok()).unwrap_or_default();
+            play["holds"] = presses::holds_of(&inputs, skill).to_vec().into();
         }
     }
     plays
@@ -443,10 +459,11 @@ fn kits() {
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
         let refs = |of: &[String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
         let (pieces, presses) = (refs(&sequences), refs(&actions));
+        let buttons = tables_of(kit.made_of.as_deref().unwrap_or(id), &kit, &resonators, &actions);
         writeln!(
             arms,
-            "({id}, $name:literal) => {{ Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
-             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{pieces}], actions: &[{presses}], ..RESONATOR }} }};"
+            "({id}, $name:literal) => {{ {{ use $crate::engine::buttons::*; static BUTTONS: Buttons = {buttons}; Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
+             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{pieces}], actions: &[{presses}], buttons: &BUTTONS, ..RESONATOR }} }} }};"
         )
         .unwrap();
         let path = file.to_str().unwrap().replace('\\', "/");
@@ -455,6 +472,20 @@ fn kits() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out.join("kits.rs"), arms + "}\n").unwrap();
     fs::write(out.join("listed.rs"), listed + "];\n").unwrap();
+}
+// The tables of its buttons, for the resonator itself.
+fn tables_of(id: &str, kit: &Kit, resonators: &Value, presses: &[String]) -> String {
+    let of = |folder: &str| data(format!("{folder}/{id}.json"));
+    let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let caps = &resonators[id]["forte"];
+    let of = Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, caps };
+    let made = Maker::new(of, kit).tables(&data("inputs/shared.json"), presses);
+    let mut told = format!("{id}: {} bits, {} rows\n", made.bits, made.rows);
+    made.unknown.iter().for_each(|(why, at)| writeln!(told, "  {why}: {}", at.join(", ")).unwrap());
+    let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join("buttons");
+    fs::create_dir_all(&to).unwrap();
+    fs::write(to.join(format!("{id}.txt")), told).unwrap();
+    made.code
 }
 // What `presses!` brings to a kit, `presses/<id>.rs`: a static for each press the data has whole, a const for one the kit
 // builds on or that is not. It gives the statics' names, and those of what they name in the kit.
@@ -600,7 +631,7 @@ fn main() {
     for (id, parts) in resonators("nodes", &fields::NODE) {
         fields::NODES.check(&format!("nodes {id}"), &parts);
     }
-    tables(with_names(with_amounts(plays.clone())), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
+    tables(with_holds(with_names(with_amounts(plays.clone()))), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
     tables(plays, "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
     tables([buffs, gears].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
     tables(bullets, "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);

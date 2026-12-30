@@ -48,7 +48,8 @@ stretches are `Vec<Word>`s joined with `.concat()`
 # waiting for something
 `X.wait_for(...)` has the player see something before they press X, where the game would let them press it sooner:
 `YO_ITS_BIG_BOOMIN_TIME.wait_for(full(Forte2).named("Hot Hand"))`. how the wait goes, and the frames the player takes on
-top, is `docs/engine/transitions.md` # written waits. a cooldown of X's own is waited out unwritten
+top, is `docs/engine/transitions.md` # written waits. a cooldown of X's own is waited out unwritten. one the game keeps as a
+state, with a plain press that comes out meanwhile, is not: it is written (`SCARLET_CODA.wait_for(gone(&CODA_SPENT))`)
 
 | written | seen |
 | --- | --- |
@@ -91,13 +92,14 @@ neither check nor count
   next press (Iuno's Closing Refrain) is the window's buff (`holds`), not a chain. the auto Tune Break stands
   itself in: a press the text says follows a Tune Break lists `&TUNE_BREAK`. a press the
   text says follows a dodge as such (Brant's mid-air Stage 3) lists the dodge
-- `cast_position` and `end_position` (`Grounded`/`Midair`): mid-air presses need
-  the air, a plunge lands on the ground, a jump lifts and only from the ground
-  (`docs/engine/transitions.md` # jumps and the glide), dodges change nothing; a stand where
-  the resonator's input blueprint asks for one (`docs/extract/inputs.md`), which the text often leaves out. a press cut within `INPUT_PRECISION` (an insta cut) leaves them where they stood, a jump aside.
-  an Intro ends grounded: write `end_position: Midair` where its text leaves them in the air
-- an Intro into one still on the field keeps their position, as does a swap back into one; one who has left takes the outgoing
-  one's (the fight's first actor and `START`: grounded). their arrival with no Intro opens on the kit's press on
+- `cast_position` (`Grounded`/`Midair`): mid-air presses need the air, and a jump is made only from the ground
+  (`docs/engine/transitions.md` # jumps and the glide); a stand where the resonator's input blueprint asks for one
+  (`docs/extract/inputs.md`), which the text often leaves out. where a press leaves them is not written: it is what its
+  play says of the frame it is cut on (`docs/engine/transitions.md` # where a press leaves them), so a move still in the
+  air needs no `JUMP` behind it before a plunge. `end_position` is only for a play the data has no stand of
+- a swap back into one still on the field keeps their position; how one who has left stands as they come in is in
+  `docs/engine/transitions.md` # where a press leaves them (the fight's first actor and `START`: grounded). one who may
+  come in either way has a `SWAP_IN` chain for each. their arrival with no Intro opens on the kit's press on
   `Input::SwapIn` that is valid there, its `after` reading
   true and the rest of its conditions as written, the highest `input_priority` first. the swap-in press is a form of the press
   it opens on; the rotation still writes the plain press (`BA2`, `BA2.insta()`). which press

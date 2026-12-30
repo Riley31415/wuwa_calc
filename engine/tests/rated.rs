@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 use phrololab::engine::action::Made;
 use phrololab::engine::prelude::*;
 use phrololab::engine::trace::{Moment, Trace};
+use phrololab::engine::valid::Verdict;
 use phrololab::gear::{Weapons, weapon};
 use phrololab::resonators::LOADOUTS;
 use phrololab::resonators::glacio::sanhua::SANHUA;
@@ -618,6 +619,38 @@ fn a_press_comes_out_at_the_stacks_it_asks_alone() {
     assert!(HITS_ASKED.get() > 100, "{} hits", HITS_ASKED.get());
 }
 
+thread_local!(static ON_COOLDOWN: Cell<[usize; 2]> = const { Cell::new([0; 2]) });
+static COOLED: Weapons = LazyLock::new(|| {
+    const ASKS: Effect = Effect {
+        on_hit: Some(|f| {
+            let (who, view) = (f.who, f.view(f.who));
+            for input in [Input::Skill, Input::SkillHold, Input::Liberation, Input::BasicHold] {
+                let given = |p: &&P| f.verdict(p, who, view) == Verdict::Met;
+                let presses = || f.members[who].moves.on(input).iter();
+                let Some(spent) = presses().filter(given).find(|p| !f.ready(p, who)) else { continue };
+                let is_below = |p: &&P| p.input_priority < spent.input_priority;
+                let others = presses().filter(given).filter(is_below);
+                let others = others.filter(|p| !std::ptr::eq(p.action.root(), spent.action.root())).count();
+                assert_eq!(others, 0, "a press below {}, on its cooldown", spent.name);
+                let [asked, over] = ON_COOLDOWN.get();
+                ON_COOLDOWN.set([asked + 1, over + usize::from(presses().any(|p| is_below(&p)))]);
+            }
+        }),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [ASKS; 5])
+});
+static COOLERS: [&Weapons; 1] = [&COOLED];
+#[test]
+fn a_press_on_its_cooldown_takes_the_input_from_those_below_it() {
+    let mut dice = Dice(0x5851f42d4c957f2d);
+    for _ in 0..200 {
+        let _ = run_team(&armed(&any_listed(&mut dice), &COOLERS, 0, 0), false);
+    }
+    let [asked, over] = ON_COOLDOWN.get();
+    assert!(asked > 1000 && over > 100, "{asked} asked, {over} with one below");
+}
+
 #[test]
 fn a_held_input_comes_out_once_its_button_was_down_as_long_as_it_asks() {
     let mut dice = Dice(0x369dea0f31a53f85);
@@ -643,4 +676,31 @@ fn a_held_input_comes_out_once_its_button_was_down_as_long_as_it_asks() {
         compared += 1;
     }
     assert!(compared > 10, "{compared} fights");
+}
+#[test]
+fn a_held_input_shut_out_until_then_comes_out_on_the_first_frame_that_takes_it() {
+    let mut dice = Dice(0x51a7c3e90b6d2f48);
+    let mut compared = 0;
+    for _ in 0..300 {
+        let team = any_listed(&mut dice);
+        let Some(fight) = Fights { traced: true, ..Fights::default() }.run(&team).ok().and_then(|run| run.traced)
+        else {
+            continue;
+        };
+        for pair in fight.rows.windows(2) {
+            let (held, next) = (&pair[0], pair[1].press);
+            let same = held.who == pair[1].who && held.cut && !held.queued && !held.triggered;
+            if !same || !next.input.held() || next.cooldown.is_some() || held.press.splits() == next.swap_out {
+                continue;
+            }
+            let opens = (0..held.press.end_skill)
+                .find(|&f| f >= held.press.blocked_until(next) && held.press.gives_way_to(next, f));
+            let down_in_time = INPUT_PRECISION + next.hold + INPUT_PRECISION;
+            let Some(opens) = opens.filter(|&f| f >= held.press.cut_frame.max(down_in_time)) else { continue };
+            let late = pair[1].at - held.at - opens;
+            assert!(late <= 0, "{} into {}: {late} late", held.press.name, next.name);
+            compared += i32::from(late == 0);
+        }
+    }
+    assert!(compared > 500, "{compared} holds");
 }

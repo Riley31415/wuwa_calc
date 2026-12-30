@@ -37,6 +37,7 @@
       {"skill": 1404304, "when": [["not", "above", 1000], ["energy", "of its most", ">=", 1], ["forte2", ">=", 30]]}
     ],
     "holdAfter": {"Basic": 0.3},
+    "holdRepeats": {"Basic": true},
     "Swap in": [
       {"skill": 1404901, "when": [["ground"]]},
       {"skill": 1404902}

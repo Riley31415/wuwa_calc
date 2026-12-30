@@ -42,6 +42,7 @@
       {"skill": 1504036, "when": [["any", ["not", "tag", 1748929007], ["tag", -843049552]]]}
     ],
     "holdAfter": {"Basic": 0.35},
+    "holdRepeats": {"Basic": true},
     "Swap in": [
       {"skill": 1504050, "when": [["air"]]},
       {"skill": 1504080, "when": [["forte1", "of its most", "<", 0.98]]},

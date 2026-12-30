@@ -1,4 +1,5 @@
 use crate::buffs::B1509;
+use crate::cooldowns::K1509;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
 use crate::echoes::lahairoi::{HYVATIA, HYVATIA_MAINSLOT, NEONLIGHT_LEAP, REEL, VOIDWING_MOTH, VOIDWING_MOTH_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -28,10 +29,10 @@ presses!(
     1509,
     tag(958328631): never,
     tag(-263237713): never,
-    tag(-922579053): never,
-    unread("长按攻击中"): never,
-    unread("连续重击"): never,
-    unread("长按跳跃时长<=0.3"): never,
+    tag(-922579053): IMPACT_SPENT,
+    field("长按攻击中"): never,
+    field("连续重击"): never,
+    field("长按跳跃时长"): always,
     tag(314638086): own,
     tag(1672994516): own,
     ..LYNAE_ACTION
@@ -58,7 +59,7 @@ static SPARK_COLLISION_LV3: Action = Action {
 };
 
 const LEAPS: &[&Action] = &[&POLYCHROME_LEAP1, &POLYCHROME_LEAP2, &POLYCHROME_LEAP3];
-const TRUE_COLORS: Trigger = Trigger::Action(&[&IRIDESCENT_SPLASH, &VISUAL_IMPACT]);
+const TRUE_COLORS: Trigger = Trigger::Action(&[&presses::IRIDESCENT_SPLASH, &VISUAL_IMPACT]);
 
 static CHROMA_DRIFT_PLUNGE: Action =
     Action { name: named("Chroma Drift Plunge"), ..presses::KALEIDOSCOPIC_PARADE_PLUNGE };
@@ -67,21 +68,12 @@ static BA1_HOLD_OTHERWISE: Action = Action {
     input_priority: 3,
     cast_position: Grounded,
     lacks: &[&KALEIDOSCOPIC_PARADE],
-    hold: 15,
     ..on_input(&BA1, Input::BasicHold)
 };
 static KALEIDOSCOPIC_PARADE1: Action = presses::KALEIDOSCOPIC_PARADE1;
 static LYNAE_STYLE_PALETTES: Action =
     Action { plays: &[play(M1509, "1509008 AM_Skill01")], ..presses::LYNAE_STYLE_PALETTES };
-static LYNAE_STYLE_PALETTES_HOLD: Action = Action {
-    name: noted("Hold"),
-    plays: &[play(M1509, "1509024 AM_Skill01_Skating")],
-    cast_position: Grounded,
-    holds: &[&KALEIDOSCOPIC_PARADE],
-    hold: 18,
-    shared_cooldown: Some(&COOLDOWN_1001),
-    ..LYNAE_ACTION
-};
+static LYNAE_STYLE_PALETTES_HOLD: Action = Action { name: noted("Hold"), ..presses::LYNAE_STYLE_PALETTES_1509024 };
 static ADDITIVE_COLOR: Action = Action {
     bullets: &[],
     plays: &[play(M1509, "1509008 AM_Skill02_EndE")],
@@ -90,21 +82,18 @@ static ADDITIVE_COLOR: Action = Action {
     lacks: &[],
     ..presses::LYNAE_STYLE_PALETTES
 };
-const TRUE_COLOR: &[Need] = &[Need::Least(Forte3, 3.0)];
-static VISUAL_IMPACT: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB)], ..CHANGE }], ..BUFF },
-    ..presses::VISUAL_IMPACT
+static IMPACT_SPENT: Effect = Effect {
+    name: "Lynae: Visual Impact Cooldown",
+    rows: rows(&[skill(1509037)]),
+    duration: Duration::Time(K1509.cooldown(1509037).time),
+    ..BUFF
 };
-static IRIDESCENT_SPLASH: Action = Action {
-    node: Node::Forte,
-    plays: &[play(M1509, "1509055 AM_AirAttack_EndE midair")],
-    input_priority: 1,
-    cast_position: Midair,
-    end_position: Grounded,
-    holds: &[&KALEIDOSCOPIC_PARADE],
-    needs: TRUE_COLOR,
-    also: &[Input::Skill],
-    ..LYNAE_ACTION
+static VISUAL_IMPACT: Action = Action {
+    effect: Effect {
+        at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB), own(&IMPACT_SPENT)], ..CHANGE }],
+        ..BUFF
+    },
+    ..presses::VISUAL_IMPACT
 };
 static PRISMATIC_OVERBLAST_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST)], ..CHANGE }], ..BUFF },
@@ -133,7 +122,7 @@ const LAYS_FLUX: &[&Action] = &[
     &POLYCHROME_LEAP1,
     &POLYCHROME_LEAP2,
     &POLYCHROME_LEAP3,
-    &IRIDESCENT_SPLASH,
+    &presses::IRIDESCENT_SPLASH,
     &VISUAL_IMPACT,
     &TIME_TO_SHOW_SOME_COLORS,
 ];
@@ -259,7 +248,7 @@ const LYNAE: Loadout = Loadout {
     rotations: |sequence| {
         let leaps_on = rotation![
             Group(LEAPS),
-            VISUAL_IMPACT,
+            VISUAL_IMPACT.wait_for(gone(&IMPACT_SPENT)),
             HYVATIA,
             PRISMATIC_OVERBLAST_CAST,
             VOIDWING_MOTH.insta(),

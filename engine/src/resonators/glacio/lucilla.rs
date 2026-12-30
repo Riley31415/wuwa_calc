@@ -68,7 +68,6 @@ static BA3_COMMENDABLE: Action = Action {
     name: named("Snapshot").stage(3).note("Commendable"),
     plays: &[SNAPSHOT3.during(0, FOCUSED), play(M1109, "1109005 AM_Attack03_End2").later(FOCUSED)],
     input: Input::BasicHold,
-    hold: presses::COMMENDABLE_HOLD.hold,
     ..presses::COMMENDABLE
 };
 static BA3_UNREMARKABLE: Action = Action {

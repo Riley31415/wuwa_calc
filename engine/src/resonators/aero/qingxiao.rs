@@ -53,7 +53,6 @@ static DC: Action = Action { effect: READIES_ASCENDANT, ..presses::DC };
 
 static HA: Action = Action {
     plays: &[play(M1413, "1413070 AM_Skill01")],
-    hold: 18,
     end_position: Midair,
     needs: &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
     casts: &[(Forte1, -10000.0), (Forte2, -10000.0)],

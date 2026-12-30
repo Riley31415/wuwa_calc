@@ -42,7 +42,7 @@ pub const PLAY: Fields = Fields {
         "timestop",
         "when",
     ],
-    left: &["actor", "cooldownDelay", "gives", "launches"],
+    left: &["actor", "chainEnd", "clearsInputs", "cooldownDelay", "gives", "launches", "montageEnd"],
 };
 pub const HIT: Fields = Fields {
     read: &[

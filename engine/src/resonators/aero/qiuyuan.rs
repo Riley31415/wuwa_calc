@@ -38,17 +38,22 @@ static THUS_SPOKE_THE_BLADE_INKWASH1: Action = Action {
     ..ACTION
 };
 static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action { bullets: ON_FORTE, ..presses::THUS_SPOKE_THE_BLADE_INKWASH3 };
+static STRAW_CAPE_SPENT: Effect = Effect {
+    name: "Qiuyuan S3: Straw Cape Cooldown",
+    rows: rows(&[buff(1411932014)]),
+    duration: B1411.lasts(1411932014),
+    ..BUFF
+};
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     name: named("Straw Cape in Drizzly Rain"),
     casts: &[(Forte1, 400.0)],
-    cooldown: Some(B1411.time(1411932014)),
     holds: &[&S3],
-    lacks: &[&INKSPLASH_OF_MIND],
+    lacks: &[&INKSPLASH_OF_MIND, &STRAW_CAPE_SPENT],
     effect: Effect {
         on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())),
         at_cast: &[Change {
             takes: &[own(&QUIETUDE_WITHIN)],
-            gives: &[own(&STRAW_CAPE), own(&SHEATH_READY)],
+            gives: &[own(&STRAW_CAPE), own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)],
             ..CHANGE
         }],
         ..BUFF
@@ -144,16 +149,6 @@ static QUIETUDE_WITHIN: Effect = Effect {
     ..BUFF
 };
 static QUIETUDE_COOLDOWN: Effect = Effect { name: "Inherent: Quietude Within Cooldown", ..B1411.buff(1411800103) };
-static QUIETUDE_WAIT: Action = Action {
-    name: named("Quietude Within Wait"),
-    waits: Some(|f| Wait::game(f.left(f.who, &QUIETUDE_COOLDOWN).due(), Reason::Named("Quietude Within"))),
-    ..ACTION
-};
-static QUIETUDE_WAIT_RESOLVER: Action = Action {
-    name: named("Quietude Within Wait Resolver"),
-    resolve: Some(|f, _| f.is_held(&QUIETUDE_COOLDOWN).then_some(&QUIETUDE_WAIT)),
-    ..ACTION
-};
 static SUNDERING_STRIKE: Effect = Effect {
     name: "Qiuyuan: Sundering Strike",
     rows: rows(&[buff(1411500003)]),
@@ -326,8 +321,7 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
             ATTACK_THE_MUST_DEFEND,
             THUS_SPOKE_THE_BLADE_INKWASH3,
             FENRICO,
-            QUIETUDE_WAIT_RESOLVER,
-            THUS_SPOKE_THE_BLADE_INKWASH4,
+            THUS_SPOKE_THE_BLADE_INKWASH4.wait_for(gone(&QUIETUDE_COOLDOWN).named("Quietude Within")),
             HERON,
             BELL_BORNE_GEOCHELONE,
             FALLACY,
@@ -336,7 +330,7 @@ pub static QIUYUAN_MDPS: Loadout = Loadout {
             TO_SAVE_HOLD,
             TO_SACRIFICE_HOLD,
             SUNDERING_STRIKE_CAST,
-            STRAW_CAPE_IN_DRIZZLY_RAIN,
+            STRAW_CAPE_IN_DRIZZLY_RAIN.wait_for(gone(&STRAW_CAPE_SPENT)),
             THUS_SPOKE_THE_BLADE_INKWASH3,
             THUS_SPOKE_THE_BLADE_INKWASH4,
             TO_TEACH,

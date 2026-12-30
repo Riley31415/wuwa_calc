@@ -94,7 +94,7 @@ const MA2_PLAYS: &[Play] = &[
     play(M1407, "1407022 AM_AirAttack_End 2"),
     play(M1407, "1407022 AM_AirAttack_End"),
 ];
-static MA2: Action = Action { plays: MA2_PLAYS, ..presses::MA2 };
+static MA2: Action = Action { plays: MA2_PLAYS, end_position: Grounded, ..presses::MA2 };
 const DC_PLAYS: &[Play] = &[play(M1407, "1407030 AM_Move_Attack 2"), play(M1407, "1407030 AM_Move_Attack")];
 static DC: Action = Action { plays: DC_PLAYS, ..presses::DC };
 

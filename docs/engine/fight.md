@@ -164,8 +164,10 @@ whether it opens a visit.
   counting; `cast_position`; each of `holds` is held by them, the team or the enemy, and none of `lacks`; the bars meet
   `needs`, and the most stacks any of those three has of an effect meet `stacks`. an Intro also finds in `holds`, and there alone,
   what is on its way to it (`next(&X)`)
-- no press above it on its input (`input_priority`) has its own conditions met and a charge ready, forms of the same
-  press aside
+- no press above it on its input (`input_priority`) has its own conditions met, forms of the same press aside. one on its
+  cooldown takes the input all the same: the input component picks a command by its conditions, its priority and the window
+  alone (`InputFunctionCommon.CreateSkillCommand`), hands it over, and only then is the skill refused
+  (`BaseSkillComponent.CheckSkillCanBegin`). no lower branch is tried
 - as a visit opens (`View::opening`) neither the chain nor the presses above count
 - `Verdict::Missed` is where only the chain or the stand is wrong, so another press before it could have met it: the
   Tune Break goes by that (`docs/engine/transitions.md` # the Tune Break)
@@ -173,6 +175,10 @@ whether it opens a visit.
   (`docs/engine/transitions.md` # priority)
 - a cooldown is not part of it: `Fight::pick` takes the first valid press with a charge ready, else the first valid one,
   and a written press waits (`Fight::cooldown`)
+- so a plain press that comes out while an enhanced one is not to be had again is parted from it by a state, as in the game: the
+  buff row whose time it is, or the tag of a skill's cooldown (`CooldownConfig.CdTags`). the enhanced press gives the state as it is
+  cast and `lacks` it (Phrolova's `CODA_SPENT`), or the plain one `holds` it (Lynae's `IMPACT_SPENT`). where the two are one skill,
+  it is one press whose gift asks that the state is gone (Cantarella's `REBIRTH_SPENT`)
 
 Cooldowns (`Spent`) are kept by the press's root, or by the `Cooldown` that several presses share, and run on the game
 timer. charges come back one after another. `Cooldown::upgrade` has other frames and charges for while an effect is

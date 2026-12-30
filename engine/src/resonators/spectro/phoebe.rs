@@ -23,7 +23,7 @@ presses!(
     tag(-248004880): never,
     unread("GetDynamicEntity(GetCustomEntityId(EntityId,1)):tag行为状态.逻辑状态.隐身.不被子弹命中"): never,
     unread("VSize(Conv_VectorDoubleToVector(D_Subtract_VectorVector(D_K2_GetActorLocation(),D_K2_GetActorLocation())))<600"): RING_OF_MIRRORS,
-    unread("D_LineTraceSingleForObjects(D_K2_GetActorLocation(),D_Add_VectorVector(D_K2_GetActorLocation(),EX_6E),[0,1,5],False,0,0,0,True,[1,0,0,1],[0,1,0,1],5)"): never,
+    above(100): always,
 );
 pieces!(1506);
 

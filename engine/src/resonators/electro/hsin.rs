@@ -23,6 +23,7 @@ presses!(
     tag(918479507): own,
     above(1000): never,
     tag(-1656597578): own,
+    tag(1140274167): MODE_UNISON,
 );
 pieces!(1311);
 
@@ -86,8 +87,9 @@ static REIGN_AT_EASE_HA_PLUNGE: Action = Action {
     name: named("Answering Form: Reign at Ease Plunge"),
     ..presses::REIGN_AT_EASE_PLUNGE_AFTER_ANSWERING_FORM_REIGN_AT_EASE
 };
-static BA3: Action =
-    Action { after: &[&BA2, &DC, &INVOKED_FORM_ANSWERING, &ANSWERING_FORM_INTRO, &MANIFOLD_ANSWERING], ..presses::BA3 };
+// The generated way names the Intro's form alone, which its base then does not lead into.
+static BA3_WITH_MODE_UNISON: Action =
+    Action { after: &[&ANSWERING_FORM_INTRO, &MANIFOLD_ANSWERING], ..presses::BA3_WITH_MODE_UNISON };
 static ANSWERING_FORM_SKILL: Action = Action {
     bullets: &[Bullet { at: At::Hit(-1), on_hit: Some(|f| detonate_heart(f, &ANSWERING_THUNDER)), ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&SKILL_RUNS)], ..CHANGE }], ..BUFF },
@@ -102,13 +104,22 @@ static SKILL_RUNS: Effect = Effect {
 
 const UNLOCKS_FORMSHIFT: Effect =
     Effect { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF };
+static PROTECTOR_SPENT: Effect = Effect {
+    name: "Hsin: Realm Protector Cooldown",
+    rows: rows(&[buff(1311400007)]),
+    duration: B1311.lasts(1311400007),
+    ..BUFF
+};
 static REALM_WANDERER: Action =
     Action { casts: &[(Forte1, -10000.0)], effect: UNLOCKS_FORMSHIFT, ..presses::REALM_WANDERER };
 static REALM_PROTECTOR: Action = Action {
-    cooldown: Some(B1311.time(1311400007)),
+    lacks: &[&ILLUMINING_FORM, &PROTECTOR_SPENT],
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     casts: &[(Forte1, -10000.0)],
-    effect: UNLOCKS_FORMSHIFT,
+    effect: Effect {
+        at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED), own(&PROTECTOR_SPENT)], ..CHANGE }],
+        ..BUFF
+    },
     ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM
 };
 
@@ -242,13 +253,26 @@ static BEHOLDING_ALL_HORIZONS: Action = Action {
     effect: LEAVES_DOMINION,
     ..presses::BEHOLDING_ALL_HORIZONS
 };
+static STILLING_SPENT: Effect = Effect {
+    name: "Hsin: Stilling All Horizons Cooldown",
+    rows: rows(&[buff(1311400008)]),
+    duration: B1311.lasts(1311400008),
+    ..BUFF
+};
 static STILLING_ALL_HORIZONS: Action = Action {
-    cooldown: Some(B1311.time(1311400008)),
+    lacks: &[&STILLING_SPENT],
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
-    effect: LEAVES_DOMINION,
+    effect: Effect {
+        at_cast: &[Change {
+            takes: &[own(&MECHANISM_DOMINION)],
+            gives: &[own(&PILLARS_UNLOCKED), own(&STILLING_SPENT)],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 
@@ -777,13 +801,24 @@ pub static HSIN_FLARE: Loadout = Loadout {
     },
     rotations: |sequence| {
         let visit = [
-            rotation![REALM_PROTECTOR, SUHSIN_HSIN, FORMSHIFT, ILLUMINING_FORM1, ILLUMINING_FORM_SKILL],
+            rotation![
+                REALM_PROTECTOR.wait_for(gone(&PROTECTOR_SPENT)),
+                SUHSIN_HSIN,
+                FORMSHIFT,
+                ILLUMINING_FORM1,
+                ILLUMINING_FORM_SKILL
+            ],
             // rotation![ILLUMINING_FORM1, ILLUMINING_FORM2, ILLUMINING_FORM3.insta(), ILLUMINING_FORM_SKILL.hold_cancel()],
             rotation![PILLARS_ALIGNED_SKILL],
             // rotation![PILLARS_ALIGNED1, PILLARS_ALIGNED2, PILLARS_ALIGNED3, PILLARS_ALIGNED4.hold_cancel(), STILLING_ALL_HORIZONS],
             // rotation![PILLARS_ALIGNED1, PILLARS_ALIGNED2.dash_cancel(), PILLARS_ALIGNED1, PILLARS_ALIGNED2.dash_cancel(), PILLARS_ALIGNED1.hold_cancel(), STILLING_ALL_HORIZONS],
             pillars_finish(),
-            rotation![STILLING_ALL_HORIZONS, PILLARS_ACROSS_HEAVEN, BA1.insta(), LANTERNS],
+            rotation![
+                STILLING_ALL_HORIZONS.wait_for(gone(&STILLING_SPENT)),
+                PILLARS_ACROSS_HEAVEN,
+                BA1.insta(),
+                LANTERNS
+            ],
         ]
         .concat();
         let looped = [rotation![ANSWERING_FORM_INTRO_FLARE, BA4], visit.clone()].concat();
@@ -807,8 +842,13 @@ pub static HSIN_UNISON: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Skill, Sub::FlatAtk, Sub::Basic, Sub::Liberation])
     },
     rotations: |sequence| {
-        let formshift =
-            rotation![REALM_PROTECTOR, FORMSHIFT, ILLUMINING_FORM1, ILLUMINING_FORM_SKILL.insta(), LANTERNS_UNISON];
+        let formshift = rotation![
+            REALM_PROTECTOR.wait_for(gone(&PROTECTOR_SPENT)),
+            FORMSHIFT,
+            ILLUMINING_FORM1,
+            ILLUMINING_FORM_SKILL.insta(),
+            LANTERNS_UNISON
+        ];
         let looped = [
             rotation![
                 ANSWERING_FORM_INTRO.previsit(),
@@ -822,7 +862,7 @@ pub static HSIN_UNISON: Loadout = Loadout {
             pillars_finish(),
             rotation![
                 SUHSIN_HSIN,
-                STILLING_ALL_HORIZONS,
+                STILLING_ALL_HORIZONS.wait_for(gone(&STILLING_SPENT)),
                 PILLARS_ACROSS_HEAVEN,
                 ANSWERING_FORM_SKILL.insta(),
                 LANTERNS

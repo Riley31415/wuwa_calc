@@ -32,7 +32,11 @@ pub enum Pace {
 }
 
 pub const INPUT_PRECISION: i32 = 10;
+// How long a button is down that is only tapped.
+pub const TAP: i32 = INPUT_PRECISION / 2;
 pub const HOLD_BUFFER: i32 = 12;
+// As long as its resonator's blueprint has for the button.
+pub const OWN_HOLD: i32 = -1;
 pub const NEVER: i32 = i32::MAX / 4;
 
 #[derive(Clone, Copy)]
@@ -243,7 +247,7 @@ pub const ACTION: Action = Action {
     lacks: &[],
     needs: &[],
     stacks: &[],
-    hold: HOLD_BUFFER,
+    hold: OWN_HOLD,
     in_window: false,
     end_position: Position::Any,
     keeps_chain: false,
@@ -411,7 +415,10 @@ pub struct Press {
     pub conditions: bool,
     pub chain_bound: bool,
     pub in_window: bool,
+    // Where its kit says it ends, whenever it is cut. Else `stand` says it by the frame.
     pub end_position: Position,
+    air: Vec<(i32, i32)>,
+    lands: i32,
     pub pace: Pace,
     pub swap_out: bool,
     pub plain_swap: bool,
@@ -545,11 +552,13 @@ impl Press {
                 || !a.lacks.is_empty()
                 || !a.stacks.is_empty(),
             needs,
-            hold: a.hold,
+            hold: if a.hold == OWN_HOLD { Self::own_hold(input, &all) } else { a.hold },
             after_casts,
             chain_bound,
             in_window: a.in_window,
-            end_position: a.end_position.or(if cast == Cast::Intro { Position::Grounded } else { Position::Any }),
+            end_position: a.end_position,
+            air: Self::air(&plays),
+            lands: last.and_then(|p| p.lands).unwrap_or(NEVER),
             pace: match a.pace {
                 Pace::Any if background => Pace::Background,
                 Pace::Any => Pace::Pressed,
@@ -558,6 +567,39 @@ impl Press {
             swap_out,
             plain_swap: swap_out && cast != Cast::Outro,
         }
+    }
+    // What is in the air to the end of the skill has not come down by then.
+    fn air(plays: &[Play]) -> Vec<(i32, i32)> {
+        let end = plays.last().map_or(NEVER, |p| p.end_skill);
+        plays.iter().flat_map(|p| p.air).map(|&(from, to)| (from, if to >= end { NEVER } else { to })).collect()
+    }
+    // Where she stands so many frames in, pressed from there: an Intro always comes in on the ground.
+    pub fn stand(&self, from: Position, frame: i32) -> Position {
+        let from = if self.cast == Cast::Intro { Position::Grounded } else { from };
+        let is_up = |&(up, down): &(i32, i32)| up <= frame && frame <= down;
+        match from {
+            _ if self.end_position != Position::Any => self.end_position,
+            Position::Midair if self.lands <= frame => Position::Grounded,
+            Position::Grounded if self.air.iter().any(is_up) => Position::Midair,
+            _ => from,
+        }
+    }
+    pub fn moves_from(&self, from: Position) -> bool {
+        self.end_position != Position::Any
+            || if from == Position::Midair { self.lands < NEVER } else { !self.air.is_empty() }
+    }
+    // The next frame on which `stand` may say something else.
+    pub fn stands_until(&self, frame: i32) -> i32 {
+        if self.end_position != Position::Any {
+            return NEVER;
+        }
+        let turns = self.air.iter().flat_map(|&(up, down)| [up, down.saturating_add(1)]).chain([self.lands]);
+        turns.filter(|&at| at > frame).fold(NEVER, i32::min)
+    }
+    fn own_hold(input: Input, plays: &[Play]) -> i32 {
+        let button = [Input::BasicHold, Input::SkillHold, Input::LiberationHold].iter().position(|of| *of == input);
+        let hold = |play: &Play| play.holds[button?].into();
+        plays.first().and_then(hold).unwrap_or(HOLD_BUFFER)
     }
     fn prefix(a: &Action, cast: Cast, title: Title) -> String {
         let midair_basic = cast == Cast::Basic && a.cast_position == Position::Midair;

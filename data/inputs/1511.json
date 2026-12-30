@@ -55,6 +55,7 @@
       {"command": "jump", "when": [["not", "tag", -786263259], ["not", "tag", -925267562]]}
     ],
     "holdAfter": {"Basic": 0.25, "Skill": 0.3},
+    "holdRepeats": {"Basic": true, "Skill": true},
     "Swap in": [
       {"skill": 1511301, "when": [["ground"], ["tag", -271971461]]},
       {"skill": 1511001, "when": [["ground"]]},

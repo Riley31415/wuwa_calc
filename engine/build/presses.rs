@@ -7,6 +7,9 @@ use super::fields::PLAY;
 use super::kit::{Join, Kit};
 use super::{kind, pairs};
 
+#[path = "tables.rs"]
+mod tables;
+
 // What the data has of a resonator, by the files of `data/`.
 pub struct Data<'a> {
     pub id: &'a str,
@@ -48,8 +51,8 @@ const BUTTONS: [On; 7] = [
     ("Jump", &["Jump press"]),
 ];
 const ARRIVAL: On = ("SwapIn", &["Swap in"]);
-// `HOLD_BUFFER` of the engine.
-const USUAL_HOLD: i64 = 12;
+// A frame's time, as the game adds it to how long a button is down.
+const FRAME: f32 = 1.0 / 60.0;
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 enum What {
@@ -148,9 +151,17 @@ struct List<'a> {
     from: i64,
     ways: Vec<&'a Value>,
     form: Option<Asked>,
+    // Whether a hold asks again on every tick.
+    repeats: bool,
     is_last: bool,
 }
 impl List<'_> {
+    // The frame behind the press on which its hold lets out what asks for so long a one (`ShouldTriggerHoldEvent`).
+    fn lets_out(&self, held: i64) -> i64 {
+        let (from, asked) = (seconds(self.from), seconds(held));
+        let is_past = |down: f32| f64::from(down) - f64::from(FRAME) > f64::from(from);
+        first_down(|down| down >= from.max(asked) && (self.repeats || is_past(down)))
+    }
     // What letting go of a hold is, once its own skill plays.
     fn release(&self) -> Option<&'static str> {
         BUTTONS.iter().find(|(_, events)| events[0] == self.event && self.event.ends_with(" hold")).map(|of| of.1[1])
@@ -180,6 +191,8 @@ struct Pressed<'a> {
     level: i32,
     in_window: bool,
     unsaid: Vec<String>,
+    // The frames its button is down before it comes out.
+    hold: Option<i64>,
 }
 
 // The last skill a branch's count goes on to.
@@ -192,9 +205,35 @@ fn last_stage(way: &Value) -> i64 {
 fn millis(seconds: &Value) -> Option<i64> {
     seconds.as_f64().map(|seconds| (seconds * 1000.0).round() as i64)
 }
-// How long a button is down before its hold is asked.
+fn seconds(millis: i64) -> f32 {
+    millis as f32 / 1000.0
+}
+// The first frame behind a press on which its button has been down so long, that frame's own time with it.
+fn first_down(is_long: impl Fn(f32) -> bool) -> i64 {
+    let mut down = 0.0;
+    let mut frames = 0..;
+    let is_there = |_: &i64| {
+        down += FRAME;
+        is_long(down)
+    };
+    frames.find(is_there).unwrap()
+}
+// The frames each button is down before its hold comes out, in the blueprint that gives this skill, else the plain one.
+pub fn holds_of(inputs: &Value, skill: i64) -> [Option<i64>; 3] {
+    let blueprints = || pairs(inputs).filter(|(name, _)| *name != "tags").map(|(_, of)| of);
+    let gives =
+        |of: &&Value| pairs(of).filter_map(|(_, ways)| ways.as_array()).flatten().any(|way| way["skill"] == skill);
+    let own = blueprints().find(gives).or_else(|| blueprints().next());
+    ["Basic", "Skill", "Liberation"].map(|button| {
+        let own = own?;
+        let from = holds_after(own, button);
+        let repeats = own["holdRepeats"][button] == true;
+        Some(List { event: "", from, ways: vec![], form: None, repeats, is_last: false }.lets_out(from))
+    })
+}
+// How long a button is down before its hold is asked: at once where the blueprint has no time for it.
 fn holds_after(blueprint: &Value, button: &str) -> i64 {
-    millis(&blueprint["holdAfter"][button]).unwrap_or(USUAL_HOLD * 1000 / 60)
+    millis(&blueprint["holdAfter"][button]).unwrap_or(0)
 }
 // The end of a play's key, behind its skill and its montage.
 fn tail(key: &str) -> &str {
@@ -1040,8 +1079,10 @@ impl<'a> Maker<'a> {
             }
             for event in events {
                 let ways = blueprint[*event].as_array().into_iter().flatten().collect();
-                let from = event.strip_suffix(" hold").map_or(0, |button| holds_after(blueprint, button));
-                out.push(List { event, from, ways, form: form.clone(), is_last: false });
+                let button = event.strip_suffix(" hold");
+                let from = button.map_or(0, |button| holds_after(blueprint, button));
+                let repeats = button.is_some_and(|button| blueprint["holdRepeats"][button] == true);
+                out.push(List { event, from, ways, form: form.clone(), repeats, is_last: false });
             }
             if let (Some(form), Some(last)) = (form, out.last_mut()) {
                 last.is_last = true;
@@ -1166,7 +1207,21 @@ impl<'a> Maker<'a> {
             } else {
                 way.after.iter().any(|&after| is_early(after) == Some(false))
             };
-            made.push(Pressed { input, press, level: levels[nth], in_window, unsaid, way });
+            // By the hold itself, else by letting go.
+            let hold = input.ends_with("Hold").then(|| {
+                let own = self.asked(&events[..1]);
+                let outs = moments.iter().filter(gives).flat_map(|at| {
+                    let there =
+                        Moment { after: at.after, window: at.after.is_some() && at.opens, air: at.air, held: way.held };
+                    let lists = own.iter().filter(move |list| {
+                        let list = std::slice::from_ref(*list);
+                        self.entries(list, there).iter().any(|of| of.gives == Gives::Press(press))
+                    });
+                    lists.map(|list| list.lets_out(way.held))
+                });
+                outs.min().unwrap_or_else(|| first_down(|down| down >= seconds(way.held)) + 1)
+            });
+            made.push(Pressed { input, press, level: levels[nth], in_window, unsaid, hold, way });
         }
         made
     }
@@ -1217,13 +1272,15 @@ impl<'a> Maker<'a> {
             let data = self.play(self.skills[&skill][0])["input"].as_str();
             ways.sort_by_key(|of| (Some(of.input) != data, -of.way.held));
             let (first, others) = ways.split_first().unwrap();
+            // A button with no time for a hold has already given on its press what the hold asks for a tick later.
+            let is_at_once = |of: &Pressed| of.hold.is_none_or(|hold| hold <= 1);
             let is_alike = |of: &&&Pressed| {
                 let alone =
                     |on: &str| pressed.iter().filter(|of| of.input == on).all(|of| of.level == self.lowest(of.press.0));
                 of.input != first.input
                     && of.way.air == first.way.air
                     && of.way.asks == first.way.asks
-                    && self.hold(of) == self.hold(first)
+                    && (of.hold == first.hold || is_at_once(of) && is_at_once(first))
                     && (of.input == ARRIVAL.0 || of.way.after == first.way.after && of.in_window == first.in_window)
                     && (of.level == first.level || alone(of.input))
             };
@@ -1286,7 +1343,8 @@ impl<'a> Maker<'a> {
             let mut unsaid: Vec<String> = asks.iter().filter_map(is_unsaid).collect();
             unsaid.extend(intros.iter().any(|of| self.goes_on(*of)).then(|| "the skill it goes on into".into()));
             let way = Way { air: None, after: BTreeSet::new(), asks, held: 0 };
-            let intro = Pressed { input: "Intro", press: (skill, ""), way, level: 0, in_window: false, unsaid };
+            let intro =
+                Pressed { input: "Intro", press: (skill, ""), way, level: 0, in_window: false, unsaid, hold: None };
             out.push((self.press(self.handle(skill).unwrap(), &intro, &[], None), BTreeSet::new()));
         }
         self.settled(out, &arrivals)
@@ -1463,14 +1521,10 @@ impl<'a> Maker<'a> {
         if of.in_window {
             out += "in_window: true, ";
         }
-        if self.hold(of) != USUAL_HOLD {
-            out += &format!("hold: {}, ", self.hold(of));
+        if let Some(hold) = of.hold {
+            out += &format!("hold: {hold}, ");
         }
         out
-    }
-    // In whole frames, as the first of them on which it is long enough lets it out.
-    fn hold(&self, of: &Pressed) -> i64 {
-        if of.input.ends_with("Hold") { (of.way.held * 60 + 999) / 1000 } else { USUAL_HOLD }
     }
     fn press(&self, handle: &str, of: &Pressed, also: &[&str], same: Option<&i64>) -> Made {
         let air = of.way.air == Some(true);
@@ -1509,15 +1563,6 @@ impl<'a> Maker<'a> {
         if !also.is_empty() {
             let also: Vec<String> = also.iter().map(|input| format!("Input::{input}")).collect();
             code += &format!("also: &[{}], ", also.join(", "));
-        }
-        let ends = |air: bool| self.ends_in_air((skill, ""), air);
-        match (of.way.air, ends(false), ends(true)) {
-            (Some(false), true, _) | (None, true, true) => code += "end_position: Midair, ",
-            (Some(true), _, false) | (None, false, false) => code += "end_position: Grounded, ",
-            // It ends in the air from the ground alone: no word says that, and an Intro is cast on the ground.
-            (None, true, false) if of.input == "Intro" => code += "end_position: Midair, ",
-            (None, true, false) => unsaid.push("where it ends".into()),
-            _ => (),
         }
         let own = |key: &str| self.of.names[key]["talent"].as_str();
         let usual = match first["cast"].as_str() {
@@ -1579,14 +1624,6 @@ impl<'a> Maker<'a> {
         let own = self.items(skill).into_iter().next().filter(|_| self.handle(skill) == Some(root));
         let root = own.unwrap_or(root.into());
         let conditions = self.conditions(of, -1);
-        let ends = |air: bool| self.ends_in_air((skill, ""), air);
-        let is_either = of.way.air.is_none() && ends(true) != ends(false);
-        // Its first way names no end where that is the stand it is cast from. What the kit says of it holds for both.
-        let end = match ends(of.way.air == Some(true)) {
-            _ if of.way.air == first.way.air || is_either || self.kit.writes(&root, "end_position") => "",
-            true => "end_position: Midair, ",
-            false => "end_position: Grounded, ",
-        };
         let chain = |of: &Pressed| self.chain(of.press, of.way.air == Some(true)).0;
         let plays = if chain(of) == chain(first) || self.kit.writes(&root, "plays") {
             String::new()
@@ -1594,11 +1631,8 @@ impl<'a> Maker<'a> {
             let plays: Vec<String> = chain(of).iter().map(|key| format!("play(M{}, {key:?})", self.of.id)).collect();
             format!("plays: &[{}], ", plays.join(", "))
         };
-        let code = format!("{conditions}{end}{plays}..form_on(&super::{root}, Input::{})", of.input);
+        let code = format!("{conditions}{plays}..form_on(&super::{root}, Input::{})", of.input);
         let mut unsaid = of.unsaid.clone();
-        if is_either && ends(false) {
-            unsaid.push("where it ends".into());
-        }
         unsaid.extend(self.is_another(skill).into_iter().chain(self.asked_by_hits(skill)));
         Made { handle, skill, code, root: Some(root), is_rooted: true, unsaid, keys, ways: vec![] }
     }

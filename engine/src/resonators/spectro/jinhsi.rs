@@ -46,7 +46,6 @@ static BA4: Action = Action {
     ..presses::BA4
 };
 static OVERFLOWING_RADIANCE: Action = Action {
-    end_position: Position::Any,
     effect: Effect { at_cast: &[Change { gives: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
     ..presses::OVERFLOWING_RADIANCE
 };
@@ -95,12 +94,18 @@ static INCARNATION_NEXT: [Effect; 3] = [
 
 static ILLUMINOUS_EPIPHANY: Action =
     Action { effect: Effect { on_cast: Some(release_incandescence), ..BUFF }, ..presses::STELLA_GLAMOR };
+static UNISON_SPENT: Effect = Effect {
+    name: "Jinhsi: Unison Cooldown",
+    rows: rows(&[buff(1304310001)]),
+    duration: B1304.cooldown(1304310001),
+    ..BUFF
+};
 static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
     input_priority: 4,
-    cooldown: Some(B1304.cooldown_time(1304310001)),
+    lacks: &[&UNISON_SPENT],
     effect: Effect {
         on_cast: Some(release_incandescence),
-        at_cast: &[Change { gives: &[own(&UNISON)], ..CHANGE }],
+        at_cast: &[Change { gives: &[own(&UNISON), own(&UNISON_SPENT)], ..CHANGE }],
         ..BUFF
     },
     ..presses::STELLA_GLAMOR
@@ -333,7 +338,7 @@ fn swap_in_opening() -> Vec<Word> {
         INCARNATION_MA3.insta(),
         JUMP,
         INCARNATION_MA4,
-        ILLUMINOUS_EPIPHANY_UNISON,
+        ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
         TEMPORAL_BENDER_UNISON,
     ]
 }
@@ -359,7 +364,7 @@ pub static JINHSI: Loadout = Loadout {
             rotation![
                 JUE,
                 SUHSIN,
-                ILLUMINOUS_EPIPHANY_UNISON,
+                ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
                 PURGE_OF_LIGHT.every_other(),
                 TEMPORAL_BENDER_UNISON,
                 LOONGS_HALO,
@@ -373,7 +378,11 @@ pub static JINHSI: Loadout = Loadout {
             swap_in_opening(),
             rotation![LOONGS_HALO, OVERFLOWING_RADIANCE.insta(), DODGE, JUE, SUHSIN],
             incarnation(),
-            rotation![ILLUMINOUS_EPIPHANY_UNISON, PURGE_OF_LIGHT.every_other(), TEMPORAL_BENDER_UNISON],
+            rotation![
+                ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
+                PURGE_OF_LIGHT.every_other(),
+                TEMPORAL_BENDER_UNISON
+            ],
         ];
         vec![every_other.concat(), support.concat()]
     },
@@ -396,7 +405,7 @@ pub static JINHSI_FULL: Loadout = Loadout {
             rotation![
                 JUE,
                 SUHSIN,
-                ILLUMINOUS_EPIPHANY_UNISON,
+                ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
                 TEMPORAL_BENDER_UNISON,
                 LOONGS_HALO,
                 OVERFLOWING_RADIANCE,

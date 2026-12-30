@@ -19,6 +19,7 @@ presses!(
     tag(-1008174947): never,
     tag(-1024952566): never,
     tag(-835115959): Need::Least(Concerto, 10000.0),
+    tag(2023165478): [PERENNIAL_WINDOW, Need::Least(Concerto, 10000.0)],
     above(1000): never,
     ..KIT_ACTION
 );

@@ -14,61 +14,30 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::LULLABY;
 use crate::weapons::standard::CADENZA;
 
+presses!(1512, above(1000): never);
 pieces!(1512);
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
-
-static PHANTASM_MODE: Effect = Effect { name: "Lily: Woven Phantasm", rows: rows(&[buff(1512100000)]), ..BUFF };
+// Without it her held Basic is Woven Phantasm.
+static FAIRYTALE_MODE: Effect = Effect { name: "Lily: Woven Fairytale", rows: rows(&[buff(1512100000)]), ..BUFF };
 static ETERNAL_READY: Effect =
     Effect { name: "Lily: Eternal Bloom Ready", rows: rows(&[buff(1512100001)]), lost_at_cast: ETERNALS, ..BUFF };
 static SLUMBERLAND_STATE: Effect =
     Effect { name: "Lily: Slumberland", rows: rows(&[buff(1512100002)]), duration: B1512.lasts(1512100002), ..BUFF };
 
-static BA1: Action = Action {
-    plays: &[play(M1512, "15124001 AM_Attack01")],
-    cast_position: Grounded,
-    lacks: &[&SLUMBERLAND_STATE],
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static BA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, lacks: &[&SLUMBERLAND_STATE], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action { plays: &[play(M1512, "15124002 AM_Attack02")], after: &[&BA1], ..BASIC_ATTACK };
-static BA3: Action = Action {
-    plays: &[play(M1512, "15124003 AM_Attack03")],
-    after: &[&BA2, &FIRST_BLOOM, &ETERNAL_BLOOM_PHANTASM, &ETERNAL_BLOOM_FAIRYTALE],
-    ..BASIC_ATTACK
-};
-static BA4: Action = Action { plays: &[play(M1512, "15124004 AM_Attack04")], after: &[&BA3, &DC], ..BASIC_ATTACK };
-static PLUNGE: Action = Action {
-    plays: &[play(M1512, "15124201 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    lacks: &[&SLUMBERLAND_STATE],
-    end_position: Grounded,
-    input_priority: 0,
-    ..BASIC_ATTACK
-};
-static PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&SLUMBERLAND_STATE], ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action = Action { plays: &[play(M1512, "151240032 AM_Attack03_Counter")], ..ACTION };
-
 static BLEND_CD: Cooldown = K1512.cooldown(15126001);
-const REVERIE_BLEND_DEF: Action = Action {
-    plays: &[play(M1512, "15126001 AM_Skill01_1")],
-    cast_position: Grounded,
-    shared_cooldown: Some(&BLEND_CD),
-    ..ACTION
-};
 static NIGHTMARE_BLEND: Action = Action {
     name: named("Nightmare Blend"),
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&PHANTASM_MODE)], ..CHANGE }], ..BULLET }],
-    ..REVERIE_BLEND_DEF
+    plays: &[play(M1512, "15126001 AM_Skill01_2")],
+    input_priority: 1,
+    holds: &[&FAIRYTALE_MODE],
+    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&FAIRYTALE_MODE)], ..CHANGE }], ..BULLET }],
+    shared_cooldown: Some(&BLEND_CD),
+    ..presses::REVERIE_BLEND
 };
 static REVERIE_BLEND: Action = Action {
-    input_priority: 1,
-    holds: &[&PHANTASM_MODE],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&PHANTASM_MODE)], ..CHANGE }], ..BULLET }],
-    ..REVERIE_BLEND_DEF
+    shared_cooldown: Some(&BLEND_CD),
+    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&FAIRYTALE_MODE)], ..CHANGE }], ..BULLET }],
+    ..presses::REVERIE_BLEND
 };
 
 const HEALING: Bullet =
@@ -83,71 +52,62 @@ const fn weaving<const N: usize>(concertos: usize) -> [Bullet; N] {
     }
     bullets
 }
-const WOVEN: Action = Action {
-    cast_position: Grounded,
-    in_window: true,
-    node: Node::Forte,
-    renames: &[(Forte1, Forte2)],
-    needs: &[Need::Least(Forte1, 300.0)],
-    empties: &[Forte1],
-    effect: Effect {
-        on_end: Some(|f| {
-            let on_field = f.is_active();
-            if on_field && !f.press_cut() {
-                let phantasm = f.runs_any(&[&WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3]);
-                f.queue_on_field(if phantasm { &PHANTASMS_END } else { &FAIRYTALES_FINALE });
-                return;
-            }
-            let left = f.forte(2);
-            if left > 0.0 && (left < 300.0 || !on_field) {
-                f.gain(&[(Forte1, left), (Forte2, -left)]);
-            }
-        }),
-        ..BUFF
-    },
-    ..ACTION
+const TO_CHIME: &[(Kind, Kind)] = &[(Forte1, Forte2)];
+const ENDS_IN_A_FINALE: Effect = Effect {
+    on_end: Some(|f| {
+        let on_field = f.is_active();
+        if on_field && !f.press_cut() {
+            let phantasm = f.runs_any(&[&WOVEN_PHANTASM]);
+            f.queue_on_field(if phantasm { &PHANTASMS_END } else { &FAIRYTALES_FINALE });
+            return;
+        }
+        let left = f.forte(2);
+        if left > 0.0 && (left < 300.0 || !on_field) {
+            f.gain(&[(Forte1, left), (Forte2, -left)]);
+        }
+    }),
+    ..BUFF
 };
-static WOVEN_FAIRYTALE_BASE: Action =
-    Action { plays: &[play(M1512, "15124101 AM_ChargeAttack01")], lacks: &[&S3], bullets: &weaving::<17>(3), ..WOVEN };
-static WOVEN_FAIRYTALE_S3: Action = Action {
-    plays: &[play(M1512, "15124101 AM_ChargeAttack01 022009ce")],
-    holds: &[&S3],
-    bullets: &weaving::<22>(2),
-    ..WOVEN
-};
-static WOVEN_PHANTASM_BASE: Action = Action {
-    plays: &[play(M1512, "15124103 AM_ChargeAttack02")],
-    input_priority: 1,
-    holds: &[&PHANTASM_MODE],
-    lacks: &[&S3],
-    bullets: &weaving::<20>(3),
-    ..WOVEN
-};
-static WOVEN_PHANTASM_S3: Action = Action {
-    plays: &[play(M1512, "15124103 AM_ChargeAttack02 022009ce")],
-    input_priority: 1,
-    holds: &[&PHANTASM_MODE, &S3],
-    bullets: &weaving::<19>(2),
-    ..WOVEN
-};
-const WOVENS: Trigger =
-    Trigger::Action(&[&WOVEN_FAIRYTALE_BASE, &WOVEN_FAIRYTALE_S3, &WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3]);
 static WOVEN_FAIRYTALE: Action = Action {
-    name: named("Woven Fairytale Resolver"),
-    input: Input::BasicHold,
-    cast: Cast::Heavy,
-    resolve: Some(|f, _| Some(if f.is_held(&S3) { &WOVEN_FAIRYTALE_S3 } else { &WOVEN_FAIRYTALE_BASE })),
-    ..ACTION
+    ways: &[&WOVEN_FAIRYTALE_S3],
+    after: &[],
+    after_casts: &[],
+    renames: TO_CHIME,
+    empties: &[Forte1],
+    bullets: &weaving::<17>(3),
+    effect: ENDS_IN_A_FINALE,
+    ..presses::WOVEN_FAIRYTALE
+};
+static WOVEN_FAIRYTALE_S3: Action = Action {
+    after: &[],
+    after_casts: &[],
+    renames: TO_CHIME,
+    empties: &[Forte1],
+    bullets: &weaving::<22>(2),
+    effect: ENDS_IN_A_FINALE,
+    ..presses::WOVEN_FAIRYTALE_WITH_FAIRYTALE_MODE
 };
 static WOVEN_PHANTASM: Action = Action {
-    name: named("Woven Phantasm Resolver"),
-    input: Input::BasicHold,
-    cast: Cast::Heavy,
-    resolve: Some(|f, _| Some(if f.is_held(&S3) { &WOVEN_PHANTASM_S3 } else { &WOVEN_PHANTASM_BASE })),
-    ..ACTION
+    ways: &[&WOVEN_PHANTASM_S3],
+    after: &[],
+    after_casts: &[],
+    renames: TO_CHIME,
+    empties: &[Forte1],
+    bullets: &weaving::<20>(3),
+    effect: ENDS_IN_A_FINALE,
+    ..presses::WOVEN_PHANTASM
 };
+static WOVEN_PHANTASM_S3: Action = Action {
+    after: &[],
+    after_casts: &[],
+    renames: TO_CHIME,
+    empties: &[Forte1],
+    bullets: &weaving::<19>(2),
+    effect: ENDS_IN_A_FINALE,
+    ..presses::WOVEN_PHANTASM_WITH_S3
+};
+const WOVENS: Trigger = Trigger::Action(&[&WOVEN_FAIRYTALE, &WOVEN_FAIRYTALE_S3, &WOVEN_PHANTASM, &WOVEN_PHANTASM_S3]);
 
-static SILVERED_CD: Cooldown = Cooldown { time: B1512.time(1512310006), ..COOLDOWN };
 const FINALE: Action = Action {
     input: Input::BasicHold,
     also: &[Input::Basic],
@@ -155,26 +115,24 @@ const FINALE: Action = Action {
     node: Node::Forte,
     needs: &[Need::Least(Forte2, 300.0)],
     empties: &[Forte2],
-    shared_cooldown: Some(&SILVERED_CD),
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&SILLAGE)], ..CHANGE }], ..BULLET }],
     ..ACTION
 };
 static FAIRYTALES_FINALE: Action = Action {
     plays: &[play(M1512, "15124202 AM_AirAttack_Start_2"), play(M1512, "15124202 AM_AirAttack_End_2")],
-    after: &[&WOVEN_FAIRYTALE_BASE, &WOVEN_FAIRYTALE_S3],
+    after: &[&WOVEN_FAIRYTALE, &WOVEN_FAIRYTALE_S3],
     ..FINALE
 };
 static PHANTASMS_END: Action = Action {
     plays: &[play(M1512, "15124104 AM_ChargeAttack02_End")],
     input_priority: 3,
-    after: &[&WOVEN_PHANTASM_BASE, &WOVEN_PHANTASM_S3],
-    holds: &[&PHANTASM_MODE],
+    after: &[&WOVEN_PHANTASM, &WOVEN_PHANTASM_S3],
+    lacks: &[&FAIRYTALE_MODE],
     ..FINALE
 };
 const FINALES: Trigger = Trigger::Action(&[&FAIRYTALES_FINALE, &PHANTASMS_END]);
 
 static INTO_THE_DREAM_CRADLE: Action = Action {
-    plays: &[play(M1512, "15128001 AM_Burst01")],
     lacks: &[&SLUMBERLAND_STATE],
     end_skill: Some(3302),
     anim_priority: &[(0, 10), (302, 2)],
@@ -183,7 +141,7 @@ static INTO_THE_DREAM_CRADLE: Action = Action {
         at_cast: &[Change { gives: &[team(&CRADLE_LULLABY), own(&ETERNAL_READY), own(&SLUMBERLAND_STATE)], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::INTO_THE_DREAM_CRADLE
 };
 fn leave_slumberland(f: &mut Fight) {
     f.revoke(&SLUMBERLAND_STATE);
@@ -197,23 +155,20 @@ const WAKE_UP: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[team(&CRADLE_LULLABY)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static WAKE_UP_PHANTASM: Action = Action { holds: &[&SLUMBERLAND_STATE, &PHANTASM_MODE], ..WAKE_UP };
-static WAKE_UP_FAIRYTALE: Action = Action { holds: &[&SLUMBERLAND_STATE], lacks: &[&PHANTASM_MODE], ..WAKE_UP };
+static WAKE_UP_PHANTASM: Action = Action { holds: &[&SLUMBERLAND_STATE], lacks: &[&FAIRYTALE_MODE], ..WAKE_UP };
+static WAKE_UP_FAIRYTALE: Action = Action { holds: &[&SLUMBERLAND_STATE, &FAIRYTALE_MODE], ..WAKE_UP };
 
-static FIRST_BLOOM: Action = Action { plays: &[play(M1512, "15129001 AM_QTE")], lacks: &[&ETERNAL_READY], ..ACTION };
-const ETERNAL_BLOOM_DEF: Action = Action {
-    plays: &[play(M1512, "15129002 AM_Burst01_QTE")],
-    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
+static ETERNAL_BLOOM_PHANTASM: Action = Action {
+    lacks: &[&FAIRYTALE_MODE],
     effect: Effect {
         on_cast: Some(leave_slumberland),
         at_cast: &[Change { takes: &[team(&CRADLE_LULLABY)], gives: &[own(&DEEP_DREAM)], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::ETERNAL_BLOOM
 };
-static ETERNAL_BLOOM_PHANTASM: Action = Action { holds: &[&ETERNAL_READY, &PHANTASM_MODE], ..ETERNAL_BLOOM_DEF };
 static ETERNAL_BLOOM_FAIRYTALE: Action =
-    Action { holds: &[&ETERNAL_READY], lacks: &[&PHANTASM_MODE], ..ETERNAL_BLOOM_DEF };
+    Action { holds: &[&ETERNAL_READY, &FAIRYTALE_MODE], ..form_on(&ETERNAL_BLOOM_PHANTASM, Input::Intro) };
 const ETERNALS: Trigger = Trigger::Action(&[&ETERNAL_BLOOM_PHANTASM, &ETERNAL_BLOOM_FAIRYTALE]);
 
 static BLOOMING_FRAGRANCE: Action = Action {
@@ -222,18 +177,14 @@ static BLOOMING_FRAGRANCE: Action = Action {
     cast: Cast::Outro,
     end_skill: Some(0),
     effect: Effect {
-        on_cast: Some(|f| {
-            if !f.is_held(&SILLAGE) {
-                return;
-            }
-            // A negative reduction: the 20s start over from this frame.
-            let now = f.clock.game;
-            if let Some(cd) = f.spent(f.who, PHANTASMS_END.press(), now) {
-                f.reduce_cooldown(&PHANTASMS_END, cd.next() - SILVERED_CD.time - Time::frames(now));
-            }
-            f.apply_on(f.team(), &SILVERED_DREAM, 1);
-        }),
-        at_cast: &[Change { gives: &[team(&LILY_OUTRO)], ..CHANGE }],
+        at_cast: &[
+            Change { gives: &[team(&LILY_OUTRO)], ..CHANGE },
+            Change {
+                when: Trigger::All(&[Trigger::Held(&SILLAGE), Trigger::Not(&Trigger::Held(&SILVERED_SPENT))]),
+                gives: &[team(&SILVERED_DREAM), team(&SILVERED_SPENT)],
+                ..CHANGE
+            },
+        ],
         ..BUFF
     },
     ..ACTION
@@ -276,16 +227,15 @@ static SILLAGE: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&BLOOMING_FRAGRANCE]),
     ..BUFF
 };
+static SILVERED_SPENT: Effect = Effect {
+    name: "Lily: Silvered Dream Cooldown",
+    rows: rows(&[buff(1512310006)]),
+    duration: B1512.lasts(1512310006),
+    ..BUFF
+};
 static SILVERED_DREAM: Effect = Effect {
     name: "Lily: Silvered Dream",
-    rows: rows(&[
-        buff(1512310001),
-        buff(1512310003),
-        buff(1512310004),
-        buff(1512310005),
-        buff(1512310006),
-        buff(1512310007),
-    ]),
+    rows: rows(&[buff(1512310001), buff(1512310003), buff(1512310004), buff(1512310005), buff(1512310007)]),
     duration: B1512.lasts(1512310001),
     sleeps: B1512.sleeps(1512310001),
     stats: &[(CritRate, 10.0, ECHO), (CritDmg, 20.0, ECHO)],
@@ -371,6 +321,7 @@ const BOTH_ENDS: Trigger = Trigger::Any(&[FINALES, ETERNALS]);
 pub static LILY_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Lily",
+        at_start: &[Change { gives: &[own(&FAIRYTALE_MODE)], ..CHANGE }],
         converts: &[
             Convert { when: BOTH_ENDS, over: 100.0, per: 0.5, most: 80.0, to: (CritRate, ANY), ..CONVERT },
             Convert { when: BOTH_ENDS, over: 100.0, per: 1.0, most: 160.0, to: (CritDmg, ANY), ..CONVERT },

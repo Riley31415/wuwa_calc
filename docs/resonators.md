@@ -37,7 +37,7 @@ beside this.
   `action.rs`)
 - what the data mostly lacks: an Outro (`cast: Cast::Outro, input: Input::SwapOut`), a held Skill or Liberation, a press
   on another button in some state, and all of a hit written by hand
-- the cast settles what no export has: the usual `node`, an Intro's `end_position` (grounded), a dodge counter's perfect
+- the cast settles what no export has: the usual `node`, a dodge counter's perfect
   dodge to follow and `input_priority` of 10 (a form's counter, valid beside the plain one, writes 11), and an Outro's `(Concerto, -10000.0)`, which it needs; a Unison one, which
   spends none, writes `(Concerto, 0.0)`. write one of these only where it differs: `node: Node::Forte`
 - `Cast` mirrors the game's skill genre (`ESkillGenreName`): ground dodge 6, perfect 7, air 11. `Cast::is_dodge()` is
@@ -124,7 +124,8 @@ a kit with a `pieces!` line has its sequences and inherents from `data/`, by the
 - so many stacks of an effect is `stacks: &[StackNeed::Least(&X, 2)]` or `StackNeed::Most(&X, 2)`, both inclusive, counted on whom
   `holds` finds it: both of one number for exactly that many. one or more is `holds`, none is `lacks`. it takes the place of an
   effect a stack, and of a hook that hands out a second one at a count
-- how long a held input is down before it gives the press is `hold: 45`, in frames; left out it is `HOLD_BUFFER`. a charge that only
+- how long a held input is down before it gives the press comes from the resonator's own blueprint (`docs/engine/transitions.md` #
+  how long a hold is). `hold: 45`, in frames, is for what the button's time does not say. a charge that only
   grows while the button is down is that length: each zone it has to reach is a press of its own, a form of the first, with the
   stacks or states that open the zone sooner (Sanhua's `DETONATE_WITH_CLARITY`). a charge that has a montage plays it ahead of the
   release: `plays: &[charge.during(0, 12), release.later(12)]`
@@ -459,8 +460,8 @@ response ones (no `cast`) take neither length. the engine field for each, with w
   answers, a tick and a next stage's window are read too (`docs/engine/data.md` # periods and cooldowns).
   `cooldown: Some(Time::frames(60 * s))` only for one the data lacks, off the text's "... Cooldown" row
 - an effect's "once every Ns" that enhances a cast with its own damage rows (Suisui's Sky Over Water) is that cast's
-  own enhanced action drawing on a shared `Cooldown`, written into the rotation so the cooldown is
-  enforced. an Intro's cooldown holds the handoff into it, never a wait row
+  own enhanced action, above the plain one, that `lacks` a state it gives for those seconds. the rotation names the enhanced one
+  and waits for the state to be gone where a player would. on an Intro that holds the Outro into it
 
 ## generated frames
 a kit reads its frames from `data/actions/<resonator id>.json`, which the data export writes from

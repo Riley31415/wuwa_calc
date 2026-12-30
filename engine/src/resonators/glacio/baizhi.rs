@@ -17,7 +17,7 @@ use crate::weapons::standard::VARIATION;
 
 presses!(
     1103,
-    unread("GetEntityEnable(GetCustomEntityId(1))"): always,
+    companion(1): always,
     tag(-995517649): never,
     skill(1103003): never,
     skill(1103801): never,
@@ -41,7 +41,6 @@ static BASIC_SWAP_IN: Action = Action {
     cast_position: Grounded,
     ..ACTION
 };
-static PLUNGE: Action = Action { end_position: Grounded, ..presses::PLUNGE };
 
 const DODGE_BACK: Action = Action {
     input_priority: 0,

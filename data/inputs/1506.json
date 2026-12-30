@@ -11,7 +11,7 @@
       {"skill": 1506021, "when": [["not", "tag", 691571478], ["any", ["tag", -1812350413], ["not", "tag", 37344055]]]}
     ],
     "Basic release": [
-      {"command": "nothing", "when": [["held", "<", 0.2], ["air"], ["unread", "D_LineTraceSingleForObjects(D_K2_GetActorLocation(), D_Add_VectorVector(D_K2_GetActorLocation(), EX_6E), [0, 1, 5], False, 0, 0, 0, True, [1, 0, 0, 1], [0, 1, 0, 1], 5)"]]},
+      {"command": "nothing", "when": [["held", "<", 0.2], ["air"], ["not", "above", 100]]},
       {"skill": 1506020, "when": [["held", "<", 0.2], ["air"]]},
       {"skill": 1506032, "when": [["held", "<", 0.2], ["tag", -1221493771], ["tag", 1615892223]]},
       {"skill": 1506031, "when": [["held", "<", 0.2], ["tag", -1221493771]]},

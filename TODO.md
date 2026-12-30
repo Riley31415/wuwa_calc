@@ -1,5 +1,3 @@
-#
-
 
 
 # fixing custom and gaps
@@ -13,10 +11,12 @@ test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
 
 #
-create a better input blueprint simplification scheme
-clean up action fields
 clean up Effect fields
-test if we can use the full damage formula/type fields rather than simplifying amp keys
+review all resonator's rotation
+
+# rotation optimizer
+check if we can import real time to the same engine
+use to search for fast rotations
 
 # page optimizations
 Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together
@@ -30,15 +30,9 @@ goatcounter
 update push setting in github
 also have a compute time + stats page gear/teams/etc browser compute speed
 
-# rotation optimizer
-check if we can import real time to the same engine
-use to search for fast rotations
-
 # summon input
 more realistic summon echoes
 
 # themes
 light mode or other themes/custom
 
-# maybe api
-add a stat/buff/kit/frame api

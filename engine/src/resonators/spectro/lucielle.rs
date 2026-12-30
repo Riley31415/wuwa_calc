@@ -129,8 +129,7 @@ static ROD_TECHNIQUE_SKILL: Action = Action {
 const RESTORES_FOR_HP: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| restore_heartforge(f, true)), ..BULLET };
 const WAVE_CHASER: Action = Action { node: Node::Forte, ..LUCIELLE_ACTION };
 const ENTERS_FORM: Effect = Effect { at_cast: &[Change { gives: &[own(&WAVE_FORM)], ..CHANGE }], ..BUFF };
-static WAVE_CHASER1: Action =
-    Action { bullets: &[RESTORES_FOR_HP], effect: ENTERS_FORM, end_position: Position::Any, ..presses::WAVE_CHASER1 };
+static WAVE_CHASER1: Action = Action { bullets: &[RESTORES_FOR_HP], effect: ENTERS_FORM, ..presses::WAVE_CHASER1 };
 const NEXT_WAVE: Action =
     Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 3, ..WAVE_CHASER };
 static WAVE_CHASER2: Action = Action {

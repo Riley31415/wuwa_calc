@@ -71,6 +71,7 @@ edited by hand. Two ways in:
 - a skill with several montages is several things to come after: a tag is judged by the montage that was played, where the next press
   comes on, and an `after` names the kit's press that has that montage. a kit's press stands for the data's by its montage too
 - a new hold behind a held skill is a new hold, and only its release lets go of the old one. each blueprint has its own `holdAfter`
+  and `holdRepeats`, and what frame they come to is `docs/engine/transitions.md` # how long a hold is
 - what gives no press (a command, a skill the kit says is `never`) still bars what the game asks after it: that is asked not to be met
 - two presses are held against each other only by what both ask in the same moment, so an order that differs from one moment to the next
   parts a press by what it comes after, and only a real circle is the kit's to settle
@@ -80,8 +81,8 @@ edited by hand. Two ways in:
   in between gives both the ground's presses and the air's
 - a Tune Break is in an `after` where its row has a window: the others open theirs as they end, and a chain is over by then
 - `in_window` is on a press the game refuses, behind some skill, before the window that our priorities would let it out ahead of
-- a press ends in the air or on the ground by its own `air` and `lands` at the frame the next one comes on. an end that differs by where it
-  was cast from has no word but for an Intro
+- `air` and `lands` go on the play as the data has them, and the fight asks them at the frame of the cut
+  ([transitions.md](transitions.md) # where a press leaves them). an `end_position` in the kit goes over them
 - a gain between hits is a bullet of the press, and a dated `all` takes the gauge's most. a loss that goes on behind the skill's end is
   the tick of a state the kit has
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
@@ -90,6 +91,25 @@ edited by hand. Two ways in:
 - not made: Outros, Tune Breaks, dodges, and what no input gives (a field's hits)
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
+
+# button tables
+`build/tables.rs` makes `Resonator::buttons` (`src/engine/buttons.rs`) from `data/inputs/` and `data/tags/`: for each
+event of a button its branches in the game's order, each a row of bits it needs and bits it needs off. **no fight reads
+them yet**: they stand beside the presses' own fields, and the shadow check holds the two against each other
+- a bit is the stand, the window, the skill's end, how long the button was down, or a tag, a count, a bar, a stage. a
+  resonator's fit one `Word`, and the build stops where they do not
+- who puts a bit up: a play over its frames (`Buttons::plays`), or a `Giver`: an effect of the kit, a bar, a stage, a
+  cooldown's tag, a tag plays leave behind them (`Kept`: which frames add and take it, what ends it), the player, or
+  nobody (`Unknown`)
+- a tag goes to an effect as it does for the presses: by its `rows`, or by the join in `presses!`. a join that says
+  `never` is passed over where a play of the data gives the tag: the kit writes such a press by hand
+- `OUT_DIR/buttons/<id>.txt` lists what each resonator's tables ask that nothing answers, with the branches
+- a skill no branch gives has no row: it is cast by the ability of the skill in front, as a charge let go is, or by a
+  summon
+- a cooldown is no part of the pick: the button gives its press, which is then refused
+- the check: `cargo build --profile solve --features shadow`, then a `precompute` with `SHADOW=<file>`. a line of the
+  file is a kind of disagreement: how often, whether cast or only asked, who lets it out, the press, the event and row,
+  what the table gives, why, and the first of them. `U` lines are the presses that hang on what nobody answers
 
 # pieces
 `pieces!(<id>)` in a kit file (`docs/resonators.md` # sequences and inherents made from the data) brings in `OUT_DIR/pieces/<id>.rs`, which
@@ -140,7 +160,7 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   left off the row) or takes one row's from another's
 - `.lasts(id)` is how long a row lasts and nothing else, for an effect that writes the rest itself:
   `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.time(id)` is the same as
-  a `Time`, for a press the game bars with a buff in place of a cooldown (# periods and cooldowns), and
+  a `Time`, and
   `.lasts_in_turn(&[ids])` the time of rows that follow one another
 - `.sleeps(id)` is what a row needs to work and nothing else, and `.works(id)` the same as a `Trigger`. of a row's
   `works`, `build.rs` takes the lists it can tie: the field, a row, and a tag that rows of the same table give and nothing else
@@ -188,14 +208,15 @@ frames. each fails the build where the row has no such time:
 | its period alone, for an `Every::By`, or a kit whose first tick is its own | `B1410.period(1410010103)` | `period` |
 | the gap between two answers of a trigger | `duration: B1403.cooldown(1403907001)` | `cooldown`, or `cooldownPerTarget` |
 | the same of a passive | `duration: P1307.cooldown(1307073)`; `P1211.cooldown_of(rows)` for rows that all have one | `passives/` |
-| a gap that is a press's own cooldown | `cooldown: Some(B1304.cooldown_time(1304310001))` | `cooldown` |
 | the cooldown presses share, with its charges | `static BECKON_CD: Cooldown = K1211.cooldown(1211045)` | `cooldownSeconds`, `charges` |
 | what a Sequence makes of it, where the game has another skill then | `upgrade: K1403.upgrade(&S1, 1403015)` | the same, of that skill |
 | when a skill's next stage opens, and how long it stays open | `K1301.opens(1301610)`, `K1301.stays_open(1301610)` | `nextWindow` |
 
 - a press has its own skill's cooldown from its play: it writes none. its charges it does write (`charges`). a later
   stage of a skill has 0, which is none
-- a cooldown the game keeps as a buff that bars the press is that buff's time: `cooldown: Some(B1410.time(1410100014))`
+- a cooldown the game keeps as a buff is no cooldown of the press but a state of that row, which the press `lacks` and gives as
+  it is cast: `duration: B1410.lasts(1410100014)`, or `B1304.cooldown(1304310001)` for the gap of a trigger. why:
+  `docs/engine/fight.md` # what makes a press valid
 - a kit counts a cooldown once, whether the game has one for each target or attacker: the same against one enemy
 - a period that is no whole number of frames is one like any other: a tick keeps the rest for the next
   (`ActiveBuffInternal.PeriodCallback`). of the rows the kits read only Lingyang's Concerto has one (0.14 s, 8.4 frames)

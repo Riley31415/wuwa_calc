@@ -148,6 +148,8 @@ pub struct Member {
     pub last_press: Option<P>,
     pub chain_kept: Option<P>,
     pub position: Position,
+    // The press that still moves it, when that was cast, and from where.
+    pub(super) moved_by: Option<(P, i32, Position)>,
     pub playing: Option<usize>,
     pub ends_at: i32,
     pub fades: bool,
@@ -195,6 +197,7 @@ impl Member {
             last_press: None,
             chain_kept: None,
             position: Position::Any,
+            moved_by: None,
             playing: None,
             ends_at: -NEVER,
             fades: false,
@@ -209,6 +212,9 @@ impl Member {
             echoes: Vec::new(),
             er: 0.0,
         }
+    }
+    pub(super) fn stand(&self, real: i32) -> Position {
+        self.moved_by.map_or(self.position, |(p, at, from)| p.stand(from, real.min(self.ends_at) - at))
     }
     pub fn stands_at(&self, real: i32) -> bool {
         real < self.ends_at + if rules::FADE && self.fades { DESPAWN_TIME } else { 0 }
@@ -235,6 +241,8 @@ pub struct Fight {
     pub next_expiry: i32,
     // Of what the fight itself holds.
     pub next_own_expiry: i32,
+    // The next frame on which anybody may leave the ground or touch it.
+    pub(super) next_stand: i32,
     pub timed: Vec<Timed>,
     pub steps: Steps,
     pub rows: Vec<Played>,
@@ -335,6 +343,7 @@ impl Fight {
             press: WAIT.press(),
             next_expiry: NEVER,
             next_own_expiry: NEVER,
+            next_stand: NEVER,
             on_field: Some(0),
             no_swap_until: -NEVER,
             ..last

@@ -499,7 +499,7 @@ impl Fight {
             if stand != Position::Any && stand != at {
                 return None;
             }
-            if !keeps && (stand != Position::Any || next.end_position != Position::Any) {
+            if !keeps && (stand != Position::Any || next.moves_from(at)) {
                 break;
             }
         }

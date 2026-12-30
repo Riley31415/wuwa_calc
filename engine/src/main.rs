@@ -56,17 +56,23 @@ fn main() {
         println!("{}", kits::kits());
         return;
     }
-    let [_, mode, builds, rest @ ..] = &args[..] else {
+    let code = run(&args);
+    #[cfg(feature = "shadow")]
+    phrololab::engine::shadow::write();
+    process::exit(code);
+}
+fn run(args: &[String]) -> i32 {
+    let [_, mode, builds, rest @ ..] = args else {
         eprintln!(
             "phrololab trace <builds>\nphrololab bench <builds> [rounds]\nphrololab solve <requests>\n\
              phrololab precompute <folder> [stamp] [kept solves]\n\
              phrololab precompute <folder> --states <state> ...\nphrololab kits"
         );
-        process::exit(2);
+        return 2;
     };
     if mode == "precompute" {
         let folder = Path::new(builds);
-        process::exit(match rest {
+        return match rest {
             [flag, names @ ..] if flag == "--states" => match states::named(names) {
                 Ok(states) => precomputed(folder, &states, "", None),
                 Err(why) => {
@@ -75,13 +81,13 @@ fn main() {
                 }
             },
             _ => precomputed(folder, &states::states(), rest.first().map_or("", String::as_str), rest.get(1)),
-        });
+        };
     }
     let text = fs::read_to_string(builds).expect("a file of builds");
     let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("F ")).collect();
     if mode == "solve" {
         text.lines().for_each(|l| println!("{}", site::solve(l, &mut |_| ())));
-        return;
+        return 0;
     }
     let teams: Vec<_> = lines.iter().map(|l| build(l).unwrap_or_else(|| panic!("{l}: no such loadout"))).collect();
     if mode == "bench" {
@@ -94,7 +100,7 @@ fn main() {
         let mut each: Vec<f64> = (0..=rounds).map(round).collect();
         each.sort_by(f64::total_cmp);
         println!("{:.1} us a team in the best round, {:.1} in the middle one", each[0], each[rounds / 2]);
-        return;
+        return 0;
     }
     for (line, team) in lines.iter().zip(&teams) {
         println!("F {line}");
@@ -109,4 +115,5 @@ fn main() {
             }
         }
     }
+    0
 }

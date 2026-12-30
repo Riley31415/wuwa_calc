@@ -95,11 +95,17 @@ static CONTAINMENT_TACTICS: Action = Action {
     effect: SHORTEN_ART_OF_VIOLENCE,
     ..presses::IMMINENT_OBLIVION
 };
+static OBLIVION_SPENT: Effect = Effect {
+    name: "Carlotta: Imminent Oblivion Cooldown",
+    rows: rows(&[buff(11070690001)]),
+    duration: B1107.lasts(11070690001),
+    ..BUFF
+};
 static IMMINENT_OBLIVION: Action = Action {
     input_priority: 2,
-    cooldown: Some(B1107.time(11070690001)),
+    lacks: &[&OBLIVION_SPENT],
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
-    effect: SHORTEN_ART_OF_VIOLENCE,
+    effect: Effect { at_cast: &[Change { gives: &[own(&OBLIVION_SPENT)], ..CHANGE }], ..SHORTEN_ART_OF_VIOLENCE },
     ..presses::IMMINENT_OBLIVION
 };
 
@@ -255,7 +261,7 @@ pub static CARLOTTA: Loadout = Loadout {
             ART_OF_VIOLENCE,
             CHROMATIC_SPLENDOR,
             PLUNGE,
-            IMMINENT_OBLIVION,
+            IMMINENT_OBLIVION.wait_for(gone(&OBLIVION_SPENT)),
             ERA_OF_NEW_WAVE,
             DEATH_KNELL,
             DEATH_KNELL_1107032,

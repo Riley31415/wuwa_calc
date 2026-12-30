@@ -1,8 +1,8 @@
 # transitions
 How a press hands over to the next: what it is pressed on and what it may cut (inputs and paces, priority, blocks,
 dodges, the swap cooldown), then the cut itself (written timings, the watch that finds it, buffers, holds and mashes,
-swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10), a held input's own length (`Action::hold`, `HOLD_BUFFER` = 12 where the press gives none). The names are those of
-`engine/src/engine/`: a press's frames and blocks are in `action.rs`, the watch and the cut in `run.rs`, the Tune
+swaps, the Tune Break as a cut). Delays: `INPUT_PRECISION` (10), a held input's own length (# how long a hold is).
+The names are those of `engine/src/engine/`: a press's frames and blocks are in `action.rs`, the watch and the cut in `run.rs`, the Tune
 Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/engine/rules.md` # what is switched off).
 
 # inputs and paces
@@ -126,6 +126,28 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   playing is no swap-in: it ends the move as it comes out, the hits it hadn't committed dropped. what isn't the move's
   own (a field, a coordinated attack, a summon) goes on
 
+# where a press leaves them
+in the air or on the ground is the game's movement mode, frame by frame, not an end the press has (**C#**
+`CharacterUnifiedStateComponent.OnCharacterMovementModeChanged`: walking is the ground, falling and flying the air). the
+next press asks it on the frame it comes out, so a move cut before it lifts leaves them on the ground, and one cut
+before it lands leaves them in the air
+- `Press::stand(from, frame)`: pressed on the ground, they are up in the play's `air` spans and down outside them;
+  pressed in the air, down from its `lands` on. a span that reaches the end of the skill has not come down by then. a
+  play with neither changes nothing, and an Intro starts on the ground. `Fight::set_clock` moves `Member::position`
+  along as the clock goes past such a frame
+- the next press and the cut are settled together (`next_standing()`): what is written next is looked up as they stand
+  at the timing. where it, or a summon before it, asks the other stand, it is looked up again on each later frame they
+  leave the ground or touch it on, and the first it can be cast at is the earliest the cut may be. Electro Rover's
+  Overshock into Soulfrayer: its hits are out long before he is down, but that echo is not cast in the air, so it comes
+  `INPUT_PRECISION` after he lands
+- a written `end_position` goes over all of it, for a play the data has no stand of. cut within `INPUT_PRECISION` (an
+  insta cut), such a press leaves them where they stood, a jump aside
+- who comes in with no Intro (`Fight::stand_of()`): behind one whose skill has ended, or who only jumped, they stand as
+  that one does. behind one whose skill plays on they stand as they did when they last left: **C#**
+  `RoleTeamComponent.OnChangeRole` tells `RoleInheritComponent.StateInherit` whether the leaver's main skill still goes
+  on (`!IsMainSkillReadyEnd`), and if so `CharacterMoveComponent.OnStateInherit` passes on no movement mode
+  (`TagInherit`). an Outro with no animation moves nobody: the press before it plays on, and may land them
+
 # cuts
 a rotation writes each press's intended `Timing`: `Implied` unwritten (last commit, into a swap too), `.commit(n)` (its
 nth commit) and `.hit(n)` (its nth damaging hit landing), each counted in frame order: 0 the last, -1 the one before, 1
@@ -193,20 +215,43 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
     frames it wasn't. its input may give no other press through those frames that would come out (a charge ready and let
     out by this press's priority, transform and no-swap frames: a mash into one on its cooldown is safe)
 - a held input never reads what its tap would give: pressed `INPUT_PRECISION` and its `hold` before it comes
-  out, 22 frames at the usual length, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
+  out, 22 frames for a hold of 12, from that long before the target on (target 100: pressed at 78, out at 100 where castable, else the first
   castable frame after), and never sooner than `INPUT_PRECISION` before this press's cast where this press is on
   the same button (Basic into a held Basic: out at 12 at the soonest), else never before its cast (Basic into a
   held Skill, a jump, dodge or echo into any hold: out at 22 at the soonest) (`hold_from()`). castable on any of the
   `INPUT_PRECISION` frames before it would come out, a hold begun early fires early,
-  so it is precise: out at the target + `INPUT_PRECISION` at the soonest (target 100, castable from 90: out at 110)
+  so it is precise: out at the target + `INPUT_PRECISION` at the soonest (target 100, castable from 90: out at 110). shut through
+  all of those, it comes out as it opens, but where its input gave another press in them
 - each stops the fight where it cuts later than another timing aims (`problem()`): an instant, or an earlier commit or
   hit, at or past the last commit (use `.commit(0)`; a hit that itself lands there is meant), instant past the first hit
   (use `.hit(1)`). a written instant stands even where the last commit or first hit is inside `INPUT_PRECISION`
-- a press short of a cooldown charge waits it out inside its visit; one whose input would give another press until then
-  goes in `INPUT_PRECISION` after it is back
+- a press short of a cooldown charge waits it out inside its visit. a tap is mashed and comes out as it is back; a held one
+  comes out `INPUT_PRECISION` after, as below
 - the row's tag box on the team page reads the cut and the next press's input alone: none where it played out; red at or
   inside `INPUT_PRECISION`, yellow short of the last commit, blue past it; DODGE/JUMP/SWAP/BREAK for a next press on
   Dodge, Jump, Outro or the Tune Break, else CANCEL; `@ Nf`, its note the timing it was written at
+
+## how long a hold is
+a held input comes out on the frame the game lets it out, counted from the press:
+- `InputController` adds each tick's time to the button's before it asks, so the button has been down one frame's time on the
+  very frame it is pressed. `CharacterInputComponent.ShouldTriggerHoldEvent` then asks for `holdAfter` (each blueprint's
+  长按配置). a button set to repeat (连续触发) gives its hold on the first tick that reaches it, and again on every one after.
+  any other asks from the first tick on whose time was past it already before the tick added its own, one or two frames later,
+  and on every tick after until one of them gives a command. the times are summed as the game sums them, in single precision, at an even 60 fps (`first_down`, `List::lets_out` in
+  `engine/build/presses.rs`)
+- a press takes the length of its resonator's blueprint for the button, the one that gives its skill where there are two
+  (`Play::holds`). a kit writes `hold` only for what is no such time: a charge let go in a zone, a button held on into the
+  play. a button the blueprint has no time for gives its hold a tick after its press
+- a charge's release is asked for the frames its zone needs. how late it may come is not: only Sanhua's zones have an end
+  that a release could miss, and each is wider than `INPUT_PRECISION`. elsewhere the end is that of a tap
+- so a hold that what plays still refuses, by its priority or for want of a branch, is not lost: held on, it comes out on the
+  very first frame that takes it, on any frame and not only where a tap is replayed (`Watch::held_out`)
+- one refused for a cooldown is lost: the command was made, which spends the hold until the button is let go (`HoldPressMap` is
+  set as `PostProcessInput` picks it, ahead of `BaseSkillComponent.CheckSkillCanBegin`), and the next try costs a whole hold
+  more. so it is aimed to come out behind the cooldown, `INPUT_PRECISION` after, and not mashed. what is
+  waited for with `wait_for` can't be aimed at, it has to be seen: the button goes down `INPUT_PRECISION` after, and the hold
+  comes on top. the two differ for that reason. a button set to repeat could be held into the end of a cooldown and come out
+  on its frame; the engine gives it no such edge, as no rotation has such a press on a cooldown
 
 ## swaps
 - a swap (a written `SWAP`, an Outro with no animation) cuts nothing: the press plays on behind it, every hit landing,
@@ -240,7 +285,9 @@ it.
 - it is asked as the press before X has ended: what is seen by then is not waited for, even if it came within the 10
   frames before
 - where X can't come out of the press before it at all until then (X itself asks for that bar), the watch hands over to
-  the wait at its horizon in place of stopping the fight
+  the wait at its horizon in place of stopping the fight. seen in the last frames before that, X still takes the player's part
+- an Outro goes by what the visit it opens is written to wait for: the one that opens on the Intro there is now, else, where
+  none does, the one that has something to wait for, as what it waits for is what gives its Intro
 - not seen after a minute (`LONGEST_WAIT`), it stops the fight
 
 ## the Tune Break

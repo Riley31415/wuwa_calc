@@ -41,6 +41,7 @@
       {"skill": 1503031, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
     "holdAfter": {"Basic": 0.3},
+    "holdRepeats": {"Basic": true},
     "Swap in": [
       {"skill": 1503008, "when": [["ground"]]},
       {"skill": 1503014}

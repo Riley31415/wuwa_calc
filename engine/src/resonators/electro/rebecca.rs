@@ -623,7 +623,7 @@ pub static REBECCA: Loadout = Loadout {
         ];
         let second = rotation![
             YO_ITS_BIG_BOOMIN_TIME.wait_for(hot_hand),
-            HEY_LEADHEAD_COME_N_GET_ME.commit(0).then(JUMP),
+            HEY_LEADHEAD_COME_N_GET_ME.commit(0),
             HUNTRESS_PLUNGE,
             ITS_BIG_BOOMIN_TIME.commit(0).then(DODGE),
             BA2,

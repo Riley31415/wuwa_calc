@@ -1,4 +1,5 @@
 pub mod action;
+pub mod buttons;
 pub mod clock;
 pub mod columns;
 pub mod effect;
@@ -13,6 +14,8 @@ mod room;
 pub mod rotation;
 pub mod run;
 pub mod schedule;
+#[cfg(feature = "shadow")]
+pub mod shadow;
 pub mod sleep;
 pub mod stamina;
 pub mod stats;

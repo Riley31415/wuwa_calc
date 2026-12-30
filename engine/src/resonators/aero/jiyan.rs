@@ -76,7 +76,6 @@ static FINALE: Action = Action {
     ..presses::FINALE
 };
 
-static TACTICAL_STRIKE: Action = Action { end_position: Grounded, ..presses::TACTICAL_STRIKE };
 static DISCIPLINE: Action = Action {
     name: named("Discipline"),
     input: Input::SwapOut,

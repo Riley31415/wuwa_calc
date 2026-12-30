@@ -14,7 +14,7 @@ const KIT_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION }
 
 presses!(
     1608,
-    tag(-1521033040): never,
+    tag(-1521033040): CODA_SPENT,
     tag(-691676532): never,
     tag(-259874930): never,
     tag(1775723543): never,
@@ -125,11 +125,17 @@ static MOVEMENT_OF_FATE_AND_FINALITY_AFTER_MOVEMENT_OF_LIFE_AND_DEATH: Action = 
     ..presses::MOVEMENT_OF_FATE_AND_FINALITY_AFTER_MOVEMENT_OF_LIFE_AND_DEATH
 };
 static MURMURS_IN_A_HAUNTING_DREAM: Action = Action { bullets: &[GAINS_WINDS], ..presses::MURMURS_IN_A_HAUNTING_DREAM };
+static CODA_SPENT: Effect = Effect {
+    name: "Phrolova: Scarlet Coda Cooldown",
+    rows: rows(&[buff(1608006004)]),
+    duration: B1608.lasts(1608006004),
+    ..BUFF
+};
 static SCARLET_CODA: Action = Action {
     subcast: Cast::Echo,
     casts: &[(Forte1, -6.0)],
-    cooldown: Some(B1608.time(1608006004)),
     bullets: &[Bullet { at: At::Hit(11), at_hit: &[Change { gives: &[own(&RESOLVING_CHORD)], ..CHANGE }], ..BULLET }],
+    effect: Effect { at_cast: &[Change { gives: &[own(&CODA_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::SCARLET_CODA
 };
 
@@ -596,7 +602,7 @@ fn rotations(sequence: usize) -> Vec<Vec<Word>> {
             MOVEMENT_OF_FATE_AND_FINALITY,
             WHISPERS_IN_A_FLEETING_DREAM,
             MOVEMENT_OF_FATE_AND_FINALITY,
-            SCARLET_CODA,
+            SCARLET_CODA.wait_for(gone(&CODA_SPENT)),
             WALTZ_OF_FORSAKEN_DEPTHS,
             UNFINISHED_PIECE
         ]

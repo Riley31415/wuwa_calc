@@ -100,6 +100,10 @@ stats at the highest level, and talents, every skill tree node's bonus summed, f
 
 ## Dodges, jumps and transforms
 
+- `chainEnd` is where the window shuts, `montageEnd` where the montage stops with nothing after it, and `clearsInputs` where the
+  presses kept until then are dropped (`TsAnimNotifyClearInputCache`). The first two are written only where they say more than
+  `endSkill`: EndSkill alone ends nothing (`IsMainSkillReadyEnd`), so the window and the skill's tags may stand on past it, until
+  the montage stops or another skill cuts it (`BaseSkillComponent.DoSkillEnd`). The engine reads none of the three yet
 - A dodge's NextAtt is the calculator's `chainFrame`, its EndSkill `endSkill`, its priority drops `animPriority`. The
   calculator has the plain and successful dodges by body (`engine/src/engine/resonator.rs`), and a kit writes its own
   only where it differs. the data export's `calc_export/engine/check.py <build> shared` compares them

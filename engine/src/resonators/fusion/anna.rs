@@ -11,6 +11,7 @@ use crate::engine::prelude::*;
 use crate::resonators::aero::qingxiao::QINGXIAO_RESONATOR;
 use crate::resonators::fusion::aemeath::AEMEATH_RESONATOR;
 use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
+use crate::resonators::shared::{NOT_CUT, PLAYS_ANOTHER, notify};
 use crate::resonators::spectro::luuk::LUUK_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::{AUGMENT, RADIANT_DAWN};
@@ -57,8 +58,17 @@ const fn devours<const N: i32>(hit: i32) -> Bullet {
     Bullet { at: At::Hit(hit), on_hit: Some(on_hit), ..BULLET }
 }
 
+static OVERTURE_OPEN: Effect =
+    Effect { rows: rows(&[tag(526680885)]), duration: Duration::Frames(70), lost_at_cast: PLAYS_ANOTHER, ..BUFF };
+static FINALE_OPEN: Effect =
+    Effect { rows: rows(&[tag(-1922072519)]), duration: Duration::Frames(81), lost_at_cast: PLAYS_ANOTHER, ..BUFF };
+const OPENS_OVERTURE: Bullet =
+    Bullet { at_hit: &[Change { when: NOT_CUT, gives: &[own(&OVERTURE_OPEN)], ..CHANGE }], ..notify(64) };
+const OPENS_FINALE: Bullet =
+    Bullet { at_hit: &[Change { when: NOT_CUT, gives: &[own(&FINALE_OPEN)], ..CHANGE }], ..notify(57) };
+
 static ECLIPSE_PHANTOM_DC: Action = Action {
-    bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4)],
+    bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4), OPENS_OVERTURE],
     ..presses::ECLIPSE_PHANTOM_DC
 };
 static THORNCAGE: Action = Action {
@@ -67,26 +77,22 @@ static THORNCAGE: Action = Action {
 };
 static CRESCENT_MOON_WALTZ1: Action = Action { bullets: &[devours::<5>(1)], ..presses::CRESCENT_MOON_WALTZ1 };
 static CRESCENT_MOON_WALTZ2: Action = Action {
-    bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4)],
+    bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4), OPENS_OVERTURE],
     ..presses::CRESCENT_MOON_WALTZ2
 };
 
 // A tap that comes in time after Waltz 2 and 3 gives Overture and Finale: a hold stands for any other.
-const IN_TIME: Action = Action { input_priority: 6, holds: &[&ECLIPSE_PHANTOM], ..ACTION };
-static OVERTURE: Action = Action {
-    plays: &[play(M1213, "1213103 AM_AttackAlter03")],
-    after: &[&CRESCENT_MOON_WALTZ2, &ECLIPSE_PHANTOM_DC],
-    ..IN_TIME
-};
 static FINALE: Action = Action {
     plays: &[play(M1213, "1213106 AM_AttackAlter05_EX")],
     after: &[&CRESCENT_MOON_WALTZ3],
+    holds: &[&ECLIPSE_PHANTOM, &FINALE_OPEN],
     bullets: &[devours::<14>(1), devours::<14>(2), devours::<16>(3)],
-    ..IN_TIME
+    input_priority: 6,
+    ..ACTION
 };
 static CRESCENT_MOON_WALTZ3: Action = Action {
     input: Input::BasicHold,
-    bullets: &[devours::<2>(1), devours::<2>(2), devours::<2>(3), devours::<2>(4), devours::<12>(5)],
+    bullets: &[devours::<2>(1), devours::<2>(2), devours::<2>(3), devours::<2>(4), devours::<12>(5), OPENS_FINALE],
     ..presses::CRESCENT_MOON_WALTZ3
 };
 static CRESCENT_MOON_WALTZ3_AFTER_OVERTURE: Action =
@@ -111,9 +117,16 @@ static PYRE_OF_DESIRE: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..presses::PYRE_OF_DESIRE
 };
+static ECLIPSE_SPENT: Effect = Effect {
+    name: "Anna: Eclipse Cooldown",
+    rows: rows(&[buff(1213104001)]),
+    duration: B1213.lasts(1213104001),
+    ..BUFF
+};
 static ECLIPSE: Action = Action {
-    cooldown: Some(B1213.time(1213104001)),
+    lacks: &[&ECLIPSE_SPENT],
     effect: Effect {
+        at_cast: &[Change { gives: &[own(&ECLIPSE_SPENT)], ..CHANGE }],
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST);
             if n > 0 {
@@ -125,7 +138,8 @@ static ECLIPSE: Action = Action {
     },
     ..presses::ECLIPSE
 };
-static EVERNIGHT: Action = Action { needs: &[Need::Least(Forte2, 100.0)], ..presses::EVERNIGHT };
+static EVERNIGHT: Action =
+    Action { holds: &[&ECLIPSE_PHANTOM, &ECLIPSE_SPENT], needs: &[Need::Least(Forte2, 100.0)], ..presses::EVERNIGHT };
 static MOONLIT_KISS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     ..presses::MOONLIT_KISS
@@ -414,7 +428,7 @@ const ANNA_SUBDPS: Loadout = Loadout {
             CRESCENT_MOON_WALTZ2,
             CRESCENT_MOON_WALTZ3,
             CRESCENT_MOON_WALTZ4,
-            ECLIPSE,
+            ECLIPSE.wait_for(gone(&ECLIPSE_SPENT)),
             LINGERING_SCENT,
         ]]
     },
@@ -457,7 +471,7 @@ pub static ANNA_RUPTURE_MDPS: Loadout = Loadout {
             CRESCENT_MOON_WALTZ2,
             CRESCENT_MOON_WALTZ3,
             FINALE,
-            ECLIPSE,
+            ECLIPSE.wait_for(gone(&ECLIPSE_SPENT)),
             CRESCENT_MOON_WALTZ1,
             CRESCENT_MOON_WALTZ2,
             OVERTURE,

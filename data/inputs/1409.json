@@ -20,8 +20,8 @@
       {"skill": 1409012}
     ],
     "Liberation press": [
-      {"skill": 1409292, "when": [["not", "tag", -592555498], ["not", "unread", "GetCharacterMorphType() == 0"], ["energy", "of its most", "<", 1]]},
-      {"skill": 1409281, "when": [["not", "tag", -592555498], ["not", "unread", "GetCharacterMorphType() == 0"]]},
+      {"skill": 1409292, "when": [["not", "tag", -592555498], ["not", "morph", 0], ["energy", "of its most", "<", 1]]},
+      {"skill": 1409281, "when": [["not", "tag", -592555498], ["not", "morph", 0]]},
       {"skill": 1409053, "when": [["not", "tag", -592555498], ["tag", 1907158625], ["ground"]]},
       {"skill": 1409054, "when": [["not", "tag", -592555498], ["tag", 1907158625]]},
       {"command": "nothing", "when": [["not", "tag", -592555498], ["ground"], ["energy", "of its most", "<", 1]]},

@@ -235,7 +235,16 @@ fn after_basics(basics: Vec<Word>) -> Vec<Word> {
         BLOSSOM,
     ];
     let liberation = || rotation![ARBOREAL_FLOURISH];
-    [rotation![SWAP_IN], basics, liberation(), visit.clone(), rotation![VERDANT_GROWTH], liberation(), visit].concat()
+    let from_swap = |first: Vec<Word>| [rotation![SWAP_IN], first, liberation(), visit.clone()].concat();
+    [
+        from_swap(rotation![MA1, HA_MID_AIR]),
+        from_swap(rotation![STARFLOWER_BLOOMS_MA1, HA_MID_AIR]),
+        from_swap(basics),
+        rotation![VERDANT_GROWTH],
+        liberation(),
+        visit.clone(),
+    ]
+    .concat()
 }
 pub static VERINA: Loadout = Loadout {
     id: 15031,

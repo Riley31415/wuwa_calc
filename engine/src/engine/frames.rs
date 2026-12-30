@@ -1,3 +1,4 @@
+use super::action::HOLD_BUFFER;
 use super::stamina::Rate;
 use super::stats::*;
 use super::time::Time;
@@ -63,6 +64,11 @@ pub struct Play {
     pub effects: &'static [(Kind, &'static [(i32, f64)])],
     pub stamina: &'static [(i32, f64)],
     pub stamina_rate: &'static [Rate],
+    // How long the resonator's Basic, Skill and Liberation are down before their hold comes out.
+    pub holds: [i32; 3],
+    // From which frame to which it is in the air, pressed on the ground, and the frame it touches the ground on, pressed in the air.
+    pub air: &'static [(i32, i32)],
+    pub lands: Option<i32>,
     pub slice: Slice,
 }
 // What a kit makes of a montage: which of its frames it plays, how much later, and how many of its hits land.
@@ -108,12 +114,16 @@ impl Play {
         p.hits = &p.hits[..hits.min(p.hits.len())];
         if apart {
             p.hits = leak(p.hits.iter().map(|h| Hit { commit: 0, ..*h }));
-            return Play { hits: p.hits, slice: self.slice, ..NO_PLAY };
+            return Play { hits: p.hits, holds: p.holds, slice: self.slice, ..NO_PLAY };
         }
         if to < i32::MAX {
             return p.windowed(from, to);
         }
         if by == 0 { p } else { p.moved(by) }
+    }
+    // The frame of the press its first is on: before it where the press takes it up later.
+    pub fn begins(&self) -> i32 {
+        if self.slice.to < i32::MAX { -self.slice.from } else { self.slice.by }
     }
     pub fn is_apart(&self) -> bool {
         self.slice.apart
@@ -136,6 +146,8 @@ impl Play {
             echo: block(self.echo),
             timestop: span(self.timestop),
             motion_stop: span(self.motion_stop),
+            air: leak(self.air.iter().map(|&(from, to)| (from + by, to + by))),
+            lands: on(self.lands),
             hits: leak(self.hits.iter().map(|h| Hit { at: h.at + by, commit: h.commit + by, ..*h })),
             effects: leak(
                 self.effects.iter().map(|&(kind, rows)| (kind, leak(rows.iter().map(|&(f, n)| (f + by, n))))),
@@ -157,12 +169,15 @@ impl Play {
         let opens = p.anim_priority.iter().rfind(|(frame, _)| *frame <= 0).map(|&(_, level)| (0, level));
         let later = p.anim_priority.iter().copied().filter(|&(frame, _)| frame > 0 && within(frame));
         let rows = |rows: &'static [(i32, f64)]| leak(rows.iter().copied().filter(|&(frame, _)| within(frame)));
+        let air = p.air.iter().filter(|&&(from, to)| to >= 0 && from <= len);
         let rates = p.stamina_rate.iter().filter(|r| r.to > 0 && r.from < len);
         Play {
             chain_frame: p.chain_frame.filter(|_| last),
             break_point: p.break_point.filter(|_| last),
             field_frames: p.field_frames.filter(|_| last),
             end_skill: len,
+            air: leak(air.map(|&(from, to)| (from, to.min(len)))),
+            lands: p.lands.filter(|&lands| lands < len),
             anim_priority: leak(opens.into_iter().chain(later)),
             hits: leak(p.hits.iter().copied().filter(|h| within(h.at))),
             effects: leak(p.effects.iter().map(|&(kind, of)| (kind, rows(of)))),
@@ -201,6 +216,9 @@ const NO_PLAY: Play = Play {
     effects: &[],
     stamina: &[],
     stamina_rate: &[],
+    holds: [HOLD_BUFFER; 3],
+    air: &[],
+    lands: None,
     slice: WHOLE,
 };
 

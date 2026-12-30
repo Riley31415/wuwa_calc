@@ -13,14 +13,22 @@ use crate::weapons::battlepass::SOLAR_FLAME;
 use crate::weapons::pistol::SPECTRAL_TRIGGER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
+presses!(
+    1511,
+    tag(482561010): Need::Least(Forte1, FULL_BAR),
+    tag(-1616920373): never,
+    tag(-649994902): Need::Least(Forte2, FULL_BAR),
+    tag(-1197573474): own,
+    tag(-138649852): own,
+    above(1000): never,
+);
 pieces!(1511);
 
 const FULL_BAR: f64 = 10000.0;
 const LUCY_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
-const LOCKED_THREAD: Action = Action { input_priority: 1, ..LUCY_ACTION };
-const IN_COMPACTION: Action =
-    Action { renames: &[(Forte1, Forte2), (Forte2, Kind::None)], holds: &[&ALGORITHM_COMPACTION], ..LUCY_ACTION };
-const THREAD_SHREDDING: Action = Action { input_priority: 1, ..IN_COMPACTION };
+// In Algorithm Compaction the first bar's gains go to the second.
+const TO_ROOT_ACCESS: &[(Kind, Kind)] = &[(Forte1, Forte2), (Forte2, Kind::None)];
+const IN_COMPACTION: Action = Action { renames: TO_ROOT_ACCESS, holds: &[&ALGORITHM_COMPACTION], ..LUCY_ACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Effect = Effect {
@@ -52,83 +60,19 @@ static SQL: Effect = Effect {
     ..BUFF
 };
 
+// A tap: the spin lets go as soon as it may.
 static BA1: Action = Action {
-    plays: &[
-        play(M1511, "1511001 AM_Attack01_Start").during(0, 12),
-        play(M1511, "1511001 AM_Attack01_End").alone().later(12),
-    ],
-    cast_position: Grounded,
-    lacks: &[&ALGORITHM_COMPACTION],
-    input_priority: 0,
-    ..LOCKED_THREAD
+    plays: &[play(M1511, "1511001 AM_Attack01_Start").during(0, 12), play(M1511, "1511001 AM_Attack01_End").later(-48)],
+    ..presses::BA1
 };
-static BA1_SWAP_IN: Action =
-    Action { cast_position: Grounded, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&BA1, Input::SwapIn) };
-static BA2: Action = Action {
-    plays: &[play(M1511, "1511002 AM_Attack02")],
-    after: &[&BA1, &PLUNGE, &PAYLOAD, &PULSE_INTERFERENCE, &OUTDATED_HALLUCINATION_INTRO],
-    ..LOCKED_THREAD
-};
-static BA3: Action = Action { plays: &[play(M1511, "1511003 AM_Attack03")], after: &[&BA2, &HA1], ..LOCKED_THREAD };
-static BA4: Action = Action { plays: &[play(M1511, "1511004 AM_Attack04")], after: &[&BA3, &DC], ..LOCKED_THREAD };
-static PLUNGE: Action = Action {
-    plays: &[play(M1511, "1511005 AM_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    lacks: &[&ALGORITHM_COMPACTION],
-    input_priority: 0,
-    ..LOCKED_THREAD
-};
-static PLUNGE_SWAP_IN: Action =
-    Action { cast_position: Midair, lacks: &[&ALGORITHM_COMPACTION], ..on_input(&PLUNGE, Input::SwapIn) };
-static DC: Action =
-    Action { cast: Cast::DodgeCounter, plays: &[play(M1511, "1511003 AM_Attack03 极限闪避反击")], ..LUCY_ACTION };
-static HA1: Action = Action { plays: &[play(M1511, "1511011 AM_H_Attack01")], cast_position: Grounded, ..LUCY_ACTION };
-static HA2: Action = Action {
-    plays: &[play(M1511, "1511012 AM_H_Attack02")],
-    cast_position: Grounded,
-    input_priority: 1,
-    after: &[&HA1, &BA3, &DC, &PAYLOAD],
-    ..LUCY_ACTION
-};
+static HA2: Action =
+    Action { after: &[&HA1, &BA3, &DC, &PAYLOAD], after_casts: &[], input_priority: 5, ..presses::HA2 };
 
-static THREAD_SHREDDING1: Action = Action {
-    plays: &[play(M1511, "1511301 AM_Sp_Attack01")],
-    cast_position: Grounded,
-    input_priority: 0,
-    ..THREAD_SHREDDING
-};
-static THREAD_SHREDDING1_SWAP_IN: Action =
-    Action { cast_position: Grounded, holds: &[&ALGORITHM_COMPACTION], ..on_input(&THREAD_SHREDDING1, Input::SwapIn) };
-static THREAD_SHREDDING2: Action = Action {
-    plays: &[play(M1511, "1511302 AM_Sp_Attack02")],
-    input_priority: 10,
-    after: &[
-        &THREAD_SHREDDING1,
-        &SINGLE_THREADING,
-        &MULTI_THREADING,
-        &MULTI_THREADING_SQL,
-        &MULTI_THREADING_SQL_S2,
-        &DEADLOCK,
-        &ALGORITHM_COMPACTION_PLUNGE,
-        &OUTDATED_HALLUCINATION_INTRO,
-        &DUAL_THREADING,
-    ],
-    ..THREAD_SHREDDING
-};
-static THREAD_SHREDDING3: Action = Action {
-    plays: &[play(M1511, "1511303 AM_Sp_Attack03")],
-    after: &[&THREAD_SHREDDING2, &ALGORITHM_COMPACTION_DC],
-    ..THREAD_SHREDDING
-};
-static THREAD_SHREDDING4: Action =
-    Action { plays: &[play(M1511, "1511304 AM_Sp_Attack04")], after: &[&THREAD_SHREDDING3], ..THREAD_SHREDDING };
-static ALGORITHM_COMPACTION_PLUNGE: Action = Action {
-    plays: &[play(M1511, "1511316 AM_Sp_AirAttack_End midair")],
-    cast_position: Midair,
-    end_position: Grounded,
-    ..IN_COMPACTION
-};
+static THREAD_SHREDDING1: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING1 };
+static THREAD_SHREDDING2: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING2 };
+static THREAD_SHREDDING3: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING3 };
+static THREAD_SHREDDING4: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING4 };
+static ALGORITHM_COMPACTION_PLUNGE: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_PLUNGE };
 static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
     plays: &[play(M1511, "1511326 AM_Sp_AirAttack_End midair")],
     input_priority: 11,
@@ -138,31 +82,20 @@ static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
     form_of: Some(&ALGORITHM_COMPACTION_PLUNGE),
     ..IN_COMPACTION
 };
-static ALGORITHM_COMPACTION_PLUNGE_SWAP_IN: Action = Action {
-    cast_position: Midair,
-    holds: &[&ALGORITHM_COMPACTION],
-    ..on_input(&ALGORITHM_COMPACTION_PLUNGE, Input::SwapIn)
-};
-static ALGORITHM_COMPACTION_DC: Action = Action {
-    cast: Cast::DodgeCounter,
-    plays: &[play(M1511, "1511302 AM_Sp_Attack02 极限闪避反击")],
-    input_priority: 11,
-    ..IN_COMPACTION
-};
+static ALGORITHM_COMPACTION_DC: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_DC };
 static SINGLE_THREADING: Action = Action {
     plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
-    cast_position: Grounded,
     end_position: Midair,
-    input_priority: 2,
-    ..IN_COMPACTION
+    renames: TO_ROOT_ACCESS,
+
+    ..presses::SINGLE_THREADING
 };
 static DUAL_THREADING: Action = Action {
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
-    cast_position: Grounded,
-    input_priority: 3,
-    needs: &[Need::Least(Forte2, FULL_BAR)],
+    renames: TO_ROOT_ACCESS,
+
     effect: Effect { at_cast: &[Change { gives: &[own(&MULTI_THREADING_READY)], ..CHANGE }], ..BUFF },
-    ..IN_COMPACTION
+    ..presses::DUAL_THREADING
 };
 const MULTI_THREADING_DEF: Action = Action {
     input: Input::BasicHold,
@@ -229,8 +162,6 @@ static MULTI_THREADING_RESOLVER: Action = Action {
 };
 
 static PAYLOAD: Action = Action {
-    plays: &[play(M1511, "1511100 AM_Skill01"), play(M1511, "1511100 AM_Skill01_Ex")],
-    lacks: &[&ALGORITHM_COMPACTION],
     bullets: &[
         Bullet { at: At::Hit(1), ..HACKS },
         Bullet { at: At::Hit(2), ..HACKS },
@@ -242,31 +173,21 @@ static PAYLOAD: Action = Action {
             ..BULLET
         },
     ],
-    cast_position: Grounded,
-    ..LUCY_ACTION
+    ..presses::PAYLOAD
 };
 static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
-// The Liberation's cooldown is waited out before Deadlock, not inside the Algorithm Compaction it starts.
+// Up while Deadlock would bring Old Net Deep Dive on before the Liberation's cooldown is over, less the frames the
+// player takes to see it gone.
 const DEADLOCK_TO_OLD_NET: i32 = 315;
-fn too_early_for_old_net(f: &Fight) -> i32 {
-    let spent = f.spent(f.who, NETRUNNER_OVERRIDE.press(), f.clock.game).filter(|cd| cd.charges == 0);
-    spent.map_or(0, |cd| cd.next_at - f.clock.game - DEADLOCK_TO_OLD_NET)
-}
-static OLD_NET_WAIT: Action = Action {
-    name: named("Old Net Deep Dive Wait"),
-    waits: Some(|f| Wait::game(too_early_for_old_net(f), Reason::Named("Old Net Deep Dive"))),
-    ..ACTION
-};
-static OLD_NET_WAIT_RESOLVER: Action = Action {
-    name: named("Old Net Deep Dive Wait Resolver"),
-    // Asked too as Pulse Interference starts, where what it gives way to is Deadlock.
-    resolve: Some(|f, _| (f.after(&PULSE_INTERFERENCE) && too_early_for_old_net(f) > 0).then_some(&OLD_NET_WAIT)),
-    ..ACTION
+static TOO_EARLY_FOR_OLD_NET: Effect = Effect {
+    rows: rows(&[skill(1511400)]),
+    duration: Duration::Time(Time::units(
+        OVERRIDE_COOLDOWN.time.in_units() - Time::frames(DEADLOCK_TO_OLD_NET + INPUT_PRECISION).in_units(),
+    )),
+    ..BUFF
 };
 static PULSE_INTERFERENCE: Action = Action {
-    plays: &[play(M1511, "1511101 AM_Skill02"), play(M1511, "1511101 AM_Skill03_End")],
     casts: &[(Forte1, 0.0)],
-    holds: &[&PULSE_READY],
     bullets: &[Bullet {
         at: At::Frame(98),
         element: NONE,
@@ -275,13 +196,10 @@ static PULSE_INTERFERENCE: Action = Action {
         at_hit: &[Change { gives: &[own(&DIGITAL_HANDSHAKE)], ..CHANGE }],
         ..BULLET
     }],
-    cast_position: Grounded,
-    input_priority: 1,
-    ..LUCY_ACTION
+    ..presses::PULSE_INTERFERENCE
 };
-const DEADLOCK_DEF: Action = Action {
+static DEADLOCK: Action = Action {
     plays: &[play(M1511, "1511200 AM_Skill05")],
-    input_priority: 2,
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
     effect: Effect {
         at_cast: &[Change {
@@ -292,34 +210,33 @@ const DEADLOCK_DEF: Action = Action {
         }],
         ..BUFF
     },
-    cast_position: Grounded,
-    ..LUCY_ACTION
+    ..presses::DEADLOCK
 };
-static DEADLOCK: Action = Action { needs: &[Need::Least(Forte1, FULL_BAR)], ..DEADLOCK_DEF };
-static DEADLOCK_IN_COMPACTION: Action =
-    Action { holds: &[&ALGORITHM_COMPACTION], form_of: Some(&DEADLOCK), ..DEADLOCK_DEF };
 
-const OVERRIDE_DEF: Action = Action {
-    empties: &[Forte1],
-    shared_cooldown: Some(&OVERRIDE_COOLDOWN),
-    effect: Effect {
-        on_cast: Some(|f| f.reset_cooldown(&DEADLOCK, i32::MAX / 2)),
-        at_hit: &[Change {
-            gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)],
-            plays: &[&PING, &SYNAPSE_BURNOUT, &CRIPPLE_MOVEMENT],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
-    ..LUCY_ACTION
+const OVERRIDE_EFFECT: Effect = Effect {
+    on_cast: Some(|f| f.reset_cooldown(&DEADLOCK, i32::MAX / 2)),
+    at_cast: &[Change { gives: &[own(&TOO_EARLY_FOR_OLD_NET)], ..CHANGE }],
+    at_hit: &[Change {
+        gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)],
+        plays: &[&PING, &SYNAPSE_BURNOUT, &CRIPPLE_MOVEMENT],
+        ..CHANGE
+    }],
+    ..BUFF
 };
-static NETRUNNER_OVERRIDE: Action =
-    Action { plays: &[play(M1511, "1511400 AM_Burst01"), play(M1511, "1511400 AM_Burst01_Ex")], ..OVERRIDE_DEF };
+static NETRUNNER_OVERRIDE: Action = Action {
+    empties: &[Forte1, Forte2],
+    bullets: &[],
+    shared_cooldown: Some(&OVERRIDE_COOLDOWN),
+    effect: OVERRIDE_EFFECT,
+    ..presses::NETRUNNER_OVERRIDE
+};
 static OLD_NET_DEEP_DIVE_OVERRIDE: Action = Action {
-    plays: &[play(M1511, "1511400 AM_Burst01"), play(M1511, "1511400 AM_Burst01_Ex 54ed058a")],
-    input_priority: 1,
-    holds: &[&OLD_NET_READY],
-    ..OVERRIDE_DEF
+    form_of: None,
+    empties: &[Forte1, Forte2],
+    bullets: &[],
+    shared_cooldown: Some(&OVERRIDE_COOLDOWN),
+    effect: OVERRIDE_EFFECT,
+    ..presses::NETRUNNER_OVERRIDE_WITH_OLD_NET_READY
 };
 const SPOOFING_PROGRAM: Action = Action {
     end_skill: Some(0),
@@ -355,17 +272,16 @@ static CYBERWARE_MALFUNCTION: Effect = Effect {
 static BREACH_PROTOCOL: Effect =
     Effect { name: "Spoofing Program: Breach Protocol", stats: &[(DefReduce, 5.0, ANY)], ..B1511.buff(1511500103) };
 
-static OUTDATED_HALLUCINATION_INTRO: Action = Action {
-    plays: &[play(M1511, "1511800 AM_SkillQte")],
-    effect: Effect { at_cast: &[Change { gives: &[own(&OUTDATED_HALLUCINATION)], ..CHANGE }], ..BUFF },
-    ..LUCY_ACTION
+static OUTDATED_HALLUCINATION: Action = Action {
+    effect: Effect { at_cast: &[Change { gives: &[own(&HALLUCINATION)], ..CHANGE }], ..BUFF },
+    ..presses::OUTDATED_HALLUCINATION
 };
-static OUTDATED_HALLUCINATION: Effect = Effect {
+static HALLUCINATION: Effect = Effect {
     name: "Lucy: Outdated Hallucination",
     rows: rows(&[buff(1511000010), buff(1511000020)]),
     at_cast: &[Change {
         when: Trigger::Action(&[&PULSE_INTERFERENCE]),
-        takes: &[own(&OUTDATED_HALLUCINATION)],
+        takes: &[own(&HALLUCINATION)],
         gains: &[(Forte1, 2000.0)],
         ..CHANGE
     }],
@@ -565,14 +481,13 @@ pub static LUCY: Loadout = Loadout {
             ADAM_SMASHER_LUCY,
             HA1.insta(),
             SWAP,
-            OUTDATED_HALLUCINATION_INTRO.in_last_slot(),
+            OUTDATED_HALLUCINATION.in_last_slot(),
             BA2,
             BA3,
             BA4,
             PAYLOAD,
             PULSE_INTERFERENCE,
-            OLD_NET_WAIT_RESOLVER,
-            DEADLOCK,
+            DEADLOCK.wait_for(gone(&TOO_EARLY_FOR_OLD_NET).named("Old Net Deep Dive")),
             THREAD_SHREDDING2,
             THREAD_SHREDDING3,
             THREAD_SHREDDING4,

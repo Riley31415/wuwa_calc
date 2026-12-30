@@ -295,11 +295,13 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
 };
 
 fn visits(wide_field: Vec<Word>) -> Vec<Word> {
+    let ending = || [wide_field.clone(), rotation![REACTOR_HUSK.insta(), SPACETREK_EXPLORER, RECURSION]].concat();
     [
         rotation![START_LAST, BA1.hit(1), EXPECTATION_ERROR, SWAP],
+        rotation![SWAP_IN, PLUNGE, BA3, BA4, GEOPOTENTIAL_SHIFT],
+        ending(),
         rotation![SWAP_IN, BA1, BA2, BA3, GEOPOTENTIAL_SHIFT, CONVERGENCE],
-        wide_field,
-        rotation![REACTOR_HUSK.insta(), SPACETREK_EXPLORER, RECURSION],
+        ending(),
     ]
     .concat()
 }

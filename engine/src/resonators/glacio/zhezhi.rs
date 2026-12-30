@@ -67,8 +67,7 @@ presses!(
     tag(-872281383): never,
     tag(-953726462): never,
     skill(1105113): never,
-    unread("获取黑板Int.3==0"): never,
-    unread("GetEntityEnable(获取黑板Int.3)"): PHANTASMIC_IMPRINT,
+    companion("FlyTargetHe"): PHANTASMIC_IMPRINT,
 );
 pieces!(1105);
 
@@ -98,7 +97,6 @@ static STROKE_OF_GENIUS_MID_AIR: Action = Action {
     name: noted("Mid-Air"),
     effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
-    end_position: Grounded,
     ..presses::STROKE_OF_GENIUS_MID_AIR
 };
 static STROKE_OF_GENIUS_PAINTERS_DELIGHT: Action = Action {
@@ -111,15 +109,16 @@ static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
     name: noted("Mid-Air, Painter's Delight"),
     effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
-    end_position: Grounded,
     ..presses::STROKE_OF_GENIUS_1105121
 };
 const SPENDS_DELIGHT: Effect =
     Effect { at_cast: &[Change { takes: &[own(&PAINTERS_DELIGHT)], gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF };
-static CREATIONS_ZENITH: Action = Action { effect: SPENDS_DELIGHT, ..presses::CREATIONS_ZENITH };
+// Behind a stroke, which is where its two stacks come from, it waits for that one's window.
+static CREATIONS_ZENITH: Action = Action { effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH };
 static CREATIONS_ZENITH_MID_AIR: Action = Action {
     name: noted("Mid-Air"),
     effect: SPENDS_DELIGHT,
+    in_window: true,
     form_of: Some(&CREATIONS_ZENITH),
     ..presses::CREATIONS_ZENITH_1105122
 };
@@ -268,7 +267,6 @@ pub static ZHEZHI: Loadout = Loadout {
             STROKE_OF_GENIUS.commit(0),
             JUMP,
             STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT.commit(0),
-            JUMP,
             CREATIONS_ZENITH_MID_AIR.insta(),
             CARVE_AND_DRAW,
         ]]

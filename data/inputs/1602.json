@@ -5,7 +5,7 @@
       {"skill": 1602021, "when": [["air"]]},
       {"skill": 1602024, "when": [["tag", -1221493771]]},
       {"skill": 1602001, "when": [["window"], ["tag", 1674960297]]},
-      {"skill": 1602200, "when": [["window"], ["tag", -16488035], ["unread", "Skill01优先释放"]]},
+      {"skill": 1602200, "when": [["window"], ["tag", -16488035], ["field", "Skill01优先释放"]]},
       {"skill": 1602003, "when": [["window"], ["tag", -16488035], ["not", "tag", -1578895388], ["tag", -1528562531]]},
       {"skill": 1602102, "when": [["window"], ["tag", -16488035], ["not", "tag", -1578895388], ["tag", 49250089]]},
       {"skill": 1602002, "when": [["window"], ["tag", -16488035]]},
@@ -55,6 +55,7 @@
       {"skill": 1602301, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
     "holdAfter": {"Basic": 0.3},
+    "holdRepeats": {"Basic": true},
     "Swap in": [
       {"skill": 1602001, "when": [["ground"]]},
       {"skill": 1602021}

@@ -48,19 +48,19 @@ multipliers the kit writes itself though they aren't fixed damage:
 | Phrolova | how long Hecate's moves last (`end_skill`) | the next is started by `GA_Fuluoluo_Burst` and not by the montage's end (# open). the moves themselves are the data's |
 | Roccia | Super Attractive Magic Box, 10000 | only in the text: # open |
 
-lengths alone: Electro Rover (Parry Stance), Hiyuki (Iai Stance), Roccia (Pero, Easy and its loop); dodges of their own:
+lengths alone: Electro Rover (Parry Stance), Roccia (Pero, Easy and its loop); dodges of their own:
 Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
 
 Aemeath's Form Switch waits 1s between two (12101101's group): its skills play nothing of their own, so the import has no
 row of them to take it from.
 
-Lucy's rotation waits before Deadlock so that Old Net Deep Dive: Override comes as its cooldown ends. it goes by 315
-game frames between the two, measured in the trace (305 with an auto Tune Break between them): the game keeps the
-cooldown and nothing of the wait.
+Lucy's rotation waits at Deadlock (`wait_for`) so that Old Net Deep Dive: Override comes as its cooldown ends. it goes
+by 315 game frames between the two, measured in the trace (305 with an auto Tune Break between them), less the 10 the
+player takes to see the mark gone: the game keeps the cooldown and nothing of the wait.
 
 Qiuyuan's main-DPS rotation waits before Inkwash 4, which fills Swordster's Soliloquy, for the 22s of Quietude Within
 (1411800103): its next loop comes after 21.5s in some teams, and without the 30 Concerto Energy Straw Cape in Drizzly Rain
-can't be cast. The wait comes off the one for Sundering Strike's cooldown later in the same visit.
+can't be cast (`wait_for(gone(&QUIETUDE_COOLDOWN))`). The wait comes off the one for Sundering Strike's cooldown later in the same visit.
 
 ## Tune Breaks
 written in the engine by weapon class (`engine/src/engine/mechanics.rs`), within 3 frames of the import. one number
@@ -97,7 +97,8 @@ taken as given about the fight or the player:
 | Waybreaker | Blade Quake is let go as soon as Force Brake's own press is over, and has no cooldown: its skill row has none, where the text gives one |
 | Waybreaker | the support casts follow the client's behaviour tree (`BT_EMechaMd10011`): its waits run from each cast's start, not its end, and a back dodge at 61 cuts Resonance Smite 2 before its fifth hit. between two combos it wanders for 1 to 2s at random (`TsTaskBattleWander`), taken as 1.5s |
 | Waybreaker | Harmonic Response answers the Intro its own Outro leads to |
-| Zhezhi | Stroke of Genius ends grounded, cast in mid-air too (1105120): its ability (`GA_Zhezhi_Skill03`) moves her nowhere, and the fall isn't timed |
+| Ciaccona | Quadruple Time Steps 2 in mid-air plays the montages of its press from the ground, with the end written (`end_position`): those pressed in the air land 3 frames later, and the import has none for her Vision's hits there |
+| Aemeath | Mech 4 and the Mech Plunge end on the ground (`end_position`): the import has no `lands` for a Mech's play pressed in the air |
 | Zhezhi | her plunge comes only straight after her mid-air Basic (1105007): in the game the count that asks for it (buff 1105007001) stays until she lands; what her mid-air Strokes, whose rows name it too, do to it is not read |
 | Lucy | Network Backdoor (passive 1511710007) comes in the game from a kill of an enemy her Pulse Interference marked: in the Matrix alone, each Netrunner cast is taken as one kill |
 
@@ -153,6 +154,7 @@ taken as given about the fight or the player:
 | Camellya | S3's ATK and the -100% Energy stay 0.1s after Sweet Dream is emptied (1603000005): not modelled |
 | Lucielle | her Dodge Counter plays one of two montages at random (`GA_Luxier_QTE`, 50 in 101): the kit has `AM_LinitAttack`, 32 Forge Energy; `AM_LimitAttack_2` gives 15. no rotation uses it |
 | Lucy | Algorithm Compaction lasts 8s from Deadlock. in the game the state (1511200100) has no time of its own, and Multi-threading starts an 8s drain of Root Access that ends it (1511400000): only its Spectro bonus is 8s |
+| Lily | she starts on Woven Fairytale by the text (`Skill_1006302`). its state (1512100000) is given by Reverie Blend alone in the client, and no row she is born with holds it: the kit gives it at the start |
 | Lily | Woven left on a swap ends at once in the game (`GA_Lili_ChargeAttack01`, tag 前台不受控制). here it plays on to its end. no rotation does it |
 | Vow for Tomorrow | the team's DMG Bonus is 0.01% for every 0.1% of the wearer's Energy Regen, 25% at most (31000040006-31000040011): the kit pays the full 25%, which takes 250% |
 | Cartethyia, Yinlin | the last two hits of Blade of Howling Squall (304 and 315, the skill ends on 302) and the last of Lightning Execution (97, ends on 94) land after the skill has ended: uncut or left on a swap, the kit still pays them the crown and Deadly Focus, as an uncut press ends on its last bullet (`docs/engine/fight.md` # sides of a press) |
@@ -176,7 +178,8 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 ## departures from the game
 | kit | what differs |
 |---|---|
-| every kit not on `presses!` | a held input comes out after the usual 12 frames. the game's own time is each role's, `holdAfter` in `data/inputs/`, which only a generated press takes |
+| Hiyuki | Blade Liberation held: its charge (1108132), which plays under a time stop, is no press of its own |
+| Lily | a Woven comes without an attack's window, so out of a Tune Break too: in the game a held Basic then gives Basic Attack 1 (`BP_Input_Lili`, 攻击长按, asks `GetSkillAcceptInput`) |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
 | Phrolova | the game takes a note off her store as `GA_Fuluoluo_Burst` reads it, the kit when its 4s are over: the note in force is the same, the store shows one more. the game's reads are 0.02s after each 4s (1608301004 ticks at once) |
 | Cartethyia | which Plunging Attack comes out is picked by the Sword Shadows as it is cast. the game counts them 8 frames in, as it recalls them (`GA_AirAttack`, on the event `AM_AirAttack_Start` sends) |
@@ -232,7 +235,7 @@ presses and effects no kit has:
 | Aalto | the 1.5s Mist his Intro lays as it starts (1403070011): where he ends up against it isn't in the export |
 | Aalto | the eight hits (1403020) the Mist Avatar scatters when it is struck (passive 1403021, `GA_Qiushui_SubAttackCheck`): nothing strikes it here |
 | Brant | the Slash of a Grapple that misses |
-| Baizhi, Buling, Camellya, Carlotta, Chisa, Ciaccona, Danjin, Denia, Galbrena, Havoc Rover, Iuno, Jingran, Lingyang, Lucielle, Phoebe, Sanhua, Suisui, Yangyang, Zani and others | what a grounded press gives when it is pressed in the air, where the game has another skill for it: the kit's press is valid on the ground alone (`data/inputs/` has the skill) |
+| Baizhi, Buling, Camellya, Carlotta, Chisa, Ciaccona, Danjin, Galbrena, Havoc Rover, Jingran, Lingyang, Lucielle, Phoebe, Sanhua, Yangyang, Zani and others | what a grounded press gives when it is pressed in the air, where the game has another skill for it: the kit's press is valid on the ground alone (`data/inputs/` has the skill) |
 | Calcharo | a second Extermination Order 3 (1301640, two hits): no input, skill or buff in the exports casts it |
 | Cartethyia | the transform Liberation's HP cost |
 | Chisa | lock-on |
@@ -267,7 +270,6 @@ its branch read (`look.py <slug> inputs <skill>`) before it is a press
 | Ciaccona | 1407050, 1407105 |
 | Jianxin | 1405006 |
 | Lingyang | 1104017 |
-| Lucy | 1511032, 1511312 |
 | Lynae | 1509061, 1509062, 1509064 |
 | Suisui | 1110101, 1110106 |
 | Zani | 1507004 and 1507805 (let go before 60), 1507006 and 1507806 (after a dodge) |

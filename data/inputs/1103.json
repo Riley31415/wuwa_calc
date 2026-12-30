@@ -4,9 +4,9 @@
     "Basic press": [
       {"command": "nothing", "when": [["air"], ["tag", -995517649]]},
       {"skill": 1103100, "when": [["air"]]},
-      {"command": "nothing", "when": [["not", "unread", "GetEntityEnable(GetCustomEntityId(1))"], ["not", "window"], ["not", "ended"]]},
-      {"skill": 1103005, "when": [["not", "unread", "GetEntityEnable(GetCustomEntityId(1))"], ["tag", 1996802261]]},
-      {"skill": 1103001, "when": [["not", "unread", "GetEntityEnable(GetCustomEntityId(1))"]]},
+      {"command": "nothing", "when": [["not", "companion", 1], ["not", "window"], ["not", "ended"]]},
+      {"skill": 1103005, "when": [["not", "companion", 1], ["tag", 1996802261]]},
+      {"skill": 1103001, "when": [["not", "companion", 1]]},
       {"command": "nothing", "when": [["not", "tag", -2037162610], ["not", "tag", 577906057], ["unread", "D_GreaterEqual_FloatFloat(D_Vector_Distance(D_K2_GetActorLocation(), D_K2_GetActorLocation()), 1500)"], ["not", "window"], ["not", "ended"]]},
       {"skill": 1103009, "when": [["not", "tag", -2037162610], ["not", "tag", 577906057], ["unread", "D_GreaterEqual_FloatFloat(D_Vector_Distance(D_K2_GetActorLocation(), D_K2_GetActorLocation()), 1500)"]]},
       {"skill": 1103006, "when": [["not", "tag", -2037162610], ["not", "tag", 577906057], ["not", "tag", 1192548103], ["not", "tag", 251393600], ["window"], ["tag", 1790776745]]},
@@ -17,22 +17,22 @@
       {"skill": 1103004, "when": [["not", "tag", -2037162610], ["not", "tag", 577906057]]}
     ],
     "Basic hold": [
-      {"skill": 1103002, "when": [["unread", "GetEntityEnable(GetCustomEntityId(1))"], ["not", "tag", -2037162610], ["not", "tag", 577906057], ["ground"], ["not", "tag", 123096699]]},
-      {"command": "nothing", "when": [["unread", "GetEntityEnable(GetCustomEntityId(1))"]]},
+      {"skill": 1103002, "when": [["companion", 1], ["not", "tag", -2037162610], ["not", "tag", 577906057], ["ground"], ["not", "tag", 123096699]]},
+      {"command": "nothing", "when": [["companion", 1]]},
       {"skill": 1103001, "when": [["not", "tag", 1996802261]]}
     ],
     "Basic release": [
-      {"skill": 1103003, "when": [["ground"], ["unread", "GetEntityEnable(GetCustomEntityId(1))"], ["not", "tag", -2037162610], ["not", "tag", 577906057], ["tag", -286529548], ["tag", 1822866906]]}
+      {"skill": 1103003, "when": [["ground"], ["companion", 1], ["not", "tag", -2037162610], ["not", "tag", 577906057], ["tag", -286529548], ["tag", 1822866906]]}
     ],
     "Skill press": [
-      {"skill": 1103101, "when": [["ground"], ["unread", "GetEntityEnable(GetCustomEntityId(1))"], ["not", "tag", -2037162610], ["not", "tag", 577906057], ["not", "tag", -995517649]]},
-      {"command": "nothing", "when": [["ground"], ["unread", "GetEntityEnable(GetCustomEntityId(1))"]]},
+      {"skill": 1103101, "when": [["ground"], ["companion", 1], ["not", "tag", -2037162610], ["not", "tag", 577906057], ["not", "tag", -995517649]]},
+      {"command": "nothing", "when": [["ground"], ["companion", 1]]},
       {"skill": 1103001, "when": [["ground"], ["not", "tag", 1996802261]]},
       {"skill": 1103101, "when": [["ground"], ["not", "tag", -995517649]]}
     ],
     "Liberation press": [
-      {"skill": 1103300, "when": [["not", "tag", 1491611589], ["ground"], ["energy", "of its most", ">=", 1], ["not", "unread", "GetEntityEnable(GetCustomEntityId(1))"], ["tag", 1996802261]]},
-      {"skill": 1103001, "when": [["not", "tag", 1491611589], ["ground"], ["energy", "of its most", ">=", 1], ["not", "unread", "GetEntityEnable(GetCustomEntityId(1))"]]},
+      {"skill": 1103300, "when": [["not", "tag", 1491611589], ["ground"], ["energy", "of its most", ">=", 1], ["not", "companion", 1], ["tag", 1996802261]]},
+      {"skill": 1103001, "when": [["not", "tag", 1491611589], ["ground"], ["energy", "of its most", ">=", 1], ["not", "companion", 1]]},
       {"skill": 1103300, "when": [["not", "tag", 1491611589], ["ground"], ["energy", "of its most", ">=", 1], ["not", "tag", -2037162610], ["not", "tag", 577906057]]}
     ],
     "Dodge press": [

@@ -1,4 +1,5 @@
 use super::action::{ACTION, Action, BLOCKS, Blocks, NEVER, Need, P};
+use super::buttons::{Buttons, NO_BUTTONS};
 use super::effect::*;
 use super::frames::Kind;
 use super::mechanics::class_break;
@@ -27,6 +28,7 @@ pub struct Resonator {
     pub body: Option<Body>,
     pub max_forte: Option<[f64; 3]>,
     pub actions: &'static [&'static Action],
+    pub buttons: &'static Buttons,
 }
 pub const RESONATOR: Resonator = Resonator {
     id: 0,
@@ -42,6 +44,7 @@ pub const RESONATOR: Resonator = Resonator {
     body: None,
     max_forte: None,
     actions: &[],
+    buttons: &NO_BUTTONS,
 };
 impl Resonator {
     // What it can be told to press: not what comes of a press, nor what stands in for one where it is written.

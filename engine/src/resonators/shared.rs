@@ -3,6 +3,14 @@ use crate::engine::prelude::*;
 
 // A tag the skill holds as it runs: what gives it renews it, and any other cast ends it (`lost_at_cast`).
 pub const WHILE_IT_PLAYS: Duration = Duration::By(|f, _| Time::frames(f.press.end_skill));
+// What stops a montage, and takes the tag it holds: a press that plays one of its own, which an Echo's does not.
+pub const PLAYS_ANOTHER: Trigger =
+    Trigger::If(|f| f.press.input != Input::None && f.press.cast != Cast::Echo && f.press.acts());
+// A montage's notify at one of its frames, which does nothing where the press was cut before it (`NOT_CUT`).
+pub const fn notify(at: i32) -> Bullet {
+    Bullet { at: At::Frame(at), commit: Some(0), element: NONE, kind: NONE, subtype: NONE, ..BULLET }
+}
+pub const NOT_CUT: Trigger = Trigger::If(|f| !f.press_cut());
 
 // An attack that answers damage from the field: at once, then every second until 3s pass without any. Each spends a
 // charge, `spent` running after it.

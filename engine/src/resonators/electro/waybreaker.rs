@@ -15,8 +15,8 @@ presses!(
     tag(-1325929750): never,
     tag(2134494786): never,
     tag(1726713505): Need::Least(Forte1, 10000.0),
-    tag(868948779): never,
-    unread("GetHeightAboveGround(600)<=400"): always,
+    tag(868948779): THRESHOLD_SPENT,
+    above(400): never,
     skill(71013402): never,
     skill(71012605): never,
 );
@@ -184,9 +184,18 @@ static HEAVY_BOOM: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[own(&IMPETUS_SURGE)], ..CHANGE }], ..BUFF },
     ..presses::HEAVY_BOOM
 };
-static THRESHOLD_CD: Cooldown = Cooldown { time: B7101.time(7101360007), ..COOLDOWN };
-static THRESHOLD_EXECUTION: Action =
-    Action { name: named("Threshold Execution"), shared_cooldown: Some(&THRESHOLD_CD), ..presses::THRESHOLD_EXECUTION };
+static THRESHOLD_SPENT: Effect = Effect {
+    name: "Waybreaker: Threshold Execution Cooldown",
+    rows: rows(&[buff(7101360007)]),
+    duration: B7101.lasts(7101360007),
+    ..BUFF
+};
+static THRESHOLD_EXECUTION: Action = Action {
+    name: named("Threshold Execution"),
+    lacks: &[&THRESHOLD_SPENT],
+    effect: Effect { at_cast: &[Change { gives: &[own(&THRESHOLD_SPENT)], ..CHANGE }], ..BUFF },
+    ..presses::THRESHOLD_EXECUTION
+};
 
 static RESONANCE_OVERRUN: Effect = Effect { name: "Waybreaker: Resonance Overrun", ..B7101.buff(710130001) };
 static RESONANCE_BARRAGE: Action = Action {
@@ -469,7 +478,7 @@ pub static WAYBREAKER: Loadout = Loadout {
             HELIX_TURBINE,
             HELIX_TURBINE,
             HEAVY_BOOM,
-            THRESHOLD_EXECUTION_SKILL.insta(),
+            THRESHOLD_EXECUTION_SKILL.insta().wait_for(gone(&THRESHOLD_SPENT)),
             ASSAULT_SURGE,
         ]]
     },

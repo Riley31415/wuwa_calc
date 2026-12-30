@@ -8,8 +8,8 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - move every other kit onto generated presses. Each kit is compared press by press before and after (the `kits`
   command prints every field as the engine has it), and no solve may move but for a named fix. Several agents can do
   this at once, a kit each, once the generator no longer changes under them
-- where a press ends, in the air or on the ground: the data and the kits still disagree on a number of presses. Each is
-  settled against the game as its kit moves, as a measured step of its own
+- where a press ends, in the air or on the ground, is read from its play at the frame of the cut. The `end_position`s the
+  kits still write are taken out as each kit moves, as a measured step of its own
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit
 - the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
@@ -23,13 +23,11 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   Flower in the Mist at its cast, Sanhua's S5 ice burst, the talent of Denia's Final Act in Breakdown Form, how long Zani's
   Nightfall stays unlocked (buffs 1507002003 and 1507002011 last until it is cast, the kit has it through the chain and a dodge alone)
 
+- the chains of Mornye, Suisui (S3 on) and Verina for a swap-in in mid-air, behind Camellya, are the first that work and not searched for the best
 - still by hand though the data has part of it: Brant's mid-air chain, whose flips the kit has on no input, and Verina's ground
   Starflowers, which no input gives here
 - a resolver that picks one press by a state can be the first press with the others in its `ways` (Sigrika's runes, Aemeath's Duet, Phoebe's
   Starflash and Liberation, Carlotta's and Lily's by a Sequence, Buling's Liberation)
-- Anna's Evernight can't be joined to its bar: the game parts it from Eclipse by a state that stands for Eclipse's cooldown
-- Jiyan's Intro ends in the air by the data and on the ground in the kit: with the air end his rotation stops, and where he stands as the
-  next press comes on is not read
 - Lucielle: the Liberation asks 4 Heartforge in the kit and full Energy alone in the game (`BP_Input_Luxier`); after Wave Chaser 3 the game
   gives a skill of its own, the same in all that is read; Moby Jr.'s Shock has a loop the kit lacks
 - Verina's mid-air swap-in is a skill of its own in the game, stronger with Forte
@@ -39,14 +37,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a tag that starts or ends while the window is open is judged as the window opens (k1 8, k3 k): Anna's Waltz, Lupa, both Rovers and Changli
   have such plays. a press that comes only from some frame of another on has no word in the engine
 - a handle that says less than the name in the kit, or is for another press: the exporter's names (k1 10, k2 7, k4 13)
-- a condition is left out as settled by a press above even where that one has a cooldown (k3 c). in the game a press on cooldown still takes
-  the input ([extract/inputs.md](extract/inputs.md)), in the engine the next below comes out. following the game (`self.ready` out of
-  `Fight::verdict`) moves about a sixth of the solves and stops some Jinhsi fights, and wants the states that Anna, Hsin and Jinhsi write as
-  a cooldown written as states first: a decision. Calcharo's Extermination Orders 1 and 2 say their stages by hand for it (k7 i)
-- an `end_position` is of the whole play, also for a press cut before it leaves the ground (k4 5): Jinhsi's Overflowing Radiance, Jiyan's
-  Tactical Strike, Luuk's Resection 3, Lucielle's Wave Chaser 1, Baizhi's Plunge, Aemeath's Mech 4 and its Plunge, Zhezhi's mid-air Stroke
-  of Genius and Hsin's Illumining Intro keep the kit's. the next press is picked by where she stands, and the frame of the cut by that
-  press, so an end by frame has to settle both at once
+- Sigrika's Skill gives nothing at full confidence unless Learn My True Name is on its cooldown (tag 1896584801), and its release then gives
+  Boomy Boom: the kit has the tag as `never`, and no bar the generator can tie her second gauge to
+- a branch that asks for no next stage of a skill (`["next stage", X, "==", 0]`) is written as the second stage alone, so Calcharo's
+  Extermination Orders 1 and 2 say their stages by hand (k7 i)
 - a montage that asks a tag of its own skill, or of the one before, is parted into ways that are not there (k4 7)
 - an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill, unless the tag is joined as `own` (k4 8)
 - a start, a loop and an end are one whole play, and a skill that casts another is not followed (k4 10)
@@ -135,15 +129,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 
 ## Engine
-- a hold comes out a frame or so sooner than the game's, which wants the time the button was down, less the frame's own, to be more than
-  `holdAfter` and not equal to it (`CharacterInputComponent.ShouldTriggerHoldEvent`, `InputController`): at an even frame rate a frame
-  later. it moves every team with a held press, so it is a decision
-- a held press of a hand-written kit still comes out after the usual hold and not its role's own `holdAfter`. A kit gets
-  its own as it moves to `presses!`, which can move its teams
-- a generated `hold` is the least a charge's zone needs. Its end is not checked: a button let go too late counts as on time
+- a button set to repeat (`holdRepeats`) that is held into the end of a cooldown comes out on its frame in the game, and `INPUT_PRECISION`
+  after in the engine: only Waybreaker's Charged Round and Lucielle's held Rod Technique, in no rotation
+- where a transform cast in the air leaves its owner is not settled (Mornye's Reactor Husk): it is taken to leave them in the air. the native
+  `SetDefaultMovementMode`, which runs as a role leaves the field, was not read either
 - `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
-- the cooldown rule adds the input precision alone for a held input; `wait_for` adds the hold buffer too. Making them
-  agree moves teams, so it is a decision before it is a change
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:
   race them again on a quiet one ([engine/speed.md](engine/speed.md))
 

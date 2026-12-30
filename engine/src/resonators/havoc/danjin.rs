@@ -14,7 +14,7 @@ use crate::weapons::sword::{BLAZING_BRILLIANCE, EMERALD_SENTENCE};
 
 presses!(
     1602,
-    unread("Skill01优先释放"): never,
+    field("Skill01优先释放"): never,
     tag(-1678926835): never,
     tag(1662504840): always,
     tag(-1528562531): own,

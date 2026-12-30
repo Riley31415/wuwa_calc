@@ -138,35 +138,32 @@ static DIFFUSION_ANSWERS: Effect = Effect {
     ..answering(B1607, 1607301304, &CANTARELLA_RESONATOR, &DIFFUSION_TICK, |f| f.remove_on(f.team(), &DIFFUSION, 1))
 };
 
-static REBIRTH_CD: Cooldown = Cooldown { time: B1607.time(1607510004), ..COOLDOWN };
-static RIPPLE: Action = Action { lacks: &[&MIRAGE], ..presses::RIPPLE };
-static RIPPLE_REBIRTH: Action = Action {
-    name: noted("Abyssal Rebirth"),
-    input_priority: 1,
-    shared_cooldown: Some(&REBIRTH_CD),
-    effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
-    form_of: Some(&RIPPLE),
-    lacks: &[&MIRAGE],
-    ..presses::RIPPLE
+static REBIRTH_SPENT: Effect = Effect {
+    name: "Cantarella: Abyssal Rebirth Cooldown",
+    rows: rows(&[buff(1607510004)]),
+    duration: B1607.lasts(1607510004),
+    ..BUFF
 };
-const TIDAL_SURGE_DEF: Action = Action {
+const GIVES_REBIRTH: Effect = Effect {
+    at_cast: &[Change {
+        when: Trigger::Not(&Trigger::Held(&REBIRTH_SPENT)),
+        gives: &[own(&ABYSSAL_REBIRTH).n(6), own(&REBIRTH_SPENT)],
+        ..CHANGE
+    }],
+    ..BUFF
+};
+static RIPPLE: Action = Action { lacks: &[&MIRAGE], effect: GIVES_REBIRTH, ..presses::RIPPLE };
+static TIDAL_SURGE: Action = Action {
     plays: &[TIDAL_SURGE_PLAY],
     holds: &[&MIRAGE],
     form_of: Some(&RIPPLE),
+    effect: GIVES_REBIRTH,
     bullets: &[
         Bullet { at: At::Hit(1), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
     ],
     ..KIT_ACTION
-};
-static TIDAL_SURGE: Action = TIDAL_SURGE_DEF;
-static TIDAL_SURGE_REBIRTH: Action = Action {
-    name: noted("Abyssal Rebirth"),
-    input_priority: 1,
-    shared_cooldown: Some(&REBIRTH_CD),
-    effect: Effect { at_cast: &[Change { gives: &[own(&ABYSSAL_REBIRTH).n(6)], ..CHANGE }], ..BUFF },
-    ..TIDAL_SURGE_DEF
 };
 static GENTLE_TENTACLES: Action = Action {
     name: named("Gentle Tentacles"),
@@ -329,7 +326,7 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
                 ..CHANGE
             },
             Change {
-                when: Trigger::Action(&[&PHANTOM_STING3, &PHANTOM_STING_MA3, &TIDAL_SURGE, &TIDAL_SURGE_REBIRTH]),
+                when: Trigger::Action(&[&PHANTOM_STING3, &PHANTOM_STING_MA3, &TIDAL_SURGE]),
                 takes: &[own(&STING2_NEXT), own(&STING3_NEXT)],
                 ..CHANGE
             },
@@ -366,7 +363,7 @@ pub static CANTARELLA: Loadout = Loadout {
     },
     rotations: |_| {
         vec![rotation![
-            RIPPLE_REBIRTH,
+            RIPPLE.wait_for(gone(&REBIRTH_SPENT)),
             BA3,
             GRACEFUL_STEP.insta(),
             LORELEI.commit(0).then(DODGE),

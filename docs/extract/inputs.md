@@ -10,24 +10,28 @@ it holds them against the kits' presses, is its `docs/calc/inputs.md`. How the b
 - One press of a button runs up to three functions, each on its own: its press at once, its hold when the button has been down for
   `holdAfter`, its release with the time held. Only what the first skill leaves behind reaches the next one, but for the
   blueprints that keep a field between them: Lynae's, Danjin's and Sanhua's
-- a hold carried over counts: a button whose hold setting has 连续触发 on (each blueprint's 长按配置) sends its hold event on every tick from
-  `holdAfter` on for as long as it stays down (`CharacterInputComponent.ShouldTriggerHoldEvent`), so a branch of the hold opens in the
-  middle of a string with no new press (Camellya's Vining Waltz 4 out of Blazing Waltz)
+- a hold asks on every tick from `holdAfter` on until one gives a command (`CharacterInputComponent.ShouldTriggerHoldEvent`,
+  `PostProcessInput`), so one that what plays refuses comes out once it no longer does. A button whose hold setting has 连续触发 on (each
+  blueprint's 长按配置; the button is in `holdRepeats`) goes on asking after that for as long as it stays down, so a branch of the hold
+  opens in the middle of a string with no new press (Camellya's Vining Waltz 4 out of Blazing Waltz)
 - **C#** `CharacterInputComponent.GetCommand` runs the blueprint's `<button><state>事件` just before the function itself, on the same
   frame. What it sets is read as set there: Sanhua's release takes the gauge and her Clarity in it
 - A function returns one skill. **C#** `InputFunctionCommon.CreateSkillCommand` refuses it where its priority does not get past the
   skill playing: no other branch is tried, and the *event* is kept for `keeps` seconds and its function run again at the next
-  break point (`CharacterInputComponent.QueryInputCaches`), where it may give another skill. A release is never kept
+  break point (`CharacterInputComponent.QueryInputCaches`), where it may give another skill.
+  Each event has a time of its own in it, `press`, `hold` and `release` (`GetCacheTime`), and one with none is not kept. A release
+  that is kept keeps the time its button was down
 - A skill on cooldown, with no charge or no stamina is not refused there. The command is made, `BaseSkillComponent.CheckSkillCanBegin`
-  stops it, and the input is spent with nothing out. The calculator goes on to the next press instead (`Fight::verdict`), which is
-  the game's only where the blueprint has a branch for it
+  stops it, and the input is spent with nothing out: `Fight::verdict` does the same. Another press comes out only where the blueprint
+  has a branch for it, by a tag of the cooldown (`cooldowns` below) or by a buff that keeps the time
 - Of several events in one frame the skill of the highest priority comes out, the first of equals (`GetBestInputCommand`)
 
 ## A file
 
 By blueprint (a second one is a form's), then by event, `Basic press`, `Skill hold`, `Jump release`. An event holds its branches in
 order: the first whose `when` is met all through gives its result, and where none is, nothing comes out. An event that is not in the
-file is as `shared.json` has it; an empty one overrides that with nothing.
+file is as `shared.json` has it; an empty one overrides that with nothing. Beside the events, by button: `holdAfter`, the seconds until its
+hold is asked, `holdRepeats`, there where a hold goes on asking after it gave a skill, and `keeps`, the seconds each event is kept.
 
 A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiSkillData.GetNextMultiSkillId`), a `skill` with
 `plusCount` (that many further on as the tag is counted, `upTo` a last one), or a `command` that is no skill.
@@ -40,9 +44,13 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 | `["window"]`, `["ended"]` | the skill playing takes the next input (`SkillAcceptInput`), or is ready to end (`IsMainSkillReadyEnd`) |
 | `["held", sign, seconds]` | a release came after so long. A gauge that only the button's own hold fills (the skill's start buff, a step a period) is read as the time that takes, its first tick on application |
 | `["buff", id, sign, n]`, `["playing", skill]`, `["next stage", skill, sign, n]` | a buff's stacks, the main skill, a chain's stage |
-| `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below |
+| `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below, from where the function measures (`TraceGround`, a line trace, `GetHeightAboveGround`) |
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |
-| `["unread", text]` | the tool has no words for it: a distance, an angle, a companion, a field kept between functions |
+| `["stick", sign, degrees]` | the stick's angle, right of ahead: from her facing (`GetWorldMoveDirectionCache` less her rotation), and in Lynae's blueprint the bare input's (`GetMoveVector`) |
+| `["companion", which]` | the actor she made is there (`GetEntityEnable`): `which` is its place among her custom entities, or the blackboard key that holds its id |
+| `["morph", n]` | the form she is in (`CharacterMorphComponent.GetMorphType`, 0 the plain one) |
+| `["field", name]`, `["field", name, sign, n]` | a variable of the blueprint an earlier press left set: which press sets it is only in the code (`look.py <kit> code <blueprint> --grep <name>`) |
+| `["unread", text]` | the tool has no words for it: a distance between two actors, a tag of another actor, what the player's own settings or device say |
 
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
 is only reached where those above it are not met, and does not repeat that.

@@ -83,6 +83,7 @@
       {"skill": 1411300, "when": [["ground"], ["energy", "of its most", ">=", 1]]}
     ],
     "holdAfter": {"Basic": 0.3, "Skill": 0.2},
+    "holdRepeats": {"Basic": true},
     "Swap in": [
       {"skill": 1411070, "when": [["air"]]},
       {"skill": 1411080, "when": [["tag", -838078431]]},
