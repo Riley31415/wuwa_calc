@@ -1,7 +1,18 @@
 
 
-# fixing custom and gaps
-move iris moe and wuwalab references to a credits/about page after removing all custom frames
+# website
+full language support
+animations for everything
+create a "and X more supports..." button to show interchangeables
+expand action row display tags for input: hold/release/press
+
+#
+clean up Effect fields - not all gear needs all those field
+
+# rotation optimizer
+check if we can import real time to the same engine
+use to search for fast rotations
+check if we can disable features of teams to improve time
 
 # llm
 see "Phrololab LLM accessibility" old chat log
@@ -9,19 +20,6 @@ finish static pages
 instead of damage optimizer, literally compute them all
 test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
-
-#
-full language support
-
-#
-clean up Effect fields
-review all resonator's rotation
-
-# rotation optimizer
-check if we can import real time to the same engine
-use to search for fast rotations
-#
-check if we can disable features of teams to improve time
 
 # page optimizations
 Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together
@@ -31,9 +29,11 @@ Strip symbols, start with 32 MB of memory	download −5.2%, about 10 ms cold on 
 Warm-up in a second worker	next small request about 55 ms to 10–20 ms	needs checking in real browsers; do last
 
 # before final push
+review all resonator's rotation
 goatcounter
 update push setting in github
 also have a compute time + stats page gear/teams/etc browser compute speed
+move iris moe and wuwalab references to a credits/about page after removing all custom frames
 
 # summon input
 more realistic summon echoes
