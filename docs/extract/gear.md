@@ -43,7 +43,7 @@ the `support` given on top of it where there is one, the `roles` it favours, and
   resonators, # what a row does)
 - `"by": "text"`: no table of the game names a token's rows, so the export knows them by the token's text, whose every amount is one of theirs. The
   numbers are the rows' own. `unread` in its place says why a token has none
-- The calculator applies one, the plain General Enhancement (`GENERAL` in `engine/src/buffs.rs`), and none of the others. Written anew by
+- The calculator applies one row, the total DMG half of a later General Enhancement (`GENERAL` in `engine/src/buffs.rs`), and nothing else of any token. Written anew by
   `calcdata.exe matrix`, whose `--show` prints them all
 
 What the mode gives a resonator of her own is not here: `matrix` of her `nodes/`, with its rows in her `buffs/`.
