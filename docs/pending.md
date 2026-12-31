@@ -95,6 +95,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a kit's `const` built on `presses::X` is not seen, so X counts as missing (Ciaccona's Cadenza; k7 e)
 - a tag asked by its parent is not matched with the child a skill has (Ciaccona's Basic 2 after Harmonic Allegro; k7 g)
 - a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge then refuses Beyond Imagination (k7 k)
+- a hit does not know its bullet, so a row that asks for one is told by the presses where only that bullet deals its damage row. a word for it is `bullet`
+  on `Hit` and `Shot`, set where some row of the resonator asks, and a `Trigger` beside `Deals`. it waits for Chixia's kit: her S1 (1202951013) is the one
+  row that needs it. of the others whose bullet deals a row beside another, Mortefi's S5 (1204050001) is told by its press, and Changli's 1205400002 has no giver
 
 ## Button tables
 - the two rules still off: `refusing-branches`, measured, which waits for the rotations it stops (`docs/engine/rules.md` # refusing branches), and a
