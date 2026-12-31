@@ -640,7 +640,15 @@ impl Fight {
         let over = self.enemy_stacks(effect) - self.enemy_max(effect);
         if over > 0 {
             self.remove_on(self.enemy(), effect, over);
+            self.spill(self.enemy(), effect, over);
         }
+    }
+    // It is of who laid the one that spills, whoever ends its cap.
+    fn spill(&mut self, on: usize, effect: E, over: i32) {
+        let Some(to) = effect.spills else { return };
+        let running = std::mem::replace(&mut self.effect, effect);
+        self.apply_on(on, to, over);
+        self.effect = running;
     }
     pub fn enemy_max(&self, effect: E) -> i32 {
         effect.max_stacks
@@ -674,11 +682,8 @@ impl Fight {
         let max = if on == self.enemy() { self.enemy_max(effect) } else { effect.max_stacks };
         let stacks = (held + n).min(max);
         self.hold_from(on, effect, stacks, self.clock.game);
-        if held + n > max
-            && held > 0
-            && let Some(to) = effect.spills
-        {
-            self.apply_on(on, to, held + n - max);
+        if held + n > max && held > 0 {
+            self.spill(on, effect, held + n - max);
         }
     }
     fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<Time>) {
