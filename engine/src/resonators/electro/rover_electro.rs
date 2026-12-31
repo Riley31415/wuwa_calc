@@ -118,6 +118,11 @@ static THUNDEROUS_FURY: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
     ..presses::THUNDEROUS_FURY
 };
+// Its tag 禁止E技能 refuses every Skill until it ends, though Overshock outranks it.
+static ULTIMATE_TACTICS: Action = Action {
+    blocks: Blocks { input: Some(play(M1310, "1310200 AM_Burst01").end_skill), ..BLOCKS },
+    ..presses::ULTIMATE_TACTICS
+};
 static RUMBLING_THUNDERS: Action = Action {
     name: named("Rumbling Thunders"),
     input: Input::SwapOut,

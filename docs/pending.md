@@ -95,6 +95,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
   has no word for, and of `actions/` `launches`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
+- the tags that forbid a genre of skills (战斗状态.技能限制.禁止E技能 and its siblings, asked by **C#** `BaseSkillComponent.IsSkillGenreForbidden` as a
+  skill begins) are in the frame export's `tags` and not among the `blocks` of `actions/` (`Refusals` in `export/combat/frames/Writer.cs`), and the
+  engine's `Blocks` has no word for one genre. where the tag outlasts what the priorities refuse: Electro Rover's Liberation, which the kit
+  shuts by `input` (`ULTIMATE_TACTICS` in `rover_electro.rs`, which goes once the data says it), and plays of Ciaccona, Lucy, Qiuyuan and
+  Zani, whose kits were not checked against it
 - what an ability gives by a buff's stacks alone is exported as at none (Luuk's midair Basic, `GA_Weapon01_Attack02`)
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
@@ -151,6 +156,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 
 ## Engine
+- a summon is cast on the frame the press before it is cut into the press past it, and only that one is asked what the press before refuses. so
+  a summon behind a Liberation comes out while the camera still refuses the echo key (`blocks.echo`) where the press past it is let out sooner
 - a button set to repeat (`holdRepeats`) that is held into the end of a cooldown comes out on its frame in the game, and `INPUT_PRECISION`
   after in the engine: only Waybreaker's Charged Round and Lucielle's held Rod Technique, in no rotation
 - where a transform cast in the air leaves its owner is not settled (Mornye's Reactor Husk): it is taken to leave them in the air
