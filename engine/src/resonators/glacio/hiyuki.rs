@@ -53,11 +53,7 @@ static IAI_STANCE: Effect = Effect {
 static BA3: Action = Action { bullets: &[Bullet { at: At::Hit(6), ..LAYS_CHAFE }], ..presses::BA3 };
 static FROST_SPLINTER_PRESENT_SELF: Action = Action {
     bullets: &[
-        Bullet {
-            at: At::Hit(3),
-            at_hit: &[Change { gives: &[enemy(&CHAFE), own(&INWARD_VISION_READY)], ..CHANGE }],
-            ..BULLET
-        },
+        Bullet { at: At::Hit(3), at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BULLET },
         Bullet { at: At::Effect(Forte1), ..BULLET },
     ],
     ..presses::FROST_SPLINTER_PRESENT_SELF

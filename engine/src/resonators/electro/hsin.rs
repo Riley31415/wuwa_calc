@@ -103,22 +103,27 @@ static SKILL_RUNS: Effect = Effect {
     ..BUFF
 };
 
-const UNLOCKS_FORMSHIFT: Effect =
-    Effect { at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED)], ..CHANGE }], ..BUFF };
 static PROTECTOR_SPENT: Effect = Effect {
     name: "Hsin: Realm Protector Cooldown",
     rows: rows(&[buff(1311400007)]),
     duration: B1311.lasts(1311400007),
     ..BUFF
 };
-static REALM_WANDERER: Action =
-    Action { casts: &[(Forte1, -10000.0)], effect: UNLOCKS_FORMSHIFT, ..presses::REALM_WANDERER };
+static REALM_WANDERER: Action = Action { casts: &[(Forte1, -10000.0)], ..presses::REALM_WANDERER };
 static REALM_PROTECTOR: Action = Action {
     lacks: &[&ILLUMINING_FORM, &PROTECTOR_SPENT],
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     casts: &[(Forte1, -10000.0)],
     effect: Effect {
-        at_cast: &[Change { gives: &[own(&FORMSHIFT_UNLOCKED), own(&PROTECTOR_SPENT)], ..CHANGE }],
+        at_cast: &[
+            Change { gives: &[own(&PROTECTOR_SPENT)], ..CHANGE },
+            Change {
+                at: 119,
+                when: Trigger::Not(&Trigger::Held(&HEART_MANIFEST)),
+                gives: &[own(&FORMSHIFT_UNLOCKED)],
+                ..CHANGE
+            },
+        ],
         ..BUFF
     },
     ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM

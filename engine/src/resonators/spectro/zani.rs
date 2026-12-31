@@ -137,8 +137,8 @@ static REKINDLE: Action = Action {
     casts: &[(Forte2, 50.0)],
     effect: Effect {
         at_cast: &[
-            Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE },
-            Change { at: 110, gives: &[own(&LAST_STAND_LOCKED)], ..CHANGE },
+            Change { gives: &[team(&BLAZE).n(50)], ..CHANGE },
+            Change { at: 200, gives: &[own(&INFERNO_MODE), own(&LAST_STAND_LOCKED)], ..CHANGE },
         ],
         ..BUFF
     },

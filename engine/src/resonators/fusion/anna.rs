@@ -33,8 +33,6 @@ static BUD: Effect = Effect { name: "Anna: Bud of Desire", rows: rows(&[buff(121
 static BLOODTHIRST: Effect =
     Effect { name: "Anna: Bloodthirst", rows: rows(&[buff(1213602000)]), max_stacks: 100, ..BUFF };
 
-static BA3: Action =
-    Action { effect: Effect { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF }, ..presses::BA3 };
 static EFFLORESCENT: Action =
     Action { effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF }, ..presses::EFFLORESCENT };
 static EFFLORESCENT_LIBERATION: Action = Action {
@@ -115,7 +113,13 @@ static CRESCENT_MOON_WALTZ4: Action = Action {
 };
 
 static PYRE_OF_DESIRE: Action = Action {
-    effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
+    effect: Effect {
+        at_cast: &[
+            Change { takes: &[own(&BUD)], ..CHANGE },
+            Change { at: 82, gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE },
+        ],
+        ..BUFF
+    },
     ..presses::PYRE_OF_DESIRE
 };
 static ECLIPSE_SPENT: Effect = Effect {

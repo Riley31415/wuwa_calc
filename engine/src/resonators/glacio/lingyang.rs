@@ -78,11 +78,6 @@ static LION_AWAKENS: Action = Action {
     ..presses::LION_AWAKENS
 };
 
-const READIES_FURIOUS: Bullet = Bullet { at_hit: &[Change { gives: &[own(&FURIOUS_READY)], ..CHANGE }], ..BULLET };
-static BA5: Action = Action { bullets: &[Bullet { at: At::Hit(1), ..READIES_FURIOUS }], ..presses::BA5 };
-static FERAL_ROARS: Action =
-    Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::FERAL_ROARS };
-
 const fn furious(of: Action) -> Action {
     Action {
         renames: NO_FORTE,

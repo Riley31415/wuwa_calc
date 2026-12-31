@@ -118,9 +118,8 @@ static BREACH: Action = Action {
 };
 const GLARE_THROWN: Play = play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1);
 static GLARE: Action = Action {
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&GAVEL_READY)], ..CHANGE }], ..BULLET }],
     plays: &[GLARE_THROWN],
-    effect: Effect { at_cast: &[Change { gives: &[own(&ENDNOTES)], ..CHANGE }], ..STRAIN },
+    effect: Effect { on_hit: STRAIN.on_hit, ..presses::GLARE.effect },
     ..presses::GLARE
 };
 static GAVEL_OF_EARTHSHAKER: Action = Action {

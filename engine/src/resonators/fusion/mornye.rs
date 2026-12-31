@@ -35,7 +35,6 @@ static WIDE_FIELD: Effect = Effect {
     }),
     ..BUFF
 };
-const ENTERS_WIDE_FIELD: Effect = Effect { at_cast: &[Change { gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF };
 static PARRY: Effect = Effect {
     name: "Mornye: Parry",
     rows: rows(&[buff(12090000407), buff(120900007)]),
@@ -67,7 +66,7 @@ static GEOPOTENTIAL_SHIFT: Action = Action {
     name: named("Geopotential Shift"),
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
     bullets: &[Bullet { at: At::Frame(58), gives: &[(Forte1, -10000.0)], ..RAISES_FIELD }],
-    effect: ENTERS_WIDE_FIELD,
+    effect: Effect { at_cast: &[Change { at: 57, gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF },
     ..presses::SYNTONY_FIELD
 };
 static INVERSION: Action = Action {
@@ -156,7 +155,7 @@ static CONVERGENCE: Action = Action {
     plays: &[ARRIVAL.first_hits(1)],
     bullets: &[Bullet { at: At::Frame(70), commit: Some(38), ..RAISES_FIELD }],
     empties: &[Forte1],
-    effect: ENTERS_WIDE_FIELD,
+    effect: Effect { at_cast: &[Change { at: 69, gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF },
     ..presses::CONVERGENCE
 };
 static PARTICLE_JET: Action = Action {

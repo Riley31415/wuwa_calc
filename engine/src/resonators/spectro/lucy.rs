@@ -158,20 +158,8 @@ static MULTI_THREADING_RESOLVER: Action = Action {
     ..ACTION
 };
 
-static PAYLOAD: Action = Action {
-    bullets: &[
-        Bullet { at: At::Hit(1), ..HACKS },
-        Bullet { at: At::Hit(2), ..HACKS },
-        Bullet {
-            at: At::Frame(26),
-            element: NONE,
-            kind: NONE,
-            at_hit: &[Change { gives: &[own(&PULSE_READY)], ..CHANGE }],
-            ..BULLET
-        },
-    ],
-    ..presses::PAYLOAD
-};
+static PAYLOAD: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }], ..presses::PAYLOAD };
 static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
 // Up while Deadlock would bring Old Net Deep Dive on before the Liberation's cooldown is over, less the frames the
 // player takes to see it gone.
@@ -183,18 +171,7 @@ static TOO_EARLY_FOR_OLD_NET: Effect = Effect {
     )),
     ..BUFF
 };
-static PULSE_INTERFERENCE: Action = Action {
-    casts: &[(Forte1, 0.0)],
-    bullets: &[Bullet {
-        at: At::Frame(98),
-        element: NONE,
-        kind: NONE,
-        subtype: NONE,
-        at_hit: &[Change { gives: &[own(&DIGITAL_HANDSHAKE)], ..CHANGE }],
-        ..BULLET
-    }],
-    ..presses::PULSE_INTERFERENCE
-};
+static PULSE_INTERFERENCE: Action = Action { casts: &[(Forte1, 0.0)], bullets: &[], ..presses::PULSE_INTERFERENCE };
 static DEADLOCK: Action = Action {
     plays: &[play(M1511, "1511200 AM_Skill05")],
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],

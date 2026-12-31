@@ -61,7 +61,7 @@ static HUNTRESS_HA_OUT_OF_DODGE: Action = Action {
 static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action {
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    bullets: &[changes_gun(46, TO_GUTS)],
+    bullets: &[changes_gun(47, TO_GUTS)],
     ..presses::ITS_BIG_BOOMIN_TIME
 };
 // The next press is let in before the loop it hands on to.

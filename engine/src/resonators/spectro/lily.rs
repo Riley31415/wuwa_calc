@@ -104,10 +104,8 @@ static WOVEN_PHANTASM_S3: Action = Action {
 };
 const WOVENS: Trigger = Trigger::Action(&[&WOVEN_FAIRYTALE, &WOVEN_FAIRYTALE_S3, &WOVEN_PHANTASM, &WOVEN_PHANTASM_S3]);
 
-const GIVES_SILLAGE: &[Bullet] =
-    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&SILLAGE)], ..CHANGE }], ..BULLET }];
-static FAIRYTALES_FINALE: Action = Action { empties: &[Forte2], bullets: GIVES_SILLAGE, ..presses::FAIRYTALES_FINALE };
-static PHANTASMS_END: Action = Action { empties: &[Forte2], bullets: GIVES_SILLAGE, ..presses::PHANTASMS_END };
+static FAIRYTALES_FINALE: Action = Action { empties: &[Forte2], ..presses::FAIRYTALES_FINALE };
+static PHANTASMS_END: Action = Action { empties: &[Forte2], ..presses::PHANTASMS_END };
 const FINALES: Trigger = Trigger::Action(&[&FAIRYTALES_FINALE, &PHANTASMS_END]);
 
 static INTO_THE_DREAM_CRADLE: Action = Action {

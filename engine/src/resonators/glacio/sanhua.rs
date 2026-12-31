@@ -12,14 +12,6 @@ use crate::weapons::sword::BLAZING_BRILLIANCE;
 presses!(1102, tag(-693023716): never, tag(-632499539): never, tag(1605467167): never);
 pieces!(1102);
 
-static FREEZING_THORNS: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&THORN), own(&CLARITY)], ..CHANGE }], ..BUFF },
-    ..presses::FREEZING_THORNS
-};
-static ETERNAL_FROST: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&PRISM), own(&CLARITY)], ..CHANGE }], ..BUFF },
-    ..presses::ETERNAL_FROST
-};
 static GLACIAL_GAZE: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER), own(&CLARITY).n(2)], ..CHANGE }], ..BUFF },
     ..presses::GLACIAL_GAZE

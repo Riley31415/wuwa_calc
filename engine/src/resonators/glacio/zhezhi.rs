@@ -93,25 +93,18 @@ static MANIFESTATION_MID_AIR: Action = Action {
 };
 static PAINTERS_DELIGHT: Effect =
     Effect { rows: rows(&[buff(1105120001)]), max_stacks: 2, duration: B1105.lasts(1105120001), ..BUFF };
-const ADDS_DELIGHT: Effect = Effect { at_cast: &[Change { gives: &[own(&PAINTERS_DELIGHT)], ..CHANGE }], ..BUFF };
-static STROKE_OF_GENIUS: Action = Action { effect: ADDS_DELIGHT, ..presses::STROKE_OF_GENIUS };
-static STROKE_OF_GENIUS_MID_AIR: Action = Action {
-    name: noted("Mid-Air"),
-    effect: ADDS_DELIGHT,
-    form_of: Some(&STROKE_OF_GENIUS),
-    ..presses::STROKE_OF_GENIUS_MID_AIR
-};
+static STROKE_OF_GENIUS: Action = presses::STROKE_OF_GENIUS;
+static STROKE_OF_GENIUS_MID_AIR: Action =
+    Action { name: noted("Mid-Air"), form_of: Some(&STROKE_OF_GENIUS), ..presses::STROKE_OF_GENIUS_MID_AIR };
 static STROKE_OF_GENIUS_PAINTERS_DELIGHT: Action = Action {
     name: noted("Painter's Delight"),
     ways: &[&STROKE_OF_GENIUS_PAINTERS_DELIGHT_WITH_S6],
-    effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
     ..presses::STROKE_OF_GENIUS_1105111
 };
 static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
     name: noted("Mid-Air, Painter's Delight"),
     ways: &[&STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT_WITH_S6],
-    effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
     ..presses::STROKE_OF_GENIUS_1105121
 };

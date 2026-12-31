@@ -5,7 +5,6 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::matrix_stats;
-use crate::resonators::shared::notify;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::BLAZING_BRILLIANCE;
@@ -22,32 +21,14 @@ pieces!(1205);
 
 static TRUE_SIGHT: Effect =
     Effect { name: "Changli: True Sight", rows: rows(&[buff(1205000001)]), duration: B1205.lasts(1205000001), ..BUFF };
-const GIVES_TRUE_SIGHT: Bullet =
-    Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&TRUE_SIGHT)], ..CHANGE }], ..BULLET };
-
-static BA4: Action =
-    Action { bullets: &[Bullet { at: At::Frame(23), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }], ..presses::BA4 };
-static MA4: Action = Action { bullets: &[GIVES_TRUE_SIGHT], ..presses::MA4 };
 
 static CONQUEST_DC: Action = Action { form_of: Some(&CONQUEST), ..presses::CONQUEST_DC };
 static CHARGE_DC: Action = Action { form_of: Some(&CHARGE), ..presses::CHARGE_DC };
 
-static CAPTURE: Action = Action {
-    bullets: &[Bullet { at: At::Frame(47), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
-    ..presses::CAPTURE
-};
 static FLAMING_SACRIFICE: Action = Action {
     bullets: &[Bullet { at: At::Effect(Forte1), gives: &[(Forte1, -4.0)], ..BULLET }],
     ..presses::FLAMING_SACRIFICE
 };
-static RADIANCE_OF_FEALTY: Action = Action {
-    bullets: &[
-        Bullet { at: At::Effect(Forte1), ..BULLET },
-        Bullet { at_hit: &[Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE }], ..notify(158) },
-    ],
-    ..presses::RADIANCE_OF_FEALTY
-};
-static OBEDIENCE_OF_RULES: Action = Action { bullets: &[GIVES_TRUE_SIGHT], ..presses::OBEDIENCE_OF_RULES_1205301 };
 
 const TRUE_SIGHT_ATTACKS: Trigger = Trigger::Action(&[&CONQUEST, &CHARGE]);
 static INHERENT_1: Effect = Effect {
@@ -154,7 +135,7 @@ pub static CHANGLI: Loadout = Loadout {
             RADIANCE_OF_FEALTY,
             FLAMING_SACRIFICE_HOLD.hit(1),
             SWAP,
-            OBEDIENCE_OF_RULES,
+            OBEDIENCE_OF_RULES_1205301,
             CHARGE,
             HA_MID_AIR_HOLD,
             BA3,

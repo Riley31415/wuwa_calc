@@ -170,11 +170,15 @@ static BUBBLES_AND_BAITS: Action =
 static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
     effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&ENTROPY_STAGECRAFT), own(&STAGECRAFT_FORM)],
-            gives: &[own(&ENTROPY_BREAKDOWN), own(&BREAKDOWN_FORM)],
-            ..CHANGE
-        }],
+        at_cast: &[
+            Change { takes: &[own(&ENTROPY_STAGECRAFT)], gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
+            Change {
+                at: 251,
+                takes: &[own(&STAGECRAFT_FORM)],
+                gives: &[own(&ENTROPY_BREAKDOWN), own(&BREAKDOWN_FORM)],
+                ..CHANGE
+            },
+        ],
         ..BUFF
     },
     ..presses::FINAL_ACT_STAGECRAFT_FORM

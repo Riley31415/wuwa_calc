@@ -57,7 +57,10 @@ const EYES: Effect = Effect {
 static EYE_OF_UNRAVELING: Action = Action { effect: EYES, ..presses::EYE_OF_UNRAVELING };
 static EYE_OF_UNRAVELING_MID_AIR: Action = Action { effect: EYES, ..presses::EYE_OF_UNRAVELING_MID_AIR };
 const ENTERS_CHAINSAW: Effect = Effect {
-    at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], gives: &[own(&CHAINSAW_MODE)], ..CHANGE }],
+    at_cast: &[
+        Change { takes: &[own(&RENDING_LUNGE_READY)], ..CHANGE },
+        Change { at: 25, gives: &[own(&CHAINSAW_MODE)], ..CHANGE },
+    ],
     ..MARK_SNARE
 };
 static SERRATED_LOOP: Action = Action {
