@@ -29,8 +29,6 @@ port ends.
   moment, and a page is open in front (it then listens to `/__reload`, the server's word of a change; a hidden tab does not).
   with none open it says in its output that a build is owed, and does it when one is: agents can save kits all day at no
   cost. about ten seconds from save to page, the first build longer
-- the WASM's build, `tsc` and the assets run under `tools/quiet.py`, the WASM's on one core: a build after a small edit
-  takes as long there as on two
 - the solves it serves are those of the last precompute; without one the pages solve their teams themselves
 - the banner test page (`tools/banners/animtest.html`) can show a set's full-size textures where the server finds the data export
   (`docs/agents.md` # looking the game up). without it the server says so as it starts, and all else is the same

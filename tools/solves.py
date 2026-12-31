@@ -19,8 +19,7 @@ s6r5, each with everybody's Matrix and without, and compared.
 <team> is its number in `diff`'s list, [state] one that was solved (default `default`). a state is named as its file of
 the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves those its
 before has, so `--states` is for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
-before it; --top N: its lines too (default 40). --cores N: how many processors to use (default the budget of
-tools/quiet.py, whose limits it runs under). --features and --no-default-features are cargo's, for `base` and `diff`, each side
+before it; --top N: its lines too (default 40). --features and --no-default-features are cargo's, for `base` and `diff`, each side
 built with its own (docs/engine/rules.md). It works on the repo it is in, so a copy of the repo measures itself;
 everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
 the tree can be edited once `diff` is done. The tree itself is built in engine/target."""
@@ -39,8 +38,6 @@ import time
 import tomllib
 import zlib
 from pathlib import Path
-
-import quiet
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_solves" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
@@ -344,7 +341,6 @@ def main() -> None:
     parser.add_argument("--to", type=Path)
     parser.add_argument("--top", type=int)
     parser.add_argument("--around", type=int, default=18)
-    parser.add_argument("--cores", type=int, default=quiet.BUDGET)
     args = parser.parse_intermixed_args()
     if args.command == "clean":
         shutil.rmtree(SCRATCH, ignore_errors=True)
@@ -355,7 +351,6 @@ def main() -> None:
     features = ["--no-default-features"] * args.no_default_features + (["--features", args.features] if args.features else [])
     if features and args.command not in ("base", "diff"):
         parser.error("--features is for `base` and `diff`: the rest goes by what those built")
-    quiet.limit(args.cores)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
         base(args.head, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES), features)

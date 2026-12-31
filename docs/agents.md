@@ -55,8 +55,8 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
   <team> [name] [state]` has both sides' casts of it beside each other
 - `keep`, or `diff --keep`, makes the tree just measured the before of the next change: `base` is only for the first.
   `diff --to <file>` saves what it says
-- a measure (`base`, `diff`, a build, the tests) is run under the budget (# scratch and load), in the foreground with a
-  long timeout. a job that outlasts the tool's limit runs in the background, writes a last line of its own when it ends
+- a measure (`base`, `diff`, a build, the tests) is run in the foreground with a long
+  timeout. a job that outlasts the tool's limit runs in the background, writes a last line of its own when it ends
   (`echo DONE $?`), and is waited on by a loop that ends at that line, alone in its message: never a fixed `sleep`,
   which waits on after the job is done, and holds back the answers of the calls sent with it
 - a side is about 90 s of CPU, with `--states all` about 215 s. `clean` when done: the copy, its build and both sets of
@@ -68,16 +68,9 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
 - one agent works in the tree. several at once each work in a copy of the repo and hand back a patch
   (`git diff` of the copy) and a report, which whoever coordinates applies. `solves.py` works on the repo it is in, so
   a copy measures itself
-- the owner works on this machine: every heavy command (a build, the tests, a precompute, a long script) goes through
-  `python tools/quiet.py -- <command ...>`, which holds it and all it starts to a few processors at the lowest CPU and
-  disk priority, whatever `-j` or thread count it picks. `solves.py` does so by itself. no wrapper of one's own, no
-  `start /low`, no `-j` alone: those cap one of the three, or not what the command starts
-- the budget is `QUIET_CPUS`, set once by whoever coordinates. it counts logical processors, two to a real core: of the
-  16 there are 8 cores, so "15 of 16" is the whole machine. every quiet job gets the same ones: several at once slow
-  each other, not the owner, and none ends sooner for it
 - one heavy job at a time for each agent, and no cold rebuild for a measure that a warm one answers: one target folder,
   kept until the task is done
-- what is deleted and when is `CLAUDE.md`'s # orchestrators and fable and # Project Specific
+- what is deleted and when is `CLAUDE.md`'s # Project Specific
 
 # a brief
 a brief has what only its writer knows:

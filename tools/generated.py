@@ -13,7 +13,7 @@
     python -I tools/generated.py clean                  # deletes the copy and its build
 
 `compare` holds the effects against each other as well. `count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
-folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default 4). They print, and write
+folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default all). They print, and write
 nothing in the repo. "With the joins" is the most the joins can give: a state said may still differ from the kit's."""
 import argparse
 import json
@@ -512,7 +512,7 @@ def main():
     parser.add_argument("command", choices=["count", "list", "compare", "pieces", "clean"])
     parser.add_argument("of", nargs="*")
     parser.add_argument("--again", action="store_true")
-    parser.add_argument("--cores", type=int, default=4)
+    parser.add_argument("--cores", type=int, default=os.cpu_count())
     parser.add_argument("--top", type=int)
     args = parser.parse_args()
     if args.command == "clean":

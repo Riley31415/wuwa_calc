@@ -41,6 +41,7 @@ if __name__ == "__main__" and not {"--child", "--detach"} & {*sys.argv} and "pyt
     raise SystemExit(supervise())
 
 import ctypes
+import ctypes.wintypes as wintypes
 import json
 import select
 import shutil
@@ -55,7 +56,6 @@ from stat import S_ISREG
 
 ROOT = Path(__file__).resolve().parent.parent
 from assets import all_jobs, is_stale
-from quiet import join_job
 
 WEB = ROOT / "web"
 CRATE = ROOT / "engine"
@@ -66,13 +66,10 @@ WASM = SITE / "wasm" / "phrololab.wasm"
 TSC = WEB / "node_modules" / "typescript" / "bin" / "tsc"
 ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
-QUIET = [sys.executable, str(ROOT / "tools" / "quiet.py")]
-# a build after a small edit takes as long on one core as on two
-WASM_CPUS = "2"
 
 CARGO_ARGS = [
     "rustc", "--manifest-path", "engine/Cargo.toml", "--profile", "quick", "--target", "wasm32-unknown-unknown",
-    "--lib", "--crate-type", "cdylib", "--", f"-Zthreads={WASM_CPUS}", "-Cstrip=symbols",
+    "--lib", "--crate-type", "cdylib", "--", "-Zthreads=8", "-Cstrip=symbols",
 ]
 # lets the stable compiler take -Zthreads, which reads the crate on several cores
 CARGO_ENV = {**os.environ, "RUSTC_BOOTSTRAP": "1"}
@@ -407,6 +404,31 @@ def listener_pid(port: int) -> int | None:
     return None
 
 
+class _JobLimits(ctypes.Structure):
+    _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD),
+                ("IoInfo", ctypes.c_uint64 * 6), ("Memory", ctypes.c_size_t * 4)]
+
+
+_jobs = []
+
+
+def join_job() -> None:
+    """Puts this process in a job that ends what it started when it ends."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    job, limits = kernel.CreateJobObjectW(None, None), _JobLimits(LimitFlags=0x2000)  # kill on close
+    if not (job and kernel.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+            and kernel.AssignProcessToJobObject(job, kernel.GetCurrentProcess())):
+        raise ctypes.WinError(ctypes.get_last_error())
+    _jobs.append(job)  # the handle stays open for the life of the process
+
+
 def reap_orphans() -> list[int]:
     # a dev.py killed hard may leave its watchers running
     try:
@@ -446,7 +468,7 @@ def installed(name: str, bin_path: Path) -> bool:
 def start_tsc() -> subprocess.Popen:
     LOGS.mkdir(parents=True, exist_ok=True)
     log = open(LOGS / "tsc.log", "w", encoding="utf-8", buffering=1)
-    return subprocess.Popen([*QUIET, "--", "node", str(TSC), "--watch", "--preserveWatchOutput"], cwd=WEB, stdout=log,
+    return subprocess.Popen(["node", str(TSC), "--watch", "--preserveWatchOutput"], cwd=WEB, stdout=log,
                             stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
@@ -472,7 +494,7 @@ def _rust_edited() -> int:
 
 def _build_wasm() -> None:
     began = time.monotonic()
-    if _run([*QUIET, "--cpus", WASM_CPUS, "--", "cargo", *CARGO_ARGS], CARGO_LOG, env=CARGO_ENV):
+    if _run(["cargo", *CARGO_ARGS], CARGO_LOG, env=CARGO_ENV):
         WASM.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CARGO_WASM, WASM)
         print(f"WASM built in {time.monotonic() - began:.0f} s", flush=True)
@@ -498,7 +520,7 @@ def _assets_loop() -> None:
     while True:
         try:
             if any(is_stale(job) for job in all_jobs()):
-                if not _run([*QUIET, "--", sys.executable, str(ROOT / "tools" / "assets.py")], LOGS / "assets.log"):
+                if not _run([sys.executable, str(ROOT / "tools" / "assets.py")], LOGS / "assets.log"):
                     print("an asset cannot be made: web/dist/logs/assets.log", flush=True)
         except OSError:
             pass

@@ -24,7 +24,6 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
-import quiet
 import solves
 
 GRAVITY, FPS, RIDE, BELOW = 1960, 60, 2.15, 100
@@ -164,7 +163,6 @@ def main() -> int:
     args = parser.parse_args()
     if not args.heights.is_dir():
         sys.exit(f"no heights in {args.heights}: the data export's `frames.exe live all --heights {args.heights}`")
-    quiet.limit(quiet.BUDGET)
     which = "work" if (solves.SCRATCH / "work.json").is_file() else "base"
     solves.run_of(which)
     root = solves.TREE[which]
