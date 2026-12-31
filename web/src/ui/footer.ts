@@ -15,9 +15,9 @@ script.onload = () => {
 };
 document.head.append(script);
 
-// in the README while that is beside the table, else in the footer
+// at the foot of the README's column while that is beside the table, else in the footer
 export function placeKofi(app: HTMLElement): void {
-  const home = app.querySelector('.tclayout:not(.stack) .tcopt[data-note="readme"]') ?? footer;
+  const home = app.querySelector(".tclayout:not(.stack) > .tcside") ?? footer;
   if (kofi.parentElement !== home) home.append(kofi);
 }
 

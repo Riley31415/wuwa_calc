@@ -54,7 +54,7 @@ export function fitSide(): void {
     side.style.marginInline = wide < room ? "auto" : "0";
   }
   placeKofi(app);
-  side.style.maxHeight = stacked ? "" : `calc(${main.clientHeight}px - var(--navh, 0px))`;
+  side.style.height = stacked ? "" : `calc(${main.clientHeight}px - var(--navh, 0px))`;
   // Floored: rounded up, rows show through a subpixel gap under the heading
   const label = app.querySelector<HTMLElement>(".tcbody > .summary-label");
   if (label) main.style.setProperty("--headtop", `${Math.floor(label.getBoundingClientRect().height)}px`);
