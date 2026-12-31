@@ -1423,7 +1423,10 @@ impl<'a> Maker<'a> {
             let code = format!("rows: rows(&[{kind}({id})]), duration: {of}{}.cooldown({id}), ..BUFF", self.of.id);
             when.push(format!("Trigger::Not(&Trigger::Held(&{cooldown}))"));
             let gift = format!("own(&{cooldown})");
-            self.out.push(Piece { name: cooldown, code, unsaid: vec![], is_idle: false, left: vec![] });
+            // One and the same for every way that sets it off.
+            if self.out.iter().all(|piece| piece.name != cooldown) {
+                self.out.push(Piece { name: cooldown, code, unsaid: vec![], is_idle: false, left: vec![] });
+            }
             // It runs from the answer, whatever of it comes to something, and keeps none of it out.
             match &mut acts[..] {
                 [one] if one.asks.is_empty() => one.gives.insert(0, gift),
