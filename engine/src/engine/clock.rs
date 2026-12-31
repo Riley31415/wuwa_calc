@@ -80,6 +80,15 @@ impl Clock {
             self.settle_stops(changed);
         }
     }
+    // A play that a motion stop holds ends as much later, and its time stop with it.
+    pub(super) fn hold_stops(&mut self, but: Option<usize>, from: i32, frames: i32, changed: &mut Facts) {
+        let is_held = |stop: &Stop| Some(stop.who) != but && stop.until > from;
+        if self.stops.iter().any(is_held) {
+            let held = self.stops.iter_mut().filter(|stop| is_held(stop));
+            held.for_each(|stop| stop.until = from.max(stop.until + frames));
+            self.settle_stops(changed);
+        }
+    }
     fn settle_stops(&mut self, changed: &mut Facts) {
         *changed |= Facts::ALWAYS;
         let now = self.real;

@@ -612,6 +612,7 @@ impl Fight {
             }
         }
         self.timed.sort_by_key(|t| t.due);
+        self.clock.hold_stops(self.presser, from, shift, &mut self.changed);
         self.stand();
     }
     // Plays the clock on to where the last press ends, stopping early where anything is due.
