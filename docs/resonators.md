@@ -127,7 +127,9 @@ a kit with a `pieces!` line has its sequences and inherents from `data/`, by the
 - `nothing in the data answers to it`: the sequence is a tag, or a name, that no row, press or play asks for. what it does is in code the
   export does not read, or is nothing a fight has, such as a heal
 - a press asked by a skill's id is every press of the kit with that skill, its forms too
-- a tag or a buff the kit calls otherwise is a join of `presses!`, or behind the id where the kit has none: `pieces!(1402, tag(..): never)`
+- a tag or a buff the kit calls otherwise is a join of `presses!`, or behind the id where the kit has none: `pieces!(1402, tag(..): never)`.
+  where another effect of the kit's names a row with that tag too, a piece asks for either (Aemeath's Instant Response and her S1's)
+- an inherent whose rows only its text tells (`byText` of `nodes/`) has those she holds for good, and a sequence those of `noted`
 - moving a kit: `python tools/generated.py pieces list <id>` has each piece, what stops it and what differs, `pieces count` all kits. what it
   calls alike is deleted, with the buffs only that piece gave. hold the `kits` command's answers before and after against each other with
   `compare`: it follows each effect through all it gives, and names the rows no longer said

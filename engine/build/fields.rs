@@ -231,7 +231,7 @@ pub const NODES: Fields = Fields {
     left: &["name", "normal", "skill", "liberation", "intro", "forte", "outro", "tuneBreak", "matrix", "born"],
 };
 pub const NODE: Fields =
-    Fields { read: &["name", "rows"], left: &["acts", "branches", "bullets", "by", "byText", "noted", "unread"] };
+    Fields { read: &["byText", "name", "noted", "rows"], left: &["acts", "branches", "bullets", "by", "unread"] };
 // A token of the Matrix, and one of its cycles.
 pub const TOKEN: Fields = Fields {
     read: &["rows"],

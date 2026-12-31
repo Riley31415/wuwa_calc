@@ -247,14 +247,6 @@ static ABYSSAL_REBIRTH: Effect = Effect {
 static REBIRTH_ECHOES: Effect = Effect { rows: rows(&[passive(1607510004)]), ..BUFF };
 
 static CANTARELLA_OUTRO: Effect = Effect { name: "Cantarella: Outro", ..buffs!(B1607, 2002202911, 2002202912) };
-static INHERENT_1: Effect = Effect { name: "Inherent: \"Cure\"", ..B1607.buff(1607530000).worn() };
-static POISON: Effect = Effect { name: "Inherent: Poison", ..B1607.buff(1607540001) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: \"Poison\"",
-    rows: rows(&[buff(1607540000)]),
-    at_cast: &[Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&POISON)], ..CHANGE }],
-    ..PIECE
-};
 
 const SKILLS: Trigger = Trigger::Action(&[
     &GRACEFUL_STEP,

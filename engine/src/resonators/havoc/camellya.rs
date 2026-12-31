@@ -188,8 +188,6 @@ static CRIMSON_BUD: Effect = Effect {
 static CONSUME_CRIMSON_PISTIL: Effect =
     Effect { name: "Camellya: Consume Crimson Pistil", rows: rows(&[buff(1603906019)]), ..BUFF };
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Seedbed", ..B1603.buff(1603801001).worn() };
-static INHERENT_2: Effect = Effect { name: "Inherent: Epiphyte", ..B1603.buff(1603802001).worn() };
 static MATRIX: Effect = Effect {
     name: "Camellya: Matrix Buff",
     rows: rows(&[buff(9102000101)]),

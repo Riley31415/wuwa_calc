@@ -71,17 +71,6 @@ static INCINERATING_WILL: Effect = Effect {
     ..BUFF
 };
 
-static OVERFLOW: Effect = Effect { name: "Inherent: Overflow", ..B1602.buff(1602300011) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Overflow",
-    rows: rows(&[buff(1602300010)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&SANGUINE_PULSE1, &SANGUINE_PULSE2, &SANGUINE_PULSE3]),
-        gives: &[own(&OVERFLOW)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 const EROSIONS: Trigger = Trigger::Action(&[
     &CRIMSON_EROSION1,
     &CRIMSON_EROSION2,
@@ -97,6 +86,7 @@ static CRIMSON_LIGHT: Effect = Effect {
     lost_at_cast: Trigger::Not(&EROSIONS),
     ..BUFF
 };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Crimson Light",
     rows: rows(&[buff(1602300003)]),

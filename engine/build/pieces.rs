@@ -187,28 +187,39 @@ fn cast(genre: &str) -> Option<&'static str> {
 }
 
 // Of a node's rows those it is worn with: one that another gives for a time is long over as a fight starts.
-fn worn(rows: &Value, buffs: &Value) -> Vec<i64> {
-    let all = family(rows, buffs);
+fn worn(nodes: &Value, part: &str, buffs: &Value) -> Vec<i64> {
+    let all = family(nodes, part, buffs);
     let gives = |of: i64, id: i64| of != id && mentions(&buffs[of.to_string()]["gives"], &[id]);
     let is_over = |id: i64| !buffs[id.to_string()]["seconds"].is_null() && all.iter().any(|of| gives(*of, id));
     all.iter().copied().filter(|id| !is_over(*id)).collect()
 }
 
-// The rows of a node, and those that come with them.
-fn family(rows: &Value, buffs: &Value) -> Vec<i64> {
-    let mut all: Vec<i64> = ids(rows).into_iter().map(|(id, _)| id).collect();
-    let mut at = 0;
-    while at < all.len() {
-        let along = ids(&buffs[all[at].to_string()]["also"]).into_iter().map(|(id, _)| id);
-        all.extend(along.filter(|id| !all.contains(id)).collect::<Vec<_>>());
-        at += 1;
-    }
-    all
+// The rows of a node: those the tables name, of those its text or a note alone does the ones she has for good, and what comes with them.
+fn family(nodes: &Value, part: &str, buffs: &Value) -> Vec<i64> {
+    let of = |rows: &Value| ids(rows).into_iter().map(|(id, _)| id).collect::<Vec<_>>();
+    let with_theirs = |mut all: Vec<i64>| {
+        let mut at = 0;
+        while at < all.len() {
+            let along = of(&buffs[all[at].to_string()]["also"]);
+            all.extend(along.into_iter().filter(|id| !all.contains(id)).collect::<Vec<_>>());
+            at += 1;
+        }
+        all
+    };
+    let (born, named) = (of(&nodes["born"]["rows"]), with_theirs(of(&nodes[part]["rows"])));
+    let is_for_good = |id: &i64| {
+        let row = &buffs[id.to_string()];
+        let is_passing = ["seconds", "ends"].iter().any(|field| !row[*field].is_null());
+        born.contains(id) || !is_passing && pairs(row).any(|(field, _)| STAYS.contains(&field.as_str()))
+    };
+    let known = [&nodes[part]["byText"], &nodes[part]["noted"]].into_iter().flat_map(of);
+    let known = known.filter(|id| !named.contains(id) && is_for_good(id) && !asks_for(buffs, *id, &named, 3));
+    with_theirs(named.iter().copied().chain(known).collect())
 }
 
 // The rows a kit's piece stands for by its node alone, by the piece's name: for the presses that ask one of them.
 pub fn rows(nodes: &Value, buffs: &Value) -> Vec<(String, Vec<String>)> {
-    let rows = |part: &str| worn(&nodes[part]["rows"], buffs).iter().map(|id| format!("buff({id})")).collect();
+    let rows = |part: &str| worn(nodes, part, buffs).iter().map(|id| format!("buff({id})")).collect();
     NODES.iter().map(|(part, name)| (name.to_string(), rows(part))).collect()
 }
 
@@ -221,7 +232,7 @@ fn asks_for(buffs: &Value, id: i64, family: &[i64], deep: u8) -> bool {
 // The buffs a kit puts in a sequence by its own word alone: they stand from birth by the data, or nothing in it leads to them.
 pub fn strays(of: &Data, kit: &Kit) -> Vec<String> {
     let stray = |part: &str, name: &str| -> Vec<String> {
-        let family: Vec<i64> = ids(&of.nodes[part]["rows"]).into_iter().map(|(id, _)| id).collect();
+        let family = family(of.nodes, part, of.buffs);
         let is_stray = |id: &i64| {
             let own = &of.buffs[id.to_string()];
             let others = pairs(of.buffs).filter(|(row, _)| **row != id.to_string()).map(|(_, row)| row);
@@ -402,13 +413,13 @@ impl<'a> Maker<'a> {
     }
     fn node(&mut self, part: &str, name: &str) {
         let mut parts = Parts::default();
-        let family = family(&self.of.nodes[part]["rows"], self.of.buffs);
+        let family = family(self.of.nodes, part, self.of.buffs);
         let mut answers = Answers::new();
         // What one before it has is that one's.
         let others = self.seen.clone();
         // Whether the data says what it does, be it something no fight counts.
         let mut is_answered = false;
-        for id in worn(&self.of.nodes[part]["rows"], self.of.buffs) {
+        for id in worn(self.of.nodes, part, self.of.buffs) {
             parts.rows.push(format!("buff({id})"));
             is_answered |=
                 pairs(&self.of.buffs[id.to_string()]).any(|(field, _)| !matches!(field.as_str(), "stats" | "also"));
@@ -1731,6 +1742,10 @@ impl<'a> Maker<'a> {
     fn standing(&self, rows: &[String]) -> Option<String> {
         self.kit.stands_for(rows).map(|name| if self.kit.has(name) { format!("super::{name}") } else { name.into() })
     }
+    // Each effect that stands for one of them: any of these gives a tag.
+    fn every_standing(&self, rows: &[String]) -> impl Iterator<Item = String> {
+        rows.iter().filter_map(|row| self.standing(std::slice::from_ref(row))).collect::<BTreeSet<_>>().into_iter()
+    }
     // Those given with it that differ from it by what they pay alone: one buff has all of them.
     fn alike(&self, id: i64, among: &Value, family: &[i64]) -> Vec<i64> {
         let rest = |id: i64| {
@@ -1982,7 +1997,8 @@ impl<'a> Maker<'a> {
         }
         let numbers = || asked[1..].iter().filter_map(Value::as_i64);
         let held = |rows: &[String], word: &str, is: bool| {
-            let of = self.standing(rows).map(|of| format!("Trigger::{word}(&{of})")).ok_or_else(text)?;
+            let of = self.every_standing(rows).map(|of| format!("Trigger::{word}(&{of})")).collect::<Vec<_>>();
+            let of = (!of.is_empty()).then(|| any_of(of)).ok_or_else(text)?;
             Ok(if is { of } else { format!("Trigger::Not(&{of})") })
         };
         // Some damage or more, some life or more.
@@ -2082,7 +2098,8 @@ impl<'a> Maker<'a> {
             }
             "tag" if asked.len() == 2 => {
                 let id = asked[1].as_i64().unwrap_or_default();
-                if let Some(join) = self.kit.joins.get(&format!("tag({id})")) {
+                let join = self.kit.joins.get(&format!("tag({id})"));
+                if let Some(join) = join.filter(|join| !matches!(join, Join::Effect(_))) {
                     return self.join(join).ok_or_else(text);
                 }
                 let given = ids(&self.of.tags[id.to_string()]["buffs"]);
@@ -2091,12 +2108,15 @@ impl<'a> Maker<'a> {
                 }
                 let rows: Vec<String> = given.iter().map(|(row, _)| format!("buff({row})")).collect();
                 let rows = [rows, vec![format!("tag({id})")]].concat();
-                self.standing(&rows).map(|of| format!("Trigger::Held(&{of})")).ok_or_else(text)
+                // One the kit says has it, and any other that stands for a row that gives it.
+                let named = self.every_standing(&rows).map(|of| format!("Trigger::Held(&{of})"));
+                let named: BTreeSet<String> = join.and_then(|join| self.join(join)).into_iter().chain(named).collect();
+                (!named.is_empty()).then(|| any_of(named.into_iter().collect())).ok_or_else(text)
             }
             "held" => {
                 let rows: Vec<String> =
                     asked[1].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
-                self.standing(&rows).map(|of| format!("Trigger::Held(&{of})")).ok_or_else(text)
+                held(&rows, "Held", true)
             }
             "not" => self.asked(&asked[1..], on, family).map(|of| format!("Trigger::Not(&{of})")).map_err(|_| text()),
             word @ ("any" | "all") => {

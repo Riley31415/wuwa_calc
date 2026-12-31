@@ -435,8 +435,6 @@ static SILENT_PROTECTION_BURST: Effect = Effect {
     ..SILENT_PROTECTION_BUFF
 };
 
-static INHERENT_1: Effect =
-    Effect { name: "Inherent: Before All Sounds", when: INSTANT_HEAVY, ..B1210.buff(1210075001).worn() };
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Between the Stars",
     rows: rows(&[

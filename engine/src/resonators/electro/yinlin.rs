@@ -115,13 +115,6 @@ static EXECUTION_MODE: Effect = Effect {
     ..BUFF
 };
 
-static PAIN_IMMERSION: Effect = Effect { name: "Inherent: Pain Immersion", ..B1302.buff(1302911010) };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Pain Immersion",
-    rows: rows(&[buff(1302911001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&MAGNETIC_ROAR]), gives: &[own(&PAIN_IMMERSION)], ..CHANGE }],
-    ..PIECE
-};
 static DEADLY_FOCUS: Effect = Effect { name: "Inherent: Deadly Focus", ..B1302.buff(1302912020) };
 const EXECUTES_MARKED: Trigger =
     Trigger::All(&[Trigger::Action(&[&LIGHTNING_EXECUTION]), Trigger::Enemy(&SINNERS_MARK)]);

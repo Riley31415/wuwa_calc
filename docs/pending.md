@@ -13,7 +13,7 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit
 - the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
-  the engine first: a buff given or taken at a later frame of a play, or for a part of it; a trigger on a tag that comes or
+  the engine first: a buff held for a part of a play; a trigger on a tag that comes or
   goes, or on a bar's level. a node with nothing of its own but a tag
   that only an ability's code reads has nothing to be made from
 - a sequence whose presses play a montage of its own, with damage rows of its own, while the kit multiplies the one before it: Lupa's S4, Jinhsi's
@@ -132,7 +132,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
   is on the other montage (k5 i)
-- of `nodes/`, `byText`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
+- of `nodes/`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
 - ten inherents have no row or one that fits another part too, and some abilities the export can't run to their end: `calcdata nodes --gaps`,
   [kits.md](kits.md) # gaps
 - it also lists the rows that ask for a node's tag and that nothing in the client names: no kit pays one for the tag alone
