@@ -27,5 +27,6 @@
   "1607301": {"group": "Flowing Suffocation", "handle": "FLOWING_SUFFOCATION", "talent": "Liberation"},
   "1607303": {"group": "Diffusion", "handle": "DIFFUSION", "talent": "Liberation"},
   "1607401": {"group": "Ripple", "handle": "RIPPLE", "talent": "Intro"},
-  "1607401 AM_Sp_SkillQTE": {"group": "Tidal Surge", "handle": "TIDAL_SURGE"}
+  "1607401 AM_Sp_SkillQTE": {"group": "Tidal Surge", "handle": "TIDAL_SURGE"},
+  "1607401 AM_Sp_SkillQTE midair": {"group": "Tidal Surge", "handle": "TIDAL_SURGE"}
 }

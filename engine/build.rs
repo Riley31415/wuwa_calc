@@ -424,6 +424,16 @@ fn resonators(from: &str, fields: &Fields) -> Tables {
     let read = |file: &PathBuf| (named(file), data(Path::new(from).join(file.file_name().unwrap())));
     checked(files.iter().map(read).collect(), from, fields)
 }
+fn echo_casts() {
+    for (id, echo) in pairs(&data("gear/echoes.json")) {
+        for cast in echo["casts"].as_array().into_iter().flatten() {
+            fields::ECHO_CAST.check(&format!("echo {id}"), cast);
+            cast.get("inAir")
+                .into_iter()
+                .for_each(|other| fields::ECHO_CAST.check(&format!("echo {id} in the air"), other));
+        }
+    }
+}
 // The `rows` or `passives` of each echo, sonata and weapon that has any, by its id.
 fn gear(of: &str, fields: &Fields) -> Tables {
     let entries = ["echoes", "sonatas", "weapons"].map(|kind| data(format!("gear/{kind}.json")));
@@ -759,6 +769,7 @@ fn main() {
     kits();
     let plays: Tables = resonators("actions", &fields::PLAY);
     let plays: Tables = plays.into_iter().map(|(id, plays)| (id, with_late_gains(plays))).collect();
+    echo_casts();
     let (buffs, gears) = (resonators("buffs", &fields::BUFF), gear("rows", &fields::BUFF));
     let (passives, others) = (resonators("passives", &fields::PASSIVE), gear("passives", &fields::PASSIVE));
     let bullets = resonators("bullets", &fields::BULLET);

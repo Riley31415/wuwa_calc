@@ -20,7 +20,7 @@ One line a play of the export:
 - A skill can play several montages in one press. `then` is the frame a play hands on to the next and `starts` the frame a play begins
   on, both from the press and as the export has them, so that the chain is the play without `starts`, then the one whose `starts`
   is its `then`. A `then` past `endSkill` is not reached where another press follows. `otherwise` marks a montage played only
-  in another case (in the air, charged): no part of the plain chain
+  in another case (in the air, charged): no part of the plain chain. What such a one goes on to has `after <montage>` in its key: the same montage with the frames and heights it has behind that one
 - A skill whose `SkillMode` is Simple starts no ability, whatever its row names (**C#** `BaseSkillComponent.BeginSkillInner`): it plays its
   first montage, or the one its row's begin actions pick, and goes on to another where a notify of the montage says so
   (`SkillBehaviorAction.PlaySkillMontage`). `then`, `starts`, `when` and `otherwise` are of those jumps: a montage only a tag leads to has the
@@ -95,6 +95,7 @@ kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skil
 | `on` | |
 | --- | --- |
 | `["start"]`, `["end"]`, `["cut"]` | as it begins; at its `endSkill`, played out; as another press cuts it |
+| `["end", n]` | the same end, for one that goes on as the montage starts to blend out, on frame `n` |
 | `["frame", n]` | the frame a notify of the play sends its ability the event |
 | `["plays"]` | on any frame of it, as soon as `when` holds |
 | `["button", "Basic release"]` | that button's function sends the event. What the function asks is in `when` |

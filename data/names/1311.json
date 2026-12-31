@@ -13,6 +13,8 @@
   "13111301": {"group": "Illumining Form", "handle": "ILLUMINING_FORM_INTRO", "talent": "Intro"},
   "13111301 AM_Attack03_Child_QTE": {"group": "Answering Form", "handle": "ANSWERING_FORM_INTRO"},
   "13111301 AM_Attack03_Child_QTE a5a053cd": {"group": "Answering Form", "handle": "ANSWERING_FORM_INTRO"},
+  "13111301 AM_Attack03_Child_QTE midair": {"group": "Answering Form", "handle": "ANSWERING_FORM_INTRO"},
+  "13111301 AM_Attack03_Child_QTE midair a5a053cd": {"group": "Answering Form", "handle": "ANSWERING_FORM_INTRO"},
   "13111302": {"group": "Illumining Form", "handle": "ILLUMINING_FORM_INTRO_13111302", "talent": "Intro"},
   "13111302 AM_SkillQTE 71621f1e": {"group": "Answering Form: Manifold Unison", "handle": "ANSWERING_FORM_MANIFOLD_UNISON"},
   "13111302 AM_SkillQTE 8b3e624b": {"group": "Answering Form", "handle": "ANSWERING_FORM_INTRO_13111302"},

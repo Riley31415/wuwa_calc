@@ -28,7 +28,7 @@
   "-925267562": {"name": "角色.Common.禁止开伞", "elsewhere": [1212, 10131, 80035016, 80035077]},
   "-857663190": {"name": "关卡.无法地带.状态.切人QTE状态", "elsewhere": [640041008]},
   "-786263259": {"name": "角色.R2T1LucyMd10011.状态标识.禁止跳跃", "plays": {"1511003 AM_Attack03": [[14, 50]], "1511032 AM_Attack03_Child": [[14, 50]]}},
-  "-746057444": {"name": "角色.R2T1LucyMd10011.动作标识.大招派生", "plays": {"1511400 AM_Burst01_Ex": [[202, 737]]}},
+  "-746057444": {"name": "角色.R2T1LucyMd10011.动作标识.大招派生", "plays": {"1511400 AM_Burst01_Ex": [[0, 535], [202, 737]]}},
   "-649994902": {"name": "角色.R2T1LucyMd10011.状态标识.强化重击可用", "buffs": [1511305000], "nobody": [1511200010]},
   "-648310348": {"name": "行为状态.动作状态.受击.被抓取", "code": ["BaseUnifiedStateComponent", "CharacterCaughtNewComponent", "CharacterHitComponent", "CharacterUnifiedStateComponent"], "fight": false},
   "-628786058": {"name": "功能.逻辑状态标识.弱点机制.状态标识.染色.骇破染色", "elsewhere": [3180]},

@@ -26,5 +26,6 @@
   "1511326": {"group": "Algorithm Compaction Plunge", "note": "After Single Threading", "handle": "ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING", "talent": "Normal"},
   "1511400": {"group": "Netrunner: Override", "handle": "NETRUNNER_OVERRIDE", "talent": "Liberation"},
   "1511400 AM_Burst01_Ex 54ed058a": {"group": "Old Net Deep Dive: Override", "handle": "OLD_NET_DEEP_DIVE_OVERRIDE"},
+  "1511400 AM_Burst01_Ex midair 54ed058a": {"group": "Old Net Deep Dive: Override", "handle": "OLD_NET_DEEP_DIVE_OVERRIDE"},
   "1511800": {"group": "Outdated Hallucination", "handle": "OUTDATED_HALLUCINATION", "talent": "Intro"}
 }

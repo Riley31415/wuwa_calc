@@ -22,6 +22,8 @@
   "1509038": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_1509038"},
   "1509040": {"group": "Kaleidoscopic Parade", "handle": "KALEIDOSCOPIC_PARADE_HA", "talent": "Normal"},
   "1509040 AM_AttackL02_End": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_HA"},
+  "1509040 AM_AttackL02_End after AM_AttackL02": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_HA"},
+  "1509040 AM_AttackL02_End after AM_AttackL02_2": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_HA"},
   "1509044": {"group": "Time to Show Some Colors!", "handle": "TIME_TO_SHOW_SOME_COLORS", "talent": "Intro"},
   "1509045": {"group": "Kaleidoscopic Parade", "note": "Mid-Air", "handle": "KALEIDOSCOPIC_PARADE_HA_MID_AIR", "talent": "Normal"},
   "1509054": {"group": "Kaleidoscopic Parade Plunge", "handle": "KALEIDOSCOPIC_PARADE_PLUNGE_1509054", "talent": "Normal"},

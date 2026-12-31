@@ -945,6 +945,20 @@ impl<'a> Maker<'a> {
         let mut spans = self.run(after, air).into_iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
         spans.any(|span| span[0].as_i64() <= Some(next) && Some(next) <= span[1].as_i64())
     }
+    // Whether she is in the air as it begins another by itself.
+    fn is_up(&self, after: After, from: bool, on: Comes) -> bool {
+        let run = self.run(after, from);
+        let Some(last) = run.last().map(|key| self.play(key)) else { return from };
+        let at = match on {
+            Comes::AtEnd => last["endSkill"].as_i64(),
+            Comes::Fading(at) | Comes::At(at) | Comes::LetGo(at) => Some(at),
+        };
+        if from {
+            return last["lands"].as_i64().is_none_or(|lands| Some(lands) > at);
+        }
+        let mut spans = run.into_iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
+        spans.any(|span| span[0].as_i64() <= at && at <= span[1].as_i64())
+    }
     // Whether she stands there on a frame the next press can come on, from the window's opening to the skill's end.
     fn stands(&self, after: After, from: bool, air: bool) -> bool {
         let Some((last, next)) = self.last(after, from) else { return from == air };
@@ -1420,6 +1434,7 @@ impl<'a> Maker<'a> {
     // What a skill begins by itself, once for each way it does.
     fn begun(&self) -> Vec<Pressed<'a>> {
         let mut out: Vec<Pressed> = Vec::new();
+        let stances = self.stances();
         for (skill, key, hand) in self.hands() {
             let (hand, target) = (&hand, hand["skill"].as_i64().unwrap());
             if !self.skills.contains_key(&target) || self.handle(target).is_none() || self.is_never(target) {
@@ -1450,8 +1465,18 @@ impl<'a> Maker<'a> {
                 met(All::new(), asked.iter().map(|of| self.ask(of, at, Some(target), "")))
             };
             let (ground, air) = (asks(false), asks(true));
-            let ways =
-                if ground == air { vec![(None, ground)] } else { vec![(Some(false), ground), (Some(true), air)] };
+            let ways = if ground != air {
+                vec![(Some(false), ground), (Some(true), air)]
+            } else if self.is_one_play((target, "")) {
+                vec![(None, ground)]
+            } else {
+                let from = stances.get(&skill).copied().unwrap_or([true, false]);
+                let up: BTreeSet<bool> = (0..2)
+                    .filter(|from_air| from[*from_air])
+                    .map(|from_air| self.is_up((skill, ""), from_air == 1, on))
+                    .collect();
+                up.into_iter().map(|is_up| (Some(is_up), ground.clone())).collect()
+            };
             for (air, asks) in ways.into_iter().filter_map(|(air, asks)| Some((air, asks?))) {
                 let is_same =
                     |of: &&mut Pressed| of.press.0 == target && of.begun.as_ref() == Some(&begun) && of.way.air == air;
@@ -1494,7 +1519,7 @@ impl<'a> Maker<'a> {
         let is_played = |of: &&str| ["start", "plays", "frame"].contains(of);
         match kinds[..] {
             _ if !hand["after"].is_null() => None,
-            ["end"] => Some(Comes::AtEnd),
+            ["end"] => Some(on[0][1].as_i64().map_or(Comes::AtEnd, Comes::Fading)),
             ["tag"] => self.span_from(&on[0][1], key).map(Comes::At),
             _ if kinds.iter().all(is_played) && !is_let_go => Some(Comes::At(frame)),
             _ if kinds.iter().all(|of| *of == "button" || is_played(of)) => Some(Comes::LetGo(frame)),
@@ -1857,20 +1882,22 @@ fn less_ticks<'a>(play: &Value, rows: &'a [Value]) -> &'a [Value] {
 #[derive(Clone, Copy, PartialEq)]
 enum Comes {
     AtEnd,
+    // As its montage starts to blend out.
+    Fading(i64),
     At(i64),
     LetGo(i64),
 }
 impl Comes {
     fn later(self, from: i64) -> Comes {
         match self {
-            Comes::AtEnd => self,
+            Comes::AtEnd | Comes::Fading(_) => self,
             Comes::At(at) => Comes::At(at.max(from)),
             Comes::LetGo(at) => Comes::LetGo(at.max(from)),
         }
     }
     fn is_before(self, until: i64) -> bool {
         match self {
-            Comes::AtEnd => false,
+            Comes::AtEnd | Comes::Fading(_) => false,
             Comes::At(at) | Comes::LetGo(at) => at < until,
         }
     }
@@ -1878,6 +1905,7 @@ impl Comes {
     fn said(self) -> (i32, String) {
         match self {
             Comes::AtEnd => (0, "AtEnd".into()),
+            Comes::Fading(at) => (0, format!("At({at})")),
             Comes::LetGo(at) => (10, format!("LetGo({at})")),
             Comes::At(at) => (20, format!("At({at})")),
         }

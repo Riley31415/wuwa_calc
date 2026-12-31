@@ -130,8 +130,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
   is on the other montage (k5 i)
-- where a move to the target leaves her in height, for Lucielle's Wave Chasers (k2, ends left): the height it goes to is known
-  (`docs/kits.md` # assumed), but the data export follows only the moves that always correct it (`永远修正Z轴`), which hers don't
 - of `nodes/`, `byText`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
 - ten inherents have no row or one that fits another part too, and some abilities the export can't run to their end: `calcdata nodes --gaps`,
   [kits.md](kits.md) # gaps
@@ -143,7 +141,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   1606009003 on the same cast. nothing in the client gives her 1606009003 (`born` by rule, as the row of her Intro's 100 is). S1's own 100
   (1606010110) is not in the sum. the kit has 100 (k7 f)
 - the same of Danjin's Chaoscleave: 20 Energy by 1602310201, which nothing gives (k7 f)
-- 1208027's `AM_Attack_Jump_start` has no `then`, so Galbrena's Ravage would be its start alone (k6 b)
 - a window that opens on the frame of `EndSkill`, or the one before, is no `chainFrame`: Lucilla's `AM_Skill_SpQTE`, `AM_Skill01_End2`,
   `AM_Attack03_End2` and `AM_Skill_QTE`, Qingxiao's Judgement and Tune Break, which her Basics 4 and 3 follow by hand (k7 c)
 - handles that name another press: Chisa's CHAINSAW_MODE (Blitz 2's dodge counter), Lingyang's LIONS_VIGOR (Strive), Galbrena's
@@ -168,8 +165,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   air, combat and near-death states, tags a skill holds ([engine/fight.md](engine/fight.md))
 
 ## Exporter gaps
-- a notify that moves the character to her target is not followed for height, so the landing frame of an air press
-  that has one is unconfirmed; a mech's plunge has no landing frame at all
+- moves to a target that is looked for as the notify runs, bullets on a spline and bullets that follow an echo are played as if they did not: `frames.exe <build> all --unsure`
+  lists them, on live and on beta
+- a mech's plunge has no landing frame
 - some tags the input branches ask for have no giver found: tags picked from a list at run time and tags given to
   another actor were not read. `calcdata inputs --gaps` lists them by resonator
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
@@ -179,17 +177,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   a summon behind a Liberation comes out while the camera still refuses the echo key (`blocks.echo`) where the press past it is let out sooner
 - a button set to repeat (`holdRepeats`) that is held into the end of a cooldown comes out on its frame in the game, and `INPUT_PRECISION`
   after in the engine: only Waybreaker's Charged Round and Lucielle's held Rod Technique, in no rotation
-- where a transform cast in the air leaves its owner is not settled (Mornye's Reactor Husk): it is taken to leave them in the air
-- in the running game a play begun out of a stand loses the climb of its first frame: Camellya's Perennial is a frame behind its `rise`
-  all the way, while Jingran's Stardome Meander, whose climb begins later, is not. it moves no landing here by more than that frame
-- a landing written by hand as its `_End` alone, without the plays before it, has no fall of its own, so the height she is pressed at does not move it:
-  Galbrena's release of Ashfall Barrage, in no rotation. what the game plays between her Sustained Fire and that landing was not read
+- where a transform cast in the air leaves its owner is in `data/gear/` (`rise`, `fall`, `bound`, `touches`, `inAir`) and read by nothing: `echo_cast` in `src/gear.rs` ends all of them on the ground
 - nothing plays an action at the handoff, as whoever leaves: `qte(..)` hands over effects alone. what it takes is a `Change`'s `plays` laid where
   `Due::Qte` runs what the Outro gave (the Intro's `qte_frames`), as the leaver's queued hits: Calcharo's Shadowy Raid, Encore's Thermal
   Field and Iuno's From Gloom to Gleam out of Absolute Fullness, whose hits the engine counts from the Outro's cast ([kits.md](kits.md) # open)
-- Lily's Fairytale's Finale is written with the plays of a press on the ground, though Woven Fairytale may end with her a little over it:
-  the air's land two frames later. which the game plays was not looked at
-- the rise of Carlotta's Chromatic Splendor is a `CurveMove` of its blueprint, which the export has a little lower than the running game does
 - an echo skill that has the tag 切人强制地面寻点 (Phrolova's phantom) does not say so in `gear/`: no loadout has it
 - `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:

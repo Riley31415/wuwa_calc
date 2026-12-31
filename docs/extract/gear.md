@@ -12,6 +12,9 @@ What a row means is a rule of the game: the code reference's `docs/game/buffs.md
 
 Entries are written by id (an echo's `MonsterId`, a sonata's `PhantomFetterGroup`, a weapon's `WeaponConf`) with their
 English name. An entry has its constant stats, an echo also its cost and casts, and the times of its buffs (# times).
+A transform that may be cast in the air (`air`) takes its caster where its own body goes: `rise`, `fall`, `bound`, `lands` and `touches` are theirs as in `actions/`, up to the
+frame it lets go of them (`morph`), from where they fall or stand. `inAir` is what the cast has otherwise there, where the echo plays another montage: its frames and hits are
+those of a cast at the top of a jump. No kit reads any of these yet (`left` of `ECHO_CAST` in `engine/build/fields.rs`).
 Every trigger and condition is read and none is written. An echo that does more than deal damage has `"buffs": true`, so
 the calculator refuses it until its Rust is written; every sonata and weapon does more, so they have no mark.
 
