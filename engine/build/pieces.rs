@@ -30,6 +30,8 @@ pub struct Piece {
     pub code: String,
     // What its rows say that has no word here: such a piece is the kit's to finish.
     pub unsaid: Vec<String>,
+    // Whole, and nothing that a fight counts.
+    pub is_idle: bool,
 }
 
 pub const NODES: [(&str, &str); 8] = [
@@ -114,6 +116,10 @@ fn ids(of: &Value) -> Vec<(i64, i64)> {
     }
     out
 }
+// The numbers behind the word of one thing asked.
+fn ids_in(asked: &Value) -> impl Iterator<Item = i64> {
+    asked.as_array().into_iter().flatten().skip(1).filter_map(Value::as_i64)
+}
 fn all_of(mut parts: Vec<String>) -> String {
     if parts.iter().any(|part| part == NEVER_SO) {
         return NEVER_SO.into();
@@ -152,10 +158,22 @@ fn cast(genre: &str) -> Option<&'static str> {
 
 // Of a node's rows those it is worn with: one that another gives for a time is long over as a fight starts.
 fn worn(rows: &Value, buffs: &Value) -> Vec<i64> {
-    let all: Vec<i64> = ids(rows).into_iter().map(|(id, _)| id).collect();
+    let all = family(rows, buffs);
     let gives = |of: i64, id: i64| of != id && mentions(&buffs[of.to_string()]["gives"], &[id]);
     let is_over = |id: i64| !buffs[id.to_string()]["seconds"].is_null() && all.iter().any(|of| gives(*of, id));
     all.iter().copied().filter(|id| !is_over(*id)).collect()
+}
+
+// The rows of a node, and those that come with them.
+fn family(rows: &Value, buffs: &Value) -> Vec<i64> {
+    let mut all: Vec<i64> = ids(rows).into_iter().map(|(id, _)| id).collect();
+    let mut at = 0;
+    while at < all.len() {
+        let along = ids(&buffs[all[at].to_string()]["also"]).into_iter().map(|(id, _)| id);
+        all.extend(along.filter(|id| !all.contains(id)).collect::<Vec<_>>());
+        at += 1;
+    }
+    all
 }
 
 // The rows a kit's piece stands for by its node alone, by the piece's name: for the presses that ask one of them.
@@ -202,6 +220,10 @@ pub struct Maker<'a> {
     out: Vec<Piece>,
     // The rows that are said so far, by a piece or as what one lacks.
     seen: BTreeSet<i64>,
+    // Those of them that are a piece's own, said whole.
+    said: BTreeSet<i64>,
+    // Given for a time, and nothing asks for them.
+    unread: BTreeSet<i64>,
     // The presses that play a montage of the node's own, with damage rows of its own: no rate of it is theirs too.
     rated: BTreeSet<&'a str>,
 }
@@ -274,6 +296,10 @@ impl Act {
         self.gains.extend(other.gains);
         self.plays.extend(other.plays);
     }
+    fn asks_for(&self, gift: &str) -> bool {
+        let named = gift.split_once("(&").and_then(|(_, of)| of.split_once(')')).map(|(of, _)| format!("(&{of})"));
+        named.is_some_and(|of| self.asks.iter().any(|ask| ask.contains(&of)))
+    }
 }
 // One piece as it is put together, or a buff one gives.
 #[derive(Default)]
@@ -295,7 +321,17 @@ struct Parts {
 
 impl<'a> Maker<'a> {
     pub fn new(of: Data<'a>, kit: &'a Kit, there: &'a [There], alone: bool) -> Maker<'a> {
-        Maker { of, kit, there, alone, out: Vec::new(), seen: BTreeSet::new(), rated: BTreeSet::new() }
+        Maker {
+            of,
+            kit,
+            there,
+            alone,
+            out: Vec::new(),
+            seen: BTreeSet::new(),
+            said: BTreeSet::new(),
+            unread: BTreeSet::new(),
+            rated: BTreeSet::new(),
+        }
     }
     pub fn made(mut self) -> Vec<Piece> {
         for (part, name) in NODES {
@@ -311,8 +347,10 @@ impl<'a> Maker<'a> {
     }
     fn node(&mut self, part: &str, name: &str) {
         let mut parts = Parts::default();
-        let family: Vec<i64> = ids(&self.of.nodes[part]["rows"]).iter().map(|(id, _)| *id).collect();
+        let family = family(&self.of.nodes[part]["rows"], self.of.buffs);
         let mut answers = Answers::new();
+        // What one before it has is that one's.
+        let others = self.seen.clone();
         // Whether the data says what it does, be it something no fight counts.
         let mut is_answered = false;
         for id in worn(&self.of.nodes[part]["rows"], self.of.buffs) {
@@ -325,7 +363,11 @@ impl<'a> Maker<'a> {
         }
         for id in self.gated(&family) {
             is_answered = true;
-            if self.seen.contains(&id)
+            if self.is_idle(id) && !self.said.contains(&id) && !self.is_never_given(id, 6) {
+                self.unread.insert(id);
+            }
+            if self.said.contains(&id)
+                || others.contains(&id)
                 || self.is_idle(id)
                 || self.is_never_given(id, 6)
                 || self.is_the_kits(id, &family)
@@ -345,7 +387,7 @@ impl<'a> Maker<'a> {
         }
         for ((table, of), (holders, gives)) in answers {
             // It is said whole with the row that has it.
-            if holders.iter().any(|holder| self.seen.contains(holder)) {
+            if holders.iter().any(|holder| self.said.contains(holder)) {
                 continue;
             }
             self.answer_with(table, of, &holders, &gives, &Node { part, name, family: &family }, &mut parts);
@@ -353,9 +395,14 @@ impl<'a> Maker<'a> {
         self.rated = self.with_montage_of(&family);
         for (rate, row) in pairs(self.of.buffs).filter(|(row, _)| row.split(' ').next() == Some(part)) {
             let id = super::row_id(rate);
-            let when = self.when(&row["when"], "", &family, &mut parts.unsaid);
+            let mut when = self.when(&row["when"], "", &family, &mut parts.unsaid);
             if when.is_empty() {
                 parts.unsaid.push(format!("what `{rate}` is the rates of"));
+            }
+            let state = self.state_of(&row["when"], &others);
+            if let Some(state) = state.filter(|state| !family.contains(state)) {
+                let named = self.given(&[state], &Node { part, name, family: &family }, &mut parts.unsaid);
+                when.push(format!("Trigger::Held(&{named})"));
             }
             parts.rows.push(id.clone());
             parts.pays.push((id, all_of(when), false));
@@ -369,9 +416,15 @@ impl<'a> Maker<'a> {
         {
             parts.unsaid.push("nothing in the data answers to it".into());
         }
+        let unread = std::mem::take(&mut self.unread);
+        let is_empty = parts.changes.is_empty() && parts.pays.is_empty() && parts.converts.is_empty();
+        if is_empty && parts.unsaid.is_empty() {
+            parts.unsaid.extend(unread.iter().map(|id| format!("what goes by {id}")));
+        }
+        let is_idle = is_empty && parts.unsaid.is_empty() && is_answered;
         let title = self.title(part);
         let piece = self.piece(name.into(), &title, parts, true);
-        self.out.push(piece);
+        self.out.push(Piece { is_idle, ..piece });
     }
     // The rows that work, or that a play gives, only with one of these.
     fn gated(&self, family: &[i64]) -> Vec<i64> {
@@ -467,6 +520,32 @@ impl<'a> Maker<'a> {
         let is_ours = |asked: &Value| self.is_met(&Value::Array(vec![asked.clone()]), family) == Some(true);
         let asks = |key: &String| self.of.plays[key]["when"].as_array().into_iter().flatten().any(is_ours);
         self.there.iter().filter(|of| of.plays.iter().any(asks)).map(|of| of.name.as_str()).collect()
+    }
+    // The buff of this piece's that a montage with a rate of its own asks for, where the skills of the rate have one.
+    fn state_of(&self, when: &Value, others: &BTreeSet<i64>) -> Option<i64> {
+        let asked = when.as_array()?.iter().filter(|asked| asked[0] == "skill");
+        let skills: Vec<&Value> = asked.flat_map(|asked| &asked.as_array().unwrap()[1..]).collect();
+        let is_of = |key: &str| skills.iter().any(|skill| key.split(' ').next() == Some(&skill.to_string()));
+        let plays = pairs(self.of.plays).filter(|(key, _)| is_of(key));
+        let (tagged, plain): (Vec<_>, Vec<_>) = plays
+            .map(|(_, play)| play)
+            .partition(|play| play["when"].as_array().into_iter().flatten().any(|asked| asked[0] == "tag"));
+        let rates = |plays: &[&Value]| -> BTreeSet<i64> {
+            let hits = plays.iter().flat_map(|play| play["hits"].as_array().into_iter().flatten());
+            hits.filter_map(|hit| hit["mv"].as_i64()).collect()
+        };
+        // Plays of the same rates under the tag are raised without it too.
+        if !rates(&tagged).is_disjoint(&rates(&plain)) {
+            return None;
+        }
+        let tags = tagged.iter().flat_map(|play| play["when"].as_array().into_iter().flatten());
+        let states: BTreeSet<i64> = tags
+            .filter(|asked| asked[0] == "tag")
+            .flat_map(|asked| ids(&self.of.tags[asked[1].to_string()]["buffs"]))
+            .map(|(row, _)| row)
+            .filter(|row| self.seen.contains(row) && !others.contains(row))
+            .collect();
+        states.first().copied().filter(|_| states.len() == 1)
     }
     // Whether these alone settle what a gift asks: `None` where it asks something else too, or nothing.
     fn is_met(&self, when: &Value, family: &[i64]) -> Option<bool> {
@@ -565,6 +644,11 @@ impl<'a> Maker<'a> {
     fn let_through(&mut self, id: i64, node: &Node, answers: &mut Answers, to: &mut Parts) {
         let mut unsaid = Vec::new();
         let roots = self.roots(id, node.family, 4, &mut unsaid);
+        // This piece gives it already, and nothing else does.
+        if self.seen.contains(&id) && roots.played.is_empty() && roots.answers.is_empty() {
+            to.unsaid.append(&mut unsaid);
+            return;
+        }
         let is_direct = roots.played.len() == 1 && roots.played.contains(&id);
         if unsaid.is_empty() && roots.answers.is_empty() && (is_direct || roots.played.is_empty()) {
             return self.by_plays(id, id, node.part, node.name, node.family, to);
@@ -592,7 +676,7 @@ impl<'a> Maker<'a> {
                 let asked = row["when"].as_array().cloned().unwrap_or_default();
                 row["when"] = asked.into_iter().chain([serde_json::json!(["held", held])]).collect();
             } else {
-                to.unsaid.push(format!("what gives {}", holders.first().unwrap_or(&of)));
+                to.unsaid.push(self.no_giver(*holders.first().unwrap_or(&of)));
                 row["when"] = serde_json::json!([["never"]]);
             }
         }
@@ -602,16 +686,27 @@ impl<'a> Maker<'a> {
         }
         self.answer(of, &row, table, &[], node, to);
     }
+    fn no_giver(&self, id: i64) -> String {
+        let rows = pairs(self.of.buffs).filter(|(of, _)| **of != id.to_string()).chain(pairs(self.of.passives));
+        let gives = |row: &Value| GIVING.iter().chain(&["passives", "also"]).any(|field| mentions(&row[*field], &[id]));
+        let mut plays = pairs(self.of.plays).map(|(_, play)| play);
+        let is_there = rows.map(|(_, row)| row).any(gives)
+            || plays.any(|play| mentions(&play["gives"], &[id]) || mentions(&play["hits"], &[id]));
+        if is_there { format!("what gives {id}") } else { format!("{id} has no giver in the data") }
+    }
     // What plays give as `of`, which is or leads to `id`.
     fn by_plays(&mut self, of: i64, id: i64, part: &str, name: &str, family: &[i64], to: &mut Parts) {
         let (root, giving) = (of, self.giving(of, family));
         if giving.at.is_empty() || !giving.later.is_empty() {
-            self.seen.insert(id);
+            // This piece gives it already, and a play no press has does too.
+            if !self.seen.insert(id) && giving.at.is_empty() && giving.later.is_empty() {
+                return;
+            }
             // A press of the kit's gives it.
             if !self.alone && self.standing(&[format!("buff({id})")]).is_some() {
                 return;
             }
-            to.unsaid.extend(giving.at.is_empty().then(|| format!("what gives {id}")));
+            to.unsaid.extend((giving.at.is_empty() && giving.later.is_empty()).then(|| self.no_giver(id)));
             to.unsaid.extend(giving.later);
             return;
         }
@@ -686,6 +781,9 @@ impl<'a> Maker<'a> {
     // Everything a held row does, on the piece or the buff it is part of.
     fn row(&mut self, id: i64, part: &str, name: &str, family: &[i64], to: &mut Parts) {
         self.seen.insert(id);
+        if !to.is_given {
+            self.said.insert(id);
+        }
         let row = &self.of.buffs[id.to_string()];
         if row.is_null() {
             to.unsaid.push(format!("{id}, which is not in `buffs/`"));
@@ -879,7 +977,7 @@ impl<'a> Maker<'a> {
             let code = format!("rows: rows(&[{kind}({id})]), duration: {of}{}.cooldown({id}), ..BUFF", self.of.id);
             when.push(format!("Trigger::Not(&Trigger::Held(&{cooldown}))"));
             let gift = format!("own(&{cooldown})");
-            self.out.push(Piece { name: cooldown, code, unsaid: vec![] });
+            self.out.push(Piece { name: cooldown, code, unsaid: vec![], is_idle: false });
             // It runs from the answer, whatever of it comes to something, and keeps none of it out.
             match &mut acts[..] {
                 [one] if one.asks.is_empty() => one.gives.insert(0, gift),
@@ -958,9 +1056,10 @@ impl<'a> Maker<'a> {
         let mut own = Act { asks: asks.to_vec(), ..Act::default() };
         for gain in row["gains"].as_array().into_iter().flatten() {
             let bar = gain[0].as_str().and_then(super::kind).filter(|bar| *bar != "Stamina");
+            let bar = bar.map(|bar| self.kit.bar(bar)).filter(|bar| bar != "None");
             match (bar, gain[1].as_f64()) {
                 (Some(bar), Some(n)) if gain.as_array().unwrap().len() == 2 => {
-                    own.gains.push(format!("(Kind::{}, {n:?})", self.kit.bar(bar)));
+                    own.gains.push(format!("(Kind::{bar}, {n:?})"));
                 }
                 _ => unsaid.push(format!("{id} gains {gain}")),
             }
@@ -991,6 +1090,9 @@ impl<'a> Maker<'a> {
         for (given, n) in ids(&row["gives"]) {
             let of = &self.of.buffs[given.to_string()];
             self.seen.insert(given);
+            if self.is_idle(given) && !(of["seconds"].is_null() && of["stacks"].is_null()) {
+                self.unread.insert(given);
+            }
             if let Some(status) = status(given) {
                 let of = if on == Holder::Enemy { "enemy" } else { on.word(false) };
                 own.gives.push(format!("{of}(&{status}){}", if n > 1 { format!(".n({n})") } else { String::new() }));
@@ -1046,7 +1148,9 @@ impl<'a> Maker<'a> {
                 on.word(of["team"] == true),
                 if n > 1 { format!(".n({n})") } else { String::new() }
             );
-            let to = if more == own.asks {
+            // What one before it asks not to be there yet comes behind that one.
+            let is_awaited = others.iter().any(|act: &Act| act.asks_for(&gift));
+            let to = if more == own.asks && !is_awaited {
                 &mut own
             } else {
                 others.push(Act { asks: more, ..Act::default() });
@@ -1061,7 +1165,9 @@ impl<'a> Maker<'a> {
             self.act(id, part, on, doer, asks, node, deep.saturating_sub(1), &mut others, unsaid);
         }
         for act in [own].into_iter().chain(others).filter(|act| !act.is_empty()) {
-            match acts.iter_mut().find(|of| of.asks == act.asks) {
+            let from =
+                acts.iter().rposition(|of| act.gives.iter().any(|gift| of.asks_for(gift))).map_or(0, |at| at + 1);
+            match acts[from..].iter_mut().find(|of| of.asks == act.asks) {
                 Some(of) => of.add(act),
                 None => acts.push(act),
             }
@@ -1213,7 +1319,7 @@ impl<'a> Maker<'a> {
         }
         let (named, title) = (format!("{name}{end}"), self.title(part));
         // It can lead back to itself.
-        self.out.push(Piece { name: named.clone(), code: String::new(), unsaid: vec![] });
+        self.out.push(Piece { name: named.clone(), code: String::new(), unsaid: vec![], is_idle: false });
         let at = self.out.len() - 1;
         if all.len() > 1 {
             self.seen.extend(all);
@@ -1316,7 +1422,9 @@ impl<'a> Maker<'a> {
             }
         }
         parts.unsaid.dedup();
-        Piece { name, code, unsaid: parts.unsaid }
+        let mut told = BTreeSet::new();
+        parts.unsaid.retain(|why| told.insert(why.clone()));
+        Piece { name, code, unsaid: parts.unsaid, is_idle: false }
     }
     // By the row as a kit writes it.
     fn lines(&self, id: &str) -> Vec<String> {
@@ -1422,7 +1530,10 @@ impl<'a> Maker<'a> {
             }
             _ if is_target => Err(text()),
             "skill" => {
-                let presses: BTreeSet<&str> = numbers().flat_map(|skill| self.presses(skill)).collect();
+                let presses: BTreeSet<&str> = numbers().flat_map(|skill| self.unrated(skill)).collect();
+                if presses.is_empty() && numbers().any(|skill| self.presses(skill).next().is_some()) {
+                    return Ok(NEVER_SO.into());
+                }
                 self.actions(presses).ok_or_else(text)
             }
             "genre" => {
@@ -1430,10 +1541,23 @@ impl<'a> Maker<'a> {
                 let casts: Option<Vec<_>> = casts.map(|cast| Some(format!("Cast::{}", cast?))).collect();
                 casts.map(|casts| format!("Trigger::Cast(&[{}])", casts.join(", "))).ok_or_else(text)
             }
-            "type" | "element" | "subtype" if on != "cast" && on != "end" => {
+            // A Tune Break's.
+            "type" if asked[1..] == [Value::from(11)] => {
+                Ok("Trigger::Action(&[&crate::engine::mechanics::TUNE_BREAK])".into())
+            }
+            "type" | "element" | "subtype"
+                if on != "cast" && on != "end" && asked[1..].iter().all(|of| of.is_string()) =>
+            {
                 Ok(format!("Trigger::Type(&[{}])", tags(&asked[1..])))
             }
             "damage" if on != "cast" && on != "end" => {
+                let hits = |key: &String| self.of.plays[key]["hits"].as_array().into_iter().flatten();
+                let dealt = |row: i64| {
+                    self.there.iter().any(|of| of.plays.iter().flat_map(hits).any(|hit| hit["damage"] == row))
+                };
+                if !numbers().any(dealt) {
+                    return Err(format!("{} with no press", text()));
+                }
                 let rows: Vec<String> = numbers().map(|row| row.to_string()).collect();
                 Ok(format!("Trigger::Deals(&[{}])", rows.join(", ")))
             }
@@ -1462,8 +1586,26 @@ impl<'a> Maker<'a> {
             }
             "not" => self.asked(&asked[1..], on, family).map(|of| format!("Trigger::Not(&{of})")).map_err(|_| text()),
             word @ ("any" | "all") => {
-                let parts: Result<Vec<String>, String> =
-                    asked[1..].iter().map(|part| self.asked(part.as_array().ok_or_else(text)?, on, family)).collect();
+                // Damage rows of the presses it names beside them add nothing.
+                let skills: Vec<i64> =
+                    asked[1..].iter().filter(|part| part[0] == "skill" && word == "any").flat_map(ids_in).collect();
+                let hits = |key: &String| self.of.plays[key]["hits"].as_array().into_iter().flatten();
+                let is_new = |part: &&Value| {
+                    let rows: Vec<i64> = ids_in(part).collect();
+                    let deals = |of: &&There| {
+                        of.plays.iter().flat_map(hits).any(|hit| rows.contains(&hit["damage"].as_i64().unwrap_or(0)))
+                    };
+                    let mut dealt = self.there.iter().filter(deals).peekable();
+                    part[0] != "damage"
+                        || skills.is_empty()
+                        || dealt.peek().is_none()
+                        || !dealt.all(|of| skills.contains(&of.skill))
+                };
+                let parts: Result<Vec<String>, String> = asked[1..]
+                    .iter()
+                    .filter(is_new)
+                    .map(|part| self.asked(part.as_array().ok_or_else(text)?, on, family))
+                    .collect();
                 parts.map(if word == "any" { any_of } else { all_of })
             }
             _ => Err(text()),
@@ -1482,12 +1624,13 @@ impl<'a> Maker<'a> {
     fn presses(&self, skill: i64) -> impl Iterator<Item = &str> {
         self.there.iter().filter(move |of| of.skill == skill).map(|of| of.name.as_str())
     }
+    // Less those of a skill that plays a montage of its own for the sequence, whose rates it has.
+    fn unrated(&self, skill: i64) -> impl Iterator<Item = &str> {
+        let is_rated = self.presses(skill).any(|press| self.rated.contains(press));
+        self.presses(skill).filter(move |_| !is_rated)
+    }
     fn actions(&self, of: BTreeSet<&str>) -> Option<String> {
-        let named: Vec<String> =
-            of.iter().filter(|press| !self.rated.contains(*press)).map(|press| format!("&super::{press}")).collect();
-        if named.is_empty() && !of.is_empty() {
-            return Some(NEVER_SO.into());
-        }
+        let named: Vec<String> = of.iter().map(|press| format!("&super::{press}")).collect();
         (!named.is_empty()).then(|| format!("Trigger::Action(&[{}])", named.join(", ")))
     }
 }

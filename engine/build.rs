@@ -716,7 +716,7 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         NAMED.lock().unwrap().extend(held.iter().flat_map(|piece| numbers(&piece.code)));
     }
     let (mut out, mut all, mut statics) = (String::new(), String::new(), Vec::new());
-    for Piece { name, code, unsaid } in made {
+    for Piece { name, code, unsaid, is_idle } in made {
         // What is held is one and the same by its place.
         let is_given = !pieces::NODES.iter().any(|(_, node)| *node == name);
         let is_static = alone || !kit.has(&name) && (unsaid.is_empty() || is_given);
@@ -725,7 +725,8 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         }
         writeln!(out, "pub {} {name}: Effect = Effect {{ {code} }};", if is_static { "static" } else { "const" })
             .unwrap();
-        writeln!(all, "({name:?}, {:?}, &{name}),", unsaid.join("; ")).unwrap();
+        let told = if is_idle { "nothing a fight counts".into() } else { unsaid.join("; ") };
+        writeln!(all, "({name:?}, {told:?}, &{name}),").unwrap();
         statics.extend(is_static.then_some(name));
     }
     let folder = if alone {

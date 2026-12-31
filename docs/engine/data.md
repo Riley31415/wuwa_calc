@@ -136,6 +136,11 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
 - what the last fight's end sets off (`fight ends`) is `at_start`, less what has run out or ends in combat. rows that tick only out of combat
   are told: what they leave goes by what she did before
 - what its own node answers of `works`, `needs` and `ends` is settled, and so is the fight being on. what a buff's `sleeps` says (`.works`) is left to it
+- a sequence's rate for a skill is asked with the piece's own state where that skill's montage has other rates under the state's tag (Roccia's S4). the
+  same rates with and without the tag (Hiyuki's S2) are raised either way. where the montage already has the sequence's rate, `pieces!` has none to say
+- `when` by a damage type the engine has no word for is told, never taken as any type
+- told apart: a row nothing in the data gives (`has no giver in the data`), a node nothing answers to, and a piece whose rows are all read and do
+  nothing a fight counts, which is whole (`pieces count` has these on a line of their own)
 - what has no word here is told (`unsaid`), and such a piece is a const for the kit to finish. a piece with nothing to do is whole only where
   a press or a montage asks for it, as they carry it then. a row that does nothing and that nothing goes by is left out, and so is what
   she takes and withstands (`HERS_TO_TAKE`)

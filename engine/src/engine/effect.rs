@@ -509,8 +509,9 @@ static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 const ID_BITS: u32 = 16;
 
 impl Effect {
+    // For good, whatever its row lasts where a play holds it.
     pub const fn worn(self) -> Effect {
-        Effect { worn: true, ..self }
+        Effect { worn: true, duration: BUFF.duration, ..self }
     }
     // Ticks off a field its owner has down, which a motion stop holds with them.
     pub const fn in_field(self) -> Effect {

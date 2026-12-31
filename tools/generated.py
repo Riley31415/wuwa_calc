@@ -435,6 +435,9 @@ class Effects:
         return [] if x == y else [(at, x, y)]
 
 
+# What the build says of a piece that is whole and empty, as its rows have only what no fight counts.
+IDLE = "nothing a fight counts"
+
 def held_pieces(kit):
     """Each sequence and inherent: its name, what its rows say that has no word, and what the kit's has otherwise."""
     of = kit["effects"]
@@ -445,12 +448,15 @@ def held_pieces(kit):
 
 
 def pieces(kits, what, ids, top):
-    tally, alone, by_kit, does = Counter(), Counter(), {}, Counter()
+    tally, alone, by_kit, idle = Counter(), Counter(), {}, Counter()
     for id, kit in kits.items():
         if ids and id not in ids: continue
         mine = by_kit[f"{kit['name']} ({id})"] = Counter()
         lines = []
         for name, unsaid, key, differs in held_pieces(kit):
+            if unsaid == IDLE:
+                idle[not differs] += 1
+                unsaid = ""
             state = "alike" if not differs else "not said" if unsaid else "otherwise"
             if unsaid and not differs: state = "alike, not said"
             mine[state] += 1
@@ -463,6 +469,7 @@ def pieces(kits, what, ids, top):
         if what == "list": print(f"## {kit['name']} ({id})\n" + "\n".join(lines) + "\n")
     if what == "count":
         print(len(by_kit), "kits:", dict(sum(by_kit.values(), Counter())))
+        print(f"{IDLE}: {idle[True] + idle[False]} of those said whole, {idle[False]} of them otherwise in the kit")
         print("\npieces it stops, pieces it alone stops")
         for cause, n in tally.most_common(top): print(f"{n:5} {alone[cause]:5}  {cause}")
         print()
