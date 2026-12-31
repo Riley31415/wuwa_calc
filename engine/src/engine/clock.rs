@@ -4,6 +4,7 @@ use super::facts::Facts;
 use super::fight::Fight;
 use super::layers::FIGHT;
 use super::room::keeps_room;
+use super::rules;
 use super::time::Time;
 
 // The real clock and the game's, which a time stop holds: spans [start, end) on the real one, in order, merged; the
@@ -29,9 +30,14 @@ struct Stop {
     until: i32,
 }
 impl Stop {
+    // Below 0 `since` lets every stop hold, but none before the frame it is the negative of.
+    #[inline(always)]
+    fn least(from: i32, since: i32) -> i32 {
+        if rules::HELD_SWAP_IN { from.max(-since) } else { from }
+    }
     // The frame from which it holds what is due then, where it does.
     fn holds(&self, who: usize, since: i32, now: i32, due: i32) -> Option<i32> {
-        let from = self.from.max(now);
+        let from = Stop::least(self.from.max(now), since);
         (self.who != who && self.from >= since && self.until > from && due > from).then_some(from)
     }
 }
@@ -174,10 +180,10 @@ impl Clock {
         others.map(|stop| stop.from + 1).fold(self.real, i32::max)
     }
     // The next stretch that holds what was out by `since`: another's stop, while none of their own stands.
-    fn next_hold(&self, who: usize, since: i32, from: i32) -> Option<(i32, i32)> {
+    pub(super) fn next_hold(&self, who: usize, since: i32, from: i32) -> Option<(i32, i32)> {
         let own = || self.motion_stops.iter().filter(|stop| stop.who == who);
         let others = || self.motion_stops.iter().filter(|stop| stop.who != who && stop.from >= since);
-        let mut start = from;
+        let mut start = Stop::least(from, since);
         loop {
             start = others().filter(|stop| stop.until > start).map(|stop| stop.from.max(start)).min()?;
             match own().find(|stop| stop.from <= start && start < stop.until) {
@@ -260,6 +266,11 @@ impl Clock {
         }
         held
     }
+}
+
+// Whoever holds the field is only held where a swap-in is.
+fn may_be_held(who: usize, presser: Option<usize>) -> bool {
+    rules::HELD_SWAP_IN || Some(who) != presser
 }
 
 #[derive(Clone)]
@@ -357,7 +368,7 @@ impl Fight {
             let tick = h.effect.tick.as_ref().unwrap();
             let owner = || tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
             let skip = if tick.field && motion_stop > 0 {
-                let held = owner().filter(|&owner| Some(owner) != self.presser);
+                let held = owner().filter(|&owner| may_be_held(owner, self.presser));
                 held.map_or(0, |owner| self.clock.held_within(owner, 0, real_from, real_from + to - from))
             } else {
                 0
@@ -425,7 +436,8 @@ impl Fight {
     }
     // Whoever left the field is no longer held, and neither are their buffs.
     fn pause_held(&mut self, from: i32, to: i32) {
-        for on in (0..self.team()).filter(|&on| Some(on) != self.presser) {
+        let presser = self.presser;
+        for on in (0..self.team()).filter(|&on| may_be_held(on, presser)) {
             if self.members[on].stands_at(self.clock.real) {
                 self.pools[on].pause(Time::frames(self.clock.held_within(on, 0, from, to)));
             }

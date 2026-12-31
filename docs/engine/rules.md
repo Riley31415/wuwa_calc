@@ -13,6 +13,7 @@ and S6R5 (2,661) and picked no other build:
 | `stamina` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
 | `swap-cooldown` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
 | `refusing-branches` | a branch of a button that gives nothing while it fits shuts what stands below it. only for kits with `by_table`, and not in the figure above: alone it stops rotations (# refusing branches) |
+| `held-swap-in` | whoever comes in under another's motion stop is held until it ends. not in the figure above: it moves a few teams (# a held swap-in) |
 | `fade` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
 
 - nothing waits by a rule of its own: every press is held until it is valid, an Outro for its bar like any other
@@ -30,6 +31,25 @@ rotations it stops are written anew, or the bit behind the branch is found to be
 - Lupa's Flaming Star 1 behind Foebreaker, with Jingran: a Basic pressed in the air gives nothing but after a perfect dodge or in Foebreaker's own state
 - later, not stopped: Baizhi's Basics wait for the window where her companion is not out, and Changli's True Sight: Conquest for the window or the end of what
   plays. both are what the game does. Jingran's held Basic moves both ways, by what plays before it, and was not followed to its branch
+
+# a held swap-in
+a motion stop pauses every other resonator, benched ones too, and nothing of coming in lifts it (`TimeController.StopInner`,
+`PawnTimeScaleComponent.AddPauseLock`, `RoleTeamComponent.GoBattle`). what `held-swap-in` plays of that:
+- the press is taken, as no skill or input asks for the pause, and what the cast itself does comes at once. what stands is
+  the member: the animation of that press, so its hits, its end, its own later stops and when the next one comes out of
+  it, and their fields and the buffs of theirs that pause
+- the first frame runs all the same: a mesh just enabled ticks once at full speed though the scale is 0
+  (`UeSkeletalTickManageComponent.EnableFirstFrame`, `ProxyTick`). so a stop that starts on frame 0, as nearly every
+  Intro's does, is up at once and lifts the hold (`TimeController.RecoverEntityInner`)
+- as their own stop ends with the other's still up they are held again, until that one ends (`TimeController.RemoveLock`,
+  `RefreshStopState`): the only way it holds an Intro with a stop of its own
+- `Fight::stand_held` puts off what is left of the press on the field as a hold starts
+- not played: whoever comes back while a move of theirs is still out was never disabled, so they have no such first frame,
+  and a stop on it would wait too. and a button pressed while they are held counts from the end of the hold
+
+on the site's teams it only moves those where Zhezhi leaves for Jinhsi inside the stop of Creation's Zenith, which outlasts that
+of Loong's Halo by 3 frames: the rest of the Intro and all behind it come that much later
+(`python tools/solves.py diff --features held-swap-in`). every other swap under a standing stop is into an Intro whose own lasts longer
 
 # what is switched on
 a feature that `default` names, for what a build may do without:

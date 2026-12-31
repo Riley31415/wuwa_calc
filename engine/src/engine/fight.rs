@@ -309,6 +309,8 @@ pub struct Fight {
     pub active: usize,
     pub on_field: Option<usize>,
     pub presser: Option<usize>,
+    // The frame up to which the press they are in has made up for being held.
+    pub(super) stood_until: i32,
     pub last_actor: Option<usize>,
     pub last_own: Option<usize>,
     pub break_cut: bool,
@@ -392,6 +394,7 @@ impl Fight {
             next_stand: NEVER,
             on_field: Some(0),
             no_swap_until: -NEVER,
+            stood_until: -NEVER,
             ..last
         }
     }
@@ -844,7 +847,7 @@ impl Fight {
             return self.at_handoff.push(self.timed(NEVER, does, self.who));
         }
         self.rows[self.row].later = true;
-        let timed = self.timed(self.cast_at + c.at, does, self.who);
+        let timed = self.timed_by_press(c.at, does);
         self.insert(Timed { row: Some(self.row), ..timed });
     }
     #[cold]
@@ -937,7 +940,11 @@ impl Fight {
         if self.is_beside() {
             return;
         }
-        self.schedule(self.tick_at.unwrap_or(self.cast_at) + frames, Due::Play(action.press(), Part::Whole), self.who);
+        let does = Due::Play(action.press(), Part::Whole);
+        self.insert(match self.tick_at {
+            Some(at) => self.timed(at + frames, does, self.who),
+            None => self.timed_by_press(frames, does),
+        });
     }
     // On whoever holds the field once the last press is done.
     pub fn queue_on_field(&mut self, action: &'static Action) {
@@ -1019,6 +1026,15 @@ impl Fight {
     }
     fn timed(&self, due: i32, does: Due, who: usize) -> Timed {
         let since = self.held_since(who);
+        Timed { due: self.held_to(who, since, due), does, who, row: None, since, by: Some(self.effect) }
+    }
+    // On a frame of the running press: held with it.
+    fn timed_by_press(&self, frame: i32, does: Due) -> Timed {
+        let (due, who) = (self.cast_at + frame, self.who);
+        if !rules::HELD_SWAP_IN || Some(who) != self.presser {
+            return self.timed(due, does, who);
+        }
+        let since = self.members[who].since;
         Timed { due: self.held_to(who, since, due), does, who, row: None, since, by: Some(self.effect) }
     }
     // A stop holds what was out as it started, and nothing of whoever holds the field.

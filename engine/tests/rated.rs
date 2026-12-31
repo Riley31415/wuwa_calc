@@ -6,6 +6,7 @@ use phrololab::engine::action::Made;
 use phrololab::engine::fight::Part;
 use phrololab::engine::fight::Played;
 use phrololab::engine::prelude::*;
+use phrololab::engine::rules;
 use phrololab::engine::trace::{Moment, Trace};
 use phrololab::engine::valid::Verdict;
 use phrololab::gear::{Weapons, weapon};
@@ -935,8 +936,8 @@ static PAST_THE_GATE: Action = Action {
     lacks: &[&GATE],
     ..ACTION
 };
-fn before_each_outro(stops: &'static Action, sequence: usize) -> Vec<Vec<Word>> {
-    let put_in = [stops.step(), PAST_THE_GATE.step()].map(|step| Step { timing: Timing::Instant, ..step });
+fn before_each_outro(presses: &[&'static Action], sequence: usize) -> Vec<Vec<Word>> {
+    let put_in: Vec<_> = presses.iter().map(|a| Step { timing: Timing::Instant, ..a.step() }).collect();
     let mut all = (SANHUA.rotations)(sequence);
     for word in all.iter_mut().flatten() {
         let Word::Steps(steps) = word else { continue };
@@ -946,10 +947,54 @@ fn before_each_outro(stops: &'static Action, sequence: usize) -> Vec<Vec<Word>> 
     }
     all
 }
-static IN_FULL: Loadout =
-    Loadout { rotations: |sequence| before_each_outro(&STOPS_IN_FULL, sequence), made: Made::new(), ..SANHUA };
-static DRAWN_OUT: Loadout =
-    Loadout { rotations: |sequence| before_each_outro(&STOPS_ON, sequence), made: Made::new(), ..SANHUA };
+static IN_FULL: Loadout = Loadout {
+    rotations: |sequence| before_each_outro(&[&STOPS_IN_FULL, &PAST_THE_GATE], sequence),
+    made: Made::new(),
+    ..SANHUA
+};
+static DRAWN_OUT: Loadout = Loadout {
+    rotations: |sequence| before_each_outro(&[&STOPS_ON, &PAST_THE_GATE], sequence),
+    made: Made::new(),
+    ..SANHUA
+};
+static STANDS_ON: Action = Action { timestop: None, motion_stop: Some((0, 150)), effect: BUFF, ..STOPS };
+static LEFT_UNDER: Loadout =
+    Loadout { rotations: |sequence| before_each_outro(&[&STANDS_ON], sequence), made: Made::new(), ..SANHUA };
+// An Intro has its first frame, or as many as its own stop stands for.
+#[test]
+fn whoever_comes_in_under_anothers_motion_stop_is_held_by_it_where_that_rule_is_on() {
+    let mut dice = Dice(0x14057b7ef767814f);
+    let [mut hits, mut presses] = [0; 2];
+    for _ in 0..1000 {
+        let mut team = any_listed(&mut dice);
+        let Some(at) = team.iter().position(|(of, _)| of.id == SANHUA.id) else { continue };
+        team[at].0 = &LEFT_UNDER;
+        let Ok(run) = (Fights { traced: true, ..Fights::default() }).run(&team) else { continue };
+        let fight = run.traced.unwrap();
+        let moments = &fight.trace.as_ref().unwrap().moments;
+        let first = |n: usize| moments.iter().find(|m| m.row == n).unwrap().real;
+        let stops = fight.rows.iter().enumerate().filter(|(_, row)| std::ptr::eq(row.press.action, &STANDS_ON));
+        for (nth, stop) in stops {
+            let until = stop.at + 150;
+            let mut own = fight.rows.iter().enumerate().skip(nth).filter(|(_, p)| p.who != stop.who && !p.triggered);
+            let Some((n, intro)) = own.find(|(_, p)| p.press.cast == Cast::Intro) else { continue };
+            let (came, runs) = (first(n), intro.press.motion_stop.1.max(1));
+            assert!((stop.at..until).contains(&came));
+            let held = if rules::HELD_SWAP_IN { (until - came - runs).max(0) } else { 0 };
+            for hit in moments.iter().filter(|m| m.row == n) {
+                let Part::Hit(shot) = hit.part else { continue };
+                let frame = intro.press.shots[shot].at;
+                let late = if frame > runs { held } else { 0 };
+                assert_eq!(hit.real - came, frame + late, "{} at {frame}, {runs} its own", intro.press.name);
+                hits += usize::from(late > 0);
+            }
+            let Some((next, _)) = own.next() else { continue };
+            assert!(first(next) >= came + held, "{} let go of early", intro.press.name);
+            presses += 1;
+        }
+    }
+    assert!(presses > 50 && (hits > 50) == rules::HELD_SWAP_IN, "{hits} hits held, {presses} presses");
+}
 // A watch takes what it looked at to run out once the stop it knows of is over. Another beside it puts that off.
 #[test]
 fn a_time_stop_that_changes_under_a_press_ends_the_answer_that_went_by_it() {

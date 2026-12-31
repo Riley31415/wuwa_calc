@@ -23,6 +23,7 @@ stamina = []
 swap-cooldown = []
 fade = []
 refusing-branches = []
+held-swap-in = []
 # Asks the button tables beside every pick, and counts where the two differ: `src/engine/shadow.rs`.
 shadow = []
 

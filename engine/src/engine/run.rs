@@ -386,6 +386,7 @@ impl Fight {
         let wait = if let Does::Wait(wait) = step.does { Some(wait) } else { p.action.waits.map(|waits| waits(self)) };
         let own = beside.is_none() && step.written();
         let mover = own && p.input != Input::None && (p.acts() || p.end_skill > 0);
+        let arrives = self.last_actor != Some(who);
         let opens = mover && self.opens(p, cast_at);
         if row == MAX_PRESSES {
             self.fail(|_| "the presses never run out".into());
@@ -419,7 +420,9 @@ impl Fight {
             cut: false,
             later: false,
         });
-        let since = self.held_since(who);
+        // The first frame of a swap-in runs whatever stands.
+        let is_held = rules::HELD_SWAP_IN && mover;
+        let since = if is_held { -(cast_at + i32::from(arrives)) } else { self.held_since(who) };
         let timed = |due, part| Timed { due, does: Due::Play(p, part), who, row: Some(row), since, by };
         if splits {
             for (n, shot) in p.shots.iter().enumerate() {
@@ -527,14 +530,18 @@ impl Fight {
         if p.cast == Cast::Intro {
             self.drop_unspawned(self.members[who].playing, cast_at);
         }
+        let frame = |at| {
+            if rules::HELD_SWAP_IN { self.held_to(who, self.members[who].since, cast_at + at) } else { cast_at + at }
+        };
+        let (ends_at, arrived_at) = (frame(if outro { p.field_frames } else { frames }), frame(p.arrival));
         let m = &mut self.members[who];
         let kept = m.chain_kept.take();
         if !outro || p.end_skill > 0 {
             m.last_press = Some(kept.or(m.last_press.filter(|_| p.action.keeps_chain)).unwrap_or(p));
             m.playing = Some(row);
-            m.ends_at = cast_at + if outro { p.field_frames } else { frames };
+            m.ends_at = ends_at;
             m.fades = outro;
-            m.transform_until = if p.arrival > 0 { cast_at + p.arrival } else { m.transform_until.min(cast_at) };
+            m.transform_until = if p.arrival > 0 { arrived_at } else { m.transform_until.min(cast_at) };
             self.moves(who, p, cast_at);
         }
         if p.swap > 0 {
@@ -623,10 +630,42 @@ impl Fight {
         let members = &self.members;
         self.clock.move_stops(|clock, who, until| to(clock, who, members[who].since, until))
     }
+    // Puts off what is left of the press on the field as another's stop starts to hold it: until when none does.
+    fn stand_held(&mut self) -> i32 {
+        let (now, Some(who)) = (self.clock.real, self.presser) else { return NEVER };
+        let m = &self.members[who];
+        if !self.clock.has_motion_stops() || m.ends_at <= now {
+            return NEVER;
+        }
+        let Some((from, until)) = self.clock.next_hold(who, m.since, now.max(self.stood_until)) else { return NEVER };
+        if from > now {
+            return from;
+        }
+        let by = until - now;
+        self.stood_until = until;
+        self.plays_to += by;
+        if self.no_swap_until > now {
+            self.no_swap_until += by;
+        }
+        let m = &mut self.members[who];
+        if let Some(moving) = &mut m.moved_by {
+            moving.cast_at += by;
+        }
+        if let Some(row) = m.playing {
+            self.rows[row].at += by;
+        }
+        if let Some(watch) = self.watch.as_mut().filter(|watch| watch.owner == who) {
+            watch.put_off(by);
+        }
+        self.changed |= Facts::ALWAYS;
+        self.stand();
+        until
+    }
     // Plays the clock on to where the last press ends, stopping early where anything is due.
     #[inline(always)]
     fn walk(&mut self) {
         while self.clock.real < self.plays_to && self.stop.is_none() {
+            let held = if rules::HELD_SWAP_IN { self.stand_held() } else { NEVER };
             let ticks = self.ticks_in();
             self.settle_watch(ticks);
             let from = self.clock.real;
@@ -639,7 +678,7 @@ impl Fight {
             let motion = clock.next_motion_after(from);
             let watched = self.watch.as_ref().map_or(NEVER, |w| w.strides_to(from));
             let to = if next < self.plays_to { from.max(next) } else { self.plays_to };
-            let to = to.min(clock.next_freeze_after(from)).min(motion).min(watched).min(from + ticks);
+            let to = to.min(clock.next_freeze_after(from)).min(motion).min(watched).min(held).min(from + ticks);
             let to = self.awaited.map_or(to, |a| to.min(from + self.quiet_for(a.who, None, ticks).max(1)));
             let thaw = to.min(from + clock.frozen_from(from));
             let stop = clock.motion_within(thaw, to);
@@ -778,6 +817,11 @@ impl Watch {
     }
     pub fn strides_to(&self, from: i32) -> i32 {
         if self.strides_to > from { self.strides_to } else { from + 1 }
+    }
+    // Its press comes that much later, and nothing seen ahead of it holds.
+    fn put_off(&mut self, by: i32) {
+        self.start += by;
+        (self.looked_at, self.ahead, self.looked, self.strides_to) = (Facts::UNTOLD, None, None, -1);
     }
     // The same watch, that asks before it goes on.
     pub(super) fn asking_afresh(&self) -> Watch {

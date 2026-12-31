@@ -36,6 +36,8 @@ pub mod rules {
     pub const FADE: bool = cfg!(feature = "fade");
     // A branch that gives nothing refuses the button.
     pub const REFUSING_BRANCHES: bool = cfg!(feature = "refusing-branches");
+    // Whoever comes in under another's motion stop is held by it.
+    pub const HELD_SWAP_IN: bool = cfg!(feature = "held-swap-in");
     // When to Tune Break is planned ahead.
     pub const BREAK_PLAN: bool = cfg!(feature = "break-plan");
 }

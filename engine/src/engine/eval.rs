@@ -5,6 +5,7 @@ use super::fight::{Due, Fight, Member, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
 use super::layers::{FIGHT, Payer};
+use super::rules;
 use super::stats::*;
 use std::ops::Range;
 
@@ -339,16 +340,27 @@ impl Fight {
         out.frames = own + past;
         let (a, b) = split_stop(press.timestop, own, own + past);
         if a + b > 0 {
-            self.clock.stop(self.active, start + press.timestop.0, a + b, &mut self.changed);
+            let from = self.press_frame(start, press.timestop.0);
+            let frames = self.press_frame(start, press.timestop.0 + a + b) - from;
+            self.clock.stop(self.active, from, frames, &mut self.changed);
             if self.wait_until > self.clock.game && start < self.plays_to {
                 self.plays_to = self.plays_to.max(self.clock.real_of(self.wait_until));
             }
         }
         let (a, b) = split_stop(press.motion_stop, own, own + past);
         if a + b > 0 {
-            let (who, from) = (self.active, start + press.motion_stop.0);
+            let (who, from) = (self.active, self.press_frame(start, press.motion_stop.0));
             self.change_motion(|clock| clock.stop_motion(who, from, a + b));
         }
+    }
+
+    // Where a frame of a press just cast comes on the clock.
+    #[inline(always)]
+    fn press_frame(&self, start: i32, frame: i32) -> i32 {
+        if !rules::HELD_SWAP_IN || self.triggered {
+            return start + frame;
+        }
+        self.held_to(self.active, self.members[self.active].since, start + frame)
     }
 
     fn begin(&mut self, part: Part) {

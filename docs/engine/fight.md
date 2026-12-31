@@ -426,7 +426,8 @@ and its row says which:
     would stand still too: nothing exports that mark, and it isn't modelled
   - a play asked for on the very frame a stop starts is held: Lupa's Set the Arena Ablaze by a teammate's Liberation, a
     leaver's own by the Intro. an animation of a held member's that starts later in the stop would stand still too, as
-    the pause is on them (`PawnTimeScaleComponent.AddPauseLock`): here it plays, as bullets do
+    the pause is on them (`PawnTimeScaleComponent.AddPauseLock`): here it plays, as bullets do. so does the press of
+    whoever comes in under it, unless `held-swap-in` is on (`docs/engine/rules.md` # a held swap-in)
 - a buff's own clock (a regen, a drain, a status, a stack timer) and its duration run on the game timer through a motion
   stop, whoever holds the buff, unless its row has `BDurationAffectedByBulletTime`: then it is
   `pauses: true`, and stands still while a motion stop holds its holder (`ActiveBuffInternal.OnTimeScaleChanged`:
