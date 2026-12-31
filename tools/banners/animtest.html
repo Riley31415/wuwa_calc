@@ -99,7 +99,7 @@ const $ = (id) => document.getElementById(id);
 const who = $("who"), backdrop = $("backdrop"), stage = $("stage"), plate = $("plate");
 const ids = Object.keys(sets);
 const dirOf = (id) => `./assets/webp/banners/${sets[id].skin ? "skins" : "animated"}/${id}`;
-const bannerOf = (id) => ids.includes(id) ? [`./assets/raw/banners/${sets[id].skin ? "skins" : "drip"}/${id}.webp`]
+const bannerOf = (id) => ids.includes(id) ? [`./assets/raw/banners/${sets[id].skin ? "alt" : "drip"}/${id}.webp`]
   : bannerLayers(Number(id));
 const art = /BANNER_ART = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);
 const label = (id) => names.has(id) ? `${id} ${names.get(id)}` : id;

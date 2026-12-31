@@ -47,7 +47,7 @@ ROVERS = {1309, 1406, 1501, 1604}
 def art_of(id_: int | str) -> Image.Image:
     source, static = ROOT / "assets" / "raw" / "banners", ROOT / "assets" / "webp" / "banners" / "static" / str(id_)
     name = "rover" if id_ in ROVERS else id_
-    for art in (source / folder / f"{name}.webp" for folder in ("drip", "alt", "skins")):
+    for art in (source / folder / f"{name}.webp" for folder in ("drip", "alt")):
         if art.exists():
             return Image.open(art).convert("RGB")
     backdrop, art = (Image.open(static / f"{layer}.webp") for layer in ("backdrop", "art"))

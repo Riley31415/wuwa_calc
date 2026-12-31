@@ -2,7 +2,7 @@
 How a resonator gets its art: the static banner, the animated set, and the tools that fetch and prepare both.
 
 # what the page shows
-- `assets/webp/banners/`, a folder per source, with `drip/`, `alt/` and `skins/` in `assets/raw/banners/`
+- `assets/webp/banners/`, a folder per source, with `drip/` and `alt/` in `assets/raw/banners/`
   ([assets.md](assets.md)):
   - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's, Amethyst's,
     Cairn's and the Waybreaker's have their name printed on
@@ -11,7 +11,6 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   - `static/<id>/`: the five standard resonators, who have no animated set: `art.webp`, their see-through convene art,
     laid over `backdrop.webp`, a convene backdrop, both the whole 1920×1080 screen (# sources)
   - `animated/<id>/`: the game's Spine set, with the `plate.webp` and `firstframe.webp` made for it (below)
-  - `skins/<id>.webp` in `raw/`: the outfit's share scene, which its plate and preview are cut from (# sources)
   - `skins/<id>/`: the same as `animated/<id>/`, made from an outfit's set. It plays only for a resonator with none in
     `animated/`, and on a team page only where no other member's banner would show (or they are the main DPS)
   - `preview/<id>@<scale>x.webp`: made for the resonators page (`web/src/resonators.ts`), which shows them at
@@ -69,7 +68,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   no per-character page; its card on the character list carries the one credit. The Rovers go by slug
   (`roveraero`, `roverelectro`, `roverspectro`, `roverhavoc`): wuwalab's ids for them are the other gender's
 - skins, from the client: the set is `convene/spine_skin/<folder>/` of the data export, and its banner the outfit's share
-  scene, `T_RoleSkinShare<name>` (`UiPhotograph/Image/SkinShare/`), 2560×1440 with no lettering, kept in `raw/`'s `skins/`. The
+  scene, `T_RoleSkinShare<name>` (`UiPhotograph/Image/SkinShare/`), 2560×1440 with no lettering, kept in `alt/`. The
   scene stands on a plain gradient, so its plate is that gradient (the data export's `docs/calc/banners.md` # Plates).
   Eleven outfits have both; only Sanhua's (1102) is used, the one resonator with an outfit's set and none of their own
 - the Waybreaker's drip art (7101) is the wiki's `Strider Mechsuit.png`, its official announcement, name printed on
@@ -95,7 +94,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - fetch with curl: Python's own certificate store rejects api.wuwalab.com
 
 # alt art
-Sanhua's preview is cut from her outfit's scene (`skins/`). The other 4-stars' are the pieces wuwalab shows, its hero files at
+1102 Sanhua's is her outfit's share scene (# sources). The other 4-stars' are the pieces wuwalab shows, its hero files at
 up to 1920 wide. The menu credits and links each one but the two official ones (`ART_BY`, `web/src/ui/sitemenu.ts`):
 
 | id | resonator | artist | original post |
@@ -136,7 +135,7 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 
 | id | resonator | static banner | animated set |
 |---|---|---|---|
-| 1102 | Sanhua | her outfit's share scene (`skins/`, # sources) | client `Sanhua`, in `skins/` |
+| 1102 | Sanhua | her outfit's share scene (`alt/`, # sources) | client `Sanhua`, in `skins/` |
 | 1104 | Lingyang | standard selector (# sources) | - |
 | 1105 | Zhezhi | wuwalab hero (`zhezhi`) | client `C_ZheZhi_01` |
 | 1107 | Carlotta | wuwalab hero (`carlotta`) | client `C_KeLaiTa_01` |
