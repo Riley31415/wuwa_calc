@@ -187,7 +187,6 @@ static SHADOWY_RAID: Action = Action {
 };
 
 static INHERENT_1: Effect = pieces::INHERENT_1;
-static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1_COOLDOWN: Effect = Effect { rows: rows(&[buff(1301600001)]), duration: B1301.cooldown(1301600001), ..BUFF };
 static S1: Effect = Effect {

@@ -421,7 +421,7 @@ impl<'a> Maker<'a> {
         let gated = self.gated(&family);
         for id in gated.iter().copied() {
             is_answered = true;
-            if self.is_idle(id) && !self.said.contains(&id) && !self.is_never_given(id, 6) {
+            if self.is_mute(id) && !self.said.contains(&id) && !self.is_never_given(id, 6) {
                 self.unread.insert(id);
             }
             let why = [
@@ -678,6 +678,12 @@ impl<'a> Maker<'a> {
             && !others()
                 .chain(pairs(self.of.passives))
                 .any(|(_, of)| goes_by(of) || !of["asMany"].is_null() && mentions(&of["takes"], &[id]))
+    }
+    // Idle, and the row doesn't say what it is there for: how much less she takes, or what her HP can't pass.
+    fn is_mute(&self, id: i64) -> bool {
+        let row = &self.of.buffs[id.to_string()];
+        let is_told = !row["attributes"].is_null() || row["given"][0] == LIFE;
+        self.is_idle(id) && (!is_told || self.has_tag(id))
     }
     fn with_montage_of(&self, family: &[i64]) -> BTreeSet<&'a str> {
         let is_ours = |asked: &Value| self.is_met(&Value::Array(vec![asked.clone()]), family) == Some(true);
@@ -1532,7 +1538,7 @@ impl<'a> Maker<'a> {
             self.seen.insert(given);
             let deed = format!("{id} gives {given}");
             let is_state = self.has_tag(given) || !of["seconds"].is_null() || !of["stacks"].is_null();
-            if self.is_idle(given) && is_state {
+            if self.is_mute(given) && is_state {
                 self.unread.insert(given);
             }
             if let Some(status) = status(given) {

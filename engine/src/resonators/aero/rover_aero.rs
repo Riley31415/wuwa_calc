@@ -85,7 +85,6 @@ static AEOLIAN_REALM: Effect = Effect {
     ..BUFF
 };
 
-static S1: Effect = pieces::S1;
 static S2_HEALS: Effect = Effect {
     rows: rows(&[buff(1406102002)]),
     sleeps: B1406.sleeps(1406102002),

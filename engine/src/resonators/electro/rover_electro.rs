@@ -158,7 +158,6 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = pieces::S1;
 static S3: Effect = Effect {
     name: "Electro Rover S3: Alchemy of Wonders",
     rows: rows(&[sequence(3)]),

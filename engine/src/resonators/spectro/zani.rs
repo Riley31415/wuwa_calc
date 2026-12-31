@@ -166,7 +166,6 @@ static SUNBURST: Effect = Effect {
     stats: &[B1507.line(150721030)],
     ..BUFF
 };
-static INHERENT_2: Effect = pieces::INHERENT_2;
 
 // The real count: Forte 2 only mirrors it, so every gain and spend writes both.
 static BLAZE: Effect = Effect {

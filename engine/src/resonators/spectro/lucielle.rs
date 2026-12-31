@@ -473,7 +473,6 @@ static S5: Effect = Effect {
 static S6: Effect = pieces::S6;
 
 static INHERENT_1: Effect = pieces::INHERENT_1;
-static INHERENT_2: Effect = pieces::INHERENT_2;
 static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1513, "1513701 AM_AirDash01")], ..AIR };
 pub static LUCIELLE_RESONATOR: Resonator = Resonator {
     effect: Effect {

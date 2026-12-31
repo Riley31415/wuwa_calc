@@ -419,7 +419,6 @@ static S3: Effect = Effect {
     when: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
     ..PIECE
 };
-static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Cartethyia S6: Freedom Found in Storm's Wake",
     rows: rows(&[buff(1409406001), buff(1409406021), buff(1409406022)]),
