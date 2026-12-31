@@ -691,7 +691,7 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         if Path::new("../data").join(&file).exists() { data(file) } else { Value::Null }
     };
     let (nodes, buffs, passives) = (of("nodes"), amplified(of("buffs")), of("passives"));
-    let (plays, tags, inputs) = (of("actions"), of("tags"), of("inputs"));
+    let (plays, bullets, tags, inputs) = (of("actions"), of("bullets"), of("tags"), of("inputs"));
     let of = pieces::Data {
         id,
         name,
@@ -699,6 +699,7 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         buffs: &buffs,
         passives: &passives,
         plays: &plays,
+        bullets: &bullets,
         tags: &tags,
         inputs: &inputs,
     };

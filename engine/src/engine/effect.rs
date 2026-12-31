@@ -142,12 +142,14 @@ holders! { own = Own, team = Team, enemy = Enemy, actor = Actor, next = Next, qt
 #[derive(Clone, Copy)]
 pub struct Change {
     pub when: Trigger,
+    // So many frames into the press it answers, asked as it answers: lost where the press is cut before.
+    pub at: i32,
     pub takes: &'static [Stacks],
     pub gives: &'static [Stacks],
     pub gains: &'static [(Kind, f64)],
     pub plays: &'static [&'static Action],
 }
-pub const CHANGE: Change = Change { when: Trigger::Always, takes: &[], gives: &[], gains: &[], plays: &[] };
+pub const CHANGE: Change = Change { when: Trigger::Always, at: 0, takes: &[], gives: &[], gains: &[], plays: &[] };
 
 #[derive(Clone, Copy)]
 pub struct Pay {

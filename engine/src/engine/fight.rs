@@ -92,6 +92,8 @@ impl fmt::Display for Reason {
 pub enum Due {
     Play(P, Part),
     Do(Hook),
+    // With whose it is: the fight's, or a layer's.
+    Change(&'static Change, usize),
     Qte,
 }
 // Something set to happen at a frame of the real clock.
@@ -797,12 +799,12 @@ impl Fight {
     }
 
     #[inline]
-    pub fn change(&mut self, changes: &[Change]) {
+    pub fn change(&mut self, changes: &'static [Change]) {
         if !changes.is_empty() {
             self.change_each(changes);
         }
     }
-    fn change_each(&mut self, changes: &[Change]) {
+    fn change_each(&mut self, changes: &'static [Change]) {
         for c in changes {
             let (here, beside) = self.layers_where(&c.when);
             if here {
@@ -815,7 +817,14 @@ impl Fight {
             }
         }
     }
-    fn change_by(&mut self, c: &Change) {
+    fn change_by(&mut self, c: &'static Change) {
+        if c.at == 0 {
+            return self.make(c);
+        }
+        let timed = self.timed(self.cast_at + c.at, Due::Change(c, self.layer), self.who);
+        self.insert(Timed { row: Some(self.row), ..timed });
+    }
+    pub(super) fn make(&mut self, c: &Change) {
         for &Stacks { effect, n, on } in c.takes {
             let on = self.holder(on);
             if n == 0 { self.revoke_on(on, effect) } else { self.remove_on(on, effect, n) }

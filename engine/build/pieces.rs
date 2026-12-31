@@ -15,6 +15,7 @@ pub struct Data<'a> {
     pub buffs: &'a Value,
     pub passives: &'a Value,
     pub plays: &'a Value,
+    pub bullets: &'a Value,
     pub tags: &'a Value,
     pub inputs: &'a Value,
 }
@@ -247,6 +248,8 @@ pub struct Maker<'a> {
     rated: BTreeSet<&'a str>,
     // What a piece takes or asks for as its own, by name.
     awaited: BTreeMap<i64, String>,
+    // A buff of a piece's, and another row that takes it.
+    takers: Vec<(i64, i64)>,
 }
 // By the table and the row of each, the rows it is held by and those it gives.
 type Answers = BTreeMap<(&'static str, i64), (Vec<i64>, Vec<i64>)>;
@@ -260,6 +263,8 @@ struct Roots {
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum At {
     Cast,
+    // On a frame of it.
+    Later(i64),
     // For as long as it plays.
     Along,
     End,
@@ -271,6 +276,8 @@ struct Giving {
     at: BTreeMap<At, BTreeSet<String>>,
     // What no word is for.
     later: BTreeSet<String>,
+    // The plays that pay for it themselves.
+    paid: BTreeSet<String>,
     unplayed: BTreeSet<String>,
 }
 // Whose piece it is: its name in the data and here, and the rows it has.
@@ -363,6 +370,7 @@ impl<'a> Maker<'a> {
             left: BTreeMap::new(),
             rated: BTreeSet::new(),
             awaited: BTreeMap::new(),
+            takers: Vec::new(),
         }
     }
     pub fn made(mut self) -> Vec<Piece> {
@@ -478,6 +486,13 @@ impl<'a> Maker<'a> {
             match plays.iter().find(|key| self.kit.names_play(key)) {
                 Some(key) => parts.unsaid.push(format!("the press that plays {key}")),
                 None => left.push(format!("skill {skill}: no press")),
+            }
+        }
+        for (id, of) in std::mem::take(&mut self.takers) {
+            if self.is_never_given(of, 6) {
+                self.leave(format!("{of} takes {id}"), "given by what no fight has");
+            } else if !self.written.contains(&format!("{of} takes {id}")) {
+                parts.unsaid.push(format!("{id} taken by {of}"));
             }
         }
         for (id, named) in std::mem::take(&mut self.awaited) {
@@ -684,8 +699,114 @@ impl<'a> Maker<'a> {
         of.iter().all(is_ours).then_some(true)
     }
     // The presses that give a row as they play, by when they do.
+    // Its frames count from the play the skill begins with, which each press that has it has to begin with too.
+    fn is_from_press(&self, key: &String) -> bool {
+        self.there.iter().filter(|of| of.plays.contains(key)).all(|of| {
+            let first = &of.plays[0];
+            self.of.plays[first]["starts"].is_null() && first.split(' ').next() == key.split(' ').next()
+        })
+    }
+    // What the plays of her presses take of a row, as its own changes.
+    fn taken(&mut self, id: i64, row: &Value, to: &mut Parts) {
+        let mut taken: BTreeMap<(&str, i64), BTreeSet<String>> = BTreeMap::new();
+        let mut unplayed = Vec::new();
+        for (key, play) in pairs(self.of.plays) {
+            let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.as_str());
+            let presses: BTreeSet<&str> = presses.collect();
+            let starts = play["starts"].as_i64().unwrap_or(0);
+            for (kind, one) in ["startRemoves", "removes", "endRemoves"]
+                .iter()
+                .flat_map(|kind| play["gives"][*kind].as_array().into_iter().flatten().map(move |one| (*kind, one)))
+                .filter(|(kind, one)| if *kind == "removes" { one[1] == id } else { **one == id || one[0] == id })
+            {
+                let is_plain = one.get(if kind == "removes" { 2 } else { 1 }).is_none();
+                let at = match (kind, one[0].as_i64()) {
+                    ("startRemoves", _) if starts == 0 => Some(("at_cast", 0)),
+                    ("endRemoves", _) => Some(("at_end", 0)),
+                    ("removes", Some(frame)) if self.is_from_press(key) => Some(("at_cast", frame)),
+                    _ => None,
+                };
+                if kind == "removes" && !row["stacks"].is_null() {
+                    to.unsaid.push(format!("how many {id} {key} takes"));
+                    continue;
+                }
+                if presses.is_empty() {
+                    unplayed.push(format!("{id} taken by {key}"));
+                    continue;
+                }
+                match at.filter(|_| is_plain && to.named.is_some()) {
+                    Some(at) => taken.entry(at).or_default().extend(presses.iter().map(|press| press.to_string())),
+                    None => to.unsaid.push(format!("{id} taken by {key}")),
+                }
+            }
+        }
+        unplayed.into_iter().for_each(|what| self.leave(what, "no press"));
+        let takes = |row: &Value| mentions(&row["takes"], &[id]) || mentions(&row["clears"], &[id]);
+        let takers = pairs(self.of.buffs).filter(|(of, row)| **of != id.to_string() && takes(row) && to.is_given);
+        let takers: Vec<(i64, &Value)> = takers.filter_map(|(of, row)| Some((of.parse().ok()?, row))).collect();
+        for (of, row) in takers {
+            let is_plain = pairs(row).all(|(field, _)| ["takes", "clears"].contains(&field.as_str()));
+            let mut unsaid = Vec::new();
+            let roots = self.roots(of, &[], 4, &mut unsaid);
+            let giving = self.giving(of, &[]);
+            let ats: Option<Vec<_>> = giving
+                .at
+                .into_iter()
+                .map(|(at, presses)| match at {
+                    At::Cast => Some((("at_cast", 0), presses)),
+                    At::Later(frame) => Some((("at_cast", frame), presses)),
+                    At::End => Some((("at_end", 0), presses)),
+                    _ => None,
+                })
+                .collect();
+            match ats.filter(|_| is_plain && unsaid.is_empty() && roots.answers.is_empty() && giving.later.is_empty()) {
+                Some(ats) => ats.into_iter().for_each(|(at, presses)| taken.entry(at).or_default().extend(presses)),
+                // Where the piece has the one that takes it, it is said there.
+                None => self.takers.push((id, of)),
+            }
+        }
+        let Some(named) = &to.named else { return };
+        let holder = Holder::Own.word(row["team"] == true);
+        for ((side, frame), presses) in taken {
+            let Some(presses) = self.actions(presses.iter().map(String::as_str).collect()) else { continue };
+            let later = if frame > 0 { format!("at: {frame}, ") } else { String::new() };
+            let code = format!("Change {{ when: {presses}{WHEN_ENDS}{later}takes: &[{holder}(&{named})], ..CHANGE }}");
+            to.changes.push((side, code, None));
+        }
+    }
+    // Whether a play has all a row does from that frame on among its own gains, or a form of it that a press has.
+    // `None` where neither has, though it gains of the same: the row is there in place of those.
+    fn is_paid(&self, id: i64, key: &str, from: i64) -> Option<bool> {
+        let row = &self.of.buffs[id.to_string()];
+        let is_plain = |(field, of): (&String, &Value)| match field.as_str() {
+            "stats" => of.as_array().is_some_and(Vec::is_empty),
+            "on" => of == "tick",
+            "gains" | "seconds" | "period" | "ticksAtOnce" | "waking" | "works" | "needs" => true,
+            _ => false,
+        };
+        let gains = row["gains"].as_array().filter(|_| pairs(row).all(is_plain));
+        let Some(gains) = gains else { return Some(false) };
+        let has = |play: &Value, gain: &Value, is_as_much: bool| {
+            let of = play["effects"][gain[0].as_str().unwrap_or_default()].as_array().into_iter().flatten();
+            of.filter(|at| at[0].as_i64() >= Some(from)).any(|at| !is_as_much || at[1] == gain[1])
+        };
+        let named = |key: &str| key.split(' ').take(2).collect::<Vec<_>>().join(" ");
+        let forms = pairs(self.of.plays).filter(|(of, _)| {
+            of.as_str() == key || named(of) == named(key) && self.there.iter().any(|press| press.plays.contains(of))
+        });
+        let mut forms = forms.map(|(_, play)| play);
+        if forms.any(|play| gains.iter().all(|gain| has(play, gain, true))) {
+            return Some(true);
+        }
+        (!gains.iter().any(|gain| has(&self.of.plays[key], gain, false))).then_some(false)
+    }
+    // The bullets that give a row to whoever is near or hit.
+    fn shot(&self, id: i64) -> impl Iterator<Item = &'a String> {
+        pairs(self.of.bullets).filter(move |(_, of)| mentions(&of["gives"], &[id])).map(|(bullet, _)| bullet)
+    }
     fn giving(&self, id: i64, family: &[i64]) -> Giving {
         let mut out = Giving::default();
+        out.later.extend(self.shot(id).map(|bullet| format!("{id} by bullet {bullet}")));
         for (key, play) in pairs(self.of.plays) {
             let gives = &play["gives"];
             if !mentions(gives, &[id]) && !mentions(&play["hits"], &[id]) {
@@ -699,6 +820,7 @@ impl<'a> Maker<'a> {
                 continue;
             }
             let starts = play["starts"].as_i64().unwrap_or(0);
+            let is_from_press = self.is_from_press(key);
             let mut add = |at: Option<At>, what: String| match at {
                 Some(at) => out.at.entry(at).or_default().extend(presses.iter().map(|press| press.to_string())),
                 None => {
@@ -717,7 +839,26 @@ impl<'a> Maker<'a> {
             }
             for of in gives["at"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
                 let is_plain = of.get(2).is_none() || self.is_met(&of[2], family) == Some(true);
-                add((is_plain && of[0] == 0 && starts == 0).then_some(At::Cast), format!("at {}", of[0]));
+                // The press has it with its own.
+                if let Some(from) = of[0].as_i64().filter(|from| *from > 0) {
+                    match self.is_paid(id, key, from) {
+                        Some(true) => {
+                            out.paid.insert(key.clone());
+                            continue;
+                        }
+                        Some(false) => (),
+                        None => {
+                            add(None, "in place of a gain".into());
+                            continue;
+                        }
+                    }
+                }
+                let at = match of[0].as_i64() {
+                    Some(0) if starts == 0 => Some(At::Cast),
+                    Some(frame) if frame > 0 && is_from_press => Some(At::Later(frame)),
+                    _ => None,
+                };
+                add(at.filter(|_| is_plain), format!("at {}", of[0]));
             }
             let hits: Vec<&Value> = play["hits"].as_array().into_iter().flatten().collect();
             for hit in hits.iter().filter(|hit| mentions(&hit["gives"], &[id])) {
@@ -734,7 +875,9 @@ impl<'a> Maker<'a> {
     // What answers with a row, through those that only lead to it: rows and passives by their table, and the rows plays give.
     fn roots(&self, id: i64, family: &[i64], deep: u8, unsaid: &mut Vec<String>) -> Roots {
         let mut roots = Roots::default();
-        if pairs(self.of.plays).any(|(_, play)| mentions(&play["gives"], &[id]) || mentions(&play["hits"], &[id])) {
+        if pairs(self.of.plays).any(|(_, play)| mentions(&play["gives"], &[id]) || mentions(&play["hits"], &[id]))
+            || self.shot(id).next().is_some()
+        {
             roots.played.insert(id);
         }
         let gives = |row: &Value| mentions(&row["gives"], &[id]);
@@ -849,12 +992,21 @@ impl<'a> Maker<'a> {
         let gives = |row: &Value| GIVING.iter().chain(&["passives", "also"]).any(|field| mentions(&row[*field], &[id]));
         let mut plays = pairs(self.of.plays).map(|(_, play)| play);
         let is_there = rows.map(|(_, row)| row).any(gives)
-            || plays.any(|play| mentions(&play["gives"], &[id]) || mentions(&play["hits"], &[id]));
+            || plays.any(|play| mentions(&play["gives"], &[id]) || mentions(&play["hits"], &[id]))
+            || self.shot(id).next().is_some();
         if is_there { format!("what gives {id}") } else { format!("{id} has no giver in the data") }
     }
     // What plays give as `of`, which is or leads to `id`.
     fn by_plays(&mut self, of: i64, id: i64, part: &str, name: &str, family: &[i64], to: &mut Parts) {
         let (root, giving) = (of, self.giving(of, family));
+        if !giving.paid.is_empty() && giving.at.is_empty() && giving.later.is_empty() {
+            return self.leave(id, "its press pays it");
+        }
+        // What the kit has it as can be more than this one row.
+        let is_later = giving.at.keys().any(|at| matches!(at, At::Later(_)));
+        if is_later && !self.alone && self.standing(&[format!("buff({id})")]).is_some() {
+            return self.leave(id, "the kit's own");
+        }
         if giving.at.is_empty() || !giving.later.is_empty() {
             // This piece gives it already, and a play no press has does too.
             if !self.seen.insert(id) && giving.at.is_empty() && giving.later.is_empty() {
@@ -911,6 +1063,9 @@ impl<'a> Maker<'a> {
             let asked: Vec<Value> = ["press".into()].into_iter().chain(presses.into_iter().map(Value::from)).collect();
             let gift = match at {
                 At::Cast => serde_json::json!({ "on": "cast", "when": [asked], "gives": [id] }),
+                At::Later(frame) => {
+                    serde_json::json!({ "on": "cast", "at": frame, "when": [asked], "gives": [id] })
+                }
                 At::End => serde_json::json!({ "on": "end", "when": [asked], "gives": [id] }),
                 At::Hit(row, to_target) => {
                     let mut gift =
@@ -1070,6 +1225,7 @@ impl<'a> Maker<'a> {
         if sleeps {
             to.changes[before..].iter_mut().for_each(|(.., row)| *row = Some(id));
         }
+        self.taken(id, row, to);
         if let Some(named) = to.named.clone() {
             self.spill(id, row, &named, &node, to);
         }
@@ -1176,7 +1332,12 @@ impl<'a> Maker<'a> {
         if side == "tick" {
             to.ticks.push(id);
         }
-        to.changes.extend(acts.iter().map(|act| (side, act.code(&when), None)));
+        let later = row["at"].as_i64().map_or(String::new(), |frame| format!("at: {frame}, "));
+        if !later.is_empty() && !acts.iter().all(|act| act.asks.is_empty()) {
+            to.unsaid.push(format!("what {id} needs on frame {}", row["at"]));
+        }
+        let code = |act: &Act| act.code(&when).replacen(WHEN_ENDS, &format!("{WHEN_ENDS}{later}"), 1);
+        to.changes.extend(acts.iter().map(|act| (side, code(act), None)));
     }
     // What is left as a fight starts of what the last one's end sets off: whatever has a time has run out.
     fn before(&mut self, id: i64, row: &Value, node: &Node, deep: u8, acts: &mut Vec<Act>, unsaid: &mut Vec<String>) {

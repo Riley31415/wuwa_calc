@@ -123,15 +123,21 @@ macro_rules! puts_up {
         })
     };
 }
-static MADE_UP: [Weapons; 6] = [
+static LATER: Effect = LAPSES;
+static MADE_UP: [Weapons; 7] = [
     LazyLock::new(|| weapon(Rarity::Limited, 21010074, [PIECE; 5])),
     puts_up!(CONSTANT),
     puts_up!(STEADY),
     puts_up!(ASKED),
     puts_up!(STEADY_STACKS),
     puts_up!(ASKED_STACKS),
+    LazyLock::new(|| {
+        const WORN: Effect = Effect { at_cast: &[Change { at: 20, gives: &[own(&LATER)], ..CHANGE }], ..PIECE };
+        weapon(Rarity::Limited, 21010074, [WORN; 5])
+    }),
 ];
-static WEAPONS: [&Weapons; 6] = [&MADE_UP[0], &MADE_UP[1], &MADE_UP[2], &MADE_UP[3], &MADE_UP[4], &MADE_UP[5]];
+static WEAPONS: [&Weapons; 7] =
+    [&MADE_UP[0], &MADE_UP[1], &MADE_UP[2], &MADE_UP[3], &MADE_UP[4], &MADE_UP[5], &MADE_UP[6]];
 fn armed(team: &[Build], weapons: &'static [&'static Weapons], weapon: usize, refinement: usize) -> Vec<Build> {
     let (of, pick) = team[0];
     let of: &Loadout = Box::leak(Box::new(Loadout { weapons, made: Made::new(), ..*of }));
@@ -149,12 +155,13 @@ fn gear_that_comes_and_goes_pays_the_same_however_it_is_summed() {
         let Ok(runs) = builds.iter().map(|build| Fights::default().run(build)).collect::<Result<Vec<_>, _>>() else {
             continue;
         };
-        let [none, constant, steady, asked, steady_stacks, asked_stacks] = std::array::from_fn(|at| runs[at].damage());
+        let [none, constant, steady, asked, steady_stacks, asked_stacks, later] =
+            std::array::from_fn(|at| runs[at].damage());
         let near = |a: f64, b: f64| assert!((a / b - 1.0).abs() < 1e-6, "{a} against {b}: {}", of.id);
         near(constant, asked);
         near(steady, asked);
         near(steady_stacks, asked_stacks);
-        assert!(none < asked && asked <= asked_stacks);
+        assert!(none < asked && asked <= asked_stacks && none < later);
         played += 1;
         let mut fought = Fought::default();
         builds.iter().for_each(|build| fought.expect(build));
@@ -235,6 +242,45 @@ fn a_motion_stop_holds_a_buff_that_pauses_as_long_as_the_bullets_shot_under_it()
         let _ = run_team(&armed(&any_team(&mut dice), &PROBED, 0, 0), false);
     }
     assert!(HELD_BACK.get() > 50, "{} bullets", HELD_BACK.get());
+}
+
+static ON_ITS_FRAME: Effect = BUFF;
+// Of each side: made on its frame, and lost to a cut before it.
+thread_local!(static AT_ITS_END: Cell<[usize; 2]> = const { Cell::new([0; 2]) });
+thread_local!(static LAST_CAST: Cell<usize> = const { Cell::new(0) });
+fn finds_what_its_frame_made(f: &mut Fight) {
+    let ran = f.clock.real - f.cast_at;
+    if LAST_CAST.get() != f.row || ran == 20 {
+        return;
+    }
+    let is_made = f.stacks_of(&ON_ITS_FRAME) > 0;
+    assert_eq!(is_made, ran > 20, "{}: {} ran {ran}", f.name(f.who), f.press.name);
+    let mut seen = AT_ITS_END.get();
+    seen[usize::from(!is_made)] += 1;
+    AT_ITS_END.set(seen);
+}
+static MAKER: Weapons = LazyLock::new(|| {
+    const MAKES: Effect = Effect {
+        on_cast: Some(|f| {
+            f.revoke(&ON_ITS_FRAME);
+            // One that ended by itself still makes it, in the middle of this one.
+            let is_alone = f.rows[..f.row].iter().all(|last| last.cut || f.cast_at - last.at > 20);
+            LAST_CAST.set(if is_alone { f.row } else { usize::MAX });
+        }),
+        at_cast: &[Change { at: 20, gives: &[own(&ON_ITS_FRAME)], ..CHANGE }],
+        on_end: Some(finds_what_its_frame_made),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [MAKES; 5])
+});
+static MAKERS: [&Weapons; 1] = [&MAKER];
+#[test]
+fn a_change_on_a_frame_of_its_press_is_made_there_or_lost_to_the_cut() {
+    let mut dice = Dice(0x8e9d5a1f3c7b2461);
+    for _ in 0..200 {
+        let _ = run_team(&armed(&any_team(&mut dice), &MAKERS, 0, 0), false);
+    }
+    assert!(AT_ITS_END.get().iter().all(|&n| n > 50), "{:?} presses", AT_ITS_END.get());
 }
 
 // 8.4 frames, for 100.8: the 13th tick would come 8.4 past the 12th, which is the last.
