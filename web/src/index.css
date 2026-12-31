@@ -343,8 +343,8 @@ body:has(> .topnav) { --navh: 76px; }
 .sitemenu h3:first-child { margin-top: 4px; }
 .sitemenu h3::after, .tcopt-name::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .sitemenu p { margin: 0 0 6px; }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.setting label { flex: 1; font-size: 15px; cursor: pointer; }
+.setting { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.setting label { min-width: 9.5em; font-size: 15px; cursor: pointer; }
 .sitemenu p.disclaimer { margin: 16px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-dim); text-align: center; }
 .kofi { display: inline-block; min-height: 26px; margin-left: 4px; vertical-align: middle; }
 /* over the widget's own styles, most of them `!important` */
@@ -1639,13 +1639,14 @@ main.stack { padding: 0 12px; }
 .regionbar .rtabs { width: 100%; box-sizing: border-box; height: 31px; margin: 0; }
 .regionbar .rtab { padding: 0; font-size: min(12px, 3.5cqw); }
 .regionbanners { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 13px; }
-/* 2 or 3 columns once they fit in the middle 80% */
+/* at four across a banner may be a little narrower than its picture */
 @container (min-width: 917px) {
   .region { --cols: 2; }
   .regionbar .rtabs { width: max-content; }
   .regionbar .rtab { padding: 0 15px; font-size: 13px; }
 }
-@container (min-width: 1383px) { .region { --cols: 3; } }
+@container (min-width: 1106px) { .region { --cols: 3; } }
+@container (min-width: 1383px) { .region { --cols: 4; } }
 
 .backdrop {
   position: fixed;
