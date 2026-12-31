@@ -372,6 +372,8 @@ pub struct Shot {
     pub at: i32,
     pub commit: i32,
     pub mv: f64,
+    // The game's row its damage is by; 0 for one the kit made.
+    pub damage: u64,
     pub gives: Bars,
     pub word: u32,
     pub scaling: Scaling,
@@ -668,6 +670,7 @@ impl Press {
             .iter()
             .map(|h| Shot {
                 scaling: a.scaling.or(h.scaling),
+                damage: h.damage,
                 ..shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), tags(&BULLET, h))
             })
             .collect();

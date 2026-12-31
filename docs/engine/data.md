@@ -120,7 +120,7 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
 `pieces!(<id>)` in a kit file (`docs/resonators.md` # sequences and inherents made from the data) brings in `OUT_DIR/pieces/<id>.rs`, which
 `build/pieces.rs` makes of `nodes/`, `buffs/`, `passives/`, `actions/`, `tags/` and `inputs/`:
 - a piece is the rows its node names, the rates of its sequence (`"S3"`), and the rows that work, or that a play gives, only with one of its
-  own (`works`, `node`). such a row is said where the resonator is born with it, where a skill gives it as it starts, or where every skill
+  own (`works` or `needs`, `node`). such a row is said where the resonator is born with it, where a skill gives it as it starts, or where every skill
   it pays on holds it from its first frame to its last, which is as good as always. one given at a later frame has no word
 - a row's stats are its pay, `when` a `Trigger` and `on` the side it is asked on: `cast` is `at_cast`, `hit` `after_hit`, `end` `at_end`. a
   `cooldown` is a buff of its own that the change gives and asks not to be held. what it gives is the kit's effect of that row, else one
@@ -128,7 +128,13 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
   effect are given once
 - a row of a node that another of its rows gives for a time (Jiyan's second inherent) is not worn: the game puts it on as she is made, so it
   is over before a fight
-- `when` by a skill is the kit's presses of that skill, by damage rows the presses that deal those and no others
+- `when` by a skill is the kit's presses of that skill
+- a row that is only given with one of its own (`needs`), and that an effect of the kit names, is the kit's to give: said by both it would be
+  given twice. a piece names in `rows` what it is made of and wears, never a buff it gives, or the presses would take that as always held
+- a state asked for that has no word counts as one she is not in: what wants it does nothing, what wants it gone is as if it did not ask
+- `when` by damage rows is `Trigger::Deals`. a teammate's cast or hit (`by`) is `at_every_cast` or `at_every_hit`, a `tick` is `Fire::Change`
+- what the last fight's end sets off (`fight ends`) is `at_start`, less what has run out or ends in combat. rows that tick only out of combat
+  are told: what they leave goes by what she did before
 - what its own node answers of `works`, `needs` and `ends` is settled, and so is the fight being on. what a buff's `sleeps` says (`.works`) is left to it
 - what has no word here is told (`unsaid`), and such a piece is a const for the kit to finish. a piece with nothing to do is whole only where
   a press or a montage asks for it, as they carry it then. a row that does nothing and that nothing goes by is left out, and so is what

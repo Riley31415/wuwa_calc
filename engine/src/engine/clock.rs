@@ -217,6 +217,7 @@ impl Fight {
                 let who = tick.owner.map_or(self.who, |r| self.member_of(r));
                 match tick.fire {
                     Fire::Play(action) => self.queue_on(who, action),
+                    Fire::Change(changes) => self.change(changes),
                     Fire::Do(hook) => self.do_as(who, hook),
                     Fire::Now(hook) => hook(self),
                 }

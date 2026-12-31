@@ -391,6 +391,7 @@ static SNARE_FINALITY: Effect = Effect {
     pays: &[Pay { when: Trigger::Held(&CHISA_RESONATOR.effect), stats: &[B1508.line(1508956002)], ..PAY }],
     ..BUFF
 };
+static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Chisa S6: Thus, Hope is Rekindled with the Rising Dawn",
     rows: rows(&[buff(1508956001)]),

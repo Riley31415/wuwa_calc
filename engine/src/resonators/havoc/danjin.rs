@@ -104,17 +104,7 @@ static INHERENT_1: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Danjin S1: Crimson Heart of Justice",
-    rows: rows(&[buff(1602310501)]),
-    after_hit: &[Change {
-        when: Trigger::All(&[Trigger::Enemy(&INCINERATING_WILL), Trigger::Not(&Trigger::Held(&S1_GAP))]),
-        gives: &[own(&S1_STACKS), own(&S1_GAP)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S1_GAP: Effect = Effect { rows: rows(&[buff(1602310501)]), duration: B1602.cooldown(1602310501), ..BUFF };
+static S1: Effect = pieces::S1;
 static S1_STACKS: Effect = Effect { name: "Danjin S1: Crimson Heart of Justice", ..B1602.buff(1602310502) };
 static S2: Effect = Effect {
     name: "Danjin S2: Dusted Mirror",

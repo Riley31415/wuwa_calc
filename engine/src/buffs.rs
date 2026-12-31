@@ -4,6 +4,8 @@ use crate::engine::prelude::*;
 #[derive(Clone, Copy)]
 pub struct Row {
     stats: Option<&'static [StatLine]>,
+    // Whatever its stacks.
+    once: bool,
     // Each by a share of all of it, whatever its source.
     raises: &'static [StatLine],
     lasts: Time,
@@ -38,7 +40,7 @@ impl Table {
         }
         panic!("data/ has no such buff")
     }
-    // Its stats are paid for each stack where it has more than one.
+    // Its stats are paid for each stack where it has more than one, unless the row pays once.
     pub const fn buff(self, id: u64) -> Effect {
         let (id, row) = self.at(id);
         Effect {
@@ -47,7 +49,7 @@ impl Table {
             duration: Duration::Time(row.lasts),
             expires_by: row.expires_by,
             stats: row.pays(),
-            per_stack: row.stacks > 1,
+            per_stack: row.stacks > 1 && !row.once,
             lost_on_swap: row.lost_on_swap,
             sleeps: row.sleeps,
             ..BUFF

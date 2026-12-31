@@ -196,11 +196,7 @@ static REEL_IN_THE_BIG_ONE: Action = Action {
                 f.apply(&WATCH_DRAIN, restored as i32 - 1);
             }
         }),
-        converts: &[
-            per_er(0.5, 80.0, (CritRate, ANY)),
-            per_er(0.75, 120.0, (DmgBonus, SPECTRO)),
-            Convert { when: Trigger::Held(&S6), by: Some(&S6), ..per_er(3.125, 500.0, (CritDmg, ANY)) },
-        ],
+        converts: &[per_er(0.5, 80.0, (CritRate, ANY)), per_er(0.75, 120.0, (DmgBonus, SPECTRO))],
         ..BUFF
     },
     ..LUCIELLE_ACTION

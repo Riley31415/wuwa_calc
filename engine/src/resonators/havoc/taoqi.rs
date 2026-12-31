@@ -109,7 +109,8 @@ static S2: Effect = Effect {
     when: Trigger::Action(&[&UNMOVABLE]),
     ..buffs!(B1601, 1601906011, 1601906012).worn()
 };
-static S4: Effect = Effect { name: "Taoqi S4: Heavylifting Duty", ..PIECE };
+static S3: Effect = pieces::S3;
+static S4: Effect = pieces::S4;
 const TIMED_COUNTERS: Trigger = Trigger::Action(&[&TIMED_COUNTERS1, &TIMED_COUNTERS2, &TIMED_COUNTERS3]);
 static S5: Effect = Effect {
     name: "Taoqi S5: Benevolent Guardian",

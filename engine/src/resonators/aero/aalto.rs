@@ -185,7 +185,7 @@ static INHERENT_1: Effect = Effect {
     after_hit: &[Change { when: PERFECT_SHOT, gives: &[own(&PERFECT_PERFORMANCE_CD)], ..CHANGE }],
     ..B1403.buff(1403907001).worn()
 };
-static INHERENT_2: Effect = Effect { name: "Inherent: Mid-game Break", ..PIECE };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S2: Effect =
     Effect { name: "Aalto S2: Mistweaver's Debut", when: Trigger::Held(&MIST_AVATAR), ..B1403.buff(1403901011).worn() };

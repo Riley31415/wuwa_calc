@@ -13,8 +13,8 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit
 - the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
-  the engine first: a buff given or taken at a later frame of a play, or for a part of it; a trigger on what a hit inflicts, on a tag that comes or
-  goes, on a bar's level or on a kill; a passive about another's hits; a buff that ticks and gives as it does. a node with nothing of its own but a tag
+  the engine first: a buff given or taken at a later frame of a play, or for a part of it; a trigger on a tag that comes or
+  goes, or on a bar's level. a node with nothing of its own but a tag
   that only an ability's code reads has nothing to be made from
 - a sequence whose presses play a montage of its own, with damage rows of its own, while the kit multiplies the one before it: Lupa's S4, Jinhsi's
   second inherent, Xiangli Yao's S6, Aero Rover's S5 and S6, Cartethyia's S3, Zani's S5, Cantarella's S3 and Phrolova's S2. the press wants the

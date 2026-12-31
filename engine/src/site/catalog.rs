@@ -41,8 +41,21 @@ impl Given {
             return;
         }
         self.seen.push(effect);
-        let hooks: [&'static [Change]; 6] =
-            [effect.at_start, effect.at_cast, effect.grants, effect.at_hit, effect.after_hit, effect.at_end];
+        let ticks = match effect.tick.map(|tick| tick.fire) {
+            Some(crate::engine::prelude::Fire::Change(changes)) => changes,
+            _ => &[],
+        };
+        let hooks: [&'static [Change]; 9] = [
+            effect.at_start,
+            effect.at_cast,
+            effect.grants,
+            effect.at_hit,
+            effect.after_hit,
+            effect.at_end,
+            effect.at_every_cast,
+            effect.at_every_hit,
+            ticks,
+        ];
         for change in hooks.into_iter().flatten() {
             for given in change.gives {
                 self.names.insert(given.effect.name);

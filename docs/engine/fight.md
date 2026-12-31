@@ -193,10 +193,10 @@ held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one
 | side | data | function | runs |
 | --- | --- | --- | --- |
 | start of combat | `at_start` | `on_start` | once, as it is worn |
-| cast, everybody's effects | | `every_cast` | first, on or off field |
+| cast, everybody's effects | `at_every_cast` | `every_cast` | first, on or off field |
 | cast | `at_cast` | `on_cast` | the press's own, then what the caster, the team and the enemy hold |
 | hit | `at_hit` | `on_hit` | the press's own and the bullet's, then what those three hold |
-| hit, everybody's effects | | `every_hit` | after those |
+| hit, everybody's effects | `at_every_hit` | `every_hit` | after those |
 | hit, once it has put up all it does | `grants` that ask what was inflicted | | after those |
 | past the damage | `after_hit` | `on_after_hit` | on a hit that has a motion value |
 | end | `at_end`, then `lost_at_end` | `on_end` | where the press stops |
@@ -248,6 +248,9 @@ held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one
     it by then
 - the hooks of a cast, a hit or an end run for what was held before the press's own hooks ran: what those put up is not
   asked on the same side. `every_cast` and `every_hit` are, as the hooks before leave each member's effects
+- a change on anybody's cast or hit (`at_every_cast`, `at_every_hit`) gives to `own` its holder and to `actor` whoever pressed. a tick makes
+  changes of its own as data too (`Fire::Change`)
+- `Trigger::Deals` asks by the game's damage row, as its own data does: a hit the kit made (`mv` by hand) has none and is never met by it
 - `lost_at_cast` and `lost_on_swap` take an effect off ahead of its own cast hooks, and those still run. what ends an
   effect ends it asleep too (# asleep)
 

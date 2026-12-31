@@ -224,7 +224,7 @@ static S3: Effect = Effect {
     sleeps: SLEEPLESS,
     ..B1410.buff(1410010330).worn()
 };
-static S4: Effect = Effect { name: "Iuno S4: Rainy Season Dwell in My Eyes", ..PIECE };
+static S4: Effect = pieces::S4;
 const FULLNESS: Trigger = Trigger::Action(&[&ABSOLUTE_FULLNESS]);
 static S6: Effect = Effect {
     name: "Iuno S6: I Am the Constant in the Chaos",

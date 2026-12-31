@@ -252,7 +252,7 @@ static S2: Effect = Effect {
     }],
     ..B1206.buff(1206999021).worn()
 };
-static S4: Effect = Effect { name: "Brant S4: To Freedom I Sing", ..PIECE };
+static S4: Effect = pieces::S4;
 const ASHES_S6_PLAY: Play = play(M1206, "1206203 AM_Skill_DS01_End 共鸣6");
 const ASHES_BLAST_PLAY: Play = Play { hits: &[ASHES_S6_PLAY.hits[3]], ..ASHES_S6_PLAY };
 static ASHES_BLAST: Action = Action {

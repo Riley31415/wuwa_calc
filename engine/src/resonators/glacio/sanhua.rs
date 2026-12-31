@@ -122,6 +122,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
+static S1: Effect = pieces::S1;
 static S2: Effect = pieces::S2;
 static S3: Effect =
     Effect { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..B1102.buff(1102903001).worn() };

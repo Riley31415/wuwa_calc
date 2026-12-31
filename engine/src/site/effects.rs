@@ -58,6 +58,14 @@ impl<'a> Effects<'a> {
                 let apart = actions.iter().filter(|a| !self.presses.iter().any(|(_, p)| p.is(a)));
                 presses(&|p| actions.iter().any(|a| p.is(a))).chain(apart.map(|a| a.press().name.clone())).collect()
             }
+            // Where a press has one of its hits by them, all are.
+            Trigger::Deals(rows) => {
+                let deals = |p: P, by: bool| p.shots.iter().any(|s| s.mv > 0.0 && rows.contains(&s.damage) == by);
+                if self.presses.iter().any(|(_, p)| deals(p, true) && deals(p, false)) {
+                    return None;
+                }
+                presses(&|p| deals(p, true)).collect()
+            }
             Trigger::SwapOut => presses(&|p| p.swap_out).chain(others(&|cast| cast == Cast::Outro)).collect(),
             Trigger::Not(part) => {
                 let met = self.met_by(part)?;
@@ -81,6 +89,13 @@ impl<'a> Effects<'a> {
                 let p = action.press();
                 let nth = if n < 0 { p.shots.len() as i32 + n } else { n };
                 json!({ "hit": [item(p, self.r).unwrap_or(&p.name), nth] })
+            }
+            Trigger::Deals(rows) => {
+                let nth =
+                    |p: P| p.shots.iter().enumerate().filter(|(_, s)| rows.contains(&s.damage)).map(|(nth, _)| nth);
+                let hits =
+                    self.presses.iter().flat_map(|(name, p)| nth(p).map(move |nth| json!({ "hit": [name, nth] })));
+                json!({ "any": hits.collect::<Value>() })
             }
             Trigger::Type(tags) => json!({ "type": tags.iter().map(|&tag| tag_text(tag)).collect::<Value>() }),
             Trigger::Inflicts(of) => json!({ "inflicts": refs(self, of) }),
@@ -145,6 +160,7 @@ impl<'a> Effects<'a> {
         };
         let fires = match of.fire {
             Fire::Play(action) => json!({ "plays": item(action.press(), self.r).unwrap_or(&action.press().name) }),
+            Fire::Change(of) => self.changes(of),
             Fire::Do(_) | Fire::Now(_) => json!("fn"),
         };
         json!({
@@ -203,6 +219,8 @@ impl<'a> Effects<'a> {
             "at_hit": self.changes(e.at_hit),
             "after_hit": self.changes(e.after_hit),
             "at_end": self.changes(e.at_end),
+            "at_every_cast": self.changes(e.at_every_cast),
+            "at_every_hit": self.changes(e.at_every_hit),
             "converts": converts(self),
         });
         let more = json!({
@@ -257,6 +275,7 @@ fn holder(of: Holder) -> &'static str {
         Holder::Enemy => "enemy",
         Holder::Next => "next",
         Holder::Qte => "qte",
+        Holder::Actor => "actor",
         Holder::QteTeam => "qte team",
     }
 }

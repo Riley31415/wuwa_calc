@@ -27,6 +27,8 @@ pub struct Hit {
     pub at: i32,
     pub commit: i32,
     pub mv: f64,
+    // The game's row its damage is by.
+    pub damage: u64,
     pub element: Tag,
     pub kind: Tag,
     pub subtype: Tag,

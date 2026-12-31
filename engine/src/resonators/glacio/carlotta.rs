@@ -227,6 +227,7 @@ static MATRIX: Effect = Effect {
     stats: matrix_stats!(B1107.line(9102000101).1),
     ..PIECE
 };
+static S6: Effect = pieces::S6;
 pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Carlotta",

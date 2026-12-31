@@ -231,7 +231,7 @@ static FLOW_FIELD: Effect = Effect {
 //     ],
 //     ..BUFF
 // };
-static INHERENT_1: Effect = Effect { name: "Inherent: Harmonic Range", ..PIECE };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = pieces::S1;

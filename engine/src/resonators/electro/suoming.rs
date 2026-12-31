@@ -204,16 +204,7 @@ static ALIGNED_SEALS: Effect = Effect {
     ..BUFF
 };
 static SEAL_LOCK: Effect = Effect { rows: rows(&[buff(1312010027)]), duration: B1312.lasts(1312010027), ..BUFF };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Sunken Seal, Forged Lock",
-    rows: rows(&[buff(1312010027)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&MIASMA_LOCK, &ENGRAVED_HEART_HOLD]),
-        gives: &[own(&SEAL_LOCK)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static CANOPY_RUMBLE: Effect = Effect { name: "Suoming: Outro", ..B1312.buff(2002205402) };
 static CANOPY_RUMBLE_SKILL: Effect =

@@ -322,7 +322,7 @@ static S3: Effect = Effect {
 };
 static S4: Effect = pieces::S4;
 
-static INHERENT_1: Effect = pieces::INHERENT_1;
+static INHERENT_1: Effect = Effect { after_hit: &[], ..pieces::INHERENT_1 };
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static SUISUI_RESONATOR: Resonator = Resonator {

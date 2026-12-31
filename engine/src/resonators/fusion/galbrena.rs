@@ -270,6 +270,7 @@ static HELLFIRE_WINDOW: Effect = Effect {
 
 static S1: Effect = pieces::S1;
 static S2: Effect = pieces::S2;
+static S3: Effect = pieces::S3;
 static S4: Effect = Effect {
     name: "Galbrena S4: Carry Forth This Fading Spark",
     rows: rows(&[buff(1208003441), passive(1208003441)]),

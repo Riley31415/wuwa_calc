@@ -21,6 +21,8 @@ pub enum Trigger {
     // Its nth bullet, 0 the first and -1 the last.
     Bullet(&'static Action, i32),
     Type(&'static [Tag]),
+    // A hit whose damage is by one of these rows of the game's.
+    Deals(&'static [u64]),
     // Its own holder put one of these on somebody in this action, or anybody did.
     Inflicts(&'static [E]),
     Applied(&'static [E]),
@@ -61,6 +63,7 @@ impl Trigger {
         match self {
             Trigger::Always | Trigger::Never | Trigger::Stacks(_) => true,
             Trigger::Cast(_) | Trigger::Action(_) | Trigger::Bullet(..) | Trigger::Type(_) | Trigger::SwapOut => false,
+            Trigger::Deals(_) => false,
             Trigger::Inflicts(_) | Trigger::Applied(_) | Trigger::Inflicting(_) | Trigger::If(_) => false,
             Trigger::Held(_) | Trigger::Team(_) | Trigger::Enemy(_) | Trigger::Active | Trigger::Works(_) => false,
             Trigger::Not(_) | Trigger::All(_) | Trigger::Any(_) => false,
@@ -74,6 +77,7 @@ impl Trigger {
             Trigger::Action(actions) => actions.iter().any(|a| f.runs(a)),
             Trigger::Bullet(action, n) => f.runs(action) && f.on_bullet(n),
             Trigger::Type(tags) => tags.iter().any(|&t| f.is_type(t)),
+            Trigger::Deals(rows) => f.hit().is_some_and(|hit| rows.contains(&hit.damage)),
             Trigger::Inflicts(effects) => effects.iter().any(|g| f.applied_by(g, f.who) > 0),
             Trigger::Applied(effects) => effects.iter().any(|g| f.applied(g) > 0),
             Trigger::Held(g) => f.is_held(g),
@@ -96,6 +100,8 @@ pub enum Holder {
     Own,
     Team,
     Enemy,
+    // Whoever is on the field, for a change on anybody's cast or hit.
+    Actor,
     // The resonator whose Intro comes next: as they press it, or as their Intro's QTE lands, which can be the team's.
     Next,
     Qte,
@@ -129,7 +135,7 @@ macro_rules! holders {
         $(pub const fn $name(effect: E) -> Stacks { Stacks { effect, n: 0, on: Holder::$holder } })*
     };
 }
-holders! { own = Own, team = Team, enemy = Enemy, next = Next, qte = Qte, qte_team = QteTeam }
+holders! { own = Own, team = Team, enemy = Enemy, actor = Actor, next = Next, qte = Qte, qte_team = QteTeam }
 
 // Runs in this order: taken, given, gained, played.
 #[derive(Clone, Copy)]
@@ -202,6 +208,8 @@ impl Convert {
 #[derive(Clone, Copy)]
 pub enum Fire {
     Play(&'static Action),
+    // In the middle of the tick, as its holder.
+    Change(&'static [Change]),
     // As a moment of its own, or in the middle of the tick.
     Do(Hook),
     Now(Hook),
@@ -380,6 +388,9 @@ pub struct Effect {
     pub at_hit: &'static [Change],
     pub after_hit: &'static [Change],
     pub at_end: &'static [Change],
+    // On anybody's cast or hit, as `every_cast` and `every_hit` are.
+    pub at_every_cast: &'static [Change],
+    pub at_every_hit: &'static [Change],
     pub on_start: Option<Hook>,
     pub on_cast: Option<Hook>,
     pub on_hit: Option<Hook>,
@@ -429,6 +440,8 @@ pub const BUFF: Effect = Effect {
     at_hit: &[],
     after_hit: &[],
     at_end: &[],
+    at_every_cast: &[],
+    at_every_hit: &[],
     on_start: None,
     on_cast: None,
     on_hit: None,
@@ -528,7 +541,7 @@ impl Effect {
             && (!own_stats || self.when.is_steady())
             && self.pays.iter().all(|pay| pay.when.is_steady());
         let bits = [
-            (phase::EVERY_CAST, self.every_cast.is_some()),
+            (phase::EVERY_CAST, self.every_cast.is_some() || !self.at_every_cast.is_empty()),
             (
                 phase::CAST,
                 self.on_cast.is_some()
@@ -538,7 +551,7 @@ impl Effect {
                     || !self.grants.is_empty(),
             ),
             (phase::HIT, self.on_hit.is_some() || !self.at_hit.is_empty()),
-            (phase::EVERY_HIT, self.every_hit.is_some()),
+            (phase::EVERY_HIT, self.every_hit.is_some() || !self.at_every_hit.is_empty()),
             (phase::INFLICT, self.grants.iter().any(|g| g.when.inflicts())),
             (phase::CONSTANT, own_stats && self.constant()),
             (phase::APPLY, pays && !is_steady),
@@ -585,33 +598,31 @@ impl Effect {
         f.change(self.at_start);
     }
     pub fn run(&'static self, f: &mut Fight, at: u32) {
-        let (hook, changes) = match at {
-            phase::EVERY_CAST => (self.every_cast, &[][..]),
-            phase::CAST => (self.on_cast, self.at_cast),
-            phase::HIT => (self.on_hit, self.at_hit),
-            phase::EVERY_HIT => (self.every_hit, &[][..]),
-            phase::DEALT => (self.on_after_hit, self.after_hit),
-            phase::END => (self.on_end, self.at_end),
-            _ => (None, &[][..]),
-        };
-        if at == phase::CAST {
-            self.end(f, at);
-        }
-        if let Some(hook) = hook {
-            hook(f);
-        }
-        f.change(changes);
-        if at == phase::CAST {
-            self.grant(f, false);
-            if !f.hits_as_cast() {
-                self.grant(f, true);
+        let act = |f: &mut Fight, hook: Option<fn(&mut Fight)>, changes| {
+            if let Some(hook) = hook {
+                hook(f);
             }
-        }
-        if at == phase::INFLICT {
-            self.grant(f, true);
-        }
-        if at == phase::END {
-            self.end(f, at);
+            f.change(changes);
+        };
+        match at {
+            phase::EVERY_CAST => act(f, self.every_cast, self.at_every_cast),
+            phase::CAST => {
+                self.end(f, at);
+                act(f, self.on_cast, self.at_cast);
+                self.grant(f, false);
+                if !f.hits_as_cast() {
+                    self.grant(f, true);
+                }
+            }
+            phase::HIT => act(f, self.on_hit, self.at_hit),
+            phase::EVERY_HIT => act(f, self.every_hit, self.at_every_hit),
+            phase::DEALT => act(f, self.on_after_hit, self.after_hit),
+            phase::INFLICT => self.grant(f, true),
+            phase::END => {
+                act(f, self.on_end, self.at_end);
+                self.end(f, at);
+            }
+            _ => (),
         }
     }
     // All of it that still runs asleep.

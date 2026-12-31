@@ -129,6 +129,8 @@ fn slots(e: &Effect) -> Vec<String> {
         ("at_hit", !e.at_hit.is_empty()),
         ("after_hit", !e.after_hit.is_empty()),
         ("at_end", !e.at_end.is_empty()),
+        ("at_every_cast", !e.at_every_cast.is_empty()),
+        ("at_every_hit", !e.at_every_hit.is_empty()),
         ("on_start", e.on_start.is_some()),
         ("on_cast", e.on_cast.is_some()),
         ("on_hit", e.on_hit.is_some()),

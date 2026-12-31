@@ -172,19 +172,10 @@ static LYNAE_OUTRO: Effect = Effect {
 static SPECTRAL_ANALYSIS_TBB: Effect = Effect { name: "Lynae: Visual Impact", ..B1509.buff(1509002003) };
 
 static INHERENT_1: Effect = pieces::INHERENT_1;
-static ADAPTIVE_OPTICS: Effect = Effect { name: "Inherent: Adaptive Optics", ..B1509.buff(1509002401) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: \"Adaptive Optics: Everyday Applications\"",
-    rows: rows(&[buff(1509002402)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&TIME_TO_SHOW_SOME_COLORS]),
-        gives: &[own(&ADAPTIVE_OPTICS)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = pieces::S1;
+static S2: Effect = pieces::S2;
 static S3: Effect = pieces::S3;
 static COLOR_OF_SOUL: Effect = Effect {
     name: "Lynae S6: Color of Soul",

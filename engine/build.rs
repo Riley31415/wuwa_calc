@@ -88,7 +88,8 @@ fn play(name: &str, m: &Value) -> String {
             format!("element: {}, kind: {}, subtype: {}", tag(&h["element"]), tag(&h["type"]), tag(&h["subtype"]));
         let scaling = variant("Scaling", &h["scaling"], "None");
         let mv = number(h.get("mv"));
-        format!("Hit {{ at: {at}, commit: {commit}, mv: {mv}, {tags}, scaling: {scaling}, gives: {gives} }}")
+        let damage = h["damage"].as_i64().unwrap_or(0);
+        format!("Hit {{ at: {at}, commit: {commit}, mv: {mv}, damage: {damage}, {tags}, scaling: {scaling}, gives: {gives} }}")
     }));
     let on_cast = list(pairs(&m["onCast"]).map(|(name, v)| {
         let kind = kind(name).unwrap_or_else(|| panic!("onCast {name}"));
@@ -298,10 +299,12 @@ fn buff(name: &str, v: &Value) -> String {
         let of = s[0].as_str().unwrap();
         format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
     };
-    let stats = v["stats"].as_array().map(|stats| list(stats.iter().map(line)));
+    let is_once = v["once"].is_object();
+    let stats = if is_once { &v["once"]["stats"] } else { &v["stats"] };
+    let stats = stats.as_array().map(|stats| list(stats.iter().map(line)));
     let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
-        "({}, Row {{ stats: {stats}, raises: {}, lasts: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
+        "({}, Row {{ stats: {stats}, once: {is_once}, raises: {}, lasts: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
          ticks_at_once: {}, cooldown: {}, extends: {}, sleeps: {} }})",
         row_id(name),
         list(v["raises"].as_array().into_iter().flatten().map(line)),

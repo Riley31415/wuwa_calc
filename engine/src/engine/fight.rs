@@ -787,6 +787,7 @@ impl Fight {
             Holder::Own => self.who,
             Holder::Team => self.team(),
             Holder::Enemy => self.enemy(),
+            Holder::Actor => self.active,
             _ => unreachable!("a buff on its way to the next resonator can't be taken"),
         }
     }

@@ -173,7 +173,7 @@ static INHERENT_1: Effect = Effect {
 };
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
-static S1: Effect = Effect { name: "Verina S1: Moment of Emergence", ..PIECE };
+static S1: Effect = pieces::S1;
 static S1_HEALS: Effect = Effect {
     rows: rows(&[buff(1503901002)]),
     sleeps: B1503.sleeps(1503901002),

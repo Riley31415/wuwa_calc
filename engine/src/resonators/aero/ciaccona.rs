@@ -225,6 +225,7 @@ static INHERENT_1: Effect = pieces::INHERENT_1;
 // };
 
 static WHERE_WIND_SINGS: Effect = Effect { name: "Ciaccona S1: Where Wind Sings", ..B1407.buff(1407000031) };
+static INHERENT_2: Effect = pieces::INHERENT_2;
 static S2: Effect = pieces::S2;
 static S3: Effect = Effect {
     name: "Ciaccona S3: Starlit Improv",
