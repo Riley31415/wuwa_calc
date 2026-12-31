@@ -1638,12 +1638,14 @@ main.stack { padding: 0 12px; }
 .region h2 { margin: 0 0 8px; color: var(--text-dim); font-size: 15px; line-height: 22px; font-weight: 650; }
 .regionbar { margin-bottom: 18px; }
 .regionbar .rtabs { width: 100%; box-sizing: border-box; height: 31px; margin: 0; }
-.regionbar .rtab { padding: 0; font-size: min(12px, 3.5cqw); }
+.regionbar .rtab { gap: 6px; padding: 0; font-size: min(12px, 3.5cqw); }
+/* no room for seven words on a phone: the icon alone, its word for screen readers */
+@container (width < 553px) { .regionbar .rtab span { position: absolute; clip-path: inset(50%); } }
 .regionbanners { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 13px; }
 @container (min-width: 553px) {
   .region { --cols: 2; --bannerw: 270px; }
   .regionbar .rtabs { width: max-content; }
-  .regionbar .rtab { padding: 0 15px; font-size: 13px; }
+  .regionbar .rtab { padding: 0 11px; font-size: 13px; }
 }
 @container (width < 836px) { .banner.unreleased { display: none; } }
 @container (min-width: 836px) { .region { --cols: 3; } }

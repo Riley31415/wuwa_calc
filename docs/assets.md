@@ -10,6 +10,7 @@ published. `assets/spine-webgl.min.js`, the Spine runtime, is published beside t
 | `resonators/<id>.webp`, `weapons/`, `echoes/` | 80 px icons, shown at 20 to 36 | the 256 px ones in `raw/` |
 | `resonators/80/`, `resonators/160/` | the tier list's portraits, at 1x and 2x | by hand |
 | `sonatas/<id>.webp` | 76 px icons | by hand |
+| `elements/<name>.webp` | the attributes' icons, without the empty rim of the game's `T_IconElement*` (`IconElement128`) | `raw/elements/` |
 | `peebs/<id>.webp` | the peeb icons, as large as their originals | `raw/peebs/` |
 | `gifs/` | the loading and error animations as WebP. two stay `.gif`: `phrolova-syndrome`, twice the size as WebP, and `phrolova-cooking-upscale`, for link embeds | `raw/gifs/` |
 | `banners/animated/`, `static/`, `preview/` | [banners.md](banners.md) | [banners.md](banners.md) |

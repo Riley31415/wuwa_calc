@@ -24,6 +24,12 @@ def same_size(source: Path, to: Path) -> None:
     Image.open(source).convert("RGBA").save(to, quality=90, method=6)
 
 
+def element(source: Path, to: Path) -> None:
+    image = Image.open(source).convert("RGBA")
+    rim = image.width // 8
+    image.crop((rim, rim, image.width - rim, image.height - rim)).save(to, lossless=True, method=6)
+
+
 def animation(source: Path, to: Path) -> None:
     gif = Image.open(source)
     frames, durations = [], []
@@ -40,7 +46,7 @@ def still_banners() -> list[Path]:
 
 
 FOLDERS: dict[str, Callable[[Path, Path], None]] = {
-    "resonators": icon, "weapons": icon, "echoes": icon, "peebs": same_size, "gifs": animation,
+    "resonators": icon, "weapons": icon, "echoes": icon, "peebs": same_size, "elements": element, "gifs": animation,
 }
 
 Job = tuple[Callable[[Path, Path], None], Path, Path]

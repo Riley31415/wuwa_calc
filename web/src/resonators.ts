@@ -78,6 +78,9 @@ function listing(view: string): string {
   return `<section class="region">${grid(resonators.filter((r) => r.element === attribute))}</section>`;
 }
 
+const iconed = (view: string): string => (!ATTRIBUTES.has(view) ? view
+  : `<img src="./assets/webp/elements/${view.toLowerCase()}.webp" alt="" width="18" height="18"><span>${view}</span>`);
+
 const VIEW_KEY = "wuwa.resonatorview";
 const VIEWS = ["Region", ...ATTRIBUTES.keys()];
 const kept = sessionStorage.getItem(VIEW_KEY) ?? "";
@@ -103,7 +106,7 @@ function list(view: string): void {
 }
 main.innerHTML = `<div class="regions">
   <div class="region regionbar"><div class="rtabs" role="tablist">
-    ${tabButtons("view", VIEWS.map((v) => [v, v] as const), first)}</div></div>
+    ${tabButtons("view", VIEWS.map((v) => [v, iconed(v)] as const), first)}</div></div>
   <div id="listing"></div></div>`;
 list(first);
 document.addEventListener("click", (e) => {
