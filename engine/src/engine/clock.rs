@@ -68,9 +68,7 @@ impl Clock {
     pub fn next_freeze_after(&self, from: i32) -> i32 {
         self.live(from).iter().find(|(start, _)| *start > from).map_or(NEVER, |(start, _)| *start)
     }
-    // One stop at a time: a new one cuts what is left of the last.
     pub(super) fn stop(&mut self, who: usize, from: i32, frames: i32, changed: &mut Facts) {
-        self.stops.iter_mut().for_each(|stop| stop.until = stop.until.min(from));
         self.stops.push(Stop { who, from, until: from + frames });
         self.settle_stops(changed);
     }

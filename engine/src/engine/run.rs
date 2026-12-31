@@ -367,6 +367,10 @@ impl Fight {
         let m = &mut self.members[self.active];
         m.fades = m.ends_at > real;
         m.swap_ready_at = if arrived { -NEVER } else { real + SWAP_COOLDOWN.due() };
+        // Whoever's skill is ready to end is gone at once, and it with them.
+        if !m.fades {
+            self.clock.resume(self.active, &mut self.changed);
+        }
     }
     fn cooldown(&self, who: usize, p: P, now: i32) -> Option<Wait> {
         let cd = self.spent(who, p, now).filter(|cd| cd.charges == 0)?;
