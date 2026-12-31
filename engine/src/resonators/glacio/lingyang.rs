@@ -187,7 +187,6 @@ static DISMOUNT: Action = Action {
     cast: Cast::Jump,
     node: Node::Forte,
     holds: &[&STRIDING_LION],
-    end_position: Grounded,
     end_skill: Some(20),
     anim_priority: &[(0, 9)],
     cast_priority: 8,

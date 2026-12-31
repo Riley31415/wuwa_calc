@@ -7,6 +7,7 @@ pub mod eval;
 pub mod fight;
 pub mod frames;
 pub mod gauges;
+pub mod height;
 pub mod layers;
 pub mod mechanics;
 pub mod resonator;

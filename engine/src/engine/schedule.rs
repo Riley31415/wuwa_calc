@@ -1,5 +1,6 @@
 use super::action::P;
 use super::fight::Fight;
+use super::height::{NOWHERE, Stance};
 use super::rotation::{Chain, Chains, Does, Found, Rotation, Seat, Step, slot};
 use super::rules;
 use super::stats::*;
@@ -303,15 +304,15 @@ impl<'a> Schedule<'a> {
 impl Fight {
     // The press a swap in would open on, or none where they are still on the field.
     pub(super) fn swap_in_now(&self, who: usize) -> Option<P> {
-        self.swap_in(who, self.stand_of(who).or(Position::Grounded))
+        self.swap_in(who, self.stand_of(who).position.or(Position::Grounded))
     }
     // How someone stands as they come in: as whoever left does, or as they last did where that one's skill plays on.
-    pub(super) fn stand_of(&self, who: usize) -> Position {
+    pub(super) fn stand_of(&self, who: usize) -> Stance {
         let at = self.free_at();
-        let Some(from) = self.last_actor.filter(|_| !self.in_start) else { return Position::Any };
+        let Some(from) = self.last_actor.filter(|_| !self.in_start) else { return NOWHERE };
         let left = &self.members[from];
         let jumps = left.playing.is_some_and(|row| self.rows[row].press.cast == Cast::Jump);
         let plays_on = !jumps && (left.fades || left.ends_at > at);
-        self.members[if plays_on { who } else { from }].stand(at)
+        self.members[if plays_on { who } else { from }].stance_at(at)
     }
 }

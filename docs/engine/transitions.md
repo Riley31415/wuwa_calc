@@ -131,10 +131,16 @@ in the air or on the ground is the game's movement mode, frame by frame, not an 
 `CharacterUnifiedStateComponent.OnCharacterMovementModeChanged`: walking is the ground, falling and flying the air). the
 next press asks it on the frame it comes out, so a move cut before it lifts leaves them on the ground, and one cut
 before it lands leaves them in the air
-- `Press::stand(from, frame)`: pressed on the ground, they are up in the play's `air` spans and down outside them;
-  pressed in the air, down from its `lands` on. a span that reaches the end of the skill has not come down by then. a
-  play with neither changes nothing, and an Intro starts on the ground. `Fight::set_clock` moves `Member::position`
-  along as the clock goes past such a frame
+- `Moving::stance(frame)` (`height.rs`): pressed on the ground, they are up in the play's `air` spans and down outside
+  them; pressed in the air, down from the frame their height is used up. a play with neither changes nothing, and an
+  Intro starts on the ground. `Fight::set_clock` moves `Member::position` along as the clock goes past such a frame
+- every member has a height and a speed upwards, set at each cut and carried into the next press. a play's `fall` is how
+  it moves them from wherever it was pressed, so the landing is worked out once, as it is cast. a jump, a dodge in the
+  air and a called echo take the body's own (`Resonator::flight`). the speed carried in counts while gravity alone has
+  them. what is in the air to the end of its skill falls from there
+- a play that brings them to a height of its own (`bound`) lands on the data's `lands`, whatever the height
+- a loop that waits for the ground (`touches`) ends when they get there: what its press lets out from then on comes as
+  much sooner or later (`Press::touching`)
 - the next press and the cut are settled together (`next_standing()`): what is written next is looked up as they stand
   at the timing. where it, or a summon before it, asks the other stand, it is looked up again on each later frame they
   leave the ground or touch it on, and the first it can be cast at is the earliest the cut may be. Electro Rover's
@@ -146,7 +152,9 @@ before it lands leaves them in the air
   that one does. behind one whose skill plays on they stand as they did when they last left: **C#**
   `RoleTeamComponent.OnChangeRole` tells `RoleInheritComponent.StateInherit` whether the leaver's main skill still goes
   on (`!IsMainSkillReadyEnd`), and if so `CharacterMoveComponent.OnStateInherit` passes on no movement mode
-  (`TagInherit`). an Outro with no animation moves nobody: the press before it plays on, and may land them
+  (`TagInherit`). the game goes on to place them, which the fight does not follow: `RefreshPosition` has them fall from
+  100 cm under a leaver in the air, and walk beside one on the ground. an Outro with no animation moves nobody: the
+  press before it plays on, and may land them
 
 # cuts
 a rotation writes each press's intended `Timing`: `Implied` unwritten (last commit, into a swap too), `.commit(n)` (its

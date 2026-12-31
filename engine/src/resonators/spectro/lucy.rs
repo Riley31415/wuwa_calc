@@ -78,18 +78,12 @@ static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
     input_priority: 11,
     after: &[&SINGLE_THREADING],
     cast_position: Midair,
-    end_position: Grounded,
     form_of: Some(&ALGORITHM_COMPACTION_PLUNGE),
     ..IN_COMPACTION
 };
 static ALGORITHM_COMPACTION_DC: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_DC };
-static SINGLE_THREADING: Action = Action {
-    plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")],
-    end_position: Midair,
-    renames: TO_ROOT_ACCESS,
-
-    ..presses::SINGLE_THREADING
-};
+static SINGLE_THREADING: Action =
+    Action { plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")], renames: TO_ROOT_ACCESS, ..presses::SINGLE_THREADING };
 static DUAL_THREADING: Action = Action {
     plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
     renames: TO_ROOT_ACCESS,

@@ -59,7 +59,6 @@ static STARFLOWER_BLOOMS_HA: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
     casts: SPEND_FORTE,
     cast_position: Grounded,
-    end_position: Midair,
     needs: A_FORTE,
     ..ACTION
 };

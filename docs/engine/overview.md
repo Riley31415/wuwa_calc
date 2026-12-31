@@ -48,6 +48,7 @@ in `src/engine/`:
 | `action.rs`, `effect.rs`, `resonator.rs`, `rotation.rs` | what a kit declares |
 | `title.rs` | what a press is called: a move, its stage, a note |
 | `frames.rs` | a press as the game's data has it (`Play`), and the tables `build.rs` makes of them |
+| `height.rs` | how high a play has whoever makes it, and when they come down |
 | `buttons.rs` | each button's branches in the game's order, and the pick of the first that fits (`docs/engine/data.md` # button tables). no fight reads them yet |
 | `shadow.rs` | with the feature `shadow`: asks those tables beside every pick of a fight and counts where the two differ |
 | `mechanics.rs` | the game's own rules |

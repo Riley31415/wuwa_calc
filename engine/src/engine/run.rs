@@ -2,6 +2,7 @@ use super::action::{INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
 use super::effect::NOTHING;
 use super::fight::*;
 use super::frames::Kind;
+use super::height::{Moving, STANDING, Stance};
 use super::mechanics::MAX_OFFTUNE;
 use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, is_swap};
@@ -186,7 +187,7 @@ impl Fight {
     // Whether any press comes out of an input as things stand.
     fn takes(&self, who: usize, input: Input) -> bool {
         let view = if input == Input::SwapIn {
-            View { after: None, position: self.stand_of(who).or(Position::Grounded), opening: true }
+            View { after: None, position: self.stand_of(who).position.or(Position::Grounded), opening: true }
         } else {
             self.view(who)
         };
@@ -374,12 +375,13 @@ impl Fight {
         if self.stop.is_some() {
             return 0;
         }
+        let p = if mover { self.members[who].touching(p) } else { p };
         if let Some(awaited) = self.awaited.as_mut().filter(|_| wait.is_some()) {
             awaited.row = Some(row);
         }
         if rules::STAMINA && (mover || p.gives[Kind::Stamina] != 0.0) {
-            let at = p.stand(self.members[who].position, p.end_skill);
-            self.stamina.press(self.clock.game, p, at == Position::Midair);
+            let at = self.members[who].moving(p, cast_at).stance(p.end_skill);
+            self.stamina.press(self.clock.game, p, at.position == Position::Midair);
         }
         let (by, shift) = beside.map_or((step.effect, 0), |t| (t.by, t.shift));
         let triggered = p.pace == Pace::Background || beside.is_some();
@@ -443,7 +445,10 @@ impl Fight {
         }
         if p.cast == Cast::TuneBreak {
             let m = &mut self.members[who];
-            m.position = p.end_position.or(m.position);
+            m.set_stance(match p.end_position {
+                Position::Grounded => STANDING,
+                at => Stance { position: at.or(m.position), ..m.stance() },
+            });
             m.moved_by = None;
             m.last_press = m.chain_kept.take().or(m.last_press);
         }
@@ -467,16 +472,16 @@ impl Fight {
     }
     fn moves(&mut self, who: usize, p: P, cast_at: i32) {
         let m = &mut self.members[who];
-        m.moved_by = Some((p, cast_at, m.position));
+        m.moved_by = Some(m.moving(p, cast_at));
         self.stand();
     }
     fn stand(&mut self) {
         let now = self.clock.real;
         self.next_stand = NEVER;
         for m in &mut self.members {
-            let Some((p, at, _)) = m.moved_by else { continue };
-            m.position = m.stand(now);
-            self.next_stand = self.next_stand.min(p.stands_until(now - at).saturating_add(at));
+            let Some(by) = m.moved_by else { continue };
+            m.position = by.stance(now - by.cast_at).position;
+            self.next_stand = self.next_stand.min(by.stands_until(now - by.cast_at).saturating_add(by.cast_at));
         }
     }
     fn settle_mover(&mut self, who: usize, p: P, row: usize, cast_at: i32, frames: i32) {
@@ -513,9 +518,10 @@ impl Fight {
             let from = self.stand_of(who);
             let m = &mut self.members[who];
             m.last_press = None;
-            let own = if m.stands_at(at) { m.position } else { Position::Any };
-            m.position = own.or(from).or(Position::Grounded);
-            m.moved_by = m.moved_by.filter(|_| own != Position::Any);
+            if !m.stands_at(at) || m.position == Position::Any {
+                m.set_stance(if from.position == Position::Any { STANDING } else { from });
+                m.moved_by = None;
+            }
             self.last_actor = Some(who);
         }
         let neutral = std::mem::take(&mut self.neutral);
@@ -551,8 +557,8 @@ impl Fight {
         self.timed.iter_mut().filter(|t| Some(t.who) != self.presser).for_each(|t| shifted(&mut t.due));
         for (i, m) in self.members.iter_mut().enumerate() {
             if Some(i) != self.presser {
-                if let Some((_, at, _)) = m.moved_by.as_mut().filter(|_| m.ends_at > from) {
-                    *at += shift;
+                if let Some(by) = m.moved_by.as_mut().filter(|_| m.ends_at > from) {
+                    by.cast_at += shift;
                 }
                 shifted(&mut m.ends_at);
                 shifted(&mut m.transform_until);
@@ -647,7 +653,7 @@ pub struct Watch {
     start: i32,
     horizon: i32,
     pub swaps: bool,
-    stood: Position,
+    stood: Stance,
     row: usize,
     plays_to: i32,
     target: i32,
@@ -797,9 +803,10 @@ impl Watch {
 impl Fight {
     // What comes next and the first frame it may: later than timed where she, or a summon on the way to it, needs to
     // have left the ground or landed by then.
-    fn next_standing(&self, press: P, from: Position, first: i32) -> Option<((P, Step), i32)> {
+    fn next_standing(&self, by: Moving, first: i32) -> Option<((P, Step), i32)> {
+        let press = by.press;
         let found = |frame| {
-            let position = press.stand(from, frame);
+            let position = by.stance(frame).position;
             let view = View { after: Some(press), position, opening: false };
             let next = self.next_written(view)?;
             let summon = self.written(view).next().filter(|(p, _)| p.pace == Pace::Summon);
@@ -808,7 +815,7 @@ impl Fight {
         };
         let timed = found(first)?;
         let turns = std::iter::successors(Some(first), |&frame| {
-            Some(press.stands_until(frame)).filter(|&until| until < press.end_skill)
+            Some(by.stands_until(frame)).filter(|&until| until < press.end_skill)
         });
         let met = Some(timed).filter(|of| of.2).or_else(|| turns.skip(1).filter_map(found).find(|of| of.2));
         let (next, frame, _) = met.unwrap_or(timed);
@@ -820,7 +827,7 @@ impl Fight {
         let timing = if step.timing == Timing::Implied { Timing::Commit(0) } else { step.timing };
         let first = press.target(timing);
         self.who = owner;
-        let ((next, written), target) = self.next_standing(press, m.position, first)?;
+        let ((next, written), target) = self.next_standing(m.moving(press, start), first)?;
         let mut last = press.end_skill.max(press.swap).max(press.last_hit);
         let due = self.timed.iter().filter(|t| t.who == owner).map(|t| t.due - start);
         last = due.fold(last, i32::max);
@@ -837,7 +844,7 @@ impl Fight {
             start,
             horizon: last + INPUT_PRECISION + next.hold + 1,
             swaps,
-            stood: m.position,
+            stood: m.stance(),
             row,
             plays_to: self.plays_to,
             target,
@@ -982,9 +989,11 @@ impl Fight {
         m.ends_at = w.start + if swaps { w.press.field_frames } else { stop };
         let is_said = w.press.end_position != Position::Any;
         if is_said && cut.at <= INPUT_PRECISION && w.press.cast != Cast::Jump {
-            (m.position, m.moved_by) = (w.stood, None);
+            m.set_stance(w.stood);
+            m.moved_by = None;
         }
         if !swaps {
+            m.set_stance(m.stance_at(self.clock.real));
             m.moved_by = None;
         }
         if waited > 0 {

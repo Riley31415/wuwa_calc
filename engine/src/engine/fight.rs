@@ -4,6 +4,7 @@ use super::effect::{Change, Duration, E, Held, Holder, Hook, NOTHING, Pool, Stac
 use super::eval::{AsOf, Steady};
 use super::frames::Kind;
 use super::gauges::{Bars, Regen};
+use super::height::{Moving, Stance};
 use super::layers::{FIGHT, Layers};
 use super::mechanics::Placed;
 use super::resonator::{Moves, Resonator};
@@ -148,8 +149,10 @@ pub struct Member {
     pub last_press: Option<P>,
     pub chain_kept: Option<P>,
     pub position: Position,
-    // The press that still moves it, when that was cast, and from where.
-    pub(super) moved_by: Option<(P, i32, Position)>,
+    pub(super) height: f64,
+    pub(super) speed: f64,
+    // The press that still moves it.
+    pub(super) moved_by: Option<Moving>,
     pub playing: Option<usize>,
     pub ends_at: i32,
     pub fades: bool,
@@ -197,6 +200,8 @@ impl Member {
             last_press: None,
             chain_kept: None,
             position: Position::Any,
+            height: 0.0,
+            speed: 0.0,
             moved_by: None,
             playing: None,
             ends_at: -NEVER,
@@ -213,8 +218,28 @@ impl Member {
             er: 0.0,
         }
     }
-    pub(super) fn stand(&self, real: i32) -> Position {
-        self.moved_by.map_or(self.position, |(p, at, from)| p.stand(from, real.min(self.ends_at) - at))
+    pub(super) fn stance(&self) -> Stance {
+        Stance { position: self.position, height: self.height, speed: self.speed }
+    }
+    pub(super) fn set_stance(&mut self, to: Stance) {
+        (self.position, self.height, self.speed) = (to.position, to.height, to.speed);
+    }
+    pub(super) fn stance_at(&self, real: i32) -> Stance {
+        self.moved_by.map_or(self.stance(), |by| by.stance(real - by.cast_at))
+    }
+    // The press as it goes from where she is, where touching the ground sets part of it off.
+    pub(super) fn touching(&self, p: P) -> P {
+        let Some(touches) = p.flight.touches.filter(|_| self.position == Position::Midair) else { return p };
+        match self.moving(p, 0).lands - touches {
+            0 => p,
+            by if by > NEVER / 2 => p,
+            by => p.touching(by),
+        }
+    }
+    // What the press would do with her from where she is.
+    pub(super) fn moving(&self, p: P, cast_at: i32) -> Moving {
+        let flight = if p.flight.is_level() { self.resonator.flight(p) } else { &p.flight };
+        Moving::new(p, cast_at, self.stance(), flight)
     }
     pub fn stands_at(&self, real: i32) -> bool {
         real < self.ends_at + if rules::FADE && self.fades { DESPAWN_TIME } else { 0 }

@@ -93,7 +93,6 @@ const FLASH_RIFT_DEF: Action = Action {
     casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
     empties: &[Forte1],
     lacks: &[&DEEP_MIND],
-    end_position: Grounded,
     ..ACTION
 };
 static INTRO_FLASH_RIFT: Action =

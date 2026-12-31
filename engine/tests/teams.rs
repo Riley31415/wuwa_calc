@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
+use phrololab::engine::height::{LEVEL, Moving, STANDING, Stance};
 use phrololab::engine::prelude::*;
 use phrololab::resonators::LOADOUTS;
 use phrololab::resonators::teams::TEAMS;
@@ -54,12 +55,16 @@ fn a_tag_written_on_a_hit_of_the_data_counts() {
 #[test]
 fn a_press_leaves_her_where_its_play_has_her_on_the_frame_it_is_cut() {
     const OF: Play = play(M1607, "1607013 AM_Sp_Attack03");
-    const CLIMB: Action =
-        Action { plays: &[Play { air: &[(5, 20), (40, 60)], lands: Some(50), end_skill: 60, ..OF }], ..ACTION };
+    const CLIMB: Action = Action {
+        plays: &[Play { air: &[(5, 20), (40, 60)], lands: Some(50), end_skill: 60, flight: LEVEL, ..OF }],
+        ..ACTION
+    };
     static CLIMBS: Action = CLIMB;
     static ENDS_LOW: Action = Action { end_position: Grounded, ..CLIMB };
-    let stands =
-        |of: &'static Action, from| [4, 5, 20, 21, 40, 49, 50, 60, 99].map(|frame| of.press().stand(from, frame));
+    let stands = |of: &'static Action, position| {
+        let by = Moving::new(of.press(), 0, Stance { position, ..STANDING }, &LEVEL);
+        [4, 5, 20, 21, 40, 49, 50, 60, 99].map(|frame| by.stance(frame).position)
+    };
     let (up, down) = (Midair, Grounded);
     assert_eq!(stands(&CLIMBS, Grounded), [down, up, up, down, up, up, up, up, up]);
     assert_eq!(stands(&CLIMBS, Midair), [up, up, up, up, up, up, down, down, down]);

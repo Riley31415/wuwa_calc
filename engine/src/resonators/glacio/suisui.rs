@@ -92,7 +92,6 @@ static TINKLING_JADE_SKY_OVER_WATER: Action = Action {
     plays: &[play(M1110, "1110022 AM_QTE ceaf58f4")],
     input_priority: 1,
     lacks: &[&SKY_OVER_WATER_SPENT],
-    end_position: Midair,
     effect: SPENDS_SKY_OVER_WATER,
     ..ACTION
 };

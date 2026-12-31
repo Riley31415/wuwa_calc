@@ -80,7 +80,6 @@ static DRAWS_HUNTRESS: Effect =
 const DRAWS: &[Change] = &[Change { gives: &[own(&DRAWS_HUNTRESS)], ..CHANGE }];
 static COME_N_GET_ME: Action = Action {
     plays: &[COME_N_GET_ME_LANDS],
-    end_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[changes_gun(40, TO_HUNTRESS)],
     effect: Effect { at_cast: DRAWS, ..BUFF },

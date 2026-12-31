@@ -143,7 +143,6 @@ const WALTZ: Play = play(M1608, "1608301 AM_Burst01");
 const CURTAIN: Play = play(M1608, "1608302 AM_Burst_NomalEnd");
 static WALTZ_OF_FORSAKEN_DEPTHS: Action = Action {
     plays: &[WALTZ],
-    end_position: Midair,
     empties: &[Forte1],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&CURTAIN_CALL_READY)], ..CHANGE }],
@@ -154,7 +153,6 @@ static WALTZ_OF_FORSAKEN_DEPTHS: Action = Action {
 };
 static CURTAIN_CALL: Action = Action {
     plays: &[CURTAIN],
-    end_position: Grounded,
     empties: &[Forte1],
     holds: &[&CURTAIN_CALL_READY],
     effect: Effect {

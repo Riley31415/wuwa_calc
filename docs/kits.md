@@ -180,6 +180,8 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 ## departures from the game
 | kit | what differs |
 |---|---|
+| everybody | who swaps in behind one whose skill plays on comes in as they last left. the game puts them 100 cm under a leaver in the air, falling, and on the ground beside one there (**C#** `RoleTeamComponent.RefreshPosition`): many a swap-in Basic would have to wait for the ground |
+| everybody | how high they are leaves out: a drop while gliding, a mech, and what else brings them to the target but `TsAnimNotifyStatePositionBranchTarget` with `永远修正Z轴`. a play that touches the ground and leaves it again lands as from a jump |
 | Hiyuki | Blade Liberation held: its charge (1108132), which plays under a time stop, is no press of its own |
 | Lily | a Woven comes without an attack's window, so out of a Tune Break too: in the game a held Basic then gives Basic Attack 1 (`BP_Input_Lili`, 攻击长按, asks `GetSkillAcceptInput`) |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |

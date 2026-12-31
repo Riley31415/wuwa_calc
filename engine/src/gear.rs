@@ -4,6 +4,7 @@ use std::sync::{LazyLock, Mutex, OnceLock};
 use serde_json::Value;
 
 use crate::echoes::echo::*;
+use crate::engine::height::{Flight, Knot, LEVEL};
 use crate::engine::prelude::*;
 
 mod seconds;
@@ -70,6 +71,14 @@ fn text(v: &Value) -> &str {
 fn number(v: &Value, rank: usize) -> f64 {
     let v = v.get(rank).unwrap_or(v);
     v.as_f64().unwrap_or_else(|| panic!("no number: {v}"))
+}
+fn path(v: &Value) -> &'static [Knot] {
+    list(rows(v).map(|knot| Knot {
+        at: whole(&knot[0]).unwrap(),
+        height: number(&knot[1], 0),
+        speed: knot.get(2).and_then(Value::as_f64),
+        flies: knot.get(2).is_some_and(Value::is_null),
+    }))
 }
 fn whole(v: &Value) -> Option<i32> {
     v.as_i64().map(|n| n as i32)
@@ -153,6 +162,8 @@ struct Own {
     stats: &'static [StatLine],
     talents: &'static [StatLine],
     effect: OnceLock<Effect>,
+    // Of its jump, then of its dodges in the air, back and forward.
+    flights: [Flight; 3],
 }
 static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
     let own = |v: &Value| Own {
@@ -164,12 +175,20 @@ static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
         stats: list(stats(&v["stats"], 0)),
         talents: list(stats(&v["talents"], 0)),
         effect: OnceLock::new(),
+        flights: [
+            Flight { rise: path(&v["jump"]), ..LEVEL },
+            Flight { fall: path(&v["airDodges"][0]), ..LEVEL },
+            Flight { fall: path(&v["airDodges"][1]), ..LEVEL },
+        ],
     };
     RESONATORS.iter().map(|(&id, v)| (id, own(v))).collect()
 });
 impl Resonator {
     fn own(&self) -> &'static Own {
         &OWN[&self.id]
+    }
+    pub fn flights(&self) -> &'static [Flight; 3] {
+        &self.own().flights
     }
     pub fn element(&self) -> Tag {
         self.own().element

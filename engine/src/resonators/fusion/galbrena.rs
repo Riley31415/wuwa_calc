@@ -53,7 +53,6 @@ static ASHFALL_BARRAGE_PLUNGE_RELEASE: Action = Action {
     input_priority: 1,
     after: &[&ASHFALL_BARRAGE_SUSTAINED_FIRE],
     casts: &[(Stamina, 0.0)],
-    end_position: Grounded,
     form_of: Some(&ASHFALL_BARRAGE),
     ..GALBRENA_ACTION
 };
@@ -107,7 +106,6 @@ static HELLSENT_RELEASE: Action = Action {
     input_priority: 3,
     after: &[&HELLSENT_BARRAGE_SUSTAINED_FIRE],
     casts: &[(Stamina, 0.0)],
-    end_position: Grounded,
     form_of: Some(&ASHFALL_BARRAGE_1208028),
     ..IN_DEMON
 };

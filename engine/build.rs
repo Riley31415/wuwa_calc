@@ -119,12 +119,27 @@ fn play(name: &str, m: &Value) -> String {
     let holds =
         m["holds"].as_array().into_iter().flatten().map(|n| n.as_i64().map_or("HOLD_BUFFER".into(), |n| n.to_string()));
     let holds = format!("[{}]", holds.collect::<Vec<String>>().join(", "));
+    let path = |of: &str| {
+        let knot = |k: &Value| {
+            let speed = k[2].as_f64().map_or("None".into(), |speed| format!("Some({speed:?})"));
+            let flies = k.get(2).is_some_and(Value::is_null);
+            format!("Knot {{ at: {}, height: {:?}, speed: {speed}, flies: {flies} }}", k[0], k[1].as_f64().unwrap())
+        };
+        list(m[of].as_array().into_iter().flatten().map(knot))
+    };
+    let bound = m["bound"].as_i64().map_or("NEVER".into(), |at| at.to_string());
+    let flight = if ["rise", "fall", "touches"].iter().all(|of| m[*of].is_null()) {
+        "LEVEL".into()
+    } else {
+        let (rise, fall, touches) = (path("rise"), path("fall"), option(&m["touches"]));
+        format!("Flight {{ rise: {rise}, fall: {fall}, bound: {bound}, touches: {touches} }}")
+    };
     let air = list(m["air"].as_array().into_iter().flatten().map(|span| format!("({}, {})", span[0], span[1])));
     format!(
         "({name:?}, Play {{ key: {name:?}, name: {}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
-         stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, slice: WHOLE }})",
+         stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, flight: {flight}, slice: WHOLE }})",
         self::name(&m["name"]),
         variant("Cast", &m["cast"], "Any"),
         variant("Input", &m["input"], "Any"),

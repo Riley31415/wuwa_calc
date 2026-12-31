@@ -77,7 +77,6 @@ static PLUNGE: Action = Action {
     input_priority: 1,
     after: &[&BA2_1105007],
     cast_position: Midair,
-    end_position: Grounded,
     ..ACTION
 };
 static HA_1105012: Action = presses::HA_1105012;

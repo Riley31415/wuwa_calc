@@ -401,7 +401,7 @@ impl<'a> Maker<'a> {
         let plain: Vec<&str> = all.iter().filter(plain).copied().collect();
         let (mut chains, left) = self.linked(plain);
         let runs_up = |key: &str| {
-            const FRAMES: [&str; 13] = [
+            const FRAMES: [&str; 17] = [
                 "cast",
                 "castBy",
                 "casts",
@@ -413,6 +413,10 @@ impl<'a> Maker<'a> {
                 "animPriority",
                 "air",
                 "lands",
+                "rise",
+                "fall",
+                "bound",
+                "touches",
                 "onCast",
                 "cooldownSeconds",
             ];
@@ -432,7 +436,7 @@ impl<'a> Maker<'a> {
     }
     // Whether it plays the same from the ground and out of the air, but for the frame she lands on.
     fn is_one_play(&self, press: Press) -> bool {
-        const STAND: [&str; 4] = ["air", "castBy", "casts", "lands"];
+        const STAND: [&str; 8] = ["air", "bound", "castBy", "casts", "fall", "lands", "rise", "touches"];
         let of = |air: bool| -> Vec<Vec<(&String, &Value)>> {
             let plays = self.chain(press, air).0.into_iter().map(|key| self.play(key));
             plays

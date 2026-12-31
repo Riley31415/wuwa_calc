@@ -34,10 +34,15 @@ One line a play of the export:
   `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
   air where an `air` span has the frame the next one comes on, and one that starts in the air ends on the ground from its `lands` on. A
   play with `otherwise` or a tag at the end of its key has no `lands` where the plain route never plays it, as nothing says how high it begins
-- `lands` counts from one named height, `jumpHeight`: the top of the body's own standing jump. The real one is anywhere up to it, and a kit's
-  own chain is a rotation's choice that no asset fixes. So it is the latest she lands after a plain jump: a press made lower lands sooner, one
-  made above it, after a move that climbs, later. Where the frame the next press comes on is close to `lands`, the height decides which
-  stand it ends in (Luuk's Aureole of Execution: Glare, Carlotta's Era of New Wave, Lupa's Feral Fang)
+- `lands` counts from one named height, `jumpHeight`: the top of the body's own standing jump. The real one is a rotation's choice, so a
+  press made lower lands sooner, one made above it later: `fall` says when
+- `rise` is how high the play has her over the ground, pressed there, and `fall` how far over where it was pressed in the air, in cm.
+  Each entry is the height on a frame, `[frame, cm]` in a straight line to the next, and `[frame, cm, speed]` by gravity alone from there, with that
+  many cm a second upwards. `[frame, cm, null]` goes straight on in flight, which does not end on the ground: it holds her up. After the last it
+  goes on alike. A `fall` that starts at speed 0 is a plain one, to which the speed she comes with is added
+- `bound` is the frame from which where she was pressed no longer counts (the play puts her at a height over the ground or the target):
+  `fall` is over the ground from there, and `lands` holds. One the data has no single path for is `bound` from 0
+- `touches` is the frame a play begins on that waits for her to touch the ground, as `lands` counts: from another height it begins then
 - The level of a row is its skill's highest, up to 10 (**C#** `RoleSkillData.GetReferencedSkillLevel`), and 1 where the
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
@@ -92,7 +97,8 @@ frame 0, where a buff or a passive `plays` it. Both are also written where a kit
 
 `data/resonators.json` is written for every resonator, whichever are named: element, weapon type, body, maximum Energy,
 the maximum of each Forte gauge some play fills or spends (0 for the others, whose maximum stands for nothing), base
-stats at the highest level, and talents, every skill tree node's bonus summed, from `configkit.json`.
+stats at the highest level, how its `jump` takes it up to the top and its `airDodges` (back, then forward) move it, as `rise` and `fall` have it, and
+talents, every skill tree node's bonus summed, from `configkit.json`.
 
 - The element is the property row's `ElementPropertyType`: a mech's RoleInfo has its pilot's
 - The client gets a role's stats from the server and shows no rounding, so they are base × ratio, unrounded. A mech's

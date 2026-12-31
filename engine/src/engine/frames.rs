@@ -1,4 +1,5 @@
-use super::action::HOLD_BUFFER;
+use super::action::{HOLD_BUFFER, NEVER};
+use super::height::{Flight, Knot, LEVEL};
 use super::stamina::Rate;
 use super::stats::*;
 use super::time::Time;
@@ -69,6 +70,7 @@ pub struct Play {
     // From which frame to which it is in the air, pressed on the ground, and the frame it touches the ground on, pressed in the air.
     pub air: &'static [(i32, i32)],
     pub lands: Option<i32>,
+    pub flight: Flight,
     pub slice: Slice,
 }
 // What a kit makes of a montage: which of its frames it plays, how much later, and how many of its hits land.
@@ -125,6 +127,10 @@ impl Play {
     pub fn begins(&self) -> i32 {
         if self.slice.to < i32::MAX { -self.slice.from } else { self.slice.by }
     }
+    // What touching the ground sets off, so much later.
+    pub fn touching(self, by: i32) -> Play {
+        if self.flight.touches.is_some() { self.moved(by) } else { self }
+    }
     pub fn is_apart(&self) -> bool {
         self.slice.apart
     }
@@ -148,6 +154,7 @@ impl Play {
             motion_stop: span(self.motion_stop),
             air: leak(self.air.iter().map(|&(from, to)| (from + by, to + by))),
             lands: on(self.lands),
+            flight: self.flight.moved(by),
             hits: leak(self.hits.iter().map(|h| Hit { at: h.at + by, commit: h.commit + by, ..*h })),
             effects: leak(
                 self.effects.iter().map(|&(kind, rows)| (kind, leak(rows.iter().map(|&(f, n)| (f + by, n))))),
@@ -219,6 +226,7 @@ const NO_PLAY: Play = Play {
     holds: [HOLD_BUFFER; 3],
     air: &[],
     lands: None,
+    flight: LEVEL,
     slice: WHOLE,
 };
 

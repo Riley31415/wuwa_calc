@@ -2,13 +2,16 @@ use super::effect::{BUFF, Change, E, Effect, Hook};
 use super::fight::{Fight, Wait};
 use super::frames::{Hit, Kind, Play};
 use super::gauges::Bars;
+use super::height::{Flight, lands};
 use super::stamina::Rate;
 use super::stats::*;
 use super::time::Time;
 use super::title::{Title, UNNAMED};
 use super::valid::View;
+use std::collections::HashMap;
 use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::{LazyLock, RwLock};
 
 pub type P = &'static Press;
 
@@ -415,10 +418,11 @@ pub struct Press {
     pub conditions: bool,
     pub chain_bound: bool,
     pub in_window: bool,
-    // Where its kit says it ends, whenever it is cut. Else `stand` says it by the frame.
+    // Where its kit says it ends, whenever it is cut. Else `Moving::stance` says it by the frame.
     pub end_position: Position,
-    air: Vec<(i32, i32)>,
-    lands: i32,
+    pub(super) air: Vec<(i32, i32)>,
+    pub(super) lands: i32,
+    pub flight: Flight,
     pub pace: Pace,
     pub swap_out: bool,
     pub plain_swap: bool,
@@ -439,7 +443,20 @@ impl Press {
         if self.input.held() { self.hold } else { 0 }
     }
     fn new(a: &'static Action) -> Press {
-        let all: Vec<Play> = a.plays.iter().map(|p| p.settled()).collect();
+        Press::of(a, a.plays.iter().map(|p| p.settled()).collect())
+    }
+    // The same where she touches the ground so many frames later than the data has it, with all that sets off.
+    pub fn touching(&'static self, by: i32) -> P {
+        static MADE: LazyLock<RwLock<HashMap<(usize, i32), P>>> = LazyLock::new(Default::default);
+        let key = (std::ptr::from_ref(self) as usize, by);
+        if let Some(made) = MADE.read().unwrap().get(&key) {
+            return made;
+        }
+        let a = self.action;
+        let make = || &*Box::leak(Box::new(Press::of(a, a.plays.iter().map(|p| p.settled().touching(by)).collect())));
+        MADE.write().unwrap().entry(key).or_insert_with(make)
+    }
+    fn of(a: &'static Action, all: Vec<Play>) -> Press {
         // What another body deals gives its hits alone.
         let plays: Vec<Play> = all.iter().copied().filter(|p| !p.is_apart()).collect();
         let (first, last) = (plays.first(), plays.last());
@@ -558,6 +575,7 @@ impl Press {
             in_window: a.in_window,
             end_position: a.end_position,
             air: Self::air(&plays),
+            flight: Flight::joined(plays.iter().map(|p| (p.flight, p.begins() > 0))),
             lands: last.and_then(|p| p.lands).unwrap_or(NEVER),
             pace: match a.pace {
                 Pace::Any if background => Pace::Background,
@@ -568,33 +586,20 @@ impl Press {
             plain_swap: swap_out && cast != Cast::Outro,
         }
     }
-    // What is in the air to the end of the skill has not come down by then.
+    // What is in the air to the end of the skill falls from there.
     fn air(plays: &[Play]) -> Vec<(i32, i32)> {
-        let end = plays.last().map_or(NEVER, |p| p.end_skill);
-        plays.iter().flat_map(|p| p.air).map(|&(from, to)| (from, if to >= end { NEVER } else { to })).collect()
-    }
-    // Where she stands so many frames in, pressed from there: an Intro always comes in on the ground.
-    pub fn stand(&self, from: Position, frame: i32) -> Position {
-        let from = if self.cast == Cast::Intro { Position::Grounded } else { from };
-        let is_up = |&(up, down): &(i32, i32)| up <= frame && frame <= down;
-        match from {
-            _ if self.end_position != Position::Any => self.end_position,
-            Position::Midair if self.lands <= frame => Position::Grounded,
-            Position::Grounded if self.air.iter().any(is_up) => Position::Midair,
-            _ => from,
-        }
+        let Some(last) = plays.last() else { return Vec::new() };
+        let falls = || last.flight.rise.last().and_then(|knot| lands(std::slice::from_ref(knot), 0.0, 0.0));
+        let down = |to: i32| if to >= last.end_skill { falls().map_or(NEVER, |at| at - 1) } else { to };
+        plays.iter().flat_map(|p| p.air).map(|&(from, to)| (from, down(to))).collect()
     }
     pub fn moves_from(&self, from: Position) -> bool {
         self.end_position != Position::Any
-            || if from == Position::Midair { self.lands < NEVER } else { !self.air.is_empty() }
-    }
-    // The next frame on which `stand` may say something else.
-    pub fn stands_until(&self, frame: i32) -> i32 {
-        if self.end_position != Position::Any {
-            return NEVER;
-        }
-        let turns = self.air.iter().flat_map(|&(up, down)| [up, down.saturating_add(1)]).chain([self.lands]);
-        turns.filter(|&at| at > frame).fold(NEVER, i32::min)
+            || if from == Position::Midair {
+                self.lands < NEVER || !self.flight.fall.is_empty()
+            } else {
+                !self.air.is_empty()
+            }
     }
     fn own_hold(input: Input, plays: &[Play]) -> i32 {
         let button = [Input::BasicHold, Input::SkillHold, Input::LiberationHold].iter().position(|of| *of == input);

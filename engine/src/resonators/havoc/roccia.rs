@@ -68,7 +68,6 @@ static HA_END_UP: Action = Action {
     plays: &[play(M1606, "1606013 AM_Attack05_01_End_01")],
     after: &[&HA, &HA_LOOP],
     needs: &[Need::Least(Forte1, 100.0)],
-    end_position: Midair,
     bullets: &[Bullet {
         at: At::Frame(21),
         at_hit: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }],
@@ -110,7 +109,6 @@ static REAL_FANTASY1: Action = Action {
     input_priority: 3,
     needs: BOUNCES,
     bullets: &[LANDING, RELAUNCH],
-    end_position: Midair,
     ..presses::REAL_FANTASY1
 };
 static REAL_FANTASY1_HOLD: Action = Action { needs: BOUNCES, ..presses::REAL_FANTASY1_HOLD };
@@ -128,7 +126,6 @@ static REAL_FANTASY2: Action = Action {
 static REAL_FANTASY3: Action = Action {
     plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair")],
     after: &[&REAL_FANTASY2],
-    end_position: Grounded,
     bullets: &[LANDING],
     input_priority: 4,
     ..FANTASY
@@ -161,7 +158,6 @@ static REAL_FANTASY2_FAIL: Action = Action {
     name: noted("Fail"),
     plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
     after: &[&REAL_FANTASY1],
-    end_position: Grounded,
     bullets: &[LANDING],
     input_priority: 3,
     ..FANTASY
@@ -191,7 +187,6 @@ static RECREATION_LANDING: Action = Action {
     plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair").alone()],
     after: &[&REALITY_RECREATION],
     lacks: &[&GOLDEN_WINGS],
-    end_position: Grounded,
     bullets: &[LANDING],
     ..TOUCHDOWN
 };

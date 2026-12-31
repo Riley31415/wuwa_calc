@@ -1,7 +1,8 @@
-use super::action::{ACTION, Action, BLOCKS, Blocks, NEVER, Need, P};
+use super::action::{ACTION, Action, BLOCKS, Blocks, NEVER, Need, P, Pace};
 use super::buttons::{Buttons, NO_BUTTONS};
 use super::effect::*;
 use super::frames::Kind;
+use super::height::{FALLING, Flight, LEVEL};
 use super::mechanics::class_break;
 use super::rotation::SWAP;
 use super::stamina::Rate;
@@ -50,6 +51,15 @@ impl Resonator {
     // What it can be told to press: not what comes of a press, nor what stands in for one where it is written.
     pub fn presses(&self) -> impl Iterator<Item = &'static Action> {
         self.actions.iter().copied().filter(|a| a.resolve.is_none() && a.press().input != Input::None)
+    }
+    // How its body's own jump and dodges in the air move it, and an echo it calls, which no play of the data has.
+    pub fn flight(&self, p: P) -> &'static Flight {
+        match p.cast {
+            Cast::Jump if p.end_position == Position::Midair => &self.flights()[0],
+            Cast::AirDodge => &self.flights()[if p.action.name == named("Forward") { 2 } else { 1 }],
+            _ if p.input == Input::Echo && p.pace == Pace::Summon => &FALLING,
+            _ => &LEVEL,
+        }
     }
 }
 // `resonator!(id, name)`: a kit's `INHERENT_1` and `_2`, its `S1` to `S6` and every `Action` it declares, by `build.rs`.
