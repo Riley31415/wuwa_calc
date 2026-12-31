@@ -257,8 +257,8 @@ pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
 fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
     let echoes = || rotation![FALLACY, SPACETREK_EXPLORER, FORMRENDER];
     let opener = |first: Vec<Word>| {
-        let basics = rotation![BA2, BA3, END_LOOP, CHAOS_THEORY, BA2, BA3, ILLATION.commit(0), DODGE];
-        [rotation![SWAP_IN_OPENER], first, basics, echoes(), opener_end.clone()].concat()
+        let after = rotation![CHAOS_THEORY, BA2, BA3];
+        [rotation![SWAP_IN_OPENER], first, rotation![BA2, BA3, END_LOOP], echoes(), after, opener_end.clone()].concat()
     };
     let swapped_in = |first: Vec<Word>| {
         [
@@ -266,8 +266,9 @@ fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
             first,
             rotation![BA2, CHAOS_THEORY.commit(0), DODGE, BA1, BA2, BA3.no_break(), ILLATION.commit(0), DODGE],
             rotation![BA1, BA2, BA3, ILLATION.commit(0), DODGE],
+            rotation![END_LOOP],
             echoes(),
-            rotation![END_LOOP, JUMP, PLUNGE.insta(), BINARY_BUTTERFLY],
+            rotation![JUMP, PLUNGE.insta(), BINARY_BUTTERFLY],
         ]
         .concat()
     };
@@ -276,13 +277,11 @@ fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
         opener(rotation![PLUNGE]),
         swapped_in(rotation![BA1]),
         swapped_in(rotation![PLUNGE]),
-        rotation![ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
+        rotation![ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY, END_LOOP],
         echoes(),
-        rotation![END_LOOP],
         intro_end.clone(),
-        rotation![ENLIGHTENMENT.first_intro(), BA1, BA2, BA3, CHAOS_THEORY],
+        rotation![ENLIGHTENMENT.first_intro(), BA1, BA2, BA3, CHAOS_THEORY, END_LOOP],
         echoes(),
-        rotation![END_LOOP],
         intro_end,
     ]
     .concat()
@@ -311,11 +310,12 @@ pub static SHOREKEEPER: Loadout = Loadout {
         let outro = || rotation![BINARY_BUTTERFLY];
         let plunge = || rotation![ILLATION.commit(0), JUMP, PLUNGE.insta(), BINARY_BUTTERFLY];
         let after_liberation = || [rotation![BA1, BA2], plunge()].concat();
-        let long = visits([rotation![BA1, BA2, BA3], plunge()].concat(), after_liberation());
+        let long = visits([rotation![ILLATION.insta(), DODGE, BA1, BA2, BA3], plunge()].concat(), after_liberation());
+        let short = || rotation![ILLATION.commit(0), DODGE, BINARY_BUTTERFLY];
         if sequence < 3 {
             vec![long]
         } else {
-            vec![visits(outro(), after_liberation()), visits(outro(), outro()), long]
+            vec![visits(short(), after_liberation()), visits(short(), outro()), long]
         }
     },
     min_er: 240.0,
