@@ -627,6 +627,11 @@ fn rotations(sequence: usize) -> Vec<Vec<Word>> {
         let start = [opener, quick_fate(), rotation![BA1, BA2, early, DODGE], finish(), intro].concat();
         [start, middle.concat(), finish()].concat()
     };
+    let last = if sequence < 6 {
+        [fate_and_echo(), quick_basics(), quick_fate(), quick_basics()].concat()
+    } else {
+        [quick_fate(), quick_basics(), quick_fate(), quick_basics(), fate_and_echo(), quick_basics()].concat()
+    };
     vec![
         visit(vec![rotation![BA3.hit(1), DODGE], fate_and_echo(), rotation![BA1, BA2, BA3.hit(1), DODGE]]),
         visit(vec![rotation![BA3.hit(1), DODGE], quick_fate(), quick_basics(), fate_and_echo(), quick_basics()]),
@@ -639,6 +644,7 @@ fn rotations(sequence: usize) -> Vec<Vec<Word>> {
             fate_and_echo(),
             quick_basics(),
         ]),
+        visit(vec![rotation![BA3.insta(), DODGE], quick_fate(), quick_basics(), last]),
     ]
 }
 pub static PHROLOVA: Loadout = Loadout {

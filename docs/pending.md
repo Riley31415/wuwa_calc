@@ -183,8 +183,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a button set to repeat (`holdRepeats`) that is held into the end of a cooldown comes out on its frame in the game, and `INPUT_PRECISION`
   after in the engine: only Waybreaker's Charged Round and Lucielle's held Rod Technique, in no rotation
 - where a transform cast in the air leaves its owner is in `data/gear/` (`rise`, `fall`, `bound`, `touches`, `inAir`) and read by nothing: `echo_cast` in `src/gear.rs` ends all of them on the ground
-- the two figures of [engine/rules.md](engine/rules.md) for whoever has the field letting Hecate's attacks finish were measured with her old
-  timing, before her moves went by `GA_Fuluoluo_Burst`'s tags: to be measured again
 - an echo skill that has the tag 切人强制地面寻点 (Phrolova's phantom) does not say so in `gear/`: no loadout has it
 - `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:

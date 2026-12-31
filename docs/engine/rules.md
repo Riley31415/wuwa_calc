@@ -84,7 +84,7 @@ build in a hundred exceeds, then the largest. nothing left stays under 1% for al
 | BreakPoint frames | 0.3% | 3.3% |
 | a field's ticks are held by another's motion stop | 0.8% | 2.2% |
 | blocks on input, dodge and morph | 2.4% | 4.3% |
-| whoever has the field lets Hecate's attacks finish before Phrolova ends them | 4.9% | 8.1% |
+| whoever has the field lets Hecate's attacks finish before Phrolova ends them | 4.6% | 8.4% |
 | hits take time to travel | 8.9% | 10.8% |
 | motion stops | 9.4% | 11.1% |
 | each kind of block has its own frame | 7.1% | 10.0% |
