@@ -79,7 +79,7 @@ function listing(view: string): string {
 }
 
 const iconed = (view: string): string => (!ATTRIBUTES.has(view) ? view
-  : `<img src="./assets/webp/elements/${view.toLowerCase()}.webp" alt="" width="18" height="18"><span>${view}</span>`);
+  : `<img src="./assets/webp/elements/${view.toLowerCase()}.webp" alt="" width="22" height="22"><span>${view}</span>`);
 
 const VIEW_KEY = "wuwa.resonatorview";
 const VIEWS = ["Region", ...ATTRIBUTES.keys()];
