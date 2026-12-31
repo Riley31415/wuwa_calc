@@ -174,4 +174,4 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the data is one game version behind the newest export
 - a recording or the server would settle: what a swap does during a time stop, and whether the live build lifts a
   character off the ground by the same rule as the beta build the native code was read in. The kit rows that need
-  one are in [kits.md](kits.md) # gaps
+  one are in [kits.md](kits.md) # gaps. no longer waiting: an agent may test them in the game on the data export's server
