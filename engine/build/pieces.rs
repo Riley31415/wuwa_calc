@@ -263,8 +263,8 @@ struct Roots {
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 enum At {
     Cast,
-    // On a frame of it.
-    Later(i64),
+    // On a frame of it, to what it hits or not.
+    Later(i64, bool),
     // For as long as it plays.
     Along,
     End,
@@ -276,6 +276,8 @@ struct Giving {
     at: BTreeMap<At, BTreeSet<String>>,
     // What no word is for.
     later: BTreeSet<String>,
+    // Bullets that nothing in the data launches: told, and the rest is given.
+    loose: BTreeSet<String>,
     // The plays that pay for it themselves.
     paid: BTreeSet<String>,
     unplayed: BTreeSet<String>,
@@ -754,12 +756,18 @@ impl<'a> Maker<'a> {
                 .into_iter()
                 .map(|(at, presses)| match at {
                     At::Cast => Some((("at_cast", 0), presses)),
-                    At::Later(frame) => Some((("at_cast", frame), presses)),
+                    At::Later(frame, _) => Some((("at_cast", frame), presses)),
                     At::End => Some((("at_end", 0), presses)),
                     _ => None,
                 })
                 .collect();
-            match ats.filter(|_| is_plain && unsaid.is_empty() && roots.answers.is_empty() && giving.later.is_empty()) {
+            match ats.filter(|_| {
+                is_plain
+                    && unsaid.is_empty()
+                    && roots.answers.is_empty()
+                    && giving.later.is_empty()
+                    && giving.loose.is_empty()
+            }) {
                 Some(ats) => ats.into_iter().for_each(|(at, presses)| taken.entry(at).or_default().extend(presses)),
                 // Where the piece has the one that takes it, it is said there.
                 None => self.takers.push((id, of)),
@@ -804,9 +812,50 @@ impl<'a> Maker<'a> {
     fn shot(&self, id: i64) -> impl Iterator<Item = &'a String> {
         pairs(self.of.bullets).filter(move |(_, of)| mentions(&of["gives"], &[id])).map(|(bullet, _)| bullet)
     }
+    // When presses launch a bullet that gives a row.
+    fn launched(&self, id: i64, bullet: &str, out: &mut Giving) {
+        let (of, number) = (&self.of.bullets[bullet], bullet.parse::<i64>().unwrap_or(0));
+        let is_shot = |of: &Value, field: &str| mentions(&of[field], &[number]);
+        let is_shot_by_more = pairs(self.of.bullets).any(|(_, of)| is_shot(of, "fires"))
+            || pairs(self.of.buffs).any(|(_, row)| is_shot(row, "plays"));
+        let to_target = mentions(&of["gives"]["target"], &[id]);
+        let is_own = ["once", "self"].iter().any(|whom| mentions(&of["gives"][*whom], &[id]));
+        // Each hit of a longer one gives again.
+        let is_plain = is_own != to_target
+            && ["delay", "interval", "hits"].iter().all(|field| of[*field].is_null())
+            && !mentions(&of["gives"]["inside"], &[id])
+            && (is_own || of["gives"]["hits"].is_null())
+            && !is_shot_by_more;
+        let mut is_launched = is_shot_by_more;
+        for (key, play) in pairs(self.of.plays) {
+            let launches = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == number);
+            for frame in launches.filter_map(|of| of[0].as_i64()) {
+                is_launched = true;
+                let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
+                let presses: BTreeSet<String> = presses.collect();
+                if presses.is_empty() {
+                    out.unplayed.insert(key.clone());
+                    continue;
+                }
+                let is_in_it = frame > 0 && Some(frame) <= play["endSkill"].as_i64();
+                if is_plain && is_in_it && self.is_from_press(key) {
+                    out.at.entry(At::Later(frame, to_target)).or_default().extend(presses);
+                } else {
+                    out.later.insert(format!("{id} by bullet {bullet} at {frame} of {key}"));
+                }
+            }
+        }
+        if !is_launched {
+            out.loose.insert(format!("{id} by bullet {bullet}"));
+        } else if is_shot_by_more {
+            out.later.insert(format!("{id} by bullet {bullet}"));
+        }
+    }
     fn giving(&self, id: i64, family: &[i64]) -> Giving {
         let mut out = Giving::default();
-        out.later.extend(self.shot(id).map(|bullet| format!("{id} by bullet {bullet}")));
+        for bullet in self.shot(id) {
+            self.launched(id, bullet, &mut out);
+        }
         for (key, play) in pairs(self.of.plays) {
             let gives = &play["gives"];
             if !mentions(gives, &[id]) && !mentions(&play["hits"], &[id]) {
@@ -855,7 +904,7 @@ impl<'a> Maker<'a> {
                 }
                 let at = match of[0].as_i64() {
                     Some(0) if starts == 0 => Some(At::Cast),
-                    Some(frame) if frame > 0 && is_from_press => Some(At::Later(frame)),
+                    Some(frame) if frame > 0 && is_from_press => Some(At::Later(frame, false)),
                     _ => None,
                 };
                 add(at.filter(|_| is_plain), format!("at {}", of[0]));
@@ -998,12 +1047,16 @@ impl<'a> Maker<'a> {
     }
     // What plays give as `of`, which is or leads to `id`.
     fn by_plays(&mut self, of: i64, id: i64, part: &str, name: &str, family: &[i64], to: &mut Parts) {
-        let (root, giving) = (of, self.giving(of, family));
+        let (root, mut giving) = (of, self.giving(of, family));
         if !giving.paid.is_empty() && giving.at.is_empty() && giving.later.is_empty() {
             return self.leave(id, "its press pays it");
         }
+        if giving.at.is_empty() || !self.alone && self.standing(&[format!("buff({id})")]).is_some() {
+            giving.later.append(&mut giving.loose);
+        }
+        to.unsaid.extend(std::mem::take(&mut giving.loose));
         // What the kit has it as can be more than this one row.
-        let is_later = giving.at.keys().any(|at| matches!(at, At::Later(_)));
+        let is_later = giving.at.keys().any(|at| matches!(at, At::Later(..)));
         if is_later && !self.alone && self.standing(&[format!("buff({id})")]).is_some() {
             return self.leave(id, "the kit's own");
         }
@@ -1063,8 +1116,12 @@ impl<'a> Maker<'a> {
             let asked: Vec<Value> = ["press".into()].into_iter().chain(presses.into_iter().map(Value::from)).collect();
             let gift = match at {
                 At::Cast => serde_json::json!({ "on": "cast", "when": [asked], "gives": [id] }),
-                At::Later(frame) => {
-                    serde_json::json!({ "on": "cast", "at": frame, "when": [asked], "gives": [id] })
+                At::Later(frame, to_target) => {
+                    let mut gift = serde_json::json!({ "on": "cast", "at": frame, "when": [asked], "gives": [id] });
+                    if to_target {
+                        gift["to"] = "target".into();
+                    }
+                    gift
                 }
                 At::End => serde_json::json!({ "on": "end", "when": [asked], "gives": [id] }),
                 At::Hit(row, to_target) => {
