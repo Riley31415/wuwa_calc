@@ -1585,7 +1585,7 @@ main.stack { padding: 0 12px; }
 
 .regions { width: 100%; container-type: inline-size; }
 .region {
-  --wide: min(100%, var(--cols, 1) * (var(--side) + 13px) - 13px);
+  --wide: min(100%, var(--cols, 1) * (var(--bannerw, 360px) + 13px) - 13px);
   width: var(--wide);
   margin-left: round(down, (100% - var(--wide)) / 2, 1px);
   margin-bottom: 30px;
@@ -1593,7 +1593,7 @@ main.stack { padding: 0 12px; }
 .banner {
   position: relative;
   box-sizing: border-box;
-  aspect-ratio: 4;
+  aspect-ratio: 3;
   padding: 0 12px 7px;
   display: flex;
   align-items: flex-end;
@@ -1640,14 +1640,13 @@ main.stack { padding: 0 12px; }
 .regionbar .rtabs { width: 100%; box-sizing: border-box; height: 31px; margin: 0; }
 .regionbar .rtab { padding: 0; font-size: min(12px, 3.5cqw); }
 .regionbanners { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 13px; }
-/* at four across a banner may be a little narrower than its picture */
-@container (min-width: 917px) {
-  .region { --cols: 2; }
+@container (min-width: 553px) {
+  .region { --cols: 2; --bannerw: 270px; }
   .regionbar .rtabs { width: max-content; }
   .regionbar .rtab { padding: 0 15px; font-size: 13px; }
 }
-@container (min-width: 1106px) { .region { --cols: 3; } }
-@container (min-width: 1383px) { .region { --cols: 4; } }
+@container (min-width: 836px) { .region { --cols: 3; } }
+@container (min-width: 1119px) { .region { --cols: 4; } }
 
 .backdrop {
   position: fixed;

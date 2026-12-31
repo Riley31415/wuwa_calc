@@ -13,13 +13,13 @@ How a resonator gets its art: the static banner, the animated set, and the tools
     laid over `backdrop.webp`, a convene backdrop, both the whole 1920×1080 screen (# sources)
   - `animated/<id>/`: the game's Spine set, with the `plate.webp` and `firstframe.webp` made for it (below)
   - `preview/<id>@<scale>x.webp`: made for the resonators page (`web/src/resonators.ts`), which shows them at
-    360×90: cut at exactly that, 1.5× and 2×, so the browser never has to shrink one far, which blurs it
+    270×90: cut at exactly that, 1.5× and 2×, so the browser never has to shrink one far, which blurs it
 - the full banner (`bannerLayers`, ids in `BANNER_ART`, `web/src/ui/banners.ts`): the drip art, or the static one for
   the ids in `STATIC_BANNER` (no drip art). A team page's backdrop uses it where
   there is no animated set
 - a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the alt art, else
   the static one, else the poster, a lettered one cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand,
-  holds where each face is, whether its eyes land 1/3 or 2/3 down, and how much of the art's width shows
+  holds where each face is, whether its eyes land 1/3 or 2/3 down, and how closely the art is zoomed
 - animated set: `assets/webp/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
   (`[x, y, w, a]`: left and top over the banner's width and height, side over its width, the banner's width
   over its height). The stage is the square the player draws a set in, framed around its setup pose. A set

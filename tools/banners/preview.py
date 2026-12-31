@@ -5,13 +5,13 @@ from pathlib import Path
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-WIDTH, HEIGHT = 360, 90
+WIDTH, HEIGHT = 270, 90
 SCALES = (1, 1.5, 2)
 UPPER, LOWER = 1 / 3, 2 / 3
 ACROSS = .64
 ZOOMED = .75
 
-# id: (the face across and down the art, where its eyes go down the ad, the share of the art's width shown)
+# id: (the face across and down the art, where its eyes go down the ad, the share of the art's width that 360 px would show)
 FACES = {
     1104: (.545, .345, UPPER, ZOOMED), 1105: (.545, .34, UPPER, ZOOMED), 1107: (.645, .365, UPPER, ZOOMED),
     1108: (.585, .51, UPPER, ZOOMED), 1109: (.61, .245, UPPER, ZOOMED), 1110: (.625, .285, UPPER, ZOOMED),
@@ -58,7 +58,7 @@ def art_of(id_: int | str) -> Image.Image:
 
 def save_preview(id_: int | str) -> None:
     art, (x, y, place, share) = art_of(id_), FACES[id_]
-    width = art.width * share
+    width = art.width * share * WIDTH / 360
     height = width * HEIGHT / WIDTH
     left = min(max(x * art.width - ACROSS * width, PAST_NAME.get(id_, 0) * art.width), art.width - width)
     top = min(max(y * art.height - place * height, 0), art.height - height)
