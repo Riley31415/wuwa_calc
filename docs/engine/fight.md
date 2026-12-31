@@ -461,6 +461,8 @@ value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, o
 - `spills`: what is given past the cap of an effect that is up already goes to another, and so does what is over as a
   raised cap ends. `FLARE` spills to `RAGE`, as the class of its row does (`AbnormalThunder.DoBuffStackOverflow`, the
   only one in the client, and `RefreshBuffStack`, which calls it too): the other statuses lose it
+- `at_full`: what an effect does as it is given with all its stacks up already, once for a giving however many it has,
+  and asleep too (`BaseBuffComponent.OnBuffStackIncreased`): the `overflows` and `emptiedBySpill` of its row
 - a kit raises what the enemy may hold of one with `f.raise_max(&X, n)`, once for each effect or press that does
 - `heal`, `lose_hp` and `gain_shield` are what a kit calls for those. an effect asks for them with `Trigger::Applied` on
   `HEALS`, `HP_LOSS` and `SHIELD`. shields within half a second count as one

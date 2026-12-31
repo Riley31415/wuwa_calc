@@ -401,52 +401,6 @@ static S3: Effect = Effect {
     ..B1610.buff(1610007304).worn()
 };
 static S5: Effect = pieces::S5;
-static VOICE_FLUX: Effect = Effect {
-    name: "Xuanling S6: Voice Flux",
-    rows: rows(&[buff(1610007607)]),
-    duration: B1610.lasts(1610007607),
-    stats: &[B1610.line(1610007607)],
-    ..BUFF
-};
-static WITHERED_WOOD: Effect = Effect {
-    name: "Xuanling S6: Still as Withered Wood",
-    rows: rows(&[buff(1610007602), passive(1610007602)]),
-    max_stacks: 5,
-    duration: B1610.lasts(1610007602),
-    sleeps: B1610.sleeps(1610007602),
-    // Never off its own Shadow: a marker that inflicts on any hit (Chisa's Snare) would chain them.
-    every_hit: Some(|f| {
-        if f.is_held(&WITHERED_WOOD_ICD)
-            || f.runs(&SHADOW_WITHERED_WOOD)
-            || !NEGATIVE_STATUSES.iter().any(|status| f.applied(status) > 0)
-            || f.triggered
-        {
-            return;
-        }
-        f.apply(&WITHERED_WOOD_ICD, 1);
-        f.remove(&WITHERED_WOOD, 1);
-        let xuanling = f.member_of(&XUANLING_RESONATOR);
-        f.queue_on(xuanling, &SHADOW_WITHERED_WOOD);
-    }),
-    ..BUFF
-};
-static WITHERED_WOOD_CD: Effect =
-    Effect { rows: rows(&[buff(1610007601)]), duration: B1610.cooldown(1610007601), ..BUFF };
-static WITHERED_WOOD_ICD: Effect =
-    Effect { rows: rows(&[passive(1610007602)]), duration: P1610.cooldown(1610007602), ..BUFF };
-static S6: Effect = Effect {
-    name: "Xuanling S6: Let the Azure Keep Its Light",
-    rows: rows(&[buff(1610007601), buff(1610007606), buff(1610007608)]),
-    // Not `Inflicts`: Chisa's marker takes the credit for the Bane laid on her hits.
-    grants: &[Change { when: Trigger::Applied(&[&HAVOC_BANE]), gives: &[own(&VOICE_FLUX)], ..CHANGE }],
-    at_cast: &[Change {
-        when: Trigger::All(&[FLOWS, Trigger::Not(&Trigger::Held(&WITHERED_WOOD_CD))]),
-        gives: &[own(&WITHERED_WOOD).n(5), own(&WITHERED_WOOD_CD)],
-        ..CHANGE
-    }],
-    when: Trigger::Action(&[&SHADOW_WITHERED_WOOD]),
-    ..B1610.buff(1610007608).worn()
-};
 
 const STANCE_BASICS: Trigger = Trigger::Action(&[
     &BA1,

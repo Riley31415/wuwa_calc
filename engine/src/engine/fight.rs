@@ -643,6 +643,12 @@ impl Fight {
             self.spill(self.enemy(), effect, over);
         }
     }
+    fn brim(&mut self, on: usize, effect: E) {
+        let who = if on < self.members.len() { on } else { self.who };
+        let running = (std::mem::replace(&mut self.who, who), std::mem::replace(&mut self.effect, effect));
+        self.change(effect.at_full);
+        (self.who, self.effect) = running;
+    }
     // It is of who laid the one that spills, whoever ends its cap.
     fn spill(&mut self, on: usize, effect: E, over: i32) {
         let Some(to) = effect.spills else { return };
@@ -684,6 +690,9 @@ impl Fight {
         self.hold_from(on, effect, stacks, self.clock.game);
         if held + n > max && held > 0 {
             self.spill(on, effect, held + n - max);
+            if held >= max && !effect.at_full.is_empty() {
+                self.brim(on, effect);
+            }
         }
     }
     fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<Time>) {
