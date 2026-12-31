@@ -38,11 +38,11 @@ function fail(why) {
   console.error(why);
   process.exit(1);
 }
-function run(program, args, stdio, env = {}) {
+function run(program, args, stdio, env = {}, cwd = ".") {
   const command = [program, ...args].join(" "), start = Date.now(), said = [];
   console.log(`> ${command}`);
   return new Promise((done) => {
-    const child = spawn(program, args, { stdio, env: { ...process.env, ...env } });
+    const child = spawn(program, args, { stdio, cwd, env: { ...process.env, ...env } });
     running.add(child);
     for (const stream of [child.stdout, child.stderr]) stream?.on("data", (text) => said.push(text));
     child.on("error", (why) => fail(`${command}: ${why.message}`));
@@ -54,8 +54,8 @@ function run(program, args, stdio, env = {}) {
     });
   });
 }
-// Prints only where it fails, as two run at once.
-const cargo = (args, env) => run("cargo", [args[0], "--manifest-path", `${CRATE}/Cargo.toml`, ...args.slice(1)], "pipe", env);
+// Prints only where it fails, as two run at once. Run in the crate: cargo looks for `.cargo/config.toml` from there.
+const cargo = (args, env) => run("cargo", args, "pipe", env, CRATE);
 const featuresOf = (cpu) => execFileSync("rustc", ["--print", "cfg", "-C", `target-cpu=${cpu}`], { encoding: "utf8" })
   .split(/\r?\n/).filter((line) => line.startsWith("target_feature"));
 // AVX2 and the like, where the processor has all of it: no GitHub runner is promised to.

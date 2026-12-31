@@ -68,7 +68,7 @@ ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
 
 CARGO_ARGS = [
-    "rustc", "--manifest-path", "engine/Cargo.toml", "--profile", "quick", "--target", "wasm32-unknown-unknown",
+    "rustc", "--profile", "quick", "--target", "wasm32-unknown-unknown",
     "--lib", "--crate-type", "cdylib", "--", "-Zthreads=8", "-Cstrip=symbols",
 ]
 # lets the stable compiler take -Zthreads, which reads the crate on several cores
@@ -494,7 +494,7 @@ def _rust_edited() -> int:
 
 def _build_wasm() -> None:
     began = time.monotonic()
-    if _run(["cargo", *CARGO_ARGS], CARGO_LOG, env=CARGO_ENV):
+    if _run(["cargo", *CARGO_ARGS], CARGO_LOG, CRATE, CARGO_ENV):
         WASM.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(CARGO_WASM, WASM)
         print(f"WASM built in {time.monotonic() - began:.0f} s", flush=True)

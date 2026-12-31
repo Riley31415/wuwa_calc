@@ -51,6 +51,10 @@ GitHub Pages.
 - a change to `engine/` or `data/` runs `npm run precompute`: the Rust tests, the release WASM, every team's solves and
   the pages. it starts from the `engine/target/` of the last such run, which makes compiling faster, and from its solves,
   so that only the teams the change can reach are solved again ([precompute.md](engine/precompute.md) # kept solves)
+- the WASM, the dev server's too, is built with vector instructions (`engine/.cargo/config.toml`, which cargo reads only
+  when run in `engine/`): the same answers, comparisons a few percent faster. a browser without them can't load it, but
+  Chrome and Edge have them since 91, Firefox since 89 and Safari since 16.4, all older than what the pages' popovers
+  need, so there is no second build
 - any other push takes the solves and WASM of the last run that succeeded, and runs `npm run build` for the pages alone
 - where a test fails, or a team has no valid build (it is named in the log), the deploy stops and leaves the site as it was
 - the same commands work here, on the `web/dist/` the dev server builds into and serves. they write
