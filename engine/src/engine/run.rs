@@ -445,6 +445,10 @@ impl Fight {
 
         (self.press, self.triggered, self.row, self.cast_at) = (p, triggered, row, cast_at);
         self.trace_press(wait, by, opens);
+        // It takes the place of what they were playing: a summon plays beside that, and a swap out leaves it playing.
+        if mover && p.pace != Pace::Summon && (!p.swap_out || p.end_skill > 0) {
+            self.clock.resume(who, &mut self.changed);
+        }
         let out = self.evaluate(if splits { Part::Cast } else { Part::Whole }, held, wait);
         self.trace_length(row, out.frames, mover.then_some(step.timing));
         self.watch = watch.or(self.watch.take());

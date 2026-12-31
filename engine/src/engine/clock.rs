@@ -1,11 +1,12 @@
 use super::action::NEVER;
 use super::effect::{E, Every, Fire, Held, NOTHING, Tick, phase};
+use super::facts::Facts;
 use super::fight::Fight;
 use super::layers::FIGHT;
 use super::room::keeps_room;
 use super::time::Time;
 
-// The real clock and the game's, which a timestop holds: spans [start, end) on the real one, in order, merged; the
+// The real clock and the game's, which a time stop holds: spans [start, end) on the real one, in order, merged; the
 // last may lie ahead of it.
 #[derive(Clone, Default)]
 pub struct Clock {
@@ -13,11 +14,20 @@ pub struct Clock {
     pub game: i32,
     freezes: Vec<(i32, i32)>,
     frozen: i32,
+    // The time stops those are of, as far as they may still end sooner.
+    stops: Vec<Stop>,
     // The motion stop that holds what isn't the presser's.
     pub motion_from: i32,
     pub motion_until: i32,
 }
-keeps_room!(Clock: freezes);
+// It stands for as long as the play of `who` that put it up.
+#[derive(Clone, Copy)]
+struct Stop {
+    who: usize,
+    from: i32,
+    until: i32,
+}
+keeps_room!(Clock: freezes, stops);
 impl Clock {
     pub fn set(&mut self, real: i32) {
         self.real = real;
@@ -59,17 +69,45 @@ impl Clock {
         self.live(from).iter().find(|(start, _)| *start > from).map_or(NEVER, |(start, _)| *start)
     }
     // One stop at a time: a new one cuts what is left of the last.
-    pub fn freeze(&mut self, from: i32, frames: i32) {
-        self.frozen -= self.frozen_within(from, NEVER);
-        while self.freezes.last().is_some_and(|(start, _)| *start >= from) {
+    pub(super) fn stop(&mut self, who: usize, from: i32, frames: i32, changed: &mut Facts) {
+        self.stops.iter_mut().for_each(|stop| stop.until = stop.until.min(from));
+        self.stops.push(Stop { who, from, until: from + frames });
+        self.settle_stops(changed);
+    }
+    // The play that stopped it is over.
+    pub(super) fn resume(&mut self, who: usize, changed: &mut Facts) {
+        if self.stops.iter().any(|stop| stop.who == who) {
+            let now = self.real;
+            self.stops.iter_mut().filter(|stop| stop.who == who).for_each(|stop| stop.until = stop.until.min(now));
+            self.settle_stops(changed);
+        }
+    }
+    fn settle_stops(&mut self, changed: &mut Facts) {
+        *changed |= Facts::ALWAYS;
+        let now = self.real;
+        self.stops.retain(|stop| stop.until > stop.from.max(now));
+        self.stops.sort_by_key(|stop| stop.from);
+        self.frozen -= self.frozen_within(now, NEVER);
+        while self.freezes.last().is_some_and(|(start, _)| *start >= now) {
             self.freezes.pop();
         }
-        match self.freezes.last_mut() {
-            Some((_, end)) if *end >= from => *end = from + frames,
-            _ => self.freezes.push((from, from + frames)),
+        if let Some((_, end)) = self.freezes.last_mut() {
+            *end = now.min(*end);
         }
-        self.frozen += frames;
-        self.game = self.game_of(self.real);
+        for &Stop { from, until, .. } in &self.stops {
+            let from = from.max(now);
+            match self.freezes.last_mut() {
+                Some((_, end)) if *end >= from => {
+                    self.frozen += (until - *end).max(0);
+                    *end = until.max(*end);
+                }
+                _ => {
+                    self.frozen += until - from;
+                    self.freezes.push((from, until));
+                }
+            }
+        }
+        self.game = self.game_of(now);
     }
     // How much later it leaves everybody off field.
     pub fn stop_motion(&mut self, from: i32, frames: i32) -> i32 {

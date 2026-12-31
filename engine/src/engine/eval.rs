@@ -342,8 +342,7 @@ impl Fight {
         out.frames = own + past;
         let (a, b) = split_stop(press.timestop, own, own + past);
         if a + b > 0 {
-            self.changed |= Facts::ALWAYS;
-            self.clock.freeze(start + press.timestop.0, a + b);
+            self.clock.stop(self.active, start + press.timestop.0, a + b, &mut self.changed);
             if self.wait_until > self.clock.game && start < self.plays_to {
                 self.plays_to = self.plays_to.max(self.clock.real_of(self.wait_until));
             }
