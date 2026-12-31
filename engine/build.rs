@@ -139,7 +139,7 @@ fn play(name: &str, m: &Value) -> String {
         "({name:?}, Play {{ key: {name:?}, name: {}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
          qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
-         stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, flight: {flight}, slice: WHOLE }})",
+         stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, grounds_arriver: {}, flight: {flight}, slice: WHOLE }})",
         self::name(&m["name"]),
         variant("Cast", &m["cast"], "Any"),
         variant("Input", &m["input"], "Any"),
@@ -158,6 +158,7 @@ fn play(name: &str, m: &Value) -> String {
         span(&m["timestop"]),
         span(&m["motionStop"]),
         option(&m["lands"]),
+        m["groundsArriver"] == true,
     )
 }
 

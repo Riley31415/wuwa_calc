@@ -273,8 +273,8 @@ static BLAZING: Action = by_stand!("Blazing Waltz Resolver", BLAZING_WALTZ, BLAZ
 static WALTZ4: Action = by_stand!("Vining Waltz 4 Resolver", VINING_WALTZ4_HOLD, VINING_WALTZ4_1603215_HOLD);
 const WALTZ: Group = Group(&[&WALTZ1, &WALTZ2, &WALTZ3, &BLAZING, &WALTZ4]);
 
-fn always_outro(sequence: usize) -> Vec<Word> {
-    let body = rotation![
+fn always_outro() -> Vec<Word> {
+    rotation![
         EVERBLOOMING,
         CRIMSON_BLOSSOM,
         NM_CROWNLESS.commit(0),
@@ -286,13 +286,12 @@ fn always_outro(sequence: usize) -> Vec<Word> {
         WALTZ.commit(0),
         NM_CROWNLESS.commit(0),
         DODGE,
-    ];
-    let ending = if sequence >= 6 {
-        rotation![FLORAL_RAVAGE, PERENNIAL.insta(), SWAP]
-    } else {
-        rotation![WALTZ1, FLORAL_RAVAGE.insta(), TWINING_EPHEMERAL]
-    };
-    [body, ending].concat()
+        // disabled at S6: who comes in behind Perennial is in the air
+        // FLORAL_RAVAGE, PERENNIAL.insta(), SWAP,
+        WALTZ1,
+        FLORAL_RAVAGE.insta(),
+        TWINING_EPHEMERAL,
+    ]
 }
 
 // disabled: the pre-visit casts Heavy and Burgeoning 4 inside Blossom Mode
@@ -370,6 +369,6 @@ pub static CAMELLYA_123_ALWAYS_OUTRO: Loadout = Loadout {
     high_substats: || {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
-    rotations: |sequence| vec![always_outro(sequence)],
+    rotations: |_| vec![always_outro()],
     ..LOADOUT
 };

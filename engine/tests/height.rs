@@ -1,4 +1,5 @@
-use phrololab::engine::height::{FALLING, Flight, Knot, LEVEL, STANDING, Stance};
+use phrololab::engine::frames::{M1608, play};
+use phrololab::engine::height::{Build, FALLING, Flight, Knot, LEVEL, STANDING, Stance};
 use phrololab::engine::prelude::*;
 
 const NEVER: i32 = i32::MAX / 4;
@@ -36,4 +37,28 @@ fn a_height_of_its_own_lands_as_the_data_has_it() {
     const BOUND: Flight = Flight { bound: 5, ..FALLING };
     assert_eq!(BOUND.lands(aloft(1000.0, 0.0), 40), 40);
     assert_eq!(LEVEL.lands(STANDING, NEVER), NEVER);
+}
+#[test]
+fn who_comes_in_beside_one_in_the_air_falls_from_below_them() {
+    let (tall, short) = (Build { half: 80.0, step: 50.0 }, Build { half: 70.0, step: 40.0 });
+    assert_eq!(aloft(400.0, 900.0).beside(tall, short), aloft(310.0, 0.0));
+    assert_eq!(aloft(60.0, 0.0).beside(tall, short), aloft(22.85, 0.0));
+    assert_eq!(STANDING.beside(tall, short), STANDING);
+}
+#[test]
+fn a_skill_tagged_so_grounds_who_comes_in_beside_it() {
+    assert!(play(M1608, "1608301 AM_Burst01").grounds_arriver);
+    assert!(!play(M1608, "1608001 AM_Attack01").grounds_arriver);
+}
+#[test]
+fn who_leaves_within_a_step_of_the_ground_walks_again() {
+    let (tall, short) = (Build { half: 80.0, step: 50.0 }, Build { half: 70.0, step: 40.0 });
+    assert_eq!(aloft(50.0, 900.0).beside(tall, short), STANDING);
+    assert_ne!(aloft(50.0, 900.0).beside(short, tall), STANDING);
+}
+#[test]
+fn who_takes_the_place_of_one_in_the_air_has_her_middle_where_theirs_was() {
+    let (tall, short) = (Build { half: 80.0, step: 50.0 }, Build { half: 70.0, step: 40.0 });
+    assert_eq!(aloft(20.0, 900.0).handed(short, tall), aloft(10.0, 900.0));
+    assert_eq!(aloft(20.0, -1700.0).handed(tall, tall), aloft(20.0, -1000.0));
 }

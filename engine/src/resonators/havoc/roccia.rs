@@ -98,11 +98,20 @@ const FANTASY: Action = Action {
 };
 const LANDS: i32 = 31;
 // She lands with the one montage's hit and gains, and goes on in the other.
-const fn relaunched(lands: Play, up: Play) -> [Play; 2] {
-    [lands.during(0, LANDS + 1), up.first_hits(0).later(LANDS)]
+const fn relaunched([start, falls, lands]: [Play; 3], up: Play) -> [Play; 4] {
+    [start, falls, lands.during(0, LANDS + 1), up.first_hits(0).later(LANDS)]
 }
 const BOUNCES: &[Need] = &[Need::Least(Forte1, 200.0)];
-const LANDS1: Play = play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair");
+const LANDS1: [Play; 3] = [
+    play(M1606, "1606007 AM_AirAttack01Pro_Start_LV1_NoBox midair"),
+    play(M1606, "1606007 AM_AirAttack01Pro_Loop_LV1 midair"),
+    play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair"),
+];
+const LANDS2: [Play; 3] = [
+    play(M1606, "1606020 AM_AirAttack01Pro_Start_LV2 midair"),
+    play(M1606, "1606020 AM_AirAttack01Pro_Loop_LV2 midair"),
+    play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair"),
+];
 const BOUNCES1: &[Play] = &relaunched(LANDS1, play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1"));
 static REAL_FANTASY1: Action = Action {
     plays: BOUNCES1,
@@ -113,10 +122,7 @@ static REAL_FANTASY1: Action = Action {
 };
 static REAL_FANTASY1_HOLD: Action = Action { needs: BOUNCES, ..presses::REAL_FANTASY1_HOLD };
 static REAL_FANTASY2: Action = Action {
-    plays: &relaunched(
-        play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair"),
-        play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2"),
-    ),
+    plays: &relaunched(LANDS2, play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2")),
     input_priority: 4,
     after: &[&REAL_FANTASY1],
     needs: BOUNCES,
@@ -124,7 +130,11 @@ static REAL_FANTASY2: Action = Action {
     ..FANTASY
 };
 static REAL_FANTASY3: Action = Action {
-    plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair")],
+    plays: &[
+        play(M1606, "1606021 AM_AirAttack01Pro_Start_LV3 midair"),
+        play(M1606, "1606021 AM_AirAttack01Pro_Loop_LV3 midair"),
+        play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair"),
+    ],
     after: &[&REAL_FANTASY2],
     bullets: &[LANDING],
     input_priority: 4,
@@ -151,12 +161,12 @@ static REAL_FANTASY3_BOUNCE: Action = Action {
     bullets: &[LANDING, GOLDEN_RELAUNCH],
     ..TOUCHDOWN
 };
-const FAILS1: &[Play] = &[LANDS1];
+const FAILS1: &[Play] = &LANDS1;
 static REAL_FANTASY1_FAIL: Action =
     Action { name: noted("Fail"), plays: FAILS1, input_priority: 2, bullets: &[LANDING], ..presses::REAL_FANTASY1 };
 static REAL_FANTASY2_FAIL: Action = Action {
     name: noted("Fail"),
-    plays: &[play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair")],
+    plays: &LANDS2,
     after: &[&REAL_FANTASY1],
     bullets: &[LANDING],
     input_priority: 3,

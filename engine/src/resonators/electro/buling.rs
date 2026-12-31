@@ -377,6 +377,8 @@ pub static BULING: Loadout = Loadout {
     rotations: |_| {
         vec![rotation![
             SWAP_IN,
+            PLUNGE,
+            SWAP_IN,
             SUMMON_AND_SMITE,
             BA1,
             BA2,

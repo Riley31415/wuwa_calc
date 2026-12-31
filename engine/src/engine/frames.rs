@@ -70,6 +70,8 @@ pub struct Play {
     // From which frame to which it is in the air, pressed on the ground, and the frame it touches the ground on, pressed in the air.
     pub air: &'static [(i32, i32)],
     pub lands: Option<i32>,
+    // Whoever comes in beside it stands on the ground, however high it is.
+    pub grounds_arriver: bool,
     pub flight: Flight,
     pub slice: Slice,
 }
@@ -226,6 +228,7 @@ const NO_PLAY: Play = Play {
     holds: [HOLD_BUFFER; 3],
     air: &[],
     lands: None,
+    grounds_arriver: false,
     flight: LEVEL,
     slice: WHOLE,
 };

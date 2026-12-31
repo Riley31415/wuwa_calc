@@ -121,8 +121,15 @@ const PLUNGE: Action = Action {
     bullets: &[RECALL],
     ..BASIC_ATTACK
 };
-static PLUNGE0: Action =
-    Action { plays: &[play(M1409, "1409021 AM_AirAttack_End midair")], input_priority: 0, ..PLUNGE };
+static PLUNGE0: Action = Action {
+    plays: &[
+        play(M1409, "1409021 AM_AirAttack_Start midair"),
+        play(M1409, "1409021 AM_AirAttack_Loop midair"),
+        play(M1409, "1409021 AM_AirAttack_End midair"),
+    ],
+    input_priority: 0,
+    ..PLUNGE
+};
 static BA4: Action = Action {
     bullets: &[
         Bullet {

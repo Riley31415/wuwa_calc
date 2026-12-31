@@ -363,7 +363,8 @@ impl<'a> Maker<'a> {
         }
         out
     }
-    // The montages one press of a skill runs through, less a run-up that is no more than its frames, and whether it has no others.
+    // The montages one press of a skill runs through, less a run-up that is no more than its frames on the ground, and whether it has
+    // no others.
     fn chain(&self, press: Press, air: bool) -> (Vec<&'a str>, bool) {
         let (mut chains, is_whole) = self.chains(press, air);
         if chains.is_empty() { (vec![], false) } else { (chains.remove(0), is_whole && chains.is_empty()) }
@@ -401,7 +402,7 @@ impl<'a> Maker<'a> {
         let plain: Vec<&str> = all.iter().filter(plain).copied().collect();
         let (mut chains, left) = self.linked(plain);
         let runs_up = |key: &str| {
-            const FRAMES: [&str; 17] = [
+            const FRAMES: [&str; 11] = [
                 "cast",
                 "castBy",
                 "casts",
@@ -411,12 +412,6 @@ impl<'a> Maker<'a> {
                 "castPriority",
                 "endSkill",
                 "animPriority",
-                "air",
-                "lands",
-                "rise",
-                "fall",
-                "bound",
-                "touches",
                 "onCast",
                 "cooldownSeconds",
             ];

@@ -529,12 +529,12 @@ pub static LUCIELLE: Loadout = Loadout {
         ]
         .concat();
         let visit = [rotation![HIGH_NOON], waves.clone()].concat();
-        let base = [rotation![SWAP_IN, BA1, BA2, BA3], waves, visit].concat();
+        let base = [rotation![SWAP_IN, PLUNGE, SWAP_IN, BA1, BA2, BA3], waves, visit].concat();
         if sequence < 3 {
             return vec![base];
         }
         let opener = [
-            rotation![SWAP_IN_OPENER, BA1, REEL_IN_THE_BIG_ONE, ROD_TECHNIQUE_SKILL],
+            rotation![SWAP_IN_OPENER, PLUNGE, SWAP_IN_OPENER, BA1, REEL_IN_THE_BIG_ONE, ROD_TECHNIQUE_SKILL],
             echoes(),
             rotation![JUSTICE_CALLS],
         ];

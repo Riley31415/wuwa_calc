@@ -73,7 +73,11 @@ pieces!(1105);
 
 static BA2_1105007: Action = Action { name: named("Dimming Brush"), ..presses::BA2_1105007 };
 static PLUNGE: Action = Action {
-    plays: &[play(M1105, "1105004 AM_Airattack_End midair")],
+    plays: &[
+        play(M1105, "1105004 AM_Airattack_Start midair"),
+        play(M1105, "1105004 AM_Airattack_Loop midair"),
+        play(M1105, "1105004 AM_Airattack_End midair"),
+    ],
     input_priority: 1,
     after: &[&BA2_1105007],
     cast_position: Midair,

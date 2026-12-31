@@ -18,9 +18,8 @@ stretches are `Vec<Word>`s joined with `.concat()`
   ..., OUTRO`): an arrival with no Intro picks its `Input::SwapIn` press and plays the chain opening on
   that press, stopping the fight where none does (a lone chain stands, its first press checked as it is cast).
   `SWAP_IN_OPENER` is for the first time they come in, with a `SWAP_IN` chain beside it where somebody may swap back
-  into them: Lucielle's S3 opener rests on a buff the game gives once a fight, and Camellya at S6 swaps into her every
-  loop. `START` and `START_LAST` are for what is pressed before the first visit, up to a `SWAP` (by anybody, or by the
-  last slot in place of that)
+  into them: Lucielle's S3 opener rests on a buff the game gives once a fight. `START` and `START_LAST` are for what is
+  pressed before the first visit, up to a `SWAP` (by anybody, or by the last slot in place of that)
 - a member swapped back into while their last move still plays gets no swap-in (`docs/engine/transitions.md` # dodges and
   swaps). their chain is, of those whose first press is valid at that moment (`over_last_press()`): the one opening on a press
   no swap-in gives (Lily's `SWAP_IN, WAKE_UP_PHANTASM`), the one their swap-in would have picked, any other
@@ -99,7 +98,8 @@ neither check nor count
   air needs no `JUMP` behind it before a plunge. `end_position` is only for a play the data has no stand of
 - a swap back into one still on the field keeps their position; how one who has left stands as they come in is in
   `docs/engine/transitions.md` # where a press leaves them (the fight's first actor and `START`: grounded). one who may
-  come in either way has a `SWAP_IN` chain for each. their arrival with no Intro opens on the kit's press on
+  come in either way has a `SWAP_IN` chain for each (`SWAP_IN, PLUNGE, SWAP_IN, BA1, ...`: in the air they plunge, then play
+  the next chain). their arrival with no Intro opens on the kit's press on
   `Input::SwapIn` that is valid there, its `after` reading
   true and the rest of its conditions as written, the highest `input_priority` first. the swap-in press is a form of the press
   it opens on; the rotation still writes the plain press (`BA2`, `BA2.insta()`). which press

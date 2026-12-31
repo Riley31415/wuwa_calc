@@ -148,13 +148,25 @@ before it lands leaves them in the air
   `INPUT_PRECISION` after he lands
 - a written `end_position` goes over all of it, for a play the data has no stand of. cut within `INPUT_PRECISION` (an
   insta cut), such a press leaves them where they stood, a jump aside
-- who comes in with no Intro (`Fight::stand_of()`): behind one whose skill has ended, or who only jumped, they stand as
-  that one does. behind one whose skill plays on they stand as they did when they last left: **C#**
-  `RoleTeamComponent.OnChangeRole` tells `RoleInheritComponent.StateInherit` whether the leaver's main skill still goes
-  on (`!IsMainSkillReadyEnd`), and if so `CharacterMoveComponent.OnStateInherit` passes on no movement mode
-  (`TagInherit`). the game goes on to place them, which the fight does not follow: `RefreshPosition` has them fall from
-  100 cm under a leaver in the air, and walk beside one on the ground. an Outro with no animation moves nobody: the
-  press before it plays on, and may land them
+- who comes in with no Intro (`Fight::arrival()`): behind one whose skill has ended, or who only jumped, they take that
+  one's place in the air and as much of their speed as **C#** `CharacterMoveComponent.MoveInherit` lets through
+  (`Stance::handed`). beside one whose skill plays on they are placed (**C#** `RoleTeamComponent.RefreshPosition`,
+  `Stance::beside`): walking if the leaver walks, else falling at no speed from 100 cm under them, and with their own body's
+  radius over the floor where that would be in it (`RoleQteComponent.SetQtePosition` puts the middle of a ball there).
+  both go by the middles of the two bodies
+  - a leaver walks where the floor is within a step of their feet, even in a play that flies. that is asked by the tag
+    行为状态.位置状态.空中, their movement mode, but just before it `GoDown` hands them back to their own controller, and to be
+    possessed starts a character again: `SetDefaultMovementMode` sets walking, and it holds where `FindFloor` meets the floor
+    within `MaxStepHeight` and a little more (native, read in the image of the beta). so Carlotta's Chromatic Splendor, which flies from its
+    first frame, leaves the next member on the ground while it has not lifted her that far. measured in the running game too,
+    with Carlotta, Jingran and Camellya as the leaver, frame by frame. by the time they leave, Jingran is over it in Stardome Meander
+  - the game casts the swap-in at once, by that mode (`GoBattle`, `FightCommand`): it is the plunge or whatever the kit
+    has for the air, and no press waits for the ground instead. so each who may come in behind such a leaver has a
+    `SWAP_IN` chain that opens on it (`docs/rotations.md`)
+  - the tag 切人强制地面寻点 of a skill puts them on the ground beside it, however high it is (`groundsArriver` in the data):
+    Phrolova's Liberation has it
+  - an Intro is left where it is: its own skill places her (`设置位置`), which its `rise` in the data begins with. an Outro
+    always hands over to one. an Outro with no animation moves nobody: the press before it plays on, and may land them
 
 # cuts
 a rotation writes each press's intended `Timing`: `Implied` unwritten (last commit, into a swap too), `.commit(n)` (its

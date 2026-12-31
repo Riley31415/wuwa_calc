@@ -422,6 +422,7 @@ pub struct Press {
     pub end_position: Position,
     pub(super) air: Vec<(i32, i32)>,
     pub(super) lands: i32,
+    pub grounds_arriver: bool,
     pub flight: Flight,
     pub pace: Pace,
     pub swap_out: bool,
@@ -577,6 +578,7 @@ impl Press {
             air: Self::air(&plays),
             flight: Flight::joined(plays.iter().map(|p| (p.flight, p.begins() > 0))),
             lands: last.and_then(|p| p.lands).unwrap_or(NEVER),
+            grounds_arriver: plays.iter().any(|p| p.grounds_arriver),
             pace: match a.pace {
                 Pace::Any if background => Pace::Background,
                 Pace::Any => Pace::Pressed,

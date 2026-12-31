@@ -28,6 +28,7 @@ pub const PLAY: Fields = Fields {
         "endSkill",
         "fall",
         "fieldFrames",
+        "groundsArriver",
         "hits",
         "input",
         "lands",

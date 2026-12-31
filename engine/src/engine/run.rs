@@ -187,7 +187,7 @@ impl Fight {
     // Whether any press comes out of an input as things stand.
     fn takes(&self, who: usize, input: Input) -> bool {
         let view = if input == Input::SwapIn {
-            View { after: None, position: self.stand_of(who).position.or(Position::Grounded), opening: true }
+            View { after: None, position: self.arrival(who).position.or(Position::Grounded), opening: true }
         } else {
             self.view(who)
         };
@@ -515,7 +515,7 @@ impl Fight {
         let who = self.active;
         let arriving = self.last_actor != Some(who);
         if arriving {
-            let from = self.stand_of(who);
+            let from = self.arrival(who);
             let m = &mut self.members[who];
             m.last_press = None;
             if !m.stands_at(at) || m.position == Position::Any {

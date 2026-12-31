@@ -23,7 +23,7 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   Flower in the Mist at its cast, Sanhua's S5 ice burst, the talent of Denia's Final Act in Breakdown Form, how long Zani's
   Nightfall stays unlocked (buffs 1507002003 and 1507002011 last until it is cast, the kit has it through the chain and a dodge alone)
 
-- the chains of Mornye, Suisui (S3 on) and Verina for a swap-in in mid-air, behind Camellya, are the first that work and not searched for the best
+- the chains for a swap-in in mid-air, which only who comes in behind Jingran needs, are the first that work and not searched for the best
 - rotations to tune, which now wait for a window the game makes them wait for: Anna's own damage ones (Finale and Overture are pressed once
   their tag is on, where a tap at once gives the next Waltz), every Rebecca (no Plunge out of Hey, Leadhead, so Basic 3 fills the Fervor of
   the later visits), Zhezhi's Creation's Zenith and Xuanling's opening switch
@@ -152,8 +152,15 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 ## Engine
 - a button set to repeat (`holdRepeats`) that is held into the end of a cooldown comes out on its frame in the game, and `INPUT_PRECISION`
   after in the engine: only Waybreaker's Charged Round and Lucielle's held Rod Technique, in no rotation
-- where a transform cast in the air leaves its owner is not settled (Mornye's Reactor Husk): it is taken to leave them in the air. the native
-  `SetDefaultMovementMode`, which runs as a role leaves the field, was not read either
+- where a transform cast in the air leaves its owner is not settled (Mornye's Reactor Husk): it is taken to leave them in the air
+- in the running game a play begun out of a stand loses the climb of its first frame: Camellya's Perennial is a frame behind its `rise`
+  all the way, while Jingran's Stardome Meander, whose climb begins later, is not. it moves no landing here by more than that frame
+- a landing written by hand as its `_End` alone, without the plays before it, has no fall of its own, so the height she is pressed at does not move it:
+  Galbrena's release of Ashfall Barrage, in no rotation. what the game plays between her Sustained Fire and that landing was not read
+- Lily's Fairytale's Finale is written with the plays of a press on the ground, though Woven Fairytale may end with her a little over it:
+  the air's land two frames later. which the game plays was not looked at
+- the rise of Carlotta's Chromatic Splendor is a `CurveMove` of its blueprint, which the export has a little lower than the running game does
+- an echo skill that has the tag 切人强制地面寻点 (Phrolova's phantom) does not say so in `gear/`: no loadout has it
 - `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:
   race them again on a quiet one ([engine/speed.md](engine/speed.md))

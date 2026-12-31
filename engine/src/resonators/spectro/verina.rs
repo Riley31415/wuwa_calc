@@ -222,7 +222,7 @@ pub static VERINA_RESONATOR: Resonator = Resonator {
     ..resonator!(1503, "Verina")
 };
 
-fn after_basics(basics: Vec<Word>) -> Vec<Word> {
+fn after_basics(basics: Vec<Word>, landed: Vec<Word>) -> Vec<Word> {
     let visit = rotation![
         BOTANY_EXPERIMENT.commit(0),
         JUMP,
@@ -236,7 +236,7 @@ fn after_basics(basics: Vec<Word>) -> Vec<Word> {
     let liberation = || rotation![ARBOREAL_FLOURISH];
     let from_swap = |first: Vec<Word>| [rotation![SWAP_IN], first, liberation(), visit.clone()].concat();
     [
-        from_swap(rotation![MA1, HA_MID_AIR]),
+        from_swap([rotation![MA1, HA_MID_AIR], landed].concat()),
         from_swap(rotation![STARFLOWER_BLOOMS_MA1, HA_MID_AIR]),
         from_swap(basics),
         rotation![VERDANT_GROWTH],
@@ -266,8 +266,13 @@ pub static VERINA: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Er, Sub::Liberation, Sub::AtkPct, Sub::Basic, Sub::Heavy])
     },
     rotations: |sequence| {
-        let long = after_basics(rotation![BA3, BA4, BA5]);
-        if sequence < 2 { vec![long] } else { vec![after_basics(rotation![BA3]), long] }
+        let long = |landed| after_basics(rotation![BA3, BA4, BA5], landed);
+        if sequence < 2 {
+            // the petal of Basic 5 is what the second Starflower is cast with
+            vec![long(rotation![BA1, BA2, BA3, BA4, BA5])]
+        } else {
+            vec![after_basics(rotation![BA3], Vec::new()), long(Vec::new())]
+        }
     },
     ..LOADOUT
 };

@@ -5,6 +5,13 @@ const GRAVITY: f64 = 1960.0;
 const SECOND: f64 = 60.0;
 // The body rides so high over the floor, and has come down where it is that far under its height.
 const RIDE: f64 = 2.15;
+// Who leaves goes back to walking where the ground is within a step of her feet, and so much more.
+const REACH: f64 = 2.4;
+// Who comes in beside a leaver still in the air falls from so far below them, but with her body's radius over the floor.
+const BELOW: f64 = 100.0;
+const RADIUS: f64 = 25.0;
+// Who takes a leaver's place takes no more speed than that along.
+const HANDED: f64 = 1000.0;
 
 // Where a member is: cm over the ground, and cm a second upwards.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -15,6 +22,31 @@ pub struct Stance {
 }
 pub const NOWHERE: Stance = Stance { position: Position::Any, height: 0.0, speed: 0.0 };
 pub const STANDING: Stance = Stance { position: Position::Grounded, ..NOWHERE };
+// Half the height of a body, and how high it steps.
+#[derive(Clone, Copy, Debug)]
+pub struct Build {
+    pub half: f64,
+    pub step: f64,
+}
+impl Stance {
+    // How the next member stands where she takes this one's place, and where she comes in beside them.
+    pub fn handed(self, left: Build, comes: Build) -> Stance {
+        match self.position {
+            Position::Midair => {
+                let height = (self.height + left.half - comes.half).max(0.0);
+                Stance { height, speed: self.speed.clamp(-HANDED, HANDED), ..self }
+            }
+            _ => self,
+        }
+    }
+    pub fn beside(self, left: Build, comes: Build) -> Stance {
+        if self.position != Position::Midair || self.height + RIDE <= left.step + REACH {
+            return STANDING;
+        }
+        let height = self.height - BELOW + left.half - comes.half;
+        Stance { height: height.max(RADIUS - RIDE), speed: 0.0, ..self }
+    }
+}
 
 // The height on a frame. It goes straight on to the next of its path, or with a speed by gravity alone from there. Who
 // flies does not land: the ground holds them up.

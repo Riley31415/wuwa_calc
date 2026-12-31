@@ -13,8 +13,8 @@ First: `python tools/solves.py base` or `diff`, whose last side is traced, and o
 where a stated height is broken.
 
 It walks each trace cast by cast and carries every member's height from press to press: what the play cast has done with it by the
-frame of the next cast, the fall of gravity where nothing else moves her, and at a swap the height of whoever left, or 100 cm
-less while that one's skill plays on. The game measures from the middle of the body, so half its height is added."""
+frame of the next cast, the fall of gravity where nothing else moves her, and at a swap the height of whoever left, or how she is
+placed beside them while that one's skill plays on. The game measures from the middle of the body, so half its height is added."""
 import argparse
 import json
 import re
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import solves
 
-GRAVITY, FPS, RIDE, BELOW = 1960, 60, 2.15, 100
+GRAVITY, FPS, RIDE, REACH, BELOW, RADIUS, HANDED = 1960, 60, 2.15, 2.4, 100, 25, 1000
 DODGES = {-2: "100003", -1: "100004"}
 
 
@@ -46,6 +46,14 @@ class Heights:
             return [({"airFrom": 0, "air": [0], "airSpeed": 0}, 0)]
         found = [(self.plays.get(" ".join(key.split(" ")[:2])), begins) for key, begins in zip(press["plays"], press["begins"])]
         return [(play, begins) for play, begins in found if play and begins is not None]
+
+
+def arrival(height: float, speed: float, plays_on: bool, left: dict, comes: dict) -> tuple[float, float]:
+    """How high and how fast she comes in with no Intro: `Stance` in `engine/src/engine/height.rs`."""
+    above = height + left["halfHeight"] - comes["halfHeight"]
+    if height <= 0 or plays_on and height + RIDE <= left["stepHeight"] + REACH:
+        return 0, 0
+    return (max(above - BELOW, RADIUS - RIDE), 0) if plays_on else (max(above, 0), max(-HANDED, min(speed, HANDED)))
 
 
 def fallen(height: float, speed: float, frames: int) -> float:
@@ -168,6 +176,7 @@ def main() -> int:
     root = solves.TREE[which]
     kits = json.loads(subprocess.run([str(root / solves.EXE), "kits"], cwd=root / "engine", stdout=subprocess.PIPE, encoding="utf-8").stdout)["kits"]
     ids = {kit["name"]: key for key, kit in kits.items()}
+    bodies = json.loads((root / "data/resonators.json").read_text(encoding="utf-8"))
     wanted = [kits[want]["name"] if want in kits else want for want in args.of]
     presses = {name: {press["name"]: press for press in reversed(kits[key]["presses"])} for name, key in ids.items()}
     ends = {name: {press["name"]: press["endSkill"] for press in kits[key]["actions"]} for name, key in ids.items()}
@@ -203,8 +212,8 @@ def main() -> int:
             else:
                 made, cast_at, *_ = last[field]
                 height, speed = now(field)
-                if made["cast"] != "Jump" and real - cast_at < ends[field].get(made["name"], 0) and height > 0:
-                    height, speed = max(height - BELOW, 0), 0
+                plays_on = made["cast"] != "Jump" and real - cast_at < ends[field].get(made["name"], 0)
+                height, speed = arrival(height, speed, plays_on, bodies[ids[field]], bodies[ids[who]])
             field, casts = who, casts + 1
             if args.walk:
                 print(f"  {real:5} {who}: {press['name']}" + (f" at {height:.0f} cm, {speed:+.0f}" if height > 0 else ""))

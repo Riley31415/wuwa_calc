@@ -255,25 +255,27 @@ pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
 
 fn visits(opener_end: Vec<Word>, intro_end: Vec<Word>) -> Vec<Word> {
     let echoes = || rotation![FALLACY, SPACETREK_EXPLORER, FORMRENDER];
+    let opener = |first: Vec<Word>| {
+        let basics = rotation![BA2, BA3, END_LOOP, CHAOS_THEORY, BA2, BA3, ILLATION.commit(0), DODGE];
+        [rotation![SWAP_IN_OPENER], first, basics, echoes(), opener_end.clone()].concat()
+    };
+    let swapped_in = |first: Vec<Word>| {
+        [
+            rotation![SWAP_IN],
+            first,
+            rotation![BA2, CHAOS_THEORY.commit(0), DODGE, BA1, BA2, BA3.no_break(), ILLATION.commit(0), DODGE],
+            rotation![BA1, BA2, BA3, ILLATION.commit(0), DODGE],
+            echoes(),
+            rotation![END_LOOP, JUMP, PLUNGE.insta(), BINARY_BUTTERFLY],
+        ]
+        .concat()
+    };
     [
-        rotation![SWAP_IN_OPENER, BA1, BA2, BA3, END_LOOP, CHAOS_THEORY, BA2, BA3, ILLATION.commit(0), DODGE],
-        echoes(),
-        opener_end,
-        rotation![
-            SWAP_IN,
-            BA1,
-            BA2,
-            CHAOS_THEORY.commit(0),
-            DODGE,
-            BA1,
-            BA2,
-            BA3.no_break(),
-            ILLATION.commit(0),
-            DODGE
-        ],
-        rotation![BA1, BA2, BA3, ILLATION.commit(0), DODGE],
-        echoes(),
-        rotation![END_LOOP, JUMP, PLUNGE.insta(), BINARY_BUTTERFLY, ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
+        opener(rotation![BA1]),
+        opener(rotation![PLUNGE]),
+        swapped_in(rotation![BA1]),
+        swapped_in(rotation![PLUNGE]),
+        rotation![ENLIGHTENMENT, DISCERNMENT, BA1, BA2, CHAOS_THEORY],
         echoes(),
         rotation![END_LOOP],
         intro_end.clone(),

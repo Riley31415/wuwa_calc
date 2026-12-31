@@ -4,7 +4,7 @@ use std::sync::{LazyLock, Mutex, OnceLock};
 use serde_json::Value;
 
 use crate::echoes::echo::*;
-use crate::engine::height::{Flight, Knot, LEVEL};
+use crate::engine::height::{Build, Flight, Knot, LEVEL};
 use crate::engine::prelude::*;
 
 mod seconds;
@@ -164,6 +164,7 @@ struct Own {
     effect: OnceLock<Effect>,
     // Of its jump, then of its dodges in the air, back and forward.
     flights: [Flight; 3],
+    build: Build,
 }
 static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
     let own = |v: &Value| Own {
@@ -180,6 +181,7 @@ static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
             Flight { fall: path(&v["airDodges"][0]), ..LEVEL },
             Flight { fall: path(&v["airDodges"][1]), ..LEVEL },
         ],
+        build: Build { half: number(&v["halfHeight"], 0), step: number(&v["stepHeight"], 0) },
     };
     RESONATORS.iter().map(|(&id, v)| (id, own(v))).collect()
 });
@@ -189,6 +191,9 @@ impl Resonator {
     }
     pub fn flights(&self) -> &'static [Flight; 3] {
         &self.own().flights
+    }
+    pub fn build(&self) -> Build {
+        self.own().build
     }
     pub fn element(&self) -> Tag {
         self.own().element

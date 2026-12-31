@@ -360,6 +360,7 @@ pub static SUISUI: Loadout = Loadout {
         let awakening = || rotation![AWAKENING_SPRING_SKY_OVER_WATER.wait_for(gone(&SKY_OVER_WATER_SPENT))];
         let opener = || [rotation![SWAP_IN, BA2, BA3, BA4], awakening()].concat();
         let air_opener = || [rotation![SWAP_IN, PLUNGE, BA1, BA2, BA3, BA4], awakening()].concat();
+        let either_opener = || [rotation![SWAP_IN, PLUNGE, BA1], opener()].concat();
         let ending = || rotation![FORBIDDEN_BASTION, SONG_OF_THOROUGHFARE, RIPPLING_WATERS];
         if sequence < 3 {
             let drizzle = || {
@@ -374,7 +375,7 @@ pub static SUISUI: Loadout = Loadout {
             let finish = || rotation![SONG_OF_THOROUGHFARE, FORBIDDEN_BASTION, RIPPLING_WATERS];
             return vec![
                 [
-                    opener(),
+                    either_opener(),
                     drizzle(),
                     finish(),
                     // DRIZZLE_STANCE_HA.hit_cancel(), DRIZZLE_STANCE_SKILL, DRIZZLE_STANCE1, DRIZZLE_STANCE2.commit(), DRIZZLE_STANCE_HA.hit_cancel(),

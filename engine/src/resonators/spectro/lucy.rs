@@ -74,7 +74,11 @@ static THREAD_SHREDDING3: Action = Action { renames: TO_ROOT_ACCESS, ..presses::
 static THREAD_SHREDDING4: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING4 };
 static ALGORITHM_COMPACTION_PLUNGE: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_PLUNGE };
 static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
-    plays: &[play(M1511, "1511326 AM_Sp_AirAttack_End midair")],
+    plays: &[
+        play(M1511, "1511326 AM_Sp_AirAttack_StandStart midair"),
+        play(M1511, "1511326 AM_Sp_AirAttack_Loop midair"),
+        play(M1511, "1511326 AM_Sp_AirAttack_End midair"),
+    ],
     input_priority: 11,
     after: &[&SINGLE_THREADING],
     cast_position: Midair,

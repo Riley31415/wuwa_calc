@@ -292,6 +292,8 @@ pub static BAIZHI: Loadout = Loadout {
     rotations: |_| {
         vec![rotation![
             SWAP_IN,
+            BA_SWAP_IN_1103802,
+            SWAP_IN,
             BASIC_SWAP_IN,
             BA1,
             BA2,

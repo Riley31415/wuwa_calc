@@ -370,7 +370,7 @@ pub static LILY: Loadout = Loadout {
     },
     rotations: |sequence| {
         let base = [
-            visit(rotation![SWAP_IN, BA1, BA2, NIGHTMARE_BLEND, BA1], false),
+            visit(rotation![SWAP_IN, PLUNGE, SWAP_IN, BA1, BA2, NIGHTMARE_BLEND, BA1], false),
             visit(rotation![ETERNAL_BLOOM_PHANTASM, BA3, REVERIE_BLEND], true),
             visit(rotation![ETERNAL_BLOOM_FAIRYTALE, BA3, NIGHTMARE_BLEND], false),
             // unenhanced intro, untested
@@ -382,7 +382,7 @@ pub static LILY: Loadout = Loadout {
             return vec![base];
         }
         let s3 = [
-            visit(rotation![SWAP_IN, BA1, NIGHTMARE_BLEND], false),
+            visit(rotation![SWAP_IN, PLUNGE, SWAP_IN, BA1, NIGHTMARE_BLEND], false),
             visit(rotation![ETERNAL_BLOOM_PHANTASM], false),
             visit(rotation![ETERNAL_BLOOM_FAIRYTALE, NIGHTMARE_BLEND], false),
             visit(rotation![FIRST_BLOOM, NIGHTMARE_BLEND], false),

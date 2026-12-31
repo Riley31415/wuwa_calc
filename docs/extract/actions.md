@@ -43,6 +43,8 @@ One line a play of the export:
 - `bound` is the frame from which where she was pressed no longer counts (the play puts her at a height over the ground or the target):
   `fall` is over the ground from there, and `lands` holds. One the data has no single path for is `bound` from 0
 - `touches` is the frame a play begins on that waits for her to touch the ground, as `lands` counts: from another height it begins then
+- `groundsArriver` is on the plays of a skill with the tag 切人强制地面寻点: who swaps in beside it comes in on the ground, not at its height (**C#**
+  `RoleTeamComponent.RefreshPosition`)
 - The level of a row is its skill's highest, up to 10 (**C#** `RoleSkillData.GetReferencedSkillLevel`), and 1 where the
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
@@ -97,7 +99,8 @@ frame 0, where a buff or a passive `plays` it. Both are also written where a kit
 
 `data/resonators.json` is written for every resonator, whichever are named: element, weapon type, body, maximum Energy,
 the maximum of each Forte gauge some play fills or spends (0 for the others, whose maximum stands for nothing), base
-stats at the highest level, how its `jump` takes it up to the top and its `airDodges` (back, then forward) move it, as `rise` and `fall` have it, and
+stats at the highest level, how its `jump` takes it up to the top and its `airDodges` (back, then forward) move it, as `rise` and `fall` have it,
+half the height of its capsule and how high it steps (`halfHeight` and `stepHeight`, of the blueprint its model names), and
 talents, every skill tree node's bonus summed, from `configkit.json`.
 
 - The element is the property row's `ElementPropertyType`: a mech's RoleInfo has its pilot's

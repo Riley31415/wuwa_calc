@@ -82,7 +82,7 @@ edited by hand. Two ways in:
   in between gives both the ground's presses and the air's
 - a Tune Break is in an `after` where its row has a window: the others open theirs as they end, and a chain is over by then
 - `in_window` is on a press the game refuses, behind some skill, before the window that our priorities would let it out ahead of
-- `air`, `lands`, `rise`, `fall`, `bound` and `touches` go on the play as the data has them, and the fight asks them at the frame of the cut
+- `air`, `lands`, `rise`, `fall`, `bound`, `touches` and `groundsArriver` go on the play as the data has them, and the fight asks them at the frame of the cut
   ([transitions.md](transitions.md) # where a press leaves them). an `end_position` in the kit goes over them
 - a gain between hits is a bullet of the press, and a dated `all` takes the gauge's most. a loss that goes on behind the skill's end is
   the tick of a state the kit has
