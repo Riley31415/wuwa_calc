@@ -2,9 +2,9 @@ import { TEAMS, rowFromKey } from "../model.js";
 import { keyOfTag, pageUrl } from "../state/hash.js";
 import type { Member } from "../game/picks.js";
 
-const BANNER_ART = new Set<number>([1104, 1105, 1107, 1108, 1109, 1110, 1203, 1205, 1206, 1207, 1208, 1209, 1210, 1211,
-  1212, 1213, 1301, 1302, 1304, 1305, 1306, 1308, 1309, 1311, 1312, 1404, 1405, 1406, 1407, 1409, 1410, 1411, 1412,
-  1413, 1501, 1503, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1513, 1603, 1604, 1606, 1607, 1608, 1610]);
+const BANNER_ART = new Set<number>([1102, 1104, 1105, 1107, 1108, 1109, 1110, 1203, 1205, 1206, 1207, 1208, 1209, 1210,
+  1211, 1212, 1213, 1301, 1302, 1304, 1305, 1306, 1308, 1309, 1311, 1312, 1404, 1405, 1406, 1407, 1409, 1410, 1411,
+  1412, 1413, 1501, 1503, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1513, 1603, 1604, 1606, 1607, 1608, 1610]);
 
 const STATIC_BANNER = new Set<number>([1104, 1203, 1405, 1503]);
 
@@ -17,7 +17,8 @@ export function previewUrls(r: { id: number | string }): [scale: number, url: st
   return [1, 1.5, 2].map((x) => [x, `./assets/webp/banners/preview/${r.id}@${x}x.webp`]);
 }
 
-export const ANIMATED_ART = new Map<number, readonly [number, number, number, number]>([
+type Place = readonly [x: number, y: number, w: number, a: number];
+export const ANIMATED_ART = new Map<number, Place>([
   [1105, [0.185, -0.2182, 0.7347, 1.7778]], [1107, [0.2029, -0.1329, 0.7311, 1.7778]],
   [1108, [0.1983, -0.1352, 0.7283, 1.7778]], [1109, [0.2241, -0.325, 0.807, 1.7778]],
   [1110, [0.2365, -0.2296, 0.777, 1.7778]], [1205, [0.0317, -0.5217, 0.9427, 1.7778]],
@@ -41,10 +42,18 @@ export const ANIMATED_ART = new Map<number, readonly [number, number, number, nu
   [1608, [0.0508, -0.2304, 0.9393, 1.7778]], [1610, [0.2191, -0.2132, 0.7645, 1.7778]],
 ]);
 
+// an outfit's set, played only for a resonator with none of their own
+export const SKIN_ART = new Map<number, Place>([[1102, [0.0505, -0.3452, 0.8992, 2.5361]]]);
+
+function setOf(id: number): Backdrop["set"] {
+  const own = ANIMATED_ART.get(id), at = own ?? SKIN_ART.get(id);
+  return at ? { dir: `./assets/webp/banners/${own ? "animated" : "skins"}/${id}/`, at } : null;
+}
+
 const BANNER_FOCUS = new Map<number, number>([[1104, 0.612], [1203, 0.666], [1405, 0.672], [1503, 0.685]]);
 
 export function bannerFocus(id: number): number {
-  const at = ANIMATED_ART.get(id);
+  const at = setOf(id)?.at;
   return at ? at[0]! + at[2]! / 2 : BANNER_FOCUS.get(id) ?? 0.5;
 }
 
@@ -52,11 +61,11 @@ export interface Backdrop { art: string[]; focus: number; set: { dir: string; at
 
 export function backdropArt(members: Member[]): Backdrop | null {
   const has = members.filter((m) => BANNER_ART.has(m.loadout.resonator.id));
-  const best = (has.find((m) => m.mainDps) ?? has[0])?.loadout.resonator;
+  const best = (has.find((m) => m.mainDps) ?? has.find((m) => !SKIN_ART.has(m.loadout.resonator.id)) ?? has[0])?.loadout
+    .resonator;
   if (!best) return null;
-  const at = ANIMATED_ART.get(best.id), dir = `./assets/webp/banners/animated/${best.id}/`;
-  const focus = bannerFocus(best.id);
-  return at ? { art: [`${dir}plate.webp`], focus, set: { dir, at } }
+  const set = setOf(best.id), focus = bannerFocus(best.id);
+  return set ? { art: [`${set.dir}plate.webp`], focus, set }
     : { art: bannerLayers(best.id), focus, set: null };
 }
 

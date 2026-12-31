@@ -1,4 +1,11 @@
 {
+ "1102": {
+  "client": "Sanhua",
+  "shrink": 884,
+  "native": 4096,
+  "ground": "#b5ada1",
+  "skin": true
+ },
  "1105": {
   "shrink": 1218,
   "native": 3245,

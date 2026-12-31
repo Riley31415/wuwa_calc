@@ -13,10 +13,10 @@ published. `assets/spine-webgl.min.js`, the Spine runtime, is published beside t
 | `elements/<name>.webp` | the attributes' white icons, the game's `IconElement128/T_IconElement*1` as they are | `raw/elements/` |
 | `peebs/<id>.webp` | the peeb icons, as large as their originals | `raw/peebs/` |
 | `gifs/` | the loading and error animations as WebP. two stay `.gif`: `phrolova-syndrome`, twice the size as WebP, and `phrolova-cooking-upscale`, for link embeds | `raw/gifs/` |
-| `banners/animated/`, `static/`, `preview/` | [banners.md](banners.md) | [banners.md](banners.md) |
+| `banners/animated/`, `skins/`, `static/`, `preview/` | [banners.md](banners.md) | [banners.md](banners.md) |
 | `banners/drip/` | the full banner of those with no animated set | `raw/banners/drip/` |
 | `fonts/`, `favicon.png`, `icon_unknown.webp` | the font, the tab's icon, the icon of anything without one | by hand |
-| `raw/banners/drip/`, `raw/banners/posters/` | the full-size art previews and plates are cut from: [banners.md](banners.md) | |
+| `raw/banners/drip/`, `raw/banners/alt/` | the full-size art previews and plates are cut from: [banners.md](banners.md) | |
 | `raw/unused/` | nothing asks for these | |
 
 # adding one

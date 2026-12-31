@@ -2,25 +2,26 @@
 How a resonator gets its art: the static banner, the animated set, and the tools that fetch and prepare both.
 
 # what the page shows
-- `assets/webp/banners/`, a folder per source, with `drip/` and `posters/` in `assets/raw/banners/`
+- `assets/webp/banners/`, a folder per source, with `drip/` and `alt/` in `assets/raw/banners/`
   ([assets.md](assets.md)):
   - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's, Amethyst's,
     Cairn's and the Waybreaker's have their name printed on
-  - `drip/<id>_alt.webp`: a fan piece, the preview's art only where there is no drip art (# alt art)
-  - `posters/<id>.webp`: the official portrait poster, name and logo printed on, up to 1080 wide: everyone but the
-    Rovers and the Waybreaker
+  - `alt/<id>.webp`: a piece picked by hand, used only where there is no drip art: the 4-stars' and the unreleased's
+    (# alt art)
   - `static/<id>/`: the five standard resonators, who have no animated set: `art.webp`, their see-through convene art,
     laid over `backdrop.webp`, a convene backdrop, both the whole 1920×1080 screen (# sources)
   - `animated/<id>/`: the game's Spine set, with the `plate.webp` and `firstframe.webp` made for it (below)
+  - `skins/<id>/`: the same as `animated/<id>/`, made from an outfit's set. It plays only for a resonator with none in
+    `animated/`, and on a team page only where no other member's banner would show (or they are the main DPS)
   - `preview/<id>@<scale>x.webp`: made for the resonators page (`web/src/resonators.ts`), which shows them at
     270×90: cut at exactly that, 1.5× and 2×, so the browser never has to shrink one far, which blurs it
 - the full banner (`bannerLayers`, ids in `BANNER_ART`, `web/src/ui/banners.ts`): the drip art, or the static one for
   the ids in `STATIC_BANNER` (no drip art). A team page's backdrop uses it where
   there is no animated set
 - a preview is cut by `python tools/banners/preview.py [id ...]` from the drip art, else the alt art, else
-  the static one, else the poster, a lettered one cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand,
+  the static one, a lettered one cropped past its name (`PAST_NAME`). Its `FACES` table, set by hand,
   holds where each face is, whether its eyes land 1/3 or 2/3 down, and how closely the art is zoomed
-- animated set: `assets/webp/banners/animated/<id>/`, listed in `ANIMATED_ART` with its stage's place on its banner
+- animated set: `assets/webp/banners/animated/<id>/`, listed in `ANIMATED_ART` (`skins/` in `SKIN_ART`) with its stage's place on its banner
   (`[x, y, w, a]`: left and top over the banner's width and height, side over its width, the banner's width
   over its height). The stage is the square the player draws a set in, framed around its setup pose. A set
   plays only over its plate: one with no banner (so no plate) isn't listed, and the page doesn't play it
@@ -66,8 +67,10 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   on `api.wuwalab.com/api/app/characters/<slug>`). A kit wuwalab hasn't published (`registered: false`) has
   no per-character page; its card on the character list carries the one credit. The Rovers go by slug
   (`roveraero`, `roverelectro`, `roverspectro`, `roverhavoc`): wuwalab's ids for them are the other gender's
-- posters: the wiki's `<name> Card` (Xuanling's is `Yangyang Xuanling Card.jpg`), shrunk to 1080 wide, WebP q85. The
-  wiki refuses a plain download: fetch it from a wiki page open in `browse.py`'s Chrome
+- skins, from the client: the set is `convene/spine_skin/<folder>/` of the data export, and its banner the outfit's share
+  scene, `T_RoleSkinShare<name>` (`UiPhotograph/Image/SkinShare/`), 2560×1440 with no lettering, kept in `alt/`. The
+  scene stands on a plain gradient, so its plate is that gradient (the data export's `docs/calc/banners.md` # Plates).
+  Eleven outfits have both; only Sanhua's (1102) is used, the one resonator with an outfit's set and none of their own
 - the Waybreaker's drip art (7101) is the wiki's `Strider Mechsuit.png`, its official announcement, name printed on
 - `amethyst` and `cairn` are the reveal posts' art from the official X account (`x.com/Wuthering_Waves`, status
   2137745428397384088 and 2138107834902405476, fetched with `?format=jpg&name=orig`), name printed on, scaled to
@@ -91,7 +94,27 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - fetch with curl: Python's own certificate store rejects api.wuwalab.com
 
 # alt art
-Nine fan pieces for 4.0, from the official fan account 鸣潮先行公约
+1102 Sanhua's is her outfit's share scene (# sources). The other 4-stars' are the pieces wuwalab shows, its hero files at
+up to 1920 wide. The menu credits and links each one but the two official ones (`ART_BY`, `web/src/ui/sitemenu.ts`):
+
+| id | resonator | artist | original post |
+|---|---|---|---|
+| 1103 | Baizhi | official | x.com/wuthering_waves/status/1791302623892488642 (wuwalab's copy has no lettering) |
+| 1106 | Youhu | 若干爪 | xiaohongshu.com/explore/671a14510000000024014d20 |
+| 1202 | Chixia | Helsura | weibo.com/3133912783/OfAXm8FuR (commissioned by the game, 6300 wide there) |
+| 1204 | Mortefi | 荒火燎原 | weibo.com/5099044171/NorPZBnaJ, pixiv 122576595 (3840 wide) |
+| 1303 | Yuanwu | huan_shi_tian_tong | x.com/VVVVsook/status/1732353672787706137 |
+| 1307 | Buling | Likeer | weibo.com/7703220250/QhSNWz26L |
+| 1402 | Yangyang | Rafa | bilibili.com/opus/1203583841530281984 (guest art, 2nd anniversary) |
+| 1403 | Aalto | setora_q | pixiv 122817621 (Encore cropped off) |
+| 1504 | Lumi | official, kurohush | x.com/Wuthering_Waves/status/1854707406984319350 |
+| 1601 | Taoqi | ttk | x.com/kirinottk/status/1793548029603336639 |
+| 1602 | Danjin | mento | x.com/ment502/status/1773675644536213908 |
+
+They were found by matching the picture against Danbooru's posts of the character
+(`danbooru.donmai.us/posts.json?tags=<name>_(wuthering_waves)`), whose `source` is the original post.
+
+Nine more are fan pieces for 4.0, from the official fan account 鸣潮先行公约
 (`https://www.bilibili.com/opus/1284604227005448290`, Dec 22 2026), scaled to 1920×1080.
 - ids: 1213 Anna, 1512 Lily, 1513 Lucielle, whose previews use their drip art instead, as do `amethyst` and `cairn`. The unreleased
   go by name until they have an id: `april`, `cairn`, `gordia`, `iya`, `simulsys`, `amethyst`. The resonators page
@@ -108,6 +131,7 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 
 | id | resonator | static banner | animated set |
 |---|---|---|---|
+| 1102 | Sanhua | her outfit's share scene (`alt/`, # sources) | client `Sanhua`, in `skins/` |
 | 1104 | Lingyang | standard selector (# sources) | - |
 | 1105 | Zhezhi | wuwalab hero (`zhezhi`) | client `C_ZheZhi_01` |
 | 1107 | Carlotta | wuwalab hero (`carlotta`) | client `C_KeLaiTa_01` |
@@ -219,11 +243,9 @@ what makes a set, its plate and its first frame is the data export's `calc_expor
 
 # coverage
 The table in # banner sources is every resonator with a banner. One with no animated set there has none in the client
-(no `UiItem_LuckdrawRole*` prefab). No banner at all:
-- uncredited art on wuwalab: 1601 Taoqi. Taken out: 1103 Baizhi
-- credited art only: 1102 Sanhua (Kuroduki), 1204 Mortefi (荒火燎原), 1307 Buling (Likeer), 1402 Yangyang
-  (Rafa), 1602 Danjin (mento)
-- unpublished on wuwalab, no credit on the card: 1403 Aalto (hero and splash)
+(no `UiItem_LuckdrawRole*` prefab). The 4-stars have no banner, only a preview (# alt art), but for Sanhua's outfit. Official
+art of all twelve, unused: the client's share scenes, `T_RoleShare_<name>` (`Common/Image/BgCg/`), 2560×1440, their models
+on one grey landscape
 
 # peebs
 `assets/raw/peebs` is by @yumetheyumyum, except: artist unknown 1206, 1207, 1409 (+_alt), 1410, 1506 (+_alt), 1508,

@@ -336,9 +336,10 @@ body:has(> .topnav) { --navh: 76px; }
 .sitemenu h3:first-child { margin: 15px 32px 12px 0; }
 .sitemenu h3::after, .tcopt-name::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .sitemenu p { margin: 0 0 6px; }
-.setting { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.setting > span { min-width: 9.5em; font-size: 15px; }
-.sitemenu p.disclaimer { margin: 16px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-dim); text-align: center; }
+.settings { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.setting { display: flex; align-items: center; gap: 8px; }
+.setting > span { font-size: 15px; }
+.credits { max-height: 149px; margin-top: 10px; overflow-y: auto; overscroll-behavior: contain; }
 .kofi { display: inline-block; min-height: 26px; margin-left: 4px; vertical-align: middle; }
 /* over the widget's own styles, most of them `!important` */
 .kofi .btn-container { display: block !important; min-width: 0; }

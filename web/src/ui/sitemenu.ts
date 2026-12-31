@@ -21,21 +21,36 @@ const setting = (id: string, label: string, icons: string): string =>
 const section = (title: string, lines: string[]): string =>
   `<h3>${title}</h3>${lines.map((l) => (l.startsWith("<div") ? l : `<p>${l}</p>`)).join("")}`;
 
-const BODY = section("SETTINGS", [
-  setting("peebToggle", "Resonator Icons", face("peeb", "peebs") + face("real", "resonators/80")),
-  setting("bannerToggle", "Animated Background", STILL + MOVING),
-]) + section("DEVELOPMENT", [
+const ART_BY: [artist: string, of: string, post: string][] = [
+  ["若干爪", "Youhu", "https://www.xiaohongshu.com/explore/671a14510000000024014d20"],
+  ["Helsura", "Chixia", "https://www.weibo.com/3133912783/OfAXm8FuR"],
+  ["荒火燎原", "Mortefi", "https://www.weibo.com/5099044171/NorPZBnaJ"],
+  ["huan_shi_tian_tong", "Yuanwu", "https://x.com/VVVVsook/status/1732353672787706137"],
+  ["Likeer", "Buling", "https://weibo.com/7703220250/QhSNWz26L"],
+  ["Rafa", "Yangyang", "https://www.bilibili.com/opus/1203583841530281984"],
+  ["setora_q", "Aalto", "https://www.pixiv.net/artworks/122817621"],
+  ["ttk", "Taoqi", "https://x.com/kirinottk/status/1793548029603336639"],
+  ["mento", "Danjin", "https://x.com/ment502/status/1773675644536213908"],
+];
+
+const BODY = section("SETTINGS", [`<div class="settings">${
+  setting("peebToggle", "Resonator Icons", face("peeb", "peebs") + face("real", "resonators/80"))
+  + setting("bannerToggle", "Animated Background", STILL + MOVING)
+}</div>`]) + section("DEVELOPMENT", [
   "Found a bug or have a suggestion?",
   `${link("Open an issue on GitHub", "https://github.com/Riley31415/wuwa_calc/issues/new")} or ping `
     + `<b>@rileyy._.</b> on ` + link("Discord", "https://discord.gg/fracturedshores"),
   `Enjoy the site? <span class="kofi"></span>`,
 ]) + section("CREDITS", [
-  `Most peeb icons by ${link("@yumetheyumyum", "https://carrotbang.carrd.co/")}`,
-  `Frame data via ${link("wuwalab.com", "https://wuwalab.com/")} and `
-    + link("iriscalcs.moe", "https://iriscalcs.moe/"),
-  `${link("Lagu Sans", "https://alessiolaiso.com/lagu-sans")} font by Alessio Laiso`,
-]) + `<p class="disclaimer">Phrololab is a fan-made website. All game-related images and assets are copyrighted and `
-  + `trademarked by Kuro Games.</p>`;
+  `Phrololab is a fan-made website. All game-related images and assets are copyrighted and trademarked by Kuro Games.`,
+  `<div class="credits">${[
+    `Most peeb icons by ${link("@yumetheyumyum", "https://carrotbang.carrd.co/")}`,
+    ...ART_BY.map(([artist, of, post]) => `${of} art by ${link(artist, post)}`),
+    `Frame data via ${link("wuwalab.com", "https://wuwalab.com/")} and `
+      + link("iriscalcs.moe", "https://iriscalcs.moe/"),
+    `${link("Lagu Sans", "https://alessiolaiso.com/lagu-sans")} font by Alessio Laiso`,
+  ].map((l) => `<p>${l}</p>`).join("")}</div>`,
+]);
 
 declare const kofiwidget2: { init(text: string, color: string, id: string): void; getHTML(): string };
 // Ko-fi's own `draw()` is a document.write, which does nothing once the page has loaded

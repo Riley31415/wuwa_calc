@@ -7,7 +7,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parents[2]
 WIDTH, HEIGHT = 270, 90
 SCALES = (1, 1.5, 2)
-UPPER, LOWER = 1 / 3, 2 / 3
+UPPER, MIDDLE, LOWER = 1 / 3, .46, 2 / 3
 ACROSS = .64
 ZOOMED = .75
 
@@ -31,10 +31,10 @@ FACES = {
     1511: (.69, .305, UPPER, ZOOMED), 1512: (.655, .54, UPPER, ZOOMED), 1513: (.69, .42, UPPER, .6),
     1603: (.50, .705, LOWER, ZOOMED), 1604: (.5, .31, UPPER, 1), 1606: (.625, .40, UPPER, ZOOMED),
     1607: (.585, .335, UPPER, ZOOMED), 1608: (.52, .46, LOWER, 1), 1610: (.595, .31, UPPER, ZOOMED),
-    1102: (.54, .215, LOWER, 1), 1103: (.61, .178, LOWER, 1), 1106: (.41, .275, LOWER, 1),
-    1202: (.60, .205, LOWER, 1), 1204: (.50, .20, LOWER, 1), 1303: (.60, .165, LOWER, 1),
-    1307: (.39, .255, LOWER, 1), 1402: (.55, .21, LOWER, 1), 1403: (.44, .19, LOWER, 1),
-    1504: (.49, .285, LOWER, 1), 1601: (.37, .19, LOWER, 1), 1602: (.47, .187, LOWER, 1),
+    1102: (.66, .285, UPPER, ZOOMED), 1103: (.675, .265, UPPER, 1), 1106: (.50, .305, UPPER, ZOOMED),
+    1202: (.665, .255, MIDDLE, 1), 1204: (.51, .265, MIDDLE, ZOOMED), 1303: (.71, .345, UPPER, ZOOMED),
+    1307: (.48, .285, UPPER, 1), 1402: (.54, .267, UPPER, 1), 1403: (.57, .265, MIDDLE, 1),
+    1504: (.40, .60, LOWER, 1), 1601: (.25, .36, UPPER, ZOOMED), 1602: (.535, .25, UPPER, 1.3),
     7101: (.49, .112, UPPER, .57),
     "amethyst": (.721, .329, UPPER, .65), "april": (.461, .232, UPPER, .7), "cairn": (.599, .344, UPPER, .6),
     "gordia": (.515, .207, UPPER, ZOOMED), "iya": (.5125, .266, UPPER, ZOOMED), "simulsys": (.495, .308, UPPER, .7),
@@ -47,11 +47,9 @@ ROVERS = {1309, 1406, 1501, 1604}
 def art_of(id_: int | str) -> Image.Image:
     source, static = ROOT / "assets" / "raw" / "banners", ROOT / "assets" / "webp" / "banners" / "static" / str(id_)
     drip = source / "drip" / f"{1501 if id_ in ROVERS else id_}.webp"
-    for art in (drip, source / "drip" / f"{id_}_alt.webp"):
+    for art in (drip, source / "alt" / f"{id_}.webp"):
         if art.exists():
             return Image.open(art).convert("RGB")
-    if not static.exists():
-        return Image.open(source / "posters" / f"{id_}.webp").convert("RGB")
     backdrop, art = (Image.open(static / f"{layer}.webp") for layer in ("backdrop", "art"))
     return Image.alpha_composite(backdrop.convert("RGBA"), art).convert("RGB")
 

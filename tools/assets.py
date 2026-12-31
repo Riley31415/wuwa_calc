@@ -34,9 +34,13 @@ def animation(source: Path, to: Path) -> None:
     frames[0].save(to, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=85, method=6)
 
 
+def is_animated(id_: str) -> bool:
+    return any((WEBP / "banners" / folder / id_).exists() for folder in ("animated", "skins"))
+
+
 def still_banners() -> list[Path]:
     drip = (RAW / "banners" / "drip").glob("*.webp")
-    return [art for art in drip if art.stem.isdigit() and not (WEBP / "banners" / "animated" / art.stem).exists()]
+    return [art for art in drip if art.stem.isdigit() and not is_animated(art.stem)]
 
 
 FOLDERS: dict[str, Callable[[Path, Path], None]] = {
