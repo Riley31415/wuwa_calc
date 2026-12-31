@@ -154,16 +154,6 @@ static INHERENT_2: Effect = Effect {
 };
 
 static S1: Effect = pieces::S1;
-static S2: Effect = Effect {
-    name: "Electro Rover S2: Thousandfold Artifice",
-    rows: rows(&[buff(1309820001)]),
-    on_hit: Some(|f| {
-        if f.runs(&ULTIMATE_TACTICS) {
-            f.apply_on(f.enemy(), &FLARE, 5);
-        }
-    }),
-    ..PIECE
-};
 static S3: Effect = Effect {
     name: "Electro Rover S3: Alchemy of Wonders",
     rows: rows(&[sequence(3)]),

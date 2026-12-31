@@ -176,10 +176,7 @@ static FIVE_THUNDERS_SPELL_ARRAY: Effect = Effect {
 };
 
 static SUMMON_AND_SMITE: Action = Action {
-    bullets: &[
-        Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FLARE).n(4)], ..CHANGE }], ..BULLET },
-        Bullet { element: NONE, kind: NONE, at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET },
-    ],
+    bullets: &[Bullet { element: NONE, kind: NONE, at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     ..presses::SUMMON_AND_SMITE_1307061
 };
 static EXORCISM_SPELL: Action = Action {
@@ -302,7 +299,6 @@ fn bank_minor(f: &mut Fight, minor: E, other: E) {
 }
 
 static INHERENT_1: Effect = Effect { name: "Inherent: Time Arrives, Evil Declines", ..PIECE };
-static INHERENT_2: Effect = Effect { name: "Inherent: Earthly Immortal is Here!", ..PIECE };
 
 static S1: Effect = Effect {
     name: "Buling S1",
