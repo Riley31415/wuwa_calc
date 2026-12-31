@@ -80,6 +80,7 @@ taken as given about the fight or the player:
 | kit | value |
 |---|---|
 | every kit | what flies to the target's height (`TsAnimNotifyStatePositionBranchTarget`, its `rise` and `fall` in `actions/`) goes to the Matrix Mimic's lock-on socket: `HitCase`, the one part its `DA_PartHitEffect` lists, taken as it is halfway through its idle (`Stand2`), which moves it some 10 cm either way. the data export's `PullHeight`, with its arithmetic in `docs/game/framecount.md` # the target. another enemy has a socket and an idle of its own |
+| every kit | a `rise` or `fall` has nothing in its way. in the running game the Mimic's hitbox is solid: pressed near it, a root motion into it from above slides up over it (Lupa's 1207401, up to 90 cm). how much goes by the distance and the height it is pressed at, which one path does not say (the code reference's `docs/game/framecount.md`, "Falls and the air") |
 | Danjin | S5's bonus below 60% HP is always on |
 | Encore | always above 70% HP |
 | Sanhua | S3's 35% against a target below 70% HP is taken as 24.5% throughout, 70% of a fight |
@@ -328,7 +329,7 @@ read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Myriad Snare: Rustfire Chassis | crushes 5 times of the import's 19, and 8 times in the running game (beta 4.0.3), which nothing read gives: the box follows the echo's root motion off the target (the code reference's `docs/game/echoes.md`) |
 | Lady of the Sea | its two tornadoes are timed by hand, ten small hits of 13.68% each. in the running game (beta 4.0.3) they hit six times, on 20, 33 and 69, two each, and the big one comes on 80 to 85. the import has the six with the last two early: the tornadoes go along a spline, which it does not follow |
 | Nightmare: Feilian Beringal | the five small hits, 21.88% each on 107, 228, 347, 466 and 588, come from a second entity's skill (1405003, `AM_FeilianZhu_Tafang_Loop_Yingzi`), which the exporter doesn't follow: read by hand, and seen within 2 frames of it in the running game (beta 4.0.3) |
-| Reactor Husk | cast near the top of a jump beside a Mimic, it left its caster 98 and 41 cm up in the running game (beta 4.0.3, two runs), where the import has her on the ground by then (`rise` and `fall`). from Wide Field and from the ground the two agree. no kit reads the import's heights yet |
+| Reactor Husk | from a jump at the engine's distance, 250 cm to the Mimic's surface and so 410 to its centre, it leaves its caster on the ground by the frame the import has (six of six in the running game). nearer, the Mimic can hold her up until the echo goes: how near the echo's body dives to it decides, which the import's one path (`rise` and `fall`) does not say. from Wide Field and from the ground the two agree. no kit reads the import's heights yet |
 | Tempest Mephis | takes the import's 10 hits, where its first press hits 4 times in the running game (beta 4.0.3): the three bullets of its montage whose trigger chance is 0 do not come, though Baizhi's basics carry the same and hit. no kit wears it |
 | Thundering Mephis | its last stage has the 5 thunder strikes the export finds, 31.56% each: not checked in game, and no kit wears it |
 | Stonewall Bracer | its montage launches the contact bullet twice (20000102, from two notifies), each good for one hit: counted once, as in its text |

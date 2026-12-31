@@ -30,7 +30,7 @@ One line a play of the export:
 - A play only two states together reach has both in its key and its `when`. An ability that picks its shots by a buff's stacks has a play for
   each count that shoots otherwise: `["stacks", id, "==", n]`, or `>=` and `<=` where several counts in a row shoot alike. The key without one is at none
 - `air` is from which frame to which she is in the air when it was pressed on the ground, `lands` the frame she touches the ground when it
-  was pressed in the air to stay on it, each only before `endSkill`: the game's own tag for it, from its movement mode (the code reference's
+  was pressed in the air to stay on it, each only before `endSkill` (but `lands` where the play has a `bound`): the game's own tag for it, from its movement mode (the code reference's
   `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
   air where an `air` span has the frame the next one comes on, and one that starts in the air ends on the ground from its `lands` on. A
   play with `otherwise` or a tag at the end of its key has no `lands` where the plain route never plays it, as nothing says how high it begins
@@ -39,7 +39,8 @@ One line a play of the export:
 - `rise` is how high the play has her over the ground, pressed there, and `fall` how far over where it was pressed in the air, in cm.
   Each entry is the height on a frame, `[frame, cm]` in a straight line to the next, and `[frame, cm, speed]` by gravity alone from there, with that
   many cm a second upwards. `[frame, cm, null]` goes straight on in flight, which does not end on the ground: it holds her up. After the last it
-  goes on alike. A `fall` that starts at speed 0 is a plain one, to which the speed she comes with is added
+  goes on alike. Both go on past `endSkill`: it lets any press in, and the montage plays on with what its root motion does to her
+  height, which slows the way down. `rise` ends as she is down. A `fall` that starts at speed 0 is a plain one, to which the speed she comes with is added
 - `bound` is the frame from which where she was pressed no longer counts (the play puts her at a height over the ground or the target):
   `fall` is over the ground from there, and `lands` holds. One the data has no single path for is `bound` from 0
 - `touches` is the frame a play begins on that waits for her to touch the ground, as `lands` counts: from another height it begins then
