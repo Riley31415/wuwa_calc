@@ -25,9 +25,14 @@ pieces!(1209);
 
 static WIDE_FIELD: Effect = Effect {
     name: "Mornye: Wide Field Observation Mode",
-    rows: rows(&[buff(120900001)]),
+    rows: rows(&[buff(120900001), buff(12090000203)]),
     duration: B1209.lasts(120900001),
     lost_on_swap: true,
+    on_cast: Some(|f| {
+        if f.press.swap_out {
+            f.set_forte(1, 0.0);
+        }
+    }),
     ..BUFF
 };
 const ENTERS_WIDE_FIELD: Effect = Effect { at_cast: &[Change { gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF };
