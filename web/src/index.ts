@@ -1,6 +1,7 @@
 import { bestKey } from "./game/picks.js";
 import { runOf, scoreBuilds } from "./game/run.js";
 import { cancelQueued } from "./state/pool.js";
+import { loadEngine } from "./state/ask.js";
 import { TEAMS, filters, results, bestPicks, teamWanted, teamRows, setVisibleRows, visibleRows } from "./model.js";
 import type { TeamRow } from "./model.js";
 import { applyHash, syncHash, hashParams, pageUrl } from "./state/hash.js";
@@ -14,6 +15,7 @@ import { overlayHide, barReset, ensureBestPicks, redrawWaits } from "./state/loa
 import { showError } from "./ui/errors.js";
 
 const app = document.getElementById("app")!;
+void loadEngine();
 
 function leaveForTeam(): boolean {
   const params = hashParams();

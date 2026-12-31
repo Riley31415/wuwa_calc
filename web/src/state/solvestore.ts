@@ -1,11 +1,10 @@
-import { fits, teamAt, wearable } from "../game/catalog.js";
+import { engineStamp, fits, teamAt, wearable } from "../game/catalog.js";
 import { defaultFilters, AXES, costLevel, member, axisOpen, eligibleWeapons, sequenceLevels, shownWeapons, refineLevels, shownExtraLevels, filterSignature, bestKey, picksKey } from "../game/picks.js";
 import type { Pick, Member, Filters, TeamCost, ScopedCompare } from "../game/picks.js";
 import { unpack, unpackPicks } from "../game/run.js";
 import type { Packed, Solved } from "../game/run.js";
 import { TUNE_BREAK_ENEMY } from "../game/trace.js";
 import { bestPicks, picksCache, results, filters, TEAMS } from "../model.js";
-import { engineStamp } from "./ask.js";
 
 interface Shipped { solves: [key: string, solved: Packed][]; picks: [key: string, flat: number[]][] }
 // What the browser solved itself, kept for as long as the engine is the same one.
@@ -144,7 +143,7 @@ function restore(saved: Kept): void {
   }
 }
 export async function loadSolves(): Promise<void> {
-  engine = await engineStamp;
+  engine = engineStamp;
   try {
     const index = await fetch("./solves/index.json", { cache: "no-cache" });
     if (index.ok) shippedStates = ((await index.json()) as { states: Record<string, string | string[]> }).states;

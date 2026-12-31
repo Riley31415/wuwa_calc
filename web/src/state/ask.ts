@@ -8,9 +8,9 @@ interface Waiting extends Asked {
 }
 
 const WORKERS = Math.max(1, Math.min(8, navigator.hardwareConcurrency - 1));
-const fetched = fetch(new URL("../wasm/phrololab.wasm", import.meta.url), { cache: "no-cache" });
-const compiling = WebAssembly.compileStreaming(fetched);
-export const engineStamp = fetched.then(({ headers }) => headers.get("etag") ?? headers.get("last-modified"));
+let compiling: Promise<WebAssembly.Module> | null = null;
+export const loadEngine = (): Promise<WebAssembly.Module> => compiling ??= WebAssembly.compileStreaming(
+  fetch(new URL("../wasm/phrololab.wasm", import.meta.url), { cache: "no-cache" }));
 const queue: Waiting[] = [], idle: Worker[] = [];
 let asked = 0, workers = 0;
 
@@ -40,7 +40,7 @@ function handOut(): void {
 // Null where it was dropped before its turn came.
 export async function ask(request: unknown, { onShare, onDrop }: Pick<Waiting, "onShare" | "onDrop"> = {}):
     Promise<string | null> {
-  const compiled = await compiling;
+  const compiled = await loadEngine();
   return new Promise((done, failed) => {
     queue.push({ id: asked++, request, compiled, onShare, onDrop, done, failed });
     handOut();
@@ -48,7 +48,7 @@ export async function ask(request: unknown, { onShare, onDrop }: Pick<Waiting, "
 }
 // Goes ahead of everything queued.
 export async function askNow<T>(request: unknown): Promise<T> {
-  const compiled = await compiling;
+  const compiled = await loadEngine();
   const text = await new Promise<string | null>((done, failed) => {
     queue.unshift({ id: asked++, request, compiled, done, failed });
     handOut();

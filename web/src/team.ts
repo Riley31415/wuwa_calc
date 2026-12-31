@@ -8,11 +8,13 @@ import { tracedRun } from "./detail/traced.js";
 import { onSwitch, onSolve } from "./detail/pickmenu.js";
 import type { Attempt } from "./detail/pickmenu.js";
 import { cancelQueued, paint } from "./state/pool.js";
+import { loadEngine } from "./state/ask.js";
 import { overlayHide, ensureBestPicks, solveQuiet } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
 import { wireSiteMenu } from "./ui/sitemenu.js";
 
 const app = document.getElementById("app")!;
+void loadEngine();
 const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
 
 async function show(row: TeamRow, stale = (): boolean => false): Promise<void> {

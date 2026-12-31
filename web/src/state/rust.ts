@@ -1,5 +1,6 @@
 import { fmt } from "../ui/format.js";
 import { ask, dropQueued } from "./ask.js";
+import { readCatalogFile } from "./catalogfile.js";
 
 export const enum Tier { Limited, FreeS6, FreeS2, FreeS0 }
 export interface Weapon { id: number; name: string; tier: Tier; ranks: { label: string }[] }
@@ -44,7 +45,7 @@ const PICK = 6, MATRIX = 1, HIGH_SUBS = 2, ROTATION = 2, ERROR = 8, REDRAW = 400
 
 const known = new Map<number, Team>();
 export async function readCatalog(): Promise<{ loadouts: Loadout[]; teams: Team[]; listed: Team[] }> {
-  const { loadouts, teams } = JSON.parse((await ask({ catalog: true }))!) as Catalog;
+  const { loadouts, teams } = await readCatalogFile<Catalog>();
   const byId = new Map(loadouts.map((l) => [l.id, l]));
   for (const [at, { members }] of teams.entries()) {
     known.set(at, members.map(([id, main]) => ({ loadout: byId.get(id)!, main })));

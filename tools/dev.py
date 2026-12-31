@@ -63,6 +63,7 @@ SITE = WEB / "dist"
 BUNDLE = SITE / "bundle"
 LOGS = SITE / "logs"
 WASM = SITE / "wasm" / "phrololab.wasm"
+CATALOG = WASM.with_name("catalog.json")
 TSC = WEB / "node_modules" / "typescript" / "bin" / "tsc"
 ESBUILD = WEB / "node_modules" / "esbuild" / "bin" / "esbuild"
 DEFAULT_PORT = 8731
@@ -495,7 +496,9 @@ def _rust_edited() -> int:
 def _build_wasm() -> None:
     began = time.monotonic()
     if _run(["cargo", *CARGO_ARGS], CARGO_LOG, CRATE, CARGO_ENV):
-        WASM.parent.mkdir(parents=True, exist_ok=True)
+        if not _run(["node", str(WEB / "build" / "solved.mjs"), "catalog", str(CARGO_WASM)], LOGS / "catalog.log"):
+            print("the new WASM gives no catalog, the pages keep the last: web/dist/logs/catalog.log", flush=True)
+            return
         shutil.copyfile(CARGO_WASM, WASM)
         print(f"WASM built in {time.monotonic() - began:.0f} s", flush=True)
     else:
@@ -503,7 +506,7 @@ def _build_wasm() -> None:
 
 
 def _wasm_loop() -> None:
-    if not WASM.exists() or _rust_edited() > WASM.stat().st_mtime_ns:
+    if not (WASM.exists() and CATALOG.exists()) or _rust_edited() > WASM.stat().st_mtime_ns:
         _rust.set()
     while True:
         _still(_rust, RUST_STILL_SECONDS)

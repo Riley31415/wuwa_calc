@@ -1,4 +1,4 @@
-import { ask } from "../state/ask.js";
+import { readCatalogFile } from "../state/catalogfile.js";
 import { HUES } from "../ui/hues.js";
 import { FULL_NAME, HUNDREDTHS, OTHER_ICON, RELEASE, RETIRED } from "./looks.js";
 import { Rarity, Stat, statLabel } from "./stats.js";
@@ -101,7 +101,8 @@ interface Catalog {
 }
 
 const FALLBACK_HUE = "#ff0000";
-const catalog = JSON.parse((await ask({ catalog: true }))!) as Catalog;
+const catalog = await readCatalogFile<Catalog>();
+export const engineStamp = catalog.stamp;
 
 export const keyOf = (stat: number, tag: number): StatKey => stat | tag << 6;
 const linesOf = (stats: RawLine[]): StatLine[] => stats.map(([stat, value, tag]) => [keyOf(stat, tag), value]);

@@ -5,7 +5,7 @@ Building and serving the pages here, publishing them, and counting visits.
 from `web/`, the only part with Node packages (`npm install` there once):
 ```
 npm run build                  # check the types, then build the pages into web/dist/: about 10 seconds
-npm run wasm                   # build engine/ into web/dist/wasm/
+npm run wasm                   # build engine/ into web/dist/wasm/, with its catalog
 npm run precompute             # all of web/dist/, as published: test the Rust, solve the teams that changed, build the WASM and the pages
 npm run solved                 # whether web/dist/ still matches engine/, data/ and web/src/
 npm run check                  # the source rules: line length, file length, import cycles
@@ -40,6 +40,12 @@ port ends.
 each page in `web/src/` is an `.html` (`__BUILD__` standing for the build's stamp) and the `.ts` it loads: the comparison
 table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment
 adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs`.
+
+what there is to pick from, the catalog, is a file: `wasm/catalog.json`, which `catalog` in `web/build/solved.mjs` asks of the
+WASM each time one is built, here and on the dev server, so the two always match. its `stamp` is the WASM's hash, and what a
+browser solved itself is kept for as long as that stays. so a page draws without the engine, which is loaded at the first
+question (`state/ask.ts`), or right after the catalog on the calculator and team pages, where one is sure to come. the
+resonators page never loads it.
 
 the settings that hold on every page (icons, team backgrounds), the credits, the disclaimer and the Ko-fi button
 are one box, `ui/sitemenu.ts`, which a page opens with the `#siteMenu` button of its nav and `wireSiteMenu`. Ko-fi's script

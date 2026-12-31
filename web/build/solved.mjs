@@ -68,7 +68,23 @@ function flags() {
 
 async function wasm() {
   await cargo(["rustc", "--release", "--target", "wasm32-unknown-unknown", "--lib", "--crate-type", "cdylib"]);
-  cpSync(`${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`, `${SITE}/wasm/phrololab.wasm`);
+  const built = `${CRATE}/target/wasm32-unknown-unknown/release/phrololab.wasm`;
+  await catalog(built);
+  cpSync(built, `${SITE}/wasm/phrololab.wasm`);
+}
+// The engine's own list of loadouts and teams, so that a page draws without the engine.
+async function catalog(built) {
+  const code = readFileSync(built), stamp = createHash("sha256").update(code).digest("hex").slice(0, 16);
+  let rust = null;
+  const text = (at, length) => new TextDecoder().decode(new Uint8Array(rust.memory.buffer, at, length));
+  const page = { progress() {}, panicked(at, length) { console.error(text(at, length)); } };
+  rust = (await WebAssembly.instantiate(code, { page })).instance.exports;
+  const request = new TextEncoder().encode(JSON.stringify({ catalog: true })), at = rust.room(request.length);
+  new Uint8Array(rust.memory.buffer, at, request.length).set(request);
+  const length = rust.solve(), answer = JSON.parse(text(rust.answer(), length));
+  if (!answer.loadouts?.length || !answer.teams?.length) fail(`the engine has no catalog: ${JSON.stringify(answer)}`);
+  mkdirSync(`${SITE}/wasm`, { recursive: true });
+  writeFileSync(`${SITE}/wasm/catalog.json`, JSON.stringify({ stamp, ...answer }));
 }
 // Solves only the teams that what changed since the last run can reach, and takes the others from `KEPT`.
 async function solves(stamp) {
@@ -115,4 +131,4 @@ function check() {
   console.log("the site matches its sources");
 }
 
-await { make, build, check, wasm }[process.argv[2]]();
+await { make, build, check, wasm, catalog }[process.argv[2]](process.argv[3]);
