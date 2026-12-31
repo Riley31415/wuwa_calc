@@ -1,6 +1,3 @@
-#
-wuwa ps optimize mcp tooling for agents match bnbs
-make sure we can restart wuwa ps without closing+opening client
 
 # website
 full language support
@@ -8,14 +5,11 @@ animations for everything
 create a "and X more supports..." button to show interchangeables
 expand action row display tags for input: hold/release/press
 
-#
+# export
 clean up tools that should be in wuwa_extract vs this vs deleted
-
-#
+optimize the generator
+check effects fields
 unify server sided buffs as a library shared with wuwa_server?
-
-#
-clean up Effect fields - not all gear needs all those field
 
 # rotation optimizer
 check if we can import real time to the same engine

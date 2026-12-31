@@ -13,9 +13,7 @@
   never a script of your own that chains the tools
 - a scratch build (a cargo `--target-dir`, a copy of the engine, generated answers made outside the repo) is deleted as
   soon as it is no longer needed, not only at the end
-- never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
-  tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine
-  change, say so and ask. significant engine changes must be optimized and benchmarked for speed.
+- engine changes should be minimal, clean, optimized, and benchmarked for speed.
 - avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
 - `.rs`: `rustfmt` clean; tests run in `engine/` with `cargo test --profile quick <part of a test's name>`
 - no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
@@ -25,7 +23,6 @@
 - docs hold what spans files: how the parts fit, what a kit's author has to know, what was measured, what was tried and
   dropped. what one file or function does is in its code and comments, not in a doc, and a comment never only points to
   a doc
-- a new doc gets a row in the README's index
 - a comment is 1-2 lines, and only on highly complex or confusing parts: no file headers, section dividers or docstrings
   but those of the scripts in `tools/`. better names come before a comment. an enum member may have a
   one-line description where its name does not explain it
