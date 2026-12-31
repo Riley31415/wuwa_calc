@@ -43,7 +43,7 @@ multipliers the kit writes itself though they aren't fixed damage:
 | Hiyuki | Fine Snow, 10200 | a parameter of buff 1108501133, which the server runs: no damage row |
 | Lucy | Multi-threading (SQL) | written over a play's hits |
 | Lucy, Rebecca | Nightmare: Adam Smasher as they cast it | rows 28004101 and 28004102 are in no skill's list, so the import would give their level 1 |
-| Phrolova | how long Hecate's moves last (`end_skill`) | the next is started by `GA_Fuluoluo_Burst` and not by the montage's end (# open). the moves themselves are the data's |
+| Phrolova | how long Hecate's moves last off the field (`sent_off_field`), and her entrance | `GA_Fuluoluo_Burst` sends the next on the first tick that none of an attack's tags is left, whatever the priority: 大招普攻中 and 74cf031f for a basic (the second holds the second basic long past its hits), 大招技能中 for an enhanced one, each with the hits' own hitlag and a tick more. `look.py phrolova frames` on her moves has the tags. the entrance is 1608941 (`AM_Show`), cast as the Waltz blends out: nothing comes before 大招归位 goes. what was seen in the running game and what was not: # open |
 | Roccia | Super Attractive Magic Box, 10000 | only in the text: # open |
 
 lengths alone: Electro Rover (Parry Stance), Roccia (Pero, Easy and its loop); dodges of their own:
@@ -145,8 +145,8 @@ taken as given about the fight or the player:
 | Phoebe | Silent Prayer's aura (1506000111) also goes with a tag (角色.3f9237d8.逻辑.9f89f980), which looks to come with her entering Absolution: not modelled, as nothing read says what gives that tag. the aura itself comes at the handoff, by 1506000110 (`GA_ExitSkill_Feibi`) |
 | Cantarella | S3's Liberation puts Mirage on at its cast, where the game does at 214, the end of its time stop (`AM_Burst01`) |
 | Danjin | Vindication's +10 Energy at the cast is row 1602901002, which asks for a tag only 1602901001 gives, and nothing exported gives that one: it may not happen in the game |
-| Phrolova | Hecate's first attack after Waltz of Forsaken Depths comes at its end, 240. in the game the Waltz has her play 1608941 (`AM_Show`) from 232, whose priority drops from 5 only 30 frames in, so an attack (priority 2, enhanced 4) can't start before 262 unless the time stop holds that clock another way |
-| Phrolova | Hecate's next move comes as the last one's priority drops (`animPriority` of her plays), and the kit ends each a little after that by hand. `GA_Fuluoluo_Burst` starts the next on the first tick she has none of the tags of an attack (in beta 4.0.3 大招普攻中 goes at 34 on Hecate 1, 74cf031f at 40 on Hecate 2; 大招技能中 at 90 or 70), at least 0.35s after the last basic it commanded. whether that tick or a swap comes first inside one tick isn't determined |
+| Phrolova | off the field, Hecate's basics (42 and 134 frames to the next), her enhanced Strings (91) and the wait behind the Waltz were seen in the running game (beta 4.0.3). her enhanced Winds and Cadenza (71) were not: they are from the data alone, by the same rule |
+| Phrolova | Hecate's first basic after her entrance comes as that gives way: in the game on the first of the ability's tries, 0.35s apart, that finds it over, up to a few frames later. whether her next move or a swap comes first inside one tick isn't determined. commanded on the field, her second basic takes the first again only once 大招普攻2 is gone (`HECATE_2_HOLDS`): no rotation commands her |
 | Camellya | the 10 Pistil steps are counted from a full bar. in the game what is over carries through an Intro (SpecialEnergy3, reset by Ephemeral and Perennial alone) |
 | Camellya | S3's ATK and the -100% Energy stay 0.1s after Sweet Dream is emptied (1603000005): not modelled |
 | Lucielle | her Dodge Counter plays one of two montages at random (`GA_Luxier_QTE`, 50 in 101): the kit has `AM_LinitAttack`, 32 Forge Energy; `AM_LimitAttack_2` gives 15. no rotation uses it |

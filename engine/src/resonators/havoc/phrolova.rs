@@ -201,20 +201,31 @@ const HECATE_MOVE: Action = Action {
     effect: Effect { on_end: Some(hecate_ended), ..BUFF },
     ..ACTION
 };
-const HECATE_1_DEF: Action = Action {
-    name: named("Basic - Hecate").stage(1),
-    plays: &[play(M1608, "1608931 AM_BurstAttack01")],
-    end_skill: Some(40),
+const HECATE_1_DEF: Action =
+    Action { name: named("Basic - Hecate").stage(1), plays: &[play(M1608, "1608931 AM_BurstAttack01")], ..HECATE_MOVE };
+const HECATE_2_DEF: Action =
+    Action { name: named("Basic - Hecate").stage(2), plays: &[play(M1608, "1608932 AM_BurstAttack02")], ..HECATE_MOVE };
+// Off the field the next is sent a tick after the last tag of the one before is gone, whatever its priority.
+const fn sent_off_field(of: Action, next: i32) -> Action {
+    Action { input: Input::Auto, anim_priority: &[(0, 2)], end_skill: Some(next), ..of }
+}
+static HECATE_1: Action = sent_off_field(HECATE_1_DEF, 42);
+static HECATE_2: Action = sent_off_field(HECATE_2_DEF, 134);
+// Counted from the Waltz's cast: she comes on as it blends out, on 232, and attacks once that gives way.
+static HECATE_ENTERS: Action = Action {
+    name: named("Hecate enters"),
+    input: Input::Auto,
+    plays: &[play(M1608, "1608941 AM_Show")],
+    end_skill: Some(262),
     ..HECATE_MOVE
 };
-const HECATE_2_DEF: Action = Action {
-    name: named("Basic - Hecate").stage(2),
-    plays: &[play(M1608, "1608932 AM_BurstAttack02")],
-    end_skill: Some(49),
-    ..HECATE_MOVE
+// Commanded, her first basic is not taken again until this is over.
+static HECATE_2_HOLDS: Effect = Effect {
+    rows: rows(&[skill(1608932)]),
+    duration: Duration::Frames(93),
+    lost_at_cast: Trigger::Action(&[&STRINGS_COMMAND, &WINDS_COMMAND, &CADENZA_COMMAND]),
+    ..BUFF
 };
-static HECATE_1: Action = Action { input: Input::Auto, ..HECATE_1_DEF };
-static HECATE_2: Action = Action { input: Input::Auto, ..HECATE_2_DEF };
 const ENHANCED: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&AFTERSOUND)], ..CHANGE }], ..HECATE_MOVE.effect },
     ..HECATE_MOVE
@@ -223,21 +234,19 @@ const STRINGS_DEF: Action = Action {
     name: named("Enhanced Hecate Strings"),
     input: Input::Auto,
     plays: &[play(M1608, "1608934 AM_BurstSkill03")],
-    end_skill: Some(91),
     ..ENHANCED
 };
 const WINDS_DEF: Action = Action {
     name: named("Enhanced Hecate Winds"),
     input: Input::Auto,
     plays: &[play(M1608, "1608936 AM_BurstSkill01")],
-    end_skill: Some(71),
     ..ENHANCED
 };
 const CADENZA_DEF: Action =
     Action { name: named("Enhanced Hecate Cadenza"), plays: &[play(M1608, "1608937 AM_BurstSkill05")], ..WINDS_DEF };
-static STRINGS: Action = STRINGS_DEF;
-static WINDS: Action = WINDS_DEF;
-static CADENZA: Action = CADENZA_DEF;
+static STRINGS: Action = sent_off_field(STRINGS_DEF, 91);
+static WINDS: Action = sent_off_field(WINDS_DEF, 71);
+static CADENZA: Action = sent_off_field(CADENZA_DEF, 71);
 
 static HBA1: Action = Action {
     name: named("Hecate").stage(1),
@@ -245,6 +254,7 @@ static HBA1: Action = Action {
     input: Input::Basic,
     input_priority: 14,
     holds: &[&MAESTRO],
+    lacks: &[&HECATE_2_HOLDS],
     effect: BUFF,
     ..HECATE_1_DEF
 };
@@ -255,7 +265,7 @@ static HBA2: Action = Action {
     input_priority: 15,
     after: &[&HBA1],
     holds: &[&MAESTRO],
-    effect: BUFF,
+    effect: Effect { at_cast: &[Change { gives: &[own(&HECATE_2_HOLDS)], ..CHANGE }], ..BUFF },
     ..HECATE_2_DEF
 };
 const COMMAND: Action = Action {
@@ -276,7 +286,6 @@ static STRINGS_COMMAND: Action = Action {
     input: Input::Basic,
     holds: &[&MAESTRO, &NOTE_LEFT[0]],
     plays: STRINGS_DEF.plays,
-    end_skill: STRINGS_DEF.end_skill,
     ..COMMAND
 };
 static WINDS_COMMAND: Action = Action {
@@ -285,7 +294,6 @@ static WINDS_COMMAND: Action = Action {
     input: Input::Basic,
     holds: &[&MAESTRO, &NOTE_LEFT[1]],
     plays: WINDS_DEF.plays,
-    end_skill: WINDS_DEF.end_skill,
     ..COMMAND
 };
 static CADENZA_COMMAND: Action = Action {
@@ -294,7 +302,6 @@ static CADENZA_COMMAND: Action = Action {
     input: Input::Basic,
     holds: &[&MAESTRO, &NOTE_LEFT[2]],
     plays: CADENZA_DEF.plays,
-    end_skill: CADENZA_DEF.end_skill,
     ..COMMAND
 };
 static HECATE_DODGE: Action = Action {
@@ -324,18 +331,19 @@ static BREAK: Action =
 static NOTE_MOVES: [&Action; 3] = [&STRINGS, &WINDS, &CADENZA];
 const NOTE_ATTACKS: &[&Action] = &[&STRINGS, &WINDS, &CADENZA, &STRINGS_COMMAND, &WINDS_COMMAND, &CADENZA_COMMAND];
 const BASIC_MOVES: &[&Action] = &[&HECATE_1, &HECATE_2];
+const ENTRANCE: &[&Action] = &[&HECATE_ENTERS];
 const COMMANDED_BASICS: &[&Action] = &[&HBA1, &HBA2];
 pub fn is_hecate(p: P) -> bool {
     is_move(p) || p.is(&APPARITION)
 }
 fn is_move(p: P) -> bool {
-    [BASIC_MOVES, COMMANDED_BASICS, NOTE_ATTACKS].iter().any(|moves| is_any(p, moves))
+    [ENTRANCE, BASIC_MOVES, COMMANDED_BASICS, NOTE_ATTACKS].iter().any(|moves| is_any(p, moves))
 }
 fn is_any(p: P, of: &[&'static Action]) -> bool {
     of.iter().any(|a| p.is(a))
 }
 fn cancel_moves(f: &mut Fight) {
-    for moves in [BASIC_MOVES, COMMANDED_BASICS, NOTE_ATTACKS] {
+    for moves in [ENTRANCE, BASIC_MOVES, COMMANDED_BASICS, NOTE_ATTACKS] {
         f.cancel(moves);
     }
 }
@@ -380,7 +388,7 @@ fn consume_note(f: &mut Fight) {
     }
 }
 
-// Packed: bits 0-5 the enhanced attacks queued, 6-7 what she is playing, 16 always set so it stays held.
+// Packed: bits 0-5 the enhanced attacks queued, 6-8 what she is playing, 16 always set so it stays held.
 static HECATE_QUEUE: Effect = Effect { rows: rows(&[buff(1608301001)]), max_stacks: 0x1ffff, ..BUFF };
 // Held while she plays one of the enhanced attacks.
 static HECATE_ENHANCED: Effect = Effect { rows: rows(&[buff(1608301001)]), ..BUFF };
@@ -390,6 +398,7 @@ const PLAYING_NOTHING: i32 = 0;
 const PLAYING_HECATE_1: i32 = 1;
 const PLAYING_HECATE_2: i32 = 2;
 const PLAYING_ENHANCED: i32 = 3;
+const ENTERING: i32 = 4;
 fn set_queue(f: &mut Fight, enhanced: i32, playing: i32) {
     f.hold(&HECATE_QUEUE, QUEUE_HELD | enhanced | (playing << 6));
     f.hold(&HECATE_ENHANCED, i32::from(playing == PLAYING_ENHANCED));
@@ -404,14 +413,14 @@ fn ends_maestro(p: P) -> bool {
 fn hecate_ended(f: &mut Fight) {
     let queue = f.stacks_of(&HECATE_QUEUE);
     set_queue(f, queue & ENHANCED_BITS, PLAYING_NOTHING);
-    hecate_next(f, (queue >> 6) & 3, false);
+    hecate_next(f, (queue >> 6) & 7, false);
 }
 fn hecate_next(f: &mut Fight, ended: i32, behind: bool) {
     if !f.is_held(&MAESTRO) || !off_field(f) {
         return;
     }
     let queue = f.stacks_of(&HECATE_QUEUE);
-    if (queue >> 6) & 3 != PLAYING_NOTHING {
+    if (queue >> 6) & 7 != PLAYING_NOTHING {
         return;
     }
     let (enhanced, note) = (queue & ENHANCED_BITS, f.stacks_of(&NOTES) & 3);
@@ -428,7 +437,7 @@ fn hecate_next(f: &mut Fight, ended: i32, behind: bool) {
 }
 fn queue_enhanced(f: &mut Fight, n: i32, behind: bool) {
     let queue = f.stacks_of(&HECATE_QUEUE);
-    let (enhanced, playing) = ((queue & ENHANCED_BITS) + n, (queue >> 6) & 3);
+    let (enhanced, playing) = ((queue & ENHANCED_BITS) + n, (queue >> 6) & 7);
     set_queue(f, enhanced, playing);
     if !f.is_held(&MAESTRO) || !off_field(f) {
         return;
@@ -445,8 +454,9 @@ fn start_maestro(f: &mut Fight) {
     let notes = f.stacks_of(&NOTES) & !(15 * ECHO_CHANCE);
     set_notes(f, notes | (10 * ECHO_CHANCE));
     cancel_moves(f);
-    set_queue(f, 0, PLAYING_NOTHING);
-    hecate_next(f, 0, false);
+    set_queue(f, 0, ENTERING);
+    f.effect = &MAESTRO;
+    f.queue(&HECATE_ENTERS);
 }
 fn end_maestro(f: &mut Fight, keeps_hits: bool) {
     if !f.is_held(&MAESTRO) {

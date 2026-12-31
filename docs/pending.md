@@ -181,6 +181,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - nothing plays an action at the handoff, as whoever leaves: `qte(..)` hands over effects alone. what it takes is a `Change`'s `plays` laid where
   `Due::Qte` runs what the Outro gave (the Intro's `qte_frames`), as the leaver's queued hits: Calcharo's Shadowy Raid, Encore's Thermal
   Field and Iuno's From Gloom to Gleam out of Absolute Fullness, whose hits the engine counts from the Outro's cast ([kits.md](kits.md) # open)
+- the two figures of [engine/rules.md](engine/rules.md) for whoever has the field letting Hecate's attacks finish were measured with her old
+  timing, before her moves went by `GA_Fuluoluo_Burst`'s tags: to be measured again
 - an echo skill that has the tag 切人强制地面寻点 (Phrolova's phantom) does not say so in `gear/`: no loadout has it
 - `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:
