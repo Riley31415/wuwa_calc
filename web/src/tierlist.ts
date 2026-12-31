@@ -35,7 +35,7 @@ const tierOf = (figure: number): number => {
   return at < 0 ? TIERS.length - 1 : at;
 };
 
-const short = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : `${Math.round(n / 1e3)}k`);
+const short = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`);
 const cutText = (tier: number): string => {
   const from = cuts[tier], above = cuts[tier - 1];
   return from !== undefined ? `${short(from)}+` : above !== undefined ? `<${short(above)}` : "";
