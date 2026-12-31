@@ -10,6 +10,7 @@ import type { ResonatorFilter, OptionKind } from "../model.js";
 import { focusSearch, clearSearch, searchHits, searchChoice, cycleSearch, drawSearch, AXIS_LABEL, scopedLabel } from "./filterbar.js";
 import type { SearchKind, SearchHit } from "./filterbar.js";
 import { drawKeeping, teamMode, setTeamMode } from "../ui/options.js";
+import { addFooter } from "../ui/footer.js";
 import { cellRun, MENU_AXES, buildAxisItem, scopedItems, rankItems, showMenu } from "./tablemenus.js";
 import type { MenuItem } from "./tablemenus.js";
 import { clearBlock } from "./tableblock.js";
@@ -49,6 +50,7 @@ function drawPage(html: string): void {
   }
   sideDrawn = sig;
   drawKeeping(app, html);
+  addFooter(app);
 }
 
 const scrollWired = new WeakSet<HTMLElement>();

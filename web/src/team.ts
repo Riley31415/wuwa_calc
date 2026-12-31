@@ -13,6 +13,7 @@ import { showError } from "./ui/errors.js";
 import { BANNERS_KEY } from "./ui/banners.js";
 import { wirePeebToggle } from "./ui/portraits.js";
 import { wireThemeToggle } from "./ui/theme.js";
+import { addFooter } from "./ui/footer.js";
 
 const app = document.getElementById("app")!;
 const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
@@ -78,6 +79,7 @@ function showUnknown(): void {
   overlayHide();
   app.innerHTML = `<main class="unknownteam"><img src="./assets/webp/gifs/phrolova-syndrome.gif" alt="" width="249" `
     + `height="312"><div><h1>Unknown or Invalid Team!</h1></div></main>`;
+  addFooter(app);
 }
 
 function wireBannerToggle(): void {

@@ -17,6 +17,7 @@ import { canPick } from "./pickmenu.js";
 import { substatGains } from "./substatvalue.js";
 import { fightIn, reportOf } from "./traced.js";
 import { syncPageError } from "../ui/errors.js";
+import { addFooter } from "../ui/footer.js";
 import { loopReport, energyRequirements, rotationTable, forteUse, FORTE_KEY, RUNNING_COLUMNS, STAT_COLUMNS } from "./detailrows.js";
 import { FORTE_GAUGES } from "../display.js";
 import { RESOURCE_COLUMN } from "../report.js";
@@ -220,6 +221,7 @@ export function renderDetail(key: string): void {
   const run = results.get(key)!;
   setBackdrop(run);
   app.innerHTML = page(run);
+  addFooter(app);
   app.className = "";
   const logBar = app.querySelector<HTMLElement>(".logbar"), main = app.querySelector<HTMLElement>("main")!;
   if (logBar) {

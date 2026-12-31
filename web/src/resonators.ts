@@ -7,6 +7,7 @@ import { previewUrls, rolesOfId } from "./ui/banners.js";
 import { esc } from "./ui/dom.js";
 import { selectTab, tabButtons } from "./ui/tabs.js";
 import { wireThemeToggle } from "./ui/theme.js";
+import { addFooter } from "./ui/footer.js";
 
 type Listed = Pick<Resonator, "id" | "name" | "altName" | "color" | "element" | "release" | "tier">;
 interface Unreleased { id: string; name: string; color: string; release: number }
@@ -105,6 +106,7 @@ main.innerHTML = `<div class="regions">
     ${tabButtons("view", VIEWS.map((v) => [v, v] as const), first)}</div></div>
   <div id="listing"></div></div>`;
 list(first);
+addFooter(document.getElementById("app")!);
 document.addEventListener("click", (e) => {
   const tab = (e.target as Element).closest<HTMLElement>("[data-view]");
   if (!tab || tab.classList.contains("on")) return;
