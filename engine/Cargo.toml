@@ -14,8 +14,11 @@ name = "phrololab"
 test = false
 
 [features]
-# The game's rules, each a constant of `rules` in `src/engine/mod.rs`: `default` names those that are played.
-default = []
+# Each a constant of `rules` in `src/engine/mod.rs`, but for `shadow`: `default` names those that are on.
+default = ["break-plan"]
+# When to Tune Break is planned ahead: `src/solve/breakplan.rs`.
+break-plan = []
+# Rules of the game that no result has depended on so far.
 stamina = []
 swap-cooldown = []
 fade = []

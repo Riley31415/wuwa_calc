@@ -5,6 +5,7 @@ use super::fought::Fought;
 use super::loadout::Pick;
 use super::team::Build;
 use crate::engine::mechanics::PlacedBreak;
+use crate::engine::rules;
 
 const MOST_HELD: usize = 12;
 const LONGEST_HOLD: i32 = 60 * 20;
@@ -14,7 +15,7 @@ type Key = Vec<(u32, usize, usize, bool)>;
 static PLANS: Mutex<Option<HashMap<Key, Holds>>> = Mutex::new(None);
 
 pub fn is_planned(team: &[Build]) -> bool {
-    team.iter().any(|(of, pick)| pick.sequence < of.times_breaks_below)
+    rules::BREAK_PLAN && team.iter().any(|(of, pick)| pick.sequence < of.times_breaks_below)
 }
 // How long to hold each Tune Break off, where that gains the team anything: worked out on a plain build.
 pub fn break_plan(team: &[Build], fought: &mut Fought) -> Holds {

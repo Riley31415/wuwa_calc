@@ -7,6 +7,7 @@ s6r5, each with everybody's Matrix and without, and compared.
     python tools/solves.py base --states s6r5mdps,s2r1mdps_mx  # or in the ones named
     python tools/solves.py diff [--top 20] # after: the tree built and solved, then what moved, by how much, and both CPU times
     python tools/solves.py diff --features stamina       # built with a rule of the game switched on: what it is worth
+    python tools/solves.py diff --no-default-features     # or without what `default` has on
     python tools/solves.py diff --keep     # then the tree it measured is the before of the next change, with no `base` in between
     python tools/solves.py keep            # the same afterwards, once `trace` or `casts` has shown why it moved
     python tools/solves.py diff --to <file>      # what it prints goes to the file too

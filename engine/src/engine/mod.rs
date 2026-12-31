@@ -26,12 +26,14 @@ pub mod totals;
 pub mod trace;
 pub mod valid;
 
-// Rules of the game no result has depended on so far: each is played where its feature is on.
+// Each holds where its feature is on: rules of the game no result has depended on so far, and a step of the search.
 pub mod rules {
     pub const STAMINA: bool = cfg!(feature = "stamina");
     pub const SWAP_COOLDOWN: bool = cfg!(feature = "swap-cooldown");
     // Whoever leaves stays there a moment longer.
     pub const FADE: bool = cfg!(feature = "fade");
+    // When to Tune Break is planned ahead.
+    pub const BREAK_PLAN: bool = cfg!(feature = "break-plan");
 }
 
 // What a kit is written in.

@@ -1,6 +1,7 @@
 # rules
-Which rules of the game are written but not played, and what each rule that is played is worth. How each works is
-`docs/engine/fight.md` and `docs/engine/transitions.md`; what is not modelled at all is `docs/kits.md` # not modelled.
+Which rules of the game are written but not played, what else is a feature, and what each rule that is played is worth.
+How each works is `docs/engine/fight.md` and `docs/engine/transitions.md`; what is not modelled at all is
+`docs/kits.md` # not modelled.
 
 # what is switched off
 rules of the game that are written but off: each is a feature of `engine/Cargo.toml`, and is played where `default` there
@@ -19,11 +20,26 @@ and S6R5 (2,661) and picked no other build:
 - in 4,200 random fights, `fade` refuses one that plays without it and the others change none
 - a kit writes its stamina as it always did: it does nothing until the feature is on
 
+# what is switched on
+a feature that `default` names, for what a build may do without:
+
+| feature | what it does |
+| --- | --- |
+| `break-plan` | when to Tune Break is planned ahead (`solve/breakplan.rs`, `docs/engine/search.md` # Tune Break plans) |
+
+- it is a step of the search and no rule of the game. without it no plan is looked for, and every Tune Break comes out as
+  soon as it can, as for a team that has no plan
+- it only changes teams with Mornye below S1, the one kit with a `times_breaks_below`. without it, at S0R1 and S6R5, with
+  the Matrix and without (3,588 solves, 213 of them with a plan asked for, in 164 teams), 41 solves moved in 37 teams, all
+  at S0R1: 40 down, by 1.6% on average and 7.3% at most (Mornye / Anna / Qingxiao), and one up by 1.7% (Mornye / Lynae /
+  Lingyang, which picks another build). nothing failed. CPU 83.5 to 80.0 s, one run each on a busy machine
+
 # switching one
 - for one build: `--features stamina,fade`, on any cargo command. for the site, the dev server, the precompute and the
   tests at once: its name in `default`, as they all build what that says. a build without one that is there:
   `--no-default-features`, with the others named
-- what one is worth: `python tools/solves.py base`, then `diff --features <rule>`: no source is edited
+- what one is worth: `python tools/solves.py base`, then `diff --features <rule>`, or `diff --no-default-features` for what
+  is on: no source is edited
 - the code asks a feature in one place, `rules` in `engine/src/engine/mod.rs`, which makes a constant of each: a call site
   is a plain `if rules::STAMINA`, so both ways are compiled whichever is built, and a rule that is off leaves no code. its
   numbers (how long a cooldown is) stay constants beside what uses them. a `#[cfg(feature)]` is for what is only wanted in
@@ -33,7 +49,7 @@ and S6R5 (2,661) and picked no other build:
 - the state of a rule stays in the fight either way (`Fight::stamina`, `Member::swap_ready_at`, `Member::fades`)
 - none of them asks for another, and any set may be built together. one that comes to is written so in `Cargo.toml`
   (`b = ["a"]`)
-- a new rule: its feature, its constant, and its row above
+- a new one: its feature, its constant, and its row above
 - `python tools/features.py` compiles the engine with each feature turned the other way than `default` has it, and with all of
   them: after a change to one, or to what reads it. not a part of the tests, as each set checks the whole crate again
 - cargo keeps the crate as each set has it beside the others in one target folder: the first build of a set is a whole
@@ -57,7 +73,6 @@ build in a hundred exceeds, then the largest. nothing left stays under 1% for al
 | BreakPoint frames | 0.3% | 3.3% |
 | a field's ticks are held by another's motion stop | 0.8% | 2.2% |
 | blocks on input, dodge and morph | 2.4% | 4.3% |
-| when to Tune Break is planned ahead (`solve/breakplan.rs`) | 2.1% | 5.4% |
 | whoever has the field lets Hecate's attacks finish before Phrolova ends them | 4.9% | 8.1% |
 | hits take time to travel | 8.9% | 10.8% |
 | motion stops | 9.4% | 11.1% |

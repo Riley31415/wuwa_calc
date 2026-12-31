@@ -121,7 +121,8 @@ loses the same 4 with the skip at 1.0. 0.18 is the smallest margin that loses no
 # Tune Break plans
 What a plan is, and how the search for one goes from break to break, is `docs/engine/transitions.md` # the Tune Break.
 - `break_plan` is asked before a build is scored (`Fought::score`). only a team with a loadout below its
-  `times_breaks_below` has one: `is_planned`
+  `times_breaks_below` has one: `is_planned`. in a build without the feature `break-plan` no team has
+  (`docs/engine/rules.md` # what is switched on)
 - a plan is for the loadouts, sequences, rotations and Matrix of a team, and worked out on a plain build of those: the
   first weapon at rank 1, the first set and main stats that fit, no high substats (`plain`). so all gear shares it
 - `PLANS` keeps every plan for as long as the program runs, for all threads

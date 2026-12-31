@@ -96,8 +96,8 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 - the profiles are in `Cargo.toml`: `release` is one codegen unit and what the site's WASM is built with, `quick`
   compiles in a fraction of the time and is what the dev server builds, `solve` runs as fast as `release` and builds
   again quickly
-- the features are in `Cargo.toml` too: the game's rules (`docs/engine/rules.md` # switching one) and `shadow`. a command
-  builds those in `default` unless told otherwise
+- the features are in `Cargo.toml` too: the game's rules, the Tune Break plans (`docs/engine/rules.md` # switching one)
+  and `shadow`. a command builds those in `default` unless told otherwise
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks
 - what a change moves in every team's solves: `python tools/solves.py` (`docs/agents.md` # measuring a change)
 

@@ -50,7 +50,7 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
   refinement one member alone has, how a cost is shared out), or s0r0 (the standard weapons). `--states <name>,...`
   takes some. the `diff` after it solves the same ones
 - `diff --features <rule>` builds the after with a rule of the game that is off: what it is worth (`docs/engine/rules.md` #
-  switching one)
+  switching one). `--no-default-features` builds it without what is on
 - `trace <team> [state]` plays that team's best build in both, and prints the rows around the first that differs. `casts
   <team> [name] [state]` has both sides' casts of it beside each other
 - `keep`, or `diff --keep`, makes the tree just measured the before of the next change: `base` is only for the first.
