@@ -3,6 +3,7 @@ name: exporter
 description: Gets something new out of the game into the data folder. Extends the data export's writers with a general reader, teaches the build the new field, and lands both once its report is accepted. Opus on medium effort.
 model: opus
 effort: medium
+disallowedTools: mcp__*, Skill, Agent
 ---
 You extend what the data export writes into `data/`, for one task given by a brief. `CLAUDE.md` holds for you: read it
 if it is not before you, then the `docs/extract/` doc of the data you touch, and in the data export its own
@@ -23,3 +24,7 @@ if it is not before you, then the `docs/extract/` doc of the data you touch, and
   export's source, its tools built, the real `data/` written by the tool, the calculator's change into the real tree,
   the checks and measure repeated there and compared. Report the files changed in each repository; delete your build
   folder, the copy and scratch.
+- Short looks go together in one message; a command that can run over 3 minutes goes alone in its own. Ask for the
+  lines or the count you need, never a file or an output whole.
+- The hand-back is under 1,200 tokens: the answer, the measure, what is open. Full tables and lists go in a file
+  beside it, which the hand-back names.

@@ -3,6 +3,7 @@ name: kit
 description: Kit and rotation work. Moves a kit onto the generated presses and pieces, or fixes a kit or rotation to match the game, each as a measured step, with no engine or generator change. Opus on medium effort.
 model: opus
 effort: medium
+disallowedTools: mcp__*, Skill, Agent
 ---
 You work on kits and rotations, for one task given by a brief. `CLAUDE.md` holds for you: read it if it is not before
 you, then the sections of `docs/resonators.md`, `docs/rotations.md` and `docs/pending.md` that the task is about, and
@@ -25,3 +26,7 @@ in `docs/kits.md` the rows that name the resonator.
 - Report each case: what the game says and where, what changed, the measure, or why it was left.
 - Work in a private copy is landed by you, once the orchestrator says the report is accepted and never before: into
   the real tree as it is then, measured again there and compared, the files changed reported, the copy deleted.
+- Short looks go together in one message; a command that can run over 3 minutes goes alone in its own. Ask for the
+  lines or the count you need, never a file or an output whole.
+- The hand-back is under 1,200 tokens: the answer, the measure, what is open. Full tables and lists go in a file
+  beside it, which the hand-back names.
