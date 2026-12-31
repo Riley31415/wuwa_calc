@@ -217,6 +217,13 @@ pub const NODES: Fields = Fields {
     left: &["name", "normal", "skill", "liberation", "intro", "forte", "outro", "tuneBreak", "matrix", "born"],
 };
 pub const NODE: Fields = Fields { read: &["name", "rows"], left: &["by", "noted"] };
+// A token of the Matrix, and one of its cycles.
+pub const TOKEN: Fields = Fields {
+    read: &["rows"],
+    left: &["by", "cycles", "enemies", "gives", "name", "passives", "support", "text", "unread"],
+};
+pub const CYCLE: Fields =
+    Fields { read: &[], left: &["from", "name", "roles", "season", "seasonName", "support", "tokens", "until"] };
 
 impl Fields {
     pub fn reads(&self, field: &str) -> bool {

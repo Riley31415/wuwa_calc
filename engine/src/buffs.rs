@@ -150,3 +150,6 @@ macro_rules! buffs {
 }
 
 include!(concat!(env!("OUT_DIR"), "/buffs.rs"));
+include!(concat!(env!("OUT_DIR"), "/tokens.rs"));
+// The Matrix's plain General Enhancement: every enemy takes this much more, from everybody.
+pub const GENERAL: StatLine = T9.line(9101000101);

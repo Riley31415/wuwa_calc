@@ -370,7 +370,7 @@ fn checked(of: Tables, from: &str, fields: &Fields) -> Tables {
     of
 }
 // The keys the engine has a stat for.
-const AMPLIFIES: [u64; 8] = [2, 3, 6, 7, 9, 1002, 1311, 3203];
+const AMPLIFIES: [u64; 9] = [2, 3, 6, 7, 8, 9, 1002, 1311, 3203];
 // The subtypes no tag of the data's has a name for, by the engine's.
 const SUBTYPES: [(u64, &str); 1] = [(1007, "GlacioChafe")];
 // An amplify by a key is a stat like any other. One that crits is the Crit of hits that have none: its chance is the rate,
@@ -423,6 +423,14 @@ fn gear(of: &str, fields: &Fields) -> Tables {
     let entries = ["echoes", "sonatas", "weapons"].map(|kind| data(format!("gear/{kind}.json")));
     let has = |(id, entry): (&String, &Value)| Some((id.clone(), entry.get(of)?.clone()));
     checked(entries.iter().flat_map(|entries| pairs(entries).filter_map(has)).collect(), of, fields)
+}
+// The rows of each token of the Matrix, by its id.
+fn tokens() -> Tables {
+    let (tokens, cycles) = (data("gear/tokens.json"), data("gear/matrix.json"));
+    pairs(&tokens).for_each(|(id, token)| fields::TOKEN.check(&format!("token {id}"), token));
+    pairs(&cycles).for_each(|(id, cycle)| fields::CYCLE.check(&format!("cycle {id}"), cycle));
+    let rows = pairs(&tokens).filter_map(|(id, token)| Some((id.clone(), token.get("rows")?.clone())));
+    checked(rows.collect(), "token", &fields::BUFF)
 }
 type Wrap = (&'static str, &'static str, &'static str);
 fn tables(from: Tables, to: &str, prefix: &str, of: Wrap, row: fn(&str, &Value) -> String) {
@@ -724,6 +732,8 @@ fn main() {
     tables(plays, "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
     let paid = [buffs, gears].concat().into_iter().map(|(id, rows)| (id, amplified(rows))).collect();
     tables(paid, "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
+    let tokens = tokens().into_iter().map(|(id, rows)| (id, amplified(rows))).collect();
+    tables(tokens, "tokens.rs", "T", ("Table", "Table(&", ")"), buff);
     tables(bullets, "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
     tables([passives, others].concat(), "passives.rs", "P", ("Passives", "Passives(&", ")"), passive);
 }

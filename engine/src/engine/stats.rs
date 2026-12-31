@@ -31,6 +31,7 @@ pub enum Stat {
     Amp3,
     Amp6,
     Amp7,
+    Amp8,
     Amp9,
     Amp1002,
     Amp1311,
@@ -48,9 +49,9 @@ pub enum Stat {
     // The share of `DmgBonus` that came in scoped to Basic: the total above has it summed in.
     BasicDmgBonus,
 }
-const KEYED: [Stat; 9] = {
+const KEYED: [Stat; 10] = {
     use Stat::*;
-    [Amp2, Amp3, Amp6, Amp7, Amp9, Amp1002, Amp1311, Amp3203, AmpStrain]
+    [Amp2, Amp3, Amp6, Amp7, Amp8, Amp9, Amp1002, Amp1311, Amp3203, AmpStrain]
 };
 impl Stat {
     // Whether main stats and substats leave it as it is.

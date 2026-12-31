@@ -1,0 +1,12 @@
+{
+  "1": {"season": 0, "tokens": [9, 1, 2, 8], "roles": [1105, 1302, 1304, 1205, 1404, 1305]},
+  "2": {"season": 0, "tokens": [13, 10, 11, 12], "roles": [1105, 1302, 1304, 1205, 1404, 1305]},
+  "3": {"name": "S1 Phase 1", "season": 1, "seasonName": "Doomsday Cycle", "from": "3.2", "until": "3.4", "tokens": [17, 14, 15, 16], "roles": [1105, 1302, 1304, 1205, 1404, 1305]},
+  "4": {"name": "S1 Stage II", "season": 1, "seasonName": "Doomsday Cycle", "from": "3.2", "until": "3.4", "tokens": [21, 18, 19, 20], "roles": [1105, 1302, 1304, 1205, 1404, 1305]},
+  "5": {"name": "S1 Phase 3", "season": 1, "seasonName": "Doomsday Cycle", "from": "3.2", "until": "3.4", "tokens": [25, 22, 23, 24], "roles": [1105, 1302, 1304, 1205, 1404, 1305]},
+  "6": {"name": "S2 Phase 1", "season": 2, "seasonName": "Adversity Vanguard", "from": "3.5", "until": "3.8", "tokens": [29, 26, 27, 28], "roles": [1508, 1105, 1302, 1304, 1205, 1404, 1305, 1606, 1206, 1607, 1603, 1506, 1107]},
+  "7": {"name": "S2 Phase Two", "season": 2, "seasonName": "Adversity Vanguard", "from": "3.5", "until": "3.8", "tokens": [33, 30, 31, 32], "roles": [1211, 1105, 1302, 1304, 1205, 1404, 1305, 1606, 1206, 1607, 1603, 1506, 1107]},
+  "8": {"name": "S2 Phase 3", "season": 2, "seasonName": "Adversity Vanguard", "from": "3.5", "until": "3.8", "tokens": [37, 34, 35, 36], "roles": [1509, 1105, 1302, 1304, 1205, 1404, 1305, 1606, 1206, 1607, 1603, 1506, 1107]},
+  "9": {"name": "S2 Phase 4", "season": 2, "seasonName": "Adversity Vanguard", "from": "3.5", "until": "3.8", "tokens": [42, 39, 40, 41], "roles": [1109, 1105, 1302, 1304, 1205, 1404, 1305, 1606, 1206, 1607, 1603, 1506, 1107]},
+  "10": {"name": "S3 Phase 1", "season": 3, "seasonName": "Nightmare's End", "from": "4.0", "until": "4.4", "tokens": [43, 46, 45, 44], "support": [38], "roles": [1308, 1607, 1206, 1506, 1606, 1107, 1603, 1305, 1105, 1205, 1304, 1302, 1404]}
+}

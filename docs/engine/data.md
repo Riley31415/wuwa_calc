@@ -6,6 +6,7 @@ edited by hand. Two ways in:
 | --- | --- | --- |
 | `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json`, `bullets/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310`, `F1310` | at compile time |
 | `rows` and `passives` of each entry in `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `build.rs`, into the same tables by the entry's id: `B8`, `B6000052`, `B21010016`, `P30` | at compile time |
+| `rows` of each token in `gear/tokens.json` | `build.rs`, into a table by the token's id: `T9`. `gear/matrix.json`, which cycle offers which, is read by nothing | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
 | `actions/`, `inputs/`, `names/`, `tags/`, `buffs/` of a resonator, and its Forte caps | `build.rs` (`build/presses.rs`), into the presses of a kit with `presses!`: # presses | at compile time |
 
@@ -246,7 +247,7 @@ has the split):
   2 frames, not 1. none is: every echo's is 8, 12, 15, 20 or 25 s
 
 # gear
-`data/gear/` holds every 3- and 4-cost echo, every sonata and every weapon of 4 stars or more, which
+`data/gear/` holds every 3- and 4-cost echo, every sonata, every weapon of 4 stars or more and the tokens of the Matrix, which
 the data export writes from the game's rows (`docs/extract/gear.md`: what an entry has).
 `src/gear.rs` embeds the files, and makes what a name stands for the first time it is used, then keeps it. An entry is
 kept by the game's id, an echo's its monster's, and has its English `name`.

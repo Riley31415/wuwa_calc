@@ -33,6 +33,7 @@ export const enum Stat {
   Amp3,
   Amp6,
   Amp7,
+  Amp8,
   Amp9,
   Amp1002,
   Amp1311,
@@ -56,7 +57,7 @@ export const enum EnemyStat {
   DefReduce,
 }
 
-export const KEYED = [Stat.Amp2, Stat.Amp3, Stat.Amp6, Stat.Amp7, Stat.Amp9, Stat.Amp1002, Stat.Amp1311,
+export const KEYED = [Stat.Amp2, Stat.Amp3, Stat.Amp6, Stat.Amp7, Stat.Amp8, Stat.Amp9, Stat.Amp1002, Stat.Amp1311,
   Stat.Amp3203, Stat.AmpStrain] as const;
 
 export const STAT_NAME: Record<Stat | EnemyStat, string> = {
@@ -69,7 +70,7 @@ export const STAT_NAME: Record<Stat | EnemyStat, string> = {
   [Stat.AddMv]: "MV increase", [Stat.MulMv]: "MV multiplier",
   [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification",
   [Stat.Amp2]: "Amplification 2", [Stat.Amp3]: "Amplification 3", [Stat.Amp6]: "Amplification 6",
-  [Stat.Amp7]: "Amplification 7", [Stat.Amp9]: "Amplification 9",
+  [Stat.Amp7]: "Amplification 7", [Stat.Amp8]: "Amplification 8", [Stat.Amp9]: "Amplification 9",
   [Stat.Amp1002]: "Amplification 1002", [Stat.Amp1311]: "Amplification 1311",
   [Stat.Amp3203]: "Amplification 3203", [Stat.AmpStrain]: "Tune Strain Amplification",
   [Stat.DamageReduce]: "Damage Reduce", [Stat.MatrixEqualizer]: "Matrix Equalizer",

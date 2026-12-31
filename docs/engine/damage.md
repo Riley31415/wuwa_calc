@@ -19,7 +19,7 @@ A percent is written as itself (20.0 is 20%), a motion value in hundredths of on
 | `BaseAtk`, `BonusAtk`, `FlatAtk`, and those of HP and DEF | what a hit scales with |
 | `CritRate`, `CritDmg`, `DmgBonus`, `Amp` | # the formula |
 | `Amp9`, `Amp3203` and the like | an amplify by a key of the game's (its row's `amps`), a factor for each key: what has one key adds up. `AmpStrain` is Tune Strain's, which has no row |
-| `DamageReduce`, `MatrixEqualizer` | a factor each. `DamageReduce` below 0 raises the damage |
+| `DamageReduce`, `MatrixEqualizer` | a factor each. `DamageReduce` below 0 raises the damage. `MatrixEqualizer` is ours: it takes the token everybody has in the Matrix (`matrix_stats!`) out again, so that a team with a Matrix Buff compares with one without |
 | `AddMv`, `MulMv` | added to the motion value, then what that is raised by. several `MulMv` add up |
 | `ResIgnore`, `ResReduce` | off the enemy's RES. it has 20% of every element, as a `ResReduce` of -20 (`BASE_RESISTANCE`) |
 | `DefReduce`, `DefPen`, `DefIgnore` | off the enemy's DEF |

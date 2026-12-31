@@ -1,7 +1,7 @@
 # Gear, buffs and nodes: gear/, buffs/, passives/ and nodes/
 
 What `data/gear/` holds of the mainslot echoes, sonata sets and weapons, and `data/buffs/` and `passives/` of the
-resonators' own buffs, and `data/nodes/` of what each of their sequences, inherents and talents gives. The calculator writes every buff's
+resonators' own buffs, and `data/nodes/` of what each of their sequences, inherents and talents gives, with the tokens of the Endstate Matrix. The calculator writes every buff's
 behaviour in Rust so far: of gear the files have what always holds and each buff's numbers without its conditions, of the resonators
 also what sets a row off, what it asks for and what it does (# what a row does). How the engine reads them: `docs/engine/data.md`. The data export writes them: how, and what it can't read, is its
 `docs/calc/gear.md`; `Gear.cs`, `buffs/` and `shared/Rows.cs` below are in its `calc_export/calcdata/`.
@@ -30,6 +30,23 @@ among them: the keys of a resonator's row (# resonators) less what it pays. A ro
   (`OverflowEffects`) and by a passive's script (`Customize`) are followed, the script itself still `unread`
 - An echo's rows are also those that the skill calling it gives, where that skill calls this echo alone (Mech Abomination)
 - What a row pays is not there, only in `--show`: an entry's `buffs`
+
+## The Matrix
+
+`data/gear/matrix.json` has the cycles of the Endstate Matrix by their number, the newest last: the `tokens` a cycle offers, of which a run takes one,
+the `support` given on top of it where there is one, the `roles` it favours, and its `season` with the versions that runs `from` and `until`.
+`season` 0 is what ran before the first. A cycle is what the game changes the tokens with: each has new ones, and a season has several.
+
+`data/gear/tokens.json` has each token by its number, those of every cycle and those no cycle has offered yet (no `cycles` and no `support`):
+
+- `gives` are the rows a resonator has by it, `enemies` those the enemies have. What a row does is in its `rows` and `passives`, in the words of a resonator's (#
+  resonators, # what a row does)
+- `"by": "text"`: no table of the game names a token's rows, so the export knows them by the token's text, whose every amount is one of theirs. The
+  numbers are the rows' own. `unread` in its place says why a token has none
+- The calculator applies one, the plain General Enhancement (`GENERAL` in `engine/src/buffs.rs`), and none of the others. Written anew by
+  `calcdata.exe matrix`, whose `--show` prints them all
+
+What the mode gives a resonator of her own is not here: `matrix` of her `nodes/`, with its rows in her `buffs/`.
 
 ## Resonators
 

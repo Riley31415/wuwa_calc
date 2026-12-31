@@ -258,7 +258,8 @@ impl Reach {
         self.all.push(declared);
     }
     // Whether it knows how the file is read: a resonator's by the name of its table, an entry by its id or its tables'
-    // names. A sonata is named as `sonata 8`, and brings the name and cost of each echo that carries it.
+    // names, a token of the Matrix by its table's. A sonata is named as `sonata 8`, and brings the name and cost of each
+    // echo that carries it.
     fn declare_data(&mut self, path: &str, text: &str) -> bool {
         let data = |text| Declared { file: None, refs: Refs::default(), is_macro: false, is_resonator: false, text };
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
@@ -283,6 +284,13 @@ impl Reach {
                     );
                 }
             }
+            ("gear", "tokens") => {
+                for (token, value) in read(text).as_object().unwrap() {
+                    self.declare([format!("T{token}")].into(), data(format!("{path} {token} {value}")));
+                }
+            }
+            // Which cycle offers which token: no solve goes by it.
+            ("gear", "matrix") => self.declare([path.into()].into(), data(text.into())),
             _ => return false,
         }
         true
