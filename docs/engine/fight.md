@@ -358,10 +358,17 @@ and its row says which:
 - a time written by hand is mostly whole frames: `Duration::Frames(60 * 8)`, `Every::Frames(31)`, `Time::frames(60 * 4)`
 - two timers: the real timer (`f.clock.real`) runs every animation, bullet and queued hit, time stop
   or not; the game timer (`f.clock.game`) is it less every frozen frame, and is what buffs, cooldowns,
-  tick clocks (Denia's Erosion Field pulls, Maestro's note timer) and the table run on. a press's time
-  stop freezes the game timer from its start for its whole length, what outlasts the animation
-  included (banked: the presses after it play inside it), and a new time stop cuts off whatever of
-  an earlier one is still to run. never subtract time stop by hand: `game_of()` and `real_of()` convert
+  tick clocks (Denia's Erosion Field pulls, Maestro's note timer) and the table run on. never subtract
+  time stop by hand: `game_of()` and `real_of()` convert
+- a time stop is its play's (`Clock::stops`), and the game timer stands while anybody's does: the game keeps one request
+  for each character and lets the clock go when it has none (`TimeController.RefreshTimeStopRequestState`). it stands to
+  the end of its frames or of the play that put it up, whichever is first (`TsAnimNotifyStateTimeStopRequest.K2_NotifyEnd`):
+  - the owner's next press takes the play's place and ends it (`BaseSkillComponent.InterruptSkillsForBeginSkill`), so
+    what a rotation presses early out of a stop runs on the game timer, and the rest of the stop is lost
+  - a swap out leaves the play and the stop to run on beside who comes in, who plays inside what is left of it. one whose
+    skill is ready to end goes at once, and the stop with them (`RoleTeamComponent.OnChangeRole`)
+  - a motion stop of who comes in holds the leaver's play, so its stop ends as much later (`TimeController.AddLock`)
+  - a summon or a play beside the fight cuts nothing, so it ends none
 - the game timer is what the endgame's own timer shows (`CountDownTimer`: Tower, Whimpering Wastes, Endstate Matrix,
   holograms). that one counts `Time.FlowTime`, set onto the server's every few seconds. it leaves out what
   `TsAnimNotifyStateTimeStopRequest` holds (`timestop`) and pauses, and counts all else: an animation past the end of

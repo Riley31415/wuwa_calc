@@ -71,8 +71,8 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
       `SceneTeamItem.CanGoBattle` ask nothing of a stop) and, for the keys, while a cutscene camera plays (below).
       `TimeController.StartTimeStopRequest` pauses buffs, cooldowns and the team's bars alone. so a swap comes out
       inside the stop of Xiangli Yao's Liberation (180 of 260), Carlotta's first (204 of 234), Shorekeeper's (179 of
-      208), Galbrena's (207 of 210) and Cartethyia's (300 of 302). read from the client: the server's answer to it is
-      not
+      208), Galbrena's (207 of 210) and Cartethyia's (300 of 302). what is left of the stop then: `docs/engine/fight.md`
+      # timers. read from the client: the server's answer to it is not
     - the next press ends it as it cuts the montage (`TsAnimNotifyStateBurst.K2_NotifyEnd`), unless that press is a
       `Summon`, which plays beside the montage: Mortefi's Liberation holds 3 frames on past Hecate, none past a
       transform
