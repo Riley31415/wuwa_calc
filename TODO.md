@@ -11,13 +11,15 @@ test on free model agents
 check if we can remove the gear optimizer part of the solver and literally just solve all combos now (and the shown one is the best ofc)
 
 #
+full language support
+
+#
 clean up Effect fields
 review all resonator's rotation
 
 # rotation optimizer
 check if we can import real time to the same engine
 use to search for fast rotations
-
 #
 check if we can disable features of teams to improve time
 
