@@ -64,7 +64,7 @@ def make(to):
     for file in (root / "src/resonators").rglob("mod.rs"):
         file.write_text(re.sub(r"^mod ", "pub(crate) mod ", file.read_text(encoding="utf-8"), flags=re.M), encoding="utf-8", newline="\n")
     swap(root / "build.rs",
-        ("        let mut actions = of(\"Action\", |_| true);", "        let bare: String = text.split_whitespace().collect();\n        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + bare.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, &text, &resonators[data_id][\"forte\"]);\n        }\n        let mut actions = of(\"Action\", |_| true);"),
+        ("        let kit = read(text);\n", "        let kit = read(text);\n        let bare: String = text.split_whitespace().collect();\n        let played = |of: &str| text.matches(&format!(\"M{of},\")).count() + bare.matches(&format!(\"presses!({of}\")).count();\n        let ids: Vec<&String> = resonators.as_object().unwrap().keys().collect();\n        let data_id = ids.into_iter().max_by_key(|of| played(of)).unwrap().as_str();\n        if Path::new(&format!(\"../data/inputs/{data_id}.json\")).exists() {\n            counted(data_id, text, &resonators[data_id][\"forte\"]);\n        }\n"),
         ("fn main() {", '''fn counted(id: &str, text: &str, caps: &Value) {
     let mut code = String::new();
     for part in text.split("/*") {
