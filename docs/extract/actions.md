@@ -176,6 +176,9 @@ seconds. A field, a summon or a sword left on the ground lasts as long as its bu
   as its life runs out. `times` counts those its life leaves room for: one due as it ends never comes (**C#**
   `BulletActionChild.UpdateSummonChildBullet`). The delays of two children both count from the parent. A child the
   rows put past the life (999 s) is launched only by a skill that destroys the bullet, and is left out
+- `after` and `every` are the row's own times. In the game a shot with an `after` comes a tick later than it, as do those behind it,
+  and `actions/` has them there: the parent asks its age as of the last tick. Read in the code and seen in the running game
+  (beta 4.0.3: Encore's field, Calcharo's Outro, Qiuyuan's 1411120 and others; the data export's `docs/game/framecount.md`)
 - A life is over on the first tick at or past it (**C#** `BulletActionUpdateLiveTime.AfterTick`), as a buff's time is, so the
   same rounding holds (`docs/engine/data.md` # seconds). It runs on the bullet's own clock: hitlag on the bullet slows it
 - A buff can lengthen a life or stretch an interval (effects 73 and 74, **C#** `BulletModel.InitAddition`). None does so to a

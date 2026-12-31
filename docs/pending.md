@@ -158,7 +158,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
 - not generated yet: Tune Breaks and a field's hits. The data has them now (`castBy`)
 - Outros still by hand: Jiyan's, Xiangli Yao's, Encore's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's, Camellya's and Havoc Rover's. Encore's and
-  Havoc Rover's wait on the exporter: `actions/` has a hit too many of a bullet that fires in a row, the one due as its life ends (1203601005, 1604009009)
+  Havoc Rover's can be made now: `actions/` has as many hits as `bullets/` of a bullet that fires in a row (1203601005, 1604009009)
 - Hsin's two Outro rows (2002205301 and 2002205306) both run out into her hits, and the node does not say which is given when: the kit has them once
 - an Intro that goes on into another skill is whole by its first one alone (Verina's Verdant Growth), and Hsin's four ask a mode no row of hers
   gives (`QteType`, the tags of `双模式`): both are the kit's
@@ -167,6 +167,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   skill's level, all 10 for a talent
 - `.buff()` does not carry the row's own `when`: a kit writes it by hand. it wants the triggers `build/pieces.rs` makes of it, whose presses are
   statics of the kit's, so it can only be made where the kit's names are known: in `pieces/<id>.rs`, not in `buffs.rs`
+- `F.after` ([engine/data.md](engine/data.md) # bullets) is the row's time, a tick before the game's shot
+  ([extract/actions.md](extract/actions.md) # bullets): the kits that count from it are a frame early
 - launch frames a kit writes by hand, where a bullet is shot by code the frame export does not follow: those it does are `launches`
 - the one gear time still by hand is Dreamless's, whose trigger nothing in the client gives
 - the cooldown and charge changes the export writes (`recharges`, and `cuts` off a running one) are read by no engine code yet
