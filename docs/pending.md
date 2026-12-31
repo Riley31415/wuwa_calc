@@ -165,6 +165,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `inputcheck.py` reads neither `stacks` nor `hold`, so it lists Sanhua's held presses as asking less than the game
 - the timing change and the sleeping buffs each cost about a percent of processor cycles, measured on a busy machine:
   race them again on a quiet one ([engine/speed.md](engine/speed.md))
+- whether the input gives another press that would come out (`Fight::misfires`) is asked as a quiet stretch begins and taken for all of it, though
+  the press before lets that one out from some frame on (`Press::opens_to`). asked for each frame a buffered or a held press might come out
+  on another one. what that moves was not measured
 
 ## Housekeeping
 - the tests agents run again and again: have them streamlined

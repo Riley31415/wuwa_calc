@@ -1,9 +1,9 @@
 use super::action::{Begun, INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
 use super::effect::NOTHING;
+use super::facts::Facts;
 use super::fight::*;
 use super::frames::Kind;
 use super::height::{Moving, STANDING, Stance};
-use super::mechanics::MAX_OFFTUNE;
 use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, is_swap};
 use super::rules;
@@ -493,7 +493,10 @@ impl Fight {
         self.next_stand = NEVER;
         for m in &mut self.members {
             let Some(by) = m.moved_by else { continue };
-            m.position = by.stance(now - by.cast_at).position;
+            let position = by.stance(now - by.cast_at).position;
+            if std::mem::replace(&mut m.position, position) != position {
+                self.changed |= Facts::ALWAYS;
+            }
             self.next_stand = self.next_stand.min(by.stands_until(now - by.cast_at).saturating_add(by.cast_at));
         }
     }
@@ -611,7 +614,7 @@ impl Fight {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Cut {
     at: i32,
     // From the input to the press coming out.
@@ -619,7 +622,7 @@ struct Cut {
     breaks: bool,
 }
 // The frames of a press that let another out, as far as they have been looked at.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Open {
     // This stretch of them, and the last frame of the one before.
     since: i32,
@@ -654,6 +657,14 @@ impl Open {
         self.since < f || self.until >= f - frames
     }
 }
+// What the frames looked at so far have shown.
+#[derive(Clone, Copy, PartialEq)]
+struct Shown {
+    next: Open,
+    breaks: Open,
+    // The last frame the input would have given another press on.
+    misfired: i32,
+}
 
 // A press being played, looking for the frame the next one comes out of it.
 #[derive(Clone)]
@@ -678,21 +689,27 @@ pub struct Watch {
     opens: i32,
     tune_break: Option<P>,
     breaks_from: i32,
-    // The input would give another press.
+    // The press the input gives in its place, ready to come out, and whether this press lets it out there.
+    other: Option<P>,
     misfires: bool,
+    // What that answer looked at: until one of those changes it holds up to `turns`, and is taken to up to `until`.
+    looked_at: Facts,
+    turns: i32,
+    until: i32,
     // Of the frames before that.
-    next_open: Open,
-    break_open: Open,
-    misfired: i32,
+    shown: Shown,
     // What the next press is written to wait for: none where it was there all along.
     seen_at: i32,
+    // The cut found on the frames from there to `until`. Where there is none, that frame and what they showed.
     ahead: Option<Cut>,
+    looked: Option<(i32, Shown)>,
     strides_to: i32,
 }
-// The press a watch is for as things stand, when it stops being blocked, and whether the input would give another.
+// The press a watch is for as things stand, when it stops being blocked, and the one its input would give in its place.
 struct Coming {
     next: P,
     opens: i32,
+    other: Option<P>,
     misfires: bool,
 }
 impl Watch {
@@ -721,26 +738,75 @@ impl Watch {
     pub fn strides_to(&self, from: i32) -> i32 {
         if self.strides_to > from { self.strides_to } else { from + 1 }
     }
+    // The same watch, that asks before it goes on.
+    pub(super) fn asking_afresh(&self) -> Watch {
+        Watch { looked_at: Facts::UNTOLD, ..self.clone() }
+    }
+    // Takes in the frames since it asked, as its answer had them.
+    fn look_back(&mut self, now: i32) {
+        match self.looked.take().filter(|(to, _)| *to == now) {
+            Some((_, shown)) => self.shown = shown,
+            None if self.asked >= 0 => _ = self.look(self.asked, now),
+            None => {}
+        }
+    }
+    // Finds the cut on the frames its answer is taken to hold on, and the frame the clock may stride to.
+    fn look_ahead(&mut self, now: i32, until: i32) {
+        let shown = self.shown;
+        self.until = until;
+        self.ahead = self.look(now, until);
+        self.looked = self.ahead.is_none().then_some((until, self.shown));
+        self.shown = shown;
+        self.strides_to = self.start + self.ahead.map_or(until, |cut| cut.at);
+    }
     // Goes through these frames as if nothing changed in them, up to one the next press comes out on.
-    fn look(&mut self, mut f: i32, to: i32) -> Option<Cut> {
+    fn look(&mut self, f: i32, to: i32) -> Option<Cut> {
+        #[cfg(debug_assertions)]
+        let (mut each, next) = (self.clone(), self.next);
+        let cut = self.look_by(f, to, Watch::next_turn);
+        #[cfg(debug_assertions)]
+        assert!(
+            each.look_by(f, to, |_, f, _| f + 1) == cut && each.shown == self.shown,
+            "{} into {}: frames {f} to {to} show something else one by one",
+            self.press.name,
+            next.name
+        );
+        cut
+    }
+    fn look_by(&mut self, mut f: i32, to: i32, next: impl Fn(&Watch, i32, bool) -> i32) -> Option<Cut> {
         let press = self.press;
         while f < to {
             let open = f >= self.opens && press.gives_way_to(self.next, f);
             let breaks = f >= self.breaks_from && self.tune_break.is_some_and(|tb| press.gives_way_to(tb, f));
-            self.next_open.look(f, open, press);
-            self.break_open.look(f, breaks, press);
+            self.shown.next.look(f, open, press);
+            self.shown.breaks.look(f, breaks, press);
             let cut = self.decide(f, open, breaks);
             if cut.is_some() {
                 return cut;
             }
-            let shut = !open && !breaks && self.next.input != Input::Auto;
-            let turns = [self.opens, self.breaks_from, if shut { press.level_ends(f) } else { f + 1 }];
-            f = turns.into_iter().filter(|&at| at > f).fold(to, i32::min);
+            f = next(self, f, open || breaks).min(to);
             if self.misfires {
-                self.misfired = f - 1;
+                self.shown.misfired = f - 1;
             }
         }
         None
+    }
+    // The next frame that lets out or shuts, or that `decide` or `Open` tells from the one before it.
+    fn next_turn(&self, f: i32, is_open: bool) -> i32 {
+        if self.next.input == Input::Auto {
+            return f + 1;
+        }
+        let first = |of: &[i32], or: i32| of.iter().copied().filter(|&at| at > f).fold(or, i32::min);
+        let shuts = first(&[self.opens, self.breaks_from], self.press.level_ends(f));
+        if !is_open {
+            return shuts;
+        }
+        let Watch { press, target, shown, .. } = self;
+        let noted = [Open::before_last(press), press.break_point, *target, target + INPUT_PRECISION];
+        // `NEVER` is far enough from the last number there is.
+        let held = self.hold_from().map_or(NEVER, |from| from + INPUT_PRECISION + self.next.hold);
+        let since = [1, INPUT_PRECISION].map(|by| shown.next.since + by);
+        first(&[held, since[0], since[1], shown.breaks.since + INPUT_PRECISION], first(&noted, shuts))
     }
     fn decide(&self, f: i32, open: bool, breaks: bool) -> Option<Cut> {
         if self.next.input == Input::Auto {
@@ -757,7 +823,7 @@ impl Watch {
         if f < self.target {
             return None;
         }
-        if breaks && pressed >= self.target.max(self.break_open.since) {
+        if breaks && pressed >= self.target.max(self.shown.breaks.since) {
             return Some(Cut { at: f, delay: INPUT_PRECISION, breaks: true });
         }
         if !open {
@@ -768,7 +834,7 @@ impl Watch {
     }
     // The frames from the input to its coming out there, 0 where it was buffered.
     fn tapped_out(&self, f: i32) -> Option<i32> {
-        let (x, was) = (self.press, &self.next_open);
+        let (x, was) = (self.press, &self.shown.next);
         let pressed = f - INPUT_PRECISION;
         if pressed >= self.target.max(was.since) {
             return Some(INPUT_PRECISION);
@@ -779,7 +845,7 @@ impl Watch {
         } else {
             f >= x.end_skill && !was.within(INPUT_PRECISION, f)
         };
-        (!self.swaps && pressed >= 0 && shut && self.misfired < pressed).then_some(0)
+        (!self.swaps && pressed >= 0 && shut && self.shown.misfired < pressed).then_some(0)
     }
     fn held_out(&self, f: i32, from: i32) -> Option<i32> {
         let hold = INPUT_PRECISION + self.next.hold;
@@ -787,8 +853,8 @@ impl Watch {
             return None;
         }
         // Refused, a hold asks again on every tick: one that was down in time is out on the first frame that takes it.
-        let was_open = self.next_open.within(INPUT_PRECISION, f);
-        if !was_open && self.misfired < f - INPUT_PRECISION {
+        let was_open = self.shown.next.within(INPUT_PRECISION, f);
+        if !was_open && self.shown.misfired < f - INPUT_PRECISION {
             return Some(f.min(hold));
         }
         (was_open && f >= self.target + INPUT_PRECISION).then_some(hold)
@@ -873,18 +939,33 @@ impl Fight {
             opens: NEVER,
             tune_break: None,
             breaks_from: NEVER,
+            other: None,
             misfires: false,
-            next_open: Open::new(press),
-            break_open: Open::new(press),
-            misfired: -NEVER,
+            looked_at: Facts::UNTOLD,
+            turns: -1,
+            until: -1,
+            shown: Shown { next: Open::new(press), breaks: Open::new(press), misfired: -NEVER },
             seen_at: -NEVER,
             ahead: None,
+            looked: None,
             strides_to: -1,
         }))
     }
     pub(super) fn settle_watch(&mut self, ticks: i32) {
         let Some(mut w) = self.watch.take() else { return };
         let now = self.clock.real - w.start;
+        let holds = w.looked_at.is_told() && !self.changed.meets(w.looked_at | Facts::ALWAYS);
+        #[cfg(debug_assertions)]
+        if holds && now < w.turns {
+            self.ask_again(&w, now);
+        }
+        if holds && self.goes_on(&mut w, now) {
+            self.watch = Some(w);
+            return;
+        }
+        if !holds && w.looked_at.is_told() {
+            (w.ahead, w.looked) = (None, None);
+        }
         self.who = w.owner;
         w.strides_to = -1;
         if let Some(until) = w.step.wait_for {
@@ -894,22 +975,25 @@ impl Fight {
         if let Some(cut) = w.ahead.take().filter(|cut| cut.at == now) {
             return self.cut(w, cut);
         }
-        let asks_every_frame = w.step.varies() || w.takes_break && self.offtune >= MAX_OFFTUNE;
-        let counts = if asks_every_frame { now } else { w.counts_from(now) };
+        let every_frame_counts = w.step.varies() || w.takes_break && self.is_offtune_full();
+        let counts = if every_frame_counts { now } else { w.counts_from(now) };
         if w.asked < now && now < counts {
             w.strides_to = w.start + counts.min(w.horizon);
         } else if w.asked < now {
             self.keep_fork(&w);
-            w.look(w.asked.max(0), now);
+            w.look_back(now);
             let quiet = (now + self.quiet_for(w.owner, ticks)).min(w.horizon).max(now + 1);
-            self.ask(&mut w, now, quiet);
-            let seen = (w.next_open, w.break_open, w.misfired);
-            w.ahead = w.look(now, quiet);
-            (w.next_open, w.break_open, w.misfired) = seen;
+            if holds && now < w.turns {
+                w.asked = now;
+                w.misfires = self.misfires(&w, w.next, w.other, now);
+            } else {
+                self.ask(&mut w, now, quiet);
+            }
+            let until = self.holds_until(&w, now, quiet);
+            w.look_ahead(now, until);
             if let Some(cut) = w.ahead.filter(|cut| cut.at == now) {
                 return self.cut(w, cut);
             }
-            w.strides_to = w.start + w.ahead.map_or(quiet, |cut| cut.at);
         }
         if now >= w.horizon
             && let Some(until) = w.step.wait_for
@@ -931,13 +1015,85 @@ impl Fight {
         }
         self.watch = Some(w);
     }
+    // Whether the clock may go on by an answer that still holds. Not where the input gives another press, which turns by
+    // the frame, nor where the step waits for something.
+    fn goes_on(&self, w: &mut Watch, now: i32) -> bool {
+        if w.other.is_some() || w.step.wait_for.is_some() {
+            return false;
+        }
+        if now < w.until {
+            return w.start + now < w.strides_to;
+        }
+        // Nothing it looked at ran out after all.
+        if now >= w.turns.min(w.horizon) || w.looked.is_none_or(|(to, _)| to != now) {
+            return false;
+        }
+        w.look_back(now);
+        w.asked = now;
+        let until = self.holds_until(w, now, now + 1);
+        w.look_ahead(now, until);
+        w.start + now < w.strides_to
+    }
+    // Until when the last answer is taken to hold where nothing it looked at changes but by itself. `quiet`: until when
+    // nothing at all does.
+    fn holds_until(&self, w: &Watch, now: i32, quiet: i32) -> i32 {
+        if !w.looked_at.is_told() {
+            return quiet;
+        }
+        if w.other.is_some() {
+            return quiet.min(w.turns);
+        }
+        let expires = if w.looked_at.has_effects() { self.next_own_expiry } else { NEVER };
+        let expires = if expires < NEVER { self.clock.real_of(expires) } else { NEVER };
+        (expires.min(self.next_stand) - w.start).min(w.turns).min(w.horizon).max(now + 1)
+    }
+    // From when an answer may be another by itself, though nothing changes.
+    fn turns(&self, w: &Watch) -> i32 {
+        let (clock, now) = (&self.clock, self.clock.real);
+        let looks_at_charges = w.looked_at.meets(Facts::CHARGES);
+        let charge = if looks_at_charges { self.members[w.owner].next_charge_after(clock.game) } else { NEVER };
+        let charge = if charge < NEVER { clock.real_of(charge) } else { NEVER };
+        // No Tune Break comes out while a time stop stands.
+        let stop = if self.is_offtune_full() {
+            let frozen = clock.frozen_from(now);
+            if frozen > 0 { now + frozen } else { clock.next_freeze_after(now) }
+        } else {
+            NEVER
+        };
+        charge.min(stop) - w.start
+    }
+    #[cfg(debug_assertions)]
+    fn ask_again(&mut self, w: &Watch, now: i32) {
+        let who = std::mem::replace(&mut self.who, w.owner);
+        let is = self.coming(w, now);
+        let breaks = if w.takes_break { self.break_for(w.press) } else { None };
+        self.who = who;
+        let same = |a: Option<P>, b: Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);
+        assert!(
+            same(Some(is.next), Some(w.next))
+                && is.opens == w.opens
+                && same(is.other, w.other)
+                && same(breaks, w.tune_break),
+            "{}: {} into {} at {now}, asked at {}: something it goes by changed untold",
+            self.name(w.owner),
+            w.press.name,
+            w.next.name,
+            w.asked
+        );
+    }
     // What the next press is there, and what lets it out as things stand, which they do until `quiet`.
     fn ask(&mut self, w: &mut Watch, now: i32, quiet: i32) {
-        let coming = self.hedged(w.owner, |f| f.coming(w, now), |a, b| w.takes_alike(a, b, now, quiet));
+        (self.asker, self.changed) = (w.owner, Facts::NONE);
+        let ((coming, tune_break), looked_at) = self.looking(|f| {
+            let coming = f.hedged(w.owner, |f| f.coming(w, now), |a, b| w.takes_alike(a, b, now, quiet));
+            (coming, if w.takes_break { f.break_for(w.press) } else { None })
+        });
         w.asked = now;
-        (w.next, w.opens, w.misfires) = (coming.next, coming.opens, coming.misfires);
-        w.tune_break = if w.takes_break { self.break_for(w.press) } else { None };
-        w.breaks_from = w.tune_break.map_or(NEVER, |tb| w.press.blocked_until(tb));
+        (w.next, w.opens, w.other, w.misfires) = (coming.next, coming.opens, coming.other, coming.misfires);
+        w.tune_break = tune_break;
+        w.breaks_from = tune_break.map_or(NEVER, |tb| w.press.blocked_until(tb));
+        w.looked_at = looked_at;
+        w.turns = self.turns(w);
     }
     fn coming(&self, w: &Watch, now: i32) -> Coming {
         let owner = w.owner;
@@ -956,11 +1112,16 @@ impl Fight {
         } else {
             None
         };
-        let no_swap = if next.swap_out { self.no_swap_until - w.start } else { 0 };
-        let opens = if given.is_some_and(same) { w.press.blocked_until(next).max(no_swap) } else { NEVER };
-        let misfires =
-            now >= no_swap && given.is_some_and(|p| !same(p) && self.ready(p, owner) && w.press.opens_to(p, now));
-        Coming { next, opens, misfires }
+        let opens =
+            if given.is_some_and(same) { w.press.blocked_until(next).max(self.no_swap(w, next)) } else { NEVER };
+        let other = given.filter(|p| !same(p) && self.ready(p, owner));
+        Coming { next, opens, other, misfires: self.misfires(w, next, other, now) }
+    }
+    fn no_swap(&self, w: &Watch, next: P) -> i32 {
+        if next.swap_out { self.no_swap_until - w.start } else { 0 }
+    }
+    fn misfires(&self, w: &Watch, next: P, other: Option<P>, now: i32) -> bool {
+        other.is_some_and(|p| now >= self.no_swap(w, next) && w.press.opens_to(p, now))
     }
     // How long nothing a press is asked against can change.
     fn quiet_for(&self, owner: usize, ticks: i32) -> i32 {

@@ -1,4 +1,5 @@
-use super::fight::{Fight, Member};
+use super::facts::Facts;
+use super::fight::Fight;
 use super::frames::Kind;
 use super::layers::{Extra, FIGHT};
 use super::mechanics::MAX_OFFTUNE;
@@ -137,14 +138,24 @@ impl Regen {
     }
 }
 
-impl Member {
-    pub fn bank(&mut self, moved: &Bars) {
+impl Fight {
+    pub(super) fn bank(&mut self, moved: &Bars) {
+        let told = if self.who == self.asker { Facts::moved(moved) } else { Facts::NONE };
+        let m = &mut self.members[self.who];
+        let bars = m.bars.change(&mut self.changed, told);
         for k in 0..OWN {
-            self.bars.0[k] = bank(self.bars.0[k], moved.0[k], self.caps.0[k]);
+            bars.0[k] = bank(bars.0[k], moved.0[k], m.caps.0[k]);
         }
     }
-}
-impl Fight {
+    pub(super) fn is_offtune_full(&self) -> bool {
+        *self.offtune >= MAX_OFFTUNE
+    }
+    // Only whether it is full is told of.
+    pub(super) fn fill_offtune(&mut self, by: f64) {
+        let now = bank(*self.offtune, by, MAX_OFFTUNE);
+        let turns = (now >= MAX_OFFTUNE) != self.is_offtune_full();
+        *self.offtune.change(&mut self.changed, if turns { Facts::ALWAYS } else { Facts::NONE }) = now;
+    }
     // Inside a press it goes in with what the press gives; outside one, at once.
     pub fn gain(&mut self, gains: &[(Kind, f64)]) {
         if self.layer != FIGHT {
@@ -159,14 +170,13 @@ impl Fight {
     }
     pub fn bank_now(&mut self, gains: &[(Kind, f64)]) {
         let (was, gains) = (self.traced_bars(), Bars::of(gains));
-        let m = &mut self.members[self.who];
-        let concerto = m.bars[Kind::Concerto];
-        m.bank(&gains);
+        let concerto = self.members[self.who].bars[Kind::Concerto];
+        self.bank(&gains);
         if gains[Kind::Energy] != 0.0 {
-            let spends = m.regen.bank(0.0, gains[Kind::Energy]);
+            let spends = self.members[self.who].regen.bank(0.0, gains[Kind::Energy]);
             self.trace_energy(self.who, 0.0, gains[Kind::Energy], spends);
         }
-        self.offtune = bank(self.offtune, gains[Kind::DirectOfftune], MAX_OFFTUNE);
+        self.fill_offtune(gains[Kind::DirectOfftune]);
         self.bank_beside(concerto, gains[Kind::Concerto]);
         self.trace_loose(was);
     }

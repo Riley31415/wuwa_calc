@@ -212,6 +212,20 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
   clock strides to the first frame not read or to the cut found. it holds only because everything the watch asks reads
   the fight and never the clock: a press's conditions, a resolver, the Tune Break's gates. one that read a timer
   (`f.left()`) would be read once a stride, not once a frame
+- an answer is kept while what it looked at stands (`Fight::settle_watch`), and only then is nothing asked where the clock stops
+  (`Fight::goes_on`):
+  - a question notes what it reads (`Fight::looks_at`): a bit for each bar of its owner, for their charges, for what is handed to
+    the next, and one of 64 for an effect. what writes one of those notes the same bit in `Fight::changed`. what every answer goes
+    by has a bit that all of them have, `Facts::ALWAYS`: where they stand, a time stop, the enemy's bar filling, a step put in ahead
+  - what turns by itself has a frame: the next buff of the fight's own to run out, the next charge back, the edge of a time stop for a
+    Tune Break, the next frame anybody leaves the ground or lands (`Fight::holds_until`)
+  - what no change is told of (`Facts::UNTOLD`) is asked again at every stop, as all was before: another member's bar, Energy, how long
+    a buff has left (`Fight::left`), and what is asked on both sides of a Concerto (`Fight::hedged`)
+  - whether the input gives another press goes by the frame, so an answer with one (`Watch::other`) is looked at again at every stop
+- so what a condition, a resolver or a table that answers from state may read is `seen` (`is_held`, `holds`, `stacks_of` and the like),
+  `bar`, `bar_meets`, `forte`, `spent`, `ready`, `is_handed`, and the `View` it is given. anything else calls `looks_at` itself, with
+  `Facts::UNTOLD` where no write tells of it. the compiler keeps writes from being left out for the bars, off-tune, the
+  charges and what is handed on (`Told`), and for what a `Pool` holds; not for the stand, the clock's stops and the steps
 - what is asked can turn on Concerto, which builds in one fight differ in, so it goes through `Fight::hedged`
   (`docs/engine/shared-fights.md` # Concerto), and `Watch::takes_alike` says when two answers let the same out
 - a dodge or a jump is a press like any other, watched at last commit (frame 0: cut `INPUT_PRECISION` on, or where the
@@ -342,6 +356,7 @@ Before the first step here, a precompute asked at 89.1M frames for 9.3M cuts. 65
 | --- | --- | --- | --- |
 | it asks only on frames that count (`Watch::counts_from`) | whatever makes a cut turn on what one frame showed is in `counts_from` or `Open`. a step that varies, or a Tune Break on a full bar, asks on every frame | `a_press_comes_out_the_same_asked_on_every_frame_or_where_it_counts`. it fails without the `INPUT_PRECISION` frames before the target, without `Open::before_last` and without `Open::replays` | half the asks (6.21M to 3.15M over every 14th team, counted with two other steps in). one thread -3.0%, and on 16 threads the precompute's CPU -3.5% |
 | it reads ahead to the next frame something can change on (`quiet_for`) | what it asks reads the fight, never the clock. all that can change an answer by itself ends the stretch | the same test, as both sides of it read ahead: not a change of `quiet_for` itself | not by itself |
+| an answer is kept while what it looked at stands (# the watch), and its look ahead with it | a read of something new in a question notes it, and so does every write of that | `a_press_comes_out_the_same_asked_on_every_frame_or_where_it_counts` in any build: one side of it rides on a press that asks what is told to no question. with the debug checks on (`--profile checked`) every kept answer is asked again at each stop, and every stretch looked through frame by frame. a time stop that changes under a press: `a_time_stop_that_changes_under_a_press_ends_the_answer_that_went_by_it`, in any build | `docs/engine/speed.md` # counted |
 | only what the fight itself holds ends that stretch as it runs out (`next_own_expiry`) | what a layer holds can't let a press out: `docs/engine/shared-fights.md` # what puts one out | `a_build_deals_in_a_shared_fight_what_it_does_in_its_own` | not by itself |
 
 - "one thread" is the CPU of every 12th team, the least of 5 rounds, against the step before. all answers stayed the

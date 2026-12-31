@@ -56,6 +56,11 @@ codegen-units = 16
 panic = "unwind"
 incremental = true
 
+# `quick` with the debug checks, for tests of the engine: a watch asks each answer it kept again (`Fight::ask_again`).
+[profile.checked]
+inherits = "quick"
+debug-assertions = true
+
 # For the precompute: as fast as a release, and quick to build again. Its tests and its solves share one build, which
 # takes unwinding, as tests always do.
 [profile.solve]

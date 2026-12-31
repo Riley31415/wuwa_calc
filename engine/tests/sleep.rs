@@ -45,14 +45,14 @@ fn fired_of(effect: E) -> [i32; 3] {
 fn asleep_it_pays_nothing_and_its_time_runs_on() {
     let mut f = fight();
     f.apply(&RUNS_ON, 1);
-    assert!(f.is_held(&RUNS_ON) && f.pools[0].phases() & phase::STEADY != 0);
+    assert!(f.is_held(&RUNS_ON) && f.pool(0).phases() & phase::STEADY != 0);
     f.set_field(Some(1));
     assert!(!f.is_held(&RUNS_ON) && !f.holds(0, &RUNS_ON) && f.stacks_of(&RUNS_ON) == 1);
-    assert!(f.pools[0].phases() & (phase::STEADY | phase::TICK) == 0);
+    assert!(f.pool(0).phases() & (phase::STEADY | phase::TICK) == 0);
     play(&mut f, 300);
     assert_eq!(f.left(0, &RUNS_ON), Time::frames(300));
     f.set_field(Some(0));
-    assert!(f.is_held(&RUNS_ON) && f.pools[0].phases() & phase::STEADY != 0);
+    assert!(f.is_held(&RUNS_ON) && f.pool(0).phases() & phase::STEADY != 0);
     f.set_field(Some(1));
     play(&mut f, 301);
     play(&mut f, 1);
@@ -123,7 +123,7 @@ fn what_ends_it_ends_it_asleep() {
     let mut f = fight();
     f.apply(&LEFT_ON_SWAP, 1);
     f.set_field(Some(1));
-    let held = f.pools[0].held()[0];
+    let held = f.pool(0).held()[0];
     assert!(held.phases & phase::CAST != 0 && held.phases & phase::ASLEEP != 0);
     held.effect.end(&mut f, phase::CAST);
     assert_eq!(f.stacks_of(&LEFT_ON_SWAP), 0);

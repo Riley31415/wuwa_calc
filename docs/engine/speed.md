@@ -29,7 +29,7 @@ then compare byte for byte what the two write (the commands: `docs/engine/overvi
 | the same requests in another order | grouped by team, shuffled, and each in a process of its own | what the last request left behind |
 | the same through the WASM | the release build in Node, called as `web/src/state/rustworker.ts` does | the page's build |
 | `trace builds.txt`, `kits` | random builds | a press or a hit that moved where no total did |
-| the tests | `cargo test --profile quick` | |
+| the tests | `cargo test --profile quick`, and with the checks of what is kept on, `--profile checked` | |
 | kept solves, after a change to `src/site/` or `src/resonators/teams.rs` | `docs/engine/precompute.md` # speed | a team with another's solves |
 
 - a sample is not enough: one change passed 120 teams and 90 traces, then panicked in the whole precompute, on fights
@@ -127,6 +127,24 @@ true (`docs/engine/fight.md` # speed, `docs/engine/shared-fights.md` # how hits 
 
 no solve of the slice takes more instructions than before, whatever it ticks or lets run out. four states of every team,
 five rounds in turns, medians: 88.8 and 82.8 s of CPU, on a computer that other builds shared, so the ranges just touch.
+
+the watch's answers kept while what they looked at stands (`docs/engine/transitions.md` # the watch), by the slice of
+`count.py diff --split 1`:
+
+| | counter | |
+| --- | --- | --- |
+| the prototype, on commit 5373e37 | valgrind | 16,260.4M to 14,750.8M, -9.28% |
+| the same, on commit 80e4f56 | DynamoRIO | 15,953.6M to 14,384.2M, -9.84% |
+| as it went in, on commit 3384da9 | DynamoRIO | 15,847.9M to 14,303.1M, -9.75% |
+
+- writes that can't leave out what they change (`Told`) cost nothing to be seen: 12.9M (0.1%) less with them
+- the search for cut frames was 19.2% of the instructions, and 10.0% are left of it (`callgrind`). over every team in four states it asks
+  7.6M times, not 27.5M, for 4.45M presses
+- the prototype took 7.6% of the precompute's processor time: 8 pairs in turns on a busy machine, all between -7.2% and -11.4%
+- a store of whole searches across fights was not built: 4.45M searches are 18,233 different ones, but what is known as a press begins picks
+  the wrong cut in 1.1% of them, so it would have to check at every change anyway. it can win no more than the 10.0% that is left
+- searches worked out as the engine builds, by pairs of presses, could win 2.5% at most, and a member's whole visit from a tape
+  little past that store: the hooks, hits and timers have to run
 
 tried and dropped: finding where the hits still to land that are due end by halving their list, sorted by due (-27M).
 

@@ -165,8 +165,8 @@ impl Fight {
     }
     pub(super) fn bars(&self, who: usize) -> Bars {
         let m = &self.members[who];
-        let mut bars = m.bars;
-        bars[Kind::Offtune] = self.offtune;
+        let mut bars = *m.bars;
+        bars[Kind::Offtune] = *self.offtune;
         bars
     }
     // The effect running, or the press where it is one of its own hooks.

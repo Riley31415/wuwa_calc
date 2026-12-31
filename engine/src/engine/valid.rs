@@ -1,5 +1,6 @@
 use super::action::{Action, Begun, NEVER, P, Recharge, StackNeed};
 use super::effect::{E, Holder};
+use super::facts::Facts;
 use super::fight::{Fight, Member};
 use super::frames::Kind;
 use super::rules;
@@ -39,8 +40,11 @@ impl Fight {
         false
     }
     pub(super) fn bar(&self, who: usize, bar: Kind) -> f64 {
+        if bar != Kind::Stamina || rules::STAMINA {
+            self.looks_at(if who == self.asker { Facts::bar(bar) } else { Facts::UNTOLD });
+        }
         match bar {
-            Kind::Offtune => self.offtune,
+            Kind::Offtune => *self.offtune,
             Kind::Stamina if rules::STAMINA => self.stamina.at(self.clock.game),
             Kind::Stamina => STAMINA_MAX,
             _ => self.members[who].bars[bar],
@@ -151,10 +155,6 @@ impl Member {
         }
         spent
     }
-    fn set_spent(&mut self, spent: Spent) {
-        self.cooldowns.retain(|c| c.key != spent.key);
-        self.cooldowns.push(spent);
-    }
     pub fn next_charge_after(&self, now: i32) -> i32 {
         self.cooldowns.iter().map(|c| c.next_at).filter(|&next| next > now).min().unwrap_or(NEVER)
     }
@@ -171,10 +171,17 @@ impl Fight {
     }
     // Its charges ready and when the next comes back; none where it has no cooldown.
     pub fn spent(&self, who: usize, p: P, now: i32) -> Option<Spent> {
-        Some(self.members[who].spent(self.recharge(who, p)?, now))
+        let of = self.recharge(who, p)?;
+        self.looks_at(Facts::CHARGES);
+        Some(self.members[who].spent(of, now))
     }
     pub fn ready(&self, p: P, who: usize) -> bool {
         self.spent(who, p, self.clock.game).is_none_or(|cd| cd.charges > 0)
+    }
+    fn set_spent(&mut self, who: usize, spent: Spent) {
+        let cooldowns = self.members[who].cooldowns.change(&mut self.changed, Facts::CHARGES);
+        cooldowns.retain(|c| c.key != spent.key);
+        cooldowns.push(spent);
     }
     pub(super) fn spend(&mut self, who: usize, p: P, now: i32) {
         let Some(of) = self.recharge(who, p) else { return };
@@ -183,7 +190,7 @@ impl Fight {
             spent.set_next(Time::frames(now) + of.time);
         }
         spent.charges = (spent.charges - 1).max(0);
-        self.members[who].set_spent(spent);
+        self.set_spent(who, spent);
     }
     fn change_cooldown(&mut self, action: &'static Action, change: impl FnOnce(&mut Spent, Recharge)) {
         if self.is_beside() {
@@ -193,7 +200,7 @@ impl Fight {
         let of = self.recharge(who, action.press()).expect("a press with a cooldown");
         let mut spent = self.members[who].spent(of, now);
         change(&mut spent, of);
-        self.members[who].set_spent(spent);
+        self.set_spent(who, spent);
     }
     // Gives back this many charges.
     pub fn reset_cooldown(&mut self, action: &'static Action, charges: i32) {

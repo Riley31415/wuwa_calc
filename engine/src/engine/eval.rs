@@ -1,10 +1,10 @@
 use super::action::{Press, split_stop};
 use super::effect::{BUFF, Convert, Duration, Effect, Held, NOTHING, phase};
+use super::facts::Facts;
 use super::fight::{Due, Fight, Member, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
 use super::layers::{FIGHT, Payer};
-use super::mechanics::MAX_OFFTUNE;
 use super::stats::*;
 use std::ops::Range;
 
@@ -289,16 +289,17 @@ impl Fight {
         if casts && press.empties.contains(&Kind::Concerto) {
             self.empty_beside();
         }
-        let m = &mut self.members[who];
         if casts {
-            press.empties.iter().for_each(|&bar| m.bars[bar] = 0.0);
+            press.empties.iter().for_each(|&bar| self.set_bar(bar, 0.0));
         }
+        let m = &self.members[who];
         let concerto = m.bars[Kind::Concerto];
         let flat = own[Kind::Energy] + self.gained[Kind::Energy];
         let extra = row.get(Stat::ER) - m.worn_er;
         let (scaled, rest) = if energy > 0.0 { (energy, energy * extra / 100.0) } else { (0.0, energy) };
         moved[Kind::Energy] = scaled * m.er / 100.0 + rest + flat;
-        m.bank(&moved);
+        self.bank(&moved);
+        let m = &mut self.members[who];
         let window = m.regen.closed();
         let spends = m.regen.bank(scaled, rest + flat);
         self.trace_energy(who, scaled, flat, spends);
@@ -306,7 +307,8 @@ impl Fight {
         self.fill_beside(window, rest + flat, energy);
         if energy != 0.0 {
             for (_, m) in self.members.iter_mut().enumerate().filter(|(i, _)| *i != who) {
-                m.bank(&Bars::of(&[(Kind::Energy, energy / 2.0 * m.er / 100.0)]));
+                let now = bank(m.bars[Kind::Energy], energy / 2.0 * m.er / 100.0, m.caps[Kind::Energy]);
+                m.bars.change(&mut self.changed, Facts::NONE)[Kind::Energy] = now;
                 m.regen.bank(energy / 2.0, 0.0);
             }
             self.trace_energy_shared(who, energy / 2.0);
@@ -318,7 +320,7 @@ impl Fight {
             let row = turned.as_ref().unwrap_or(row);
             built *= (1.0 + row.pct(Stat::OfftuneMult)) * row.pct(Stat::OfftuneBuildup);
         }
-        self.offtune = bank(self.offtune, built + moved[Kind::DirectOfftune], MAX_OFFTUNE);
+        self.fill_offtune(built + moved[Kind::DirectOfftune]);
     }
 
     // The frames a cast holds the clock for, stopping it where the press does.
@@ -340,6 +342,7 @@ impl Fight {
         out.frames = own + past;
         let (a, b) = split_stop(press.timestop, own, own + past);
         if a + b > 0 {
+            self.changed |= Facts::ALWAYS;
             self.clock.freeze(start + press.timestop.0, a + b);
             if self.wait_until > self.clock.game && start < self.plays_to {
                 self.plays_to = self.plays_to.max(self.clock.real_of(self.wait_until));
@@ -491,7 +494,7 @@ impl Fight {
         let short = |n: f64| (n * 1e6).round() / 1e6 + 0.0;
         let m = self.me();
         let b = m.bars.0;
-        let bars = [b[0], b[1], b[2], b[3], b[4], self.offtune].map(|n| short(n).to_string());
+        let bars = [b[0], b[1], b[2], b[3], b[4], *self.offtune].map(|n| short(n).to_string());
         let line = format!(
             "{start} {} {} | {name} | {part} | {} {} | {} | {} {}",
             at,

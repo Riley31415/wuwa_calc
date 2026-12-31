@@ -84,7 +84,7 @@ impl Fight {
         if on == self.team() {
             debug_assert!(effect.sleeps.waking == Waking::RunsOn, "{}: each of them has its own ticks", effect.name);
             let whose = self.works_for(&self.pools[on].held()[at]);
-            self.pools[on].wake(at, Some(whose));
+            self.pools[on].wake(at, Some(whose), &mut self.changed);
             return;
         }
         let h = self.pools[on].held()[at];
@@ -96,7 +96,7 @@ impl Fight {
                 let from = h.clock_from + self.tick_span(tick, 1) - first;
                 self.pools[on].set_clock(at, Held { clock_from: from, ..h });
             }
-            self.pools[on].put_to_sleep(at);
+            self.pools[on].put_to_sleep(at, &mut self.changed);
         }
     }
     // Puts to sleep and wakes whatever now has to: first of those that may, then of all where one did.
@@ -116,7 +116,7 @@ impl Fight {
                     if on == self.team() {
                         let whose = self.works_for(&h);
                         if h.phases / phase::FOR_FIRST != whose {
-                            self.pools[on].wake(at, Some(whose));
+                            self.pools[on].wake(at, Some(whose), &mut self.changed);
                             is_settled &= !self.is_asked_after(h.effect);
                         }
                         continue;
@@ -129,7 +129,7 @@ impl Fight {
                     if is_asleep {
                         self.wake(on, at);
                     } else {
-                        self.pools[on].put_to_sleep(at);
+                        self.pools[on].put_to_sleep(at, &mut self.changed);
                     }
                 }
             }
@@ -158,6 +158,6 @@ impl Fight {
             }
             self.pools[on].set_clock(at, h);
         }
-        self.pools[on].wake(at, None);
+        self.pools[on].wake(at, None, &mut self.changed);
     }
 }

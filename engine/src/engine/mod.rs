@@ -4,6 +4,7 @@ pub mod clock;
 pub mod columns;
 pub mod effect;
 pub mod eval;
+mod facts;
 pub mod fight;
 pub mod frames;
 pub mod gauges;

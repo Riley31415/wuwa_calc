@@ -303,11 +303,19 @@ fn rewrite_words(words: &mut [Word], rewrite: &Rewrite) {
         }
     }
 }
+// How long something has left is told to no question, so what rides on this is asked wherever the clock stops.
+static ASKED_ALWAYS: Action = Action {
+    resolve: Some(|f, _| {
+        f.left(f.who, &NOTHING);
+        Some(&WAIT)
+    }),
+    ..ACTION
+};
 // What it stands for may then change as it waits, though it never does. A fight from rest may leave out a chain's first
 // step, and what rides on it.
 fn vary(into_chain: usize, step: &mut Step) {
     if into_chain > 2 {
-        step.rides = step.rides.or(Some(&WAIT));
+        step.rides = step.rides.or(Some(&ASKED_ALWAYS));
     }
 }
 macro_rules! flickering {
@@ -321,8 +329,8 @@ macro_rules! flickering {
                     every: Every::Frames($frames),
                     fire: Fire::Now(|f| {
                         let is_full = f.tick_nth % 2 == 0;
-                        let wearer = &mut f.members[f.who];
-                        wearer.bars[$bar] = if is_full { wearer.caps[$bar] } else { 0.0 };
+                        let cap = f.members[f.who].caps[$bar];
+                        f.set_bar($bar, if is_full { cap } else { 0.0 });
                     }),
                     ..TICK
                 }),
@@ -703,4 +711,63 @@ fn a_held_input_shut_out_until_then_comes_out_on_the_first_frame_that_takes_it()
         }
     }
     assert!(compared > 500, "{compared} holds");
+}
+
+static GATE: Effect = Effect { duration: Duration::Frames(60), ..BUFF };
+const STOPS: Action = Action {
+    input: Input::Basic,
+    input_priority: 99,
+    keeps_chain: true,
+    end_skill: Some(200),
+    timestop: Some((0, 60)),
+    effect: Effect { at_cast: &[Change { gives: &[own(&GATE)], ..CHANGE }], ..BUFF },
+    ..ACTION
+};
+static STOPS_IN_FULL: Action = STOPS;
+static STOPS_CUT_SHORT: Action =
+    Action { effect: Effect { on_cast: Some(|f| f.queue_after(&SHORT_STOP, 20)), ..STOPS.effect }, ..STOPS };
+static SHORT_STOP: Action = Action { pace: Pace::Background, timestop: Some((0, 1)), ..ACTION };
+static PAST_THE_GATE: Action = Action {
+    input: Input::Skill,
+    input_priority: 99,
+    keeps_chain: true,
+    end_skill: Some(10),
+    lacks: &[&GATE],
+    ..ACTION
+};
+fn before_each_outro(stops: &'static Action, sequence: usize) -> Vec<Vec<Word>> {
+    let put_in = [stops.step(), PAST_THE_GATE.step()].map(|step| Step { timing: Timing::Instant, ..step });
+    let mut all = (SANHUA.rotations)(sequence);
+    for word in all.iter_mut().flatten() {
+        let Word::Steps(steps) = word else { continue };
+        let is_outro = |step: &Step| matches!(step.does, Does::Press(a) if a.press().cast == Cast::Outro);
+        let with = |step: Step| if is_outro(&step) { [&put_in[..], &[step]].concat() } else { vec![step] };
+        *steps = steps.drain(..).flat_map(with).collect();
+    }
+    all
+}
+static IN_FULL: Loadout =
+    Loadout { rotations: |sequence| before_each_outro(&STOPS_IN_FULL, sequence), made: Made::new(), ..SANHUA };
+static CUT_SHORT: Loadout =
+    Loadout { rotations: |sequence| before_each_outro(&STOPS_CUT_SHORT, sequence), made: Made::new(), ..SANHUA };
+// A watch takes what it looked at to run out once the stop it knows of is over. One cut short brings that forward.
+#[test]
+fn a_time_stop_that_changes_under_a_press_ends_the_answer_that_went_by_it() {
+    let mut dice = Dice(0x369dea0f31a53f85);
+    let mut compared = 0;
+    for _ in 0..500 {
+        let mut team = any_listed(&mut dice);
+        let Some(at) = team.iter().position(|(of, _)| of.id == SANHUA.id) else { continue };
+        let waited = [&IN_FULL, &CUT_SHORT].map(|of| {
+            team[at].0 = of;
+            let fight = Fights { traced: true, ..Fights::default() }.run(&team).ok()?.traced.unwrap();
+            let nth = fight.rows.iter().position(|p| std::ptr::eq(p.press.action, &PAST_THE_GATE)).unwrap();
+            let stops = fight.rows[..nth].iter().rfind(|p| p.press.action.end_skill == STOPS.end_skill).unwrap();
+            Some(fight.rows[nth].at - stops.at)
+        });
+        let [Some(in_full), Some(cut_short)] = waited else { continue };
+        assert_eq!((in_full, cut_short), (60 + 60 + INPUT_PRECISION, 20 + 1 + 60 + INPUT_PRECISION));
+        compared += 1;
+    }
+    assert!(compared > 10, "{compared} fights");
 }

@@ -433,7 +433,7 @@ pub fn class_break(weapon: WeaponType) -> &'static Action {
 
 impl Fight {
     fn show_button(&mut self) {
-        if self.offtune < MAX_OFFTUNE {
+        if !self.is_offtune_full() {
             return;
         }
         let playing = self.me().playing.map(|row| &self.rows[row]);
@@ -449,12 +449,12 @@ impl Fight {
         if watch.takes_break && self.ready_break(watch.press).is_some() {
             self.placed.fork = None;
             let mut fork = self.clone();
-            fork.watch = Some(Box::new(watch.clone()));
+            fork.watch = Some(Box::new(watch.asking_afresh()));
             self.placed.fork = Some(Rc::new(fork));
         }
     }
     fn ready_break(&self, behind: P) -> Option<P> {
-        if self.offtune < MAX_OFFTUNE {
+        if !self.is_offtune_full() {
             return None;
         }
         let same = |a: &Option<P>, b: &Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);

@@ -2,6 +2,7 @@ use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
 use super::effect::{Change, Duration, E, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
 use super::eval::{AsOf, Steady};
+use super::facts::{Facts, TOLD_BARS, Told};
 use super::frames::Kind;
 use super::gauges::{Bars, Regen};
 use super::height::{Moving, Stance};
@@ -18,6 +19,7 @@ use super::stats::*;
 use super::time::Time;
 use super::trace::Trace;
 use super::valid::Spent;
+use std::cell::Cell;
 use std::fmt;
 
 // Which of a press's moments runs: all of it at once, or its cast, one bullet, its end.
@@ -137,10 +139,10 @@ pub struct Played {
 pub struct Member {
     pub resonator: &'static Resonator,
     pub moves: &'static Moves,
-    pub bars: Bars,
+    pub(super) bars: Told<Bars>,
     // 0: none.
     pub caps: Bars,
-    pub cooldowns: Vec<Spent>,
+    pub(super) cooldowns: Told<Vec<Spent>>,
     // Every Intro its rotation opens a chain on.
     pub intros: Vec<P>,
     pub visit: Option<&'static Chain>,
@@ -188,7 +190,7 @@ impl Member {
         Member {
             resonator,
             moves,
-            bars: Bars::of(&[(Kind::Energy, resonator.max_energy())]),
+            bars: Told::new(Bars::of(&[(Kind::Energy, resonator.max_energy())])),
             caps: Bars::of(&[
                 (Kind::Energy, resonator.max_energy()),
                 (Kind::Concerto, FULL_CONCERTO),
@@ -196,7 +198,7 @@ impl Member {
                 (Kind::Forte2, resonator.max_forte()[1]),
                 (Kind::Forte3, resonator.max_forte()[2]),
             ]),
-            cooldowns: Vec::new(),
+            cooldowns: Told::default(),
             intros: Vec::new(),
             visit: None,
             every_other: 0,
@@ -262,7 +264,7 @@ struct Count {
 pub struct Fight {
     pub members: Vec<Member>,
     // Each member's, then the team's, then the enemy's.
-    pub pools: Vec<Pool>,
+    pub(super) pools: Vec<Pool>,
     pub clock: Clock,
     pub plays_to: i32,
     pub wait_until: i32,
@@ -282,10 +284,10 @@ pub struct Fight {
     // What turns one of the running hit's stats into another.
     pub(super) converts: Converts,
     pub section: usize,
-    pub offtune: f64,
+    pub(super) offtune: Told<f64>,
     pub stamina: Stamina,
     // On their way to who comes in next.
-    handed: Vec<(Holder, E, usize)>,
+    handed: Told<Vec<(Holder, E, usize)>>,
     // To play behind the next press, moved by the motion stop that one makes.
     pub(super) behind: Vec<Timed>,
     // Why it can't be played on.
@@ -301,6 +303,10 @@ pub struct Fight {
     pub last_own: Option<usize>,
     pub break_cut: bool,
     pub(super) watch: Option<Box<Watch>>,
+    // Whose watch asked last, what that question has looked at, and what has changed since.
+    pub(super) asker: usize,
+    looked_at: Cell<Facts>,
+    pub(super) changed: Facts,
     pub wait_cut: Option<Wait>,
     pub awaited: Option<Awaited>,
     pub neutral: bool,
@@ -474,7 +480,27 @@ impl Fight {
         }
     }
     pub fn forte(&self, bar: usize) -> f64 {
-        self.me().bars.0[Kind::Concerto as usize + bar]
+        self.bar(self.who, TOLD_BARS[bar])
+    }
+    // What a question reads of a fight goes through here: a part that no change is told of is `Facts::UNTOLD`.
+    #[inline]
+    pub(super) fn looks_at(&self, what: Facts) {
+        self.looked_at.set(self.looked_at.get() | what);
+    }
+    // What this looks at, and nothing asked before it.
+    pub(super) fn looking<T>(&mut self, ask: impl FnOnce(&mut Fight) -> T) -> (T, Facts) {
+        self.looked_at.set(Facts::NONE);
+        let answer = ask(self);
+        (answer, self.looked_at.get())
+    }
+    // To write a bar of theirs: only whoever asks is told of, as a question that looks at another's is `UNTOLD`.
+    #[inline]
+    pub(super) fn told(&self, who: usize, what: Facts) -> Facts {
+        if who == self.asker { what } else { Facts::NONE }
+    }
+    pub fn set_bar(&mut self, bar: Kind, to: f64) {
+        let told = self.told(self.who, Facts::bar(bar));
+        self.members[self.who].bars.change(&mut self.changed, told)[bar] = to;
     }
     pub fn add_stamina(&mut self, n: f64) {
         if rules::STAMINA && !self.is_beside() {
@@ -486,11 +512,17 @@ impl Fight {
             return;
         }
         let was = self.traced_bars();
-        self.members[self.who].bars.0[Kind::Concerto as usize + bar] = to;
+        self.set_bar(TOLD_BARS[bar], to);
         self.trace_loose(was);
     }
 
+    // All that is held there, which a question is not told of as a whole: for one effect there is `held`.
+    pub fn pool(&self, on: usize) -> &Pool {
+        self.looks_at(Facts::UNTOLD);
+        &self.pools[on]
+    }
     fn seen(&self, on: usize, effect: E) -> Option<&Held> {
+        self.looks_at(Facts::effect(effect));
         let (own, is_beside) = self.pools[on].own(effect);
         if is_beside { self.seen_beside(on, effect) } else { own }
     }
@@ -530,6 +562,7 @@ impl Fight {
     }
     // Until it runs out, on the game's clock.
     pub fn left(&self, on: usize, effect: E) -> Time {
+        self.looks_at(Facts::UNTOLD);
         self.held(on, effect).map_or(Time::NONE, |h| self.left_of(&h))
     }
     pub(super) fn left_of(&self, h: &Held) -> Time {
@@ -642,7 +675,7 @@ impl Fight {
     }
     fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<Time>) {
         let clock_from = Time::frames(self.ticks_ran_to());
-        let is_new = self.pools[on].set(effect, stacks, expires, clock_from, self.layer);
+        let is_new = self.pools[on].set(effect, stacks, expires, clock_from, self.layer, &mut self.changed);
         if is_new && effect.phases() & phase::SLEEPS != 0 {
             self.lay_down(on, effect);
         }
@@ -688,14 +721,14 @@ impl Fight {
     }
     pub fn extend(&mut self, effect: E, by: Time) {
         if self.stacks_of(effect) > 0 && self.may_change(self.who, effect) {
-            self.pools[self.who].extend(effect, by, self.layer);
+            self.pools[self.who].extend(effect, by, self.layer, &mut self.changed);
         }
     }
     pub fn revoke_on(&mut self, on: usize, effect: E) {
         if self.seen(on, effect).is_none() || !self.may_change(on, effect) {
             return;
         }
-        self.pools[on].remove(effect, self.layer);
+        self.pools[on].remove(effect, self.layer, &mut self.changed);
         if !self.asked_after.is_empty() {
             self.stir_by(effect);
         }
@@ -770,7 +803,8 @@ impl Fight {
             match on {
                 Holder::Next | Holder::Qte | Holder::QteTeam => {
                     self.attribute(effect);
-                    self.handed.extend((0..n).map(|_| (on, effect, self.layer)));
+                    let handed = self.handed.change(&mut self.changed, Facts::HANDED);
+                    handed.extend((0..n).map(|_| (on, effect, self.layer)));
                 }
                 _ => self.apply_on(self.holder(on), effect, n),
             }
@@ -792,7 +826,8 @@ impl Fight {
         }
     }
     pub(super) fn hand_over(&mut self, qte: bool) {
-        let handed: Vec<_> = self.handed.extract_if(.., |(on, ..)| (*on != Holder::Next) == qte).collect();
+        let handed = self.handed.change(&mut self.changed, Facts::HANDED);
+        let handed: Vec<_> = handed.extract_if(.., |(on, ..)| (*on != Holder::Next) == qte).collect();
         for (on, effect, layer) in handed {
             self.layer = layer;
             self.put(if on == Holder::QteTeam { self.team() } else { self.who }, effect, 1);
@@ -800,6 +835,7 @@ impl Fight {
         self.layer = FIGHT;
     }
     pub fn is_handed(&self, on: Holder, effect: E) -> bool {
+        self.looks_at(Facts::HANDED);
         let coming = self.handed.iter().filter(|(to, g, _)| *to == on && std::ptr::eq(*g, effect));
         let seen = |&(.., layer): &(Holder, E, usize)| {
             let own = layer == FIGHT || layer == self.layer;
@@ -812,7 +848,7 @@ impl Fight {
     }
     pub fn to_next(&mut self, effect: E) {
         self.attribute(effect);
-        self.handed.push((Holder::Next, effect, self.layer));
+        self.handed.change(&mut self.changed, Facts::HANDED).push((Holder::Next, effect, self.layer));
     }
 
     // Plays beside the fight, on whoever holds the effect that asks.
@@ -840,6 +876,7 @@ impl Fight {
         if self.is_beside() {
             return;
         }
+        self.changed |= Facts::ALWAYS;
         self.steps.put_back(Step { effect: Some(self.effect), ..action.step() });
     }
     pub fn queue_behind_next(&mut self, who: usize, action: &'static Action) {

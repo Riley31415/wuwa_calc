@@ -1,8 +1,10 @@
 use super::action::Need;
 use super::effect::{Convert, E, Trigger};
+use super::facts::Facts;
 use super::fight::Fight;
 use super::frames::Kind;
 use super::gauges::Bars;
+use super::mechanics::BREAK_FILLED;
 use super::room::keeps_room;
 use super::stats::{Converts, Row, Stat, StatLine, same_converts};
 use std::cell::{Cell, RefCell};
@@ -242,6 +244,7 @@ impl Fight {
             if gains[Kind::Concerto] > 0.0 && !self.bar_meets(who, Need::Least(Kind::Concerto, 0.0)) {
                 self.is_beside();
             }
+            self.changed |= self.told(who, Facts::moved(&gains));
             let layer = &mut self.layers.of[self.layer];
             layer.concerto[who] += gains[Kind::Concerto];
             layer.fill(Extra { who, window, spent: false, flat: gains[Kind::Energy] });
@@ -266,8 +269,9 @@ impl Fight {
         if self.layers.of.len() == 1 {
             return;
         }
-        self.members[who].bars[bar] = was;
         let gives = moved + self.layers.of.iter().map(|layer| layer.gained[bar]).sum::<f64>();
+        let told = if gives != 0.0 || moved != 0.0 { self.told(who, Facts::bar(bar)) } else { Facts::NONE };
+        self.members[who].bars.change(&mut self.changed, told)[bar] = was;
         if moved < 0.0 && gives >= 0.0 {
             let gains = |&l: &usize| self.layers.of[l].gained[bar] != 0.0;
             (1..self.layers.of.len()).filter(gains).for_each(|l| self.layers.meet(FIGHT, l));
@@ -282,13 +286,14 @@ impl Fight {
         };
         if let Some(from) = from {
             self.empty_beside();
-            self.members[who].bars[bar] = from;
+            self.members[who].bars.change(&mut self.changed, told)[bar] = from;
         }
-        self.members[who].bars[bar] += moved;
+        self.members[who].bars.change(&mut self.changed, told)[bar] += moved;
         self.layers.of.iter_mut().for_each(|layer| layer.concerto[who] += std::mem::take(&mut layer.gained[bar]));
     }
     pub(super) fn empty_beside(&mut self) {
         let who = self.who;
+        self.changed |= self.told(who, Facts::bar(Kind::Concerto));
         self.layers.of.iter_mut().for_each(|layer| layer.concerto[who] = 0.0);
     }
     // `flat`: what the fight's own moved the bar by past what ER scales, in this window. `energy` is what a hit gave.
@@ -311,6 +316,9 @@ impl Fight {
     }
     // Whether a member's bar meets that, as the build has it that leads.
     pub(super) fn bar_meets(&self, who: usize, need: Need) -> bool {
+        if need == BREAK_FILLED {
+            return self.is_offtune_full();
+        }
         let (bar, own) = (need.bar(), self.bar(who, need.bar()));
         if bar != Kind::Concerto || self.layers.of.len() == 1 {
             return need.is_met(own);
@@ -368,6 +376,10 @@ impl Fight {
                 sides.push((has, alike(&answer, &ask(self))));
             }
             at += 1;
+        }
+        // The sides go by how much a member has, which no change is told of.
+        if at > 0 {
+            self.looks_at(Facts::UNTOLD);
         }
         *hedge.borrow_mut() = None;
         if sides.iter().any(|(_, alike)| !alike) {

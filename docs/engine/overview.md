@@ -53,6 +53,7 @@ in `src/engine/`:
 | `shadow.rs` | with the feature `shadow`: asks those tables beside every pick of a fight and counts where the two differ |
 | `mechanics.rs` | the game's own rules |
 | `fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs` | the fight and its clock |
+| `facts.rs` | what a question of the watch looked at, and what has changed since |
 | `gauges.rs`, `stamina.rs` | the bars, and how much ER a Liberation needs; the stamina bar |
 | `eval.rs`, `stats.rs`, `columns.rs`, `totals.rs` | the damage math: a hit's stats, then many main stats at once, then many hits too |
 | `layers.rs` | the effects a fight is played beside |
@@ -105,6 +106,9 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
     and `solve` unwind
   - most of the rest in `solve` is thin LTO: one unit's change optimizes others again. `lto = "off"` spares that and makes
     the solver more than half again as slow
+- `checked` is `quick` with the debug checks on, which no other profile has: an answer that was kept is asked again. after a change of what
+  a press asks, of what a fight writes or of its clock, `cargo test --profile checked --test rated --test page`. `quick` alone is not
+  enough there: an answer kept past a charge coming back fails five tests of `rated` in `checked` and none in `quick`
 - the features are in `Cargo.toml` too: the game's rules, the Tune Break plans (`docs/engine/rules.md` # switching one)
   and `shadow`. a command builds those in `default` unless told otherwise
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks
@@ -112,14 +116,14 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 
 # tests
 all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second
-time). 47 of them:
+time). 59 of them:
 
 | file | what it holds the engine to |
 | --- | --- |
 | `teams.rs` | team and loadout lists that hold together: each loadout an id of its own, every listed team with rotations that go together. every press has what the data lacks from its kit, comes out as the data has it, and takes a tag its kit writes on a hit. a held press comes out as its resonator's own blueprint times it, and a press leaves her where its play has her on the frame it is cut |
 | `gear.rs` | `data/gear/` read whole |
 | `buttons.rs` | the pick of a button's table on small lists, and every resonator's tables: no branch that can never be met, every split of a hold or a release longer than a tap, and no written press whose every way asks what the export could not read |
-| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts. a press that asks for so many stacks comes out at those alone, and a held input once its button was down as long as the press asks, or, shut out until later, on the first frame that takes it. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it. a tick lands on the first frame at or past its time and keeps the rest for the next |
+| `rated.rs` | builds scored from a shared fight against their own. an effect that comes and goes pays the same whichever way it is summed. a timer stands still from the frame what it goes by runs out. a press comes out the same asked on every frame or only where it counts, and by the time stop as it is where one changes under the press before it. a press that asks for so many stacks comes out at those alone, and a held input once its button was down as long as the press asks, or, shut out until later, on the first frame that takes it. a trial gone on with ends as one from the start. a fight goes the same in the room of one like it. a fight pays every hit all that its trace lists, each effect asked by itself, for every loadout with each of its weapons and echo sets. a motion stop holds a buff that pauses as long as the bullets shot under it. a tick lands on the first frame at or past its time and keeps the rest for the next |
 | `sleep.rs` | what is held and asleep pays nothing, its time running on, and its ticks wake as its row says |
 | `page.rs` | answers that don't turn on what was asked before |
 | `every.rs` | the best build at a price against every build tried by hand, for three kinds of team |
