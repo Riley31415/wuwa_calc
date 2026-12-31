@@ -19,7 +19,7 @@ presses!(
     skill(1608103): skill(1608104),
     tag(-259874930): never,
     tag(1775723543): never,
-    tag(-237423837): never,
+    tag(-237423837): S2,
     tag(369979002): never,
     forte2: Forte1,
     ..KIT_ACTION
@@ -479,8 +479,8 @@ static AFTERSOUND: Effect = Effect {
         let overflow = f.stacks as f64 - held;
         let (each, past) = (B1608.line(1608250008).1, B1608.line(1608250011).1);
         row.add(CritDmg, held * each + overflow * past, ANY);
-        if f.runs(&SCARLET_CODA) && f.on_bullet(-1) {
-            row.add(AddMv, 8255.0 * held, ANY);
+        if let Some(hit) = f.hit().filter(|_| f.runs(&SCARLET_CODA)) {
+            row.add(AddMv, 0.125 * hit.mv * held, ANY);
         }
     }),
     ..BUFF
@@ -540,8 +540,6 @@ static S2: Effect = Effect {
     name: "Phrolova S2: A Rope Tied to a Life Beyond",
     rows: rows(&[sequence(2), buff(1608320001)]),
     at_cast: &[Change { when: Trigger::Action(&[&SCARLET_CODA]), gives: &[own(&AFTERSOUND).n(14)], ..CHANGE }],
-    stats: &[(MulMv, 75.0, ANY)],
-    when: Trigger::Action(&[&SCARLET_CODA]),
     ..PIECE
 };
 // The enemy's own ATK, where a stat here would pay whoever hits it.

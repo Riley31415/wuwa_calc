@@ -137,6 +137,7 @@ static WAKE_UP_PHANTASM: Action = Action { holds: &[&SLUMBERLAND_STATE], lacks: 
 static WAKE_UP_FAIRYTALE: Action = Action { holds: &[&SLUMBERLAND_STATE, &FAIRYTALE_MODE], ..WAKE_UP };
 
 static ETERNAL_BLOOM_PHANTASM: Action = Action {
+    ways: &[&ETERNAL_BLOOM_WITH_S3],
     lacks: &[&FAIRYTALE_MODE],
     effect: Effect {
         on_cast: Some(leave_slumberland),
@@ -145,8 +146,23 @@ static ETERNAL_BLOOM_PHANTASM: Action = Action {
     },
     ..presses::ETERNAL_BLOOM
 };
-static ETERNAL_BLOOM_FAIRYTALE: Action =
-    Action { holds: &[&ETERNAL_READY, &FAIRYTALE_MODE], ..form_on(&ETERNAL_BLOOM_PHANTASM, Input::Intro) };
+static ETERNAL_BLOOM_FAIRYTALE: Action = Action {
+    ways: &[&ETERNAL_BLOOM_FAIRYTALE_WITH_S3],
+    holds: &[&ETERNAL_READY, &FAIRYTALE_MODE],
+    ..form_on(&ETERNAL_BLOOM_PHANTASM, Input::Intro)
+};
+static ETERNAL_BLOOM_WITH_S3: Action = Action {
+    lacks: &[&FAIRYTALE_MODE],
+    form_of: Some(&ETERNAL_BLOOM_PHANTASM),
+    inherits: true,
+    ..presses::ETERNAL_BLOOM_WITH_S3
+};
+static ETERNAL_BLOOM_FAIRYTALE_WITH_S3: Action = Action {
+    holds: &[&ETERNAL_READY, &FAIRYTALE_MODE, &S3],
+    form_of: Some(&ETERNAL_BLOOM_PHANTASM),
+    inherits: true,
+    ..presses::ETERNAL_BLOOM_WITH_S3
+};
 const ETERNALS: Trigger = Trigger::Action(&[&ETERNAL_BLOOM_PHANTASM, &ETERNAL_BLOOM_FAIRYTALE]);
 
 static BLOOMING_FRAGRANCE: Action = Action {
@@ -255,15 +271,11 @@ static S2: Effect = Effect {
     at_start: &[Change { gives: &[team(&REQUIEM)], ..CHANGE }],
     ..PIECE
 };
-const S3_FORTE: Change = Change { gains: &[(Forte1, 170.0)], ..CHANGE };
 static S3: Effect = Effect {
     name: "Lily S3: May Your Soul Wander No More",
     rows: rows(&[buff(1512340003), buff(1512360301), buff(1512360302), buff(1512360303), buff(1512360304)]),
-    at_start: &[S3_FORTE],
-    at_cast: &[
-        Change { when: ETERNALS, ..S3_FORTE },
-        Change { when: Trigger::Action(&[&INTO_THE_DREAM_CRADLE]), gains: &[(Concerto, 1000.0)], ..CHANGE },
-    ],
+    at_start: &[Change { gains: &[(Forte1, 170.0)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&INTO_THE_DREAM_CRADLE]), gains: &[(Concerto, 1000.0)], ..CHANGE }],
     at_hit: &[Change { when: FINALES, gains: &[(Energy, 1000.0)], ..CHANGE }],
     ..PIECE
 };

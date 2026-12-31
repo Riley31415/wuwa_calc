@@ -143,6 +143,7 @@ taken as given about the fight or the player:
 | Aalto | the Mist Avatar draws fire for 7.8s from its appearance (1403020020), and stands for 8s (1403020060): the kit has 8s from the cast |
 | Aalto | Gate of Quandary's ATK and S6's Crit. Rate are shared to the team in the game (1403080001, 1403906011), on bullets that pass the gate: the kit pays Aalto alone |
 | Iuno | S4's shield for the team (1410010341) isn't given to the teammates, so an effect that asks for a shield doesn't see it |
+| Zani | S5's 120% on Rekindle is in the montage it swaps in (`AM_Burst01 2debd06b`). buff 150723511 has the same 120%, and nothing in the client names it: it is left out, as the older way of the same rate |
 | Phoebe | Silent Prayer's aura (1506000111) also goes with a tag (角色.3f9237d8.逻辑.9f89f980), which looks to come with her entering Absolution: not modelled, as nothing read says what gives that tag. the aura itself comes at the handoff, by 1506000110 (`GA_ExitSkill_Feibi`) |
 | Cantarella | S3's Liberation puts Mirage on at its cast, where the game does at 214, the end of its time stop (`AM_Burst01`) |
 | Danjin | Vindication's +10 Energy at the cast is row 1602901002, which asks for a tag only 1602901001 gives, and nothing exported gives that one: it may not happen in the game |

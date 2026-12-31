@@ -20,7 +20,7 @@ presses!(
     tag(-909317327): never,
     tag(1378206937): never,
     tag(1011466213): never,
-    tag(894022880): never,
+    tag(894022880): S4,
     tag(927578118): never,
     count(682210009): Need::Least(Forte2, 1.0),
     tag(682210009): Need::Least(Forte2, 1.0),
@@ -249,13 +249,7 @@ static S3: Effect = Effect {
     when: Trigger::Action(&[&NOWHERE_TO_RUN]),
     ..PIECE
 };
-static S4: Effect = Effect {
-    name: "Lupa S4: High and Aflame Is Her Banner",
-    rows: rows(&[sequence(4)]),
-    stats: &[(MulMv, 125.0, ANY)],
-    when: Trigger::Action(&[&CLIMAX]),
-    ..PIECE
-};
+static S4: Effect = pieces::S4;
 static S6_COOLDOWN: Effect = Effect { rows: rows(&[buff(12070006003)]), duration: B1207.lasts(12070006003), ..BUFF };
 static S6: Effect = Effect {
     name: "Lupa S6: To the Brightest Flaming Star",

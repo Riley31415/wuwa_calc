@@ -65,7 +65,7 @@ const ONE_STANDS: &[Change] = &[Change {
 presses!(
     1105,
     tag(-872281383): never,
-    tag(-953726462): never,
+    tag(-953726462): S6,
     skill(1105113): never,
     companion("FlyTargetHe"): PHANTASMIC_IMPRINT,
 );
@@ -104,12 +104,14 @@ static STROKE_OF_GENIUS_MID_AIR: Action = Action {
 };
 static STROKE_OF_GENIUS_PAINTERS_DELIGHT: Action = Action {
     name: noted("Painter's Delight"),
+    ways: &[&STROKE_OF_GENIUS_PAINTERS_DELIGHT_WITH_S6],
     effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
     ..presses::STROKE_OF_GENIUS_1105111
 };
 static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
     name: noted("Mid-Air, Painter's Delight"),
+    ways: &[&STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT_WITH_S6],
     effect: ADDS_DELIGHT,
     form_of: Some(&STROKE_OF_GENIUS),
     ..presses::STROKE_OF_GENIUS_1105121
@@ -117,14 +119,24 @@ static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
 const SPENDS_DELIGHT: Effect =
     Effect { at_cast: &[Change { takes: &[own(&PAINTERS_DELIGHT)], gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF };
 // Behind a stroke, which is where its two stacks come from, it waits for that one's window.
-static CREATIONS_ZENITH: Action = Action { effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH };
+static CREATIONS_ZENITH: Action =
+    Action { ways: &[&CREATIONS_ZENITH_WITH_S6], effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH };
 static CREATIONS_ZENITH_MID_AIR: Action = Action {
     name: noted("Mid-Air"),
+    ways: &[&CREATIONS_ZENITH_MID_AIR_WITH_S6],
     effect: SPENDS_DELIGHT,
     in_window: true,
     form_of: Some(&CREATIONS_ZENITH),
     ..presses::CREATIONS_ZENITH_1105122
 };
+static STROKE_OF_GENIUS_WITH_S6: Action = presses::STROKE_OF_GENIUS_WITH_S6;
+static STROKE_OF_GENIUS_PAINTERS_DELIGHT_WITH_S6: Action = presses::STROKE_OF_GENIUS_1105111_WITH_PAINTERS_DELIGHT;
+static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT_WITH_S6: Action =
+    presses::STROKE_OF_GENIUS_1105121_WITH_PAINTERS_DELIGHT;
+static CREATIONS_ZENITH_WITH_S6: Action =
+    Action { effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH_WITH_2_PAINTERS_DELIGHT };
+static CREATIONS_ZENITH_MID_AIR_WITH_S6: Action =
+    Action { effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH_1105122_WITH_2_PAINTERS_DELIGHT };
 static CONJURATION: Action =
     Action { bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)], ..presses::CONJURATION };
 static CONJURATION_MID_AIR: Action = Action {
@@ -157,13 +169,6 @@ static INKLIT_SPIRIT_S5: Action = Action {
     plays: &[Play { hits: &[SPIRIT_S5_HIT], ..SPIRIT_S5_PLAY }.apart()],
     ..COORDINATED_SPIRIT
 };
-const IVORY_HERALD_S6: Action = Action { name: named("Skill - Ivory Herald").note("S6"), node: Node::Forte, ..ACTION };
-const STROKE_S6_PLAY: Play = play(M1105, "1105110 AM_Skill03 共鸣6");
-const STROKE_HERALD_PLAY: Play = Play { hits: &[STROKE_S6_PLAY.hits[1]], ..STROKE_S6_PLAY };
-static STROKE_HERALD: Action = Action { plays: &[STROKE_HERALD_PLAY.apart()], ..IVORY_HERALD_S6 };
-const ZENITH_S6_PLAY: Play = play(M1105, "1105112 AM_Skill05 共鸣6");
-const ZENITH_HERALD_PLAY: Play = Play { hits: &[ZENITH_S6_PLAY.hits[1]], ..ZENITH_S6_PLAY };
-static ZENITH_HERALD: Action = Action { plays: &[ZENITH_HERALD_PLAY.apart()], ..IVORY_HERALD_S6 };
 static INKLIT_SPIRITS: Effect = Effect {
     name: "Zhezhi: Inklit Spirits",
     rows: rows(&[buff(1105040011), buff(1105040014)]),
@@ -210,15 +215,7 @@ static INHERENT_2: Effect = Effect {
 };
 
 static S5: Effect = pieces::S5;
-static S6: Effect = Effect {
-    name: "Zhezhi S6: Infinite Legacy",
-    rows: rows(&[buff(1105009601)]),
-    at_cast: &[
-        Change { when: Trigger::Action(&[&STROKE_OF_GENIUS]), plays: &[&STROKE_HERALD], ..CHANGE },
-        Change { when: Trigger::Action(&[&CREATIONS_ZENITH]), plays: &[&ZENITH_HERALD], ..CHANGE },
-    ],
-    ..PIECE
-};
+static S6: Effect = pieces::S6;
 
 static MATRIX: Effect = Effect {
     name: "Zhezhi: Matrix Buff",

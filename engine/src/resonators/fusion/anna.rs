@@ -74,10 +74,6 @@ static ECLIPSE_PHANTOM_DC: Action = Action {
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4), OPENS_OVERTURE],
     ..presses::ECLIPSE_PHANTOM_DC
 };
-static THORNCAGE: Action = Action {
-    effect: Effect { on_cast: Some(|f| devour(f, 30.0, f.press.gives[Forte2])), ..BUFF },
-    ..presses::THORNCAGE
-};
 static CRESCENT_MOON_WALTZ1: Action = Action { bullets: &[devours::<5>(1)], ..presses::CRESCENT_MOON_WALTZ1 };
 static CRESCENT_MOON_WALTZ2: Action = Action {
     bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4), OPENS_OVERTURE],

@@ -646,7 +646,7 @@ fn made(id: &str, kit: &Kit, caps: &Value, there: &mut Vec<There>) -> (Vec<Strin
     }
     for made in all {
         let is_built = maker.is_built(&made.handle);
-        if made.root.is_none() || is_built {
+        if made.root.is_none() || made.is_montage || is_built {
             let names = if is_built { maker.built(&made.handle) } else { vec![made.handle.clone()] };
             let names = names.into_iter().filter(|_| is_built || made.unsaid.is_empty() && !maker.is_the_kits(&made));
             let own: Vec<String> =

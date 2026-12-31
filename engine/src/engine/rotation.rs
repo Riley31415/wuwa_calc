@@ -242,6 +242,9 @@ pub fn is_swap(step: &Step) -> bool {
 fn is_outro(step: &Step) -> bool {
     matches!(step.does, Does::Press(a) if a.press().cast == Cast::Outro)
 }
+fn opens(a: &'static Action) -> impl Iterator<Item = P> {
+    [a].into_iter().chain(a.ways.iter().copied()).map(Action::press)
+}
 fn leak(intros: Vec<P>, opens: Option<&'static Action>, early: bool, steps: Vec<Step>) -> &'static Chain {
     let swaps = steps.last().is_some_and(is_swap);
     Box::leak(Box::new(Chain { intros, opens, steps, early, swaps }))
@@ -298,7 +301,7 @@ impl Rotation {
                     Does::Press(a) if a.press().cast == Cast::Intro => {
                         after_intro = true;
                         if follows_intro && step.wait_for.is_none() {
-                            built[open.unwrap()].opens.last_mut().unwrap().2.push(a.press());
+                            built[open.unwrap()].opens.last_mut().unwrap().2.extend(opens(a));
                             continue;
                         }
                         let early = matches!(step.visit, Visit::Double | Visit::FirstDouble);
@@ -306,7 +309,7 @@ impl Rotation {
                             begin(&mut built, &mut open, if early { Order::Early } else { Order::Intro });
                         }
                         let now = &mut built[open.unwrap()];
-                        now.opens.push((now.body.len(), step.visit, vec![a.press()]));
+                        now.opens.push((now.body.len(), step.visit, opens(a).collect()));
                         now.body.push(Step { does: Does::Intro, ..step });
                     }
                     _ => {

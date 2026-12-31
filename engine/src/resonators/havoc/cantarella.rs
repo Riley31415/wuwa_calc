@@ -24,8 +24,8 @@ presses!(
     tag(-638714302): Need::Least(Forte2, 3.0),
     tag(-1580467527): never,
     tag(457513750): never,
-    tag(-1828437537): never,
-    tag(-1824897694): never,
+    tag(-1828437537): S1,
+    tag(-1824897694): S3,
     tag(2096962869): never,
     ..KIT_ACTION
 );
@@ -260,8 +260,6 @@ static S1: Effect = Effect {
     name: "Cantarella S1: Embrace the Endless Waves",
     rows: rows(&[sequence(1), buff(1607100107)]),
     at_cast: &[Change { when: SKILLS, gains: &[(Forte1, 1.0)], ..CHANGE }],
-    stats: &[(MulMv, 50.0, ANY)],
-    when: SKILLS,
     ..PIECE
 };
 static S2: Effect = Effect {
@@ -275,8 +273,6 @@ static S2: Effect = Effect {
 static S3: Effect = Effect {
     name: "Cantarella S3: Gaze into the Abyss",
     rows: rows(&[sequence(3), buff(1607301011)]),
-    stats: &[(MulMv, 370.0, ANY)],
-    when: ON_LIBERATION,
     at_cast: &[Change { when: Trigger::All(&[ON_LIBERATION, Trigger::Not(&Trigger::Held(&MIRAGE))]), ..ENTERS_MIRAGE }],
     ..PIECE
 };

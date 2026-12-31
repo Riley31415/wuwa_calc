@@ -16,9 +16,6 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   the engine first: a buff held for a part of a play; a trigger on a tag that comes or
   goes, or on a bar's level. a node with nothing of its own but a tag
   that only an ability's code reads has nothing to be made from
-- a sequence whose presses play a montage of its own, with damage rows of its own, while the kit multiplies the one before it: Lupa's S4, Jinhsi's
-  second inherent, Xiangli Yao's S6, Aero Rover's S5 and S6, Cartethyia's S3, Zani's S5, Cantarella's S3 and Phrolova's S2. the press wants the
-  montage as a way of it first, and then `pieces!` has no rate to say
 - kit against game, found and not yet settled: what Camellya's Perennial takes and gives, the Concerto of Aalto's
   Flower in the Mist at its cast, Sanhua's S5 ice burst, the talent of Denia's Final Act in Breakdown Form, how long Zani's
   Nightfall stays unlocked (buffs 1507002003 and 1507002011 last until it is cast, the kit has it through the chain and a dodge alone)

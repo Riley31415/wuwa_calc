@@ -23,7 +23,7 @@ presses!(
     tag(1287756240): never,
     tag(469671874): own,
     tag(-1279064597): never,
-    tag(797103417): never,
+    tag(797103417): S5,
     skill(1507004): never,
     skill(1507805): never,
     ..ZANI_ACTION,

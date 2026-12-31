@@ -14,8 +14,8 @@ use crate::weapons::standard::{BLOODPACT_AERO_AMP, BLOODPACTS_PLEDGE, BLOODPACTS
 presses!(
     1408,
     above(1000): never,
-    tag(-1061662636): never,
-    tag(933428714): never,
+    tag(-1061662636): S5,
+    tag(933428714): S6,
 );
 pieces!(1406);
 
@@ -53,16 +53,23 @@ static SKYFALL_SEVERANCE: Action = Action {
     ..presses::SKYFALL_SEVERANCE
 };
 
+const OFF_FIELD_WITHOUT_S6: Trigger = Trigger::Not(&Trigger::Any(&[Trigger::Active, Trigger::Held(&S6)]));
+const OFF_FIELD_WITH_S6: Trigger = Trigger::All(&[Trigger::Not(&Trigger::Active), Trigger::Held(&S6)]);
 static UNBOUND_FLOW1: Action = Action {
     bullets: &[Bullet {
         at: At::Frame(67),
-        at_hit: &[Change { when: Trigger::Not(&Trigger::Active), plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE }],
+        at_hit: &[
+            Change { when: OFF_FIELD_WITHOUT_S6, plays: &[&UNBOUND_FLOW2_SWAP], ..CHANGE },
+            Change { when: OFF_FIELD_WITH_S6, plays: &[&UNBOUND_FLOW2_SWAP_WITH_S6], ..CHANGE },
+        ],
         ..MARK
     }],
     ..presses::UNBOUND_FLOW1
 };
-static UNBOUND_FLOW1_SKILL: Action = presses::UNBOUND_FLOW1_SKILL;
+static UNBOUND_FLOW1_SKILL: Action = Action { ways: &[&UNBOUND_FLOW1_WITH_S6_SKILL], ..presses::UNBOUND_FLOW1_SKILL };
+static UNBOUND_FLOW1_WITH_S6_SKILL: Action = presses::UNBOUND_FLOW1_WITH_S6_SKILL;
 static UNBOUND_FLOW2_SWAP: Action = form_on(&UNBOUND_FLOW2, Input::None);
+static UNBOUND_FLOW2_SWAP_WITH_S6: Action = form_on(&UNBOUND_FLOW2_WITH_S6, Input::None);
 
 static OMEGA_STORM: Action = Action { bullets: &[Bullet { at: At::Frame(151), ..HEAL_MARK }], ..presses::OMEGA_STORM };
 static CLOUDBURST_DANCE1: Action = Action { bullets: &[HEAL_MARK], ..presses::CLOUDBURST_DANCE1 };
@@ -107,20 +114,8 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static S5: Effect = Effect {
-    name: "Aero Rover S5: Life and Death Intertwine",
-    rows: rows(&[sequence(5)]),
-    stats: &[(MulMv, 20.0, ANY)],
-    when: Trigger::Action(&[&OMEGA_STORM]),
-    ..PIECE
-};
-static S6: Effect = Effect {
-    name: "Aero Rover S6: All Crumble in the Wind",
-    rows: rows(&[sequence(6)]),
-    stats: &[(MulMv, 30.0, ANY)],
-    when: Trigger::Action(UNBOUND_FLOW),
-    ..PIECE
-};
+static S5: Effect = pieces::S5;
+static S6: Effect = pieces::S6;
 const UNBOUND_FLOW: &[&Action] = &[&UNBOUND_FLOW1, &UNBOUND_FLOW2];
 
 pub static ROVER_AERO_RESONATOR: Resonator = Resonator {

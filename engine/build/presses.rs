@@ -29,6 +29,8 @@ pub struct Made {
     pub code: String,
     // Of another way to a press, or another input of it, that press, whose static it takes the rest from.
     pub root: Option<String>,
+    // Whether it is another montage than that press, with damage of its own.
+    pub is_montage: bool,
     // Whether that is a static there is.
     pub is_rooted: bool,
     // What the data asks for it that has no word here: such a press is the kit's to finish.
@@ -363,6 +365,13 @@ impl<'a> Maker<'a> {
                 out.push((tail(key), when));
             }
         }
+        // Who has a sequence has those under it too: of the montages of two the later one's is played.
+        let sequence = |asked: &Vec<Value>| match self.said(&format!("{}({})", asked[0].as_str()?, asked[1]))? {
+            Asks(Asked { what: What::Held(name, _), stands: true }) => name.strip_prefix('S')?.parse::<i32>().ok(),
+            _ => None,
+        };
+        let latest = |when: &Value| self.either(when.as_array()?).iter().flatten().filter_map(sequence).max();
+        out.sort_by_key(|(_, when)| std::cmp::Reverse(latest(when)));
         out
     }
     // The montages one press of a skill runs through, less a run-up that is no more than its frames on the ground, and whether it has
@@ -1365,20 +1374,43 @@ impl<'a> Maker<'a> {
             }
             let asks = if intros.len() > 1 { self.asked_to_arrive(skill) } else { All::new() };
             let is_unsaid = |of: &Asked| if let What::Unsaid(what) = &of.what { Some(what.clone()) } else { None };
-            let mut unsaid: Vec<String> = asks.iter().filter_map(is_unsaid).collect();
-            unsaid.extend(intros.iter().any(|of| self.goes_on(*of)).then(|| "the skill it goes on into".into()));
-            let way = Way { air: None, after: BTreeSet::new(), asks, held: 0 };
-            let intro = Pressed {
+            let goes_on = intros.iter().any(|of| self.goes_on(*of)).then(|| "the skill it goes on into".into());
+            let arrives = |state, level, asks: All| Pressed {
                 input: "Intro",
-                press: (skill, ""),
-                way,
-                level: 0,
+                press: (skill, state),
+                unsaid: asks.iter().filter_map(is_unsaid).chain(goes_on.clone()).collect(),
+                way: Way { air: None, after: BTreeSet::new(), asks, held: 0 },
+                level,
                 in_window: false,
-                unsaid,
                 hold: None,
                 begun: None,
             };
-            out.push((self.press(self.handle(skill).unwrap(), &intro, &[], None), BTreeSet::new()));
+            let plain = self.handle(skill).unwrap();
+            let at = Moment { after: None, window: false, air: false, held: 0 };
+            let in_state = |(state, when): (&'a str, &Value)| {
+                (!state.is_empty()).then_some(())?;
+                let mut ways = self
+                    .either(when.as_array()?)
+                    .into_iter()
+                    .filter_map(|way| met(asks.clone(), way.iter().map(|of| self.ask(of, at, None, "Swap in"))));
+                let first = ways.next()?;
+                ways.next().is_none().then_some((state, first))
+            };
+            let states: Vec<(&str, All)> = self.states(skill).into_iter().filter_map(in_state).collect();
+            let intro = arrives("", 0, asks.clone());
+            let mut made = self.press(plain, &intro, &[], None);
+            let levels = (1..=states.len() as i32).rev();
+            let forms: Vec<Made> = states
+                .into_iter()
+                .zip(levels)
+                .map(|((state, asks), level)| {
+                    let form = arrives(state, level, asks);
+                    let handle = numbered(format!("{plain}_{}", self.apart(&form, Some(&intro))));
+                    self.press(&handle, &form, &[], Some(&skill))
+                })
+                .collect();
+            made.ways = forms.iter().map(|form| form.handle.clone()).collect();
+            out.extend([made].into_iter().chain(forms).map(|made| (made, BTreeSet::new())));
         }
         let begun = self.begun();
         let mut roots: HashMap<Press, usize> = HashMap::new();
@@ -1723,9 +1755,6 @@ impl<'a> Maker<'a> {
         }
         unsaid.extend(self.is_another(skill).into_iter().chain(self.asked_by_hits(skill)));
         let first = self.play(self.skills[&skill][0]);
-        if first["cast"].is_null() {
-            unsaid.push("its cast".into());
-        }
         let mut code = self.conditions(of, self.lowest(skill));
         let charge = self.charges.get(&skill).and_then(|charge| {
             let key = *self.skills[charge].first()?;
@@ -1777,15 +1806,41 @@ impl<'a> Maker<'a> {
                 code += &format!("cooldown: Some(crate::cooldowns::K{}.cooldown({skill}).time), ", self.of.id);
             }
         }
-        if let Some(name) = same.and_then(|same| self.items(*same).first().cloned()) {
-            code += &format!("form_of: Some(&super::{name}), ");
+        // Another montage of the same skill keeps what the kit adds to its press, unless the kit adds to it by itself.
+        let gains_alike =
+            |of: Press| self.chain(of, air).0.iter().flat_map(|key| self.between_hits(key)).eq(gains.iter().cloned());
+        let is_built_on = self.is_built(handle) && self.kit.taken_whole(handle).next().is_none();
+        let is_montage = same == Some(&skill) && !is_built_on && gains_alike((skill, ""));
+        let of_same = same.and_then(|same| self.items(*same).first().cloned());
+        let root = of_same.clone().filter(|_| is_montage);
+        if let Some(root) = &root {
+            let conditions = self.conditions(of, self.lowest(skill));
+            let plays = plays.join(", ");
+            code = format!("{conditions}plays: &[{plays}], ..form_on(&super::{root}, Input::{})", of.input);
+        } else {
+            if first["cast"].is_null() {
+                unsaid.push("its cast".into());
+            }
+            if let Some(name) = of_same {
+                code += &format!("form_of: Some(&super::{name}), ");
+            }
+            code += &match &self.kit.base {
+                Some(base) => format!("..super::{base}"),
+                None => "..ACTION".into(),
+            };
         }
-        code += &match &self.kit.base {
-            Some(base) => format!("..super::{base}"),
-            None => "..ACTION".into(),
-        };
         let keys = chain.iter().map(|key| key.to_string()).collect();
-        Made { handle: handle.into(), skill, code, root: None, is_rooted: true, unsaid, keys, ways: vec![] }
+        Made {
+            handle: handle.into(),
+            skill,
+            code,
+            is_montage: root.is_some(),
+            root,
+            is_rooted: true,
+            unsaid,
+            keys,
+            ways: vec![],
+        }
     }
     // The gains and losses of a play that come with no hit. One bullet takes the next of its bar, so they are all named.
     fn between_hits(&self, key: &str) -> Vec<String> {
@@ -1827,7 +1882,7 @@ impl<'a> Maker<'a> {
         let code = format!("{conditions}{plays}..form_on(&super::{root}, Input::{})", of.input);
         let mut unsaid = of.unsaid.clone();
         unsaid.extend(self.is_another(skill).into_iter().chain(self.asked_by_hits(skill)));
-        Made { handle, skill, code, root: Some(root), is_rooted: true, unsaid, keys, ways: vec![] }
+        Made { handle, skill, code, root: Some(root), is_montage: false, is_rooted: true, unsaid, keys, ways: vec![] }
     }
     // The cooldowns several of its presses spend together, each with a skill that has it.
     pub fn shared(&self) -> Vec<(i64, i64)> {
@@ -1855,7 +1910,7 @@ impl<'a> Maker<'a> {
     fn played_by<'b>(&'b self, made: &'b Made) -> impl Iterator<Item = &'b String> {
         let keys: Vec<&str> = made.keys.iter().map(String::as_str).collect();
         let own: Vec<&String> = self.own_of(made.skill, &keys).collect();
-        own.into_iter().filter(|name| made.root.as_ref() != Some(name))
+        own.into_iter().filter(|name| made.is_montage || made.root.as_ref() != Some(name))
     }
     // The kit's own items that write what is whole here: its plays where it builds nothing on it, or all of it as it is.
     pub fn by_hand(&self, made: &Made) -> Vec<String> {

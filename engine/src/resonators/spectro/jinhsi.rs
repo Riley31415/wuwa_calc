@@ -16,6 +16,7 @@ presses!(
     tag(1561997415): INCARNATION_NEXT[2],
     tag(94688172): never,
     tag(145021029): never,
+    tag(1196763523): INHERENT_2,
 );
 pieces!(1304);
 
@@ -254,13 +255,7 @@ fn release_incandescence(f: &mut Fight) {
     }
 }
 
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Converged Flash",
-    rows: rows(&[buff(1304800200)]),
-    stats: &[(MulMv, 50.0, ANY)],
-    when: Trigger::Action(&[&LOONGS_HALO]),
-    ..PIECE
-};
+static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static HERALD_OF_REVIVAL: Effect = Effect {
     name: "Jinhsi S1: Herald of Revival",

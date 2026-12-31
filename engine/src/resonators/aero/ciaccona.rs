@@ -21,7 +21,7 @@ presses!(
     tag(-1942813115): never,
     tag(1011228555): never,
     tag(-580916240): never,
-    tag(-1455885635): never,
+    tag(-1455885635): S6,
     count(-2004321056): never,
     above(500): never,
     skill(1407100): skill(1407101),
@@ -64,7 +64,7 @@ const fn solo_concert<const AURA: i32>() -> Bullet {
     }
 }
 static BA4: Action = Action {
-    ways: &[&BA4_MICROPHONE, &BA4_DRUM],
+    ways: &[&BA4_MICROPHONE, &BA4_DRUM, &BA4_WITH_S6, &BA4_MICROPHONE_WITH_S6, &BA4_DRUM_WITH_S6],
     plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 2").apart()],
     lacks: &[&MICROPHONE, &DRUM],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
@@ -87,17 +87,27 @@ static BA4_DRUM: Action = Action {
     bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<76>()],
     ..presses::BA4
 };
-const fn solo_concert_s6(of: &'static [Play]) -> Action {
-    Action { name: named("Basic - Solo Concert").note("S6"), node: Node::Normal, plays: of, ..CIACCONA_ACTION }
-}
-const fn wave(of: Play) -> Play {
-    Play { hits: of.hits.split_at(4).1, ..of }.apart()
-}
-static SOLO_CONCERT_S6: Action = solo_concert_s6(const { &[wave(play(M1407, "1407004 AM_Attack04_Qin 151c8a9a"))] });
-static SOLO_CONCERT_S6_MICROPHONE: Action =
-    solo_concert_s6(const { &[wave(play(M1407, "1407004 AM_Attack04_MKF 151c8a9a"))] });
-static SOLO_CONCERT_S6_DRUM: Action =
-    solo_concert_s6(const { &[wave(play(M1407, "1407004 AM_Attack04_Gu 151c8a9a"))] });
+static BA4_WITH_S6: Action = Action {
+    lacks: &[&MICROPHONE, &DRUM],
+    plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 151c8a9a").apart()],
+    form_of: Some(&BA4),
+    inherits: true,
+    ..presses::BA4_WITH_S6
+};
+static BA4_MICROPHONE_WITH_S6: Action = Action {
+    holds: &[&S6, &MICROPHONE],
+    plays: &[play(M1407, "1407004 AM_Attack04_MKF"), play(M1407, "1407004 AM_Attack04_MKF 151c8a9a").apart()],
+    form_of: Some(&BA4_MICROPHONE),
+    inherits: true,
+    ..presses::BA4_WITH_S6
+};
+static BA4_DRUM_WITH_S6: Action = Action {
+    holds: &[&S6, &DRUM],
+    plays: &[play(M1407, "1407004 AM_Attack04_Gu"), play(M1407, "1407004 AM_Attack04_Gu 151c8a9a").apart()],
+    form_of: Some(&BA4_DRUM),
+    inherits: true,
+    ..presses::BA4_WITH_S6
+};
 const HA_PLAYS: &[Play] = &[play(M1407, "1407010 AM_Attack_Hold 2")];
 static HA: Action = Action { plays: HA_PLAYS, ..presses::HA };
 // The aimed shots are the hold's length, not a state: disabled.
@@ -270,32 +280,7 @@ static S3: Effect = Effect {
     ..PIECE
 };
 static S5: Effect = pieces::S5;
-static S6: Effect = Effect {
-    name: "Ciaccona S6: Unending Cadence",
-    rows: rows(&[buff(1407000080)]),
-    at_cast: &[
-        Change {
-            when: Trigger::All(&[
-                Trigger::Action(&[&BA4]),
-                Trigger::Not(&Trigger::Held(&MICROPHONE)),
-                Trigger::Not(&Trigger::Held(&DRUM)),
-            ]),
-            plays: &[&SOLO_CONCERT_S6],
-            ..CHANGE
-        },
-        Change {
-            when: Trigger::All(&[Trigger::Action(&[&BA4]), Trigger::Held(&MICROPHONE)]),
-            plays: &[&SOLO_CONCERT_S6_MICROPHONE],
-            ..CHANGE
-        },
-        Change {
-            when: Trigger::All(&[Trigger::Action(&[&BA4]), Trigger::Held(&DRUM)]),
-            plays: &[&SOLO_CONCERT_S6_DRUM],
-            ..CHANGE
-        },
-    ],
-    ..PIECE
-};
+static S6: Effect = pieces::S6;
 
 pub static CIACCONA_RESONATOR: Resonator = Resonator {
     effect: Effect {

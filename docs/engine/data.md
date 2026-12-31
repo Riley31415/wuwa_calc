@@ -57,7 +57,10 @@ edited by hand. Two ways in:
 - a press that comes in more ways than one is several, one for each: the first has the handle, the others are forms of it named for what
   sets them apart (`FOEBREAKER_MID_AIR`, `FERAL_FANG_HOLD`). a montage that a state picks (`when` in `actions/`) is such a way too.
   the first of a skill's on a button names the others in `ways`, and a rotation that names it casts the one the button would give there
-  (`docs/engine/transitions.md` # inputs and paces). a way takes the rest of its press from the first, but for its own end and plays
+  (`docs/engine/transitions.md` # inputs and paces). a way takes the rest of its press from the first, but for its own end and plays.
+  where the kit adds to such a montage itself it takes nothing: the kit writes all of it, and its place in the `ways` of its press
+- where two sequences each pick a montage, the later one's comes first: who has it has the other too
+- an Intro's montages of a state are ways of it as well: a visit that opens on the Intro opens on them
 - a skill an input list gives that becomes no press is a comment in the generated file, `// left out, <skill>: <why>`
 - an exact count (`==`, `!=`) is read as its two bounds, against the most the kit's effect, or the row it is built on, can stack to: a
   bound past it says nothing, and one past it that a press needs is the kit's to say. where every branch of a skill asks one count,
@@ -156,7 +159,8 @@ stand beside the presses' own fields, and the shadow check holds the two against
   are told: what they leave goes by what she did before
 - what its own node answers of `works`, `needs` and `ends` is settled, and so is the fight being on. what a buff's `sleeps` says (`.works`) is left to it
 - a sequence's rate for a skill is asked with the piece's own state where that skill's montage has other rates under the state's tag (Roccia's S4). the
-  same rates with and without the tag (Hiyuki's S2) are raised either way. where the montage already has the sequence's rate, `pieces!` has none to say
+  same rates with and without the tag (Hiyuki's S2) are raised either way. where the montage already has the sequence's rate, `pieces!`
+  has none to say, be it by the text or by a row only a note ties to the node (Zani's S5)
 - `when` by a damage type the engine has no word for is told, never taken as any type
 - told apart: a row nothing in the data gives (`has no giver in the data`), a node nothing answers to, and a piece whose rows are all read and do
   nothing a fight counts, which is whole (`pieces count` has these on a line of their own)

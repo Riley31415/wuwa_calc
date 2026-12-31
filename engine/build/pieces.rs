@@ -424,7 +424,12 @@ impl<'a> Maker<'a> {
             is_answered |=
                 pairs(&self.of.buffs[id.to_string()]).any(|(field, _)| !matches!(field.as_str(), "stats" | "also"));
             if self.does(id) {
+                // Only a note ties it to the node: a montage of the node's own has such a rate already.
+                if ids(&self.of.nodes[part]["noted"]).iter().any(|(noted, _)| *noted == id) {
+                    self.rated = self.with_montage_of(&family);
+                }
                 self.row(id, part, name, &family, &mut parts);
+                self.rated.clear();
             } else {
                 self.leave(id, "nothing a fight counts");
             }

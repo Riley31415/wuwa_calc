@@ -15,8 +15,8 @@ presses!(
     1409,
     form(BP_Input_Katixiya2): MANIFEST,
     tag(328684835): MANIFEST,
-    tag(-1450640201): never,
-    tag(48831218): never,
+    tag(-1450640201): S2,
+    tag(48831218): S3,
     morph(0): always,
     above(1500): never,
     skill(1409021): never,
@@ -184,6 +184,7 @@ static SWORD_TO_BEAR_THEIR_NAMES: Action = Action {
 };
 static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
     plays: &[play(M1409, "1409061 AM_QTE")],
+    ways: &[&SWORD_TO_MARK_TIDES_TRACE_WITH_S2],
     lacks: &[&MANIFEST],
     bullets: &[
         Bullet { at: At::Hit(4), at_hit: &[Change { gives: &[enemy(&EROSION).n(2)], ..CHANGE }], ..BULLET },
@@ -192,6 +193,13 @@ static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
         Bullet { at: At::Frame(67), commit: Some(35), at_hit: LEAVES_DISCORD, ..MARK },
     ],
     ..ACTION
+};
+static SWORD_TO_MARK_TIDES_TRACE_WITH_S2: Action = Action {
+    plays: &[play(M1409, "1409061 AM_QTE a5813e4b")],
+    input_priority: 1,
+    holds: &[&S2],
+    lacks: &[&MANIFEST],
+    ..form_on(&SWORD_TO_MARK_TIDES_TRACE, Input::Intro)
 };
 
 static TEMPEST_MA2: Action =
@@ -388,18 +396,7 @@ static S2: Effect = Effect {
             f.apply(&BROKEN_BLADE, 1);
         }
     }),
-    pays: &[
-        Pay { when: Trigger::Action(PLUNGES), stats: &[(MulMv, 200.0, ANY)], ..PAY },
-        Pay {
-            when: Trigger::All(&[
-                Trigger::Cast(&[Cast::Basic, Cast::Heavy, Cast::DodgeCounter, Cast::Intro]),
-                Trigger::Not(&Trigger::Action(PLUNGES)),
-                Trigger::If(|f| f.press.action.node() != Node::Forte),
-            ]),
-            stats: &[(MulMv, 50.0, ANY)],
-            ..PAY
-        },
-    ],
+    pays: &[Pay { when: Trigger::Action(PLUNGES), stats: &[(MulMv, 200.0, ANY)], ..PAY }],
     ..PIECE
 };
 static BROKEN_BLADE: Effect = Effect {
@@ -415,8 +412,6 @@ static BROKEN_BLADE: Effect = Effect {
 static S3: Effect = Effect {
     name: "Cartethyia S3: Prisoner Hanged in the Tower",
     rows: rows(&[sequence(3), buff(1409303012)]),
-    stats: &[(MulMv, 100.0, ANY)],
-    when: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
     ..PIECE
 };
 static S6: Effect = Effect {

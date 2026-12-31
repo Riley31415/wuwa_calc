@@ -12,9 +12,9 @@ use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 presses!(
     1305,
     tag(1955985684): INTUITION,
-    tag(-1290889463): never,
+    tag(-1290889463): S1,
     tag(-1223778987): never,
-    tag(-1274111844): never,
+    tag(-1274111844): S6,
 );
 pieces!(1305);
 
@@ -46,19 +46,6 @@ static UNFATHOMED: Action = Action {
     holds: &[&INTUITION],
     ..ACTION
 };
-const LAW_S1_PLAY: Play = play(M1305, "1305053 AM_Skill02_Ground_Spec 共鸣1");
-const MATRIX_HITS: &[Hit] = LAW_S1_PLAY.hits;
-const MATRICES_PLAY: Play = Play {
-    hits: &[MATRIX_HITS[4], MATRIX_HITS[5], MATRIX_HITS[7], MATRIX_HITS[8], MATRIX_HITS[9], MATRIX_HITS[10]],
-    ..LAW_S1_PLAY
-};
-static CONVOLUTION_MATRICES: Action = Action {
-    name: named("Forte Skill - Convolution Matrices").note("S1"),
-    node: Node::Forte,
-    plays: &[MATRICES_PLAY.apart()],
-    ..ACTION
-};
-
 static CHAIN_RULE: Action = Action {
     name: named("Chain Rule"),
     input: Input::SwapOut,
@@ -88,22 +75,15 @@ static XLY_OUTRO: Effect = Effect {
 
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
-static S1: Effect = Effect {
-    name: "Xiangli Yao S1: Prodigy of Protégés",
-    rows: rows(&[buff(1305071001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&LAW_OF_REIGNS]), plays: &[&CONVOLUTION_MATRICES], ..CHANGE }],
-    ..PIECE
-};
-const RUINS_PAYS: Trigger = Trigger::Action(&[&DECIPHER, &DEDUCTION, &DIVERGENCE, &LAW_OF_REIGNS]);
+static S1: Effect = pieces::S1;
+// The Convolution Matrices are none of the bullets it asks for.
+const RUINS_PAYS: Trigger = Trigger::All(&[
+    Trigger::Action(&[&DECIPHER, &DEDUCTION, &DIVERGENCE, &LAW_OF_REIGNS]),
+    Trigger::Not(&Trigger::Deals(&[1305053101, 1305053201])),
+]);
 static RUINS_SPENT: Effect =
     Effect { name: "Xiangli Yao S3: Ruins of Ancient", pauses: true, when: RUINS_PAYS, ..B1305.buff(1305073002) };
-static S6: Effect = Effect {
-    name: "Xiangli Yao S6: Solace of the Ordinary",
-    rows: rows(&[sequence(6)]),
-    stats: &[(MulMv, 76.0, ANY)],
-    when: Trigger::Action(&[&LAW_OF_REIGNS, &CONVOLUTION_MATRICES]),
-    ..PIECE
-};
+static S6: Effect = pieces::S6;
 
 static MATRIX: Effect = Effect {
     name: "Xiangli Yao: Matrix Buff",

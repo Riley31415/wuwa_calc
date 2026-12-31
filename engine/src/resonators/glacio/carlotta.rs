@@ -142,8 +142,6 @@ const LEAVES_TANGO: &[Bullet] = &[
     Bullet { at: At::Effect(Forte1), ..BULLET },
 ];
 static FATAL_FINALE: Action = Action { casts: &[(Forte3, -4.0)], bullets: LEAVES_TANGO, ..presses::FATAL_FINALE };
-static FATAL_FINALE_WITH_S2: Action =
-    Action { casts: &[(Forte3, -4.0)], bullets: LEAVES_TANGO, ..presses::FATAL_FINALE_WITH_S2 };
 
 static WINTERTIME_ARIA: Action = Action {
     bullets: &[
@@ -219,7 +217,7 @@ static S1: Effect = Effect {
     }],
     ..PIECE
 };
-static S2: Effect = Effect { name: "Carlotta S2: Fallen Petals Give Life to New Blooms", ..PIECE };
+static S2: Effect = pieces::S2;
 
 static MATRIX: Effect = Effect {
     name: "Carlotta: Matrix Buff",

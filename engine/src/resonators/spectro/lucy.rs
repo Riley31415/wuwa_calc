@@ -354,19 +354,12 @@ static S1: Effect = pieces::S1;
 static S2: Effect = Effect {
     name: "Lucy S2: The Blackwall, the Past, the Escape",
     rows: rows(&[buff(1511900002)]),
-    at_cast: &[Change { when: Trigger::Action(&[&PULSE_INTERFERENCE]), plays: &[&S2_PULSE], ..CHANGE }],
-    ..PIECE
-};
-static S2_PULSE: Action = Action {
-    name: named("Skill - Pulse Interference").note("S2 Additional"),
-    node: Node::Skill,
-    plays: &[play(M1511, "damage 151103601").apart()],
-    bullets: &[Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change { gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)], ..CHANGE }],
-        ..BULLET
+    at_hit: &[Change {
+        when: Trigger::Deals(&[151103601]),
+        gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)],
+        ..CHANGE
     }],
-    ..LUCY_ACTION
+    ..PIECE
 };
 static S3: Effect = Effect {
     name: "Lucy S3: Cyberpunk",
