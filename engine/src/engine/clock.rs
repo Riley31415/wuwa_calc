@@ -118,8 +118,13 @@ impl Fight {
             if effect.expires_by > 0 && stacks > effect.expires_by {
                 self.hold_from(on, effect, stacks - effect.expires_by, expires.due());
             } else {
-                self.revoke_on(on, effect);
+                let is_lost = self.lose(on, effect);
                 self.pools[on].look_again_for(effect, layer);
+                if is_lost && !effect.at_lapse.is_empty() {
+                    let game = std::mem::replace(&mut self.clock.game, expires.due());
+                    self.change_as(on, effect, effect.at_lapse);
+                    (self.clock.game, self.layer) = (game, layer);
+                }
             }
         }
         self.gone = gone;

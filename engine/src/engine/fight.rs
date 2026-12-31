@@ -645,10 +645,11 @@ impl Fight {
             self.spill(self.enemy(), effect, over);
         }
     }
-    fn brim(&mut self, on: usize, effect: E) {
+    // What an effect does as something befalls it, whatever runs meanwhile.
+    pub(super) fn change_as(&mut self, on: usize, effect: E, changes: &'static [Change]) {
         let who = if on < self.members.len() { on } else { self.who };
         let running = (std::mem::replace(&mut self.who, who), std::mem::replace(&mut self.effect, effect));
-        self.change(effect.at_full);
+        self.change(changes);
         (self.who, self.effect) = running;
     }
     // It is of who laid the one that spills, whoever ends its cap.
@@ -693,7 +694,7 @@ impl Fight {
         if held + n > max && held > 0 {
             self.spill(on, effect, held + n - max);
             if held >= max && !effect.at_full.is_empty() {
-                self.brim(on, effect);
+                self.change_as(on, effect, effect.at_full);
             }
         }
     }
@@ -749,8 +750,14 @@ impl Fight {
         }
     }
     pub fn revoke_on(&mut self, on: usize, effect: E) {
+        if self.lose(on, effect) && !effect.at_loss.is_empty() {
+            self.change_as(on, effect, effect.at_loss);
+        }
+    }
+    // Whether it was there to lose.
+    pub(super) fn lose(&mut self, on: usize, effect: E) -> bool {
         if self.seen(on, effect).is_none() || !self.may_change(on, effect) {
-            return;
+            return false;
         }
         self.pools[on].remove(effect, self.layer, &mut self.changed);
         if !self.asked_after.is_empty() {
@@ -759,6 +766,7 @@ impl Fight {
         for lost in effect.lost_with_it {
             self.revoke_on(on, lost);
         }
+        true
     }
     pub fn revoke(&mut self, effect: E) {
         self.revoke_on(self.who, effect);

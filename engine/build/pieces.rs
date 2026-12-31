@@ -78,8 +78,21 @@ const STATUSES: [(i64, &str); 11] = [
 const GIVING: [&str; 6] = ["gives", "runsOut", "cutShort", "overflows", "byStack", "summon"];
 
 // The lists of changes of an effect.
-const SIDES: [&str; 9] =
-    ["at_start", "at_cast", "grants", "at_hit", "after_hit", "at_end", "at_full", "at_every_cast", "at_every_hit"];
+const SIDES: [&str; 11] = [
+    "at_start",
+    "at_cast",
+    "grants",
+    "at_hit",
+    "after_hit",
+    "at_end",
+    "at_full",
+    "at_lapse",
+    "at_loss",
+    "at_every_cast",
+    "at_every_hit",
+];
+// What a row gives as something befalls it, and the list of changes of that.
+const BEFALLS: [(&str, &str); 3] = [("overflows", "at_full"), ("runsOut", "at_lapse"), ("cutShort", "at_loss")];
 // Behind a change's `when`, till all it asks is known.
 const NEVER_SO: &str = "Trigger::Never";
 const WHEN_ENDS: &str = "\u{1}";
@@ -556,7 +569,13 @@ impl<'a> Maker<'a> {
                 let deeds = ["stats", "converts", "gains", "plays"].into_iter();
                 let deeds = deeds.filter(|deed| part[*deed].as_array().is_some_and(|of| !of.is_empty()));
                 open.extend(deeds.map(|deed| (format!("{id} {deed}"), &Value::Null)));
-                for (field, deed) in [("gives", "gives"), ("overflows", "gives"), ("takes", "takes")] {
+                for (field, deed) in [
+                    ("gives", "gives"),
+                    ("overflows", "gives"),
+                    ("runsOut", "gives"),
+                    ("cutShort", "gives"),
+                    ("takes", "takes"),
+                ] {
                     let of = ids(&part[field]).into_iter();
                     open.extend(of.map(|(of, _)| (format!("{id} {deed} {of}"), &Value::Null)));
                 }
@@ -939,14 +958,15 @@ impl<'a> Maker<'a> {
         }
         for (of, row) in pairs(self.of.buffs).filter(|(of, row)| **of != id.to_string() && !is_unheard_of(row)) {
             let of: i64 = of.parse().unwrap_or(0);
-            let mut open = GIVING.iter().filter(|field| !["gives", "overflows"].contains(field));
+            let mut open = GIVING.iter().filter(|field| !["gives", "overflows", "runsOut", "cutShort"].contains(field));
             if open.any(|field| mentions(&row[*field], &[id])) {
                 unsaid.push(format!("{id} as {of} has it"));
             }
             let is_the_kits = !self.alone && self.standing(&[format!("buff({of})")]).is_some();
-            if mentions(&row["overflows"], &[id]) && is_the_kits {
+            let is_left = BEFALLS.iter().any(|(field, _)| mentions(&row[*field], &[id]));
+            if is_left && is_the_kits {
                 unsaid.push(format!("{id} as {of} has it"));
-            } else if mentions(&row["overflows"], &[id]) && deep > 0 {
+            } else if is_left && deep > 0 {
                 let more = self.roots(of, family, deep - 1, unsaid);
                 roots.played.extend(more.played);
                 roots.answers.extend(more.answers);
@@ -1181,7 +1201,8 @@ impl<'a> Maker<'a> {
                     | "period"
                     | "ticksAtOnce"
                     | "waking"
-            ) || matches!(field.as_str(), "overflows" | "emptiedBySpill") && to.is_given
+            ) || matches!(field.as_str(), "overflows" | "emptiedBySpill" | "runsOut" | "cutShort")
+                && to.is_given
                 || field == "attributes" && row[field].as_array().unwrap().iter().all(is_hers_to_take)
                 || ANSWERS.contains(&field.as_str());
             if !is_known && !matches!(field.as_str(), "starts" | "spends") {
@@ -1287,19 +1308,25 @@ impl<'a> Maker<'a> {
             self.spill(id, row, &named, &node, to);
         }
     }
-    // What it does as it is given past its most, whether it is awake or not.
+    // What it does as it is given past its most or ends, whether it is awake or not.
     fn spill(&mut self, id: i64, row: &Value, named: &str, node: &Node, to: &mut Parts) {
-        let mut acts = Vec::new();
-        if !row["overflows"].is_null() {
-            let gives = serde_json::json!({ "gives": row["overflows"] });
-            let on = if row["team"] == true { Holder::Team } else { Holder::Own };
-            self.act(id, &gives, on, Holder::Own, &[], node, 4, &mut acts, &mut to.unsaid);
+        for (field, side) in BEFALLS {
+            let mut acts = Vec::new();
+            if !row[field].is_null() {
+                let gives = serde_json::json!({ "gives": row[field] });
+                let on = if row["team"] == true { Holder::Team } else { Holder::Own };
+                self.act(id, &gives, on, Holder::Own, &[], node, 4, &mut acts, &mut to.unsaid);
+            }
+            if side == "at_full" && row["emptiedBySpill"] == true {
+                let holder = Holder::Own.word(row["team"] == true);
+                acts.push(Act { takes: vec![format!("{holder}(&{named})")], ..Act::default() });
+            }
+            // Its time can end within a stride of the clock, where a play has no frame to start on.
+            if side == "at_lapse" && acts.iter().any(|act| !act.plays.is_empty()) {
+                to.unsaid.push(format!("{id} plays as it runs out"));
+            }
+            to.changes.extend(acts.iter().map(|act| (side, act.code(&[]), None)));
         }
-        if row["emptiedBySpill"] == true {
-            let holder = Holder::Own.word(row["team"] == true);
-            acts.push(Act { takes: vec![format!("{holder}(&{named})")], ..Act::default() });
-        }
-        to.changes.extend(acts.iter().map(|act| ("at_full", act.code(&[]), None)));
     }
     // What a row asks to work that its table has no word for: `None` where that is never so.
     fn awake(&mut self, id: i64, row: &Value, node: &Node, unsaid: &mut Vec<String>) -> Option<Vec<String>> {
@@ -1567,8 +1594,8 @@ impl<'a> Maker<'a> {
                 unsaid.push(format!("{given} is a shield"));
                 continue;
             }
-            if on == Holder::Enemy && of["overflows"].is_array() {
-                unsaid.push(format!("{given} spills on the enemy"));
+            if on == Holder::Enemy && BEFALLS.iter().any(|(field, _)| of[*field].is_array()) {
+                unsaid.push(format!("{given} gives on the enemy"));
             }
             let named = self.given(&alike, node, unsaid);
             let gift = format!(

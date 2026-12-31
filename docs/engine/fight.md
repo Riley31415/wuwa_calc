@@ -465,6 +465,8 @@ value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, o
   is what a montage's own frame gives, so it is there ahead of a hit on the same frame
 - `at_full`: what an effect does as it is given with all its stacks up already, once for a giving however many it has,
   and asleep too (`BaseBuffComponent.OnBuffStackIncreased`): the `overflows` and `emptiedBySpill` of its row
+- `at_lapse`, `at_loss`: what an effect does as its time runs out, on the frame it does, and as anything else takes its
+  last stack (`BaseBuffComponent.OnBuffRemoved`): the `runsOut` and `cutShort` of its row
 - a kit raises what the enemy may hold of one with `f.raise_max(&X, n)`, once for each effect or press that does
 - `heal`, `lose_hp` and `gain_shield` are what a kit calls for those. an effect asks for them with `Trigger::Applied` on
   `HEALS`, `HP_LOSS` and `SHIELD`. shields within half a second count as one

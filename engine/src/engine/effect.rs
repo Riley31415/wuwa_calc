@@ -393,6 +393,9 @@ pub struct Effect {
     pub at_end: &'static [Change],
     // As it is given with all its stacks up already, once however many: asleep too.
     pub at_full: &'static [Change],
+    // As its time runs out, and as anything else ends it: once the last stack goes.
+    pub at_lapse: &'static [Change],
+    pub at_loss: &'static [Change],
     // On anybody's cast or hit, as `every_cast` and `every_hit` are.
     pub at_every_cast: &'static [Change],
     pub at_every_hit: &'static [Change],
@@ -448,6 +451,8 @@ pub const BUFF: Effect = Effect {
     after_hit: &[],
     at_end: &[],
     at_full: &[],
+    at_lapse: &[],
+    at_loss: &[],
     at_every_cast: &[],
     at_every_hit: &[],
     on_start: None,

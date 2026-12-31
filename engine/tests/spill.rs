@@ -58,3 +58,33 @@ fn it_is_its_holders_and_asks_nothing_of_whether_it_is_awake() {
     };
     assert_eq!([(); 4].map(|()| given(&mut f)), [[1, 0, 0], [2, 0, 0], [0, 1, 0], [1, 1, 0]]);
 }
+
+static LAPSED: Effect = Effect { max_stacks: 9, duration: Duration::Frames(60), ..BUFF };
+static LOST: Effect = Effect { max_stacks: 9, ..BUFF };
+static BRIEF: Effect = Effect {
+    max_stacks: 3,
+    duration: Duration::Frames(60),
+    at_lapse: &[Change { gives: &[own(&LAPSED)], ..CHANGE }],
+    at_loss: &[Change { gives: &[own(&LOST)], ..CHANGE }],
+    ..BUFF
+};
+
+#[test]
+fn what_runs_out_and_what_is_lost_each_do_their_own_once() {
+    let mut f = fight();
+    let held = |f: &Fight| [&BRIEF, &LAPSED, &LOST].map(|of| f.stacks_on(1, of));
+    f.apply_on(1, &BRIEF, 3);
+    f.remove_on(1, &BRIEF, 1);
+    assert_eq!(held(&f), [2, 0, 0]);
+    f.remove_on(1, &BRIEF, 5);
+    f.revoke_on(1, &BRIEF);
+    assert_eq!(held(&f), [0, 0, 1]);
+    f.apply_on(1, &BRIEF, 3);
+    // What it gives counts from its own end, not from where the clock was looked at.
+    f.run_ticks(0, 90, 0, 0);
+    f.run_ticks(90, 119, 0, 90);
+    assert_eq!(held(&f), [0, 1, 1]);
+    f.run_ticks(119, 122, 0, 119);
+    f.run_ticks(122, 125, 0, 122);
+    assert_eq!(held(&f), [0, 0, 1]);
+}
