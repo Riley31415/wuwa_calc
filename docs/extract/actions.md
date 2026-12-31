@@ -81,6 +81,7 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
 | `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/` |
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
+| a hit's `bullet` | the bullet that lands it, only where a condition of `buffs/` or `passives/` goes by it: another bullet deals the same `damage` row and is not asked for |
 | a hit's `heals` | the row is a cure |
 
 **What casts a skill without a press** is `castBy` on its plays: a list, one entry for each trigger, with `on` (`intro`, `outro`, `tune break`,

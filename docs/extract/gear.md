@@ -189,7 +189,7 @@ tags it keeps out; `emptiedBySpill`, `leavesWithGiver`, `bindsTeam`, `shield`; `
 
 | entry | met when |
 | --- | --- |
-| `["skill", ids..]`, `["genre", ..]`, `["type", ..]`, `["element", ..]`, `["subtype", ..]`, `["damage", rows..]`, `["bullet", ids..]`, `["bullet tag", ..]` | the cast or the hit is one of these. A hit asked for by its bullet is a `damage` where none but the bullets asked for deal that row, else it stays a `bullet` |
+| `["skill", ids..]`, `["genre", ..]`, `["type", ..]`, `["element", ..]`, `["subtype", ..]`, `["damage", rows..]`, `["bullet", ids..]`, `["bullet tag", ..]` | the cast or the hit is one of these. A hit asked for by its bullet is a `damage` where none but the bullets asked for deal that row, else it stays a `bullet`, which the hits of `actions/` name |
 | `["stacks", id, from, to]` | a buff has so many |
 | `["concerto", ..]`, `["hp", ..]`, `["forte1", ..]` | as the bars of `inputs/` |
 | `["crit"]`, `["monster", ..]`, `["is", who, who]`, `["apart", who, who, sign, cm]`, `["flag", ..]` | the hit crits; what is hit; two are the same; how far; a flag of the hit |

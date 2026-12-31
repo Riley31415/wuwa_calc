@@ -60,6 +60,7 @@ pub const ECHO_CAST: Fields = Fields {
 };
 pub const HIT: Fields = Fields {
     read: &[
+        "bullet",
         "commitFrame",
         "concerto",
         "damage",

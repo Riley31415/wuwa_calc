@@ -73,7 +73,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   alone: buff 1410100013, which holds the tag it asks, sleeps under the one the press gives (1410100014), as her kit has it
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
-- Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is answered by nobody in the button tables, though `buffs/` has all that gives and ends it
+- Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is answered by nobody in the button tables, though `buffs/` has all that gives and ends it:
+  `holders.rs` has no word for a play that gives it by how many she has (`["buff", id, "<", 2]`), nor for the passive that takes it at three (1510009104). that a Forte
+  Skill ends it is the client's own rule (effect 43, `BuffController.AddBuffRef` adds its tags to `RemoveTagExistAny`, which `BaseBuffComponent.CheckRemove` asks)
 - an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs` and `tables.rs`; k6 k)
 - Brant's third grapple 1206030, open again after a dodge in the air cuts 1206010002, is still missing from the button tables on some casts, though
   they follow what a buff's early end gives now (`cutShort` of `buffs/`). the kit has it

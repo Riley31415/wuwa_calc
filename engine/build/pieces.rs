@@ -778,7 +778,21 @@ impl<'a> Maker<'a> {
         let is_worn = |holder: &i64| {
             node.family.contains(holder) || ids(&self.of.nodes["born"]["rows"]).iter().any(|(born, _)| born == holder)
         };
-        if !holders.iter().any(is_worn) {
+        let sleeps = |holder: &&i64| {
+            let mut works = self.of.buffs[holder.to_string()]["works"].as_array().into_iter().flatten();
+            works.any(|clause| !self.is_settled(clause, node.family))
+        };
+        let worn: Vec<&i64> = holders.iter().filter(|holder| is_worn(holder)).collect();
+        let mut awake = Vec::new();
+        if !worn.is_empty() && worn.iter().all(sleeps) {
+            let holder = &self.of.buffs[worn[0].to_string()];
+            match self.awake(*worn[0], holder, node, &mut to.unsaid) {
+                Some(asks) => awake = asks,
+                None => return gives.iter().for_each(|id| self.leave(id, "never so in a fight")),
+            }
+            awake.extend(self.sleeps(holder).then(|| format!("crate::buffs::B{}.works({})", self.of.id, worn[0])));
+        }
+        if worn.is_empty() {
             let held: Vec<String> = holders.iter().map(|of| format!("buff({of})")).collect();
             if self.standing(&held).is_some() {
                 let asked = row["when"].as_array().cloned().unwrap_or_default();
@@ -792,7 +806,7 @@ impl<'a> Maker<'a> {
         for field in ["takes", "gains", "plays"] {
             row[field] = Value::Null;
         }
-        self.answer(of, &row, table, &[], node, to);
+        self.answer(of, &row, table, &awake, node, to);
         self.leave_told(of, holders, gives, &to.unsaid);
     }
     // What is given by a row that is told goes with it.
@@ -956,16 +970,9 @@ impl<'a> Maker<'a> {
             }
             return self.leave(id, "never so in a fight");
         }
-        let mut awake = Vec::new();
-        for clause in row["works"].as_array().into_iter().flatten() {
-            if self.is_tied(clause) {
-                continue;
-            }
-            match self.clause(id, "works", clause, Holder::Own, &node, &mut to.unsaid) {
-                Some(asks) => awake.extend(asks),
-                None => return self.leave(id, "never so in a fight"),
-            }
-        }
+        let Some(awake) = self.awake(id, row, &node, &mut to.unsaid) else {
+            return self.leave(id, "never so in a fight");
+        };
         self.write(id);
         let pays = !paid(row).is_empty();
         let mut asks = row["works"].as_array().into_iter().flatten();
@@ -1034,6 +1041,16 @@ impl<'a> Maker<'a> {
         if sleeps {
             to.changes[before..].iter_mut().for_each(|(.., row)| *row = Some(id));
         }
+    }
+    // What a row asks to work that its table has no word for: `None` where that is never so.
+    fn awake(&mut self, id: i64, row: &Value, node: &Node, unsaid: &mut Vec<String>) -> Option<Vec<String>> {
+        let mut awake = Vec::new();
+        for clause in row["works"].as_array().into_iter().flatten() {
+            if !self.is_tied(clause) {
+                awake.extend(self.clause(id, "works", clause, Holder::Own, node, unsaid)?);
+            }
+        }
+        Some(awake)
     }
     // What a row or a passive does as it is set off.
     fn answer(&mut self, id: i64, row: &Value, table: &str, awake: &[String], node: &Node, to: &mut Parts) {
@@ -1714,6 +1731,38 @@ impl<'a> Maker<'a> {
                 let rows: Vec<String> = numbers().map(|row| row.to_string()).collect();
                 Ok(format!("Trigger::Deals(&[{}])", rows.join(", ")))
             }
+            // Its damage row is dealt by other bullets too: by the presses where these alone deal it.
+            "bullet" if on != "cast" && on != "end" => {
+                let is_asked = |bullet: &Value| asked[1..].contains(bullet);
+                let rows: BTreeSet<i64> = self
+                    .there
+                    .iter()
+                    .flat_map(|of| self.bullets_of(of))
+                    .filter(|(_, bullet)| is_asked(bullet))
+                    .map(|(row, _)| row)
+                    .collect();
+                let deals = |of: &&There| self.bullets_of(of).into_iter().any(|(row, _)| rows.contains(&row));
+                let (theirs, others): (Vec<&There>, Vec<&There>) = self
+                    .there
+                    .iter()
+                    .filter(deals)
+                    .partition(|of| self.bullets_of(of).into_iter().any(|(_, bullet)| is_asked(bullet)));
+                if theirs.is_empty() {
+                    return Err(format!("{} with no press", text()));
+                }
+                if theirs
+                    .iter()
+                    .flat_map(|of| self.bullets_of(of))
+                    .any(|(row, bullet)| rows.contains(&row) && !is_asked(bullet))
+                {
+                    return Err(format!("{} beside another of its row", text()));
+                }
+                let rows: Vec<String> = rows.iter().map(|row| row.to_string()).collect();
+                let deals = format!("Trigger::Deals(&[{}])", rows.join(", "));
+                let presses = theirs.iter().map(|of| of.name.as_str()).collect();
+                let presses = if others.is_empty() { None } else { self.actions(presses) };
+                Ok(all_of([deals].into_iter().chain(presses).collect()))
+            }
             "press" => {
                 let named: Vec<String> =
                     asked[1..].iter().filter_map(Value::as_str).map(|of| format!("&super::{of}")).collect();
@@ -1780,6 +1829,11 @@ impl<'a> Maker<'a> {
         let hits = |play: &Value| play["hits"].as_array().is_some_and(|hits| !hits.is_empty());
         let plays = pairs(self.of.plays).filter(move |(_, play)| hits(play)).map(|(key, _)| key);
         plays.filter(move |key| key.split(' ').next() == Some(&skill.to_string()))
+    }
+    // The damage row of each hit of a press, and its bullet where some condition asks for one.
+    fn bullets_of(&self, of: &There) -> Vec<(i64, &'a Value)> {
+        let hits = of.plays.iter().flat_map(|key| self.of.plays[key]["hits"].as_array().into_iter().flatten());
+        hits.map(|hit| (hit["damage"].as_i64().unwrap_or(0), &hit["bullet"])).collect()
     }
     fn presses(&self, skill: i64) -> impl Iterator<Item = &str> {
         self.there.iter().filter(move |of| of.skill == skill).map(|of| of.name.as_str())

@@ -146,7 +146,9 @@ stand beside the presses' own fields, and the shadow check holds the two against
 - a row that is only given with one of its own (`needs`), and that an effect of the kit names, is the kit's to give: said by both it would be
   given twice. a piece names in `rows` what it is made of and wears, never a buff it gives, or the presses would take that as always held
 - a state asked for that has no word counts as one she is not in: what wants it does nothing, what wants it gone is as if it did not ask
-- `when` by damage rows is `Trigger::Deals`. a teammate's cast or hit (`by`) is `at_every_cast` or `at_every_hit`, a `tick` is `Fire::Change`
+- `when` by damage rows is `Trigger::Deals`. by bullet it is that of the rows they deal in the presses where only they do. a press where another bullet
+  deals the same row beside them has no word: the engine's hit knows its row and not its bullet
+- what a passive does asks that the buff which teaches it works, where the node does not settle it. a teammate's cast or hit (`by`) is `at_every_cast` or `at_every_hit`, a `tick` is `Fire::Change`
 - what the last fight's end sets off (`fight ends`) is `at_start`, less what has run out or ends in combat. rows that tick only out of combat
   are told: what they leave goes by what she did before
 - what its own node answers of `works`, `needs` and `ends` is settled, and so is the fight being on. what a buff's `sleeps` says (`.works`) is left to it
