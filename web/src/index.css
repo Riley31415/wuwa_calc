@@ -1787,7 +1787,8 @@ body.nobanners.backdropped { background: var(--page); }
 .tierpage .tclayout.stack { width: auto; }
 .tierpage .tclayout.stack .tcbody { margin-inline: auto; }
 .tierpage .trow.thead .c.tierhead { text-align: center; }
-.tierpage .trow .c.tier { font-size: 19px; padding: 6px 0; text-align: center; }
+.tierpage .trow .c.tier { flex-direction: column; font-size: 19px; padding: 6px 0; text-align: center; }
+.tiercut { font-size: 13px; font-weight: 400; }
 .tierpage .trow:not(.thead):hover .c { background: transparent; }
 .tierpage .trow:not(.thead):hover .c.tier { background: color-mix(in srgb, var(--tier) 16%, var(--surface)); }
 .tierpage .trow .c.tiercards {
@@ -1807,6 +1808,7 @@ body.nobanners.backdropped { background: var(--page); }
   width: 82px;
 }
 .tcard-art {
+  display: block;
   position: relative;
   width: 80px;
   border-radius: 4px;

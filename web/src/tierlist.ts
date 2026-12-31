@@ -35,6 +35,12 @@ const tierOf = (figure: number): number => {
   return at < 0 ? TIERS.length - 1 : at;
 };
 
+const short = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}m` : `${Math.round(n / 1e3)}k`);
+const cutText = (tier: number): string => {
+  const from = cuts[tier], above = cuts[tier - 1];
+  return from !== undefined ? `${short(from)}+` : above !== undefined ? `<${short(above)}` : "";
+};
+
 // Picks the cuts that leave each tier closest to an even share of every block, by dynamic
 // programming. Blocks are weighted by size, so the few Supports don't dominate
 function cutsOf(entries: Entry[][]): number[] {
@@ -142,12 +148,13 @@ function render(done = false): void {
       + `aria-label="${esc(e.name)}'s best team: ${fmt(e.figure)}">${fmt(e.figure)}${mx}`
       + `<span class="arrow">›</span></a></div>`;
   };
-  const shown = TIERS.map((tier, t) => ({ tier,
+  const shown = TIERS.map((tier, t) => ({ tier, cut: cutText(t),
     inTier: BLOCKS.map((_, i) => (blocks[i] ?? []).filter((e) => tierOf(e.figure) === t)) }))
     .filter(({ inTier }) => inTier.some((b) => b.length));
-  const body = shown.map(({ tier, inTier }, row) => {
+  const body = shown.map(({ tier, cut, inTier }, row) => {
     const band = row > 0 ? " bandstart" : "";
-    return `<div class="trow"><div class="c tier${band}" style="--tier:${tier.color}">${tier.name}</div>`
+    return `<div class="trow"><div class="c tier${band}" style="--tier:${tier.color}">${tier.name}`
+      + `<span class="tiercut">${esc(cut)}</span></div>`
       + inTier.map((b) =>
         `<div class="c tiergap${band}"></div><div class="c tiercards${band}">${b.map(card).join("")}</div>`).join("")
       + `</div>`;
