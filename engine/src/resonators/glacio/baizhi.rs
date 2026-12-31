@@ -176,20 +176,17 @@ static OVERFLOWING_FROST: Action = Action {
     },
     ..presses::OVERFLOWING_FROST
 };
-static REJUVENATING_FLOW: Action = Action {
-    name: named("Rejuvenating Flow"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
+static REJUVINATING_FLOW: Action = Action {
     effect: Effect {
         at_cast: &[Change {
+            at: HANDOFF,
             takes: &[team(&FLOW_HEALS), team(&FLOW_FIELD)],
             gives: &[team(&FLOW_HEALS).n(9), team(&FLOW_FIELD)],
             ..CHANGE
         }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::REJUVINATING_FLOW
 };
 static FLOW_HEALS: Effect = Effect {
     rows: rows(&[buff(2002200412)]),
@@ -297,10 +294,10 @@ pub static BAIZHI: Loadout = Loadout {
             FALLACY,
             SPACETREK_EXPLORER,
             FORMRENDER,
-            REJUVENATING_FLOW,
+            REJUVINATING_FLOW,
         ];
         let looped =
-            rotation![OVERFLOWING_FROST, BA1, BA2, MOMENTARY_UNION, BA1, BA2, BA3, EMERGENCY_PLAN, REJUVENATING_FLOW,];
+            rotation![OVERFLOWING_FROST, BA1, BA2, MOMENTARY_UNION, BA1, BA2, BA3, EMERGENCY_PLAN, REJUVINATING_FLOW,];
         let in_mid_air = rotation![SWAP_IN, BA_SWAP_IN_1103802];
         vec![[in_mid_air, visit.clone(), rotation![SWAP_IN, BA_SWAP_IN], visit, looped].concat()]
     },

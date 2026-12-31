@@ -264,10 +264,6 @@ static DAWN_RESOLVER: Action = Action {
 };
 
 static ATTENTIVE_HEART: Action = Action {
-    name: named("Attentive Heart"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1506, "1506400 AM_ExitSkill")],
     effect: Effect {
         pays: &[
             Pay { when: Trigger::Held(&ABSOLUTION), stats: &[(MulMv, 255.0, ANY)], ..PAY },
@@ -287,7 +283,7 @@ static ATTENTIVE_HEART: Action = Action {
         ],
         ..BUFF
     },
-    ..PHOEBE_ACTION
+    ..presses::ATTENTIVE_HEART
 };
 
 const IN_MODE: Trigger = Trigger::Any(&[Trigger::Held(&ABSOLUTION), Trigger::Held(&CONFESSION)]);

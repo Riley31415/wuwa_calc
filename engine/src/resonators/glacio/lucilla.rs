@@ -41,20 +41,6 @@ static HARD_CUT: Action = Action {
     bullets: CHAFES,
     ..presses::CLIP_IT_HARD_CUT
 };
-static MONTAGE: Action = Action {
-    name: named("Montage"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect {
-        at_cast: &[
-            Change { when: IN_CHAFE, gives: &[team(&MONTAGE_CHAFE)], ..CHANGE },
-            Change { when: Trigger::Not(&IN_CHAFE), gives: &[qte(&MONTAGE_ECHO)], ..CHANGE },
-        ],
-        ..BUFF
-    },
-    ..ACTION
-};
 
 // A Tune Break that cuts Letting It Go ends Reminiscence with it, so the state is asked here and not left to the order.
 static BA1: Action = Action { lacks: &[&REMINISCENCE], ..presses::BA1 };

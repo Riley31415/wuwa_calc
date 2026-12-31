@@ -118,15 +118,7 @@ static THUNDEROUS_FURY: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },
     ..presses::THUNDEROUS_FURY
 };
-static RUMBLING_THUNDERS: Action = Action {
-    name: named("Rumbling Thunders"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    empties: &[Forte2],
-    effect: Effect { at_cast: &[Change { gives: &[qte(&ELECTRO_CORE)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
+static RUMBLING_THUNDERS: Action = Action { empties: &[Forte2], ..presses::RUMBLING_THUNDERS };
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 
 static ELECTRO_CORE: Effect = Effect {

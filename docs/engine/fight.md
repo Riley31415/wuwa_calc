@@ -311,7 +311,7 @@ client's, in its own units, and its rules are in the code reference's `docs/game
   (Hiyuki's). every other handoff (a sonata's, an echo's, a sequence's or inherent's riding the outro, a marker) is
   `next(&X)`, landing as the Intro is cast
 - a `Change` on an Outro with `at: HANDOFF` is made where `qte(..)` lands, as whoever leaves. it is for what the Outro's
-  ability does as the next Intro takes over: Calcharo's, Encore's and Iuno's shoot their hits there
+  ability does as the next Intro takes over: one that shoots its hits does so there
 
 # asleep
 what the game does with a buff as its holder leaves the field, or goes into a state it doesn't work in, is one of three,

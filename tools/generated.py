@@ -10,11 +10,16 @@
                                                                  # the kit's, field by field through all they give, and what stops the rest
     python -I tools/generated.py pieces list [id ...]        # by kit: each piece, what its rows say that has no word, and each
                                                                  # difference (kit / game)
+    python -I tools/generated.py gives count                 # where the data has what the kits' presses give and take: on the press's own
+                                                                 # plays, in what those launch, set off or lead to, or nowhere
+    python -I tools/generated.py gives list [id ...]         # by kit: each of them, the row and the moment the data has for it
+    python -I tools/generated.py lines [id ...]              # what the lines of the kits are: loadouts, joins, presses, states, ...
     python -I tools/generated.py clean                  # deletes the copy and its build
 
 `compare` holds the effects against each other as well. `count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
 folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default all). They print, and write
-nothing in the repo. "With the joins" is the most the joins can give: a state said may still differ from the kit's."""
+nothing in the repo; `lines` reads the kits alone and builds nothing. A give is matched by its row alone, so its stacks and its condition are
+still to be compared. "With the joins" is the most the joins can give: a state said may still differ from the kit's."""
 import argparse
 import json
 import os
@@ -476,6 +481,197 @@ def pieces(kits, what, ids, top):
         for name, mine in by_kit.items(): print(f"{name:26}", dict(mine))
 
 
+def read(folder, id):
+    file = ROOT / f"data/{folder}/{id}.json"
+    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+def mentioned(of):
+    """The ids of a list of gifts, whatever stands beside each."""
+    return [one if isinstance(one, int) else one[0] for one in of or [] if not isinstance(one, dict)]
+
+
+# The engine's statuses by their names here.
+STATUSES = {"Glacio Chafe": 10011000, "Fusion Burst": 10021000, "Electro Flare": 10031000, "Aero Erosion": 10041000, "Spectro Frazzle": 10051000, "Havoc Bane": 10061000}
+LEADS = ("gives", "runsOut", "cutShort", "overflows", "summon", "passives", "also")
+FOUND = ("the play's own", "a bullet it launches", "a row its own lead to", "the Outro's rows", "a row it sets off", "a tag its skill holds", "a heal of its play", "not found")
+
+
+class Gifts:
+    """What the data has a resonator's plays give, by row: how it comes to it, and the moments."""
+    def __init__(self, id):
+        self.plays, self.buffs, self.passives = read("actions", id), read("buffs", id), read("passives", id)
+        self.bullets, self.tags, self.outro = read("bullets", id), read("tags", id), read("nodes", id).get("outro", {})
+
+    def leads(self, row):
+        of, seen = [row], {row}
+        for row in of:
+            entry = self.buffs.get(str(row), {})
+            for one in [*(x for field in LEADS for x in mentioned(entry.get(field))), *(x for p in mentioned(entry.get("passives")) for x in mentioned(self.passives.get(str(p), {}).get("gives")))]:
+                if one not in seen: seen.add(one); of.append(one)
+        return of[1:]
+
+    def by(self, press):
+        """{row: [(how, moment)]} of one press of the kit's."""
+        out = defaultdict(list)
+        def add(row, how, at):
+            if (how, at) not in out[row]: out[row].append((how, at))
+        keys = [key.removesuffix(" midair") if key not in self.plays else key for key in press["plays"]]
+        plays = [(key, self.plays[key]) for key in keys if key in self.plays]
+        for _, play in plays:
+            gives, own = play.get("gives", {}), FOUND[0]
+            for row in mentioned(gives.get("start")) + mentioned(gives.get("while")): add(row, own, 0)
+            for row in mentioned(gives.get("end")): add(row, own, "end")
+            for kind in ("at", "incoming", "target", "summon", "summoner"):
+                for frame, row, *_ in gives.get(kind, []): add(row, own, frame)
+            for frame, _, row, *_ in gives.get("held", []): add(row, own, frame)
+            for frame, row, *_ in gives.get("removes", []): add(-row, own, frame)
+            for row in mentioned(gives.get("startRemoves")): add(-row, own, 0)
+            for row in mentioned(gives.get("endRemoves")): add(-row, own, "end")
+            for hit in play.get("hits", []):
+                for row in [row for of in hit.get("gives", {}).values() for row in mentioned(of)]: add(row, own, f"hit {hit['hitFrame']}")
+                if hit.get("heal"): add("heal", FOUND[6], f"hit {hit['hitFrame']}")
+            for at, *_ in play.get("effects", {}).get("heal", []): add("heal", FOUND[6], at)
+            for frame, bullet in ((of[0], of[1]) for of in play.get("launches", [])):
+                add(f"bullet {bullet}", FOUND[1], frame)
+                for row in [row for of in self.bullets.get(str(bullet), {}).get("gives", {}).values() if isinstance(of, list) for row in mentioned(of)]: add(row, FOUND[1], frame)
+        for row in [row for row in out if isinstance(row, int) and row > 0]:
+            for one in self.leads(row):
+                for _, at in list(out[row]): add(one, FOUND[2], at)
+        if press["cast"] == "Outro":
+            for row in mentioned(self.outro.get("rows")):
+                for one in [row, *self.leads(row)]: add(one, FOUND[3], 0)
+        skills = {int(key.split()[0]) for key, _ in plays if key.split()[0].isdigit()}
+        hits = {hit.get(field) for _, play in plays for hit in play.get("hits", []) for field in ("damage", "bullet")}
+        def sets_off(when):
+            return isinstance(when, list) and (when[:1] == ["skill"] and skills & set(when[1:]) or when[:1] in (["damage"], ["bullet"]) and hits & set(when[1:]) or any(map(sets_off, when)))
+        for table in (self.buffs, self.passives):
+            for row in table.values():
+                if row.get("on") and sets_off(row.get("when")):
+                    for given in mentioned(row.get("gives")):
+                        for one in [given, *self.leads(given)]: add(one, FOUND[4], "a hit" if row["on"] in ("hit", "damage") else 0)
+                    for taken in mentioned(row.get("takes")): add(-taken, FOUND[4], "a hit" if row["on"] in ("hit", "damage") else 0)
+        for tag, of in self.tags.items():
+            if skills & set(of.get("skills", [])):
+                add(f"tag {tag}", FOUND[5], 0)
+                for row in mentioned(of.get("buffs")): add(row, FOUND[5], 0)
+        return out
+
+
+def gifts(kit):
+    """Each give and take that the kit's presses have as data, with what of `Gifts` it is and whether the moment is the same."""
+    ids = Counter(id for press in kit["presses"] for id in DATA_OF(press))
+    of, every, seen = Gifts(ids.most_common(1)[0][0]) if ids else None, kit["effects"]["all"], set()
+    for press in kit["presses"] + kit["played"]:
+        name = press["item"] or press["name"]
+        entry = kit["effects"]["presses"].get(name)
+        if not of or not entry or name in seen or press["input"] in ("Dodge", "PerfectDodge", "TuneBreak"): continue
+        seen.add(name)
+        has, shots = of.by(press), press["made"]["shots"]
+        sides = [(side, change, 0 if side != "at_end" else "end") for side in ("at_cast", "grants", "at_hit", "after_hit", "at_end") for change in entry["effect"].get(side, [])]
+        sides = [(side, change, "a hit" if side in ("at_hit", "after_hit") else change.get("at", at)) for side, change, at in sides]
+        sides += [("hit", change, f"hit {shots[int(nth)]['at']}") for nth, changes in entry["hits"].items() for change in changes]
+        for side, change, at in sides:
+            for kind in ("gives", "takes"):
+                for holder, effect, n in change.get(kind, []):
+                    title = every[effect].get("name", "")
+                    rows = [STATUSES[title]] if title in STATUSES else ["heal"] if title == "Healed" else [int(row) if row.isdigit() else row for row in every[effect].get("rows", [])]
+                    sign = 1 if kind == "gives" else -1
+                    found = [(FOUND.index(how), how, row, when) for row in rows for how, when in has.get(row if isinstance(row, str) else row * sign, [])]
+                    # Its nearest, and there the one at the kit's moment.
+                    how, row, when = min(found, key=lambda of: (of[0], not alike(at, of[3])))[1:] if found else (FOUND[-1], None, None)
+                    yield {"press": name, "kind": kind, "effect": effect, "holder": holder, "n": n or 1, "at": at, "if": "when" in change, "how": how, "row": row, "when": when, "rows": rows}
+
+
+def alike(at, when):
+    return at == when or at == "handoff" and when == 0 or "a hit" in (at, when) and "hit" in f"{at} {when}".replace("a hit", "", 1)
+OWNERS = {}
+def DATA_OF(press):
+    """Whose plays it has: a Rover's kit may play the other body's."""
+    if not OWNERS:
+        for file in (ROOT / "data/actions").glob("*.json"):
+            for key in json.loads(file.read_text(encoding="utf-8")): OWNERS.setdefault(key, []).append(file.stem)
+    return [id for key in press["plays"] for id in OWNERS.get(key, [])]
+
+
+def gives(kits, what, ids):
+    tally, when, by_kit = {"gives": Counter(), "takes": Counter()}, Counter(), {}
+    for id, kit in kits.items():
+        if ids and id not in ids: continue
+        all_ = list(gifts(kit))
+        for of in all_:
+            tally[of["kind"]][of["how"]] += 1
+            if of["kind"] == "gives" and of["how"] == FOUND[0]:
+                when["at the game's moment" if alike(of["at"], of["when"]) else "at the cast, later in the data" if of["at"] == 0 else "otherwise"] += 1
+        by_kit[f"{kit['name']} ({id})"] = Counter(f"{of['kind']}{'' if of['how'] != FOUND[-1] else ' not found'}" for of in all_)
+        if what == "list":
+            print(f"## {kit['name']} ({id})")
+            for of in all_:
+                data = "not found" if of["row"] is None else f"{of['how']}, {of['row']} at {of['when']}" + ("" if alike(of["at"], of["when"]) else "  <- another moment")
+                print(f"- `{of['press']}` {of['kind']} {of['holder']} {of['effect']}" + (f" x{of['n']}" if of["n"] != 1 else "") + f" at {of['at']}" + (", under a condition" if of["if"] else "") + f" / {data}")
+            print()
+    if what == "count":
+        print(f"{'gives':>6} {'takes':>6}")
+        for how in FOUND: print(f"{tally['gives'][how]:6} {tally['takes'][how]:6}  {how}")
+        print(f"{tally['gives'].total():6} {tally['takes'].total():6}  in all\n\nof the gives on the play's own: {dict(when)}\n")
+        for name, mine in by_kit.items(): print(f"{name:26}", dict(mine))
+
+
+# What a line of a kit is there for, by the item it is of: the first that fits.
+GROUPS = [
+    ("loadouts and rotations", r"(pub )?(static|const) \w+: (&\[)?(Loadout|Rotation|Step|Block|Line|&?\[?&?Loadout)\b"),
+    ("uses", r"(pub )?use |mod "),
+    ("joins", r"(presses|pieces)!"),
+    ("the resonator", r"(pub )?(static|const) \w+: Resonator\b"),
+    ("sequences and inherents", r"(pub )?static (S[1-6]|INHERENT_[12]): Effect\b"),
+    ("Outros and their buffs", None),
+    ("presses built on the data's", r"(pub )?(static|const) \w+: Action\b[^;]*\bpresses::"),
+    ("presses and hits by hand", r"(pub )?(static|const) \w+: Action\b"),
+    ("states", r"(pub )?(static|const) \w+: Effect\b"),
+    ("functions", r"(pub )?(const )?fn "),
+    ("the rest", r""),
+]
+def items(text):
+    """Each item of a file with all its lines, blank ones and comments apart: it goes from a line that is not indented to the next that ends it."""
+    out, depth, item = [], 0, []
+    for line in text.split("\n"):
+        if not line.strip(): continue
+        if not item and line.startswith(("//", "/*")):
+            out.append(("comments", [line]))
+            continue
+        item.append(line)
+        plain = re.sub(r"//.*|\"(\\.|[^\"])*\"|'.'", "", line)
+        depth += sum(map(plain.count, "([{")) - sum(map(plain.count, ")]}"))
+        if depth == 0 and plain.rstrip().endswith((";", "}")) and not line.startswith("#"):
+            out.append((None, item))
+            item = []
+    return out + ([(None, item)] if item else [])
+def lines(ids):
+    tally, count_, by_kit = Counter(), Counter(), {}
+    for file in sorted((ROOT / "engine/src/resonators").glob("*/*.rs")):
+        text = file.read_text(encoding="utf-8")
+        got = re.search(r"resonator!\((\d+)", text)
+        if not got or ids and got[1] not in ids: continue
+        # What stands in a block comment is one.
+        text = re.sub(r"/\*.*?\*/", lambda of: re.sub(r"(?m)^", "// ", of[0]), text, flags=re.S)
+        all_, mine = items(text), by_kit.setdefault(f"{file.stem} ({got[1]})", Counter())
+        whole = [(group, " ".join(of), of) for group, of in all_]
+        outros = [text for _, text, _ in whole if re.match(r"static \w+: Action\b", text) and "Cast::Outro" in text]
+        given = {name for text in outros for name in re.findall(r"\b(?:qte|team|qte_team|own|next)\(&(\w+)\)", text)}
+        given = {name for name in given if not any(f"(&{name})" in text for _, text, _ in whole if text not in outros)}
+        for group, text, of in whole:
+            name = re.match(r"static (\w+): Effect", text)
+            if group is None: group = GROUPS[5][0] if text in outros or name and name[1] in given else next(name for name, sign in GROUPS if sign is not None and re.match(sign, text))
+            tally[group] += len(of)
+            count_[group] += 1
+            mine[group] += len(of)
+    names = [name for name, _ in GROUPS] + ["comments"]
+    print(f"{tally.total()} lines in {len(by_kit)} kits\n\nlines items")
+    for name in names: print(f"{tally[name]:5} {count_[name]:5}  {name}")
+    logic = [name for name in names if name not in (*names[:4], "comments")]
+    print(f"\n{sum(tally[name] for name in logic)} of them are kit logic: all but the first four and the comments\n")
+    for name, mine in sorted(by_kit.items(), key=lambda of: sum(of[1][name] for name in logic)):
+        print(f"{name:26} {sum(mine[name] for name in logic):4}  " + ", ".join(f"{name} {mine[name]}" for name in logic if mine[name]))
+
+
 def compare(before, after, ids):
     n = 0
     a, b = (json.loads(Path(file).read_text(encoding="utf-8"))["kits"] for file in (before, after))
@@ -516,7 +712,7 @@ def compare(before, after, ids):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["count", "list", "compare", "pieces", "clean"])
+    parser.add_argument("command", choices=["count", "list", "compare", "pieces", "gives", "lines", "clean"])
     parser.add_argument("of", nargs="*")
     parser.add_argument("--again", action="store_true")
     parser.add_argument("--cores", type=int, default=os.cpu_count())
@@ -530,6 +726,11 @@ def main():
     elif args.command == "pieces":
         what, *ids = args.of or ["count"]
         pieces(answered(args.again, args.cores), what, ids, args.top)
+    elif args.command == "gives":
+        what, *ids = args.of or ["count"]
+        gives(answered(args.again, args.cores), what, ids)
+    elif args.command == "lines":
+        lines(args.of)
     elif args.command == "count":
         count(answered(args.again, args.cores), args.top)
     else:

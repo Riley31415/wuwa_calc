@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1105;
 use crate::bullets::F1105;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
@@ -188,16 +187,6 @@ static SPIRIT_ANSWERS: Effect = Effect {
         }
     })
 };
-
-static CARVE_AND_DRAW: Action = Action {
-    name: named("Carve and Draw"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&ZHEZHI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-static ZHEZHI_OUTRO: Effect = Effect { name: "Zhezhi: Outro", ..buffs!(B1105, 2002202111, 2002202112) };
 
 static IVORY_HERALD: Effect = Effect { name: "Zhezhi: Ivory Herald", ..B1105.buff(1105001033) };
 static FLOURISH: Effect = Effect {

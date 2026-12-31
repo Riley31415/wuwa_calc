@@ -35,7 +35,7 @@ beside this.
   on the press itself and never in a default several presses share. so whatever a kit writes of these is an exception. a
   cast with no input, or damage with no element, type or scaling, stops the build's tests (`Press::new()` in
   `action.rs`)
-- what the data mostly lacks: an Outro (`cast: Cast::Outro, input: Input::SwapOut`), a held Skill or Liberation, a press
+- what the data mostly lacks: a held Skill or Liberation, a press
   on another button in some state, and all of a hit written by hand
 - the cast settles what no export has: the usual `node`, a dodge counter's perfect
   dodge to follow and `input_priority` of 10 (a form's counter, valid beside the plain one, writes 11), and an Outro's `(Concerto, -10000.0)`, which it needs; a Unison one, which
@@ -98,11 +98,17 @@ ranks those that have not.
   handle is that one alone
 - `node` is the game's link of the skill to its talent. a kit whose hit reads another writes `node`, and why in `docs/kits.md`
 - a default all its presses share, such as `renames`, goes there too: `presses!(1407, ..CIACCONA_ACTION)`
-- the kit still writes the Outro, the Tune Break, a hit from the field, and which Intro is hers where the data has several
+- the kit still writes the Tune Break, a hit from the field, and which Intro is hers where the data has several
 - moving a kit onto it: `python tools/generated.py list <id>` has the joins to say and what differs. write what the `kits`
   command says before and after, and hold them against each other with its `compare`: `made` and the conditions of every press.
   a press the generator calls whole can still differ from the one written by hand, which is then a question for the game
 - `tests/rows.rs` refuses a press that such a kit writes by hand, or takes as it is, where the data has it whole
+
+## the Outro made from the data
+a kit with both lines has its Outro too, by the name of its text (`WINDCALLING_TUNE`), and its buffs with it.
+- a static of the kit whose `rows` name one of its rows stands in for that buff, as it does for a piece's
+- one that is not whole is only there as `presses::<name>`, with what is missing in a comment above it, and the kit builds on it
+- those still by hand are listed in `docs/pending.md` # Toward the full export
 
 ## picking by the tables
 `by_table: true` in `resonator!` lets the button tables (`docs/engine/data.md` # button tables) say which press a button gives, in place of

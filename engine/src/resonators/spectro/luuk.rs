@@ -142,14 +142,6 @@ const AUREOLES: &[&Action] = &[&RING, &BREACH, &GLARE];
 const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT]);
 
 static BEFORE_INJECTION_OF_DAWN: Action = Action { effect: STRAIN, ..presses::BEFORE_INJECTION_OF_DAWN };
-static BOW_TO_THE_LAST_LIGHT: Action = Action {
-    name: named("Bow to the Last Light"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    plays: &[play(M1510, "bullet 151070301").apart()],
-    ..ACTION
-};
 static MIDAIR_BREAK: Action = Action {
     end_position: Midair,
     anim_priority: &[(0, 11), (90, 0)],

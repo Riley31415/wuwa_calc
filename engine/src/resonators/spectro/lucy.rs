@@ -307,17 +307,6 @@ fn shake_hands(f: &mut Fight) {
     }
 }
 
-static COUNTERMEASURE_PROGRAM: Action = Action {
-    name: named("Countermeasure Program"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect {
-        at_cast: &[Change { gives: &[qte(&COUNTERMEASURE_HANDOFF), team(&COUNTERMEASURE_MARKER)], ..CHANGE }],
-        ..BUFF
-    },
-    ..LUCY_ACTION
-};
 static COUNTERMEASURE_HANDOFF: Effect = Effect { name: "Lucy: Outro", ..B1511.buff(2002204502) };
 static COUNTERMEASURE_MARKER: Effect = Effect {
     name: "Lucy: Countermeasure Program (team)",

@@ -48,14 +48,6 @@ static RADIANCE_OF_FEALTY: Action = Action {
     ..presses::RADIANCE_OF_FEALTY
 };
 static OBEDIENCE_OF_RULES: Action = Action { bullets: &[GIVES_TRUE_SIGHT], ..presses::OBEDIENCE_OF_RULES_1205301 };
-static STRATEGY_OF_DUALITY: Action = Action {
-    name: named("Strategy of Duality"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&CHANGLI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 
 const TRUE_SIGHT_ATTACKS: Trigger = Trigger::Action(&[&CONQUEST, &CHARGE]);
 static INHERENT_1: Effect = Effect {
@@ -96,7 +88,6 @@ static FIERY_FEATHER: Effect = Effect {
     lost_at_end: Trigger::Action(&[&FLAMING_SACRIFICE]),
     ..B1205.buff(1205301001)
 };
-static CHANGLI_OUTRO: Effect = Effect { name: "Changli: Outro", ..buffs!(B1205, 2002202011, 2002202012) };
 
 static S1: Effect = Effect {
     name: "Changli S1: Hidden Thoughts",

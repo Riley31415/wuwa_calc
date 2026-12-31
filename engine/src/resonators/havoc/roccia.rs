@@ -221,13 +221,6 @@ static COMMEDIA_ATK: Effect = Effect {
     stats: &[(FlatAtk, 200.0, ANY)],
     ..BUFF
 };
-static APPLAUSE_PLEASE: Action = Action {
-    name: named("Applause, Please!"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    effect: Effect { at_cast: &[Change { gives: &[qte(&APPLAUSE_HANDOFF)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 static APPLAUSE_HANDOFF: Effect = Effect { name: "Roccia: Outro", ..buffs!(B1606, 2002202611, 2002202612) };
 static TUNE_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 

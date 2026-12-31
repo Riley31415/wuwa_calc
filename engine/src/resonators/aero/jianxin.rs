@@ -147,15 +147,6 @@ static YIELDING_PULL: Action = Action {
     ..FORTE_HEAVY
 };
 
-static TRANSCENDENCE: Action = Action {
-    name: named("Transcendence"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    effect: Effect { at_cast: &[Change { gives: &[qte(&JIANXIN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-static JIANXIN_OUTRO: Effect = Effect { name: "Jianxin: Outro", ..B1405.buff(2002201611) };
-
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = Effect {

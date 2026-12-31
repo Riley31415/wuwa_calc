@@ -42,9 +42,14 @@ const FIELD_TICKS_APART: i32 = F1604.every(1604009009, 1604009010);
 static SOUNDWEAVER: Action = Action {
     name: named("Soundweaver"),
     input: Input::SwapOut,
+    cast: Cast::Outro,
+    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&SOUNDWEAVER_HITS], ..CHANGE }], ..BUFF },
+    ..ACTION
+};
+static SOUNDWEAVER_HITS: Action = Action {
+    name: named("Soundweaver"),
     element: HAVOC,
     scaling: Scaling::Atk,
-    cast: Cast::Outro,
     kind: OUTRO,
     bullets: &[
         FIELD_TICK,

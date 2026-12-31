@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1206;
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -50,13 +49,6 @@ static APPLAUD_FOR_ME: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&INTERLUDE_APPLAUSE)], ..CHANGE }], ..BUFF },
     ..presses::APPLAUD_FOR_ME
-};
-static THE_COURSE_IS_SET: Action = Action {
-    name: named("The Course is Set!"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    effect: Effect { at_cast: &[Change { gives: &[qte(&OUTRO_BUFF)], ..CHANGE }], ..BUFF },
-    ..ACTION
 };
 
 static TO_THE_HORIZON: Action = Action {
@@ -199,7 +191,6 @@ static MY_MOMENT: Effect = Effect {
     converts: &[Convert { over: 150.0, per: 20.0, most: 2600.0, to: (FlatAtk, ANY), ..CONVERT }],
     ..BUFF
 };
-static OUTRO_BUFF: Effect = Effect { name: "Brant: Outro", ..buffs!(B1206, 2002202811, 2002202812) };
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Voyager's Blaze",

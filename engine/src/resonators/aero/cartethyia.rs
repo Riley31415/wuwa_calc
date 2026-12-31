@@ -262,14 +262,6 @@ static BLADE_OF_HOWLING_SQUALL: Action = Action {
     effect: Effect { apply: Some(|f, row| row.add(Amp, 20.0 * f.enemy_stacks(&EROSION).min(5) as f64, ANY)), ..BUFF },
     ..presses::BLADE_OF_HOWLING_SQUALL
 };
-static OUTRO_SKILL: Action = Action {
-    name: named("Wind's Divine Blessing"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[team(&WINDS_DIVINE_BLESSING)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 static CARTETHYIA_BREAK: Action = Action { input_priority: 0, lacks: &[&MANIFEST], ..tune_break(91, 70, SWORD_BREAK) };
 static FLEURDELYS_BREAK: Action =
     Action { input_priority: 0, holds: &[&MANIFEST], ..tune_break(94, 64, BROADBLADE_BREAK) };
@@ -347,7 +339,7 @@ static INHERENT_2: Effect = Effect {
     }),
     ..PIECE
 };
-static WINDS_DIVINE_BLESSING: Effect = Effect {
+static CARTETHYIA_OUTRO: Effect = Effect {
     name: "Cartethyia: Outro",
     when: Trigger::All(&[
         Trigger::Not(&Trigger::Held(&CARTETHYIA_RESONATOR.effect)),
@@ -492,7 +484,7 @@ pub static CARTETHYIA: Loadout = Loadout {
             TEMPEST4,
             TEMPEST5,
             BLADE_OF_HOWLING_SQUALL,
-            OUTRO_SKILL,
+            WINDS_DIVINE_BLESSING,
         ]]
     },
     ..LOADOUT

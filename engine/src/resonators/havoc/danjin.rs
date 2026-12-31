@@ -53,15 +53,6 @@ static CHAOSCLEAVE: Action = Action { bullets: HEALS_SELF, casts: &[(Energy, 0.0
 static FULL_ENERGY_CHAOSCLEAVE: Action = Action { bullets: HEALS_SELF, ..presses::FULL_ENERGY_CHAOSCLEAVE };
 
 static VINDICATION: Action = Action { casts: &[(Energy, 1000.0)], ..presses::VINDICATION };
-static DUALITY: Action = Action {
-    name: named("Duality"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&DANJIN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-static DANJIN_OUTRO: Effect = Effect { name: "Danjin: Outro", ..B1602.buff(2002200511) };
 static INCINERATING_WILL: Effect = Effect {
     name: "Danjin: Incinerating Will",
     rows: rows(&[buff(1602201010), buff(1602201011)]),

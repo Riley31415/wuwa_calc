@@ -473,10 +473,9 @@ const LANTERNS_DEF: Action = Action {
     name: named("Herself a Thousand Lanterns"),
     input: Input::SwapOut,
     cast: Cast::Outro,
-    end_skill: Some(0),
-    plays: &[play(M1311, "bullet 1311291301").apart()],
     effect: Effect {
         at_cast: &[
+            Change { at: HANDOFF, plays: &[&LANTERNS_HITS], ..CHANGE },
             Change {
                 when: Trigger::All(&[Trigger::Held(&NIGHTGLOW), Trigger::Held(&MODE_FLARE)]),
                 gives: &[qte_team(&OUTRO_FLARE)],
@@ -494,6 +493,8 @@ const LANTERNS_DEF: Action = Action {
     ..ACTION
 };
 static LANTERNS: Action = LANTERNS_DEF;
+static LANTERNS_HITS: Action =
+    Action { name: named("Herself a Thousand Lanterns"), plays: &[play(M1311, "bullet 1311291301").apart()], ..ACTION };
 static LANTERNS_UNISON: Action = Action {
     name: named("Herself a Thousand Lanterns").note("Unison"),
     form_of: Some(&LANTERNS),

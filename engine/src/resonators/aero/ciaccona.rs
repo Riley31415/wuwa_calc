@@ -221,14 +221,6 @@ static ROAMING_WITH_THE_WIND: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
     ..presses::ROAMING_WITH_THE_WIND
 };
-static WINDCALLING_TUNE_CAST: Action = Action {
-    name: named("Windcalling Tune"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[team(&WINDCALLING_TUNE)], ..CHANGE }], ..BUFF },
-    ..CIACCONA_ACTION
-};
 static TUNE_BREAK: Action =
     Action { anim_priority: &[(0, 11), (97, 3)], ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)]) };
 
@@ -249,7 +241,7 @@ static RECITAL: Effect = Effect {
     }],
     ..BUFF
 };
-static WINDCALLING_TUNE: Effect = Effect {
+static CIACCONA_OUTRO: Effect = Effect {
     name: "Ciaccona: Outro",
     rows: rows(&[buff(1407000111), buff(1407000113)]),
     duration: B1407.lasts(1407000111),
@@ -331,7 +323,7 @@ fn rotation_with(cadenza: &'static Action) -> Vec<Word> {
         HERON.insta().then(DODGE),
         FLEURDELYS,
         cadenza.step(),
-        WINDCALLING_TUNE_CAST,
+        WINDCALLING_TUNE,
         ROAMING_WITH_THE_WIND,
         BA3,
         BA4.commit(0),
@@ -344,17 +336,17 @@ fn rotation_with(cadenza: &'static Action) -> Vec<Word> {
         HERON.insta().then(DODGE),
         FLEURDELYS,
         cadenza.step(),
-        WINDCALLING_TUNE_CAST,
+        WINDCALLING_TUNE,
     ]
 }
 // fn rotation_s3() -> Vec<Word> {
 //     rotation![
 //         SWAP_IN, BA1,
 //         HARMONIC_ALLEGRO, BA2, BA3, BA4.commit(0), JUMP, MA1, MA2, BA4,
-//         HARMONIC_ALLEGRO, QUADRUPLE_DOWNBEAT, HERON.insta().then(DODGE), FLEURDELYS, CADENZA, WINDCALLING_TUNE_CAST,
+//         HARMONIC_ALLEGRO, QUADRUPLE_DOWNBEAT, HERON.insta().then(DODGE), FLEURDELYS, CADENZA, WINDCALLING_TUNE,
 //         ROAMING_WITH_THE_WIND, BA3, BA4,
 //         HARMONIC_ALLEGRO, QUADRUPLE_DOWNBEAT, HARMONIC_ALLEGRO, HERON.insta().then(DODGE), FLEURDELYS, CADENZA,
-//         WINDCALLING_TUNE_CAST,
+//         WINDCALLING_TUNE,
 //     ]
 // }
 pub static CIACCONA: Loadout = Loadout {

@@ -1,5 +1,4 @@
 use super::phrolova::is_hecate;
-use crate::buffs;
 use crate::buffs::B1607;
 use crate::echoes::jinzhou::{
     FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, NM_CROWNLESS, REJUVENATING_GLOW,
@@ -165,14 +164,6 @@ static TIDAL_SURGE: Action = Action {
     ],
     ..KIT_ACTION
 };
-static GENTLE_TENTACLES: Action = Action {
-    name: named("Gentle Tentacles"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&CANTARELLA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..KIT_ACTION
-};
 
 static JOLT: Action = Action {
     name: named("Jolt"),
@@ -245,8 +236,6 @@ static ABYSSAL_REBIRTH: Effect = Effect {
     ..BUFF
 };
 static REBIRTH_ECHOES: Effect = Effect { rows: rows(&[passive(1607510004)]), ..BUFF };
-
-static CANTARELLA_OUTRO: Effect = Effect { name: "Cantarella: Outro", ..buffs!(B1607, 2002202911, 2002202912) };
 
 const SKILLS: Trigger = Trigger::Action(&[
     &GRACEFUL_STEP,

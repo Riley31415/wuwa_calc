@@ -386,10 +386,6 @@ static STARLUME: Effect = Effect {
     ..BUFF
 };
 static SILENT_PROTECTION: Action = Action {
-    name: named("Silent Protection"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         on_cast: Some(|f| {
             let buff = if f.is_held(&MODE_BURST) { &SILENT_PROTECTION_BURST } else { &SILENT_PROTECTION_RUPTURE };
@@ -401,7 +397,7 @@ static SILENT_PROTECTION: Action = Action {
         }),
         ..BUFF
     },
-    ..AEMEATH_ACTION
+    ..presses::SILENT_PROTECTION
 };
 static SILENT_PROTECTION_RAISED: Effect = Effect {
     name: "Aemeath: Outro (inflicted)",

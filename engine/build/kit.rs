@@ -167,6 +167,12 @@ impl Kit {
     fn field(&self, of: &Item, name: &str) -> Option<Vec<TokenTree>> {
         of.field(name).or_else(|| self.field(self.item(&of.base()?)?, name))
     }
+    // Whether it has an Outro by hand, but for one that only picks another press.
+    pub fn has_outro(&self) -> bool {
+        let is_one = |item: &&Item| self.field(item, "cast").is_some_and(|cast| text(&cast) == "Cast::Outro");
+        let mut outros = self.items.iter().filter(|item| item.kind == "Action").filter(is_one);
+        outros.any(|item| self.field(item, "resolve").is_none())
+    }
     // The presses of the kit by the keys of what they play, but for forms on another button.
     pub fn plays(&self) -> Vec<(String, &str)> {
         self.played(false, false)

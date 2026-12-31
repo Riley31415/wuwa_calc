@@ -18,14 +18,6 @@ static FREEZING_THORNS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&THORN), own(&CLARITY)], ..CHANGE }], ..BUFF },
     ..presses::FREEZING_THORNS
 };
-static SILVERSNOW: Action = Action {
-    name: named("Silversnow"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&SANHUA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 static ETERNAL_FROST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&PRISM), own(&CLARITY)], ..CHANGE }], ..BUFF },
     ..presses::ETERNAL_FROST
@@ -111,8 +103,6 @@ static GLACIER: Effect = Effect {
     duration: F1102.lasts(1102030001),
     ..BUFF
 };
-
-static SANHUA_OUTRO: Effect = Effect { name: "Sanhua: Outro", ..B1102.buff(2002200611) };
 
 static AVALANCHE: Effect = Effect { name: "Inherent: Avalanche", when: BURSTS, ..B1102.buff(1102952002) };
 static INHERENT_2: Effect = Effect {

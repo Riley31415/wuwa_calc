@@ -295,7 +295,13 @@ fn what_an_outro_shoots_at_the_handoff_is_the_leavers_and_waits_for_the_next_int
         let Ok(run) = (Fights { traced: true, ..Fights::default() }).run(&any_listed(&mut dice)) else { continue };
         let rows = &run.traced.as_ref().unwrap().rows;
         for (nth, outro) in rows.iter().enumerate().filter(|(_, row)| row.press.cast == Cast::Outro) {
-            let mut laid = outro.press.action.effect.at_cast.iter().filter(|change| change.at == HANDOFF);
+            let mut laid = outro
+                .press
+                .action
+                .effect
+                .at_cast
+                .iter()
+                .filter(|change| change.at == HANDOFF && !change.plays.is_empty());
             let Some(shoots) = laid.next().map(|change| change.plays[0]) else { continue };
             let Some(intro) = rows[nth..].iter().find(|row| row.press.cast == Cast::Intro) else { continue };
             let hits = rows[nth + 1..].iter().find(|row| row.press.is(shoots)).unwrap();

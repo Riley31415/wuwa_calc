@@ -429,14 +429,8 @@ static WHERE_TRUST_LEADS_ME: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&DIVERGENT)], ..CHANGE }], ..BUFF },
     ..presses::WHERE_TRUST_LEADS_ME
 };
-static IN_THIS_VERY_MOMENT: Action = Action {
-    name: named("In This Very Moment"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1412, "1412402 AM_OUT")],
-    effect: Effect { on_cast: Some(|f| f.revoke(&SOLISKIN_ECHOES)), ..BUFF },
-    ..SIGRIKA_ACTION
-};
+static IN_THIS_VERY_MOMENT: Action =
+    Action { effect: Effect { on_cast: Some(|f| f.revoke(&SOLISKIN_ECHOES)), ..BUFF }, ..presses::IN_THIS_VERY_MOMENT };
 
 static BLESSING_OF_RUNES: Effect = Effect {
     name: "Sigrika: Blessing of Runes",

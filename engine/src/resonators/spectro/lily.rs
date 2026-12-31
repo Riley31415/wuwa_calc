@@ -166,13 +166,9 @@ static ETERNAL_BLOOM_FAIRYTALE_WITH_S3: Action = Action {
 const ETERNALS: Trigger = Trigger::Action(&[&ETERNAL_BLOOM_PHANTASM, &ETERNAL_BLOOM_FAIRYTALE]);
 
 static BLOOMING_FRAGRANCE: Action = Action {
-    name: named("Blooming Fragrance"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         at_cast: &[
-            Change { gives: &[team(&LILY_OUTRO)], ..CHANGE },
+            Change { gives: &[qte_team(&LILY_OUTRO)], ..CHANGE },
             Change {
                 when: Trigger::All(&[Trigger::Held(&SILLAGE), Trigger::Not(&Trigger::Held(&SILVERED_SPENT))]),
                 gives: &[team(&SILVERED_DREAM), team(&SILVERED_SPENT)],
@@ -181,7 +177,7 @@ static BLOOMING_FRAGRANCE: Action = Action {
         ],
         ..BUFF
     },
-    ..ACTION
+    ..presses::BLOOMING_FRAGRANCE
 };
 static LILY_OUTRO: Effect = Effect { name: "Lily: Outro", ..B1512.buff(2002205502) };
 

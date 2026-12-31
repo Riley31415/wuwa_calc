@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1608;
 use crate::echoes::jinzhou::HAVOC_ECLIPSE;
 use crate::echoes::mainstats::{Main, main_options};
@@ -179,20 +178,15 @@ static SUITE_OF_IMMORTALITY: Action = Action {
     ..presses::SUITE_OF_IMMORTALITY
 };
 static UNFINISHED_PIECE: Action = Action {
-    name: named("Unfinished Piece"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
-        at_cast: &[Change { gives: &[qte(&PHROLOVA_OUTRO)], ..CHANGE }],
         on_cast: Some(|f| {
             if f.is_held(&MAESTRO) {
                 queue_enhanced(f, 2, true);
             }
         }),
-        ..BUFF
+        ..presses::UNFINISHED_PIECE.effect
     },
-    ..KIT_ACTION
+    ..presses::UNFINISHED_PIECE
 };
 
 const HECATE_MOVE: Action = Action {
@@ -505,7 +499,6 @@ static INHERENT_2: Effect = Effect {
     at_start: &[Change { gives: &[own(&AFTERSOUND).n(10)], ..CHANGE }],
     ..PIECE
 };
-static PHROLOVA_OUTRO: Effect = Effect { name: "Phrolova: Outro", ..buffs!(B1608, 2002203311, 2002203312) };
 
 const APPARITION_HIT: Hit = play(M1608, "damage 1608004020").hits[0];
 static APPARITION: Action = Action {

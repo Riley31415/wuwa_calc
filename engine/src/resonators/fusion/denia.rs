@@ -259,18 +259,14 @@ static KNOCK_KNOCK: Action = Action {
     ..presses::KNOCK_KNOCK
 };
 static UNFINISHED_LIES: Action = Action {
-    name: named("Unfinished Lies"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         at_cast: &[
-            Change { when: IN_BURST, gives: &[team(&UNFINISHED_LIES_BURST)], ..CHANGE },
+            Change { when: IN_BURST, gives: &[qte_team(&UNFINISHED_LIES_BURST)], ..CHANGE },
             Change { when: Trigger::Not(&IN_BURST), gives: &[qte(&UNFINISHED_LIES_STRAIN)], ..CHANGE },
         ],
         ..BUFF
     },
-    ..DENIA_ACTION
+    ..presses::UNFINISHED_LIES
 };
 
 const IN_BURST: Trigger = Trigger::Held(&MODE_BURST);

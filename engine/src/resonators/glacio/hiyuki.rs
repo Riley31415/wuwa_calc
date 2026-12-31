@@ -181,7 +181,7 @@ static BLADE_LIBERATION_1108131: Action = Action {
 };
 
 const FROSTEDGE_HIT: Bullet = Bullet { at: At::Hit(1), ..LAYS_CHAFE };
-const SPENDS_BLESSING: Effect = Effect { at_cast: &[Change { takes: &[team(&SNOWLIGHT_BLESSING)], ..CHANGE }], ..BUFF };
+const SPENDS_BLESSING: Effect = Effect { at_cast: &[Change { takes: &[team(&HIYUKI_OUTRO)], ..CHANGE }], ..BUFF };
 static INTRO: Action =
     Action { name: noted("Present Self"), bullets: &[FROSTEDGE_HIT], effect: SPENDS_BLESSING, ..presses::FROSTEDGE };
 static FORECLAIMED_INTRO: Action = Action {
@@ -189,14 +189,6 @@ static FORECLAIMED_INTRO: Action = Action {
     bullets: &[FROSTEDGE_HIT],
     effect: SPENDS_BLESSING,
     ..presses::FROSTEDGE_1108202
-};
-static OUTRO_SKILL: Action = Action {
-    name: named("Snowlight Blessing"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte_team(&SNOWLIGHT_BLESSING)], ..CHANGE }], ..BUFF },
-    ..ACTION
 };
 
 const IAI_HIT: Bullet = Bullet {
@@ -356,7 +348,7 @@ static SNOW_RUST: Effect = Effect {
 fn snow_rust(slots: i32) -> u32 {
     slots.count_ones().min(3)
 }
-static SNOWLIGHT_BLESSING: Effect = Effect {
+static HIYUKI_OUTRO: Effect = Effect {
     name: "Hiyuki: Outro",
     when: Trigger::All(&[Trigger::Not(&Trigger::Held(&HIYUKI_RESONATOR.effect)), Trigger::Enemy(&GLACIO_BITE)]),
     ..B1108.buff(2002204703)
@@ -531,11 +523,11 @@ pub static HIYUKI: Loadout = Loadout {
         vec![
             [
                 [rotation![SWAP_IN_OPENER], swap_in.clone(), visit.clone()].concat(),
-                rotation![BLADE_LIBERATION, OUTRO_SKILL, INTRO.first_intro()],
+                rotation![BLADE_LIBERATION, SNOWLIGHT_BLESSING, INTRO.first_intro()],
                 visit,
-                rotation![BLADE_LIBERATION, PRESENT_SELF_SKILL.insta(), OUTRO_SKILL, SWAP_IN],
+                rotation![BLADE_LIBERATION, PRESENT_SELF_SKILL.insta(), SNOWLIGHT_BLESSING, SWAP_IN],
                 [swap_in, rotation![INTRO], last].concat(),
-                rotation![BLADE_LIBERATION_HOLD, PRESENT_SELF_SKILL.insta(), OUTRO_SKILL],
+                rotation![BLADE_LIBERATION_HOLD, PRESENT_SELF_SKILL.insta(), SNOWLIGHT_BLESSING],
             ]
             .concat(),
         ]

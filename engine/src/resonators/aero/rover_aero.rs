@@ -74,13 +74,6 @@ static UNBOUND_FLOW2_SWAP_WITH_S6: Action = form_on(&UNBOUND_FLOW2_WITH_S6, Inpu
 static OMEGA_STORM: Action = Action { bullets: &[Bullet { at: At::Frame(151), ..HEAL_MARK }], ..presses::OMEGA_STORM };
 static CLOUDBURST_DANCE1: Action = Action { bullets: &[HEAL_MARK], ..presses::CLOUDBURST_DANCE1 };
 static CLOUDBURST_DANCE2: Action = Action { bullets: &[HEAL_MARK], ..presses::CLOUDBURST_DANCE2 };
-static STORMS_ECHO: Action = Action {
-    name: named("Storm's Echo"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    effect: Effect { at_cast: &[Change { gives: &[team(&AEOLIAN_REALM)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 static TUNE_BREAK: Action = Action { timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 
 static INHERENT_2: Effect = pieces::INHERENT_2;

@@ -120,20 +120,16 @@ static SPRINGS_BIRTH: Effect = Effect {
 };
 
 static RIPPLING_WATERS: Action = Action {
-    name: named("Rippling Waters"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     empties: &[Forte2],
     effect: Effect {
         at_cast: &[Change {
             takes: &[team(&TRANSCENDENT_DANCE)],
-            gives: &[team(&SUISUI_OUTRO), team(&ROAMING_TRANSCENDENT), team(&TRANSCENDENT_DANCE)],
+            gives: &[qte_team(&SUISUI_OUTRO), team(&ROAMING_TRANSCENDENT), team(&TRANSCENDENT_DANCE)],
             ..CHANGE
         }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::RIPPLING_WATERS
 };
 static SUISUI_OUTRO: Effect = Effect { name: "Suisui: Outro", ..B1110.buff(2002204902) };
 

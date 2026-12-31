@@ -7,6 +7,7 @@ use super::kit::{Join, Kit};
 use super::pairs;
 
 // What the data has of a resonator's sequences and inherents, by the files of `data/`.
+#[derive(Clone, Copy)]
 pub struct Data<'a> {
     pub id: &'a str,
     // The resonator's as its kit calls it.
@@ -20,6 +21,7 @@ pub struct Data<'a> {
     pub inputs: &'a Value,
 }
 // A press that is there, by a skill it is, with the plays that are its own or shot beside it.
+#[derive(Clone)]
 pub struct There {
     pub skill: i64,
     pub name: String,
@@ -37,6 +39,22 @@ pub struct Piece {
     pub left: Vec<String>,
 }
 
+// What an Outro casts and shoots, by the plays of it.
+pub struct Outro {
+    pub handle: String,
+    name: String,
+    montage: Option<String>,
+    // Each bullet's play, and the press that is its hits.
+    hits: Vec<(String, String)>,
+    unsaid: Vec<String>,
+}
+// A press as an item of `presses`.
+pub struct Press {
+    pub handle: String,
+    pub code: String,
+    pub unsaid: Vec<String>,
+}
+
 pub const NODES: [(&str, &str); 8] = [
     ("S1", "S1"),
     ("S2", "S2"),
@@ -50,6 +68,8 @@ pub const NODES: [(&str, &str); 8] = [
 // What a fight always is, and what it never is.
 const IN_FIGHT: i64 = 1996802261;
 const ALWAYS: [&str; 1] = ["行为状态.逻辑状态.进入战斗"];
+// What an Intro has as it takes over from the Outro before it.
+const TAKES_OVER: &str = "功能.功能制作.QTE.连携技能触发效果";
 const NEVER: [&str; 3] = ["行为状态.逻辑状态.濒死", "行为状态.位置状态.水中", "功能.逻辑状态标识.无敌"];
 
 // What nothing here is ever short of: what she takes and withstands.
@@ -252,6 +272,15 @@ pub fn strays(of: &Data, kit: &Kit) -> Vec<String> {
     strays.map(|(part, rows)| format!("{} {part} {}", of.name, rows.join(", "))).collect()
 }
 
+impl Outro {
+    pub fn there(&self) -> impl Iterator<Item = There> {
+        let skill = |key: &String| key.split(' ').next().unwrap().parse().unwrap_or(0);
+        let cast = self.montage.iter().map(move |key| (skill(key), &self.handle, key));
+        let hits = self.hits.iter().map(|(key, name)| (0, name, key));
+        cast.chain(hits).map(|(skill, name, key)| There { skill, name: name.clone(), plays: vec![key.clone()] })
+    }
+}
+
 pub struct Maker<'a> {
     of: Data<'a>,
     kit: &'a Kit,
@@ -274,6 +303,8 @@ pub struct Maker<'a> {
     awaited: BTreeMap<i64, String>,
     // A buff of a piece's, and another row that takes it.
     takers: Vec<(i64, i64)>,
+    // The bullets of the Outro, by the presses that are their hits.
+    shots: Vec<(String, String)>,
 }
 // By the table and the row of each, the rows it is held by and those it gives.
 type Answers = BTreeMap<(&'static str, i64), (Vec<i64>, Vec<i64>)>;
@@ -319,12 +350,16 @@ enum Holder {
     Enemy,
     Actor,
     Next,
+    // Whoever takes over, as their Intro's QTE lands.
+    Qte,
 }
 impl Holder {
     fn word(self, is_teams: bool) -> &'static str {
         match self {
             Holder::Enemy => "enemy",
             Holder::Next => "next",
+            Holder::Qte if is_teams => "qte_team",
+            Holder::Qte => "qte",
             Holder::Actor if !is_teams => "actor",
             Holder::Own if !is_teams => "own",
             _ => "team",
@@ -397,17 +432,183 @@ impl<'a> Maker<'a> {
             rated: BTreeSet::new(),
             awaited: BTreeMap::new(),
             takers: Vec::new(),
+            shots: Vec::new(),
         }
     }
-    pub fn made(mut self) -> Vec<Piece> {
+    // The Outro that is made for a kit which has none of its own, or builds on it.
+    pub fn its_outro(&self) -> Option<Outro> {
+        let (of, kit) = (&self.of, self.kit);
+        let node = &of.nodes["outro"];
+        let name = node["name"].as_str()?.to_string();
+        let word = |part: &str| part.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
+        let words = name.split([' ', '-']).map(word).filter(|word| !word.is_empty());
+        let handle = words.collect::<Vec<_>>().join("_");
+        let is_built = kit.built_on().any(|(built, _)| built == handle);
+        if !is_built && (kit.has(&handle) || kit.has_outro()) {
+            return None;
+        }
+        let is_hit = |key: &str| of.plays[key]["hits"].as_array().is_some_and(|hits| !hits.is_empty());
+        let mut rows: Vec<i64> =
+            ids(&node["rows"]).into_iter().map(|(id, _)| id).filter(|id| !self.is_a_nodes(*id)).collect();
+        let (mut at, mut hits) = (0, Vec::new());
+        while at < rows.len() {
+            let row = &of.buffs[rows[at].to_string()];
+            for played in row["plays"].as_array().into_iter().flatten() {
+                let key = play_key(played);
+                if is_hit(&key) && hits.iter().all(|(of, _)| *of != key) {
+                    let nth = if hits.is_empty() { String::new() } else { format!("_{}", hits.len() + 1) };
+                    hits.push((key, format!("{handle}_HITS{nth}")));
+                }
+            }
+            let given = ["runsOut", "gives"].iter().flat_map(|field| ids(&row[*field])).map(|(id, _)| id);
+            rows.extend(given.filter(|id| !rows.contains(id) && !self.is_a_nodes(*id)).collect::<Vec<_>>());
+            at += 1;
+        }
+        let is_cast = |play: &Value| play["castBy"].as_array().into_iter().flatten().any(|by| by["on"] == "outro");
+        let casts = pairs(of.plays).filter(|(key, play)| is_cast(play) && is_hit(key));
+        let (plain, forms): (Vec<_>, Vec<_>) = casts.partition(|(_, play)| play["when"].is_null());
+        let mut unsaid: Vec<String> = forms.iter().map(|(key, _)| format!("its form {key}")).collect();
+        unsaid.extend((plain.len() > 1).then(|| "which of its montages it plays".into()));
+        let montage = plain.first().map(|(key, _)| key.to_string());
+        Some(Outro { handle, name, montage, hits, unsaid })
+    }
+    pub fn made(mut self, outro: Option<Outro>) -> (Vec<Piece>, Vec<Press>) {
         for (part, name) in NODES {
             if self.of.nodes.get(part).is_some() {
                 self.node(part, name);
             }
         }
-        self.out
+        let presses = outro.map(|outro| self.outro(outro)).unwrap_or_default();
+        (self.out, presses)
+    }
+    // The press of the Outro, with what it gives as the next Intro takes over and the hits it leaves behind.
+    fn outro(&mut self, of: Outro) -> Vec<Press> {
+        let Outro { handle, name, montage, hits, mut unsaid } = of;
+        self.shots = hits;
+        let node = Node { part: "outro", name: "OUTRO", family: &[] };
+        let (mut handed, mut cast) = (Vec::new(), Vec::new());
+        for (id, _) in ids(&self.of.nodes["outro"]["rows"]) {
+            let row = &self.of.buffs[id.to_string()];
+            if self.is_idle(id) {
+                self.leave(id, "nothing goes by it");
+                continue;
+            }
+            if self.is_a_nodes(id) {
+                self.leave(id, "its node's to give");
+                continue;
+            }
+            let is_handed = row["ends"].as_array().is_some_and(|ends| {
+                ends.len() == 1
+                    && ends[0]["all"].as_array().is_some_and(|all| all.len() == 1 && tag_of(&all[0]) == TAKES_OVER)
+            });
+            if !is_handed {
+                let gives = serde_json::json!({ "gives": [id] });
+                self.act(id, &gives, Holder::Own, Holder::Own, &[], &node, 4, &mut cast, &mut unsaid);
+                continue;
+            }
+            let Some(asks) = self.needs(id, Holder::Own, &node, &mut unsaid) else { continue };
+            for (field, value) in pairs(row) {
+                let is_known = matches!(field.as_str(), "ends" | "runsOut" | "needs" | "seconds" | "gives")
+                    || field == "stats" && paid(row).is_empty()
+                    || field == "cutShort" && row["runsOut"] == *value;
+                if !is_known {
+                    unsaid.push(format!("{id} `{field}`"));
+                }
+            }
+            for (field, on, acts) in [("gives", Holder::Own, &mut cast), ("runsOut", Holder::Qte, &mut handed)] {
+                // By what of the giver's would end each at once.
+                let mut gifts: BTreeMap<Vec<String>, Vec<Value>> = BTreeMap::new();
+                for gift in row[field].as_array().into_iter().flatten() {
+                    let (given, _) = ids(&Value::Array(vec![gift.clone()]))[0];
+                    if self.is_a_nodes(given) {
+                        self.leave(given, "its node's to give");
+                        continue;
+                    }
+                    if let Some(stays) = self.stays(given, &node, &mut unsaid) {
+                        gifts.entry(stays).or_default().push(gift.clone());
+                    }
+                }
+                for (stays, gives) in gifts {
+                    let gives = serde_json::json!({ "gives": gives });
+                    let asks = [&asks[..], &stays].concat();
+                    self.act(id, &gives, on, Holder::Own, &asks, &node, 4, acts, &mut unsaid);
+                }
+            }
+        }
+        let (mut changes, mut later) = (Vec::new(), Vec::new());
+        let given: Vec<String> =
+            handed.iter().flat_map(|act: &Act| act.gives.iter().map(|gift| held_by(gift).into())).collect();
+        for mut act in handed {
+            // What is given again is renewed.
+            act.takes.retain(|taken| !given.iter().any(|of| of == held_by(taken)));
+            if !act.gains.is_empty() {
+                unsaid.push(format!("who gains {}", act.gains.join(", ")));
+            }
+            // No change takes from who comes in.
+            act.takes.retain(|taken| {
+                let is_said = !taken.starts_with("qte(");
+                if !is_said {
+                    unsaid.push(format!("who comes in loses {}", held_by(taken)));
+                }
+                is_said
+            });
+            // Whoever leaves takes it off the team by then.
+            act.takes.iter_mut().for_each(|taken| *taken = taken.replace("qte_team(", "team("));
+            for of in [&mut act.gives, &mut act.asks] {
+                let mut known = BTreeSet::new();
+                of.retain(|one| known.insert(one.clone()));
+            }
+            let gives = Act { asks: act.asks.clone(), gives: std::mem::take(&mut act.gives), ..Act::default() };
+            for (at, act, to) in [("", gives, &mut changes), ("at: HANDOFF, ", act, &mut later)] {
+                if !act.is_empty() {
+                    to.push(act.code(&[]).replacen(WHEN_ENDS, &format!(", {at}"), 1));
+                }
+            }
+        }
+        changes.extend(cast.iter().map(|act| act.code(&[]).replacen(WHEN_ENDS, ", ", 1)));
+        changes.extend(later);
+        let mut told = BTreeSet::new();
+        unsaid.retain(|why| told.insert(why.clone()));
+        let base = self.kit.base.as_ref().map_or("..ACTION".into(), |base| format!("..super::{base}"));
+        let mut code = format!("name: named({name:?}), input: Input::SwapOut, cast: Cast::Outro, ");
+        if let Some(key) = montage {
+            write!(code, "plays: &[play(M{}, {key:?})], ", self.of.id).unwrap();
+        }
+        if !changes.is_empty() {
+            write!(code, "effect: Effect {{ at_cast: &[{}], ..BUFF }}, ", changes.join(", ")).unwrap();
+        }
+        let hits = std::mem::take(&mut self.shots).into_iter().map(|(key, handle)| {
+            let code = format!("name: named({name:?}), plays: &[play(M{}, {key:?}).apart()], {base}", self.of.id);
+            Press { handle, code, unsaid: Vec::new() }
+        });
+        [Press { handle, code: code + &base, unsaid }].into_iter().chain(hits).collect()
+    }
+    // Whether a row is given only with one of a sequence's or an inherent's: the piece of that one says it.
+    fn is_a_nodes(&self, id: i64) -> bool {
+        let row = &self.of.buffs[id.to_string()];
+        NODES.iter().any(|(part, _)| self.is_only_with(row, "needs", &family(self.of.nodes, part, self.of.buffs)))
+    }
+    // What the giver of a row has to be in for it not to end at once: `None` where it always would.
+    fn stays(&mut self, id: i64, node: &Node, unsaid: &mut Vec<String>) -> Option<Vec<String>> {
+        let row = &self.of.buffs[id.to_string()];
+        let mut out = Vec::new();
+        for clause in row["ends"].as_array().into_iter().flatten().filter(|clause| clause["of"] == "giver") {
+            match self.clause(id, "ends", clause, Holder::Own, node, unsaid) {
+                Some(asks) if asks.is_empty() => return None,
+                Some(asks) => {
+                    let all = all_of(asks);
+                    let turned = all.strip_prefix("Trigger::Not(&").and_then(|of| of.strip_suffix(')'));
+                    out.push(turned.map_or_else(|| format!("Trigger::Not(&{all})"), String::from));
+                }
+                None => (),
+            }
+        }
+        Some(out)
     }
     fn title(&self, part: &str) -> String {
+        if part == "outro" {
+            return format!("{}: Outro", self.of.name);
+        }
         let name = self.of.nodes[part]["name"].as_str().unwrap_or_default();
         if part.starts_with('S') { format!("{} {part}: {name}", self.of.name) } else { format!("Inherent: {name}") }
     }
@@ -1504,6 +1705,8 @@ impl<'a> Maker<'a> {
             Some("attacker") => doer,
             Some("team") => Holder::Team,
             Some("next" | "incoming") => Holder::Next,
+            // Where its hits go.
+            Some("aimed at") if on == Holder::Qte => on,
             _ => {
                 unsaid.push(format!("{id} `to` {}", row["to"]));
                 return;
@@ -1522,7 +1725,16 @@ impl<'a> Maker<'a> {
             }
         }
         for played in row["plays"].as_array().into_iter().flatten() {
-            let key = format!("{} {}", played[0].as_str().unwrap_or_default(), played[1]);
+            let key = play_key(played);
+            if on == Holder::Qte {
+                match self.shots.iter().find(|(of, _)| *of == key) {
+                    Some((_, press)) if self.kit.has(press) => own.plays.push(format!("&super::{press}")),
+                    Some((_, press)) => own.plays.push(format!("&{press}")),
+                    None => self.leave(format!("{id} plays {key}"), "no hit"),
+                }
+                self.write(format!("{id} plays"));
+                continue;
+            }
             let mut presses = self.kit.plays().into_iter().chain(self.kit.plays_apart());
             match presses.find(|(of, _)| *of == key) {
                 Some((_, press)) => {
@@ -1764,7 +1976,9 @@ impl<'a> Maker<'a> {
             let pays = row.as_object_mut()?.remove("stats")?;
             let is_plain = |(field, of): (&String, &Value)| match field.as_str() {
                 "seconds" | "stacks" | "expiresBy" | "lostOnSwap" | "team" | "works" | "needs" => true,
-                "ends" => of.as_array().into_iter().flatten().all(|clause| self.never_is(clause, family)),
+                "ends" => of.as_array().into_iter().flatten().all(|clause| {
+                    self.never_is(clause, family) || *clause == serde_json::json!({ "none": ["onField"] })
+                }),
                 _ => false,
             };
             (pays.as_array()?.len() == 1 && pairs(&row).all(is_plain)).then_some(row)
@@ -1781,7 +1995,8 @@ impl<'a> Maker<'a> {
             // The rest is `awake`'s.
             "works" => true,
             "needs" => self.is_settled(clause, family),
-            _ => row["lostOnSwap"] == true || self.never_is(clause, family),
+            // The rest of what ends it has no word.
+            _ => row["lostOnSwap"] == true && clause.get("of").is_none() || self.never_is(clause, family),
         };
         let open = |asked: &'static str| {
             let clauses = row[asked].as_array().into_iter().flatten().filter(move |clause| !is_said(asked, clause));
@@ -2214,6 +2429,13 @@ fn convert(of: &Value, is_teams: bool, when: &str) -> Option<String> {
         write!(code, ", when: {when}").unwrap();
     }
     Some(code + ", ..CONVERT }")
+}
+fn play_key(played: &Value) -> String {
+    format!("{} {}", played[0].as_str().unwrap_or_default(), played[1])
+}
+// What a gift gives, less who gets it and how many.
+fn held_by(gift: &str) -> &str {
+    gift.split_once("(&").and_then(|(_, of)| of.split_once(')')).map_or(gift, |(of, _)| of)
 }
 fn is_node(name: &str) -> bool {
     NODES.iter().any(|(_, node)| name.trim_start_matches("super::") == *node)

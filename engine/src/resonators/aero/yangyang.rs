@@ -1,4 +1,3 @@
-use crate::buffs::B1402;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -16,15 +15,6 @@ presses!(
 );
 pieces!(1402);
 
-static WHISPERING_BREEZE: Action = Action {
-    name: named("Whispering Breeze"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&YANGYANG_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-
 static ZEPHYR_DOMAIN: Action = Action { lacks: &[], casts: &[(Forte1, 1.0)], ..presses::ZEPHYR_DOMAIN };
 static WIND_SPIRALS: Action = Action { casts: &[(Energy, -10000.0)], ..presses::WIND_SPIRALS };
 
@@ -37,13 +27,6 @@ static INHERENT_1: Effect = Effect {
         }
     }),
     ..PIECE
-};
-static YANGYANG_OUTRO: Effect = Effect {
-    name: "Yangyang: Outro",
-    rows: rows(&[buff(2002200211)]),
-    duration: B1402.lasts(2002200211),
-    tick: Some(Tick { fire: Fire::Now(|f| f.gain(&[(Energy, 400.0)])), ..B1402.ticks(2002200211) }),
-    ..BUFF
 };
 
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };

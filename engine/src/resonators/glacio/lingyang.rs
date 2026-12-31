@@ -77,14 +77,6 @@ static LION_AWAKENS: Action = Action {
     effect: Effect { at_cast: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 40.0)], ..CHANGE }], ..BUFF },
     ..presses::LION_AWAKENS
 };
-static FROSTY_MARKS: Action = Action {
-    name: named("Frosty Marks"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    plays: &[play(M1104, "bullet 1104090001").apart()],
-    ..ACTION
-};
 
 const READIES_FURIOUS: Bullet = Bullet { at_hit: &[Change { gives: &[own(&FURIOUS_READY)], ..CHANGE }], ..BULLET };
 static BA3: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::BA3 };

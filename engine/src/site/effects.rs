@@ -145,6 +145,7 @@ impl<'a> Effects<'a> {
                 less(json!({
                     "plays": presses.collect::<Value>(),
                     "when": self.trigger(&change.when),
+                    "at": if change.at == HANDOFF { json!("handoff") } else { json!(change.at) },
                     "takes": stacks(self, change.takes),
                     "gives": stacks(self, change.gives),
                     "gains": change.gains.iter().map(|(kind, n)| json!([format!("{kind:?}"), number(*n)])).collect::<Value>(),

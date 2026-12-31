@@ -235,14 +235,7 @@ static SKYBOUND_FEATHER: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&HAVOC_BANE)], ..CHANGE }], ..BULLET }],
     ..presses::SKYBOUND_FEATHER
 };
-static AS_THE_WIND_WILLS: Action = Action {
-    name: named("As the Wind Wills"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1610, "bullet 161020401").apart()],
-    effect: Effect { at_cast: &[Change { gives: &[team(&TONAL_SWITCH)], ..CHANGE }], ..BUFF },
-    ..XUANLING_ACTION
-};
+static AS_THE_WIND_WILLS: Action = presses::AS_THE_WIND_WILLS;
 static BREAK: Action = tune_break(90, 70, SWORD_BREAK);
 
 const OATH_ACTIONS: Trigger = Trigger::Action(&[

@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1302;
 use crate::cooldowns::K1302;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, NM_TEMPEST_MEPHIS, NM_TEMPEST_MEPHIS_MAINSLOT};
@@ -66,13 +65,6 @@ static FURIOUS_THUNDER: Action = Action {
 };
 
 static RAGING_STORM: Action = Action { casts: &[(Energy, 800.0)], ..presses::RAGING_STORM };
-static STRATEGIST: Action = Action {
-    name: named("Strategist"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    effect: Effect { at_cast: &[Change { gives: &[qte(&YINLIN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 
 static SINNERS_MARK: Effect = Effect {
     name: "Yinlin: Sinner's Mark",
@@ -139,8 +131,6 @@ static INHERENT_2: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&LIGHTNING_EXECUTION]), gives: &[own(&FOCUSED_EXECUTION)], ..CHANGE }],
     ..PIECE
 };
-
-static YINLIN_OUTRO: Effect = Effect { name: "Yinlin: Outro", ..buffs!(B1302, 2002201711, 2002201712) };
 
 static S2: Effect = Effect {
     name: "Yinlin S2: Ensnarled by Rapport",

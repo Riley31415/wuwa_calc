@@ -105,14 +105,14 @@ static QUESTION_THE_TOMBS: Action = Action {
     },
     ..presses::QUESTION_THE_TOMBS
 };
-static RISING_FORTUNE: Action = Action {
-    name: named("Rising Fortune and Ebbing Evil"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    plays: &[play(M1212, "damage 1212201001").apart()],
+
+static RISING_FORTUNE_AND_EBBING_EVIL: Action = Action {
     empties: &[Forte2],
-    ..ACTION
+    effect: Effect {
+        at_cast: &[Change { at: HANDOFF, plays: &[&RISING_FORTUNE_AND_EBBING_EVIL_HITS], ..CHANGE }],
+        ..BUFF
+    },
+    ..presses::RISING_FORTUNE_AND_EBBING_EVIL
 };
 
 fn burn_life(f: &mut Fight) {
@@ -251,7 +251,11 @@ static INHERENT_2: Effect = Effect {
     name: "Inherent: Trace the Vestige",
     rows: rows(&[buff(1212900102), buff(1212900104), buff(1212900814)]),
     at_start: &[Change { gives: &[team(&VESTIGE), team(&FIXATION), team(&GHOST_SHROUD).n(25)], ..CHANGE }],
-    at_cast: &[Change { when: Trigger::Action(&[&RISING_FORTUNE]), gives: &[team(&FIXATION)], ..CHANGE }],
+    at_cast: &[Change {
+        when: Trigger::Action(&[&RISING_FORTUNE_AND_EBBING_EVIL]),
+        gives: &[team(&FIXATION)],
+        ..CHANGE
+    }],
     ..PIECE
 };
 
@@ -395,7 +399,7 @@ pub static JINGRAN: Loadout = Loadout {
                 AFTERLIFES_GUIDE,
                 STARDOME_MEANDER,
                 MYRIAD_SNARE,
-                RISING_FORTUNE,
+                RISING_FORTUNE_AND_EBBING_EVIL,
             ]
         } else {
             rotation![
@@ -413,7 +417,7 @@ pub static JINGRAN: Loadout = Loadout {
                 NETHERWORLD_TRAVERSE,
                 SOUL_RAID,
                 MYRIAD_SNARE,
-                RISING_FORTUNE,
+                RISING_FORTUNE_AND_EBBING_EVIL,
             ]
         }]
     },

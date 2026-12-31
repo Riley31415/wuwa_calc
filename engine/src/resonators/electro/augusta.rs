@@ -118,14 +118,6 @@ static SPINSLASH_RAGE: Action = Action { plays: &[SPINSLASH_RAGE_PLAY.apart()], 
 const UPPERCUT_RAGE_PLAY: Play =
     Play { hits: &[UPPERCUT_S6_PLAY.hits[2], UPPERCUT_S6_PLAY.hits[3]], ..UPPERCUT_S6_PLAY };
 static UPPERCUT_RAGE: Action = Action { plays: &[UPPERCUT_RAGE_PLAY.apart()], ..THUNDER_RAGE };
-static BATTLESONG: Action = Action {
-    name: named("Battlesong of the Unyielding"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&AUGUSTA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 
 static CROWN_OF_WILLS: Effect = Effect {
     name: "Augusta: Crown of Wills",
@@ -295,7 +287,7 @@ pub static AUGUSTA: Loadout = Loadout {
                 STEELCLASH_HA,
             ];
             let sunlight = rotation![LEAP, UNDYING_SUNLIGHT_PLUNGE, SUBLIME_IS_THE_SUN];
-            let (intro, outro) = (rotation![STRIDE_OF_GOLDENFLARE], rotation![BATTLESONG]);
+            let (intro, outro) = (rotation![STRIDE_OF_GOLDENFLARE], rotation![BATTLESONG_OF_THE_UNYIELDING]);
             [intro, echo, opening, strike, sunlight, last, outro].concat()
         };
         vec![

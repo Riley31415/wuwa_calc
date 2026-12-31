@@ -92,7 +92,12 @@ edited by hand. Two ways in:
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens
-- not made: Outros, Tune Breaks, dodges, and what no input gives (a field's hits)
+- an Outro is made with the pieces, as it is made of buff rows (`Maker::outro` in `build/pieces.rs`): a row its node names ends as the next Intro's
+  tag lands, and what it runs out into is what the Outro does. a row that is given goes to who comes in (`qte`), or to all where it is a `team`
+  row (`qte_team`). a bullet it shoots is a press of its own, `<handle>_HITS`, played at `HANDOFF`. a kit that adds to either builds on
+  `presses::<handle>`, and its own `<handle>_HITS` is the one that is played. a kit that writes an Outro of its own under another name gets none
+- what a row takes from who comes in is told, as no change can say it, and so is a montage of hers that a state picks
+- not made: Tune Breaks, dodges, and what no input gives (a field's hits)
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
 

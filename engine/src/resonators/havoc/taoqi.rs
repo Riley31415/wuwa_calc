@@ -56,14 +56,6 @@ static FORTIFIED_DEFENSE: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&ROCKSTEADY).n(3)], ..CHANGE }], ..BUFF },
     ..presses::FORTIFIED_DEFENSE
 };
-static IRON_WILL: Action = Action {
-    name: named("Iron Will"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&TAOQI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 
 fn shield_life(f: &Fight) -> Time {
     if f.is_held(&S3) { const { B1601.time(1601030022) } } else { const { B1601.time(1601030002) } }
@@ -92,7 +84,6 @@ fn convert_shields(f: &mut Fight) {
         f.revoke(&ROCKSTEADY);
     }
 }
-static TAOQI_OUTRO: Effect = Effect { name: "Taoqi: Outro", ..B1601.buff(2002200711) };
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Steadfast Protection",

@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1207;
 use crate::cooldowns::K1207;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
@@ -159,14 +158,6 @@ static NOWHERE_TO_RUN: Action = Action {
     },
     ..presses::NOWHERE_TO_RUN
 };
-static STAND_BY_ME_WARRIOR: Action = Action {
-    name: named("Stand by Me, Warrior"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&LUPA_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 
 fn fusion_count(f: &Fight) -> i32 {
     f.members.iter().filter(|m| m.resonator.element() == FUSION).count() as i32
@@ -220,7 +211,6 @@ static GLORY: Effect = Effect {
     }),
     ..BUFF
 };
-static LUPA_OUTRO: Effect = Effect { name: "Lupa: Outro", ..buffs!(B1207, 2002203111, 2002203112) };
 static WILDFIRE_BANNER: Effect = Effect {
     name: "Lupa: Wildfire Banner",
     rows: rows(&[buff(12071200102), buff(12071200103)]),

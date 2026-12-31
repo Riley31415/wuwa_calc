@@ -204,19 +204,15 @@ static REEL_IN_THE_BIG_ONE: Action = Action {
 
 static HIGH_NOON: Action = Action { effect: Effect { at_cast: HEAL, ..BUFF }, ..presses::HIGH_NOON };
 static JUSTICE_CALLS: Action = Action {
-    name: named("Justice Calls"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         at_cast: &[Change {
             takes: &[team(&MOBY_AID)],
-            gives: &[team(&JUSTICE_CALLS_TEAM), team(&MOBY_AID).n(8)],
+            gives: &[qte_team(&JUSTICE_CALLS_TEAM), team(&MOBY_AID).n(8)],
             ..CHANGE
         }],
         ..BUFF
     },
-    ..LUCIELLE_ACTION
+    ..presses::JUSTICE_CALLS
 };
 static MOBY_AID_SHOT: Action = Action {
     name: named("Outro - Moby Jr.'s Aid"),

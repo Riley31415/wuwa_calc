@@ -176,12 +176,8 @@ static DISCERNMENT: Action = Action {
     ..ACTION
 };
 static BINARY_BUTTERFLY: Action = Action {
-    name: named("Binary Butterfly"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[team(&SHOREKEEPER_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    effect: Effect { at_cast: &[Change { gives: &[qte_team(&SHOREKEEPER_OUTRO)], ..CHANGE }], ..BUFF },
+    ..presses::BINARY_BUTTERFLY
 };
 static SHOREKEEPER_OUTRO: Effect = Effect { name: "Shorekeeper: Outro", ..B1505.buff(2002202312) };
 

@@ -193,14 +193,6 @@ static JUQUE_PERDITION: Action = Action {
     plays: &[play(M1413, "bullet 1413019001").apart()],
     ..ACTION
 };
-static LINGERING_SONG: Action = Action {
-    name: named("Lingering Song"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    plays: &[play(M1413, "bullet 1413018001").apart()],
-    ..ACTION
-};
 static STRINGBLADE_BREAK: Action = tune_break(
     120,
     100,

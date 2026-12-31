@@ -1,5 +1,4 @@
 use crate::buffs::B1301;
-use crate::bullets::F1301;
 use crate::cooldowns::K1301;
 use crate::echoes::jinzhou::{NM_MEPHIS, NM_MEPHIS_MAINSLOT, VOID_THUNDER};
 use crate::echoes::mainstats::{Main, main_options};
@@ -173,22 +172,6 @@ static NECESSARY_MEANS_IF_READY: Action = Action {
     name: named("Necessary Means Resolver"),
     resolve: Some(|_, view| view.after.is_some_and(|p| p.is(&INTERRUPTED_INTRO)).then_some(&NECESSARY_MEANS)),
     ..ACTION
-};
-static SHADOWY_RAID: Action = Action {
-    name: named("Shadowy Raid"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&SHADOWY_RAID_HITS], ..CHANGE }], ..BUFF },
-    ..CALCHARO_ACTION
-};
-static SHADOWY_RAID_HITS: Action = Action {
-    name: named("Shadowy Raid"),
-    plays: &[
-        play(M1301, "bullet 1301600007").later(F1301.after(1301600005, 1301600007)),
-        play(M1301, "bullet 1301600008").later(F1301.after(1301600005, 1301600008)),
-    ],
-    ..CALCHARO_ACTION
 };
 
 static INHERENT_1: Effect = pieces::INHERENT_1;

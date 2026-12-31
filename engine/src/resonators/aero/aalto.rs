@@ -161,16 +161,6 @@ static MISTCLOAK_DASH: Action = Action { input_priority: 0, holds: &[&MIST], ..M
 static MISTCLOAK_GATE: Action =
     Action { input_priority: 1, holds: &[&GATE], form_of: Some(&MISTCLOAK_DASH), ..MISTCLOAK_DEF };
 
-static DISSOLVING_MIST: Action = Action {
-    name: named("Dissolving Mist"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&AALTO_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-static AALTO_OUTRO: Effect = Effect { name: "Aalto: Outro", ..B1403.buff(2002200911) };
-
 static PERFECT_PERFORMANCE_CD: Effect = Effect {
     name: "Inherent: Perfect Performance (cooldown)",
     duration: B1403.cooldown(1403907001),

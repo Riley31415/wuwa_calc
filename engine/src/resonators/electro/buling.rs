@@ -180,15 +180,11 @@ static SUMMON_AND_SMITE: Action = Action {
     ..presses::SUMMON_AND_SMITE_1307061
 };
 static EXORCISM_SPELL: Action = Action {
-    name: named("Exorcism Spell"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         at_cast: &[Change { gives: &[qte_team(&BULING_OUTRO), qte_team(&EXORCISM_HEALS).n(16)], ..CHANGE }],
         ..BUFF
     },
-    ..ACTION
+    ..presses::EXORCISM_SPELL
 };
 static EXORCISM_HEALS: Effect = Effect {
     rows: rows(&[buff(2002203704)]),

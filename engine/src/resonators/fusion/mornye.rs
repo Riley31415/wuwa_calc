@@ -159,14 +159,6 @@ static CONVERGENCE: Action = Action {
     effect: ENTERS_WIDE_FIELD,
     ..presses::CONVERGENCE
 };
-static RECURSION: Action = Action {
-    name: named("Recursion"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[team(&RECURSION_BUFF)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 static PARTICLE_JET: Action = Action {
     name: named("Particle Jet"),
     input: Input::None,
@@ -196,7 +188,6 @@ static HIGH_SYNTONY_FIELD: Effect = Effect {
     stats: &[B1209.line(1209200005), B1209.line(1209200008)],
     ..SYNTONY
 };
-static RECURSION_BUFF: Effect = Effect { name: "Mornye: Outro", ..B1209.buff(2002203902) };
 const PROTOCOL: Trigger = Trigger::Action(&[&CRITICAL_PROTOCOL]);
 static OBSERVATION_MARKER: Effect = Effect {
     name: "Mornye: Observation Marker",

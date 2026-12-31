@@ -166,10 +166,6 @@ const HANDS_A_STACK: &[Change] = &[
     },
 ];
 static LINGERING_SCENT: Action = Action {
-    name: named("Lingering Scent"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         on_cast: Some(|f| {
             for _ in 0..f.stacks_of(&BLOODBATHED_READY) {
@@ -188,7 +184,7 @@ static LINGERING_SCENT: Action = Action {
         ],
         ..BUFF
     },
-    ..ACTION
+    ..presses::LINGERING_SCENT
 };
 
 const BLOOM_OF_VORACITY: Action = Action {

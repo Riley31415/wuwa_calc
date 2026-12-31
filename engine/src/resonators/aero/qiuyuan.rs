@@ -95,23 +95,13 @@ static INKSPLASH_OF_MIND: Effect = Effect {
 
 const ON_FORTE: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
 
-static STRIKE_BEFORE_READY: Action = Action {
-    name: named("Strike Before Ready"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1411, "1411601 AM_EX_SkillQte")],
-    effect: Effect { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
+static STRIKE_BEFORE_READY: Action = presses::STRIKE_BEFORE_READY;
 static SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3: Action = Action {
     name: named("Sheath Fallen, New Shoots Revealed").note("S3"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
     plays: &[play(M1411, "1411601 AM_EX_SkillQte 0502f6de")],
     input_priority: 1,
     holds: &[&SHEATH_READY],
-    effect: Effect { at_cast: &[Change { gives: &[qte(&QIUYUAN_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    ..presses::STRIKE_BEFORE_READY
 };
 static INKSPLASH_EXIT: Action = Action {
     name: named("Forte - Inksplash of Mind").note("S6"),

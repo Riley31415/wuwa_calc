@@ -129,13 +129,6 @@ static DEMON_INTRO: Action = Action {
     form_of: Some(&HELLFLARE_OVERLOAD),
     ..presses::HELLFLARE_OVERLOAD
 };
-static ASHEN_PURSUIT: Action = Action {
-    name: named("Ashen Pursuit"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1208, "bullet 1208007003").apart()],
-    ..GALBRENA_ACTION
-};
 
 const DEMON_FORM: &[&Action] = &[
     &SERAPHIC_EXECUTION1,
@@ -198,7 +191,7 @@ static FATED_END: Effect = Effect {
     duration: B1208.lasts(1208003501),
     stats: &[B1208.line(1208003501)],
     per_stack: true,
-    when: Trigger::If(|f| fated_end_gap_of(f).is_some() || f.runs(&ASHEN_PURSUIT)),
+    when: Trigger::If(|f| fated_end_gap_of(f).is_some() || f.runs(&ASHEN_PURSUIT_HITS)),
     ..BUFF
 };
 static INHERENT_1: Effect = Effect {

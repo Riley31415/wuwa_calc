@@ -99,14 +99,6 @@ static PRISMATIC_OVERBLAST_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST)], ..CHANGE }], ..BUFF },
     ..presses::PRISMATIC_OVERBLAST
 };
-static LETS_HIT_THE_ROAD: Action = Action {
-    name: named("Let's Hit the Road!"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1509, "1509038 AM_SkillQte02")],
-    effect: Effect { at_cast: &[Change { gives: &[qte(&LYNAE_OUTRO)], ..CHANGE }], ..BUFF },
-    ..LYNAE_ACTION
-};
 static SPECTRAL_ANALYSIS: Action = Action {
     name: named("Spectral Analysis"),
     input: Input::None,

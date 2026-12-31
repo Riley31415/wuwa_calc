@@ -46,8 +46,6 @@ static ECHOING_ORCHESTRA: Action = Action {
     }],
     ..presses::ECHOING_ORCHESTRA
 };
-static INSTANT: Action =
-    Action { name: named("Instant"), input: Input::SwapOut, cast: Cast::Outro, end_skill: Some(0), ..ACTION };
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Reticence",

@@ -155,20 +155,12 @@ static THE_LAST_STAND: Action = Action {
     },
     ..presses::THE_LAST_STAND
 };
-static BEACON_FOR_THE_FUTURE: Action = Action {
-    name: named("Beacon For the Future"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
+
+static BEACON_FOR_THE_FUTURE_HITS: Action = Action {
     subtype: SPECTRO_FRAZZLE,
-    end_skill: Some(0),
-    plays: &[play(M1507, "bullet 150790103").apart()],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
-    effect: Effect {
-        apply: Some(|f, row| row.add(DamageReduce, -10.0 * f.enemy_stacks(&EMBER) as f64, ANY)),
-        at_cast: &[Change { gives: &[team(&BEACON)], ..CHANGE }],
-        ..BUFF
-    },
-    ..ZANI_ACTION
+    effect: Effect { apply: Some(|f, row| row.add(DamageReduce, -10.0 * f.enemy_stacks(&EMBER) as f64, ANY)), ..BUFF },
+    ..presses::BEACON_FOR_THE_FUTURE_HITS
 };
 
 static SUNBURST: Effect = Effect {

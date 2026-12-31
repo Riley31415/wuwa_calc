@@ -20,6 +20,7 @@ presses!(
     skill(71013402): never,
     skill(71012605): never,
 );
+pieces!(7101);
 
 static EXPLORATION: Effect = Effect { name: "Waybreaker: Exploration Mode", ..B7101.buff(71010047) };
 static ANNIHILATION: Effect = Effect {
@@ -201,15 +202,6 @@ static RESONANCE_BARRAGE: Action = Action {
     ..presses::RESONANCE_OVERRUN_LIBERATION
 };
 
-static ASSAULT_SURGE_BUFF: Effect = Effect { name: "Waybreaker: Outro - Assault Surge", ..B7101.buff(2002206302) };
-static ASSAULT_SURGE: Action = Action {
-    name: named("Assault Surge"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&ASSAULT_SURGE_BUFF)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 const SHOCK: Play = play(M7101, "71011117 AM_Mecha_Execute01");
 static FREQUENCY_SHOCK: Action = Action {
     blocks: Blocks {

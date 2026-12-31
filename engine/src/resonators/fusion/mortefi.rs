@@ -70,14 +70,6 @@ const MARCATOS: Trigger = Trigger::Action(&[
     &S1_MARCATO_LEFT,
     &FUNERARY_MARCATO,
 ]);
-static RAGE_TRANSPOSITION: Action = Action {
-    name: named("Rage Transposition"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[qte(&MORTEFI_OUTRO)], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
 
 static PASSIONATE_TAIL: Effect = Effect {
     name: "Mortefi: Passionate Variation",
@@ -124,8 +116,6 @@ static VIBRATO: Effect = Effect {
     ..B1204.buff(1204090002)
 };
 static INHERENT_2: Effect = pieces::INHERENT_2;
-
-static MORTEFI_OUTRO: Effect = Effect { name: "Mortefi: Outro", ..B1204.buff(2002200811) };
 
 static S1_GAP: Effect = Effect { rows: rows(&[buff(1204010002)]), duration: B1204.cooldown(1204010002), ..BUFF };
 static S1: Effect = Effect {

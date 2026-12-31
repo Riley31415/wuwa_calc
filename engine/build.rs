@@ -542,7 +542,7 @@ fn kits() {
     });
     // One by one: a piece that sleeps goes by the rows that the kits before it have named.
     for (nth, ((file, id, text), of)) in texts.iter().zip(all).enumerate() {
-        let Pressed { actions, mut named, mut there, buttons } = of;
+        let Pressed { mut actions, mut named, mut there, buttons } = of;
         let kit = read(text);
         NAMED.lock().unwrap().extend(kit.pieces.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
         let by_play = kit.plays().into_iter().chain(kit.plays_by_const()).filter_map(|(key, name)| {
@@ -557,15 +557,18 @@ fn kits() {
         let mut inherents = of(|name| matches!(name, "INHERENT_1" | "INHERENT_2"));
         let mut sequences = of(|name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
         let title = text.split_once("resonator!(").unwrap().1.split('"').nth(1).unwrap();
+        let is_counted = env::var("ALL_PIECES").is_ok() && Path::new(&format!("../data/nodes/{id}.json")).exists();
+        let to_count = is_counted.then(|| there.clone());
         if let Some(of) = &kit.pieces_of {
-            let (statics, others) = pieces(of, title, &kit, &there, Some(text));
+            let (statics, others, presses) = pieces(of, title, &kit, there, Some(text));
+            actions.extend(presses);
             let is_sequence = |name: &String| name.len() == 2;
             sequences.extend(statics.iter().filter(|name| is_sequence(name)).cloned());
             inherents.extend(statics.into_iter().filter(|name| !is_sequence(name) && name.len() == "INHERENT_1".len()));
             named.extend([others, vec![of.clone(), format!("B{of}"), format!("P{of}")]].concat());
         }
-        if env::var("ALL_PIECES").is_ok() && Path::new(&format!("../data/nodes/{id}.json")).exists() {
-            pieces(id, title, &kit, &there, None);
+        if let Some(there) = to_count {
+            pieces(id, title, &kit, there, None);
         }
         sequences.sort();
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
@@ -685,7 +688,14 @@ fn made(id: &str, kit: &Kit, caps: &Value, there: &mut Vec<There>) -> (Vec<Strin
 // What `pieces!` brings to a kit, `pieces/<id>.rs`: a static for each sequence, inherent and buff of theirs the data has whole,
 // a const for one the kit declares or that is not. It gives the statics' names, and those of what they name in the kit.
 // Without the kit's text they are all made, with none of the kit's own standing in, to be held against those.
-fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) -> (Vec<String>, Vec<String>) {
+// What it knows of the Outro goes behind the presses, whose statics are the last it gives.
+fn pieces(
+    id: &str,
+    name: &str,
+    kit: &Kit,
+    mut there: Vec<There>,
+    text: Option<&str>,
+) -> (Vec<String>, Vec<String>, Vec<String>) {
     let alone = text.is_none();
     let of = |folder: &str| {
         let file = format!("{folder}/{id}.json");
@@ -707,7 +717,10 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
     if !alone {
         STRAYS.lock().unwrap().extend(pieces::strays(&of, kit));
     }
-    let made = pieces::Maker::new(of, kit, there, alone).made();
+    let is_made = !alone && kit.made_of.is_some();
+    let outro = is_made.then(|| pieces::Maker::new(of, kit, &there, alone).its_outro()).flatten();
+    there.extend(outro.iter().flat_map(pieces::Outro::there));
+    let (made, presses) = pieces::Maker::new(of, kit, &there, alone).made(outro);
     // What something can hold: the rows of the others stand for nothing.
     let takes = |code: &str, name: &str| {
         code.match_indices(name)
@@ -717,6 +730,16 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
     for (_, node) in pieces::NODES {
         let is_there = !kit.has(node) || text.is_some_and(|text| takes(text, &format!("pieces::{node}")));
         held.extend(made.iter().filter(|piece| is_there && piece.name == node));
+    }
+    // What a press gives, but for one whose builders each give something else.
+    let is_given = |of: &&pieces::Press| {
+        let mut built = kit.built_on().filter(|(built, _)| *built == of.handle).peekable();
+        built.peek().is_none()
+            || text.is_some_and(|text| text.contains(&format!("presses::{}.effect", of.handle)))
+            || built.any(|(_, by)| !kit.writes(by, "effect"))
+    };
+    for of in presses.iter().filter(is_given) {
+        held.extend(made.iter().filter(|piece| takes(&of.code, &format!("&{}", piece.name))));
     }
     let mut next = 0;
     while let Some(&by) = held.get(next) {
@@ -753,9 +776,25 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
     };
     let to = PathBuf::from(env::var("OUT_DIR").unwrap()).join(folder);
     fs::create_dir_all(&to).unwrap();
-    let named = named_in(&out);
+    let mut named = named_in(&out);
     fs::write(to.join(format!("{id}.rs")), out).unwrap();
-    (statics, named)
+    let (mut out, mut actions) = (String::new(), Vec::new());
+    for pieces::Press { handle, code, unsaid } in presses {
+        let is_static = unsaid.is_empty() && !kit.built_on().any(|(built, _)| built == handle);
+        if !unsaid.is_empty() {
+            writeln!(out, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
+        }
+        writeln!(out, "pub {} {handle}: Action = Action {{ {code} }};", if is_static { "static" } else { "const" })
+            .unwrap();
+        actions.extend(is_static.then_some(handle));
+    }
+    if !out.is_empty() {
+        named.extend(named_in(&out));
+        let file =
+            PathBuf::from(env::var("OUT_DIR").unwrap()).join(format!("presses/{}.rs", kit.made_of.as_ref().unwrap()));
+        fs::write(&file, fs::read_to_string(&file).unwrap() + &out).unwrap();
+    }
+    (statics, named, actions)
 }
 // What the kits have in a sequence by their own word alone.
 static STRAYS: Mutex<Vec<String>> = Mutex::new(Vec::new());

@@ -174,19 +174,14 @@ static DODGED_FORWARD: Action = Action {
     bullets: &[CRYSTALS_ON_CAST],
     ..PERFECT
 };
-static CLOSING_REMARK: Action = Action {
-    name: named("Closing Remark"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    plays: &[play(M1107, "bullet 110708501").apart()],
-    end_skill: Some(0),
+static CLOSING_REMARK_HITS: Action = Action {
     bullets: &[Bullet {
         at: At::Frame(9),
         commit: Some(0),
         at_hit: &[Change { when: Trigger::Held(&S3), plays: &[&KALEIDOSCOPE_SPARKS], ..CHANGE }],
         ..NO_HIT
     }],
-    ..CARLOTTA_ACTION
+    ..presses::CLOSING_REMARK_HITS
 };
 static KALEIDOSCOPE_SPARKS: Action = Action {
     name: named("Outro - Kaleidoscope Sparks"),

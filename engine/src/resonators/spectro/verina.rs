@@ -145,18 +145,14 @@ static PHOTOSYNTHESIS_TICK_S6: Action = Action {
 static VERDANT_GROWTH: Action =
     Action { plays: &[play(M1503, "1503401 AM_SkillQte"), play(M1503, "1503402 AM_Skill03_End")], ..ACTION };
 static BLOSSOM: Action = Action {
-    name: named("Blossom"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
     effect: Effect {
         at_cast: &[
-            Change { gives: &[team(&VERINA_OUTRO), team(&BLOSSOM_HEALS).n(5)], ..CHANGE },
+            Change { gives: &[qte_team(&VERINA_OUTRO), qte_team(&BLOSSOM_HEALS).n(5)], ..CHANGE },
             Change { when: Trigger::Held(&S1), gives: &[own(&HEALS), team(&S1_HEALS).n(5)], ..CHANGE },
         ],
         ..BUFF
     },
-    ..ACTION
+    ..presses::BLOSSOM
 };
 static VERINA_OUTRO: Effect = Effect { name: "Verina: Blossom", ..B1503.buff(2002201011) };
 static BLOSSOM_HEALS: Effect = Effect {

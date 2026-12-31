@@ -40,15 +40,6 @@ static RENDING_LUNGE_READY: Effect = Effect {
 const MARK_SNARE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
 const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
-static LAW_ZERO: Action = Action {
-    name: named("Unraveling - Law Zero"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { gives: &[team(&RESONANT_THREAD_OF_CLOSURE)], ..CHANGE }], ..BUFF },
-    ..CHISA_ACTION
-};
-
 // Behind HA she lets go of the button for it.
 static HANGING_FINALITY: Action =
     Action { after: &[&HA, &SEVERED_FACET, &RENDING_LUNGE_MA], ..presses::HANGING_FINALITY };
@@ -451,8 +442,9 @@ pub static CHISA: Loadout = Loadout {
             MOMENT_OF_NIHILITY,
             SERRATED_LOOP,
         ];
-        let held = [burst.clone(), rotation![BLITZ2_HOLD, BLITZ3_HOLD, ERADICATION.insta(), LAW_ZERO]].concat();
-        let tapped = [burst, rotation![BLITZ2, BLITZ3, ERADICATION.insta(), LAW_ZERO]].concat();
+        let held =
+            [burst.clone(), rotation![BLITZ2_HOLD, BLITZ3_HOLD, ERADICATION.insta(), UNRAVELING_LAW_ZERO]].concat();
+        let tapped = [burst, rotation![BLITZ2, BLITZ3, ERADICATION.insta(), UNRAVELING_LAW_ZERO]].concat();
         let snips = rotation![EYE_OF_UNRAVELING, RENDING_LUNGE, DEATH_SNIP];
         let spread = [snips.clone(), rotation![DEATH_SNIP_SPREAD, SNIP_AFTER_SPREAD]].concat();
         let opener =

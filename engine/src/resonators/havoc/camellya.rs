@@ -145,18 +145,22 @@ const OUTRO_DEF: Action = Action {
     name: named("Twining"),
     input: Input::SwapOut,
     cast: Cast::Outro,
-    plays: &[play(M1603, "bullet 1603602000").apart()],
+    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&TWINING_HITS], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 static TWINING_OUTRO: Action = OUTRO_DEF;
 static TWINING_EPHEMERAL: Action = Action {
     name: named("Twining").note("Ephemeral"),
     input_priority: 1,
-    plays: &[play(M1603, "bullet 1603602001").apart()],
+    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&TWINING_EPHEMERAL_HITS], ..CHANGE }], ..BUFF },
     needs: CONCERTO_FILLED,
     holds: &[&TWINING],
     ..OUTRO_DEF
 };
+static TWINING_HITS: Action =
+    Action { name: named("Twining"), plays: &[play(M1603, "bullet 1603602000").apart()], ..ACTION };
+static TWINING_EPHEMERAL_HITS: Action =
+    Action { name: named("Twining").note("Ephemeral"), plays: &[play(M1603, "bullet 1603602001").apart()], ..ACTION };
 
 fn pistils_spent(f: &Fight) -> f64 {
     f.hit().map_or(0.0, |hit| -hit.gives[Forte1])
@@ -214,7 +218,7 @@ static S5: Effect = Effect {
     rows: rows(&[sequence(5)]),
     pays: &[
         Pay { when: ON_INTRO, stats: &[B1603.line(sequence(5))], ..PAY },
-        Pay { when: Trigger::Action(&[&TWINING_OUTRO, &TWINING_EPHEMERAL]), stats: &[(MulMv, 68.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&TWINING_HITS, &TWINING_EPHEMERAL_HITS]), stats: &[(MulMv, 68.0, ANY)], ..PAY },
     ],
     ..PIECE
 };

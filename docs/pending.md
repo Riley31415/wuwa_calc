@@ -153,7 +153,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 ## Toward the full export
 - a wait a player chooses belongs in the rotation: the kits that still wait through a press's own `waits` take
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
-- not generated yet: Tune Breaks, Outros and a field's hits. The data has them now (`castBy`), and the generator reads it for Intros alone
+- not generated yet: Tune Breaks and a field's hits. The data has them now (`castBy`)
+- Outros still by hand: Jiyan's, Xiangli Yao's, Encore's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's, Camellya's and Havoc Rover's. Encore's and
+  Havoc Rover's wait on the exporter: `actions/` has a hit too many of a bullet that fires in a row, the one due as its life ends (1203601005, 1604009009)
+- Hsin's two Outro rows (2002205301 and 2002205306) both run out into her hits, and the node does not say which is given when: the kit has them once
 - an Intro that goes on into another skill is whole by its first one alone (Verina's Verdant Growth), and Hsin's four ask a mode no row of hers
   gives (`QteType`, the tags of `双模式`): both are the kit's
 - the buff rows' own keys: amplifies are read. conversions (`converts`) and rows by level (`levels`) are still what a kit writes. a `Convert` wants
