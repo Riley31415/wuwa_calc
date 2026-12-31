@@ -157,13 +157,16 @@ of effects, one for each two and each three of what makes a team: every member's
 - then it plays what may come within `MARGIN` of the best known at any price, an eighth of those at a time (`BATCH`),
   the most hopeful first, and works the effects out again after each. what is left is forecast to lose everywhere, and
   is not played
-- a three that was in few teams so far gets the benefit of the doubt (`DOUBT`): two nodes, or a node and a rotation, can
-  be worth 30% more together, and no pair of them shows it
+- a three that was in few fights so far gets the benefit of the doubt (`DOUBT`): two nodes, or a node and a rotation, can
+  be worth 30% more together, and no pair of them shows it. by fights, not by the teams noted from them: one fight notes
+  hundreds, and all go its way
+- the effects of three are worked out in several sweeps (`SWEEPS_OF_THREE`), each held back by `DISBELIEF`. in one sweep the
+  first of them took what was due to the last
 - the forecast only looks at builds without a signature or with the best, as the ranks between are in the same fights
 
 ## how far off it is
 A forecast can be wrong, so `every` misses some prices. it never gives more than there is, but for rounding. against
-playing every group, over all 124,021,800 prices:
+playing every group, over all 124,021,800 prices, with one sweep and `DOUBT` at 0.04 for each team noted:
 
 | `MARGIN` | fights, all teams | prices too low |
 | --- | --- | --- |
@@ -178,8 +181,23 @@ playing every group, over all 124,021,800 prices:
   15% behind. only playing every group is exact, and the most fights any team takes then goes to 6,480
 - with `DOUBT` at 0.03 or less, some prices of the 300 teams tried were 2% lower
 - before a page uses `every`, choose between a miss and those fights
-- its test can't see a miss: `tests/every.rs` tries about 12 prices each of four teams by hand, and those four missed
-  nothing in 22 orders
+- its test sees few misses: `tests/every.rs` tries about 12 prices each of four teams by hand. it saw one in December 2026,
+  Lily / Jianxin / Xiangli Yao at two rotations of his
+
+what the sweeps and the doubt by fights changed, `MARGIN` at 0.01, over all teams at commit 9b6e4fe (492,844 fights without
+the forecast). "shuffled" plays the groups in another order:
+
+| | fights | prices too low | shuffled |
+| --- | --- | --- | --- |
+| one sweep, `DOUBT` 0.04 by teams | 306,069 | 7,740 in 2 teams, by 1.50% at most | 17,054 in 7 teams, by 0.72% at most |
+| five sweeps alone | 305,907 | 2,702 in another team, by 0.39% | |
+| **five sweeps, `DOUBT` 0.005 by fights** | 294,664 | 0 | 8,434 in 2 teams, by 0.72% at most |
+
+- so it still misses: which teams goes by the order. of five teams that some order missed, in six orders, it missed
+  6 of the 30 pairs of team and order, one sweep 16
+- a larger doubt buys safety with fights. on every 11th team, against one sweep: 0.005 takes 3.7% fewer, 0.0075 2.3% more,
+  0.01 7.3% more, 0.015 15.7% more. on those five teams 0.01 still missed one in two of six orders, 0.015 none
+- `MARGIN` at 0.02 with five sweeps and the old doubt missed in four of those six orders
 
 ## the order of groups
 Another order plays other groups first, so the `Forecast` is fitted differently and drops other groups. so groups go by

@@ -2,10 +2,13 @@ use super::search::product;
 
 // How many times each effect of two is worked out again from what the others leave.
 const SWEEPS: usize = 2;
+// The same for those of three. In one sweep, what the last of them are due has already gone to the first.
+const SWEEPS_OF_THREE: usize = 5;
 // How many teams without an effect of three count beside those that show it.
 const DISBELIEF: f64 = 3.0;
-// How much more a team may deal, of its logarithm, for each three that were in one team so far.
-const DOUBT: f64 = 0.04;
+// How much more a team may deal, of its logarithm, for each three that were in one fight so far. By fights, not by teams:
+// all teams of a fight go the same way, so together they show a three only once.
+const DOUBT: f64 = 0.005;
 
 // Which of a member's ways to dress it is, and at which of their prices.
 pub type Worn = [usize; 2];
@@ -18,6 +21,8 @@ pub struct Forecast {
     threes: Vec<Interaction>,
     // What the effects of two leave of each team played.
     left: Vec<f64>,
+    // The number of the fight whose teams are noted, from 1.
+    fight: u32,
 }
 // Builds to ask about, every team of one of each member's.
 pub struct Asked {
@@ -33,6 +38,9 @@ struct Interaction {
     of: Vec<(usize, usize, usize)>,
     size: Vec<f64>,
     count: Vec<f64>,
+    // How many fights had each, and which was the last.
+    fights: Vec<f64>,
+    last: Vec<u32>,
     // The most each could well be.
     most: Vec<f64>,
     // Where each team played has it.
@@ -47,14 +55,27 @@ impl Interaction {
             (who, part, step)
         };
         let of = of.iter().map(step).collect();
-        Interaction { of, size: vec![0.0; all], count: vec![0.0; all], most: vec![0.0; all], at: Vec::new() }
+        let none = vec![0.0; all];
+        Interaction {
+            of,
+            size: none.clone(),
+            count: none.clone(),
+            fights: none.clone(),
+            last: vec![0; all],
+            most: none,
+            at: Vec::new(),
+        }
     }
     fn place(&self, team: &[Worn]) -> usize {
         self.of.iter().map(|&(who, part, step)| team[who][part] * step).sum()
     }
-    fn note(&mut self, team: &[Worn]) -> usize {
+    fn note(&mut self, team: &[Worn], fight: u32) -> usize {
         let at = self.place(team);
         self.count[at] += 1.0;
+        if self.last[at] != fight {
+            self.last[at] = fight;
+            self.fights[at] += 1.0;
+        }
         self.at.push(at as u32);
         at
     }
@@ -86,7 +107,7 @@ impl Forecast {
                 threes.extend((0..b).map(|c| Interaction::new(&[parts[a], parts[b], parts[c]], counts)));
             }
         }
-        Forecast { counts: counts.to_vec(), twos, threes, left: Vec::new() }
+        Forecast { counts: counts.to_vec(), twos, threes, left: Vec::new(), fight: 0 }
     }
     fn effects(&self) -> impl Iterator<Item = &Interaction> {
         self.twos.iter().chain(&self.threes)
@@ -104,14 +125,18 @@ impl Forecast {
         }
         Asked { places, apart, prices: group.iter().enumerate().map(price).collect() }
     }
+    // What is noted from here on comes from another fight.
+    pub fn next_fight(&mut self) {
+        self.fight += 1;
+    }
     pub fn note(&mut self, team: &[Worn], dps: f64) {
         let mut left = dps.max(1.0).ln();
         for effect in &mut self.twos {
-            let at = effect.note(team);
+            let at = effect.note(team, self.fight);
             left -= effect.size[at];
         }
         for effect in &mut self.threes {
-            effect.note(team);
+            effect.note(team, self.fight);
         }
         self.left.push(left);
     }
@@ -120,12 +145,15 @@ impl Forecast {
             share(&mut self.twos, &mut self.left, 0.0);
         }
         self.threes.iter_mut().for_each(|effect| effect.size.fill(0.0));
-        share(&mut self.threes, &mut self.left.clone(), DISBELIEF);
+        let mut left = self.left.clone();
+        for _ in 0..SWEEPS_OF_THREE {
+            share(&mut self.threes, &mut left, DISBELIEF);
+        }
         for effect in &mut self.twos {
             effect.most.clone_from(&effect.size);
         }
         for effect in &mut self.threes {
-            let most = effect.size.iter().zip(&effect.count).map(|(size, count)| size + DOUBT / count);
+            let most = effect.size.iter().zip(&effect.fights).map(|(size, fights)| size + DOUBT / fights);
             effect.most = most.collect();
         }
     }
@@ -186,7 +214,9 @@ fn share(effects: &mut [Interaction], left: &mut [f64], disbelief: f64) {
         } else {
             effect.at.iter().zip(&*left).for_each(|(&at, left)| more[at as usize] += left);
         }
-        more.iter_mut().zip(&effect.count).for_each(|(more, count)| *more /= (count + disbelief).max(1.0));
+        for ((more, count), size) in more.iter_mut().zip(&effect.count).zip(&effect.size) {
+            *more = (*more - disbelief * size) / (count + disbelief).max(1.0);
+        }
         effect.size.iter_mut().zip(&more).for_each(|(size, more)| *size += more);
         last = Some((&effect.at, more));
     }

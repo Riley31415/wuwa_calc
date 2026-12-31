@@ -309,6 +309,7 @@ impl Solver<'_, '_> {
         let (first, differing) = (self.first(group), self.differing(group));
         let fights = Fights { holds: &one.holds, by_ends: true, ..Fights::default() };
         let play = fights.play(&first, &differing, &mut self.last_fight);
+        self.forecast.next_fight();
         let layers = |who: usize, at: usize| play.layers_of(&self.dressed[who][at].choices).expect("its own slots");
         let layers: Layered =
             group.iter().enumerate().map(|(who, own)| own.iter().map(|&at| (at, layers(who, at))).collect()).collect();
