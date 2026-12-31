@@ -402,7 +402,7 @@ static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Lucy S6: I Really Want to Stay At Your House",
     rows: rows(&[buff(1511960002), buff(1511960003)]),
-    stats: &[B1511.line(1511960002), (DamageReduce, B1511.line(1511960003).1, HACK)],
+    stats: &[B1511.line(1511960002), B1511.line(1511960003)],
     when: Trigger::Any(&[Trigger::Enemy(&HACK_SHIFTING), Trigger::Enemy(&HACK_INTERFERED)]),
     ..PIECE
 };
@@ -420,9 +420,9 @@ static NETWORK_BACKDOOR: Effect = Effect {
     rows: rows(&[buff(1511710003), buff(1511710004), buff(1511710005), buff(1511710006)]),
     max_stacks: 2,
     duration: B1511.lasts(1511710003),
-    stats: &[B1511.line(1511710003), (MulMv, 10.0, HACK)],
+    stats: &[B1511.line(1511710003), B1511.line(1511710004)],
     per_stack: true,
-    pays: &[Pay { when: Trigger::Stacks(2), stats: &[B1511.line(1511710005), (MulMv, 5.0, HACK)], ..PAY }],
+    pays: &[Pay { when: Trigger::Stacks(2), stats: &[B1511.line(1511710005), B1511.line(1511710006)], ..PAY }],
     ..BUFF
 };
 

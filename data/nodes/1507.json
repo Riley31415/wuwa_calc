@@ -1,11 +1,11 @@
 {
   "name": "Zani",
   "S1": {"name": "When the Alarm Clock Rings", "rows": [150723101]},
-  "S2": {"name": "Stale Bread With Energy Drink", "rows": [150723201]},
+  "S2": {"name": "Stale Bread With Energy Drink", "rows": [150723201, 150723211], "noted": [150723211]},
   "S3": {"name": "Each Day A New Commute", "rows": [150723301, 150723302]},
   "S4": {"name": "More Efficiency, Less Drama", "rows": [150723401]},
-  "S5": {"name": "Delivered In Full On Time", "rows": [150723501]},
-  "S6": {"name": "First Things First? Clock Out!", "rows": [150723615]},
+  "S5": {"name": "Delivered In Full On Time", "rows": [150723501, 150723511], "noted": [150723511]},
+  "S6": {"name": "First Things First? Clock Out!", "rows": [150723615, 150723601], "noted": [150723601]},
   "I1": {"name": "Quick Response", "rows": [150722011]},
   "I2": {"name": "Fear No Pain", "rows": [150722021]},
   "normal": {"name": "Routine Negotiation"},
@@ -15,5 +15,5 @@
   "outro": {"name": "Beacon For the Future", "rows": [2002203210]},
   "tuneBreak": {"name": "Tune Break: Gauntlets"},
   "forte": {"name": "There Will Be A Light"},
-  "born": {"rows": [150721010, 150721013, 150721014, 150721015, 150721016, 150721017, 150722022, 150723111, 150723113, 150723211, 150723511, 150723601, 1507000001, 1507000002, 1507001101, 1507001104, 1507001106, 1507002003, 1507701020, 1507701021, 1507889001]}
+  "born": {"rows": [150721010, 150721013, 150721014, 150721015, 150721016, 150721017, 150722022, 150723111, 150723113, 1507000001, 1507000002, 1507001101, 1507001104, 1507001106, 1507002003, 1507701020, 1507701021, 1507889001]}
 }

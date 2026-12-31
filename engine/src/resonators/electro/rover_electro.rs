@@ -15,7 +15,7 @@ use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING, UNSPOKEN_RUE};
 presses!(1310, tag(-1180891051): APEX_RESONANCE, tag(1660679685): never);
 pieces!(1309);
 use self::{
-    AERO_MID_AIR as THRUM_AERO_PLUNGE, MA4 as BA4, REPEL_1310005 as REPEL, SPECTRO1 as THRUM_SPECTRO1,
+    AERO_MID_AIR_HOLD as THRUM_AERO_PLUNGE, MA4 as BA4, REPEL_1310005 as REPEL, SPECTRO1 as THRUM_SPECTRO1,
     SPECTRO2 as THRUM_SPECTRO2, SPECTRO3 as THRUM_SPECTRO3, THRUM_OF_ALL_SOUNDS_HAVOC1 as THRUM_HAVOC1,
     THRUM_OF_ALL_SOUNDS_HAVOC2 as THRUM_HAVOC2, THRUM_OF_ALL_SOUNDS_HAVOC3 as THRUM_HAVOC3,
 };
@@ -94,14 +94,6 @@ static OVERSHOCK_HOLD: Action = Action {
     ..presses::OVERSHOCK_1310112
 };
 
-const THRUM: Action = Action {
-    node: Node::Forte,
-    input_priority: 3,
-    cast_position: Grounded,
-    needs: &[Need::Least(Forte2, 1.0)],
-    holds: &[&APEX_RESONANCE],
-    ..ACTION
-};
 static THRUM_AERO_LEAP: Action = Action {
     name: noted("Hold"),
     plays: &[play(M1310, "1310116 AM_Skill02_Wind_G_Long")],
@@ -116,34 +108,10 @@ static THRUM_AERO_PLUNGE_STAGE: Action = Action {
     ..form_on(&THRUM_AERO_PLUNGE, Input::Skill)
 };
 static THRUM_MIDAIR_HAVOC1: Action = Action { name: noted("Mid-Air"), ..presses::THRUM_OF_ALL_SOUNDS_HAVOC1_1310122 };
-static THRUM_MIDAIR_HAVOC2: Action = Action {
-    name: named("Thrum of All Sounds: Havoc").stage(2).note("Mid-Air"),
-    plays: &[play(M1310, "1310123 AM_Skill02_Dark_Air2")],
-    after: &[&THRUM_MIDAIR_HAVOC1],
-    cast_position: Midair,
-    ..THRUM
-};
-static THRUM_MIDAIR_HAVOC3: Action = Action {
-    name: named("Thrum of All Sounds: Havoc").stage(3).note("Mid-Air"),
-    plays: &[play(M1310, "1310124 AM_Skill02_Dark_Air3")],
-    after: &[&THRUM_MIDAIR_HAVOC2],
-    cast_position: Midair,
-    ..THRUM
-};
-static THRUM_MIDAIR_AERO1: Action = Action {
-    name: named("Thrum of All Sounds: Aero").stage(1).note("Mid-Air"),
-    plays: &[play(M1310, "1310114 AM_Skill02_Wind_A1")],
-    after: &[&THRUM_MIDAIR_HAVOC3],
-    cast_position: Midair,
-    ..THRUM
-};
-static THRUM_MIDAIR_AERO2: Action = Action {
-    name: named("Thrum of All Sounds: Aero").stage(2).note("Mid-Air"),
-    plays: &[play(M1310, "1310115 AM_Skill02_Wind_A2")],
-    after: &[&THRUM_MIDAIR_AERO1],
-    cast_position: Midair,
-    ..THRUM
-};
+static THRUM_MIDAIR_HAVOC2: Action = Action { name: noted("Mid-Air"), ..presses::THRUM_OF_ALL_SOUNDS_HAVOC2_1310123 };
+static THRUM_MIDAIR_HAVOC3: Action = Action { name: noted("Mid-Air"), ..presses::THRUM_OF_ALL_SOUNDS_HAVOC3_1310124 };
+static THRUM_MIDAIR_AERO1: Action = Action { name: noted("Mid-Air"), ..presses::AERO1 };
+static THRUM_MIDAIR_AERO2: Action = Action { name: noted("Mid-Air"), ..presses::AERO2 };
 
 static THUNDEROUS_FURY: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[team(&OVERSHOCK_ATK)], ..CHANGE }], ..BUFF },

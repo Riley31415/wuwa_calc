@@ -354,6 +354,47 @@ fn checked(of: Tables, from: &str, fields: &Fields) -> Tables {
     }
     of
 }
+// The keys the engine has a stat for.
+const AMPLIFIES: [u64; 8] = [2, 3, 6, 7, 9, 1002, 1311, 3203];
+// The subtypes no tag of the data's has a name for, by the engine's.
+const SUBTYPES: [(u64, &str); 1] = [(1007, "GlacioChafe")];
+// An amplify by a key is a stat like any other. One that crits is the Crit of hits that have none: its chance is the rate,
+// 100 and its share the Crit DMG.
+fn amplified(mut rows: Value) -> Value {
+    for row in rows.as_object_mut().into_iter().flat_map(|rows| rows.values_mut()) {
+        let Some(amps) = row["amps"].as_array().cloned() else { continue };
+        let is_read =
+            |amp: &Value| amp[3]["crit"] == true || amp[3].is_null() && AMPLIFIES.iter().any(|key| amp[0] == *key);
+        if !amps.iter().all(is_read) {
+            continue;
+        }
+        let row = row.as_object_mut().unwrap();
+        let mut asks = row.remove("when").map_or(vec![], |when| when.as_array().unwrap().clone());
+        // A subtype says more than the type beside it.
+        let subtype = asks.iter().position(|ask| ask[0] == "subtype" && ask.as_array().unwrap().len() == 2);
+        let subtype = subtype.map(|at| asks.remove(at)[1].clone());
+        if !asks.is_empty() {
+            row.insert("when".into(), asks.into());
+        }
+        let named = |n: &Value| SUBTYPES.iter().find(|(of, _)| n == of).map_or(n.clone(), |(_, tag)| Value::from(*tag));
+        let subtype = subtype.as_ref().map(named);
+        let lines = |amp: &Value| {
+            let tag = subtype.clone().unwrap_or(amp[2].clone());
+            let line = |stat: String, amount: &Value| serde_json::json!([stat, amount, tag]);
+            if amp[3].is_null() {
+                return vec![line(format!("Amp{}", amp[0]), &amp[1])];
+            }
+            let chance = if amp[3]["chance"].is_null() { 100.into() } else { amp[3]["chance"].clone() };
+            let times = Value::from(100.0 + amp[1].as_f64().unwrap());
+            vec![line("CritRate".into(), &chance), line("CritDmg".into(), &times)]
+        };
+        let stats = row.get("stats").and_then(Value::as_array).into_iter().flatten().cloned();
+        let stats = Value::Array(stats.chain(amps.iter().flat_map(lines)).collect());
+        row.insert("stats".into(), stats);
+        row.remove("amps");
+    }
+    rows
+}
 // What each resonator's file in `from` has, by its id.
 fn resonators(from: &str, fields: &Fields) -> Tables {
     let mut files = files_in(&Path::new("../data").join(from));
@@ -405,6 +446,9 @@ fn sources() {
     let rustc = Command::new(env::var("RUSTC").unwrap()).arg("-vV").output().unwrap();
     let toolchain = String::from_utf8(rustc.stdout).unwrap().lines().collect::<Vec<_>>().join(", ");
     println!("cargo:rustc-env=TOOLCHAIN={toolchain}");
+    let features = env::var("CARGO_CFG_FEATURE").unwrap_or_default();
+    let features: Vec<_> = features.split(',').filter(|name| *name != "default").collect();
+    println!("cargo:rustc-env=FEATURES={}", features.join(","));
 }
 
 // `resonator!`, an arm a kit: its presses as they are declared and then those of the data, its inherents and sequences by
@@ -472,13 +516,27 @@ fn kits() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     fs::write(out.join("kits.rs"), arms + "}\n").unwrap();
     fs::write(out.join("listed.rs"), listed + "];\n").unwrap();
+    let strays = STRAYS.lock().unwrap();
+    if !strays.is_empty() {
+        println!("cargo::warning=no node of the data lists what these sequences have: {}", strays.join("; "));
+    }
 }
 // The tables of its buttons, for the resonator itself.
 fn tables_of(id: &str, kit: &Kit, resonators: &Value, presses: &[String]) -> String {
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
     let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let passives = of("passives");
     let caps = &resonators[id]["forte"];
-    let of = Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, caps };
+    let of = Data {
+        id,
+        plays: &plays,
+        inputs: &inputs,
+        names: &names,
+        tags: &tags,
+        buffs: &buffs,
+        passives: &passives,
+        caps,
+    };
     let made = Maker::new(of, kit).tables(&data("inputs/shared.json"), presses);
     let mut told = format!("{id}: {} bits, {} rows\n", made.bits, made.rows);
     made.unknown.iter().for_each(|(why, at)| writeln!(told, "  {why}: {}", at.join(", ")).unwrap());
@@ -498,8 +556,19 @@ fn made(id: &str, kit: &Kit, caps: &Value, there: &mut Vec<There>) -> (Vec<Strin
     for (event, ways) in events {
         ways.as_array().into_iter().flatten().for_each(|way| fields::WAY.check(&format!("inputs {id} {event}"), way));
     }
-    let maker =
-        Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, caps }, kit);
+    let maker = Maker::new(
+        Data {
+            id,
+            plays: &plays,
+            inputs: &inputs,
+            names: &names,
+            tags: &tags,
+            buffs: &buffs,
+            passives: &Value::Null,
+            caps,
+        },
+        kit,
+    );
     let (mut out, mut statics) = (String::new(), Vec::new());
     for (group, skill) in maker.shared() {
         writeln!(out, "pub static COOLDOWN_{group}: Cooldown = crate::cooldowns::K{id}.cooldown({skill});").unwrap();
@@ -555,7 +624,7 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         let file = format!("{folder}/{id}.json");
         if Path::new("../data").join(&file).exists() { data(file) } else { Value::Null }
     };
-    let (nodes, buffs, passives) = (of("nodes"), of("buffs"), of("passives"));
+    let (nodes, buffs, passives) = (of("nodes"), amplified(of("buffs")), of("passives"));
     let (plays, tags, inputs) = (of("actions"), of("tags"), of("inputs"));
     let of = pieces::Data {
         id,
@@ -567,6 +636,9 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         tags: &tags,
         inputs: &inputs,
     };
+    if !alone {
+        STRAYS.lock().unwrap().extend(pieces::strays(&of, kit));
+    }
     let made = pieces::Maker::new(of, kit, there, alone).made();
     // What something can hold: the rows of the others stand for nothing.
     let takes = |code: &str, name: &str| {
@@ -613,6 +685,8 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
     fs::write(to.join(format!("{id}.rs")), out).unwrap();
     (statics, named)
 }
+// What the kits have in a sequence by their own word alone.
+static STRAYS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 // What some code of a module takes from the kit around it.
 fn named_in(code: &str) -> Vec<String> {
     let named = code.split("super::").skip(1).map(|rest| rest.split([',', ')', ']', ' ']).next().unwrap().to_string());
@@ -633,7 +707,8 @@ fn main() {
     }
     tables(with_holds(with_names(with_amounts(plays.clone()))), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
     tables(plays, "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
-    tables([buffs, gears].concat(), "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
+    let paid = [buffs, gears].concat().into_iter().map(|(id, rows)| (id, amplified(rows))).collect();
+    tables(paid, "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
     tables(bullets, "bullets.rs", "F", ("Bullets", "Bullets(&", ")"), bullet);
     tables([passives, others].concat(), "passives.rs", "P", ("Passives", "Passives(&", ")"), passive);
 }

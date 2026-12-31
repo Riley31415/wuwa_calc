@@ -71,6 +71,6 @@
   "2002202010": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1205301]}]}], "runsOut": [2002202011, 2002202012], "cutShort": [2002202011, 2002202012]},
   "2002202011": {"stats": [["Amp", 20, "Fusion"]], "seconds": 10, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002202012": {"stats": [["Amp", 25, "Liberation"]], "seconds": 10, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
-  "9102000101": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2500", "10000"]},
+  "9102000101": {"amps": [[6, 25]]},
   "12051040421": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1ChangLiMd10011.buff相关.心火4层", "buffs": [1205104041]}]}, {"none": [{"tag": "角色.R2T1ChangLiMd10011.buff相关.脱眼罩ing", "buffs": [1205104012], "plays": [1205005, 1205015, 1205106, 1205116, 1205201, 1205401]}, {"tag": "角色.R2T1ChangLiMd10011.buff相关.瞬移后刷新材质"}, {"tag": "行为状态.逻辑状态.溺水"}]}]}
 }

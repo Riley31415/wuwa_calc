@@ -237,13 +237,6 @@ static BEACON: Effect = Effect {
     ..B1507.buff(2002203220)
 };
 
-static S2: Effect = Effect {
-    name: "Zani S2: Stale Bread With Energy Drink",
-    rows: rows(&[buff(150723201), buff(150723211)]),
-    stats: &[B1507.line(150723201)],
-    pays: &[Pay { when: Trigger::Action(&[&TARGETED_ACTION]), stats: &[(UniqueAmp1, 80.0, ANY)], ..PAY }],
-    ..PIECE
-};
 static S3: Effect = pieces::S3;
 static BLAZE_SPENT: Effect = Effect {
     name: "Zani S3: Each Day A New Commute",
@@ -256,18 +249,11 @@ static BLAZE_SPENT: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&REKINDLE]),
     ..BUFF
 };
-static S5: Effect = Effect {
-    name: "Zani S5: Delivered In Full On Time",
-    rows: rows(&[buff(150723511)]),
-    stats: &[(UniqueAmp1, 120.0, ANY)],
-    when: Trigger::Action(&[&REKINDLE]),
-    ..PIECE
-};
 static CLOCK_OUT_REFILL: Effect = Effect { rows: rows(&[buff(150723611)]), ..BUFF };
 static S6: Effect = Effect {
     name: "Zani S6: First Things First? Clock Out!",
     rows: rows(&[buff(150723601), buff(150723614)]),
-    stats: &[(UniqueAmp1, 40.0, ANY)],
+    stats: &[B1507.line(150723601)],
     when: Trigger::Action(SLASHES),
     at_end: &[Change { when: Trigger::Action(&[&REKINDLE]), gives: &[own(&CLOCK_OUT_REFILL)], ..CHANGE }],
     ..PIECE

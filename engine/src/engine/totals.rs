@@ -61,7 +61,7 @@ pub enum Stand {
     Each(usize),
     On { stats: [Stat; 7], base: f64, own: Light, held: f64, turned: [Option<usize>; 7] },
 }
-// What hits come to on all of an outfit's mainstats, none of them floored by itself: each is taken to lose half a point.
+// What hits come to on all of an outfit's mainstats, none of them rounded by itself: each is taken to gain half a point.
 pub struct Totals {
     row: Row,
     converts: Vec<(&'static Convert, f64, Option<usize>)>,
@@ -197,11 +197,11 @@ fn on_stat<const MV: bool>(
     let ([bonus, flat, dmg, rate, crit, add, mul], half) = (own, hits / 2.0);
     let alike = (mv + add * hits) * (1.0 + mul * 0.01) * held;
     for on in 0..n {
-        let stat = floored(base + floored(base * (bonus + on_bonus[on]) * 0.01) + flat + on_flat[on]);
+        let stat = floored(base + base * (bonus + on_bonus[on]) * 0.01 + flat + on_flat[on]);
         let rate = (rate + on_rate[on]) * 0.01;
         let rate = if rate < 1.0 { rate } else { 1.0 };
         let crit = 1.0 - rate + (crit + on_crit[on]) * 0.01 * rate;
         let mv = if MV { (mv + (add + on_add[on]) * hits) * (1.0 + (mul + on_mul[on]) * 0.01) * held } else { alike };
-        sums[on] += mv * stat * (1.0 + (dmg + on_dmg[on]) * 0.01) * crit - half;
+        sums[on] += mv * stat * (1.0 + (dmg + on_dmg[on]) * 0.01) * crit + half;
     }
 }

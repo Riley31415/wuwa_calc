@@ -110,6 +110,35 @@ pub fn rows(nodes: &Value, buffs: &Value) -> Vec<(String, Vec<String>)> {
     NODES.iter().map(|(part, name)| (name.to_string(), rows(part))).collect()
 }
 
+// Whether a row, or one it gives, that many deep, works only with one of these.
+fn asks_for(buffs: &Value, id: i64, family: &[i64], deep: u8) -> bool {
+    let own = &buffs[id.to_string()];
+    ["works", "needs"].iter().any(|ask| mentions(&own[*ask], family))
+        || deep > 0 && ids(&own["gives"]).iter().any(|(given, _)| asks_for(buffs, *given, family, deep - 1))
+}
+// The buffs a kit puts in a sequence by its own word alone: they stand from birth by the data, or nothing in it leads to them.
+pub fn strays(of: &Data, kit: &Kit) -> Vec<String> {
+    let stray = |part: &str, name: &str| -> Vec<String> {
+        let family: Vec<i64> = ids(&of.nodes[part]["rows"]).into_iter().map(|(id, _)| id).collect();
+        let is_stray = |id: &i64| {
+            let own = &of.buffs[id.to_string()];
+            let others = pairs(of.buffs).filter(|(row, _)| **row != id.to_string()).map(|(_, row)| row);
+            let leads = others.chain([of.passives, of.plays]).any(|from| mentions(from, &[*id]));
+            !own.is_null()
+                && !family.contains(id)
+                && !asks_for(of.buffs, *id, &family, 3)
+                && (mentions(&of.nodes["born"], &[*id]) || !leads)
+        };
+        let rows = kit.rows_of(name);
+        let buffs = rows.iter().filter_map(|row| row.strip_prefix("buff(")?.trim_end_matches(')').parse().ok());
+        buffs.filter(is_stray).map(|id| id.to_string()).collect()
+    };
+    let sequences =
+        NODES.iter().filter(|(part, _)| part.starts_with('S')).map(|(part, name)| (part, stray(part, name)));
+    let strays = sequences.filter(|(_, rows)| !rows.is_empty());
+    strays.map(|(part, rows)| format!("{} {part} {}", of.name, rows.join(", "))).collect()
+}
+
 pub struct Maker<'a> {
     of: Data<'a>,
     kit: &'a Kit,

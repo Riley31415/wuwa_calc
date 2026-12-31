@@ -9,7 +9,7 @@ kept and builds scored from them `docs/engine/shared-fights.md`.
 | `effect.rs` | what an effect pays (`Pay`, `Effect::pay`), `Convert`, `Trigger` |
 | `eval.rs` | `Fight::stats`: what everything held pays the running hit |
 | `columns.rs` | one hit's stats on many main stats at once, exact |
-| `totals.rs` | many hits on the same stats at once, not floored one by one |
+| `totals.rs` | many hits on the same stats at once, not rounded one by one |
 
 # stats
 A percent is written as itself (20.0 is 20%), a motion value in hundredths of one (10000 is 100%), as `AddMv` is.
@@ -18,14 +18,15 @@ A percent is written as itself (20.0 is 20%), a motion value in hundredths of on
 | --- | --- |
 | `BaseAtk`, `BonusAtk`, `FlatAtk`, and those of HP and DEF | what a hit scales with |
 | `CritRate`, `CritDmg`, `DmgBonus`, `Amp` | # the formula |
-| `UniqueAmp1`, `UniqueAmp2`, `DamageReduce`, `MatrixEqualizer` | a factor each. `DamageReduce` below 0 raises the damage |
+| `Amp9`, `Amp3203` and the like | an amplify by a key of the game's (its row's `amps`), a factor for each key: what has one key adds up. `AmpStrain` is Tune Strain's, which has no row |
+| `DamageReduce`, `MatrixEqualizer` | a factor each. `DamageReduce` below 0 raises the damage |
 | `AddMv`, `MulMv` | added to the motion value, then what that is raised by. several `MulMv` add up |
 | `ResIgnore`, `ResReduce` | off the enemy's RES. it has 20% of every element, as a `ResReduce` of -20 (`BASE_RESISTANCE`) |
 | `DefReduce`, `DefPen`, `DefIgnore` | off the enemy's DEF |
 | `TBB` | Tune Break Boost: a factor of hits that scale as `Tune` or `Concord` |
 | `OfftuneBuildup`, `OfftuneMult`, `HitEnergyMult`, `ER` | no damage: `docs/engine/fight.md` # gauges |
 | `HealingBonus`, `HealingReceived` | shown, and read by nothing |
-| `SubtypeAmp`, `SubtypeCritRate` and the like, `BasicDmgBonus` | the share of a stat that came in on a subtype, or on Basic (`split`). the stat itself has it too |
+| `BasicDmgBonus` | the share of `DmgBonus` that came in on Basic (`split`). the stat itself has it too |
 
 - a base stat stands for its bonus and flat wherever it is read (`Stat::folds`, `Row::read`)
 - `Stat::off_echoes`: no main stat or substat adds to it (`TBB`, `OfftuneBuildup`)
@@ -81,38 +82,49 @@ it has to be worked out again with them.
 `Factors::new` makes everything but the motion value of a row, `Factors::dealt` a hit of it:
 
 ```
-stat    = floored(whole(base) + floored(whole(base) * bonus) + flat)
+stat    = floored(whole(base) + whole(base) * bonus + flat)
 plain   = (mv + AddMv) * (1 + MulMv) / 10000
-        * stat * amp * bonus * boost * res * def * unique1 * unique2 * reduce * matrix
-average = whole(plain * (1 - rate + rate * crit))      with a rate of 100% or more: whole(plain * crit)
+        * stat * amp * bonus * boost * res * def * keyed * reduce * matrix
+average = ceiled(plain) * (1 - rate) + ceiled(plain * crit) * rate      with the rate 100% at most
 ```
 
 | | a hit on ATK, HP or DEF | `Dot` | `Tune` | `Concord` |
 | --- | --- | --- | --- | --- |
 | stat | its own | 3674 | 10027 | 10027 |
-| amp | `Amp` | `SubtypeAmp` | none | none |
+| amp | `Amp` | on its subtype alone | none | none |
 | bonus | `DmgBonus` | none | none | none |
 | boost | none | none | `TBB` | `TBB` |
 | res | both | `ResReduce` alone | both | both |
 | def | all three | `DefReduce` alone | all three | left out |
-| unique1, unique2, reduce | the stats | their subtype shares | the stats | the stats |
+| keyed, reduce | the stats | on its subtype alone | the stats | the stats |
 | matrix | yes | no | yes | yes |
-| rate, crit | `CritRate`, `CritDmg` | `SubtypeCritRate`, `SubtypeCritDmg` | as `Dot` | as `Dot` |
+| rate, crit | `CritRate`, `CritDmg` | on its subtype alone | on its subtype or its Tune type alone | as `Tune` |
+
+- what counts on its subtype alone is left out as it is paid (`Tag::pays`), by what its word says of its scaling
 
 - `Fixed` deals its motion value over 100 and nothing more. `None` deals nothing
 - res: with x the RES left, `1 - x / 2` below 0, `1 - x` below 0.8, else `1 / (1 + 5x)`
 - def: `1520 / (1520 + left)`. left is the enemy's 1592 less `DefReduce`, floored, less `DefPen` of the 1592, times `1 -
   DefIgnore`
 - reduce is `1 - DamageReduce`, 0 at least. matrix is `1 / (1 + MatrixEqualizer)`
-- a `SubtypeCritDmg` of 0 is worth no Crit at all
-- `floored` adds 1e-7 first, as percents summed in another order land a hair under the whole number they make. `whole`
-  does not
-- the factors are multiplied in one fixed order (`Factors::by`). another order rounds otherwise, and a floor turns that
+- a `CritDmg` of 0 is worth no Crit at all
+- a hit is rounded once, up, as all of it is multiplied (`Calculation.CalculateFormula`: `Math.Ceiling`, for every kind
+  of formula, Negative Statuses and fixed amounts too), and `CalculateHurt` before it rounds nothing. the Crit is rolled
+  before that, so a hit is one whole number or another, and its average is that of the two. the rate goes into it to the
+  nearest 2^-20, so that every average and every sum of them is exact: a team's damage must not differ by the order its
+  hits are added in, or by what was asked before (`page.rs`, `rated.rs`)
+- an attribute is floored once, with its percents and flats in (`BaseAttributeComponent.EvaluateModifiers`). a buff on
+  the attribute as a hit reads it (effect 1) goes on after that floor and unrounded in the game, where a `Row` has it in
+  the sum: up to a point of a stat apart
+- `floored` adds 1e-7 first, and `ceiled` takes as much off, as percents summed in another order land a hair beside the
+  whole number they make. the game's own rates are single floats a hair under theirs (0.0001 is 9.9999997e-5), so a
+  product that should be whole is not one over there either. `whole` has no such hair
+- the factors are multiplied in one fixed order (`Factors::by`). another order rounds otherwise, and a ceiling turns that
   into a point
 
 # many main stats at once
 `Columns::averages` works out what one hit's stats deal on every main stat of every way to dress, for any number of
-motion values. each hit is floored as `Factors::dealt` does it.
+motion values. each hit is rounded as `Factors::dealt` does it.
 - an `Added` is what main stats and substats add on hits of one word: a column for each stat, a place for each main
   stat, padded to a multiple of 4 (`LANES`)
 - only stats that differ from the row have a column (`apart`). what all hits have in common is worked out once
@@ -121,10 +133,10 @@ motion values. each hit is floored as `Factors::dealt` does it.
 - the order is the one of # converts
 
 # many hits at once
-`Totals` is for `every`, which rates so many builds that hits can't be floored one by one. how it is used, and how far
+`Totals` is for `every`, which rates so many builds that hits can't be rounded one by one. how it is used, and how far
 off it is, is `docs/engine/shared-fights.md` # every way to dress at once.
-- a `Together` is hits on the same stats: their motion values summed, and how many they are. each is taken to lose half
-  a point to its floor
+- a `Together` is hits on the same stats: their motion values summed, and how many they are. each is taken to gain half
+  a point by its ceiling
 - `Counts` splits what is worn beside the fight. light is what only has to be added to the bonus and flat of the stat,
   `DmgBonus`, the Crits or the motion value (`Light`). heavy is the rest, and all that has a convert. where a convert
   reads what another gives, or where one or the main stats give what all of a hit is multiplied by, nothing is light
@@ -148,7 +160,7 @@ What effects pay every hit of a kind the same is summed once for it, and again o
   reads anything else pays old numbers
 - an effect that pays in a new way needs its phase in `Effect::phases_used`: `CONSTANT`, `STEADY` or `APPLY`
 - a new `Stat` the formula reads goes into `Factors::new` and into `Factors::HELD`, `ON_STAT` or `OFF_STAT` as well:
-  `Columns` and `Totals` leave out what those don't name. sets of stats are 64 bits, and there are 38 stats. `STATS`
+  `Columns` and `Totals` leave out what those don't name. sets of stats are 64 bits, and there are 39 stats. `STATS`
   goes by the last one, and the pages have a list of their own in the same order (`web/src/game/stats.ts`)
 - one that main stats or substats add to must not be in `Stat::off_echoes`, one that a fight goes by has to be in
   `Stat::steers`
@@ -161,9 +173,10 @@ precompute on 16 threads. the tests are in `engine/tests/`.
 | what | what has to stay true | guarded by | measured |
 | --- | --- | --- | --- |
 | steady effects are summed once (`Trigger::is_steady`, `AsOf`) | # sums that are kept | `gear_that_comes_and_goes_pays_the_same_however_it_is_summed` in `rated.rs`: a made-up weapon puts one buff up as a constant, a steady and an asked effect. it fails where a pool forgets to count a change, or an `If` is called steady. `a_fight_pays_every_hit_all_that_its_trace_lists` plays 342 teams plain and traced, and holds each hit's stats to the sum of the lines its trace lists: it alone fails where a worn piece's constant stats are left out of the sum. it plays no layers, and no kit puts up a constant effect mid-fight, so those two are the other tests' | one thread -6.6%, whole -8.1%, its wall -5.3% |
-| a hit is worked out on all main stats at once (`Columns`) | the same order and the same floors as `Paid::on` and `Factors::dealt` | `every.rs` holds it to `Totals`, within 0.01% of a team's damage | not by itself |
+| a hit is worked out on all main stats at once (`Columns`) | the same order and the same rounding as `Paid::on` and `Factors::dealt` | `every.rs` holds it to `Totals`, within 0.01% of a team's damage | not by itself |
 | hits on the same stats are one sum (`Totals`) | a loop with no branch over columns of one length (`on_stat`), or it is not made into vector instructions | `every.rs`, the same way | not by itself |
-| a floor without a call (`whole`) | only for numbers under 2^51 | no test of its own | not by itself |
+| a hit that nothing but its tags leaves anything out for is paid in a loop that calls nothing (`Row::pay`) | what `Tag::pays` asks beyond the tag, and the trace's log, stay in `pay_each`: a call in the loop makes every payer save registers | `rated.rs`: a trace pays by `pay_each`, a plain fight by the loop | the slice in `docs/engine/speed.md` # counted: instructions -0.8% |
+| a floor and a ceiling without a call (`whole`, `ceiled`) | only for numbers from 0 to 2^51 | no test of its own | not by itself |
 
 ## where the time goes
 Before steady effects were kept, a precompute summed the stats of 44.4M hits, 692 a fight, with 19 payers each. 54% of

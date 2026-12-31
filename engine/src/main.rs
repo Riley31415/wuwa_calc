@@ -37,6 +37,9 @@ fn precomputed(folder: &Path, states: &[State], stamp: &str, kept: Option<&Strin
         }
     });
     println!("{reused} teams kept from earlier runs, {} solved", TEAMS.len() - reused);
+    if !env!("FEATURES").is_empty() {
+        println!("features: {}", env!("FEATURES"));
+    }
     fs::create_dir_all(folder).expect("a folder to write to");
     let write = |name: &str, of: &str| fs::write(folder.join(name), of).expect("a file to write");
     write("index.json", &precompute::index(&files, stamp).to_string());

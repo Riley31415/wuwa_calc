@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::effect::Convert;
-use super::stats::{Adds, Factors, Row, STATS, Scaling, Stat, floored, fold, on_average, raised, split};
+use super::stats::{Adds, Factors, Row, STATS, Scaling, Stat, fold, raised, split};
 
 // What an outfit adds to a hit: a column holds a stat on each of its mainstats.
 // How many numbers vector instructions take at a time, at most.
@@ -54,8 +54,8 @@ pub struct Columns {
     read_of: Option<Stat>,
     steps: Vec<f64>,
     steps_of: Option<(Stat, u64, u64)>,
-    // Of a hit that scales with a stat: that, its bonus and what a Crit is worth.
-    on: [Vec<f64>; 3],
+    // Of a hit that scales with a stat: that, its bonus, its Crit Rate and its Crit DMG.
+    on: [Vec<f64>; 4],
     converts: Vec<(&'static Convert, f64, Option<usize>)>,
     // How far each of these holds.
     factors: Vec<(usize, Factors)>,
@@ -202,15 +202,14 @@ impl Columns {
         if self.apart & Factors::OWN_MV != 0 {
             [Stat::AddMv, Stat::MulMv].iter().for_each(|&stat| _ = self.fill(stat as usize));
         }
-        let [mut stats, mut bonuses, mut crits] = std::mem::take(&mut self.on);
-        let [bonus, rate, crit] = parts.map(|stat| self.column(stat));
-        stats.clear();
-        stats.extend(self.read.iter().map(|&stat| floored(stat)));
-        bonuses.clear();
-        bonuses.extend(bonus.iter().map(|bonus| 1.0 + bonus / 100.0));
-        crits.clear();
-        crits.extend(rate.iter().zip(crit).map(|(rate, crit)| on_average(rate / 100.0, crit / 100.0)));
-        self.on = [stats, bonuses, crits];
+        let mut on = std::mem::take(&mut self.on);
+        on.iter_mut().for_each(Vec::clear);
+        let [bonus, rate, crit] = parts.map(|stat| self.column(stat).iter());
+        on[0].extend_from_slice(&self.read);
+        on[1].extend(bonus.map(|bonus| 1.0 + bonus / 100.0));
+        on[2].extend(rate.map(|rate| rate / 100.0));
+        on[3].extend(crit.map(|crit| crit / 100.0));
+        self.on = on;
     }
     fn hit(&self, mv: f64, scaling: Scaling, out: &mut Vec<f64>) {
         let mut from = 0;
@@ -221,15 +220,18 @@ impl Columns {
                 out.extend(std::iter::repeat_n(factors.dealt(mv).average(), here.len()));
                 continue;
             }
-            let [stats, bonuses, crits] = self.on.each_ref().map(|of| &of[here.clone()]);
-            let on = stats.iter().zip(bonuses).zip(crits);
+            let [stats, bonuses, rates, crits] = self.on.each_ref().map(|of| &of[here.clone()]);
+            let on = stats.iter().zip(bonuses).zip(rates).zip(crits);
             if self.apart & Factors::OWN_MV != 0 {
                 let [add, mul] = [Stat::AddMv, Stat::MulMv].map(|stat| &self.column(stat)[here.clone()]);
                 let raised = add.iter().zip(mul).map(|(add, mul)| raised(mv, *add, mul / 100.0));
-                out.extend(on.zip(raised).map(|(((stat, bonus), crit), mv)| factors.average(mv, *stat, *bonus, *crit)));
+                let all = on.zip(raised);
+                out.extend(
+                    all.map(|((((stat, bonus), rate), crit), mv)| factors.average(mv, *stat, *bonus, *rate, *crit)),
+                );
             } else {
                 let mv = factors.raised(mv);
-                out.extend(on.map(|((stat, bonus), crit)| factors.average(mv, *stat, *bonus, *crit)));
+                out.extend(on.map(|(((stat, bonus), rate), crit)| factors.average(mv, *stat, *bonus, *rate, *crit)));
             }
         }
     }
@@ -245,7 +247,7 @@ pub fn reaching(converts: &mut Vec<(&Convert, f64, Option<usize>)>, word: u32, m
     converts.retain(|(convert, ..)| {
         let (stat, tag) = convert.to;
         let mut to = [Some(stat), split(stat, tag)].into_iter().flatten();
-        let reaches = tag.tags(word) && to.any(|stat| counts & 1 << stat as u64 != 0);
+        let reaches = tag.pays(stat, word) && to.any(|stat| counts & 1 << stat as u64 != 0);
         counts |= if reaches { convert.from.bits() } else { 0 };
         reaches
     });

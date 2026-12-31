@@ -62,7 +62,7 @@
   "2002202110": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1105030]}]}], "runsOut": [2002202111, 2002202112, 1105001031], "cutShort": [2002202111, 2002202112, 1105001031]},
   "2002202111": {"stats": [["Amp", 20, "Glacio"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002202112": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
-  "9102000102": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2000", "10000"]},
+  "9102000102": {"amps": [[6, 20]]},
   "9102000301": {"stats": [], "on": "cast", "gives": [9102000302], "when": [["genre", "Liberation"]]},
   "9102000302": {"stats": [["DmgBonus", 30, "Skill"]], "seconds": 30, "team": true}
 }

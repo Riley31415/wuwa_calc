@@ -25,12 +25,12 @@ pub mod totals;
 pub mod trace;
 pub mod valid;
 
-// Rules of the game no result has depended on so far: each is played while its switch is on.
+// Rules of the game no result has depended on so far: each is played where its feature is on.
 pub mod rules {
-    pub const STAMINA: bool = false;
-    pub const SWAP_COOLDOWN: bool = false;
+    pub const STAMINA: bool = cfg!(feature = "stamina");
+    pub const SWAP_COOLDOWN: bool = cfg!(feature = "swap-cooldown");
     // Whoever leaves stays there a moment longer.
-    pub const FADE: bool = false;
+    pub const FADE: bool = cfg!(feature = "fade");
 }
 
 // What a kit is written in.

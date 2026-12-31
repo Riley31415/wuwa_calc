@@ -14,6 +14,11 @@ name = "phrololab"
 test = false
 
 [features]
+# The game's rules, each a constant of `rules` in `src/engine/mod.rs`: `default` names those that are played.
+default = []
+stamina = []
+swap-cooldown = []
+fade = []
 # Asks the button tables beside every pick, and counts where the two differ: `src/engine/shadow.rs`.
 shadow = []
 

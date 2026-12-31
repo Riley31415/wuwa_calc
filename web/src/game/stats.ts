@@ -28,11 +28,18 @@ export const enum Stat {
   DmgBonus,
   Amp,
 
-  // Amplify buckets with a key of their own: each its own (1 + x), apart from Amp and each other.
-  UniqueAmp1,
+  // What the game amplifies by with a key: each its own (1 + x), apart from Amp and each other.
+  Amp2,
+  Amp3,
+  Amp6,
+  Amp7,
+  Amp9,
+  Amp1002,
+  Amp1311,
+  Amp3203,
+  AmpStrain,
   // The target's, as (1 - x): negative is vulnerability.
   DamageReduce,
-  UniqueAmp2,
   MatrixEqualizer,
 
   ResIgnore, // this, DefIgnore and DefPen do nothing on dot hits
@@ -49,6 +56,9 @@ export const enum EnemyStat {
   DefReduce,
 }
 
+export const KEYED = [Stat.Amp2, Stat.Amp3, Stat.Amp6, Stat.Amp7, Stat.Amp9, Stat.Amp1002, Stat.Amp1311,
+  Stat.Amp3203, Stat.AmpStrain] as const;
+
 export const STAT_NAME: Record<Stat | EnemyStat, string> = {
   [Stat.BaseAtk]: "Base ATK", [Stat.BaseHp]: "Base HP", [Stat.BaseDef]: "Base DEF",
   [Stat.FlatAtk]: "Flat ATK", [Stat.FlatHp]: "Flat HP", [Stat.FlatDef]: "Flat DEF",
@@ -58,7 +68,10 @@ export const STAT_NAME: Record<Stat | EnemyStat, string> = {
   [Stat.HitEnergyMult]: "Hit Energy Multiplier", [Stat.OfftuneMult]: "Offtune Multiplier",
   [Stat.AddMv]: "MV increase", [Stat.MulMv]: "MV multiplier",
   [Stat.DmgBonus]: "Dmg Bonus", [Stat.Amp]: "Amplification",
-  [Stat.UniqueAmp1]: "Unique Amplification 1", [Stat.UniqueAmp2]: "Unique Amplification 2",
+  [Stat.Amp2]: "Amplification 2", [Stat.Amp3]: "Amplification 3", [Stat.Amp6]: "Amplification 6",
+  [Stat.Amp7]: "Amplification 7", [Stat.Amp9]: "Amplification 9",
+  [Stat.Amp1002]: "Amplification 1002", [Stat.Amp1311]: "Amplification 1311",
+  [Stat.Amp3203]: "Amplification 3203", [Stat.AmpStrain]: "Tune Strain Amplification",
   [Stat.DamageReduce]: "Damage Reduce", [Stat.MatrixEqualizer]: "Matrix Equalizer",
   [Stat.ResIgnore]: "Res Ignore", [Stat.DefIgnore]: "Def Ignore", [Stat.DefPen]: "Def Pen",
   [Stat.HealingBonus]: "Healing Bonus", [Stat.HealingReceived]: "Healing Received",
@@ -185,7 +198,7 @@ const PERCENT_STATS: Set<Stat | EnemyStat> = new Set<Stat | EnemyStat>([
   Stat.BonusAtk, Stat.BonusHp, Stat.BonusDef, Stat.CritRate, Stat.CritDmg, Stat.ER,
   Stat.OfftuneBuildup, Stat.HitEnergyMult, Stat.OfftuneMult,
   Stat.AddMv, Stat.MulMv,
-  Stat.DmgBonus, Stat.Amp, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.DamageReduce, Stat.MatrixEqualizer,
+  Stat.DmgBonus, Stat.Amp, ...KEYED, Stat.DamageReduce, Stat.MatrixEqualizer,
   Stat.ResIgnore, Stat.DefIgnore, Stat.DefPen,
   Stat.HealingBonus, Stat.HealingReceived,
   EnemyStat.ResReduce, EnemyStat.DefReduce,

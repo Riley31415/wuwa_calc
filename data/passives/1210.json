@@ -44,7 +44,7 @@
   "1210073115": {"cooldownPerTarget": 3, "on": "damage", "when": [["value", "DamageValue", ">=", 1], ["skill", 12101008], ["tag", -561257751]], "to": "target", "gives": [10021000]},
   "1210075011": {"on": "inflicts", "by": "team", "about": [10021000], "to": "attacker", "gives": [1210075015, 1210075023]},
   "1210075012": {"on": "inflicts", "by": "team", "about": [3159], "to": "attacker", "gives": [1210075015, 1210075023]},
-  "1210075013": {"on": "damage", "by": "team", "when": [["type", 12]], "to": "attacker", "gives": [1210075015, 1210075023]},
+  "1210075013": {"on": "damage", "by": "team", "when": [["type", "Rupture"]], "to": "attacker", "gives": [1210075015, 1210075023]},
   "1210075014": {"on": "reaches", "by": "team", "about": [[1210075015, 1]], "gives": [1210075016, 1210075116]},
   "1210075020": {"on": "reaches", "by": "team", "about": [[1210075023, 1]], "gives": [1210075016, 1210075016, 1210075016, 1210075116, 1210075116]},
   "1210075022": {"on": "tag", "about": [-1261377672], "gives": [1210075021]},

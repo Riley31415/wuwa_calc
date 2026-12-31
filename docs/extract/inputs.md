@@ -32,6 +32,7 @@ By blueprint (a second one is a form's), then by event, `Basic press`, `Skill ho
 order: the first whose `when` is met all through gives its result, and where none is, nothing comes out. An event that is not in the
 file is as `shared.json` has it; an empty one overrides that with nothing. Beside the events, by button: `holdAfter`, the seconds until its
 hold is asked, `holdRepeats`, there where a hold goes on asking after it gave a skill, and `keeps`, the seconds each event is kept.
+Beside them too, where a branch asks a `field`: `fields`, by its name a list of what sets it, `{ability, on, when, to}`.
 
 A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiSkillData.GetNextMultiSkillId`), a `skill` with
 `plusCount` (that many further on as the tag is counted, `upTo` a last one), or a `command` that is no skill.
@@ -49,7 +50,7 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 | `["stick", sign, degrees]` | the stick's angle, right of ahead: from her facing (`GetWorldMoveDirectionCache` less her rotation), and in Lynae's blueprint the bare input's (`GetMoveVector`) |
 | `["companion", which]` | the actor she made is there (`GetEntityEnable`): `which` is its place among her custom entities, or the blackboard key that holds its id |
 | `["morph", n]` | the form she is in (`CharacterMorphComponent.GetMorphType`, 0 the plain one) |
-| `["field", name]`, `["field", name, sign, n]` | a variable of the blueprint an earlier press left set: which press sets it is only in the code (`look.py <kit> code <blueprint> --grep <name>`) |
+| `["field", name]`, `["field", name, sign, n]` | a variable of the blueprint an earlier press left set: what sets it is in the blueprint's `fields` |
 | `["unread", text]` | the tool has no words for it: a distance between two actors, a tag of another actor, what the player's own settings or device say |
 
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
@@ -86,10 +87,23 @@ tag or a child of it:
 | `cooldowns` | while the skill has no charge left (`CooldownConfig.CdTags`) |
 | `buffs` | while the row stands and is awake (`GrantedTags`) |
 | `abilities`, `blueprints` | from a call of the resonator's ability, with the skills that run it, or of a blueprint of theirs, until it is taken: when is in the code (`look.py <kit> code <name>`) |
-| `code` | while the named class of the game says so |
+| `code` | while the named classes of the game say so |
+| `player` | while the player has the stick, the camera or a setting so |
+| `fight` | in every fight, or in none: `true` or `false`. The branches still ask it |
 | `elsewhere` | where nothing of the resonator's gives it: the buff rows of the whole game that do, most of them a level's, an enemy's or another resonator's |
+
+And when that is, for the buffs behind the tag too: those that give one of `buffs` as they end or spill over, and those that clear one.
+
+| key | what it says |
+| --- | --- |
+| `acts` | what a skill, an ability or an input blueprint does by itself, where `actions/` does not have it: `gives` or `takes` a buff's id or `["tag", id]`, `after` so many seconds, where `when` is met. `skills` run it (`common`: one that all resonators have, as the dodges are), `castBy` what casts those by itself, `montage` the one it counts from, `born` is there for an ability that runs from the start |
+| `acts.on` | what sets it off, nothing for the start of the skill: `end`, `montage` (it plays, is cut or is over), `tag` and `untag` (one comes or goes), `event`, `bar`, `press` (a function of the blueprint), `start` and `tick` (as she comes into the world, and each frame) |
+| `born` | those she has from the start |
+| `parts` | those that come with a branch of her skills, an inherent skill or a node, as `[kind, which]` |
+| `nobody` | those that nothing gives: they are never up |
+| `rows` | those that are no rows of hers, as `buffs/` would have them |
 
 One with a name alone is never held as far as the export sees: no buff row of the game, no skill, montage, ability or blueprint of the
 resonator and no class adds it, only an input asks. Most are a stage's that was renamed or dropped (Yangyang's 极限闪避前闪), or an event's
-name (Hsin's 可变身, Lumi's 休闲待机). Not read: a tag an ability picks out of a list as it runs (Calcharo's `GA_Kakaluo_Skill01_New`,
-Iuno's `GA_Skill03_Younuo`), and what one actor adds to another (`给对象添加标签`: Yinlin's puppet).
+name (Hsin's 可变身, Lumi's 休闲待机). An act has `["unread", ..]` in its `when` where the time of it could not be told. The data export's
+`calcdata inputs --gaps` lists what is left open, by resonator.

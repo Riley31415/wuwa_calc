@@ -161,11 +161,11 @@ impl Moves {
     }
 }
 
-// A Matrix Buff's stats, by how much it adds to all of their damage.
+// A Matrix Buff's stats, by how much it adds to all of their damage: the 20 everybody has there is of the same key.
 #[macro_export]
 macro_rules! matrix_stats {
-    ($total:literal $(, $line:expr)*) => {
-        &[(DamageReduce, -20.0 - $total, ANY), (MatrixEqualizer, 20.0, ANY) $(, $line)*]
+    ($total:expr $(, $line:expr)*) => {
+        &[(Amp6, 20.0 + $total, ANY), (MatrixEqualizer, 20.0, ANY) $(, $line)*]
     };
 }
 

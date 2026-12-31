@@ -4,7 +4,9 @@ use std::fmt::Write;
 use std::sync::{Arc, Mutex};
 
 use super::action::{NEVER, Need, P, Pace, StackNeed, TAP};
-use super::buttons::{Bit, Event, Giver, Gives, Kept, Known, Row, Span, Word, events, first, skills};
+use super::buttons::{
+    Bit, Event, Giver, Gives, IN_AIR, Kept, Known, ON_GROUND, Row, Span, Standing, Word, events, first, skills,
+};
 use super::fight::Fight;
 use super::stats::{Cast, Input, Position};
 use super::valid::{Verdict, View};
@@ -100,29 +102,30 @@ impl Fight {
         Some((row.press, self.clock.real - row.at))
     }
     // How many of a tag its presses since it came in have left.
-    fn left_behind(&self, who: usize, of: &Kept, stands: Position) -> i32 {
+    fn left_behind(&self, who: usize, of: &'static Kept, stands: Position) -> i32 {
         let of_visit = self.rows.iter().rev().filter(|row| !row.triggered).take_while(|row| row.who == who);
         let mut rows: Vec<_> = of_visit.filter(|row| row.press.pace != Pace::Summon).collect();
         rows.reverse();
-        let mut count = 0;
+        let mut standing = Standing::new(of);
         let mut air = false;
+        let place = |air: bool| if air { IN_AIR } else { ON_GROUND };
+        let mut now = Vec::new();
         for (nth, row) in rows.iter().enumerate() {
             let p = row.press;
             air |= p.action.cast_position == Position::Midair;
-            let skills = skills_of(p);
-            let flies = skills.iter().any(|skill| of.flown.contains(skill));
-            if skills.iter().any(|skill| of.ended.contains(skill)) || of.lands && !air && !flies {
-                count = 0;
-            }
+            now = skills_of(p).to_vec();
+            now.push(place(air));
             let until = rows.get(nth + 1).map_or(self.clock.real, |next| next.at);
-            count = of.after(count, p, until - row.at);
+            standing.plays(p, row.at, until - row.at, &now);
             air = p.end_position.or(if air { Position::Midair } else { Position::Grounded }) == Position::Midair;
-            let is_last = nth + 1 == rows.len();
-            if is_last && of.lands && !flies && stands != Position::Midair {
-                count = 0;
+            if p.end_skill > 0 && until - row.at >= p.end_skill {
+                now.clear();
             }
         }
-        count
+        now.retain(|of| ![ON_GROUND, IN_AIR].contains(of));
+        now.push(place(stands == Position::Midair));
+        standing.stands_by(self.clock.real, &now);
+        standing.count(&now, |bar| self.bar(who, bar))
     }
     fn found(&self, who: usize, input: Input, view: View, held: i32, guess: Word, casts: Option<usize>) -> Vec<Found> {
         let buttons = self.members[who].resonator.buttons;

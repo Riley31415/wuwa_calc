@@ -25,10 +25,18 @@ pub enum Stat {
     AddMv,
     MulMv,
     DmgBonus,
+    // What the game amplifies by with no key. The rest are by theirs, a factor each.
     Amp,
-    UniqueAmp1,
+    Amp2,
+    Amp3,
+    Amp6,
+    Amp7,
+    Amp9,
+    Amp1002,
+    Amp1311,
+    Amp3203,
+    AmpStrain,
     DamageReduce,
-    UniqueAmp2,
     MatrixEqualizer,
     ResIgnore,
     DefIgnore,
@@ -37,15 +45,13 @@ pub enum Stat {
     HealingReceived,
     ResReduce,
     DefReduce,
-    // The share of a stat that came in scoped to a subtype (or Basic): the total above has it summed in.
-    SubtypeAmp,
+    // The share of `DmgBonus` that came in scoped to Basic: the total above has it summed in.
     BasicDmgBonus,
-    SubtypeCritRate,
-    SubtypeCritDmg,
-    SubtypeUniqueAmp1,
-    SubtypeUniqueAmp2,
-    SubtypeDamageReduce,
 }
+const KEYED: [Stat; 9] = {
+    use Stat::*;
+    [Amp2, Amp3, Amp6, Amp7, Amp9, Amp1002, Amp1311, Amp3203, AmpStrain]
+};
 impl Stat {
     // Whether main stats and substats leave it as it is.
     pub const fn off_echoes(self) -> bool {
@@ -78,9 +84,10 @@ const fn bits(stats: &[Stat]) -> u64 {
     }
     bits
 }
-pub const STATS: usize = Stat::SubtypeDamageReduce as usize + 1;
+pub const STATS: usize = Stat::BasicDmgBonus as usize + 1;
 
-// One word holds a hit's tags: Attribute in bits 0-5, Type in 6-11, Subtype in 12-17.
+// One word holds a hit's tags: Attribute in bits 0-5, Type in 6-11, Subtype in 12-17. Above them is what of its stats
+// counts only where it names the hit's own subtype.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Tag(pub u32);
 
@@ -101,6 +108,10 @@ tags! {
 }
 // Of no element, type or subtype, where ANY on a bullet takes its action's, and on an action its type is the data's.
 pub const NONE: Tag = Tag(1 << 18);
+const DOT_HIT: u32 = 1 << 19;
+const TUNE_HIT: u32 = 1 << 20;
+const TUNE_OWN: u64 = bits(&[Stat::CritRate, Stat::CritDmg]);
+const DOT_OWN: u64 = TUNE_OWN | bits(&[Stat::Amp, Stat::DamageReduce, Stat::MatrixEqualizer]) | bits(&KEYED);
 impl Tag {
     pub const fn or(self, other: Tag) -> Tag {
         if self.0 == ANY.0 { other } else { self }
@@ -110,6 +121,9 @@ impl Tag {
     }
     pub const fn is_subtype(self) -> bool {
         self.0 >> SUBTYPE != 0
+    }
+    const fn is_tune(self) -> bool {
+        self.0 >> TYPE & 0x3f >= BREAK.0 >> TYPE
     }
     const fn band(self) -> u32 {
         0x3f << if self.0 >> SUBTYPE != 0 {
@@ -131,31 +145,31 @@ impl Tag {
     pub const fn tags(self, word: u32) -> bool {
         self.0 == 0 || word & self.band() == self.0
     }
+    // Whether a stat under this tag counts for a hit.
+    pub const fn pays(self, stat: Stat, word: u32) -> bool {
+        let own = if word & DOT_HIT != 0 {
+            DOT_OWN
+        } else if word & TUNE_HIT != 0 {
+            TUNE_OWN
+        } else {
+            0
+        };
+        self.tags(word) && (self.is_subtype() || self.is_tune() && word & TUNE_HIT != 0 || own & 1 << stat as u64 == 0)
+    }
 }
 
 pub type StatLine = (Stat, f64, Tag);
 // What lines come to on hits of one word: a place in `Row::of` and what goes there, in order.
 pub type Adds = Vec<(usize, f64)>;
 pub fn adds(word: u32, lines: &[StatLine]) -> impl Iterator<Item = (usize, f64)> {
-    let tagged = lines.iter().filter(move |(.., tag)| tag.tags(word));
+    let tagged = lines.iter().filter(move |(stat, _, tag)| tag.pays(*stat, word));
     tagged.flat_map(|&(stat, value, tag)| {
         [Some(stat), split(stat, tag)].into_iter().flatten().map(move |stat| (stat as usize, value))
     })
 }
 // Where a line is counted a second time, for the hits that take only what names them.
 pub fn split(stat: Stat, tag: Tag) -> Option<Stat> {
-    if !tag.is_subtype() {
-        return (tag == BASIC && stat == Stat::DmgBonus).then_some(Stat::BasicDmgBonus);
-    }
-    match stat {
-        Stat::Amp => Some(Stat::SubtypeAmp),
-        Stat::CritRate => Some(Stat::SubtypeCritRate),
-        Stat::CritDmg => Some(Stat::SubtypeCritDmg),
-        Stat::UniqueAmp1 => Some(Stat::SubtypeUniqueAmp1),
-        Stat::UniqueAmp2 => Some(Stat::SubtypeUniqueAmp2),
-        Stat::DamageReduce => Some(Stat::SubtypeDamageReduce),
-        _ => None,
-    }
+    (tag == BASIC && stat == Stat::DmgBonus).then_some(Stat::BasicDmgBonus)
 }
 
 #[derive(Clone)]
@@ -182,17 +196,29 @@ impl Payment<'_> {
 pub fn floored(value: f64) -> f64 {
     whole(value + 1e-7)
 }
-// `f64::floor` for anything under 2^51, without the call that is on most processors: this far up only whole numbers are.
+// The nearest whole number of anything under 2^51: this far up only whole numbers are. A floor or a ceiling by the
+// processor's own instruction is a call on most.
+#[inline]
+fn nearest(value: f64) -> f64 {
+    const UP: f64 = 6_755_399_441_055_744.0;
+    (value + UP) - UP
+}
 #[inline]
 pub fn whole(value: f64) -> f64 {
-    const UP: f64 = 6_755_399_441_055_744.0;
-    let nearest = (value + UP) - UP;
+    let nearest = nearest(value);
     nearest - if nearest > value { 1.0 } else { 0.0 }
+}
+// As the game rounds a hit, but that one a hair over a whole number is that number: the game's own rates, of single
+// precision, land under it.
+#[inline]
+pub fn ceiled(value: f64) -> f64 {
+    let nearest = nearest(value);
+    nearest + if nearest < value - 1e-7 { 1.0 } else { 0.0 }
 }
 #[inline]
 pub fn fold(base: f64, bonus: f64, flat: f64) -> f64 {
     let base = whole(base);
-    base + floored(base * bonus / 100.0) + flat
+    floored(base + base * bonus / 100.0 + flat)
 }
 impl Row {
     pub const fn new(word: u32) -> Row {
@@ -216,13 +242,17 @@ impl Row {
         }
     }
     pub fn add(&mut self, stat: Stat, value: f64, tag: Tag) {
-        if !tag.tags(self.word) {
+        if !tag.pays(stat, self.word) {
             return;
         }
-        self.of[stat as usize] += value;
+        self.put(stat, value, tag);
         if let Some(log) = &mut self.log {
             log.push((None, (stat, value, tag)));
         }
+    }
+    #[inline]
+    fn put(&mut self, stat: Stat, value: f64, tag: Tag) {
+        self.of[stat as usize] += value;
         if let Some(split) = split(stat, tag) {
             self.of[split as usize] += value;
         }
@@ -247,10 +277,19 @@ impl Row {
     pub fn plus(&self, other: &Row) -> Row {
         Row { of: std::array::from_fn(|k| self.of[k] + other.of[k]), word: self.word, log: None }
     }
+    // Most of what a hit is paid comes through here: where nothing is left out but by tag, the loop calls nothing.
     pub fn pay(&mut self, lines: &[StatLine], stacks: f64) {
-        for &(stat, value, tag) in lines {
-            self.add(stat, value * stacks, tag);
+        let word = self.word;
+        if word & (DOT_HIT | TUNE_HIT) != 0 || self.log.is_some() {
+            return self.pay_each(lines, stacks);
         }
+        for &(stat, value, tag) in lines.iter().filter(|(.., tag)| tag.tags(word)) {
+            self.put(stat, value * stacks, tag);
+        }
+    }
+    #[cold]
+    fn pay_each(&mut self, lines: &[StatLine], stacks: f64) {
+        lines.iter().for_each(|&(stat, value, tag)| self.add(stat, value * stacks, tag));
     }
 }
 
@@ -381,6 +420,14 @@ impl Cast {
     }
 }
 impl Scaling {
+    // What a word says of it.
+    pub const fn hit(self) -> u32 {
+        match self {
+            Scaling::Dot => DOT_HIT,
+            Scaling::Tune | Scaling::Concord => TUNE_HIT,
+            _ => 0,
+        }
+    }
     // The stat a hit scales with, which main stats and substats raise.
     pub const fn echoed(self) -> Option<Stat> {
         match self {
@@ -503,7 +550,7 @@ fn res_factor(res: f64) -> f64 {
     }
 }
 
-// Before the game floors it.
+// Before the game rounds it up.
 #[derive(Clone)]
 pub struct Dealt {
     plain: f64,
@@ -515,18 +562,20 @@ impl Dealt {
         average(self.plain, self.rate, self.crit)
     }
     pub fn plain(&self) -> f64 {
-        whole(self.plain)
+        ceiled(self.plain)
     }
     pub fn crit(&self) -> f64 {
-        whole(self.plain * self.crit)
+        ceiled(self.plain * self.crit)
     }
 }
+// A hit crits or it doesn't, and is rounded up as either. The rate is taken to the nearest 2^-20: a whole number's share by
+// it is exact, and so is any sum of those, in whatever order.
+#[inline]
 fn average(plain: f64, rate: f64, crit: f64) -> f64 {
-    whole(plain * on_average(rate, crit))
-}
-// What a Crit is worth on average.
-pub fn on_average(rate: f64, crit: f64) -> f64 {
-    if rate >= 1.0 { crit } else { (1.0 - rate) + crit * rate }
+    const STEPS: f64 = 6_442_450_944.0;
+    let rate = if rate < 1.0 { rate } else { 1.0 };
+    let rate = (rate + STEPS) - STEPS;
+    ceiled(plain) * (1.0 - rate) + ceiled(plain * crit) * rate
 }
 pub fn dealt(scaling: Scaling, mv: f64, row: &Row) -> Dealt {
     Factors::new(scaling, row).dealt(mv)
@@ -537,7 +586,7 @@ pub struct Factors {
     scaling: Scaling,
     // What is added to its motion value, and then multiplied.
     mv: (f64, f64),
-    by: [f64; 10],
+    by: [f64; 9],
     rate: f64,
     crit: f64,
 }
@@ -546,9 +595,8 @@ impl Factors {
         let dot = scaling == Scaling::Dot;
         let tune = matches!(scaling, Scaling::Tune | Scaling::Concord);
         let pierce = if dot { 0.0 } else { 1.0 };
-        let own = |whole: Stat, subtype: Stat| row.pct(if dot { subtype } else { whole });
 
-        let amp = if tune { 1.0 } else { 1.0 + own(Stat::Amp, Stat::SubtypeAmp) };
+        let amp = if tune { 1.0 } else { 1.0 + row.pct(Stat::Amp) };
         let boost = if tune { 1.0 + row.pct(Stat::TBB) } else { 1.0 };
         let res = (0.0 - row.pct(Stat::ResIgnore) * pierce - row.pct(Stat::ResReduce)) * 100.0;
         let def = if scaling == Scaling::Concord {
@@ -560,14 +608,13 @@ impl Factors {
             let shred = 1.0 - ((1.0 - pierce * row.get(Stat::DefIgnore) / 100.0) * left) / ENEMY_DEF;
             OWN_DEF / (OWN_DEF + (1.0 - shred) * ENEMY_DEF)
         };
-        let unique1 = 1.0 + own(Stat::UniqueAmp1, Stat::SubtypeUniqueAmp1);
-        let unique2 = 1.0 + own(Stat::UniqueAmp2, Stat::SubtypeUniqueAmp2);
-        let reduce = (1.0 - own(Stat::DamageReduce, Stat::SubtypeDamageReduce)).max(0.0);
-        let matrix = 1.0 / (1.0 + pierce * row.get(Stat::MatrixEqualizer) / 100.0);
+        let keyed = KEYED.iter().fold(1.0, |all, &stat| all * (1.0 + row.pct(stat)));
+        let reduce = (1.0 - row.pct(Stat::DamageReduce)).max(0.0);
+        let matrix = 1.0 / (1.0 + row.get(Stat::MatrixEqualizer) / 100.0);
         Factors {
             scaling,
             mv: (row.get(Stat::AddMv), row.pct(Stat::MulMv)),
-            by: [1.0, amp, 1.0, boost, res_factor(res / 100.0), def, unique1, unique2, reduce, matrix],
+            by: [1.0, amp, 1.0, boost, res_factor(res / 100.0), def, keyed, reduce, matrix],
             rate: 0.0,
             crit: 1.0,
         }
@@ -580,13 +627,12 @@ impl Factors {
             Scaling::Dot => DOT,
             Scaling::Tune | Scaling::Concord => TUNE,
         };
-        self.by[0] = floored(stat);
-        if self.scaling.echoed().is_none() {
-            let crit = row.pct(Stat::SubtypeCritDmg);
-            (self.rate, self.crit) = (row.pct(Stat::SubtypeCritRate), if crit == 0.0 { 1.0 } else { crit });
-        } else {
+        self.by[0] = stat;
+        (self.rate, self.crit) = (row.pct(Stat::CritRate), row.pct(Stat::CritDmg));
+        if self.scaling.echoed().is_some() {
             self.by[2] = 1.0 + row.pct(Stat::DmgBonus);
-            (self.rate, self.crit) = (row.pct(Stat::CritRate), row.pct(Stat::CritDmg));
+        } else if self.crit == 0.0 {
+            self.crit = 1.0;
         }
         self
     }
@@ -594,8 +640,6 @@ impl Factors {
     pub const HELD: u64 = bits(&[
         Stat::TBB,
         Stat::Amp,
-        Stat::UniqueAmp1,
-        Stat::UniqueAmp2,
         Stat::DamageReduce,
         Stat::MatrixEqualizer,
         Stat::ResIgnore,
@@ -603,14 +647,10 @@ impl Factors {
         Stat::DefIgnore,
         Stat::DefReduce,
         Stat::DefPen,
-        Stat::SubtypeAmp,
-        Stat::SubtypeUniqueAmp1,
-        Stat::SubtypeUniqueAmp2,
-        Stat::SubtypeDamageReduce,
-    ]);
+    ]) | bits(&KEYED);
     pub const OWN_MV: u64 = bits(&[Stat::AddMv, Stat::MulMv]);
     // What else counts for a hit that scales with none of its member's stats, and for one that does.
-    pub const OFF_STAT: u64 = Factors::OWN_MV | bits(&[Stat::SubtypeCritRate, Stat::SubtypeCritDmg]);
+    pub const OFF_STAT: u64 = Factors::OWN_MV | bits(&[Stat::CritRate, Stat::CritDmg]);
     const ON_STAT: u64 = Factors::OWN_MV | bits(&[Stat::DmgBonus, Stat::CritRate, Stat::CritDmg]);
     // A bit for each stat that counts for a hit.
     pub fn reads(scaling: Scaling) -> u64 {
@@ -622,24 +662,25 @@ impl Factors {
     pub fn raised(&self, mv: f64) -> f64 {
         raised(mv, self.mv.0, self.mv.1)
     }
-    // What several hits deal on average, each taken to lose half a point to its floor.
+    // What several hits deal on average, each taken to gain half a point as it is rounded up.
     pub fn total(&self, Together { mv, hits }: Together) -> f64 {
         let plain = match self.scaling {
             Scaling::None => return 0.0,
             Scaling::Fixed => mv / 100.0,
             _ => (mv + self.mv.0 * hits) * (1.0 + self.mv.1) / 10000.0 * self.by.iter().product::<f64>(),
         };
-        plain * on_average(self.rate, self.crit) - hits / 2.0
+        let rate = self.rate.min(1.0);
+        plain * (1.0 - rate + self.crit * rate) + hits / 2.0
     }
     // All but the stat, its bonus and the Crits.
     pub fn held(&self) -> f64 {
         self.by[1] * self.by[3..].iter().product::<f64>()
     }
-    // What a hit deals on average on a stat, floored already, where that, its bonus and what a Crit is worth are others.
+    // What a hit deals on average on another stat, bonus, Crit Rate and Crit DMG.
     #[inline]
-    pub fn average(&self, raised: f64, stat: f64, bonus: f64, crit: f64) -> f64 {
+    pub fn average(&self, raised: f64, stat: f64, bonus: f64, rate: f64, crit: f64) -> f64 {
         let held = self.by[3..].iter().fold(raised / 10000.0 * stat * self.by[1] * bonus, |plain, by| plain * by);
-        whole(held * crit)
+        average(held, rate, crit)
     }
     // The order of every product is the TypeScript engine's, so both round alike.
     pub fn dealt(&self, mv: f64) -> Dealt {

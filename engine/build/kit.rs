@@ -218,6 +218,10 @@ impl Kit {
         }
         self.max_stacks(&base, of_row)
     }
+    // The rows one it declares says it is of.
+    pub fn rows_of(&self, name: &str) -> Vec<String> {
+        self.item(name).map(|item| self.rows(item)).unwrap_or_default()
+    }
     fn rows(&self, item: &Item) -> Vec<String> {
         let whole = text(&item.value);
         let base = item.base().unwrap_or_default();

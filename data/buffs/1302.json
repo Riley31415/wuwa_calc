@@ -61,7 +61,7 @@
   "2002201710": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1302050]}]}], "runsOut": [2002201711, 2002201712], "cutShort": [2002201711, 2002201712]},
   "2002201711": {"stats": [["Amp", 20, "Electro"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002201712": {"stats": [["Amp", 25, "Liberation"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
-  "9102000102": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2000", "10000"]},
+  "9102000102": {"amps": [[6, 20]]},
   "9102000201": {"stats": [], "on": "cast", "gives": [9102000202], "when": [["genre", "Liberation"]]},
   "9102000202": {"stats": [["DmgBonus", 30, "Liberation"]], "seconds": 30, "team": true}
 }

@@ -42,8 +42,8 @@
   "1402999009": {"cuts": {"skills": [1402401, 1402402, 1402411], "seconds": 15}},
   "1402999101": {"stats": []},
   "1402999102": {"stats": []},
-  "1402999103": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "3000", "10000"]},
-  "1402999104": {"unread": "effect 128:server-only", "effect": "128:server-only", "given": ["6", "-3000", "10000"]},
+  "1402999103": {"amps": [[6, 30]]},
+  "1402999104": {"amps": [[6, -30]]},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002200210": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1402601]}]}], "runsOut": [2002200211], "cutShort": [2002200211]},
   "2002200211": {"stats": [], "seconds": 5, "period": 1, "gains": [["energy", 400]], "gives": [2002200212], "on": "tick"}

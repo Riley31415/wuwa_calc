@@ -99,5 +99,5 @@
   "2002202910": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1607401]}]}], "runsOut": [2002202911, 2002202912], "cutShort": [2002202911, 2002202912]},
   "2002202911": {"stats": [["Amp", 20, "Havoc"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002202912": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
-  "9102000101": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2500", "10000"]}
+  "9102000101": {"amps": [[6, 25]]}
 }

@@ -72,10 +72,15 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
 - an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs` and `tables.rs`; k6 k)
-- the button tables know no buff that another's early end gives (`cutShort` of `buffs/`): Brant's third grapple 1206030, open again after a dodge
-  in the air cuts 1206010002, is missing from them. the kit has it
+- Brant's third grapple 1206030, open again after a dodge in the air cuts 1206010002, is still missing from the button tables on some casts, though
+  they follow what a buff's early end gives now (`cutShort` of `buffs/`). the kit has it
 - they follow a tag through the montages a kit's press names alone: Brant's second grapple is written from its second section, so what the first
-  clears as it starts (12060080019) stays up in them, and the first grapple out of To the Horizon reads as the second
+  clears as it starts (12060080019) stays up in them, and the first grapple out of To the Horizon reads as the second (what parts
+  on 1206010). whether the kit is right to leave the first section out was not checked
+- where the tables and the kits still part, seen by the shadow check and not traced to the end, each the kit's to look at first: Brant's 1206040, pressed on
+  the last frame that 1206006002, a buff of 1206030, still shuts it; Anna's 1213112, which the tables give where the kit's `lacks` refuses it (1213104
+  and 1213003 likewise), and her 1213101, asked after Waltz 2's window opens and before Overture's tag is on; Hiyuki's 1108121, which the tables give
+  again after itself where the engine gives a plain dodge
 - a play that goes on into another after its own `chainFrame` gets the other's (Rebecca's 1308021 and 1308501; k6 l)
 - a tag that only a buff nothing gives has is left to say, and `own` answers it (Qingxiao's 14130052 to 14130054; k6 m)
 - the next stage behind a skill is found by the `rows` of an effect alone, not by a `skill(..)` join (Carlotta's Chromatic Splendor; k7 a)
@@ -126,7 +131,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - not generated yet: Tune Breaks, Outros and a field's hits. The data has them now (`castBy`), and the generator reads it for Intros alone
 - an Intro that goes on into another skill is whole by its first one alone (Verina's Verdant Growth), and Hsin's four ask a mode no row of hers
   gives (`QteType`, the tags of `双模式`): both are the kit's
-- damage is still paid from what a kit writes, not from the buff rows' own keys (conversions, amplifies, levels)
+- the buff rows' own keys: amplifies are read. conversions (`converts`) and rows by level (`levels`) are still what a kit writes. a `Convert` wants
+  its `from`, `over`, `step`, `per`, `most` as they stand in the row, and a reader beside `.line()`; `levels` one entry by the refinement or the
+  skill's level, all 10 for a talent
+- `.buff()` does not carry the row's own `when`: a kit writes it by hand. it wants the triggers `build/pieces.rs` makes of it, whose presses are
+  statics of the kit's, so it can only be made where the kit's names are known: in `pieces/<id>.rs`, not in `buffs.rs`
 - launch frames a kit writes by hand, where a bullet is shot by code the frame export does not follow: those it does are `launches`
 - the one gear time still by hand is Dreamless's, whose trigger nothing in the client gives
 - the cooldown and charge changes the export writes (`recharges`, and `cuts` off a running one) are read by no engine code yet
@@ -137,7 +146,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a notify that moves the character to her target is not followed for height, so the landing frame of an air press
   that has one is unconfirmed; a mech's plunge has no landing frame at all
 - some tags the input branches ask for have no giver found: tags picked from a list at run time and tags given to
-  another actor were not read
+  another actor were not read. `calcdata inputs --gaps` lists them by resonator
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 
 ## Engine

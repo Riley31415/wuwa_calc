@@ -64,7 +64,7 @@
   "1506300050": {"needs": [{"all": [{"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒2", "buffs": [1506200121]}], "of": "giver"}], "gains": [["forte2", -30]]},
   "1506300060": {"gains": [["energy", 1300, "by ER"]], "to": "team"},
   "1506300070": {"gains": [["concerto", 4000]]},
-  "9102000102": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2000", "10000"]},
+  "9102000102": {"amps": [[6, 20]]},
   "9102000305": {"stats": [], "on": "cast", "gives": [9102000306], "when": [["genre", "Liberation"]]},
   "9102000306": {"stats": [["DmgBonus", 20, "Spectro"]], "seconds": 30, "team": true},
   "15066660002": {"stats": [], "seconds": 1, "nothing": "time scale"},

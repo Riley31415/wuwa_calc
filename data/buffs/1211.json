@@ -116,7 +116,7 @@
   "1211703010": {"stats": [], "passives": [1211703011, 1211703012, 1211703013, 1211703014, 1211703015, 1211703016, 1211703017, 1211703018, 1211703019, 1211703115, 1211703117]},
   "1211703020": {"stats": [], "passives": [1211703021, 1211703022, 1211703023, 1211703024, 1211703025, 1211703026, 1211703027, 1211703028, 1211703029, 1211703125, 1211703127]},
   "1211704010": {"unread": "effect 105:server-only", "effect": "105:server-only", "given": ["1001", "1#1200", "3170", "3"]},
-  "1211705010": {"unread": "effect 110:server-only", "team": true, "one": true, "ends": [{"notAll": [{"tag": "角色.Common.双模式.模式1", "buffs": [], "elsewhere": [1001009001]}], "of": "giver"}], "effect": "110:server-only", "when": [["type", 10], ["subtype", "FusionBurst"]], "also": [1211705011]},
+  "1211705010": {"unread": "effect 110:server-only", "team": true, "one": true, "ends": [{"notAll": [{"tag": "角色.Common.双模式.模式1", "buffs": [], "elsewhere": [1001009001]}], "of": "giver"}], "effect": "110:server-only", "when": [["type", "Status"], ["subtype", "FusionBurst"]], "also": [1211705011]},
   "1211705011": {"stats": [], "leavesWithGiver": true},
   "1211710101": {"gains": [["concerto", 2000]]},
   "1211710102": {"gains": [["concerto", 2000]]},

@@ -700,6 +700,9 @@ impl Press {
             shots = shots.into_iter().flat_map(|s| [behind(&s), s].into_iter().rev()).collect();
             shots.sort_by_key(|s| s.at);
         }
+        // One for all of its hits.
+        let scaling = shots.iter().map(|s| s.scaling).find(|&s| s != Scaling::None).unwrap_or_default();
+        shots.iter_mut().for_each(|s| s.word |= scaling.hit());
         shots
     }
 

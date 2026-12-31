@@ -131,7 +131,7 @@
   "710130003": {"gains": [["concerto", 1000]]},
   "710130004": {"stats": [["DmgBonus", 20]], "works": [{"none": [{"tag": "角色.机甲通用.事件.f83f4af0", "buffs": [71010006]}]}, {"all": [{"tag": "行为状态.逻辑状态.前台Ai控制"}], "of": "giver"}], "team": true},
   "710130005": {"stats": [["DmgBonus", 10]], "works": [{"all": [{"tag": "功能.逻辑状态标识.持有护盾"}]}, {"none": [{"tag": "角色.机甲通用.事件.f83f4af0", "buffs": [71010006]}]}, {"all": [{"tag": "行为状态.逻辑状态.前台Ai控制"}], "of": "giver"}], "team": true},
-  "710130008": {"unread": "effect 127:server-only", "works": [{"all": [{"tag": "行为状态.逻辑状态.前台Ai控制"}]}], "effect": "127:server-only", "given": ["5", "-5000", "10000"]},
+  "710130008": {"amps": [[5, -50]], "works": [{"all": [{"tag": "行为状态.逻辑状态.前台Ai控制"}]}]},
   "710130009": {"stats": [], "passives": [710101000002]},
   "2002206301": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [71011115]}]}], "runsOut": [2002206302], "cutShort": [2002206302]},
   "2002206302": {"stats": [["Amp", 38, "Echo"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},

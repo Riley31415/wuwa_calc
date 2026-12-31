@@ -221,8 +221,12 @@ static S1: Effect = Effect {
 };
 static S2: Effect = Effect { name: "Carlotta S2: Fallen Petals Give Life to New Blooms", ..PIECE };
 
-static MATRIX: Effect =
-    Effect { name: "Carlotta: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Carlotta: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1107.line(9102000101).1),
+    ..PIECE
+};
 pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Carlotta",

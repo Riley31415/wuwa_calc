@@ -2,6 +2,8 @@ use super::action::{Action, NEVER, P, Recharge, StackNeed};
 use super::effect::{E, Holder};
 use super::fight::{Fight, Member};
 use super::frames::Kind;
+use super::rules;
+use super::stamina::STAMINA_MAX;
 use super::stats::*;
 use super::time::Time;
 
@@ -39,7 +41,8 @@ impl Fight {
     pub(super) fn bar(&self, who: usize, bar: Kind) -> f64 {
         match bar {
             Kind::Offtune => self.offtune,
-            Kind::Stamina => self.stamina.at(self.clock.game),
+            Kind::Stamina if rules::STAMINA => self.stamina.at(self.clock.game),
+            Kind::Stamina => STAMINA_MAX,
             _ => self.members[who].bars[bar],
         }
     }

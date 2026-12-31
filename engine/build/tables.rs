@@ -8,6 +8,11 @@ use super::super::pairs;
 use super::Answer::{Asks, Known};
 use super::{Answer, Asked, Maker, What, last_stage, millis, montage, unsaid};
 
+#[path = "holders.rs"]
+mod holders;
+use holders::Holders;
+pub use holders::Rows;
+
 // `buttons::Word` of the engine.
 const WIDTH: usize = 64;
 // The events a table is made for, as the engine names them.
@@ -48,8 +53,8 @@ enum Giver {
     // The stage behind this skill's is open, so long after its cast.
     Stage(i64, i64, i64, i64),
     Spent(String),
-    // So many of a tag that plays leave behind them, by its place in `Made::kept`.
-    Kept(i64, i64),
+    // So many of a tag, by the buffs that hold it up.
+    Kept(String, i64),
     // The player's: where the stick is, whether they aim.
     Player,
     Unknown(String),
@@ -66,7 +71,6 @@ enum Said {
 type Spans = Vec<(i64, i64)>;
 struct Made {
     asks: Vec<Asking>,
-    kept: Vec<i64>,
     // Where each bit stands in each play, by the skill and the montage.
     plays: BTreeMap<String, Vec<(i64, i64, usize)>>,
 }
@@ -86,18 +90,9 @@ struct Row {
 }
 
 impl Made {
-    fn bit(&mut self, mut asking: Asking) -> usize {
+    fn bit(&mut self, asking: Asking) -> usize {
         let known = self.asks.iter().position(|of| of.bit == asking.bit);
         known.unwrap_or_else(|| {
-            for giver in &mut asking.givers {
-                if let Giver::Kept(tag, _) = giver {
-                    let at = self.kept.iter().position(|of| of == tag);
-                    *tag = at.unwrap_or_else(|| {
-                        self.kept.push(*tag);
-                        self.kept.len() - 1
-                    }) as i64;
-                }
-            }
             self.asks.push(asking);
             self.asks.len() - 1
         })
@@ -115,7 +110,7 @@ const FOREVER: i64 = i64::MAX;
 
 impl<'a> Maker<'a> {
     pub fn tables(&self, shared: &Value, presses: &[String]) -> Tables {
-        let mut made = Made { asks: Vec::new(), kept: Vec::new(), plays: BTreeMap::new() };
+        let mut made = Made { asks: Vec::new(), plays: BTreeMap::new() };
         for bit in [Bit::Ground, Bit::Window, Bit::Over] {
             made.bit(Asking { bit, givers: vec![] });
         }
@@ -312,7 +307,8 @@ impl<'a> Maker<'a> {
                 return asks(vec![given.unwrap_or(Giver::Unknown(name.clone()))]);
             }
             "buff" => {
-                return asks(vec![effect(&[format!("buff({id})")]).unwrap_or(Giver::Unknown(format!("buff({id})")))]);
+                let given = effect(&[format!("buff({id})")]).map(|of| vec![of]);
+                return asks(given.unwrap_or_else(|| Self::held_by(self.holders_of_buff(id), &name, least)));
             }
             _ => (),
         }
@@ -320,8 +316,11 @@ impl<'a> Maker<'a> {
         let join = joins.iter().find_map(|of| self.kit.joins.get(of));
         let is_own = join == Some(&Join::Own);
         let by = &self.of.tags[id.to_string()];
+        if let Some(is) = by["fight"].as_bool() {
+            return Said::Always(is);
+        }
         // A kit writes a press by hand where its plays give the tag: they still do.
-        let is_given = by["buffs"].as_array().into_iter().flatten().any(|buff| self.is_given(&buff.to_string()));
+        let is_given = self.buffs_of(id).iter().any(|buff| self.is_given(&buff.to_string()));
         let is_played = is_given || ["skills", "plays", "added"].iter().any(|kind| !by[*kind].is_null());
         let is_no = join.is_some_and(|join| matches!(self.join(join), Some(Known(false))));
         if let Some(join) = join.filter(|_| !is_own && !(is_no && is_played)) {
@@ -339,26 +338,24 @@ impl<'a> Maker<'a> {
         }
         let ids = |kind: &str| by[kind].as_array().into_iter().flatten().filter_map(Value::as_i64).collect::<Vec<_>>();
         let rows: Vec<String> =
-            ids("buffs").iter().map(|id| format!("buff({id})")).chain([format!("tag({id})")]).collect();
+            self.buffs_of(id).iter().map(|id| format!("buff({id})")).chain([format!("tag({id})")]).collect();
         let mut givers: Vec<Giver> = Vec::new();
         if let Some(of) = effect(&rows).filter(|_| !is_own && !self.is_shared(id)) {
             givers.push(of);
         } else {
-            if self.is_kept(id) {
-                givers.push(Giver::Kept(id, least));
-                // The kit's one state for several, or an end that no play brings: nobody says which or when.
-                if self.is_shared(id) || self.is_taken_elsewhere(id) {
-                    givers.push(Giver::Unknown(format!("tag({id})")));
-                }
+            let holders = self.holders_of_tag(id);
+            let is_read = holders.is_some() || is_no && !is_given;
+            if holders.is_some() {
+                givers.extend(Self::held_by(holders, &format!("tag({id})"), least));
+            }
+            if by["player"] == true {
+                givers.push(Giver::Player);
+            } else if !is_read && ["abilities", "blueprints", "code"].iter().any(|kind| !by[*kind].is_null()) {
+                givers.push(Giver::Unknown(format!("tag({id})")));
             }
             for skill in ids("cooldowns") {
                 let press = self.items(skill).into_iter().next();
                 givers.push(press.map_or(Giver::Unknown(format!("tag({id})")), Giver::Spent));
-            }
-            let is_told = is_no && !is_given
-                || ["buffs", "abilities", "blueprints", "code"].iter().all(|kind| by[*kind].is_null());
-            if !is_told && by["added"].is_null() {
-                givers.push(Giver::Unknown(format!("tag({id})")));
             }
         }
         if givers.is_empty() && self.up(&name).is_empty() { Said::Always(false) } else { asks(givers) }
@@ -381,13 +378,6 @@ impl<'a> Maker<'a> {
             })
         })
     }
-    // Whether a buff that no play gives ends it.
-    fn is_taken_elsewhere(&self, id: i64) -> bool {
-        let name = &self.of.tags[id.to_string()]["name"];
-        pairs(self.of.buffs).any(|(buff, row)| {
-            row["clears"].as_array().into_iter().flatten().any(|of| of["tag"] == *name) && !self.is_given(buff)
-        })
-    }
     // Whether the kit has one state for this tag and for others that plays leave behind: it says of none which it is.
     fn is_shared(&self, id: i64) -> bool {
         let state = |id: &str| {
@@ -400,63 +390,13 @@ impl<'a> Maker<'a> {
                 tags.any(|other| self.is_kept(other.parse().unwrap()) && state(other).as_ref() == Some(&own))
             })
     }
-    // The tag as `buttons::Kept`: what adds one, and what the rows of its buffs end it by.
-    fn kept(&self, id: i64) -> String {
-        let by = &self.of.tags[id.to_string()];
-        let skill = |key: &str| key.split(' ').next().unwrap().parse::<i64>().unwrap();
-        let ids: Vec<i64> = by["buffs"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
-        let is_lasting = |id: i64| ids.contains(&id) && self.of.buffs[id.to_string()]["seconds"].is_null();
-        let clears = |id: i64| {
-            let of = self.of.buffs[id.to_string()]["clears"].as_array();
-            of.into_iter().flatten().any(|of| of["tag"] == by["name"])
-        };
-        let mut steps: BTreeMap<String, Vec<(i64, bool)>> = BTreeMap::new();
-        for (key, play) in pairs(self.of.plays) {
-            let starts = play["starts"].as_i64().unwrap_or(0);
-            let of = |kind: &str| play["gives"][kind].as_array().into_iter().flatten();
-            let as_it_starts = of("start").chain(of("while")).filter_map(|id| Some((starts, id.as_i64()?)));
-            let given: Vec<(i64, i64)> =
-                as_it_starts.chain(of("at").filter_map(|of| Some((of[0].as_i64()?, of[1].as_i64()?)))).collect();
-            let taken = of("removes").filter_map(|of| Some((of[0].as_i64()?, of[1].as_i64()?)));
-            let ends =
-                given.iter().copied().filter(|(_, id)| clears(*id)).chain(taken.filter(|(_, id)| ids.contains(id)));
-            let mut steps_of: Vec<(i64, bool)> = ends.map(|(at, _)| (at, false)).collect();
-            steps_of.extend(given.iter().filter(|(_, id)| is_lasting(*id)).map(|(at, _)| (*at, true)));
-            steps_of.sort_unstable();
-            if !steps_of.is_empty() {
-                steps.entry(self.key_of(key)).or_insert(steps_of);
-            }
+    fn held_by(of: Option<Holders>, why: &str, least: i64) -> Vec<Giver> {
+        let unknown = Giver::Unknown(why.to_string());
+        match of {
+            None => vec![unknown],
+            Some(of) if of.is_whole => vec![Giver::Kept(of.code, least)],
+            Some(of) => vec![Giver::Kept(of.code, least), unknown],
         }
-        let steps: Vec<String> = steps.iter().map(|(key, of)| format!("({key:?}, &{of:?})")).collect();
-        let (mut most, mut lands, mut flown, mut ended) = (1, false, Vec::new(), Vec::new());
-        for buff in by["buffs"].as_array().into_iter().flatten() {
-            let row = &self.of.buffs[buff.to_string()];
-            if row.is_null() || !row["seconds"].is_null() {
-                continue;
-            }
-            most = most.max(row["stacks"].as_i64().unwrap_or(1));
-            for (how, tags) in row["ends"].as_array().into_iter().flatten().flat_map(pairs) {
-                let tags = || tags.as_array().into_iter().flatten().filter(|of| of.is_object());
-                let is_air = |of: &Value| of["tag"] == "行为状态.位置状态.空中";
-                let playing = tags().filter(|of| !is_air(of)).flat_map(|of| {
-                    let ids =
-                        ["skills", "plays"].into_iter().flat_map(|kind| of[kind].as_array().into_iter().flatten());
-                    ids.filter_map(|of| of.as_i64().or_else(|| Some(skill(of.as_str()?))))
-                });
-                match how.as_str() {
-                    "none" if tags().any(is_air) => {
-                        lands = true;
-                        flown.extend(playing);
-                    }
-                    "any" | "all" => ended.extend(playing),
-                    _ => (),
-                }
-            }
-        }
-        format!(
-            "Kept {{ steps: &[{}], most: {most}, lands: {lands}, flown: &{flown:?}, ended: &{ended:?} }}",
-            steps.join(", ")
-        )
     }
     // Where the plays put it up: by the skill and the montage, or by the skill alone where it has none.
     fn up(&self, name: &str) -> BTreeMap<String, Spans> {
@@ -480,7 +420,7 @@ impl<'a> Maker<'a> {
                 out.entry(key.clone()).or_default().extend(spans.as_array().into_iter().flatten().map(span));
             }
         }
-        let rows: Vec<String> = by["buffs"].as_array().into_iter().flatten().map(|id| format!("buff({id})")).collect();
+        let rows: Vec<String> = self.buffs_of(id).iter().map(|id| format!("buff({id})")).collect();
         let is_own = self.kit.joins.get(&format!("tag({id})")) == Some(&Join::Own);
         if !is_own && !self.is_shared(id) && self.effect(&[rows, vec![format!("tag({id})")]].concat()).is_some() {
             return out;
@@ -598,6 +538,11 @@ impl<'a> Maker<'a> {
                 }
             }
         }
+        let of_all = made.asks.iter().enumerate().filter(|(bit, _)| order.contains(bit)).flat_map(|(_, of)| &of.givers);
+        let mut kept: Vec<&str> =
+            of_all.filter_map(|of| if let Giver::Kept(code, _) = of { Some(code.as_str()) } else { None }).collect();
+        kept.sort_unstable();
+        kept.dedup();
         let mut out = String::from("Buttons { asks: &[");
         for bit in &order {
             let of = &made.asks[*bit];
@@ -617,7 +562,9 @@ impl<'a> Maker<'a> {
                 Giver::Bar(bar, n) => format!("Giver::Bar(Kind::{bar}, {n}.0)"),
                 Giver::Stage(skill, next, from, to) => format!("Giver::Stage({skill}, {next}, {from}, {to})"),
                 Giver::Spent(press) => format!("Giver::Spent(&{press})"),
-                Giver::Kept(tag, n) => format!("Giver::Kept({tag}, {n})"),
+                Giver::Kept(code, n) => {
+                    format!("Giver::Kept({}, {n})", kept.binary_search(&code.as_str()).unwrap())
+                }
                 Giver::Player => "Giver::Player".into(),
                 Giver::Unknown(why) => format!("Giver::Unknown({why:?})"),
             });
@@ -644,7 +591,6 @@ impl<'a> Maker<'a> {
             }
             out.push_str("]), ");
         }
-        let kept: Vec<String> = made.kept.iter().map(|id| self.kept(*id)).collect();
         write!(out, "], kept: &[{}], plays: &[", kept.join(", ")).unwrap();
         for (key, spans) in &made.plays {
             let mut by: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();

@@ -86,6 +86,6 @@
   "2002202211": {"stats": [], "seconds": 8, "stacks": 3, "cooldown": 2, "starts": 3, "on": "hit", "gives": [2002202212], "when": [["type", "Basic"]], "spends": 1},
   "2002202212": {"to": "aimed at", "plays": [["bullet", 1305090001]]},
   "2002202214": {"stats": [], "seconds": 8, "ends": [{"none": [{"tag": "角色.R2T1XiangliyaoMd10011.被动.退场被动计数器", "buffs": [2002202211, 912312900211]}]}]},
-  "9102000101": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2500", "10000"]},
-  "9401305050": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "35000", "10000"], "when": [["skill", 13050012, 13050062]]}
+  "9102000101": {"amps": [[6, 25]]},
+  "9401305050": {"amps": [[6, 350]], "when": [["skill", 13050012, 13050062]]}
 }

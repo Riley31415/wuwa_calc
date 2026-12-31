@@ -124,8 +124,12 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
-static MATRIX: Effect =
-    Effect { name: "Xiangli Yao: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Xiangli Yao: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1305.line(9102000101).1),
+    ..PIECE
+};
 pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1305, "Xiangli Yao") };
 
 pub static XIANGLI_YAO: Loadout = Loadout {

@@ -581,7 +581,7 @@ static RELEASED_TRAIL: Effect = Effect {
     rows: rows(&[buff(1210072021)]),
     max_stacks: 60,
     duration: B1210.lasts(1210072021),
-    stats: &[(MulMv, 4.0, ANY)],
+    stats: &[B1210.line(1210072021)],
     per_stack: true,
     when: Trigger::Action(&[&DUET_RUPTURE]),
     ..BUFF
@@ -667,8 +667,12 @@ static S2: Effect = Effect {
     rows: rows(&[sequence(2), buff(1210062003)]),
     pays: &[
         Pay { when: Trigger::Action(&[&OVERTURE, &ENCORE]), stats: &[B1210.line(sequence(2))], ..PAY },
-        Pay { when: Trigger::Action(&[&DUET_RUPTURE]), stats: &[(MulMv, 40.0, ANY)], ..PAY },
-        Pay { when: Trigger::Action(&[&DUET_RUPTURE_STARDUST]), stats: &[(MulMv, 30.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&DUET_RUPTURE]), stats: &[(Amp3, 2.0 * B1210.line(1210062003).1, ANY)], ..PAY },
+        Pay {
+            when: Trigger::Action(&[&DUET_RUPTURE_STARDUST]),
+            stats: &[(Amp3, 1.5 * B1210.line(1210062003).1, ANY)],
+            ..PAY
+        },
     ],
     ..PIECE
 };
@@ -695,20 +699,18 @@ static ETHEREAL_WALTZ: Effect = Effect {
     ..buffs!(B1210, 1210064003, 1210064004, 1210064005, 1210064006, 1210064007, 1210064008)
 };
 static S5: Effect = pieces::S5;
-// The 140 UniqueAmp1 is a fixed 80%/275% crit averaged out (0.2 + 0.8 x 2.75 = 2.4): Tune Rupture DMG has no subtype to
-// scope a crit to.
 static S6: Effect = Effect {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",
     rows: rows(&[buff(1210066002), buff(1210066004), buff(1210066005), buff(1210066008)]),
     every_cast: Some(|f| f.raise_max(if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 30)),
     stats: &[B1210.line(1210066008)],
-    pays: &[Pay { when: Trigger::Action(&[&DUET_RUPTURE, &STARBURST]), stats: &[(UniqueAmp1, 140.0, ANY)], ..PAY }],
+    pays: &[Pay { when: Trigger::Action(&[&DUET_RUPTURE, &STARBURST]), stats: B1210.stats(1210066002), ..PAY }],
     ..PIECE
 };
 static S6_CRIT: Effect = Effect {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",
     rows: rows(&[buff(1210066003)]),
-    stats: &[(CritRate, 80.0, FUSION_BURST), (CritDmg, 275.0, FUSION_BURST)],
+    stats: B1210.stats(1210066003),
     ..BUFF
 };
 

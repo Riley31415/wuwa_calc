@@ -3,22 +3,43 @@ Which rules of the game are written but not played, and what each rule that is p
 `docs/engine/fight.md` and `docs/engine/transitions.md`; what is not modelled at all is `docs/kits.md` # not modelled.
 
 # what is switched off
-rules of the game that are written but off: each has a switch in `rules`, in `engine/src/engine/mod.rs`. switching them
-off changed no result in the best builds of every team at S0R1 and S6R5 (2,661) and picked no other build:
+rules of the game that are written but off: each is a feature of `engine/Cargo.toml`, and is played where `default` there
+names it or a build asks for it (# switching one). switching them off changed no result in the best builds of every team at S0R1
+and S6R5 (2,661) and picked no other build:
 
-| switch | the rule |
+| feature | the rule |
 | --- | --- |
-| `STAMINA` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
-| `SWAP_COOLDOWN` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
-| `FADE` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
+| `stamina` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
+| `swap-cooldown` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
+| `fade` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
 
 - nothing waits by a rule of its own: every press is held until it is valid, an Outro for its bar like any other
   (`Wait Outro - ...` in the log), and a swap's 10 frames of input are part of the press it cuts
   (`docs/engine/transitions.md` # swaps)
-- in 4,200 random fights, `FADE` refuses one that plays without it and the others change none
-- a kit writes its stamina as it always did: it does nothing until the switch is on
-- a switch is a constant, so a rule that is off costs no time. turning one on solves every team again
-  (`docs/engine/precompute.md` # kept solves), and its cost in time has not been measured
+- in 4,200 random fights, `fade` refuses one that plays without it and the others change none
+- a kit writes its stamina as it always did: it does nothing until the feature is on
+
+# switching one
+- for one build: `--features stamina,fade`, on any cargo command. for the site, the dev server, the precompute and the
+  tests at once: its name in `default`, as they all build what that says. a build without one that is there:
+  `--no-default-features`, with the others named
+- what one is worth: `python tools/solves.py base`, then `diff --features <rule>`: no source is edited
+- the code asks a feature in one place, `rules` in `engine/src/engine/mod.rs`, which makes a constant of each: a call site
+  is a plain `if rules::STAMINA`, so both ways are compiled whichever is built, and a rule that is off leaves no code. its
+  numbers (how long a cooldown is) stay constants beside what uses them. a `#[cfg(feature)]` is for what is only wanted in
+  one build, as `shadow.rs` is: with one, the other way is not looked at until someone builds it
+- the state of a rule stays in the fight either way (`Fight::stamina`, `Member::swap_ready_at`, `Member::fades`)
+- none of them asks for another, and any set may be built together. one that comes to is written so in `Cargo.toml`
+  (`b = ["a"]`)
+- a new rule: its feature, its constant, and its row above
+- `python tools/features.py` compiles the engine with each feature turned the other way than `default` has it, and with all of
+  them: after a change to one, or to what reads it. not a part of the tests, as each set checks the whole crate again
+- cargo keeps the crate as each set has it beside the others in one target folder: the first build of a set is a whole
+  one, going back to one that was built only links the program again. each adds hundreds of MB to the folder
+- the program itself has one place there whatever its features, and is the last that was asked for: copy it before
+  another build. `solves.py` does, and stops where the program has other features or other sources than its tree
+- the features are part of what a team's kept solves are named by (`docs/engine/precompute.md` # kept solves), so turning one
+  on solves every team again
 
 # what each rule is worth
 what a team's DPS moves by with one rule taken out, over the best builds of the teams on the site (752): the change one

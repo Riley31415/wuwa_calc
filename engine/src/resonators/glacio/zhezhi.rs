@@ -220,7 +220,7 @@ static S6: Effect = Effect {
 static MATRIX: Effect = Effect {
     name: "Zhezhi: Matrix Buff",
     rows: rows(&[buff(9102000102), buff(9102000301)]),
-    stats: matrix_stats!(20.0),
+    stats: matrix_stats!(B1105.line(9102000102).1),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };

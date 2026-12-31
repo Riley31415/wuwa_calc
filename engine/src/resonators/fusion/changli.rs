@@ -138,8 +138,12 @@ static S5: Effect = Effect {
     ..PIECE
 };
 
-static MATRIX: Effect =
-    Effect { name: "Changli: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Changli: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1205.line(9102000101).1),
+    ..PIECE
+};
 pub static CHANGLI_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Changli",

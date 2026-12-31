@@ -79,7 +79,7 @@
   "2002202612": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002202613": {"stats": [], "seconds": 14, "lostOnSwap": true, "needs": [{"all": [{"tag": "角色.R2T1LuokekeMd10011.状态标识.被动2", "buffs": [1606010003]}], "of": "giver"}], "ends": [{"none": ["onField"]}]},
   "2002202614": {"stats": [], "seconds": 14, "lostOnSwap": true, "works": [{"none": [{"tag": "角色.R2T1LuokekeMd10011.特殊机制.延奏道具", "buffs": [2002202613, 912312900253]}]}], "needs": [{"all": [{"tag": "角色.R2T1LuokekeMd10011.状态标识.被动2", "buffs": [1606010003]}], "of": "giver"}], "ends": [{"none": ["onField"]}]},
-  "9102000102": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2000", "10000"]},
+  "9102000102": {"amps": [[6, 20]]},
   "9102000303": {"stats": [], "on": "cast", "gives": [9102000304], "when": [["genre", "Liberation"]]},
   "9102000304": {"stats": [["DmgBonus", 20, "Havoc"]], "seconds": 30, "team": true}
 }

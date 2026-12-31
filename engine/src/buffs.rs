@@ -68,6 +68,9 @@ impl Table {
         assert!(stats.len() == 1, "a buff of several stats");
         stats[0]
     }
+    pub const fn stats(self, id: u64) -> &'static [StatLine] {
+        self.at(id).1.pays()
+    }
     // What share of itself a stat is raised by.
     pub const fn raises(self, id: u64) -> f64 {
         let raises = self.at(id).1.raises;

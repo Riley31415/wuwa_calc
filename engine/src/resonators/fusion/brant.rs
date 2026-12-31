@@ -262,8 +262,12 @@ static ASHES_BLAST: Action = Action {
     ..ACTION
 };
 
-static MATRIX: Effect =
-    Effect { name: "Brant: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Brant: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1206.line(9102000101).1),
+    ..PIECE
+};
 static BRANT_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Brant",

@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::Value;
@@ -18,6 +18,8 @@ pub struct Data<'a> {
     pub names: &'a Value,
     pub tags: &'a Value,
     pub buffs: &'a Value,
+    // Only for the tables.
+    pub passives: &'a Value,
     pub caps: &'a Value,
 }
 // A press of the data, as an item of `presses`.
@@ -262,6 +264,7 @@ pub struct Maker<'a> {
     charges: HashMap<i64, i64>,
     known: RefCell<HashMap<Vec<Entry<'a>>, Vec<Entry<'a>>>>,
     effects: RefCell<HashMap<String, Option<String>>>,
+    rows: OnceCell<tables::Rows<'a>>,
     // The tags by the states they are asked as.
     asked_as: RefCell<BTreeMap<What, BTreeSet<i64>>>,
 }
@@ -306,6 +309,7 @@ impl<'a> Maker<'a> {
             known: RefCell::default(),
             effects: RefCell::default(),
             asked_as: RefCell::default(),
+            rows: OnceCell::new(),
         }
     }
     fn play(&self, key: &str) -> &Value {
@@ -528,6 +532,9 @@ impl<'a> Maker<'a> {
         let is_its_own = |after: After| of("skills").contains(&after.0) || self.holds_as_it_opens(after, &by["plays"]);
         if let Some(said) = self.said(&format!("tag({id})")).or_else(|| self.said(&format!("count({id})"))) {
             return said;
+        }
+        if let Some(is) = by["fight"].as_bool() {
+            return Known(is);
         }
         if at.after.is_some_and(is_its_own) {
             return Known(true);

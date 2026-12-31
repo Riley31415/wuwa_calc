@@ -46,7 +46,7 @@ and one or more of these in its place:
 | `converts` | by another stat: `to` and `from` (`[stat, tag]`), `per` for each `step` of `from` past `over`, up to `most`, and `plus` beside. `value` is `base` or `bonus` where it is only that part of `from`, `of` whose it is where not its holder's (`giver`, `attacker`, `target`), `fixed` where it is read once, as the row is given. A `from` of `Forte1` to `Forte4` is in the game's units of the gauge |
 | `sets` | the stat becomes this |
 | `raises` | the stat by this share of all of it, whatever its source (policy 10) |
-| `amps` | `[bucket, value, tag]`: an amplify that multiplies apart from the others (the code reference's `docs/game/skills.md` # Amplify) |
+| `amps` | `[bucket, value, tag, roll]`: an amplify that multiplies apart from the others (the code reference's `docs/game/skills.md` # Amplify). `roll` is there where it is not on every hit or crits: `chance` of 100, and `crit`, which makes of it the hit's own Crit |
 | `once` | paid once, whatever its stacks |
 | `stacksOf` | paid for each stack of another `buff`, its holder's or `of` the target |
 | `levels` | a list, one for each level the row can be given at |
@@ -183,5 +183,9 @@ reference's (its export's `births.json`).
   row's `works`, `needs` or `when`, a play or what it gives (`when`), an input. Under that tag in `tags/`, `buffs` names the node's row
 - A sequence names its rows in the game's tables, and so do most inherents. `"by": "tag"` marks an inherent that names none and whose row was
   known by the tag it grants, numbered in the order of the tree. One with neither has no `rows`: what it does is among `born`, and nothing says where
+- A sequence's row can be named by no table and ask for no tag: Zani's S2, S5 and S6 each have one that stands from birth like any other. What says
+  whose it is is the designers' old note of it (`old_buff_notes.tsv`), and `noted` are the rows a sequence has by that. A note can be older than
+  the kit, so the sequence's text has to state every amount the row pays too: Ciaccona's 1407800000 is noted for S1 and stays in `born`. A
+  resonator from after the notes has no such word: `pieces!` warns of those a kit puts in a sequence
 - A tag that no file asks for is asked by code: an ability's graph (Zhezhi's S5), a bullet's own allowed tags, a damage row's variables.
   `look.py <kit> who <tag>` says which

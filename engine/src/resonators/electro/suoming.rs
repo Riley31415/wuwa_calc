@@ -257,7 +257,7 @@ static S3: Effect = Effect {
 static NINE_SHADOWS: Effect = Effect {
     name: "Suoming S6: Nine Shadows at Her Side",
     rows: rows(&[buff(1312010091), buff(1312010092)]),
-    apply: Some(|f, row| row.add(UniqueAmp2, 1.5 * f.stacks_of(&UNISON_BOON) as f64, ANY)),
+    apply: Some(|f, row| row.pay(&[B1312.line(1312010092)], f.stacks_of(&UNISON_BOON) as f64)),
     ..BUFF
 };
 static S6: Effect = Effect {

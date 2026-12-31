@@ -184,9 +184,10 @@ fn declared_by(entry: &[TokenTree]) -> Names {
 impl Reach {
     pub fn new() -> Reach {
         let mut reach = Reach::default();
-        // Counts for every team: the compiler, a file of `data/` not read by entry, what is outside `src/` as
-        // text (its comments too), and a file of `src/` not read by item as its tokens.
-        let mut whole: Vec<(&str, String)> = vec![("toolchain", env!("TOOLCHAIN").into())];
+        // Counts for every team: the compiler, the features, a file of `data/` not read by entry, what is outside
+        // `src/` as text (its comments too), and a file of `src/` not read by item as its tokens.
+        let mut whole: Vec<(&str, String)> =
+            vec![("toolchain", env!("TOOLCHAIN").into()), ("features", env!("FEATURES").into())];
         for &(path, text) in SOURCES {
             if let Some(file) = path.strip_prefix("../data/") {
                 if !reach.declare_data(file, text) {

@@ -143,7 +143,7 @@ ER they need and the sections.
 - a member's score is kept by their own build and the layers that reach their hits or Energy (`Play::reach`,
   `Play::rated`), so it is worked out once however the others are built
 - what a hit deals is kept past the fight too, by all that pays it (`Averages`), as another fight of the team has most
-  of the same hits. each hit is floored by itself, so the sums are exact
+  of the same hits. each hit is rounded by itself, so the sums are exact
 
 ## every way to dress at once
 `every` (`docs/engine/search.md` # every price) has thousands of builds a fight, and scores them together:
@@ -153,7 +153,7 @@ ER they need and the sections.
   is worn is either light, a number to add to the stat, the bonus or the Crits, or heavy: where the hits stand
   (`Stand`), with the enemy's DEF and RES in it, is only worked out again for another heavy layer
 - what hits came to is kept for the team's other fights (`Workings`), as most of them have the same ones again
-- this one is not exact: a hit is not floored by itself but taken to lose half a point, which moves the DPS by 0.004% at
+- this one is not exact: a hit is not rounded by itself but taken to gain half a point, which moves the DPS by 0.004% at
   most
 
 # adding to the fight

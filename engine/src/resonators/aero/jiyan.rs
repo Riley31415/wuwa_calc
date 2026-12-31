@@ -158,8 +158,12 @@ static MOMENTUM: Effect = Effect {
     ..BUFF
 };
 
-static MATRIX: Effect =
-    Effect { name: "Jiyan: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Jiyan: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1404.line(9102000101).1),
+    ..PIECE
+};
 pub static JIYAN_RESONATOR: Resonator =
     Resonator { matrix: Some(&MATRIX), max_forte: Some([60.0, 0.0, 0.0]), ..resonator!(1404, "Jiyan") };
 

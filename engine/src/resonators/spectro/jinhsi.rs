@@ -295,8 +295,12 @@ static S2: Effect = Effect {
 static IMMORTALS_DESCENDANCY: Effect = Effect { name: "Jinhsi S3: Immortal's Descendancy", ..B1304.buff(1304900302) };
 static S4: Effect = pieces::S4;
 
-static MATRIX: Effect =
-    Effect { name: "Jinhsi: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Jinhsi: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1304.line(9102000101).1),
+    ..PIECE
+};
 pub static JINHSI_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Jinhsi",

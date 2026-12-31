@@ -307,8 +307,12 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
-static MATRIX: Effect =
-    Effect { name: "Cantarella: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Cantarella: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1607.line(9102000101).1),
+    ..PIECE
+};
 static CANTARELLA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Cantarella",

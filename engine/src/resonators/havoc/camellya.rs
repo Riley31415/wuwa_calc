@@ -184,8 +184,12 @@ static CONSUME_CRIMSON_PISTIL: Effect =
 
 static INHERENT_1: Effect = Effect { name: "Inherent: Seedbed", ..B1603.buff(1603801001).worn() };
 static INHERENT_2: Effect = Effect { name: "Inherent: Epiphyte", ..B1603.buff(1603802001).worn() };
-static MATRIX: Effect =
-    Effect { name: "Camellya: Matrix Buff", rows: rows(&[buff(9102000101)]), stats: matrix_stats!(25.0), ..PIECE };
+static MATRIX: Effect = Effect {
+    name: "Camellya: Matrix Buff",
+    rows: rows(&[buff(9102000101)]),
+    stats: matrix_stats!(B1603.line(9102000101).1),
+    ..PIECE
+};
 
 const ON_INTRO: Trigger = Trigger::Action(&[&EVERBLOOMING]);
 static SOMEWHERE_NO_ONE_TRAVELLED: Effect =

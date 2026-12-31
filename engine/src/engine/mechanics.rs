@@ -566,7 +566,7 @@ pub const STRAIN_CONVERT: Convert = Convert {
     when: Trigger::Not(&Trigger::Type(&[BREAK_TYPE])),
     from: Stat::TBB,
     per: 0.12,
-    to: (Stat::UniqueAmp2, ANY),
+    to: (Stat::AmpStrain, ANY),
     each: Some(&STRAIN_INTERFERED),
     late: true,
     ..CONVERT
@@ -634,7 +634,7 @@ pub static UNISON_BOON: Effect = Effect {
     name: "Unison Boon",
     max_stacks: 4,
     duration: Duration::Frames(60 * 30),
-    stats: &[(Stat::UniqueAmp2, 3.0, ANY)],
+    stats: &[(Stat::Amp3203, 3.0, ANY)],
     per_stack: true,
     ..BUFF
 };

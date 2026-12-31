@@ -283,7 +283,7 @@ its Energy bars hold only what is flat: no condition may ask for Energy, and a L
 - a buff's ER is not constant, so what it adds to a hit's Energy counts as flat there (`Member::worn_er`)
 
 # stamina
-off (`rules::STAMINA`: # rules that are off). a kit still writes it: nothing reads it until the switch is on.
+off (the feature `stamina`: # rules that are off). a kit still writes it: nothing reads it until the feature is on.
 
 one bar for the whole team (`stamina.rs`), as in the game; no row or log shows it. the numbers are the
 client's, in its own units, and its rules are in the code reference's `docs/game/skills.md` # Stamina
@@ -459,17 +459,17 @@ value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, o
 - a kit lays a Shifting with `lay_shifting`, in place of any other. the break's last hit turns it into its Interfered,
   in place of any other: Rupture and Hack for 8s, Strain for 30s, Concord for 30s with 5 stacks (`shift`). one the
   break's own hits lay waits for the next break
-- `STRAIN_CONVERT` is what effects pay into while Tune Strain - Interfered stands: `UniqueAmp2`, 0.12% for each 1% of
+- `STRAIN_CONVERT` is what effects pay into while Tune Strain - Interfered stands: `AmpStrain`, 0.12% for each 1% of
   Tune Break Boost and each stack
 - `concord_response`, asked on every hit, spends a stack of Concord at most once a second and queues the response
 - `UNISON` is spent by its holder's Outro and paid out on the next Intro (`UNISON_INTRO`, `respond_to_unison`)
 - `grant_boon` and `take_boon` move `UNISON_BOON` for everybody who has `BOON_REACTOR`
 
 # rules that are off
-`rules` in `engine/src/engine/mod.rs` has a constant for each rule that is written but not played. the list, and what
-they change, is `docs/engine/rules.md` # what is switched off.
-- `STAMINA`: # stamina. while it is off the bar stays full, so every condition on it is met
-- `SWAP_COOLDOWN` and `FADE`: `docs/engine/transitions.md` # dodges and swaps
+each rule that is written but not played is a feature of the crate, and a constant of `rules`. the list, what they change
+and how one is switched on is `docs/engine/rules.md`.
+- `stamina`: # stamina. while it is off the bar stays full, so every condition on it is met
+- `swap-cooldown` and `fade`: `docs/engine/transitions.md` # dodges and swaps
 - the code reads the constant where the rule would act, and keeps the state for it either way (`Member::swap_ready_at`,
   `Member::fades`)
 

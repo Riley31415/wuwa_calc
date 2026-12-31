@@ -6,6 +6,7 @@ s6r5, each with everybody's Matrix and without, and compared.
     python tools/solves.py base --states all              # in every state of the precompute, not those four
     python tools/solves.py base --states s6r5mdps,s2r1mdps_mx  # or in the ones named
     python tools/solves.py diff [--top 20] # after: the tree built and solved, then what moved, by how much, and both CPU times
+    python tools/solves.py diff --features stamina       # built with a rule of the game switched on: what it is worth
     python tools/solves.py diff --keep     # then the tree it measured is the before of the next change, with no `base` in between
     python tools/solves.py keep            # the same afterwards, once `trace` or `casts` has shown why it moved
     python tools/solves.py diff --to <file>      # what it prints goes to the file too
@@ -18,13 +19,15 @@ s6r5, each with everybody's Matrix and without, and compared.
 the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves those its
 before has, so `--states` is for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
 before it; --top N: its lines too (default 40). --cores N: how many processors to use (default the budget of
-tools/quiet.py, whose limits it runs under). It works on the repo it is in, so a copy of the repo measures itself;
+tools/quiet.py, whose limits it runs under). --features and --no-default-features are cargo's, for `base` and `diff`, each side
+built with its own (docs/engine/rules.md). It works on the repo it is in, so a copy of the repo measures itself;
 everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
 the tree can be edited once `diff` is done. The tree itself is built in engine/target."""
 import argparse
 import contextlib
 import ctypes
 import difflib
+import filecmp
 import json
 import os
 import shutil
@@ -32,6 +35,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import zlib
 from pathlib import Path
 
@@ -53,10 +57,10 @@ def cpu_seconds(process: subprocess.Popen) -> float:
     return (kernel_time.value + user_time.value) / 1e7
 
 
-def built(tree: Path, target: Path) -> Path:
+def built(tree: Path, target: Path, features: list[str]) -> Path:
     env = {**os.environ, "RUSTFLAGS": f"{os.environ.get('RUSTFLAGS', '')} -C target-cpu=x86-64-v3".strip()}
     args = ["cargo", "build", "--offline", "--locked", "--profile", "solve", "--manifest-path", str(tree / "engine" / "Cargo.toml"),
-            "--target-dir", str(target)]
+            "--target-dir", str(target), *features]
     done = subprocess.run(args, env=env, stderr=subprocess.PIPE, encoding="utf-8")
     if done.returncode:
         sys.exit("\n".join(line for line in done.stderr.splitlines() if "Compiling" not in line)[-6000:])
@@ -80,8 +84,32 @@ def states_of(which: str) -> list[str]:
     return sorted(path.stem for path in OUT[which].glob("*.json") if path.name != "index.json")
 
 
-def solved(built_exe: Path, which: str, states: list[str]) -> None:
+def features_of(tree: Path, asked: list[str]) -> set[str]:
+    table = tomllib.loads((tree / "engine" / "Cargo.toml").read_text(encoding="utf-8")).get("features", {})
+    todo = [] if "--no-default-features" in asked else ["default"]
+    todo += asked[-1].split(",") if "--features" in asked else []
+    found = set()
+    while todo:
+        name = todo.pop()
+        if name not in found:
+            found.add(name)
+            todo += table.get(name, [])
+    return found - {"default"}
+
+
+def is_of_its_tree(exe: Path, which: str) -> bool:
+    """The program has its sources' text in it. cargo goes by their times alone, and leaves the last one standing
+    where a file was put back with an old one."""
+    program, other, own = exe.read_bytes(), TREE["base" if which == "work" else "work"], TREE[which]
+    paths = [path.relative_to(own) for folder in ("engine/src", "engine/build", "data") for path in (own / folder).rglob("*.*")]
+    return all((own / path).read_bytes() in program for path in paths
+               if (other / path).is_file() and not filecmp.cmp(own / path, other / path, shallow=False))
+
+
+def solved(built_exe: Path, which: str, states: list[str], features: list[str]) -> None:
     exe = Path(shutil.copy(built_exe, TREE[which] / EXE))
+    if not is_of_its_tree(exe, which):
+        sys.exit(f"{which}: {built_exe} is of other sources than the tree's: touch the files that changed, and again")
     shutil.rmtree(OUT[which], ignore_errors=True)
     start = time.time()
     named = ["--states", *states] if states else []
@@ -93,18 +121,22 @@ def solved(built_exe: Path, which: str, states: list[str]) -> None:
         print("\n".join(said[-12:]))
     if process.returncode > 1:
         sys.exit(f"{which}: not solved")
-    (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": time.time() - start}))
+    has = next((line.split(": ")[1] for line in said if line.startswith("features: ")), "")
+    wants = features_of(TREE[which], features)
+    if set(filter(None, has.split(","))) != wants:
+        sys.exit(f"{which}: {built_exe} has the features [{has}], not [{','.join(sorted(wants))}]: another build took its place")
+    (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": time.time() - start, "features": has}))
     print(f"{which}: {said[-1] if said else ''}, {time.time() - start:.0f} s, cpu {cpu:.1f} s")
 
 
-def base(head: bool, states: list[str]) -> None:
+def base(head: bool, states: list[str], features: list[str]) -> None:
     if head:
         cleared("base")
         archive = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD", "engine", "data"], stdout=subprocess.PIPE)
         subprocess.run(["tar", "-xm", "-C", str(TREE["base"])], stdin=archive.stdout, check=True)
     else:
         copied("base")
-    solved(built(TREE["base"], SCRATCH / "target"), "base", states)
+    solved(built(TREE["base"], SCRATCH / "target", features), "base", states, features)
 
 
 def keep() -> None:
@@ -178,16 +210,19 @@ def mean(rows: list) -> str:
     return f"{100 * sum(row['moved'] for row in rows) / len(rows):+.3f}%" if rows else "-"
 
 
-def diff(top: int) -> None:
+def diff(top: int, features: list[str]) -> None:
     run_of("base")
     states = states_of("base")
     (SCRATCH / "catalog.json").unlink(missing_ok=True)
     copied("work")
-    solved(built(ROOT, ROOT / "engine" / "target"), "work", states)
+    solved(built(ROOT, ROOT / "engine" / "target", features), "work", states, features)
     rows, count = compared(states)
     teams, of = catalog()
     up, down = [row for row in rows if row["moved"] > 0], [row for row in rows if row["moved"] < 0]
     print(f"states: {', '.join(states)}")
+    has = [run_of(which).get("features") or "none" for which in ("base", "work")]
+    if has != ["none", "none"]:
+        print(f"features: {has[0]} -> {has[1]}")
     print(f"{count['solves']} solves, {len(rows)} moved in {len({row['team'] for row in rows})} teams: {len(up)} up (mean {mean(up)}), "
           f"{len(down)} down (mean {mean(down)}), {sum(row['other'] for row in rows)} with another build")
     print(f"errors {count['errors'][0]} -> {count['errors'][1]}, a build on one side only: {count['one-sided']}")
@@ -302,6 +337,8 @@ def main() -> None:
     parser.add_argument("of", nargs="*", help="[name] [state]")
     parser.add_argument("--head", action="store_true")
     parser.add_argument("--states", help="for `base`: all, or names with a comma between")
+    parser.add_argument("--features")
+    parser.add_argument("--no-default-features", action="store_true")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--to", type=Path)
     parser.add_argument("--top", type=int)
@@ -314,13 +351,16 @@ def main() -> None:
         return
     if args.states and args.command != "base":
         parser.error("--states is for `base`: the rest goes by what that solved")
+    features = ["--no-default-features"] * args.no_default_features + (["--features", args.features] if args.features else [])
+    if features and args.command not in ("base", "diff"):
+        parser.error("--features is for `base` and `diff`: the rest goes by what those built")
     quiet.limit(args.cores)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
-        base(args.head, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES))
+        base(args.head, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES), features)
     elif args.command == "diff":
         with open(args.to or os.devnull, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(Both(sys.stdout, file)):
-            diff(args.top or 15)
+            diff(args.top or 15, features)
         if args.keep:
             keep()
     elif args.command == "keep":

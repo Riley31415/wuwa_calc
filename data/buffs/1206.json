@@ -252,7 +252,7 @@
   "2002202812": {"stats": [["Amp", 25, "Skill"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002202814": {"stats": [], "seconds": 20, "stacks": 2, "cooldown": 1, "passes": true, "starts": 2, "needs": [{"all": [{"tag": "角色.R2T1BulanteMd10011.共鸣.共鸣2", "node": "S2", "buffs": [1206999020]}], "of": "giver"}], "on": "hit", "gives": [2002202815, 20022028149], "when": [["genre", "Skill"]]},
   "2002202815": {"plays": [["bullet", 2002202815]]},
-  "9102000101": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2500", "10000"]},
+  "9102000101": {"amps": [[6, 25]]},
   "12060002009": {"stats": [], "seconds": 1, "clears": [{"tag": "角色.R2T1BulanteMd10011.机制.护盾状态", "buffs": [1206000200, 1206999041]}]},
   "12060003009": {"clears": [{"tag": "角色.R2T1BulanteMd10011.状态标识.特殊能量充能强化状态", "buffs": [1206000300]}], "refuses": [{"tag": "角色.R2T1BulanteMd10011.状态标识.特殊能量充能强化状态", "buffs": [1206000300]}]},
   "12060060019": {"clears": [{"tag": "角色.R2T1BulanteMd10011.状态标识.飞斩命中标识", "buffs": [1206006001]}]},

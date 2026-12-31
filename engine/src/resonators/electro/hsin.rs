@@ -648,7 +648,8 @@ static S1: Effect = Effect {
     rows: rows(&[buff(1311400129), buff(1311600133), buff(1311600136), buff(1311600137)]),
     apply: Some(|f, row| {
         if f.runs_any(&[&MANIFOLD_ANSWERING, &MANIFOLD_ILLUMINING]) {
-            row.add(UniqueAmp1, 15.0 + 10.0 * boons(f), ANY);
+            row.pay(&[B1311.line(1311600136)], 1.0);
+            row.pay(&[B1311.line(1311600137)], boons(f));
         }
     }),
     ..PIECE
@@ -705,11 +706,7 @@ static S6: Effect = Effect {
     }),
     pays: &[
         Pay { stats: &[B1311.line(1311600610), B1311.line(1311600620)], ..PAY },
-        Pay {
-            when: Trigger::Held(&MODE_FLARE),
-            stats: &[(CritRate, 80.0, ELECTRO_FLARE), (CritDmg, 230.0, ELECTRO_FLARE)],
-            ..PAY
-        },
+        Pay { when: Trigger::Held(&MODE_FLARE), stats: B1311.stats(1311600632), ..PAY },
     ],
     ..PIECE
 };

@@ -61,6 +61,27 @@ then compare byte for byte what the two write (the commands: `docs/engine/overvi
   (`Fought::played_fights` has a team's fights). it tells whether a change does what it was meant to where the clock
   can't
 
+# counted
+A difference of 1 or 2% that a race can't place is found by counting instructions, which come out the same to 0.001% each time: `valgrind
+--tool=callgrind --branch-sim=yes --dump-line=yes` in WSL, on a build for `x86_64-unknown-linux-musl` (`-C linker=rust-lld -C
+link-self-contained=yes`, line tables on, a Rust toolchain in a scratch `RUSTUP_HOME`), of a copy that solves every 25th team on one thread. two
+minutes a side, then the two are held against each other by source line.
+- it counts work, not time: what a memory access or a real mispredicted branch costs is still the race's to say
+- by function it misleads, as another build inlines other functions. by line it holds
+- sampling the threads from outside gave too few samples to tell 1% apart: a thread at idle priority is slow to be stopped
+
+the amplify keys and the rounding, of 17,807M instructions before them:
+
+| | M |
+| --- | --- |
+| all of it | +105 |
+| `Tag::pays` on every line paid | about +80 |
+| the sums over main stats, `Columns` | +3 |
+| a hit rounded as a Crit and as none, its rate made exact | +1 |
+| the keys' product in `Factors::new` | +2 |
+| a `Row` one stat longer, copied and compared | +15 |
+| `Row::pay` with a loop that calls nothing | -143, so 38 under before |
+
 # before and after
 Commit be6ef00 against the engine 18 steps later, on a quiet machine: Ryzen 7 5800X3D (8 cores, 16 threads), Windows 11,
 Rust 1.98.1. two of the steps were still in that were taken back later. the least of the runs:
@@ -116,6 +137,16 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   the readers run as the engine is compiled, so the fourth plays the very fights of the third with the same code: two
   builds of one engine can be 2% apart by where the compiler puts things. what a stride asks stays in whole frames
   (`Spent::next_at`, `Pool::known_tick`): a time is made a frame as its timer is set
+- a stat for each amplify key, and a hit rounded up as a Crit and as none in place of one floor (`docs/engine/damage.md`): four rounds in turns, four
+  states, medians 85.9 and 87.6 s of CPU, 292.9 and 297.8 Gcycles. what it cost was counted afterwards (# counted): next to nothing in the
+  keys or the rounding, nearly all in what `Tag::pays` asked of every line paid. with that taken out of the loop (`Row::pay`), four rounds of all
+  three in turns:
+
+  | | its CPU | its cycles |
+  | --- | --- | --- |
+  | before | 87.5 s (85.8 to 88.6) | 296.9 G (292.8 to 300.4) |
+  | keys and rounding | 88.4 s (87.5 to 89.0) | 299.3 G (295.8 to 301.7) |
+  | with the loop | 87.8 s (86.2 to 90.7) | 298.4 G (293.0 to 304.7) |
 - the no-swap hold ending with its play, the camera's blocks (`jump` and `echo` beside `swap` and `dodge`), no swap
   hold through a time stop and the window rule past a play's end (`docs/engine/transitions.md`) cost nothing to be seen.
   whole precomputes in turns, medians, other work taking 16 to 97% of the machine:

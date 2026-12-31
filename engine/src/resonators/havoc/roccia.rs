@@ -285,7 +285,7 @@ static GOLDEN_WINGS: Effect =
 static MATRIX: Effect = Effect {
     name: "Roccia: Matrix Buff",
     rows: rows(&[buff(9102000102), buff(9102000303)]),
-    stats: matrix_stats!(20.0),
+    stats: matrix_stats!(B1606.line(9102000102).1),
     at_cast: &[Change { when: Trigger::Cast(&[Cast::Liberation]), gives: &[team(&MATRIX_TEAM)], ..CHANGE }],
     ..PIECE
 };

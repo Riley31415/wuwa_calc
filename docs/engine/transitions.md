@@ -108,11 +108,11 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   start buff 1101003012, and only the common dash, `GA_Role_Move_F_Net`/`_B_Net`, checks for it); a mid-air dodge
   neither counts nor is held off. the first starts a hidden 0.5s window (the game's 1101003012), and a second inside it
   gives `No Dash/Dodge` for 1s (1101003010)
-- swap cooldown (off, `rules::SWAP_COOLDOWN`): leaving the field (a swap or an Outro) starts 60 real frames (they run
+- swap cooldown (off, the feature `swap-cooldown`): leaving the field (a swap or an Outro) starts 60 real frames (they run
   through time stop) before a swap may bring that member back (`Member::swap_ready_at`). an Intro into them bypasses and
   clears it, and leaving starts none where the last press they made was their Intro
 - a member swapped out of a move stays on the field to its `field_frames` (its `end_skill` where it declares none), then
-  fades for 18f (off, `rules::FADE`; `DESPAWN_TIME`, `Member::stands_at()`). only a move still playing fades
+  fades for 18f (off, the feature `fade`; `DESPAWN_TIME`, `Member::stands_at()`). only a move still playing fades
   (`Member::fades`): one who leaves with it played out is gone at once. another's motion stop holds the stay, and a
   transform's end, as it does their hits. an Outro with an animation is itself the move they stay for (Lynae, Phoebe,
   Qiuyuan, Sigrika), and ends the one before it, a transform and its `arrival` included; one with none leaves the move

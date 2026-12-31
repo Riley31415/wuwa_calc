@@ -442,12 +442,8 @@ static S4: Effect = Effect {
     ..PIECE
 };
 static S6: Effect = pieces::S6;
-static NIGHT_WITHOUT_END: Effect = Effect {
-    name: "Hiyuki S6: Into a Night Without End (Glacio Bite)",
-    rows: rows(&[buff(1108501811)]),
-    stats: &[(UniqueAmp1, 25.0, GLACIO_CHAFE)],
-    ..BUFF
-};
+static NIGHT_WITHOUT_END: Effect =
+    Effect { name: "Hiyuki S6: Into a Night Without End (Glacio Bite)", ..B1108.buff(1108501811) };
 
 pub static HIYUKI_RESONATOR: Resonator = Resonator {
     effect: Effect {

@@ -5,7 +5,7 @@
   "S3": {"name": "Learned Secrets", "rows": [1205900310]},
   "S4": {"name": "Polished Words", "rows": [1205900410]},
   "S5": {"name": "Sacrificed Gains", "rows": [1205900510]},
-  "S6": {"name": "Realized Plans", "rows": [1205900610]},
+  "S6": {"name": "Realized Plans", "rows": [1205900610, 1205900601], "noted": [1205900601]},
   "I1": {"name": "Secret Strategist"},
   "I2": {"name": "Sweeping Force"},
   "normal": {"name": "Blazing Enlightment"},
@@ -16,5 +16,5 @@
   "outro": {"name": "Strategy of Duality", "rows": [2002100731, 2002202010]},
   "forte": {"name": "Flaming Sacrifice"},
   "matrix": {"rows": [9102000101]},
-  "born": {"rows": [1205104020, 1205104030, 1205104040, 1205301002, 1205301003, 1205301004, 1205301005, 1205301006, 1205301007, 1205301010, 1205601003, 1205900601, 12051040421]}
+  "born": {"rows": [1205104020, 1205104030, 1205104040, 1205301002, 1205301003, 1205301004, 1205301005, 1205301006, 1205301007, 1205301010, 1205601003, 12051040421]}
 }

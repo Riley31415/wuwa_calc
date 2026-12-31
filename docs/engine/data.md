@@ -99,8 +99,12 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
 - a bit is the stand, the window, the skill's end, how long the button was down, or a tag, a count, a bar, a stage. a
   resonator's fit one `Word`, and the build stops where they do not
 - who puts a bit up: a play over its frames (`Buttons::plays`), or a `Giver`: an effect of the kit, a bar, a stage, a
-  cooldown's tag, a tag plays leave behind them (`Kept`: which frames add and take it, what ends it), the player, or
-  nobody (`Unknown`)
+  cooldown's tag, the player, nobody (`Unknown`), or the buffs behind the tag (`Kept`, made by `build/holders.rs`)
+- a `Kept` has the buffs that give the tag, those they come from or are cleared by, and those their conditions name, each with
+  its time, its most and what it gives as it ends, and the frames of the plays that give and take them. `Standing` runs
+  it over the presses since she came in. where one of them is given or taken in a way it has no word for (an event, a passive, a
+  branch of the skills, `unread`), an `Unknown` stands beside it
+- a tag with `fight` in the data is no bit: it is answered as the table is made, and so it is for the presses
 - a tag goes to an effect as it does for the presses: by its `rows`, or by the join in `presses!`. a join that says
   `never` is passed over where a play of the data gives the tag: the kit writes such a press by hand
 - `OUT_DIR/buttons/<id>.txt` lists what each resonator's tables ask that nothing answers, with the branches
@@ -150,7 +154,11 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   swap ends it, and what it needs to work (`works` and `waking`: `docs/engine/fight.md` # asleep). a field the kit
   writes stands over the row's. a state that pays nothing is a row too, with no stats: what it is for is the kit's to
   write over it
-- a row with no `stats` in the file pays by something else it has there (`converts`, `amps`, `levels`, ...), which the engine
+- an `amps` line is a stat as well, `Amp<key>`, and one that crits is a `CritRate` and a `CritDmg` (`amplified` in `build.rs`): `.line()` and
+  `.stats()` read them. a `subtype` its row asks for is the line's tag. a key the engine has no stat for leaves the row without any
+- the build warns of a buff a kit has in a sequence that no node of the data lists or leads to (`strays` in `build/pieces.rs`): either the kit is
+  wrong, or the data does not know whose the row is
+- a row with no `stats` in the file pays by something else it has there (`converts`, `levels`, ...), which the engine
   doesn't read but for `raises` (`.raises(id)`), or was not read (`unread`): its times are read as any row's, and `.buff`, `.line` and `buffs!` fail the build
 - `buffs!` is several rows that come and go together, as one. the build fails where their times, stacks or swaps
   differ. each must pay one stat: a row with none fails the build there, as in `line`

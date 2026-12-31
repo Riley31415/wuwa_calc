@@ -95,5 +95,5 @@
   "2002201211": {"stats": [], "seconds": 8, "stacks": 2, "cooldown": 1, "starts": 2, "on": "hit", "gives": [2002201212], "when": [["type", "Heavy"]], "spends": 1},
   "2002201212": {"to": "aimed at", "plays": [["bullet", 1404009013]]},
   "2002201214": {"stats": [], "seconds": 8, "ends": [{"none": [{"tag": "角色.R2T1JiyanMd10011.BuffID.退场被动1重击计数器", "buffs": [2002201211, 912312900141]}]}]},
-  "9102000101": {"unread": "effect 127:server-only", "effect": "127:server-only", "given": ["6", "2500", "10000"]}
+  "9102000101": {"amps": [[6, 25]]}
 }

@@ -82,7 +82,7 @@
   "1407200102": {"stats": [], "stacks": 2, "clears": [{"tag": "角色.R2T1XiakongMd10011.逻辑.特殊能量.琴", "buffs": [1407200103]}, {"tag": "角色.R2T1XiakongMd10011.逻辑.特殊能量.鼓", "buffs": [1407200101]}]},
   "1407200103": {"stats": [], "stacks": 2, "clears": [{"tag": "角色.R2T1XiakongMd10011.逻辑.特殊能量.鼓", "buffs": [1407200101]}, {"tag": "角色.R2T1XiakongMd10011.逻辑.特殊能量.麦克风", "buffs": [1407200102]}]},
   "1407200104": {"stats": [], "overflows": [1407200100], "emptiedBySpill": true},
-  "1407200105": {"clears": [{"tag": "角色.734ce128.d38f2012.bfd68cdf"}]},
+  "1407200105": {"clears": [{"tag": "角色.R2T1XiakongMd10011.逻辑.特殊能量", "buffs": [1407200101, 1407200102, 1407200103]}]},
   "1407200111": {"stats": [], "seconds": 1, "stacks": 2, "expiresBy": 1, "runsOut": [1407200101, 1407200104], "cutShort": [1407200101, 1407200104]},
   "1407200112": {"stats": [], "seconds": 1, "stacks": 2, "expiresBy": 1, "runsOut": [1407200102, 1407200104], "cutShort": [1407200102, 1407200104]},
   "1407200113": {"stats": [], "seconds": 1, "stacks": 2, "expiresBy": 1, "runsOut": [1407200103, 1407200104], "cutShort": [1407200103, 1407200104]},

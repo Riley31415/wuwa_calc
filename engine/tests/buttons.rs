@@ -2,7 +2,9 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 use phrololab::engine::action::{ACTION, Action, INPUT_PRECISION, TAP};
-use phrololab::engine::buttons::{Bit, Buttons, Event, Giver, Gives, Kept, Known, Row, Word, events, first, skills};
+use phrololab::engine::buttons::{
+    Bit, Buff, Buttons, Event, Giver, Gives, Kept, Known, Met, Row, Standing, Step, Word, events, first, skills,
+};
 use phrololab::engine::frames::{M1206, Play, play};
 use phrololab::engine::resonator::Resonator;
 use phrololab::engine::rotation::{Does, Word as Written};
@@ -60,18 +62,66 @@ const FLIP: Play =
 static ONCE: [Play; 1] = [FLIP];
 static ALONE: [Play; 1] = [FLIP.alone()];
 
+const fn step(at: i32, buff: usize, adds: bool) -> Step {
+    Step { at, buff, adds, when: &[] }
+}
+const BUFF: Buff = Buff {
+    counts: true,
+    born: false,
+    lasts: i32::MAX,
+    most: 2,
+    adds: [1, 1],
+    empties: false,
+    bars: &[],
+    needs: &[],
+    works: &[],
+    ends: &[],
+    over: &[],
+    cut: &[],
+    spills: &[],
+    with: &[],
+    clears: &[],
+    refuses: &[],
+};
+static WHOLE: Action = Action { plays: &ONCE, ..ACTION };
+static PART: Action = Action { plays: &ALONE, ..ACTION };
+fn count(of: &Standing) -> i32 {
+    of.count(&[], |_| 0.0)
+}
 #[test]
 fn a_kept_tag_adds_up_until_a_play_takes_it() {
-    static ADDS: Kept = Kept { steps: &[("12 AM_Flip", &[(54, true)])], most: 2, lands: false, flown: &[], ended: &[] };
+    static ADDS: Kept = Kept { buffs: &[BUFF], steps: &[("12 AM_Flip", &[step(54, 0, true)])] };
     static TAKES: Kept =
-        Kept { steps: &[("12 AM_Flip midair", &[(54, false)])], most: 2, lands: false, flown: &[], ended: &[] };
-    static WHOLE: Action = Action { plays: &ONCE, ..ACTION };
-    static PART: Action = Action { plays: &ALONE, ..ACTION };
+        Kept { buffs: &[Buff { born: true, ..BUFF }], steps: &[("12 AM_Flip midair", &[step(54, 0, false)])] };
+    let after = |of: &'static Kept, times: i32, p, by: i32| {
+        let mut standing = Standing::new(of);
+        (0..times).for_each(|nth| standing.plays(p, nth * 100, by, &[]));
+        count(&standing)
+    };
     let (whole, part) = (WHOLE.press(), PART.press());
-    assert_eq!([53, 54].map(|by| ADDS.after(0, whole, by)), [0, 1]);
-    assert_eq!([2, 3].map(|by| ADDS.after(0, part, by)), [0, 1], "a part of the skill has its own frames");
-    assert_eq!(ADDS.after(2, whole, 60), 2, "no more than it holds");
-    assert_eq!(TAKES.after(2, whole, 60), 0);
+    assert_eq!([53, 54].map(|by| after(&ADDS, 1, whole, by)), [0, 1]);
+    assert_eq!([2, 3].map(|by| after(&ADDS, 1, part, by)), [0, 1], "a part of the skill has its own frames");
+    assert_eq!(after(&ADDS, 3, whole, 60), 2, "no more than it holds");
+    assert_eq!(after(&TAKES, 1, whole, 60), 0);
+}
+#[test]
+fn a_tag_comes_from_a_buff_that_runs_out_and_ends_by_what_plays() {
+    static LINKED: Kept = Kept {
+        buffs: &[
+            Buff { lasts: 30, ends: &[&[Met { is: false, skills: &[12], buffs: &[] }]], ..BUFF },
+            Buff { counts: false, lasts: 6, over: &[0], ..BUFF },
+        ],
+        steps: &[("12 AM_Flip", &[step(54, 1, true)])],
+    };
+    let by = |frame: i32| {
+        let mut standing = Standing::new(&LINKED);
+        standing.plays(WHOLE.press(), 100, frame, &[12]);
+        standing
+    };
+    assert_eq!([59, 60, 89, 90].map(|frame| count(&by(frame))), [0, 1, 1, 0]);
+    let mut other = by(60);
+    other.stands_by(160, &[13]);
+    assert_eq!(count(&other), 0, "another skill ends it");
 }
 
 fn resonators() -> Vec<&'static Resonator> {

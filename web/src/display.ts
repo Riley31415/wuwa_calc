@@ -1,5 +1,5 @@
-import { damageFactors, defFactorOf, DOT_CONSTANT, effectiveRes, effectiveShred, ENEMY_DEF, OWN_DEF, Part, RESONATOR_LEVEL, TUNE_CONSTANT } from "./game/damage.js";
-import { Stat, EnemyStat, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, INPUT_NAME, statDisplayScale, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "./game/stats.js";
+import { damageFactors, defFactorOf, DOT_CONSTANT, effectiveRes, effectiveShred, ENEMY_DEF, OWN_DEF, RESONATOR_LEVEL, TUNE_CONSTANT } from "./game/damage.js";
+import { Stat, EnemyStat, KEYED, scopedStat, splitStat, statLabel, tagKind, TAG_NAME, CAST_NAME, INPUT_NAME, statDisplayScale, STAT_NAME, ENERGY_UNIT, CONCERTO_UNIT, MV_UNIT } from "./game/stats.js";
 import type { Input, Scaling, StatKey, Tag } from "./game/stats.js";
 import { Bar, HIT_PRECISION, scalerValue } from "./game/trace.js";
 import type { Bullet, Hit, Snap, StatEntry, TimingKind } from "./game/trace.js";
@@ -89,31 +89,26 @@ const CONSTANT_SCALERS: Partial<Record<Scaling, { value: number; label: string }
   Tune: TUNE_SCALER, Concord: TUNE_SCALER,
 };
 
-const VULN_PARTS = [Stat.DamageReduce, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.MatrixEqualizer] as const;
+const VULN_PARTS = [Stat.DamageReduce, ...KEYED, Stat.MatrixEqualizer] as const;
 const factorsOf = (snap: Snap) => damageFactors(snap.stats, scalingOf(snap), scalerValue(snap.stats, scalingOf(snap)));
 const vulnLift = (snap: Snap): number => {
   const f = factorsOf(snap);
-  return (f.uniqueAmp1 * f.uniqueAmp2 * f.reduce * f.matrix * f.tuneBreakBoost - 1) * 100;
+  return (f.keyed.reduce((all, one) => all * one, 1) * f.reduce * f.matrix * f.tuneBreakBoost - 1) * 100;
 };
 
 const FEEDS: Record<string, (snap: Snap) => StatKey[]> = {
   scaler: (s) => keysFor(s, ...scalerOf(s)?.stats ?? []),
   mv: (s) => keysFor(s, Stat.AddMv, Stat.MulMv),
-  cr: (s) => (fixed(s) ? [] : special(s) ? ownKeys(s, Stat.CritRate) : keysFor(s, Stat.CritRate)),
-  cd: (s) => (fixed(s) ? [] : special(s) ? ownKeys(s, Stat.CritDmg) : keysFor(s, Stat.CritDmg)),
+  cr: (s) => (fixed(s) ? [] : keysFor(s, Stat.CritRate)),
+  cd: (s) => (fixed(s) ? [] : keysFor(s, Stat.CritDmg)),
   dmgBonus: (s) => (special(s) ? [] : keysFor(s, Stat.DmgBonus)),
-  amp: (s) => (tune(s) || fixed(s) ? [] : dot(s) ? ownKeys(s, Stat.Amp) : keysFor(s, Stat.Amp)),
-  dealt: (s) => (fixed(s) ? [] : tune(s) ? keysFor(s, ...VULN_PARTS, Stat.TBB)
-    : dot(s) ? ownKeys(s, ...VULN_PARTS) : keysFor(s, ...VULN_PARTS)),
+  amp: (s) => (tune(s) || fixed(s) ? [] : keysFor(s, Stat.Amp)),
+  dealt: (s) => (fixed(s) ? [] : keysFor(s, ...VULN_PARTS, ...(tune(s) ? [Stat.TBB] : []))),
   effDef: (s) => (fixed(s) || concord(s) ? [] : dot(s) ? keysFor(s, EnemyStat.DefReduce)
     : keysFor(s, EnemyStat.DefReduce, Stat.DefPen, Stat.DefIgnore)),
   effRes: (s) => (fixed(s) ? [] : dot(s) ? keysFor(s, EnemyStat.ResReduce)
     : keysFor(s, Stat.ResIgnore, EnemyStat.ResReduce)),
 };
-// Of a stat, only what was given to the hit's own subtype.
-function ownKeys({ subtype }: Snap, ...stats: Stat[]): StatKey[] {
-  return subtype === null ? [] : stats.map((stat) => scopedStat(subtype, stat));
-}
 
 const SECTION_OF: Partial<Record<Stat | EnemyStat, string>> = {
   [Stat.BaseAtk]: "Base ATK", [Stat.BonusAtk]: "Bonus ATK", [Stat.FlatAtk]: "Flat ATK",
@@ -122,7 +117,7 @@ const SECTION_OF: Partial<Record<Stat | EnemyStat, string>> = {
   [Stat.DefIgnore]: "DEF Ignore", [Stat.DefPen]: "DEF Pen",
   [EnemyStat.DefReduce]: "DEF Reduce",
   [Stat.ResIgnore]: "RES Ignore", [EnemyStat.ResReduce]: "RES Reduce",
-  [Stat.UniqueAmp1]: "Unique Amplification 1", [Stat.UniqueAmp2]: "Unique Amplification 2",
+  ...Object.fromEntries(KEYED.map((stat) => [stat, STAT_NAME[stat]])),
   [Stat.DamageReduce]: "Damage Taken", [Stat.MatrixEqualizer]: "Matrix Equalizer", [Stat.TBB]: "Tune Break Boost",
 };
 
@@ -334,16 +329,15 @@ export function rowValues(snap: Snap, { mv, avg }: { mv: number; avg: number }, 
   const dealsDamage = mv !== 0, { stats, press } = snap;
   const scaler = scalerOf(snap), constant = CONSTANT_SCALERS[scalingOf(snap)];
   const scaled = scalerValue(stats, scalingOf(snap));
-  const own = (whole: Stat, ofSubtype: Part): number => stats[special(snap) ? ofSubtype : whole]!;
   const buffed = new Set<string>();
   const raw: RawRow = {
     member: snap.member,
     scaler: scaler ? scaled : constant?.value ?? null,
     mv: dealsDamage && !fixed(snap) ? mv / MV_UNIT : null,
     dmgBonus: special(snap) ? null : stats[Stat.DmgBonus]!,
-    amp: fixed(snap) || tune(snap) ? null : own(Stat.Amp, Part.SubtypeAmp),
-    cr: fixed(snap) ? null : own(Stat.CritRate, Part.SubtypeCritRate),
-    cd: fixed(snap) ? null : own(Stat.CritDmg, Part.SubtypeCritDmg),
+    amp: fixed(snap) || tune(snap) ? null : stats[Stat.Amp]!,
+    cr: fixed(snap) ? null : stats[Stat.CritRate]!,
+    cd: fixed(snap) ? null : stats[Stat.CritDmg]!,
     dealt: fixed(snap) ? null : vulnLift(snap),
     effDef: fixed(snap) || concord(snap) ? null : effectiveShred(stats, scalingOf(snap)) * 100,
     effRes: fixed(snap) ? null : effectiveRes(stats, scalingOf(snap)),
@@ -483,7 +477,7 @@ export function rowValues(snap: Snap, { mv, avg }: { mv: number; avg: number }, 
   }
 
   if (sources.dealt?.length) {
-    const order = [Stat.DamageReduce, Stat.UniqueAmp1, Stat.UniqueAmp2, Stat.TBB, Stat.MatrixEqualizer];
+    const order = [Stat.DamageReduce, ...KEYED, Stat.TBB, Stat.MatrixEqualizer];
     const rank = (r: TraceEntry) => (r.stat === undefined ? order.length : order.indexOf(splitStat(r.stat)[0] as Stat));
     sources.dealt = sources.dealt.map((r) => (rank(r) === 0 ? { ...r, value: -r.value } : r))
       .sort((a, b) => rank(a) - rank(b));
@@ -525,7 +519,7 @@ export function rowValues(snap: Snap, { mv, avg }: { mv: number; avg: number }, 
     below("amp", "Amplification Multiplier", f.amp);
     if (sources.dealt) {
       const pct = (factor: number): string => `${fmtPct((factor - 1) * 100)}%`;
-      const terms = [f.reduce, f.uniqueAmp1, f.uniqueAmp2, f.tuneBreakBoost]
+      const terms = [f.reduce, ...f.keyed, f.tuneBreakBoost]
         .filter((x) => x !== 1).map((x) => `(1 + ${pct(x)})`).join(" × ")
         + (f.matrix !== 1 ? ` / (1 + ${pct(1 / f.matrix)})` : "");
       const lift = vulnLift(snap);
