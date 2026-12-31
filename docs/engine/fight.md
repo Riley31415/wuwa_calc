@@ -367,7 +367,8 @@ and its row says which:
     what a rotation presses early out of a stop runs on the game timer, and the rest of the stop is lost
   - a swap out leaves the play and the stop to run on beside who comes in, who plays inside what is left of it. one whose
     skill is ready to end goes at once, and the stop with them (`RoleTeamComponent.OnChangeRole`)
-  - a motion stop of who comes in holds the leaver's play, so its stop ends as much later (`TimeController.AddLock`)
+  - a motion stop of who comes in holds the leaver's play, so its stop ends as much later (`TimeController.AddLock`).
+    not where the leaver's own motion stop still stands: it holds neither of the two
   - a summon or a play beside the fight cuts nothing, so it ends none
 - the game timer is what the endgame's own timer shows (`CountDownTimer`: Tower, Whimpering Wastes, Endstate Matrix,
   holograms). that one counts `Time.FlowTime`, set onto the server's every few seconds. it leaves out what
@@ -413,8 +414,21 @@ and its row says which:
 - off-field time: a press's motion stop holds only what animates off field (every inactive
   resonator's queued hits, a swapped-out press playing on, and a field's clock: a tick with `field`, `.in_field()`)
   on the real timer, for as long as it lasts. it ends with the play that put it up, by the same presses and swaps as
-  its time stop (# timers; `SkillUtils.EndAbsoluteTimeStop`), and what it held goes on from there. a buff's own clock (a regen, a drain, a status, a stack timer) and its duration run
-  on the game timer through it, whoever holds the buff, unless its row has `BDurationAffectedByBulletTime`: then it is
+  its time stop (# timers; `SkillUtils.EndAbsoluteTimeStop`), and what it held goes on from there
+  (`Fight::change_motion`). `TimeController.StopInner` says whom it holds:
+  - every resonator, benched or not, but who has a motion stop of their own up (`_instigatorList`), whose bullets run
+    on through another's (`Clock::next_hold`)
+  - all their bullets out as it starts (`BulletUtil.FrozenCharacterBullet`), whatever fired them: a play beside the fight
+    is held as a press is, also one asked for before a stop that starts later in its press. the bullets of a buff or a
+    mark are its instigator's, not the target's (`ExecuteBulletOrBuff.ProcessBulletId`, `AddBulletTrigger.OnExecute`)
+  - none of those fired while it stands (`Timed::since`): a new one takes its attacker's lasting time scale only, and a
+    pause is not one of those (`BulletActionTimeScale.OnTick`). one marked to follow its attacker (`TimeScaleWithAttacker`)
+    would stand still too: nothing exports that mark, and it isn't modelled
+  - a play asked for on the very frame a stop starts is held: Lupa's Set the Arena Ablaze by a teammate's Liberation, a
+    leaver's own by the Intro. an animation of a held member's that starts later in the stop would stand still too, as
+    the pause is on them (`PawnTimeScaleComponent.AddPauseLock`): here it plays, as bullets do
+- a buff's own clock (a regen, a drain, a status, a stack timer) and its duration run on the game timer through a motion
+  stop, whoever holds the buff, unless its row has `BDurationAffectedByBulletTime`: then it is
   `pauses: true`, and stands still while a motion stop holds its holder (`ActiveBuffInternal.OnTimeScaleChanged`:
   `GetTimeScale` in place of `GetLogicTimeScale`). whoever stops motion is not held, nor is one who has left the field
   (`RoleTeamComponent.GoDown`). 54 of the game's 29,378 rows have it, and of those the kits import only Xiangli Yao's

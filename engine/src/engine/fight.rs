@@ -104,8 +104,8 @@ pub struct Timed {
     pub who: usize,
     // The press it is a part of, where it isn't one of its own.
     pub row: Option<usize>,
-    // How much later the hits of one of its own land.
-    pub shift: i32,
+    // Motion stops that started before then don't hold it.
+    pub since: i32,
     // The effect whose hook asked for it.
     pub by: Option<E>,
 }
@@ -162,6 +162,8 @@ pub struct Member {
     pub(super) moved_by: Option<Moving>,
     pub playing: Option<usize>,
     pub ends_at: i32,
+    // Motion stops that started before then don't hold that press.
+    pub since: i32,
     pub fades: bool,
     // The frame a swap back to them comes off cooldown.
     pub swap_ready_at: i32,
@@ -215,6 +217,7 @@ impl Member {
             moved_by: None,
             playing: None,
             ends_at: -NEVER,
+            since: -NEVER,
             fades: false,
             swap_ready_at: -NEVER,
             transform_until: -NEVER,
@@ -295,7 +298,7 @@ pub struct Fight {
     // On their way to who comes in next.
     handed: Told<Vec<(Holder, E, usize)>>,
     at_handoff: Vec<Timed>,
-    // To play behind the next press, moved by the motion stop that one makes.
+    // To play behind the next press, held by the motion stop that one makes.
     pub(super) behind: Vec<Timed>,
     // Why it can't be played on.
     pub stop: Option<String>,
@@ -1015,7 +1018,18 @@ impl Fight {
         self.insert(self.timed(due, does, who));
     }
     fn timed(&self, due: i32, does: Due, who: usize) -> Timed {
-        Timed { due, does, who, row: None, shift: 0, by: Some(self.effect) }
+        let since = self.held_since(who);
+        Timed { due: self.held_to(who, since, due), does, who, row: None, since, by: Some(self.effect) }
+    }
+    // A stop holds what was out as it started, and nothing of whoever holds the field.
+    pub(super) fn held_since(&self, who: usize) -> i32 {
+        let now = self.tick_at.unwrap_or(self.clock.real);
+        if Some(who) == self.presser { self.clock.past_motion(who).max(now) } else { now }
+    }
+    // The frame that something of theirs due then comes out on, held by the motion stops put up yet.
+    #[inline]
+    pub(super) fn held_to(&self, who: usize, since: i32, due: i32) -> i32 {
+        if self.clock.has_motion_stops() { self.clock.held(who, since, due) } else { due }
     }
     pub(super) fn insert(&mut self, timed: Timed) {
         let at = self.timed.partition_point(|t| t.due <= timed.due);

@@ -18,9 +18,6 @@ pub struct Outcome {
     // On the game clock.
     pub at: i32,
     pub frames: i32,
-    // How much later its motion stop leaves everybody off field, and from when.
-    pub shift: i32,
-    pub shift_from: i32,
 }
 
 #[derive(Clone)]
@@ -347,10 +344,10 @@ impl Fight {
                 self.plays_to = self.plays_to.max(self.clock.real_of(self.wait_until));
             }
         }
-        out.shift_from = start + press.motion_stop.0;
         let (a, b) = split_stop(press.motion_stop, own, own + past);
         if a + b > 0 {
-            out.shift = self.clock.stop_motion(self.active, out.shift_from, a + b);
+            let (who, from) = (self.active, start + press.motion_stop.0);
+            self.change_motion(|clock| clock.stop_motion(who, from, a + b));
         }
     }
 
