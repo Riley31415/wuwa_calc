@@ -43,13 +43,11 @@ const BODY = section("SETTINGS", [`<div class="settings">${
   `Enjoy the site? <span class="kofi"></span>`,
 ]) + section("CREDITS", [
   `Phrololab is a fan-made website. All game-related images and assets are copyrighted and trademarked by Kuro Games.`,
-  `<div class="credits">${[
-    `Most peeb icons by ${link("@yumetheyumyum", "https://carrotbang.carrd.co/")}`,
-    ...ART_BY.map(([artist, of, post]) => `${of} art by ${link(artist, post)}`),
-    `Frame data via ${link("wuwalab.com", "https://wuwalab.com/")} and `
-      + link("iriscalcs.moe", "https://iriscalcs.moe/"),
-    `${link("Lagu Sans", "https://alessiolaiso.com/lagu-sans")} font by Alessio Laiso`,
-  ].map((l) => `<p>${l}</p>`).join("")}</div>`,
+  `Frame data via ${link("wuwalab.com", "https://wuwalab.com/")} and `
+    + link("iriscalcs.moe", "https://iriscalcs.moe/"),
+  `${link("Lagu Sans", "https://alessiolaiso.com/lagu-sans")} font by Alessio Laiso`,
+  `Most peeb icons by ${link("@yumetheyumyum", "https://carrotbang.carrd.co/")}`,
+  ...ART_BY.map(([artist, of, post]) => `${of} art by ${link(artist, post)}`),
 ]);
 
 declare const kofiwidget2: { init(text: string, color: string, id: string): void; getHTML(): string };
