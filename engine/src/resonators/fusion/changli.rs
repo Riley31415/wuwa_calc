@@ -29,15 +29,8 @@ static BA4: Action =
     Action { bullets: &[Bullet { at: At::Frame(23), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }], ..presses::BA4 };
 static MA4: Action = Action { bullets: &[GIVES_TRUE_SIGHT], ..presses::MA4 };
 
-const PURSUES: &[Bullet] = &[Bullet {
-    at: At::Effect(Forte1),
-    at_hit: &[Change { when: Trigger::Held(&S2), gives: &[own(&PURSUIT_OF_DESIRES)], ..CHANGE }],
-    ..BULLET
-}];
-static CONQUEST: Action = Action { bullets: PURSUES, ..presses::CONQUEST };
-static CONQUEST_DC: Action = Action { bullets: PURSUES, form_of: Some(&CONQUEST), ..presses::CONQUEST_DC };
-static CHARGE: Action = Action { bullets: PURSUES, ..presses::CHARGE };
-static CHARGE_DC: Action = Action { bullets: PURSUES, form_of: Some(&CHARGE), ..presses::CHARGE_DC };
+static CONQUEST_DC: Action = Action { form_of: Some(&CONQUEST), ..presses::CONQUEST_DC };
+static CHARGE_DC: Action = Action { form_of: Some(&CHARGE), ..presses::CHARGE_DC };
 
 static CAPTURE: Action = Action {
     bullets: &[Bullet { at: At::Frame(47), element: NONE, kind: NONE, ..GIVES_TRUE_SIGHT }],
@@ -50,13 +43,7 @@ static FLAMING_SACRIFICE: Action = Action {
 static RADIANCE_OF_FEALTY: Action = Action {
     bullets: &[
         Bullet { at: At::Effect(Forte1), ..BULLET },
-        Bullet {
-            at_hit: &[
-                Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE },
-                Change { when: Trigger::Held(&S2), gives: &[own(&PURSUIT_OF_DESIRES)], ..CHANGE },
-            ],
-            ..notify(158)
-        },
+        Bullet { at_hit: &[Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE }], ..notify(158) },
     ],
     ..presses::RADIANCE_OF_FEALTY
 };
@@ -118,20 +105,12 @@ static S1: Effect = Effect {
     when: Trigger::Action(&[&CAPTURE, &CONQUEST, &CHARGE, &FLAMING_SACRIFICE]),
     ..PIECE
 };
-static PURSUIT_OF_DESIRES: Effect = Effect { name: "Changli S2: Pursuit of Desires", ..B1205.buff(1205900201) };
-static S2: Effect = Effect { name: "Changli S2: Pursuit of Desires", rows: rows(&[buff(1205900210)]), ..PIECE };
+static S2: Effect = pieces::S2;
 static S3: Effect = Effect {
     name: "Changli S3: Learned Secrets",
     rows: rows(&[buff(1205900301)]),
     stats: &[B1205.line(1205900301)],
     when: Trigger::Action(&[&RADIANCE_OF_FEALTY]),
-    ..PIECE
-};
-static POLISHED_WORDS: Effect = Effect { name: "Changli S4: Polished Words", ..B1205.buff(1205900401) };
-static S4: Effect = Effect {
-    name: "Changli S4: Polished Words",
-    rows: rows(&[buff(1205900410)]),
-    at_cast: &[Change { when: Trigger::Action(&[&OBEDIENCE_OF_RULES]), gives: &[team(&POLISHED_WORDS)], ..CHANGE }],
     ..PIECE
 };
 static S5: Effect = Effect {
