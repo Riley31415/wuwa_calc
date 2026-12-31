@@ -8,8 +8,8 @@ import { fmt } from "./ui/format.js";
 import { HUES } from "./ui/hues.js";
 import { COST_CODE, costRow, segment, setRow, setTeamMode, teamMode } from "./ui/options.js";
 import { drawPage } from "./ui/pageframe.js";
-import { portrait, wirePeebToggle } from "./ui/portraits.js";
-import { wireThemeToggle } from "./ui/theme.js";
+import { portrait } from "./ui/portraits.js";
+import { wireSiteMenu } from "./ui/sitemenu.js";
 
 type Subject = "main DPS" | "support";
 interface Tab { id: string; label: string; subject: Subject; note: string; costs: Cost[] }
@@ -178,8 +178,7 @@ app.addEventListener("click", ({ target }) => {
 });
 carry({});
 setTeamMode(params.has("dps") ? "dps" : "dpr");
-wireThemeToggle();
-wirePeebToggle(drawRows);
+wireSiteMenu(drawRows);
 draw();
 readCatalog().then(({ listed }) => {
   teams = listed;

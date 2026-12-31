@@ -1,5 +1,4 @@
 import { syncPageError } from "./errors.js";
-import { addFooter } from "./footer.js";
 import { drawKeeping } from "./options.js";
 import { readme } from "./readme.js";
 import { fitSide } from "./sidefit.js";
@@ -26,7 +25,6 @@ export function drawPage(app: HTMLElement, boxes: string, heading: string, head:
     + `<h2 class="summary-label" id="teamCount">${heading}</h2>`
     + `<div class="tcwrap"><div class="tgrid">`
     + `<div class="trow thead">${head}</div>${body}</div></div></div></div></main>`);
-  addFooter(app);
   syncPageError();
   const row = app.querySelector(".tcfilter-row");
   if (row && overlay.parentElement !== row) {

@@ -9,8 +9,7 @@ import { wireSourcePanels } from "./ui/panels.js";
 import { renderComparison } from "./table/table.js";
 import { onRefresh } from "./table/tableactions.js";
 import { watchTeamLinks } from "./ui/banners.js";
-import { wirePeebToggle } from "./ui/portraits.js";
-import { wireThemeToggle } from "./ui/theme.js";
+import { wireSiteMenu } from "./ui/sitemenu.js";
 import { overlayHide, barReset, ensureBestPicks, redrawWaits } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
 
@@ -96,8 +95,7 @@ async function boot(): Promise<void> {
   if (leaveForTeam()) return;
   addEventListener("hashchange", leaveForTeam);
   onRefresh(refresh, () => route());
-  wireThemeToggle();
-  wirePeebToggle(() => route());
+  wireSiteMenu(() => route());
   wireSourcePanels(app);
   watchTeamLinks();
   document.addEventListener("click", (e) => {

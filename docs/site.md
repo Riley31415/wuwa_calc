@@ -41,6 +41,9 @@ each page in `web/src/` is an `.html` (`__BUILD__` standing for the build's stam
 table, one team, the tier list, every resonator by region, pull advice for an account, teams ranked by what an investment
 adds. the last two are off the site for now: `DISABLED` in `web/build/pages.mjs`.
 
+the settings that hold on every page (icons, team backgrounds, light mode), the credits, the disclaimer and the Ko-fi button
+are one box, `ui/sitemenu.ts`, which a page opens with the `#siteMenu` button of its nav and `wireSiteMenu`. Ko-fi's script
+is asked for only when the box is first opened.
 # publishing
 a push to `main` runs `.github/workflows/deploy.yml`, which makes the site and puts it, with `assets/` but its `raw/`, on
 GitHub Pages.

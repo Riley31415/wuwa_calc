@@ -1,6 +1,5 @@
 import { portraitNamed } from "./ui/icons.js";
-import { wirePeebToggle } from "./ui/portraits.js";
-import { wireThemeToggle } from "./ui/theme.js";
+import { wireSiteMenu } from "./ui/sitemenu.js";
 import { fmt } from "./ui/format.js";
 import { defaultFilters, hasBuild, bestKey } from "./game/picks.js";
 import type { Filters, TeamCost } from "./game/picks.js";
@@ -253,8 +252,7 @@ async function boot(): Promise<void> {
   applyHash();
   syncHash(null);
   addEventListener("hashchange", () => location.reload());
-  wireThemeToggle();
-  wirePeebToggle(() => render());
+  wireSiteMenu(() => render());
   await loadSolves();
   compute();
   render();

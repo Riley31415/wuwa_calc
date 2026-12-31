@@ -8,8 +8,8 @@ import { fmt } from "./ui/format.js";
 import { HUES } from "./ui/hues.js";
 import { segment, setRow } from "./ui/options.js";
 import { drawPage } from "./ui/pageframe.js";
-import { portrait, wirePeebToggle } from "./ui/portraits.js";
-import { wireThemeToggle } from "./ui/theme.js";
+import { portrait } from "./ui/portraits.js";
+import { wireSiteMenu } from "./ui/sitemenu.js";
 
 interface Held { sequence: number; weapon: number; rank: number }
 type Account = Map<string, Held>;
@@ -228,8 +228,7 @@ drawPage(app, `<div class="tcopt settings"><div class="tcopt-head"><span class="
   + `<div class="setrows" id="settings">${settingRows()}</div></div>`, "", "<div></div><div></div>",
 `<div id="account">${tableHtml([`Your Account<button type="button" id="reset">Reset to default</button>`],
   `<div id="entry">${entryHtml()}</div>`)}</div><div id="advice"></div>`, README);
-wireThemeToggle();
-wirePeebToggle(drawAdvice);
+wireSiteMenu(drawAdvice);
 carry({});
 drawTitle();
 solve().catch(showError);

@@ -10,10 +10,7 @@ import type { Attempt } from "./detail/pickmenu.js";
 import { cancelQueued, paint } from "./state/pool.js";
 import { overlayHide, ensureBestPicks, solveQuiet } from "./state/loading.js";
 import { showError } from "./ui/errors.js";
-import { BANNERS_KEY } from "./ui/banners.js";
-import { wirePeebToggle } from "./ui/portraits.js";
-import { wireThemeToggle } from "./ui/theme.js";
-import { addFooter } from "./ui/footer.js";
+import { wireSiteMenu } from "./ui/sitemenu.js";
 
 const app = document.getElementById("app")!;
 const calcLink = document.getElementById("calcLink") as HTMLAnchorElement;
@@ -79,38 +76,18 @@ function showUnknown(): void {
   overlayHide();
   app.innerHTML = `<main class="unknownteam"><img src="./assets/webp/gifs/phrolova-syndrome.gif" alt="" width="249" `
     + `height="312"><div><h1>Unknown or Invalid Team!</h1></div></main>`;
-  addFooter(app);
-}
-
-function wireBannerToggle(): void {
-  const toggle = document.getElementById("bannerToggle")!;
-  const set = (on: boolean): void => {
-    toggle.setAttribute("aria-checked", String(on));
-    document.body.classList.toggle("nobanners", !on);
-  };
-  set(!document.body.classList.contains("nobanners"));
-  toggle.addEventListener("click", () => {
-    const on = toggle.getAttribute("aria-checked") !== "true";
-    set(on);
-    try {
-      localStorage.setItem(BANNERS_KEY, on ? "on" : "off");
-    } catch {}
-    redrawBackdrop();
-  });
 }
 
 async function boot(): Promise<void> {
   onSwitch(switchTo);
   onSolve(solveQuiet);
-  wireThemeToggle();
-  wireBannerToggle();
-  wirePeebToggle(() => {
+  wireSiteMenu(() => {
     const key = hashTeam(), main = app.querySelector("main");
     if (!key || !results.has(key) || !main) return;
     const y = main.scrollTop, x = main.scrollLeft;
     renderDetail(key);
     app.querySelector("main")?.scrollTo(x, y);
-  });
+  }, redrawBackdrop);
   const syncCalc = (): void => {
     calcLink.href = pageUrl(null);
   };

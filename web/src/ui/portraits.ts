@@ -33,9 +33,6 @@ export function wirePeebToggle(redraw: () => void): void {
     }
     redraw();
   });
-  toggle.parentElement?.querySelector(".peebcredit")?.addEventListener("click", e => {
-    if (!(e.target as Element).closest("a")) toggle.click();
-  });
 }
 export function portrait(id: number, cls: string, alt = false): string {
   return `<img class="${cls}" data-res="${id}"${alt ? " data-alt" : ""} data-portrait ${resonatorSrc(id, true, alt)}`

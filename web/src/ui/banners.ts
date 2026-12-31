@@ -60,11 +60,28 @@ export function backdropArt(members: Member[]): Backdrop | null {
     : { art: bannerLayers(best.id), focus, set: null };
 }
 
-export const BANNERS_KEY = "wuwa.banners";
+const BANNERS_KEY = "wuwa.banners";
 const bannersOff = (): boolean => {
   try { return localStorage.getItem(BANNERS_KEY) === "off"; }
   catch { return false; }
 };
+export function wireBannerToggle(redraw: () => void): void {
+  const toggle = document.getElementById("bannerToggle")!;
+  const set = (on: boolean): void => {
+    toggle.setAttribute("aria-checked", String(on));
+    document.body.classList.toggle("nobanners", !on);
+  };
+  set(!bannersOff());
+  toggle.addEventListener("click", () => {
+    const on = toggle.getAttribute("aria-checked") !== "true";
+    set(on);
+    try {
+      localStorage.setItem(BANNERS_KEY, on ? "on" : "off");
+    } catch {}
+    redraw();
+  });
+}
+
 const BACKDROP_KEY = "wuwa.bannerlayers";
 export function keepBackdrop(code: string, backdrop: Backdrop | null): void {
   try {
