@@ -328,10 +328,10 @@ pub static MORNYE: Loadout = Loadout {
         if sequence < 3 {
             return vec![visits(rotation![
                 CRITICAL_PROTOCOL,
-                DISTRIBUTED_ARRAY,
                 WIDE_FIELD_OBSERVATION_MODE_MA1,
                 WIDE_FIELD_OBSERVATION_MODE_MA2,
                 WIDE_FIELD_OBSERVATION_MODE_MA3,
+                DISTRIBUTED_ARRAY,
                 INVERSION
             ])];
         }
