@@ -1599,7 +1599,7 @@ body.coldrag { user-select: none; }
     scrollbar-gutter: stable;
   }
 }
-.tclayout.stack { flex-direction: column; width: max-content; min-width: 100%; }
+.tclayout.stack { flex-direction: column; gap: 20px; width: max-content; min-width: 100%; }
 .tclayout.stack .tcside { position: sticky; left: 0; align-self: flex-start; z-index: 41; }
 main.stack { padding: 0 12px; }
 .tclayout.stack .tcopt { flex: 0 1 var(--side); max-width: 100%; }
@@ -1785,6 +1785,7 @@ body.nobanners.backdropped { background: var(--page); }
   min-width: calc(var(--tiercol) + 6px + 2 * var(--rolegap) + 3 * (2 * 82px + 6px + 8px));
 }
 .tierpage .tclayout.stack { width: auto; }
+.tierpage .tclayout.stack .tcbody { margin-inline: auto; }
 .tierpage .trow.thead .c.tierhead { text-align: center; }
 .tierpage .trow .c.tier { font-size: 19px; padding: 6px 0; text-align: center; }
 .tierpage .trow:not(.thead):hover .c { background: transparent; }
@@ -1831,6 +1832,8 @@ body.nobanners.backdropped { background: var(--page); }
   line-height: 14px;
 }
 .tcard-up { margin-left: 3px; color: var(--neon); font-size: 10px; }
+.tierpage .trow .c a.tcard-dpr { color: var(--link); }
+.tierpage .trow .c a.tcard-dpr:hover { color: color-mix(in srgb, var(--link) 70%, var(--text)); }
 .tcard-dpr { font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
 .pop.tteam { display: flex; gap: 4px; padding: 4px; border-radius: 6px; pointer-events: none; }
 .pop.tteam .tcard-art { width: 54px; border-bottom-width: 3px; }
