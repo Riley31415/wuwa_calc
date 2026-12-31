@@ -141,6 +141,25 @@ pub struct Recharge {
     pub upgrade: Option<(E, Time, i32)>,
 }
 
+// The frame of the press before on which that begins this one by itself.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Begun {
+    No,
+    AtEnd,
+    At(i32),
+    // As its button is let go or tapped, from this frame on: the rotation's timing says when.
+    LetGo(i32),
+}
+impl Begun {
+    pub fn at(self, let_go: i32, end: i32) -> i32 {
+        match self {
+            Begun::No | Begun::AtEnd => end,
+            Begun::At(at) => at,
+            Begun::LetGo(from) => from.max(let_go),
+        }
+    }
+}
+
 // Everything unset (`None`, `Any`, empty) is as the game's data in `plays` has it: what is written is the exception.
 #[derive(Clone)]
 pub struct Action {
@@ -207,6 +226,7 @@ pub struct Action {
     pub ways: &'static [&'static Action],
     // The press it stands for where it is written, or none, and what rides on it goes too.
     pub resolve: Option<fn(&Fight, View) -> Option<&'static Action>>,
+    pub begun: Begun,
     // Holds the clock this long, asked as it is cast.
     pub waits: Option<fn(&Fight) -> Wait>,
     pub effect: Effect,
@@ -260,6 +280,7 @@ pub const ACTION: Action = Action {
     inherits: false,
     ways: &[],
     resolve: None,
+    begun: Begun::No,
     waits: None,
     effect: BUFF,
     press: Made::new(),
@@ -296,6 +317,7 @@ impl Action {
             hold: self.hold,
             in_window: self.in_window,
             ways: self.ways,
+            begun: self.begun,
             plays: if self.plays.is_empty() { of.plays } else { self.plays },
             end_position: if self.end_position == Position::Any { of.end_position } else { self.end_position },
             ..of

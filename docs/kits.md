@@ -23,8 +23,6 @@ section lists what a kit writes itself. The hand times came from wuwalab or iris
 | Sanhua | the Ice Bursts' waits: Thorn 75, Prism 62, Glacier 75 | the numbers are the import's, whose frames count from the bullet's own launch |
 | Sigrika | the frames of the three Runics | the numbers are the import's, one bullet entry a hit |
 | Waybreaker | Exploration's held Heavy: 3 rounds fired on 29, 37 and 45, then the release | how long the player holds is assumed. the spacing is the game's (`GA_7101_Explore_HoldAttack_Start`: from the start montage's blend-out on, one every 0.12s and the frame it is re-armed in) |
-| Zani | Scorching Light's 30 for a tap, 78 for a hold | how long the player holds |
-| Zani | Targeted Action's swap block, 29 | no counterpart in the export |
 | Suisui | the 62 frames Drizzle Stance 4 shuts her Heavy for (tag 20964148) | it has no window, which is where the kit ends the tag on the three stages before it. the frames are the montage's, which the import leaves out |
 | Taoqi | Rocksteady Shield's tick: a frame before the shield ends | no period of the game's: 1601030002 and 1601030022 only last |
 | Luuk | S5's 6s and 3 charges of Golden Reflux | effects of buffs, which the import has not: 1510010090 takes 2s off 1510601's cooldown (`ModifyCd`), 1510010091 adds a charge (`AddSkillLimitCount`) |
@@ -126,7 +124,6 @@ taken as given about the fight or the player:
 | Lupa | Wildfire Banner's 8s run from the cast: the game's start 6 to 38 frames into it, by a montage notify |
 | Jingran | S2's Netherworld's Boon runs its 4s from the fight's first frame: the game's start on entering combat (1212900204) |
 | Jingran | the Liberation's Qi (1212900808) comes twice in the data and so in the kit, where the text has it once: `AM_Burst01` gives it by a notify, and 1212900706 as the skill is cast. nothing in the client gives her 1212900706, so whether she holds it isn't read. the bar is full after either in her rotations: no solve moves |
-| Aemeath | Instant Response's and Brilliance's Synchronization comes in the game as the released heavy starts (20000, 10000): the kit pays it at the press's cast, when the charge starts |
 | Aemeath | the Fusion Burst check (1210072005) ticks at once, as its row says (`ticksAtOnce`), then every 0.2s. its effect (121) runs on the server's own timer, on a buff the enemy has from the start of combat: the first tick finds no stacks, and only shifts the phase of the 0.2s grid, which depends on when combat began |
 | Suisui | Roaming Transcendent's 12% is paid for 30s. in the game it asks for Reflecting Shadows (1110100730), 6s from the Outro and again from each Plume Step (12s from the third with S1), so without S1 it can end about 6s sooner. when a Plume Step's touch lands was not traced |
 | Suisui | Enrichment is 2 stacks the team shares: in the game each teammate holds one (1110100101) |

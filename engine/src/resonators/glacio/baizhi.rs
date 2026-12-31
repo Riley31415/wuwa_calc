@@ -20,7 +20,6 @@ presses!(
     companion(1): always,
     tag(-995517649): never,
     skill(1103003): never,
-    skill(1103801): never,
 );
 pieces!(1103);
 
@@ -35,12 +34,6 @@ static BA3: Action =
     Action { bullets: &[Bullet { at: At::Hit(7), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA3 };
 static BA4: Action =
     Action { bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA4 };
-static BASIC_SWAP_IN: Action = Action {
-    plays: &[play(M1103, "1103803 AM_ChangeCharacterAttack02")],
-    input: Input::SwapIn,
-    cast_position: Grounded,
-    ..ACTION
-};
 
 const DODGE_BACK: Action = Action {
     input_priority: 0,
@@ -294,7 +287,7 @@ pub static BAIZHI: Loadout = Loadout {
             SWAP_IN,
             BA_SWAP_IN_1103802,
             SWAP_IN,
-            BASIC_SWAP_IN,
+            BA_SWAP_IN,
             BA1,
             BA2,
             MOMENTARY_UNION,

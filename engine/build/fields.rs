@@ -29,6 +29,7 @@ pub const PLAY: Fields = Fields {
         "fall",
         "fieldFrames",
         "groundsArriver",
+        "hands",
         "hits",
         "input",
         "lands",

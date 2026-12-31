@@ -26,7 +26,6 @@ presses!(
     tag(797103417): never,
     skill(1507004): never,
     skill(1507805): never,
-    skill(1507706): never,
     ..ZANI_ACTION,
 );
 
@@ -53,17 +52,8 @@ static STANDARD_DEFENSE_PROTOCOL: Action = Action {
     ..presses::STANDARD_DEFENSE_PROTOCOL
 };
 static TARGETED_ACTION: Action = Action {
-    input: Input::Skill,
     cast: Cast::Skill,
-    node: Node::Skill,
-    plays: &[play(M1507, "1507301 AM_AttackSP2")],
-    cast_position: Grounded,
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
-    input_priority: 1,
-    lacks: &[&INFERNO_MODE],
-    needs: &[Need::Least(Forte1, 100.0)],
-    empties: &[Forte1],
-    blocks: Blocks { swap: Some(29), ..BLOCKS },
     effect: Effect {
         at_cast: &[Change { gives: &[own(&SUNBURST)], ..CHANGE }],
         on_cast: Some(|f| {
@@ -72,7 +62,7 @@ static TARGETED_ACTION: Action = Action {
         }),
         ..BUFF
     },
-    ..ZANI_ACTION
+    ..presses::TARGETED_ACTION
 };
 
 static BA3_FOLLOW_UP: Action = Action { name: noted("Follow-Up"), ..presses::BA3_AFTER_STANDARD_DEFENSE_PROTOCOL };
@@ -97,7 +87,6 @@ static BREAKTHROUGH_INFERNO_MODE: Action = Action {
 static BA4_INFERNO_MODE: Action =
     Action { name: named("Routine Negotiation").stage(4).note("Inferno Mode"), ..presses::BA5_1507807 };
 
-const ENOUGH_BLAZE: &[Need] = &[Need::Least(Forte2, 30.0)];
 const fn spends(hit: i32, blaze: &'static [(Kind, f64)]) -> Bullet {
     Bullet { at: At::Hit(hit), gives: blaze, ..BULLET }
 }
@@ -116,39 +105,10 @@ static NIGHTFALL: Action = Action {
     input_priority: 12,
     ..presses::NIGHTFALL
 };
-const SCORCHING_LIGHT: Action =
-    Action { node: Node::Forte, input_priority: 1, holds: &[&INFERNO_MODE], needs: ENOUGH_BLAZE, ..ZANI_ACTION };
-static SCORCHING_LIGHT_TAP: Action = Action {
-    name: named("Scorching Light"),
-    cast: Cast::Skill,
-    input: Input::Skill,
-    cast_priority: 2,
-    end_skill: Some(30),
-    ..SCORCHING_LIGHT
-};
-static SCORCHING_LIGHT_BASIC: Action =
-    Action { after: &[&REKINDLE], input_priority: 12, ..on_input(&SCORCHING_LIGHT_TAP, Input::Basic) };
-static SCORCHING_LIGHT_HOLD: Action = Action {
-    name: named("Scorching Light").note("Hold"),
-    cast: Cast::Skill,
-    cast_priority: 2,
-    input: Input::SkillHold,
-    also: &[Input::BasicHold],
-    end_skill: Some(78),
-    ..SCORCHING_LIGHT
-};
-static DAYBREAK_TAP: Action = Action {
-    plays: &[play(M1507, "1507401 AM_AttackSP1_Burst")],
-    after: &[&SCORCHING_LIGHT_TAP],
-    holds: &[&INFERNO_MODE],
-    ..on_input(&DAYBREAK, Input::Auto)
-};
-static NIGHTFALL_HOLD: Action = Action {
-    plays: &[play(M1507, "1507402 AM_AttackSP1_2_Burst")],
-    after: &[&SCORCHING_LIGHT_HOLD],
-    holds: &[&INFERNO_MODE],
-    ..on_input(&NIGHTFALL, Input::Auto)
-};
+static DAYBREAK_TAP: Action =
+    Action { form_of: Some(&DAYBREAK), bullets: DAYBREAK.bullets, ..presses::DAYBREAK_1507401 };
+static NIGHTFALL_HOLD: Action =
+    Action { form_of: Some(&NIGHTFALL), bullets: NIGHTFALL.bullets, ..presses::NIGHTFALL_1507402 };
 
 const SLASHES: &[&Action] = &[&DAYBREAK, &DAWNING, &NIGHTFALL, &LIGHTSMASH];
 fn slash_spend(f: &Fight) -> i32 {
@@ -315,7 +275,13 @@ pub static ZANI: Loadout = Loadout {
         let more = if sequence >= 6 { 2 } else { 1 };
         vec![
             [
-                rotation![IMMEDIATE_EXECUTION, STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP, TARGETED_ACTION, REKINDLE],
+                rotation![
+                    IMMEDIATE_EXECUTION,
+                    STANDARD_DEFENSE_PROTOCOL,
+                    BA3_FOLLOW_UP,
+                    RESTLESS_WATCH_SKILL,
+                    REKINDLE
+                ],
                 first.clone(),
                 vec![slashes.clone(); more].concat(),
                 rotation![THE_LAST_STAND, CAPITANEUS, BEACON_FOR_THE_FUTURE],
@@ -323,7 +289,7 @@ pub static ZANI: Loadout = Loadout {
             .concat(),
             [
                 rotation![START, BA2.insta(), STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP.insta(), SWAP],
-                rotation![IMMEDIATE_EXECUTION.previsit(), TARGETED_ACTION, REKINDLE],
+                rotation![IMMEDIATE_EXECUTION.previsit(), RESTLESS_WATCH_SKILL, REKINDLE],
                 first,
                 slashes.clone(),
                 rotation![BEACON_FOR_THE_FUTURE, SWAP_IN, BA2_INFERNO_MODE],

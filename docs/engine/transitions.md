@@ -218,6 +218,9 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
   next press opens): its member's own valid there, else the plain one. none valid, the fight stops where it is reached
 - a press on `Input::Auto` plays itself as a buffered one would (# the window and the end), nothing else read, then
   hands over at its own timing like any press (last commit unwritten)
+- one the press before begins (`begun`, from `hands` of `docs/extract/actions.md`) comes on the frame the data says instead: `At` that
+  frame, `AtEnd` as the skill ends, or `LetGo`, `INPUT_PRECISION` past the target of the press before, no sooner than the frame. behind a press
+  with no shots of its own the fight puts it in by itself (`Fight::begins()`), unless the rotation writes that very press next. of several it takes the one that would come first as things stand (`Fight::begun()`), asked again on every frame
 
 ## when the next press comes out
 - available: every condition a press declares is met, and no press above it on its input (`input_priority`) has its own

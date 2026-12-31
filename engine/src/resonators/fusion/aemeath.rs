@@ -19,6 +19,7 @@ presses!(
     tag(-1267021124): never,
     tag(-544204870): never,
     tag(247622984): never,
+    tag(1510217976): INSTANT_RESPONSE,
     above(1000): never,
     tag(-844145458): [UNBOUND, Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     ..AEMEATH_ACTION
@@ -85,45 +86,11 @@ const LAYS_IN_S3: &[Bullet] = &[Bullet {
 static BA1: Action = Action { lacks: &[&FINALE_ENDING], ..presses::BA1 };
 static BA3: Action = Action { bullets: LAYS, ..presses::BA3 };
 static BA4: Action = Action { bullets: LAYS, effect: GIVES_DUO, ..presses::BA4 };
-const CHARGED: Action = Action {
-    input: Input::BasicHold,
-    cast: Cast::Heavy,
-    cast_position: Grounded,
-    bullets: LAYS_IN_S3,
-    ..AEMEATH_ACTION
-};
-// Let go, a charge goes off once it has run this far; held, as its montage ends. The plays of Charged II start here.
-const CHARGE: i32 = 40;
-const FULL_CHARGE: i32 = 94;
-const FULL_CHARGE_MECH: i32 = 100;
-static AEMEATH_CHARGED_I: Action = Action {
-    plays: &[
-        play(M1210, "12101005 AM_AttackL01").during(0, CHARGE),
-        play(M1210, "12101009 AM_AttackL01_End1").later(CHARGE),
-    ],
-    casts: &[(Stamina, -2000.0)],
-    holds: &[&AEMEATH_FORM],
-    ..CHARGED
-};
-static AEMEATH_CHARGED_II: Action = Action {
-    plays: &[play(M1210, "12101011 AM_AttackL01_End2")],
-    casts: &[(Stamina, -2000.0)],
-    input_priority: 1,
-    holds: &[&AEMEATH_FORM, &INSTANT_RESPONSE],
-    ..CHARGED
-};
-static AEMEATH_CHARGED_II_FULL_CHARGE: Action = Action {
-    name: noted("Full Charge"),
-    plays: &[
-        play(M1210, "12101005 AM_AttackL01").during(0, FULL_CHARGE),
-        play(M1210, "12101011 AM_AttackL01_End2").later(FULL_CHARGE - CHARGE),
-    ],
-    casts: &[(Stamina, -2000.0)],
-    input_priority: -1,
-    holds: &[&AEMEATH_FORM],
-    form_of: Some(&AEMEATH_CHARGED_II),
-    ..CHARGED
-};
+const CHARGING: Action =
+    Action { name: named("Charge"), input: Input::BasicHold, cast_position: Grounded, ..AEMEATH_ACTION };
+static CHARGE: Action = Action { plays: &[play(M1210, "12101005 AM_AttackL01")], holds: &[&AEMEATH_FORM], ..CHARGING };
+static AEMEATH_CHARGED_I: Action = Action { bullets: LAYS_IN_S3, ..presses::AEMEATH_CHARGED_I };
+static AEMEATH_CHARGED_II: Action = Action { bullets: LAYS_IN_S3, ..presses::AEMEATH_CHARGED_II };
 
 static MECH3: Action = Action {
     after: &[&MECH2, &AEMEATH_CHARGED_II, &MECH_CHARGED_II, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
@@ -131,35 +98,10 @@ static MECH3: Action = Action {
     ..presses::MECH3
 };
 static MECH4: Action = Action { end_position: Grounded, bullets: LAYS, effect: GIVES_DUO, ..presses::MECH4 };
-static MECH_CHARGED_I: Action = Action {
-    node: Node::Skill,
-    plays: &[
-        play(M1210, "12102006 AM_AttackL01_GD").during(0, CHARGE),
-        play(M1210, "12102007 AM_AttackL01_End_GD_Child").later(CHARGE),
-    ],
-    holds: &[&MECH_FORM],
-    ..CHARGED
-};
-static MECH_CHARGED_II: Action = Action {
-    node: Node::Skill,
-    plays: &[play(M1210, "12102009 AM_AttackL01_End_Ex_GD")],
-    casts: &[(Stamina, -2000.0)],
-    input_priority: 1,
-    holds: &[&MECH_FORM, &INSTANT_RESPONSE],
-    ..CHARGED
-};
-static MECH_CHARGED_II_FULL_CHARGE: Action = Action {
-    node: Node::Skill,
-    name: noted("Full Charge"),
-    plays: &[
-        play(M1210, "12102006 AM_AttackL01_GD").during(0, FULL_CHARGE_MECH),
-        play(M1210, "12102009 AM_AttackL01_End_Ex_GD").later(FULL_CHARGE_MECH - CHARGE),
-    ],
-    input_priority: -1,
-    holds: &[&MECH_FORM],
-    form_of: Some(&MECH_CHARGED_II),
-    ..CHARGED
-};
+static MECH_CHARGE: Action =
+    Action { plays: &[play(M1210, "12102006 AM_AttackL01_GD")], holds: &[&MECH_FORM], ..CHARGING };
+static MECH_CHARGED_I: Action = Action { bullets: LAYS_IN_S3, ..presses::MECH_CHARGED_I };
+static MECH_CHARGED_II: Action = Action { bullets: LAYS_IN_S3, ..presses::MECH_CHARGED_II };
 static MECH_PLUNGE: Action = Action { end_position: Grounded, ..presses::MECH_PLUNGE };
 
 static FORM_SWITCH_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60), ..COOLDOWN };
@@ -728,7 +670,8 @@ pub static AEMEATH_RESONATOR: Resonator = Resonator {
 };
 
 fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
-    let start = if sequence < 1 { vec![] } else { rotation![START, BA1.insta(), AEMEATH_CHARGED_II.insta(), SWAP] };
+    let start =
+        if sequence < 1 { vec![] } else { rotation![START, BA1.insta(), CHARGE, AEMEATH_CHARGED_II.insta(), SWAP] };
     let body = rotation![
         SONGS_ACROSS_THE_UNIVERSE,
         SIGILLUM,
@@ -743,7 +686,7 @@ fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
         BA3,
         BA4,
         SERAPHIC_DUET,
-        MECH_CHARGED_II,
+        MECH_CHARGE,
         FINALE,
     ];
     vec![[start, body, after_finale, rotation![SILENT_PROTECTION]].concat()]

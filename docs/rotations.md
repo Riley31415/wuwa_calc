@@ -84,6 +84,11 @@ neither check nor count
   whatever the text leads into it ("follow up with Basic Attack to start the cycle from Stage 2"); a dodge counter follows a
   perfect dodge unwritten (`docs/resonators.md` # presses), which nothing inserts: a rotation writes it right before the
   counter
+- what a press with no hits of its own begins by itself is not written (Aemeath's charged heavies, Zani's Targeted Action, Baizhi's swap-in):
+  the press before it is. its timing is when the button is let go, and with none it is a tap. to hold a charge to its end, or to give the
+  press begun a timing of its own, write that press behind it: `CHARGE, AEMEATH_CHARGED_II.insta()`
+- a press that hits while its button is held goes on to what is written: the press it begins as the button is let go
+  (`WOVEN_FAIRYTALE.hit(1), FAIRYTALES_FINALE`), or another, pressed with the button still down (Suisui's Heavy into a Skill)
 - an effect setting up the next press ("the next mid-air Basic Attack starts at stage 2", a string carried
   through a dodge) stands a press in for the one being cast, which the chain then never sees: `f.chain_as(MA1.press())`, or
   the last press (`f.me().last_press`) on the dodge's cast, never a later stage listing the dodge in its `after`. a

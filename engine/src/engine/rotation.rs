@@ -1,4 +1,4 @@
-use super::action::{ACTION, Action, FULL_CONCERTO, Need, P, Pace, Timing};
+use super::action::{ACTION, Action, Begun, FULL_CONCERTO, NEVER, Need, P, Pace, Timing};
 use super::effect::E;
 use super::fight::{Fight, Reason, Wait};
 use super::frames::Kind;
@@ -433,6 +433,8 @@ pub enum Does {
     Jump,
     Intro,
     Break,
+    // What the press before it begins by itself, its button let go on this frame of that.
+    Begun(i32),
     Wait(Wait),
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -564,6 +566,7 @@ impl Fight {
             Does::Jump => marker(Input::Jump).or_else(|| Some(NO_JUMP.press())),
             Does::Intro => self.intro(who, view),
             Does::Break => self.pick(who, Input::TuneBreak, view),
+            Does::Begun(let_go) => self.begun(who, view, let_go),
             Does::Wait(wait) => Some(wait.press),
         };
         press.map_or(Found::Nothing, Found::Press)
@@ -583,6 +586,18 @@ impl Fight {
         let met =
             of(Verdict::Met).reduce(|a, b| if b.press().input_priority > a.press().input_priority { b } else { a });
         met.or_else(|| of(Verdict::Unmet).next()).or(Some(a))
+    }
+    // What that press begins first as things stand, else what it could. Of two on one frame its own go before the player's, and of
+    // those the one asked latest.
+    fn begun(&self, who: usize, view: View, let_go: i32) -> Option<P> {
+        let end = view.after?.end_skill;
+        let all = self.members[who].moves.on(Input::Auto).iter().copied();
+        let of = all.filter(|p| p.action.begun != Begun::No && Self::follows(view.after, p));
+        of.min_by_key(|p| {
+            let at = p.action.begun.at(let_go, end);
+            let from = if let Begun::LetGo(from) = p.action.begun { from } else { NEVER };
+            (self.conditions(p, who, view) != Verdict::Met, at, -from)
+        })
     }
     pub fn intro(&self, who: usize, view: View) -> Option<P> {
         let listed = &self.members[who].intros;

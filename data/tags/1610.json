@@ -36,5 +36,6 @@
   "1733479717": {"name": "角色.Common.技能通用标识.大招", "skills": [1610299, 1610999]},
   "1748929007": {"name": "角色.Common.技能通用标识.闪避禁止", "buffs": [1101004005], "acts": [{"skills": [100005], "castBy": [{"on": "perfect dodge", "when": [["not", "tag", -1058722553]]}], "montage": "", "takes": 1101004005, "when": [["tag", 40422668]]}, {"skills": [100003], "montage": "AM_Jump_Second_F", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}, {"skills": [100004], "montage": "AM_Jump_Second_B", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}], "rows": {"1101004005": {"team": true, "triggerChance": 1, "needs": [{"none": [{"tag": "怪物.AI角色"}]}, {"none": [{"tag": "怪物.AI角色"}], "of": "giver"}], "ends": [{"all": [{"tag": "行为状态.位置状态.地面"}, "onField"]}]}}},
   "1914275633": {"name": "角色.R2T1XuanlingMd10011.状态.满特殊能量1", "buffs": [1610002999], "born": [1610002001]},
-  "1943790477": {"name": "角色.R2T1XuanlingMd10011.技能.普攻3", "skills": [1610003, 1610103]}
+  "1943790477": {"name": "角色.R2T1XuanlingMd10011.技能.普攻3", "skills": [1610003, 1610103]},
+  "2134525131": {"name": "角色.R2T1XuanlingMd10011.事件.蓄力2命中"}
 }

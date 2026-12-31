@@ -1,7 +1,7 @@
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::fields::PLAY;
 use super::kit::{Join, Kit};
@@ -195,6 +195,8 @@ struct Pressed<'a> {
     unsaid: Vec<String>,
     // The frames its button is down before it comes out.
     hold: Option<i64>,
+    // When another begins it by itself.
+    begun: Option<String>,
 }
 
 // The last skill a branch's count goes on to.
@@ -402,10 +404,11 @@ impl<'a> Maker<'a> {
         let plain: Vec<&str> = all.iter().filter(plain).copied().collect();
         let (mut chains, left) = self.linked(plain);
         let runs_up = |key: &str| {
-            const FRAMES: [&str; 11] = [
+            const FRAMES: [&str; 12] = [
                 "cast",
                 "castBy",
                 "casts",
+                "hands",
                 "input",
                 "starts",
                 "then",
@@ -431,7 +434,7 @@ impl<'a> Maker<'a> {
     }
     // Whether it plays the same from the ground and out of the air, but for the frame she lands on.
     fn is_one_play(&self, press: Press) -> bool {
-        const STAND: [&str; 8] = ["air", "bound", "castBy", "casts", "fall", "lands", "rise", "touches"];
+        const STAND: [&str; 9] = ["air", "bound", "castBy", "casts", "fall", "hands", "lands", "rise", "touches"];
         let of = |air: bool| -> Vec<Vec<(&String, &Value)>> {
             let plays = self.chain(press, air).0.into_iter().map(|key| self.play(key));
             plays
@@ -1227,7 +1230,7 @@ impl<'a> Maker<'a> {
                 });
                 outs.min().unwrap_or_else(|| first_down(|down| down >= seconds(way.held)) + 1)
             });
-            made.push(Pressed { input, press, level: levels[nth], in_window, unsaid, hold, way });
+            made.push(Pressed { input, press, level: levels[nth], in_window, unsaid, hold, begun: None, way });
         }
         made
     }
@@ -1349,11 +1352,159 @@ impl<'a> Maker<'a> {
             let mut unsaid: Vec<String> = asks.iter().filter_map(is_unsaid).collect();
             unsaid.extend(intros.iter().any(|of| self.goes_on(*of)).then(|| "the skill it goes on into".into()));
             let way = Way { air: None, after: BTreeSet::new(), asks, held: 0 };
-            let intro =
-                Pressed { input: "Intro", press: (skill, ""), way, level: 0, in_window: false, unsaid, hold: None };
+            let intro = Pressed {
+                input: "Intro",
+                press: (skill, ""),
+                way,
+                level: 0,
+                in_window: false,
+                unsaid,
+                hold: None,
+                begun: None,
+            };
             out.push((self.press(self.handle(skill).unwrap(), &intro, &[], None), BTreeSet::new()));
         }
+        let begun = self.begun();
+        let mut roots: HashMap<Press, usize> = HashMap::new();
+        for (nth, of) in begun.iter().enumerate() {
+            let after = of.way.after.clone();
+            let plain = self.handle(of.press.0).unwrap();
+            let first = begun[..nth].iter().find(|first| first.press == of.press);
+            let is_pressed = presses.iter().any(|press| press.0 == of.press.0);
+            let made = if is_pressed || first.is_some() {
+                self.form(plain, numbered(format!("{plain}_BEGUN")), of, first.unwrap_or(of))
+            } else {
+                self.press(&numbered(plain.to_string()), of, &[], None)
+            };
+            match roots.get(&of.press) {
+                Some(&root) => {
+                    let handle = made.handle.clone();
+                    let (first, _): &mut (Made, _) = &mut out[root];
+                    first.ways.push(handle);
+                }
+                None if !is_pressed => _ = roots.insert(of.press, out.len()),
+                None => (),
+            }
+            out.push((made, after));
+        }
         self.settled(out, &arrivals)
+    }
+    // What the last montage of each skill begins by itself, by the data.
+    fn hands(&self) -> Vec<(i64, &'a str, Value)> {
+        let mut skills: Vec<i64> = self.skills.keys().copied().filter(|skill| !self.is_never(*skill)).collect();
+        skills.sort();
+        let is_anothers =
+            |skill: i64| self.skills.get(&skill).is_none_or(|keys| !self.play(keys[0])["actor"].is_null());
+        let mut out = Vec::new();
+        for skill in skills {
+            let keys: BTreeSet<&str> = self.plain(skill).into_iter().collect();
+            for key in keys {
+                let play = self.play(key);
+                let of = |field: &str| play[field].as_array().into_iter().flatten();
+                if !play["then"].is_null() {
+                    continue;
+                }
+                out.extend(of("hands").map(|hand| (skill, key, hand.clone())));
+                // What one that hits casts besides, or another body plays, is beside it, not behind it.
+                if of("hits").next().is_none() {
+                    let is_handed = |skill: &Value| of("hands").any(|hand| hand["skill"] == *skill);
+                    let next = of("casts").filter(|of| !is_anothers(of[1].as_i64().unwrap()) && !is_handed(&of[1]));
+                    out.extend(next.map(|of| (skill, key, json!({ "skill": of[1], "on": [["frame", of[0]]] }))));
+                }
+            }
+        }
+        out
+    }
+    // What a skill begins by itself, once for each way it does.
+    fn begun(&self) -> Vec<Pressed<'a>> {
+        let mut out: Vec<Pressed> = Vec::new();
+        for (skill, key, hand) in self.hands() {
+            let (hand, target) = (&hand, hand["skill"].as_i64().unwrap());
+            if !self.skills.contains_key(&target) || self.handle(target).is_none() || self.is_never(target) {
+                continue;
+            }
+            let Some(on) = self.begun_on(key, hand) else { continue };
+            // A tag its own montage has on from some frame on is that frame.
+            let from =
+                |of: &Value| of[0].as_str().filter(|word| *word == "tag").and_then(|_| self.span_from(&of[1], key));
+            let asked: Vec<&Value> = hand["when"].as_array().into_iter().flatten().collect();
+            if asked.iter().any(|of| of[0] == "down") {
+                continue;
+            }
+            let on = asked.iter().filter_map(|of| from(of)).fold(on, Comes::later);
+            // Nor is one it is to lack: let go before that, it is this, and after it what asks for the tag.
+            let until = |of: &Value| {
+                let tag = of.as_array().filter(|of| of[0] == "not" && of[1] == "tag").map(|of| &of[2]);
+                tag.and_then(|tag| self.span_from(tag, key))
+            };
+            if asked.iter().filter_map(|of| until(of)).any(|until| !on.is_before(until)) {
+                continue;
+            }
+            let (level, begun) = on.said();
+            let is_left = |of: &&Value| from(of).is_none() && until(of).is_none() && !is_down(of);
+            let asked: Vec<&Vec<Value>> = asked.into_iter().filter(is_left).filter_map(Value::as_array).collect();
+            let asks = |air: bool| {
+                let at = Moment { after: Some((skill, "")), window: true, air, held: 0 };
+                met(All::new(), asked.iter().map(|of| self.ask(of, at, Some(target), "")))
+            };
+            let (ground, air) = (asks(false), asks(true));
+            let ways =
+                if ground == air { vec![(None, ground)] } else { vec![(Some(false), ground), (Some(true), air)] };
+            for (air, asks) in ways.into_iter().filter_map(|(air, asks)| Some((air, asks?))) {
+                let is_same =
+                    |of: &&mut Pressed| of.press.0 == target && of.begun.as_ref() == Some(&begun) && of.way.air == air;
+                if let Some(of) = out.iter_mut().filter(is_same).find(|of| of.way.asks == asks) {
+                    of.way.after.insert((skill, ""));
+                    continue;
+                }
+                let is_said = |of: &Pressed| of.way.after.contains(&(skill, "")) && of.way.asks.is_subset(&asks);
+                if out.iter_mut().filter(is_same).any(|of| is_said(of)) {
+                    continue;
+                }
+                let unsaid = asks.iter().filter_map(|of| match &of.what {
+                    What::Unsaid(what) => Some(if of.stands { what.clone() } else { format!("no {what}") }),
+                    _ => None,
+                });
+                let unsaid = unsaid.collect();
+                let level = level + asks.len() as i32;
+                let way = Way { air, after: BTreeSet::from([(skill, "")]), asks, held: 0 };
+                let begun = Some(begun.clone());
+                out.push(Pressed {
+                    input: "Auto",
+                    press: (target, ""),
+                    way,
+                    level,
+                    in_window: false,
+                    unsaid,
+                    hold: None,
+                    begun,
+                });
+            }
+        }
+        out
+    }
+    // When a play begins another: none for what no press of hers says.
+    fn begun_on(&self, key: &str, hand: &Value) -> Option<Comes> {
+        let on: Vec<&Value> = hand["on"].as_array()?.iter().collect();
+        let kinds: Vec<&str> = on.iter().filter_map(|of| of[0].as_str()).collect();
+        let frame = on.iter().find(|of| of[0] == "frame").and_then(|of| of[1].as_i64()).unwrap_or(0);
+        let is_let_go = hand["when"].as_array().into_iter().flatten().any(|of| of[0] == "not" && of[1] == "down");
+        let is_played = |of: &&str| ["start", "plays", "frame"].contains(of);
+        match kinds[..] {
+            _ if !hand["after"].is_null() => None,
+            ["end"] => Some(Comes::AtEnd),
+            ["tag"] => self.span_from(&on[0][1], key).map(Comes::At),
+            _ if kinds.iter().all(is_played) && !is_let_go => Some(Comes::At(frame)),
+            _ if kinds.iter().all(|of| *of == "button" || is_played(of)) => Some(Comes::LetGo(frame)),
+            _ => None,
+        }
+    }
+    // The frame of a play from which it has a tag on, up to its end.
+    fn span_from(&self, tag: &Value, key: &str) -> Option<i64> {
+        let play = format!("{} {}", key.split(' ').next()?, montage(key));
+        let spans = self.of.tags[tag.to_string()]["plays"][play].as_array()?;
+        let end = self.play(key)["endSkill"].as_i64();
+        spans.iter().find(|span| span[1].is_null() || span[1].as_i64() >= end).and_then(|span| span[0].as_i64())
     }
     // The skills a branch gives that become no press, unless the kit rules them out, with why.
     pub fn left_out(&self, made: &[Made]) -> Vec<(i64, &'static str)> {
@@ -1527,6 +1678,9 @@ impl<'a> Maker<'a> {
         if of.in_window {
             out += "in_window: true, ";
         }
+        if let Some(begun) = &of.begun {
+            out += &format!("begun: Begun::{begun}, ");
+        }
         if let Some(hold) = of.hold {
             out += &format!("hold: {hold}, ");
         }
@@ -1550,8 +1704,14 @@ impl<'a> Maker<'a> {
             let key = *self.skills[charge].first()?;
             Some((key, self.lets_out(self.play(key), skill)?))
         });
-        let play = |key: &str| format!("play(M{}, {key:?})", self.of.id);
-        let plays: Vec<String> = match charge {
+        // Its frames are its own, not those of the press that begins it.
+        let is_counted = of.begun.is_some() && !self.play(chain.first().unwrap_or(&""))["starts"].is_null();
+        if is_counted && chain.len() > 1 {
+            unsaid.push("from which frame its montages count".into());
+        }
+        let own = if is_counted { ".begun()" } else { "" };
+        let play = |key: &str| format!("play(M{}, {key:?}){own}", self.of.id);
+        let plays: Vec<String> = match charge.filter(|_| of.begun.is_none()) {
             Some((charge, to)) => [format!("{}.during(0, {to})", play(charge))]
                 .into_iter()
                 .chain(chain.iter().map(|key| format!("{}.later({to})", play(key))))
@@ -1686,6 +1846,40 @@ fn less_ticks<'a>(play: &Value, rows: &'a [Value]) -> &'a [Value] {
     let is_after = |row: &Value| row[1].as_f64() < Some(0.0) && end.is_some_and(|end| row[0].as_i64() > Some(end));
     let is_tick = |row: &Value| rows.iter().any(|of| is_after(of) && of[1] == row[1]);
     &rows[..rows.iter().rposition(|row| !is_tick(row)).map_or(0, |last| last + 1)]
+}
+// When a press comes that another begins by itself.
+#[derive(Clone, Copy, PartialEq)]
+enum Comes {
+    AtEnd,
+    At(i64),
+    LetGo(i64),
+}
+impl Comes {
+    fn later(self, from: i64) -> Comes {
+        match self {
+            Comes::AtEnd => self,
+            Comes::At(at) => Comes::At(at.max(from)),
+            Comes::LetGo(at) => Comes::LetGo(at.max(from)),
+        }
+    }
+    fn is_before(self, until: i64) -> bool {
+        match self {
+            Comes::AtEnd => false,
+            Comes::At(at) | Comes::LetGo(at) => at < until,
+        }
+    }
+    // As it is written, with its place against the others: the player's comes before the end does, what needs no player before that.
+    fn said(self) -> (i32, String) {
+        match self {
+            Comes::AtEnd => (0, "AtEnd".into()),
+            Comes::LetGo(at) => (10, format!("LetGo({at})")),
+            Comes::At(at) => (20, format!("At({at})")),
+        }
+    }
+}
+// Whether a button is down then: it is let go by the time a rotation goes on.
+fn is_down(of: &Value) -> bool {
+    of[0] == "down" || of[0] == "not" && of[1] == "down"
 }
 // All that is asked, or none where one is not met or two rule each other out.
 fn met(mut asks: All, answers: impl Iterator<Item = Answer>) -> Option<All> {

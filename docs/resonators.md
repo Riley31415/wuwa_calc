@@ -81,6 +81,9 @@ ranks those that have not.
   on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)` (the amount may be a const of the kit's), `always`, `never`, or `own`:
   there only behind the skill whose own play gives it, and no state of the kit's. `[A, B]` is all of them at once. a `skill(..): never` is not
   made at all, and what the game asks after it is kept from where it stands: not for a second skill that is the same press
+- a press that another begins by itself is made with `begun` in place of a button, behind each skill whose `hands` name it
+  (`docs/extract/actions.md`): `Input::Auto`, a row, hits and hooks of its own, and no place in a rotation. a kit builds on it as on any, and
+  writes no `after`, input or queueing hook for it. each other way it comes about is a form, `<HANDLE>_BEGUN`, with its own condition and frame
 - a tag the game counts (`count(..)`) is an effect with so many stacks, found by its `rows` or said as `count(<tag>): THE_EFFECT`; or a
   bar, `count(<tag>): Need::Least(Forte2, 1.0)`, where one of the tag is so much of it
 - `forte2: Forte1`: the bar the data calls Forte 2 is what the kit keeps in Forte 1

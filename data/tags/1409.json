@@ -27,6 +27,7 @@
   "-69562997": {"name": "功能.功能制作.保持持续奔跑", "code": ["InputContinuously"], "player": true},
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
   "-9416590": {"name": "角色.Katixiya.状态.幻影剑_重力驻场", "buffs": [1409001021]},
+  "24802177": {"name": "角色.Common.技能通用标识.闪避.前闪", "skills": [100001, 1409903]},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
   "48831218": {"name": "角色.Katixiya.状态.共鸣链3", "buffs": [1409401053], "parts": {"1409401053": [["chain", "3"]]}},
   "97060560": {"name": "角色.Katixiya.技能.普攻1", "skills": [1409001]},

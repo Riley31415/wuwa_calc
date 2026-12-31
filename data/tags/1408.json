@@ -18,6 +18,7 @@
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
+  "235871932": {"name": "怪物.common.状态标识.变招点", "elsewhere": [77024009, 77024010, 77073015, 80020108, 80044004, 80044013]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
   "419544133": {"name": "角色.R2T1WindNanzhuMd10011.普攻组.地面普攻4", "skills": [1408004]},
   "484704172": {"name": "角色.R2T1WindNanzhuMd10011.普攻组.特殊派生下落攻击", "skills": [1408007, 1408008]},

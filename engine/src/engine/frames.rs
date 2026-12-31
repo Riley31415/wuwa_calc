@@ -95,6 +95,10 @@ impl Play {
         let first = self.anim_priority[0].0;
         self.later(-first)
     }
+    // As a press of its own of one the data counts from the press that begins it.
+    pub const fn begun(self) -> Play {
+        Play { slice: Slice { by: -self.anim_priority[0].0, ..self.slice }, ..self }
+    }
     // The press one play makes from one of its frames up to another, where the next goes on.
     pub const fn during(self, from: i32, to: i32) -> Play {
         let on_cast = if from > 0 { &[] } else { self.on_cast };

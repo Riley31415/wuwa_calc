@@ -1,4 +1,4 @@
-use super::action::{INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
+use super::action::{Begun, INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
 use super::effect::NOTHING;
 use super::fight::*;
 use super::frames::Kind;
@@ -367,7 +367,7 @@ impl Fight {
         self.who = who;
         let wait = if let Does::Wait(wait) = step.does { Some(wait) } else { p.action.waits.map(|waits| waits(self)) };
         let own = beside.is_none() && step.written();
-        let mover = own && p.input != Input::None && p.acts();
+        let mover = own && p.input != Input::None && (p.acts() || p.end_skill > 0);
         let opens = mover && self.opens(p, cast_at);
         if row == MAX_PRESSES {
             self.fail(|_| "the presses never run out".into());
@@ -411,6 +411,10 @@ impl Fight {
             self.set_field(Some(self.next));
             self.leave_field();
             self.members[self.next].swap_ready_at = -NEVER;
+        }
+        if own && mover && self.begins(who, p) {
+            let let_go = p.target(step.timing) + INPUT_PRECISION;
+            self.steps.put_back(Step { does: Does::Begun(let_go), ..STEP });
         }
         let watched = mover && splits && p.end_skill > 0 && p.pace != Pace::Summon && p.cast != Cast::Outro;
         let watch = if watched { self.open_watch(step, p, cast_at, row) } else { None };
@@ -463,6 +467,15 @@ impl Fight {
             }
         }
         out.shift
+    }
+    // Whether it is pressed for what it begins by itself, and the rotation does not write that. One that deals hits of its own goes on
+    // to what the rotation writes: a player who keeps its button down presses on out of it.
+    fn begins(&self, who: usize, p: P) -> bool {
+        let written = self.steps.peek().and_then(|s| if let Does::Press(a) = s.does { Some(a.root()) } else { None });
+        let of = self.members[who].moves.on(Input::Auto).iter();
+        let mut of = of.filter(|a| a.action.begun != Begun::No && Self::follows(Some(p), a)).peekable();
+        let is_for_it = p.shots.is_empty() && of.peek().is_some();
+        is_for_it && !of.any(|a| written.is_some_and(|by| std::ptr::eq(by, a.action.root())))
     }
     fn set_clock(&mut self, real: i32) {
         self.clock.set(real);
@@ -731,8 +744,14 @@ impl Watch {
     }
     fn decide(&self, f: i32, open: bool, breaks: bool) -> Option<Cut> {
         if self.next.input == Input::Auto {
-            let at = self.press.replay_where(|at| self.press.opens_to(self.next, at));
-            return (f >= at).then_some(Cut { at: f, delay: 0, breaks: false });
+            let begun = self.next.action.begun;
+            let is_there = begun == Begun::No || self.opens != NEVER;
+            let at = if begun == Begun::No {
+                self.press.replay_where(|at| self.press.opens_to(self.next, at))
+            } else {
+                begun.at(self.target + INPUT_PRECISION, self.press.end_skill)
+            };
+            return (f >= at && is_there).then_some(Cut { at: f, delay: 0, breaks: false });
         }
         let pressed = f - INPUT_PRECISION;
         if f < self.target {

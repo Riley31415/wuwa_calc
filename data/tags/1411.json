@@ -18,6 +18,7 @@
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
   "84336100": {"name": "角色.R2T1Qiuyuan01Md10011.共鸣链.共鸣6", "buffs": [1411000006], "parts": {"1411000006": [["chain", "6"]]}},
   "122406266": {"name": "角色.R2T1Qiuyuan01Md10011.特殊机制.醉酒0层", "buffs": [1411990003], "nobody": [1411990003]},
+  "123096699": {"name": "功能.功能制作.禁止体力恢复.空体力惩罚", "elsewhere": [3023]},
   "163333849": {"name": "角色.R2T1Qiuyuan01Md10011.b7ac6cbc.0eee6e13", "buffs": [1411400007]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
@@ -43,5 +44,6 @@
   "1787168522": {"name": "角色.R2T1Qiuyuan01Md10011.技能标识.蓄力重击", "skills": [1411100]},
   "2014703263": {"name": "角色.R2T1Qiuyuan01Md10011.特殊机制.00e5aad7", "plays": {"1411100 AM_Attack_Hold": [[0, 365]], "1411101 AM_EX_Attack05": [[0, 1225]]}, "buffs": [1411990000], "nobody": [1411990000]},
   "2129430272": {"name": "角色.R2T1Qiuyuan01Md10011.特殊机制.醉酒4层", "buffs": [1411100012], "born": [1411100008]},
+  "2130437044": {"name": "角色.Common.拥有锁定目标", "code": ["CharacterLockOnComponent"], "player": true},
   "2139122894": {"name": "角色.R2T1Qiuyuan01Md10011.技能标识.强化蓄力重击2", "skills": [1411120, 1411915]}
 }

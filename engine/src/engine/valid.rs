@@ -1,4 +1,4 @@
-use super::action::{Action, NEVER, P, Recharge, StackNeed};
+use super::action::{Action, Begun, NEVER, P, Recharge, StackNeed};
 use super::effect::{E, Holder};
 use super::fight::{Fight, Member};
 use super::frames::Kind;
@@ -81,7 +81,8 @@ impl Fight {
     // Whether the input gives this press there, and not one above it: that takes the input on its cooldown too.
     pub(super) fn verdict_of(&self, p: P, who: usize, view: View) -> Verdict {
         let own = self.conditions(p, who, view);
-        if own != Verdict::Met || view.opening {
+        // What begins by itself comes by its frame, whatever else could.
+        if own != Verdict::Met || view.opening || p.action.begun != Begun::No {
             return own;
         }
         let above = self.members[who].moves.on(p.input).iter().take_while(|r| r.input_priority > p.input_priority);

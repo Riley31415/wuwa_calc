@@ -18,6 +18,7 @@
   "-483083723": {"name": "关卡.子弹跑.七丘生效中", "elsewhere": [80044903, 287110902, 640003028, 640003032, 646830003]},
   "-415270382": {"name": "角色.R2T1LuoselaMd10011.事件.蓄力中.蓄力2", "blueprints": ["BP_Input_Luosela"], "acts": [{"ability": "BP_Input_Luosela", "on": ["press", "攻击按下"], "gives": ["tag", -415270382], "when": [["ground"], ["tag", 293749884], ["not", "tag", -1221493771], ["tag", 2070149483], ["not", "tag", -415270382]]}, {"ability": "BP_Input_Luosela", "on": ["press", "攻击长按"], "gives": ["tag", -415270382], "when": [["ground"], ["tag", 293749884], ["not", "tag", -1221493771], ["tag", 2070149483], ["not", "tag", -415270382]]}, {"ability": "GA_Luosela_Sp_A03", "skills": [1109103], "on": ["end", null], "takes": ["tag", -415270382]}, {"ability": "GA_Luosela_Sp_A03", "skills": [1109103], "on": ["montage", "over"], "takes": ["tag", -415270382], "when": [["unread", "too many ways"]]}]},
   "-414662521": {"name": "角色.R2T1LuoselaMd10011.技能ID.强化普攻1", "skills": [1109101]},
+  "-334191003": {"name": "角色.R2T1LuoselaMd10011.事件.声骸相片1"},
   "-69562997": {"name": "功能.功能制作.保持持续奔跑", "code": ["InputContinuously"], "player": true},
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},

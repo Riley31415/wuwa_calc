@@ -1,6 +1,8 @@
 {
+  "-2098234535": {"name": "角色.R2T1DengDengMd10011.技能ID.布偶.黄灯重击", "skills": [150404201, 150406201], "buffs": [15040072]},
   "-1898186757": {"name": "行为状态.位置状态.地面", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent"]},
   "-1384309247": {"name": "行为状态.逻辑状态.前台", "code": ["RoleTeamComponent"]},
+  "-1245027189": {"name": "角色.R2T1DengDengMd10011.状态标识.布偶.延奏技能延续", "buffs": [15040006], "nobody": [15040006]},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007]},
   "-1215173599": {"name": "角色.R2T1LucyMd10011.专属识别", "elsewhere": [1511201000, 1511902000]},
   "-1090186898": {"name": "角色.R2T1DengDengMd10011.状态标识.灯灯冲刺中", "skills": [1504035, 1504036], "plays": {"1504035 AM_Super_Sprint_F_Loop": [[0, 510]], "1504036 AM_Super_Sprint_F_Loop": [[0, 510]]}},
@@ -18,6 +20,7 @@
   "-69562997": {"name": "功能.功能制作.保持持续奔跑", "code": ["InputContinuously"], "player": true},
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
+  "123096699": {"name": "功能.功能制作.禁止体力恢复.空体力惩罚", "elsewhere": [3023]},
   "144987217": {"name": "角色.R2T1DengDengMd10011.技能ID.角色.红剑重击派生", "skills": [1504093]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
@@ -41,5 +44,5 @@
   "1783680056": {"name": "角色.R2T1DengDengMd10011.状态标识.红剑", "buffs": [15040002, 15040010, 15040041], "nobody": [15040010, 15040041, 93121504001]},
   "1957763998": {"name": "角色.R2T1DengDengMd10011.状态标识.布偶.大招结束过渡", "plays": {"1504090 AM_Burst": [[0, 181]], "150409001 AM_Burst": [[0, 223]], "150409901 AM_Burst": [[0, 223]]}},
   "1996802261": {"name": "行为状态.逻辑状态.进入战斗", "code": ["CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"], "fight": true},
-  "2129116186": {"name": "角色.R2T1DengDengMd10011.状态标识.灯灯冲刺延续", "skills": [1504035, 1504036], "buffs": [15040080], "nobody": [15040080]}
+  "2129116186": {"name": "角色.R2T1DengDengMd10011.状态标识.灯灯冲刺延续", "skills": [1504035, 1504036], "buffs": [15040080], "acts": [{"ability": "GA_SuperSprintHold_DengDeng", "skills": [1504035, 1504036], "castBy": [{"on": "tag", "about": [-1898186757], "when": [["tag", 2129116186]]}], "on": ["tag", 84868970], "gives": 15040080}, {"ability": "GA_SuperSprintHold_DengDeng", "skills": [1504035, 1504036], "castBy": [{"on": "tag", "about": [-1898186757], "when": [["tag", 2129116186]]}], "on": ["tag", 504239013], "gives": 15040080}, {"ability": "GA_SuperSprintHold_DengDeng", "skills": [1504035, 1504036], "castBy": [{"on": "tag", "about": [-1898186757], "when": [["tag", 2129116186]]}], "on": ["tag", 40422668], "gives": 15040080, "after": 0.03, "when": [["not", "unread", "BreakHitResult.1"]]}]}
 }

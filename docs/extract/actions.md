@@ -86,7 +86,24 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 `perfect dodge`, `tag`, `untag`, `event`, `inflicts`), `about` and `when` as a passive has them. So of a resonator's Intros the
 one whose `when` holds is the one the game casts: `incoming` is she, `["value", "QteType", ..]` is 1 where the two are of one system and the swap spends no Concerto (`RoleQteComponent.GetRoleQteType`), else 0.
 `through` is the skill that has the trigger and does nothing but cast this one. It is from the skill's `SkillTriggers` and, for the older
-kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself.
+kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself, whatever is asked.
+
+**What a play goes on to by itself** is `hands`, from the code of its ability: a list of `skill`, `on`, `when` (as elsewhere) and `after`, seconds waited from there.
+`on` is every event that has to have come, in any order:
+
+| `on` | |
+| --- | --- |
+| `["start"]`, `["end"]`, `["cut"]` | as it begins; at its `endSkill`, played out; as another press cuts it |
+| `["frame", n]` | the frame a notify of the play sends its ability the event |
+| `["plays"]` | on any frame of it, as soon as `when` holds |
+| `["button", "Basic release"]` | that button's function sends the event. What the function asks is in `when` |
+| `["ability ends"]` | however it ends, played out or cut |
+| `["tag", id]`, `["untag", id]`, `["event", id]` | as the tag comes or goes, or something else sends the event: a hit, another skill, a buff |
+| `["bar", ..]` | as a bar changes |
+
+In its `when`, `["down", "Basic"]` is a button held then and `["before", ..]` an event that has not come yet. `through` is a skill between the two that only
+waits. A play that begins one skill in several ways has an entry for each. The frames of the skill begun count from its own start, but where it has `starts`
+without another play before it: then from the press of the one that begins it.
 
 **Hits outside a montage** have `endSkill` 0, no cast or input, and are committed on frame 0. `<skill id>`, a skill
 without a montage, is always written. `bullet <id>` is an `unplaced` bullet, one no play launches, with what it needs to be launched and to hit as its

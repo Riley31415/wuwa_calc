@@ -50,16 +50,12 @@ static DODGED: Action = Action { input_priority: 0, plays: &[FLOATING_DODGE], ..
 static DODGED_PERFECT: Action =
     Action { input_priority: 0, plays: &[play(M7101, "71011110 AM_FloatingMode_LimiteDodge_B")], ..PERFECT };
 
-const HELD_FIRE: Play = play(M7101, "71013301 AM_ExploreMode_Attack04_Start");
 const HELD_HIT: Hit = play(M7101, "damage 71013301162").hits[0];
 const HELD_SHOT: Bullet = Bullet { mv: Some(HELD_HIT.mv), gives: HELD_HIT.gives, ..BULLET };
-static EHA: Action = Action {
-    name: named("Kinetic Fusion"),
+static ROUND: Action = Action {
     element: ELECTRO,
     scaling: Scaling::Atk,
     kind: HEAVY,
-    plays: &[HELD_FIRE, play(M7101, "71013303 AM_ExploreMode_Attack04_SuperShoot").later(HELD_FIRE.end_skill)],
-    stamina_gains: &[(HELD_FIRE.end_skill, -2800.0)],
     bullets: &[
         Bullet { at: At::Frame(30), commit: Some(29), ..HELD_SHOT },
         Bullet { at: At::Frame(38), commit: Some(37), ..HELD_SHOT },

@@ -57,14 +57,6 @@ static HUNTRESS_HA_OUT_OF_DODGE: Action = Action {
     form_of: Some(&HUNTRESS_HA),
     ..presses::TACTICAL_DODGE_GUTS_HA_1308113
 };
-static EAT_LEAD_HUNTRESS: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1308, "1308114 AM_Attack_Hold01_S_End")],
-    after: &[&HUNTRESS_HA, &HUNTRESS_HA_OUT_OF_DODGE],
-    input_priority: 15,
-    holds: &[&HUNTRESS],
-    ..REBECCA_ACTION
-};
 
 static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action {

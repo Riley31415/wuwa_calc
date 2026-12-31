@@ -123,12 +123,11 @@ static EXPECTATION_ERROR: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&PARRY), own(&HEALS)], ..CHANGE }], ..BUFF },
     ..presses::RESOLUTION
 };
+// It takes an enemy attack to parry, so it comes only where a rotation names it.
 static OPTIMAL_SOLUTION: Action = Action {
-    input: Input::Auto,
-    plays: &[play(M1209, "1209022 AM_Skill01_1")],
-    holds: &[&PARRY],
     effect: Effect { on_cast: Some(|f| f.reduce_cooldown(&EXPECTATION_ERROR, Time::frames(60 * 2))), ..BUFF },
-    ..ACTION
+    begun: Begun::No,
+    ..presses::OPTIMAL_SOLUTION
 };
 static DISTRIBUTED_ARRAY: Action = Action {
     stamina_rate: NO_REGEN,

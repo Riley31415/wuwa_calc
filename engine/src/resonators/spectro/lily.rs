@@ -14,7 +14,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::LULLABY;
 use crate::weapons::standard::CADENZA;
 
-presses!(1512, above(1000): never);
+presses!(1512, above(1000): never, tag(-1683930168): Need::Least(Forte2, 300.0));
 pieces!(1512);
 
 // Without it her held Basic is Woven Phantasm.
@@ -53,16 +53,12 @@ const fn weaving<const N: usize>(concertos: usize) -> [Bullet; N] {
     bullets
 }
 const TO_CHIME: &[(Kind, Kind)] = &[(Forte1, Forte2)];
+// Left before its end with less than a finale takes, what it wove goes back.
 const ENDS_IN_A_FINALE: Effect = Effect {
     on_end: Some(|f| {
-        let on_field = f.is_active();
-        if on_field && !f.press_cut() {
-            let phantasm = f.runs_any(&[&WOVEN_PHANTASM]);
-            f.queue_on_field(if phantasm { &PHANTASMS_END } else { &FAIRYTALES_FINALE });
-            return;
-        }
         let left = f.forte(2);
-        if left > 0.0 && (left < 300.0 || !on_field) {
+        let is_out = f.clock.real - f.cast_at >= f.press.end_skill;
+        if left > 0.0 && (left < 300.0 && !is_out || !f.is_active()) {
             f.gain(&[(Forte1, left), (Forte2, -left)]);
         }
     }),
@@ -108,28 +104,10 @@ static WOVEN_PHANTASM_S3: Action = Action {
 };
 const WOVENS: Trigger = Trigger::Action(&[&WOVEN_FAIRYTALE, &WOVEN_FAIRYTALE_S3, &WOVEN_PHANTASM, &WOVEN_PHANTASM_S3]);
 
-const FINALE: Action = Action {
-    input: Input::BasicHold,
-    also: &[Input::Basic],
-    input_priority: 2,
-    node: Node::Forte,
-    needs: &[Need::Least(Forte2, 300.0)],
-    empties: &[Forte2],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&SILLAGE)], ..CHANGE }], ..BULLET }],
-    ..ACTION
-};
-static FAIRYTALES_FINALE: Action = Action {
-    plays: &[play(M1512, "15124202 AM_AirAttack_Start_2"), play(M1512, "15124202 AM_AirAttack_End_2")],
-    after: &[&WOVEN_FAIRYTALE, &WOVEN_FAIRYTALE_S3],
-    ..FINALE
-};
-static PHANTASMS_END: Action = Action {
-    plays: &[play(M1512, "15124104 AM_ChargeAttack02_End")],
-    input_priority: 3,
-    after: &[&WOVEN_PHANTASM, &WOVEN_PHANTASM_S3],
-    lacks: &[&FAIRYTALE_MODE],
-    ..FINALE
-};
+const GIVES_SILLAGE: &[Bullet] =
+    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&SILLAGE)], ..CHANGE }], ..BULLET }];
+static FAIRYTALES_FINALE: Action = Action { empties: &[Forte2], bullets: GIVES_SILLAGE, ..presses::FAIRYTALES_FINALE };
+static PHANTASMS_END: Action = Action { empties: &[Forte2], bullets: GIVES_SILLAGE, ..presses::PHANTASMS_END };
 const FINALES: Trigger = Trigger::Action(&[&FAIRYTALES_FINALE, &PHANTASMS_END]);
 
 static INTO_THE_DREAM_CRADLE: Action = Action {
