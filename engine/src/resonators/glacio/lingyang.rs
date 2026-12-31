@@ -193,13 +193,8 @@ static DISMOUNT: Action = Action {
     ..ACTION
 };
 
-const ROAMER_HIT1: Bullet = Bullet {
-    at: At::Hit(1),
-    at_hit: &[Change { when: Trigger::Held(&S6), gives: &[own(&DEMONS_TREMBLE)], ..CHANGE }],
-    ..BULLET
-};
 const fn roams(of: Action) -> Action {
-    Action { bullets: &[ROAMER_HIT1, Bullet { at: At::Frame(56), ..HOP }], ..of }
+    Action { bullets: &[Bullet { at: At::Frame(56), ..HOP }], ..of }
 }
 static MOUNTAIN_ROAMER: Action = roams(presses::MOUNTAIN_ROAMER);
 static MOUNTAIN_ROAMER_WITH_DILIGENT_WINDOW: Action = roams(presses::MOUNTAIN_ROAMER_WITH_DILIGENT_WINDOW);
@@ -226,22 +221,6 @@ static S4: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&FROSTY_MARKS]), gives: &[team(&IMMORTALS_BOW)], ..CHANGE }],
     ..PIECE
 };
-static DEMONS_TREMBLE: Effect = Effect {
-    name: "Lingyang S6: Demons Tremble, Divine Power Nigh",
-    lost_at_end: Trigger::Action(&[
-        &BA1,
-        &BA2,
-        &BA3,
-        &BA4,
-        &BA5,
-        &FERAL_ROARS,
-        &FERAL_GYRATE1,
-        &FERAL_GYRATE2,
-        &STORMY_KICKS,
-    ]),
-    ..B1104.buff(1104006012)
-};
-static S6: Effect = pieces::S6;
 
 static LINGYANG_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static LINGYANG_RESONATOR: Resonator =
