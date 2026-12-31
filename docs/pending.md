@@ -109,7 +109,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   - Jianxin: one skill, 1405007, is three presses of the kit
   - Chisa: several presses of one skill (1508423, 1508004, 1508404) told apart by tag 1812379303, and branches that give nothing
   - Brant: a hold behind the press its button gives first, and tag -65448451 after a dodge
-  - Hiyuki: the kit has her held Liberation as a hold of 1108135, set so on purpose, where the game plays 1108132 and then 1108131
+  - Hiyuki: her held Liberation (1108132) asks for the cooldown of the skill it begins (1108131). the tables ask that too, but a watch only waits for
+    the cooldown of the press itself, and finds no frame to cut on
 - Hsin's `tag(1748929007): own` leaves out that a perfect dodge lifts the ban
 - once every kit is switched: the condition fields that only repeat the tables go
 

@@ -159,20 +159,25 @@ static INWARD_VISION: Action = Action {
     },
     ..presses::INWARD_VISION
 };
-static BLADE_LIBERATION: Action = Action {
-    also: &[],
-    empties: &[Forte3],
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&FORECLAIMED_SELF)], gives: &[own(&PRESENT_SELF)], ..CHANGE }],
-        ..BUFF
-    },
-    ..presses::BLADE_LIBERATION
-};
+const SHEATHES: Effect =
+    Effect { at_cast: &[Change { takes: &[own(&FORECLAIMED_SELF)], gives: &[own(&PRESENT_SELF)], ..CHANGE }], ..BUFF };
+static BLADE_LIBERATION: Action =
+    Action { also: &[], empties: &[Forte3], effect: SHEATHES, ..presses::BLADE_LIBERATION };
 static BLADE_LIBERATION_HOLD: Action = Action {
-    input_priority: 1,
+    name: named("Blade Liberation - Charge"),
+    plays: &[play(M1108, "1108132 AM_Burst02_Xuli")],
     cast_position: Grounded,
     holds: &[&FORECLAIMED_SELF],
-    ..form_on(&BLADE_LIBERATION, Input::LiberationHold)
+    // The game spends it on 1108131 and asks for it here: it stands still in between, as time does.
+    shared_cooldown: Some(&presses::COOLDOWN_1108131),
+    ..ACTION
+};
+static BLADE_LIBERATION_1108131: Action = Action {
+    plays: &[play(M1108, "1108131 AM_Burst02 2fca1ea3=0")],
+    empties: &[Forte3],
+    effect: SHEATHES,
+    shared_cooldown: None,
+    ..presses::BLADE_LIBERATION_1108131
 };
 
 const FROSTEDGE_HIT: Bullet = Bullet { at: At::Hit(1), ..LAYS_CHAFE };
@@ -288,11 +293,11 @@ static SNOWFORGED_BLADE: Effect = Effect {
     stats: &[(MulMv, 80.0, ANY)],
     per_stack: true,
     when: Trigger::Any(&[
-        Trigger::Action(&[&BLADE_LIBERATION_HOLD]),
+        Trigger::Action(&[&BLADE_LIBERATION_1108131]),
         Trigger::All(&[Trigger::Action(&[&BLADE_LIBERATION]), Trigger::Stacks(3)]),
     ]),
     lost_at_end: Trigger::Any(&[
-        Trigger::Action(&[&BLADE_LIBERATION_HOLD]),
+        Trigger::Action(&[&BLADE_LIBERATION_1108131]),
         Trigger::All(&[Trigger::Action(&[&BLADE_LIBERATION]), Trigger::Stacks(3)]),
     ]),
     ..BUFF

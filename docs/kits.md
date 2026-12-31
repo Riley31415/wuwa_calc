@@ -179,7 +179,6 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 | kit | what differs |
 |---|---|
 | everybody | how high they are leaves out: a drop while gliding, a mech, and what else brings them to the target but `TsAnimNotifyStatePositionBranchTarget` with `永远修正Z轴`. a play that touches the ground and leaves it again lands as from a jump |
-| Hiyuki | Blade Liberation held: its charge (1108132), which plays under a time stop, is no press of its own |
 | Lily | a Woven comes without an attack's window, so out of a Tune Break too: in the game a held Basic then gives Basic Attack 1 (`BP_Input_Lili`, 攻击长按, asks `GetSkillAcceptInput`) |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
 | Phrolova | the game takes a note off her store as `GA_Fuluoluo_Burst` reads it, the kit when its 4s are over: the note in force is the same, the store shows one more. the game's reads are 0.02s after each 4s (1608301004 ticks at once) |

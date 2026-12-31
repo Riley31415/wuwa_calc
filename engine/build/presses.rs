@@ -1826,19 +1826,23 @@ impl<'a> Maker<'a> {
             .map(|(group, skills)| (group, *skills.first().unwrap()))
             .collect()
     }
+    // The kit's items that play one of its montages. The press a way is one of plays them too, and is not the way.
+    fn played_by<'b>(&'b self, made: &'b Made) -> impl Iterator<Item = &'b String> {
+        let keys: Vec<&str> = made.keys.iter().map(String::as_str).collect();
+        let own: Vec<&String> = self.own_of(made.skill, &keys).collect();
+        own.into_iter().filter(|name| made.root.as_ref() != Some(name))
+    }
     // The kit's own items that write what is whole here: its plays where it builds nothing on it, or all of it as it is.
     pub fn by_hand(&self, made: &Made) -> Vec<String> {
         if !made.unsaid.is_empty() {
             return vec![];
         }
-        let keys: Vec<&str> = made.keys.iter().map(String::as_str).collect();
-        let own = self.own_of(made.skill, &keys).filter(|_| !self.is_built(&made.handle)).cloned();
-        own.collect::<Vec<_>>().into_iter().chain(self.kit.taken_whole(&made.handle).map(String::from)).collect()
+        let own = self.played_by(made).filter(|_| !self.is_built(&made.handle)).cloned();
+        own.chain(self.kit.taken_whole(&made.handle).map(String::from)).collect()
     }
     // Whether the kit has the press by another item, or an item of its own by this name.
     pub fn is_the_kits(&self, made: &Made) -> bool {
-        let keys: Vec<&str> = made.keys.iter().map(String::as_str).collect();
-        self.is_own(made.skill, &keys) || self.kit.has(&made.handle)
+        self.played_by(made).next().is_some() || self.kit.has(&made.handle)
     }
 }
 
