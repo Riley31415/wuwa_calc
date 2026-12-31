@@ -1,6 +1,9 @@
 {
   "S2": {"stats": [["MulMv", 78.38]], "when": [["damage", 151102421, 151102422]]},
   "S3": {"stats": [["MulMv", 50]], "when": [["skill", 1511400]]},
+  "S3 damage 151111007": {"stats": [["MulMv", 65]], "when": [["damage", 151107101]]},
+  "S3 damage 151111008": {"stats": [["MulMv", 65]], "when": [["damage", 151102003]]},
+  "S3 damage 151111009": {"stats": [["MulMv", 65]], "when": [["damage", 151107111]]},
   "1403020061": {"plays": [["damage", 1403020061]]},
   "1508990003": {"stats": [], "seconds": 30, "team": true, "runsOut": [1508990004], "cutShort": [1508990004], "shield": true, "also": [1508990013]},
   "1508990004": {"stats": [], "seconds": 1},

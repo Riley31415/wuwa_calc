@@ -5,7 +5,7 @@
   "S3": {"name": "Daisy Wreaths and Dreams", "rows": [1506000050]},
   "S4": {"name": "Ringing Bells on Wings Aloft", "rows": [1506000060]},
   "S5": {"name": "Prayer to the Distant Light", "rows": [1506000070]},
-  "S6": {"name": "Whispering Chirps in Silence", "rows": [1506000080]},
+  "S6": {"name": "Whispering Chirps in Silence", "rows": [1506000080], "bullets": {"with": [1506501005], "without": [1506501003]}},
   "I1": {"name": "Presence", "rows": [1506000010]},
   "I2": {"name": "Revelation", "rows": [1506000020]},
   "normal": {"name": "O Come Divine Light"},

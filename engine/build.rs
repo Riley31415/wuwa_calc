@@ -357,6 +357,8 @@ fn row_id(name: &str) -> String {
     match of.split(' ').collect::<Vec<_>>()[..] {
         [nth] => format!("sequence({nth})"),
         [nth, skill] => format!("sequence_skill({nth}, {skill})"),
+        // a buff or a passive deals it: known by the damage row, whose numbers are no skill's
+        [nth, "damage", row] => format!("sequence_skill({nth}, {row})"),
         [nth, "bullet", bullet] => format!("sequence_bullet({nth}, {bullet})"),
         _ => panic!("{name} is no row"),
     }

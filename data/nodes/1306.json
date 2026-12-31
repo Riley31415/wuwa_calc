@@ -5,7 +5,7 @@
   "S3": {"name": "Forged in Rot and Ruin", "rows": [1306008030]},
   "S4": {"name": "Ascent in Sun and Glory", "rows": [1306008040]},
   "S5": {"name": "Unshaken in Wrathful Tides", "rows": [1306008050]},
-  "S6": {"name": "Engraved in Radiant Light", "rows": [1306008060, 1306008061]},
+  "S6": {"name": "Engraved in Radiant Light", "rows": [1306008060, 1306008061], "bullets": {"with": [1306900002, 1306900003, 1306900004, 1306900005]}},
   "I1": {"name": "Glory's Favor", "rows": [1306003020, 1306007010]},
   "I2": {"name": "Blazing Valor", "rows": [1306003024, 1306007020]},
   "normal": {"name": "Hunter's Path"},

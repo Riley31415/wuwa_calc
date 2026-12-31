@@ -2,7 +2,7 @@
   "name": "Aalto",
   "S1": {"name": "Trickster's Opening Show", "rows": [1403902001]},
   "S2": {"name": "Mistweaver's Debut", "rows": [1403901001]},
-  "S3": {"name": "Hazey Transition", "rows": [1403903001]},
+  "S3": {"name": "Hazey Transition", "rows": [1403903001], "bullets": {"with": [1403001011, 1403001012, 1403002021, 1403002022, 1403003012, 1403003013, 1403003022, 1403003023, 1403004012, 1403004013, 1403004022, 1403004023, 1403005011, 1403005012, 1403009012, 1403009013, 1403040004, 1403060011, 1403060012]}},
   "S4": {"name": "Blake Bloom for Finale", "rows": [1403904001]},
   "S5": {"name": "Applause of the Lost", "rows": [1403905001]},
   "S6": {"name": "Broker's Secrets", "rows": [1403906001]},

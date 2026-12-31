@@ -6,7 +6,7 @@
   "S4": {"name": "A River of Lanterns, a River of Wishes", "rows": [1311600400, 1311600410, 1311600420]},
   "S5": {"name": "Forms Turn as the Heart Wills", "rows": [1311600500, 1311600510, 1311600520, 1311600523]},
   "S6": {"name": "The Moon Owes Its Light to the Living", "rows": [1311600600, 1311600610, 1311600620, 1311600633, 1311600642, 1311600641]},
-  "I1": {"name": "Tides of Succession", "rows": [1311500100, 1311500121, 1311500123, 1311500130]},
+  "I1": {"name": "Tides of Succession", "rows": [1311500100, 1311500121, 1311500123, 1311500130], "byText": [1311500111, 1311500131]},
   "I2": {"name": "Gleaning Simple Joys", "rows": [1311500200, 1311500211, 1311500223, 1311500225, 1311500228, 1311500229, 1311500235]},
   "normal": {"name": "Manifold Bloom"},
   "skill": {"name": "Heartward by Moon"},

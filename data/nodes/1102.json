@@ -4,7 +4,7 @@
   "S2": {"name": "Snowy Clarity", "rows": [1102902001]},
   "S3": {"name": "Anomalous Vision", "rows": [1102903001]},
   "S4": {"name": "Blade Mastery", "rows": [1102904001]},
-  "S5": {"name": "Unraveling Fate", "rows": [1102905001]},
+  "S5": {"name": "Unraveling Fate", "rows": [1102905001], "bullets": {"with": [1102020004, 1102030011, 1102040011]}},
   "S6": {"name": "Daybreak Radiance", "rows": [1102906001]},
   "I1": {"name": "Condensation", "rows": [1102951001], "by": "tag"},
   "I2": {"name": "Avalanche", "rows": [1102952001], "by": "tag"},

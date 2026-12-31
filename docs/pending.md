@@ -96,8 +96,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   has no word for, and of `actions/` `launches`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
 - what an ability gives by a buff's stacks alone is exported as at none (Luuk's midair Basic, `GA_Weapon01_Attack02`)
-- a buff that takes itself off by a tag (effect 43, `RemoveSelfByTag`) is exported by its end on landing alone: Luuk's count of mid-air Basics
-  (1510001018) outlives his Forte Skills in `buffs/`, and the button tables then ask for Gavel of Earthshaker's stage where the kit starts again
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried
@@ -107,10 +105,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   is on the other montage (k5 i)
 - where a move to the target leaves her in height, for Lucielle's Wave Chasers (k2, ends left): the height it goes to is known
   (`docs/kits.md` # assumed), but the data export follows only the moves that always correct it (`永远修正Z轴`), which hers don't
-- some inherents have no row of their own: nothing says which `born` row is theirs, by name or by the tag it grants
+- of `nodes/`, `byText`, `acts` and `bullets` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
+- ten inherents have no row or one that fits another part too, and some abilities the export can't run to their end: `calcdata nodes --gaps`,
+  [kits.md](kits.md) # gaps
+- it also lists the rows that ask for a node's tag and that nothing in the client names: no kit pays one for the tag alone
+- `named_by_tables` of the export's `births.py` looks for whole numbers and text, where ConfigDB stores ids as doubles: it misses most rows a table names
 - a sequence or inherent whose tag only a damage row's variables ask for is a name in the files and no effect
 - a bullet an ability shoots past what the export runs has its hits and what it asks (`bullet <id>`), not when it is launched (Yinlin's third)
-- what `SpecialBuffInCode` does is not exported (Lupa)
 - `onCast` counts a trigger row of another game mode as the role's: Calcharo's Mercy and Death Messenger have 1000 Energy more than their
   own rows (1301900014, 1301900016), from 1301990010, which 1301990015 gives on both casts. that row is the roguelike's, as `look.py
   calcharo buff 1301990015 --modes` says, and `Triggers` of `export/combat/frames/Config.cs` asks no mode. the kit has its own rows' (k7 f)

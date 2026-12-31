@@ -5,7 +5,7 @@
   "S3": {"name": "Starlit Improv", "rows": [1407000050]},
   "S4": {"name": "Toccata and Fugue", "rows": [1407000060]},
   "S5": {"name": "Eternal Idyll to Lasting Summer", "rows": [1407000070]},
-  "S6": {"name": "Unending Cadence", "rows": [1407000080]},
+  "S6": {"name": "Unending Cadence", "rows": [1407000080], "bullets": {"with": [1407004045]}},
   "I1": {"name": "Interlude Tune", "rows": [1407000010]},
   "I2": {"name": "Winds of Rinascita", "rows": [1407000020]},
   "normal": {"name": "Quadruple Time Steps"},

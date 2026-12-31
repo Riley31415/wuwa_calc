@@ -128,7 +128,7 @@ some buffs) and `recharges`. They stand beside `stats`.
 - **A sequence that has its moves deal by other damage rows** is `"S5": MulMv`: the one percentage that gives every such
   row's rate at every level, to the last digit. It is `"S3 <skill>"` where each skill has its own, and none where the
   hits of one skill have several or it adds instead. A row that has the sequence's rate only in one of the kit's modes
-  is read in each. A sequence that adds a hit of its own is a bullet, not here
+  is read in each. A hit or heal that a buff or a passive deals by itself has its own, `"S4 damage <row>"`, by the row the buff plays. A sequence that adds a hit of its own is a bullet, not here
 - **Every row in a kit's own ids counts**, named by something or not, since nothing in the client says that a row is in
   use (the code reference's `docs/game/buffs.md` # which rows are in use). A mode's row without a tag of the mode slips in the
   same way: ids of the form xx999xxx, xx095xxx, xx912xxx and xx666xxx are mostly roguelike ones
@@ -199,10 +199,17 @@ reference's (its export's `births.json`).
 - **A node does its work in one of two ways**: its row does something itself, or it only grants a tag that something else asks for: another
   row's `works`, `needs` or `when`, a play or what it gives (`when`), an input. Under that tag in `tags/`, `buffs` names the node's row
 - A sequence names its rows in the game's tables, and so do most inherents. `"by": "tag"` marks an inherent that names none and whose row was
-  known by the tag it grants, numbered in the order of the tree. One with neither has no `rows`: what it does is among `born`, and nothing says where
+  known by the tag it grants, numbered in the order of the tree. One with neither has no `rows`: what it does is
+  among `born`
+- **`byText` are rows known only by the inherent's text**: no table and no class says whose they are (the server gives them), and this inherent's text alone states every amount they
+  pay. The text only picks the row: every number a kit pays is the
+  row's own in `buffs/`, never the text's. They stand in `born` or are given by what does. `unread` says why an inherent has none, or that a row fits another part's text as well
+- `bullets` and `acts` are what a node's tag does that no row and no play says. `bullets`: those there only `with` it and only `without`. `acts`: what an
+  `ability` (of `skills`, `on` an event) or a `montage` (`at` a frame) does as `when` holds: `gives` and `takes` rows, shoots a `bullet`, `casts` a skill, `plays` a montage,
+  `sends` an event, `calls` a function of the game's by its name. With `unread` the ability could not be run, and `names` are the rows in it that ask for the tag
 - A sequence's row can be named by no table and ask for no tag: Zani's S2, S5 and S6 each have one that stands from birth like any other. What says
   whose it is is the designers' old note of it (`old_buff_notes.tsv`), and `noted` are the rows a sequence has by that. A note can be older than
   the kit, so the sequence's text has to state every amount the row pays too: Ciaccona's 1407800000 is noted for S1 and stays in `born`. A
   resonator from after the notes has no such word: `pieces!` warns of those a kit puts in a sequence
-- A tag that no file asks for is asked by code: an ability's graph (Zhezhi's S5), a bullet's own allowed tags, a damage row's variables.
+- A tag that neither these nor another file asks for is asked by a damage row's variables or by what is not a fight's.
   `look.py <kit> who <tag>` says which

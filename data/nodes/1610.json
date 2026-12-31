@@ -7,7 +7,7 @@
   "S5": {"name": "Take Wing. Take Wing.", "rows": [1610007005, 1610007501, 1610007504]},
   "S6": {"name": "Let the Azure Keep Its Light", "rows": [1610007006, 1610007601, 1610007606, 1610007608]},
   "I1": {"name": "Unbroken Vow", "rows": [1610006017]},
-  "I2": {"name": "One Life, One Blade", "rows": [1610006062]},
+  "I2": {"name": "One Life, One Blade", "rows": [1610006062], "bullets": {"with": [161040002]}},
   "normal": {"name": "Succor and Smite"},
   "skill": {"name": "Feather's Edge"},
   "liberation": {"name": "Hush of a Thousand Voices"},

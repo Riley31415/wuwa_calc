@@ -192,7 +192,7 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
   `tag(..)`, since one number can be a buff and a passive both. a table reads a buff by its bare number.
   `sequence(5)` is what a sequence multiplies its moves' rates by, `sequence_skill(3, 12101201)`
   and `sequence_bullet(5, 120999004)` where a skill or a bullet has its own: the import's `"S5"`, `"S3 12101201"` and
-  `"S5 bullet 120999004"`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
+  `"S5 bullet 120999004"`. `"S4 damage 1110901001"`, of what a buff deals, is `sequence_skill(4, 1110901001)`. the engine adds every `MulMv` a hit has (`engine/stats.rs`), so it stands as it is only on
   a move no other `MulMv` is on
 - before using a row, read what it asks for: the data export's `calc_export/calcdata/bin/calcdata.exe buffs <slug> --show`
 

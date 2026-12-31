@@ -7,7 +7,7 @@
   "S5": {"name": "Until Submerged by the Dark", "rows": [1412605001]},
   "S6": {"name": "True Names Resurfaced, Rising in Light", "rows": [1412606001, 1412606005, 1412606006, 1412606008]},
   "I1": {"name": "True Names Invoked", "rows": [1412401003]},
-  "I2": {"name": "True Names Aligned", "rows": [1412607013, 1412607014]},
+  "I2": {"name": "True Names Aligned", "rows": [1412607013, 1412607014], "byText": [1412607002]},
   "normal": {"name": "One, Two, Three"},
   "skill": {"name": "Royan Close Quarters Combat"},
   "liberation": {"name": "Where Trust Leads Me!"},

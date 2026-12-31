@@ -2,7 +2,7 @@
   "name": "Encore",
   "S1": {"name": "Wooly's Fairy Tale", "rows": [1203901001]},
   "S2": {"name": "Sheep-counting Lullaby", "rows": [1203902001]},
-  "S3": {"name": "Fog? The Black Shores!", "rows": [1203903001]},
+  "S3": {"name": "Fog? The Black Shores!", "rows": [1203903001], "bullets": {"with": [1203001991, 1203110102, 1203311101], "without": [1203001990, 1203110002, 1203311001]}},
   "S4": {"name": "Adventure? Let's go!", "rows": [1203904001]},
   "S5": {"name": "Hero Takes the Stage!", "rows": [1203905001]},
   "S6": {"name": "Woolies Save the World!", "rows": [1203906001]},

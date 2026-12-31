@@ -2,7 +2,7 @@
   "name": "Taoqi",
   "S1": {"name": "Essense of Tranquility", "rows": [1601901001]},
   "S2": {"name": "Silent Strength", "rows": [1601906001]},
-  "S3": {"name": "Keen-eyed Observer", "rows": [1601902001]},
+  "S3": {"name": "Keen-eyed Observer", "rows": [1601902001], "bullets": {"with": [1601030031, 1601030032, 1601030033], "without": [1601030011, 1601030012, 1601030013]}},
   "S4": {"name": "Heavylifting Duty", "rows": [1601903001]},
   "S5": {"name": "Benevolent Guardian", "rows": [1601905001]},
   "S6": {"name": "Defender of Peace", "rows": [1601904001]},

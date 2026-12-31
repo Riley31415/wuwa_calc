@@ -4,7 +4,7 @@
   "S2": {"name": "When the Luceanite Gleams", "rows": [1606010201]},
   "S3": {"name": "When the Heart Sees and Hands Feel", "rows": [1606010301]},
   "S4": {"name": "When Wonders Gather in the Box", "rows": [1606010401]},
-  "S5": {"name": "When Dreams Are Reborn on Stage", "rows": [1606010501]},
+  "S5": {"name": "When Dreams Are Reborn on Stage", "rows": [1606010501], "bullets": {"with": [1606006002, 1606010004], "without": [1606006001, 1606010001]}},
   "S6": {"name": "When the Golden Wings Fly", "rows": [1606010601]},
   "I1": {"name": "Immersive Performance", "rows": [1606010001]},
   "I2": {"name": "Super Attractive Magic Box", "rows": [1606010003]},

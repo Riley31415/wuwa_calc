@@ -1,5 +1,6 @@
 {
   "S4": {"stats": [["MulMv", 30]], "when": [["damage", 15132010240]]},
+  "S4 damage 1513666003": {"stats": [["MulMv", 50]], "when": [["damage", 15136660030]]},
   "S6": {"stats": [["MulMv", 40]], "when": [["skill", 1513401]]},
   "1513101001": {"needs": [{"none": [{"tag": "角色.R2T1LuxierMd10011.状态标识.4444ecca", "buffs": [1513401101]}, {"tag": "角色.R2T1LuxierMd10011.状态标识.主线专用.禁止回能", "buffs": [640059004, 1513302001]}], "of": "giver"}], "gains": [["forte1", 10]]},
   "1513101002": {"needs": [{"none": [{"tag": "角色.R2T1LuxierMd10011.状态标识.4444ecca", "buffs": [1513401101]}, {"tag": "角色.R2T1LuxierMd10011.状态标识.主线专用.禁止回能", "buffs": [640059004, 1513302001]}], "of": "giver"}], "gains": [["forte1", 20]]},

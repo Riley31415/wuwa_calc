@@ -6,7 +6,7 @@
   "S4": {"name": "The Past Fades Into Silence", "rows": [1109600401]},
   "S5": {"name": "Time is Like a Stream", "rows": [1109600501]},
   "S6": {"name": "Gazing In the Mist of Time", "rows": [1109600601, 1109600611]},
-  "I1": {"name": "Slow Motion", "rows": [1109503001]},
+  "I1": {"name": "Slow Motion", "rows": [1109503001], "byText": [1109501011, 1109502009]},
   "I2": {"name": "Remembrance", "rows": [1109503002]},
   "normal": {"name": "Snapshot"},
   "skill": {"name": "Phantom Frame"},

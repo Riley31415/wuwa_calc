@@ -4,7 +4,7 @@
   "S2": {"name": "Talisman Burns, Spirits Turn", "rows": [13078000501, 13077000102]},
   "S3": {"name": "Summoner of Spirits, Seeker of Fate", "rows": [13077000103]},
   "S4": {"name": "Wanderer of Solaris, Blessed by Fortune", "rows": [13077000104, 13079000401]},
-  "S5": {"name": "Forum Ban? New Account!", "rows": [13077000105]},
+  "S5": {"name": "Forum Ban? New Account!", "rows": [13077000105], "bullets": {"with": [1307019021, 1307019022]}},
   "S6": {"name": "\"Almighty Forum Lord of Thunder Spell\"", "rows": [13077000106]},
   "I1": {"name": "Time Arrives, Evil Declines", "rows": [13078000401]},
   "I2": {"name": "Earthly Immortal is Here!", "rows": [13079000101]},

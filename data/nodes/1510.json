@@ -7,7 +7,7 @@
   "S5": {"name": "Through the Stillness of Snowstorm", "rows": [1510010090, 1510010091, 1510010092]},
   "S6": {"name": "Dawn Unfurling over Frostlands", "rows": [1510010120, 1510010122, 1510010123, 1510010124]},
   "I1": {"name": "Pulses Under the Snow", "rows": [1510101010, 1510101050, 1510101070]},
-  "I2": {"name": "Uncaused Diagnosis", "rows": [1510010056]},
+  "I2": {"name": "Uncaused Diagnosis", "rows": [1510010056], "byText": [1510010050]},
   "normal": {"name": "Such is Light"},
   "skill": {"name": "Reunion of All the Fallen"},
   "liberation": {"name": "Rewritten in Winter's Margins"},

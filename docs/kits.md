@@ -163,6 +163,9 @@ taken as given about the fight or the player:
 | Mortefi | S2's Energy is also refused while he holds a tag whose source isn't found |
 | Roccia | Super Attractive Magic Box's 100 points of Havoc DMG are the text's: no damage row or buff of hers has them |
 | Verina | her grounded Heavies (1503608, 1503609) leave out the dash that begins them when it hits (1503607, 1503105): the frame it lands on at 250 cm isn't read. no rotation plays them |
+| Lupa I1, Denia I1, Jingran I1, Iuno I1 and I2, Verina I2, Shorekeeper I1 | which rows are theirs is not in the client: no table names them, no tag says it, and their texts state no amount a row pays (a shield, a revive, a count, a bar set). what the kits have of them is by hand |
+| Aemeath I2, Danjin I1, Lucielle I2 | a row fits their text, and another part's as well: 1210075017 and 1210075117 (S3), 1602201011 (S2 and the Skill), 1513702002 (the Forte). not settled |
+| rows that ask for a sequence or inherent and that nothing in the client names | `calcdata nodes --gaps` lists them. every table, asset of a kit, class and other row was searched for their numbers: they are the server's to give or left behind, and no kit is to pay them for the tag alone |
 
 ## swap-ins
 every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:

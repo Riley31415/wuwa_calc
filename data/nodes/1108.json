@@ -6,7 +6,7 @@
   "S4": {"name": "Like Reeds on Tides", "rows": [1108101104, 1108501601, 1108501610]},
   "S5": {"name": "Vessel of Thousand Wishes", "rows": [1108101105]},
   "S6": {"name": "Into a Night Without End", "rows": [1108101106, 1108501830]},
-  "I1": {"name": "Fine Snow", "rows": [1108501140, 1108501130, 1108501120, 1108501103, 1108501101]},
+  "I1": {"name": "Fine Snow", "rows": [1108501140, 1108501130, 1108501120, 1108501103, 1108501101], "byText": [1108501122, 1108501142]},
   "I2": {"name": "Ephemeral Realm", "rows": [1108501201]},
   "normal": {"name": "Flaming Sakura Blade Art"},
   "skill": {"name": "Frostblight"},

@@ -7,7 +7,7 @@
   "S5": {"name": "Seal Deep, Never Forgotten", "rows": [1312010105]},
   "S6": {"name": "Nine Shadows at Her Side", "rows": [1312010106, 1312010090, 1312010091]},
   "I1": {"name": "Rain-Soaked Covenant", "rows": [1312010011, 1312010012, 1312010110]},
-  "I2": {"name": "Sunken Seal, Forged Lock", "rows": [1312010111]},
+  "I2": {"name": "Sunken Seal, Forged Lock", "rows": [1312010111], "byText": [1312010024, 1312010026, 1312010033]},
   "normal": {"name": "Furled Canopy"},
   "skill": {"name": "Furled Canopy: Rift Cleaver"},
   "liberation": {"name": "Umbral Canopy: Miasma Lock"},

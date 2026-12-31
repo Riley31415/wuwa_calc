@@ -4,7 +4,7 @@
   "S2": {"name": "Versatility", "rows": [1404902001]},
   "S3": {"name": "Spectation", "rows": [1404903001]},
   "S4": {"name": "Prudence", "rows": [1404904001]},
-  "S5": {"name": "Resolution", "rows": [1404905001]},
+  "S5": {"name": "Resolution", "rows": [1404905001], "bullets": {"with": [1404009015], "without": [1404009014]}},
   "S6": {"name": "Fortitude", "rows": [1404906001]},
   "I1": {"name": "Heavenly Balance", "rows": [1404801001]},
   "I2": {"name": "Tempest Taming", "rows": [1404802001, 1404802002]},

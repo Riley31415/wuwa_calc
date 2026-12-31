@@ -6,7 +6,7 @@
   "S4": {"name": "Close Your Eyes and Listen in", "rows": [1402904001]},
   "S5": {"name": "Winds Whisper in Harmony", "rows": [1402905001]},
   "S6": {"name": "A Tribute to Life's Sweet Hymn", "rows": [1402906001]},
-  "I1": {"name": "Compassion", "rows": [1402801001]},
+  "I1": {"name": "Compassion", "rows": [1402801001], "byText": [1402701003]},
   "I2": {"name": "Lazuline Mercy", "rows": [1402802001]},
   "normal": {"name": "Feather as Blade"},
   "skill": {"name": "Zephyr Domain"},

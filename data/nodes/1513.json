@@ -7,7 +7,7 @@
   "S5": {"name": "Unspoken Understanding", "rows": [1513301009, 1513822001, 1513822002]},
   "S6": {"name": "What I Believe In", "rows": [1513301010, 1513823001, 1513823011]},
   "I1": {"name": "Second Heartbeat", "rows": [1513301003]},
-  "I2": {"name": "Moby Jr.'s Blessing", "rows": [1513301004]},
+  "I2": {"name": "Moby Jr.'s Blessing", "rows": [1513301004], "unread": "1513702002 does what forte states too"},
   "normal": {"name": "Take the Bait"},
   "skill": {"name": "Duel Technique"},
   "liberation": {"name": "Reel in the Big One"},

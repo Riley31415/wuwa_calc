@@ -1,7 +1,7 @@
 {
   "name": "Lucy",
   "S1": {"name": "The Moon, a Ticket, and a Dream", "rows": [1511900001, 1511910001, 1511910002, 1511910003, 1511910004, 1511910005]},
-  "S2": {"name": "The Blackwall, the Past, the Escape", "rows": [1511900002]},
+  "S2": {"name": "The Blackwall, the Past, the Escape", "rows": [1511900002], "bullets": {"with": [1511029000]}},
   "S3": {"name": "Cyberpunk", "rows": [1511900003, 1511930004]},
   "S4": {"name": "No Living Legends in Night City", "rows": [1511900004, 1511940001]},
   "S5": {"name": "A Broken Path to Hell", "rows": [1511900005, 1511950001, 1511950003, 1511950004]},
