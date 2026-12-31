@@ -14,7 +14,7 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::pistol::LULLABY;
 use crate::weapons::standard::CADENZA;
 
-presses!(1512, above(1000): never, tag(-1683930168): Need::Least(Forte2, 300.0));
+presses!(1512, above(1000): never, tag(-1683930168): Need::Least(Forte2, 300.0), tag(1183895655): SLUMBERLAND_STATE);
 pieces!(1512);
 
 // Without it her held Basic is Woven Phantasm.
@@ -307,6 +307,7 @@ pub static LILY_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([300.0, 300.0, 0.0]),
+    by_table: true,
     ..resonator!(1512, "Lily")
 };
 

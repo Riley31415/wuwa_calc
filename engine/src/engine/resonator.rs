@@ -30,6 +30,8 @@ pub struct Resonator {
     pub max_forte: Option<[f64; 3]>,
     pub actions: &'static [&'static Action],
     pub buttons: &'static Buttons,
+    // Its presses come by those tables, not by their own conditions, but where no branch names the skill.
+    pub by_table: bool,
 }
 pub const RESONATOR: Resonator = Resonator {
     id: 0,
@@ -46,6 +48,7 @@ pub const RESONATOR: Resonator = Resonator {
     max_forte: None,
     actions: &[],
     buttons: &NO_BUTTONS,
+    by_table: false,
 };
 impl Resonator {
     // What it can be told to press: not what comes of a press, nor what stands in for one where it is written.

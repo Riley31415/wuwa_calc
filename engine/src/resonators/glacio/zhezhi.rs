@@ -229,8 +229,12 @@ static MATRIX: Effect = Effect {
 };
 static MATRIX_TEAM: Effect = Effect { name: "Zhezhi: Matrix Buff", ..B1105.buff(9102000302) };
 
-pub static ZHEZHI_RESONATOR: Resonator =
-    Resonator { matrix: Some(&MATRIX), max_forte: Some([9000.0, 0.0, 0.0]), ..resonator!(1105, "Zhezhi") };
+pub static ZHEZHI_RESONATOR: Resonator = Resonator {
+    matrix: Some(&MATRIX),
+    max_forte: Some([9000.0, 0.0, 0.0]),
+    by_table: true,
+    ..resonator!(1105, "Zhezhi")
+};
 
 pub static ZHEZHI: Loadout = Loadout {
     id: 11051,

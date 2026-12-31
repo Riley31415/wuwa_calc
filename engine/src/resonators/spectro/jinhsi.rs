@@ -315,6 +315,7 @@ pub static JINHSI_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
+    by_table: true,
     ..resonator!(1304, "Jinhsi")
 };
 

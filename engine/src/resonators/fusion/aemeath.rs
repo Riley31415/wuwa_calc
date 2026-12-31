@@ -19,6 +19,8 @@ presses!(
     tag(-544204870): never,
     tag(247622984): never,
     tag(1510217976): INSTANT_RESPONSE,
+    tag(443489183): never,
+    tag(64083188): never,
     above(1000): never,
     tag(-844145458): [UNBOUND, Need::Least(Forte2, 20000.0), Need::Least(Forte3, 4.0)],
     ..AEMEATH_ACTION
@@ -644,6 +646,7 @@ pub static AEMEATH_RESONATOR: Resonator = Resonator {
     forms: &[(&MECH_FORM, Body::FemaleZ2)],
     effect: Effect { name: "Aemeath", at_start: &[Change { gives: &[own(&AEMEATH_FORM)], ..CHANGE }], ..PIECE },
     max_forte: Some([0.0, 20000.0, 4.0]),
+    by_table: true,
     ..resonator!(1210, "Aemeath")
 };
 

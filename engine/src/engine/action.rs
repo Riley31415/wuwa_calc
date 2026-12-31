@@ -3,6 +3,7 @@ use super::fight::{Fight, Wait};
 use super::frames::{Hit, Kind, Play};
 use super::gauges::Bars;
 use super::height::{Flight, lands};
+use super::picks::Near;
 use super::stamina::Rate;
 use super::stats::*;
 use super::time::Time;
@@ -394,6 +395,7 @@ impl PartialEq for Press {
 }
 // An action worked out for the fight: the data, and the kit's words over it.
 pub struct Press {
+    pub near: Near,
     pub action: &'static Action,
     // Its title after its cast.
     pub name: String,
@@ -552,6 +554,7 @@ impl Press {
             || cast == Cast::Outro
             || input == Input::None && (cast != Cast::None || !shots.is_empty());
         Press {
+            near: Near::default(),
             action: a,
             phases: a.effect.phases_used(),
             name: format!("{prefix}{title}"),

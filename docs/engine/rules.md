@@ -12,6 +12,7 @@ and S6R5 (2,661) and picked no other build:
 | --- | --- |
 | `stamina` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
 | `swap-cooldown` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
+| `refusing-branches` | a branch of a button that gives nothing while it fits shuts what stands below it. only for kits with `by_table`, and not in the figure above: it was written later and is not measured |
 | `fade` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
 
 - nothing waits by a rule of its own: every press is held until it is valid, an Outro for its bar like any other

@@ -14,6 +14,7 @@ presses!(
     tag(386737032): Need::Least(Forte2, 50.0),
     tag(1039422942): Need::Least(Forte1, 2.0),
     tag(1896584801): never,
+    forte2: Forte2,
     ..SIGRIKA_ACTION
 );
 pieces!(1412);
@@ -549,6 +550,7 @@ static SIGRIKA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([2.0, 100.0, 0.0]),
+    by_table: true,
     ..resonator!(1412, "Sigrika")
 };
 

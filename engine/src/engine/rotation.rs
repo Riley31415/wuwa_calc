@@ -2,6 +2,7 @@ use super::action::{ACTION, Action, Begun, FULL_CONCERTO, NEVER, Need, P, Pace, 
 use super::effect::E;
 use super::fight::{Fight, Reason, Wait};
 use super::frames::Kind;
+use super::picks::Walks;
 use super::stats::*;
 use super::title::named;
 use super::valid::{Verdict, View};
@@ -543,11 +544,14 @@ pub static NO_PRESS: Action = ACTION;
 impl Fight {
     // The press a step stands for where the active member is now.
     pub fn find(&self, step: &Step, view: View) -> Found {
+        self.find_by(step, view, &Walks::default())
+    }
+    pub(super) fn find_by(&self, step: &Step, view: View, seen: &Walks) -> Found {
         let who = self.active;
         if step.every_other && self.members[who].every_other % 2 == 1 {
             return Found::Skip;
         }
-        if step.rides.is_some_and(|on| on.resolve.is_some() && self.resolved(on, view).is_none()) {
+        if step.rides.is_some_and(|on| on.resolve.is_some() && self.resolved(on, view, seen).is_none()) {
             return Found::Skip;
         }
         // A dodge or a jump goes by the last press to have started, even one cut to nothing.
@@ -557,7 +561,7 @@ impl Fight {
             self.pick(who, input, View { after: last.map(|p| p.action.root().press()), ..view })
         };
         let press = match step.does {
-            Does::Press(a) => match self.resolved(a, view) {
+            Does::Press(a) => match self.resolved(a, view, seen) {
                 Some(a) if std::ptr::eq(a, &NO_PRESS) => None,
                 Some(a) => Some(a.press()),
                 None => return Found::Skip,
@@ -571,7 +575,7 @@ impl Fight {
         };
         press.map_or(Found::Nothing, Found::Press)
     }
-    fn resolved(&self, mut a: &'static Action, view: View) -> Option<&'static Action> {
+    fn resolved(&self, mut a: &'static Action, view: View, seen: &Walks) -> Option<&'static Action> {
         while let Some(resolve) = a.resolve {
             a = resolve(self, view)?;
         }
@@ -579,13 +583,11 @@ impl Fight {
             return Some(a);
         }
         // The highest the input gives, as the button would. Of several not valid yet, the first whose chain and stand are right.
-        let of = |verdict| {
-            let all = [a].into_iter().chain(a.ways.iter().copied());
-            all.filter(move |of| self.verdict(of.press(), self.active, view) == verdict)
-        };
-        let met =
-            of(Verdict::Met).reduce(|a, b| if b.press().input_priority > a.press().input_priority { b } else { a });
-        met.or_else(|| of(Verdict::Unmet).next()).or(Some(a))
+        let who = self.active;
+        let mut all = [a].into_iter().chain(a.ways.iter().copied());
+        let met = all.clone().filter(|of| self.valid_by(of.press(), who, view, seen));
+        let met = met.reduce(|a, b| if b.press().input_priority > a.press().input_priority { b } else { a });
+        met.or_else(|| all.find(|of| self.verdict_of(of.press(), who, view) == Verdict::Unmet)).or(Some(a))
     }
     // What that press begins first as things stand, else what it could. Of two on one frame its own go before the player's, and of
     // those the one asked latest.

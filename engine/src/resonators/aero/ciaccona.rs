@@ -24,6 +24,7 @@ presses!(
     tag(-1455885635): never,
     count(-2004321056): never,
     above(500): never,
+    skill(1407100): skill(1407101),
     ..CIACCONA_ACTION,
 );
 
@@ -321,6 +322,7 @@ pub static CIACCONA_RESONATOR: Resonator = Resonator {
     }),
     // matrix: Some(&MATRIX),
     max_forte: Some([3.0, 0.0, 0.0]),
+    by_table: true,
     ..resonator!(1407, "Ciaccona")
 };
 

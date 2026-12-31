@@ -65,12 +65,18 @@ const BLOSSOM_DODGE_DEF: Action = Action {
     blocks: Blocks { swap: Some(12), ..BLOCKS },
     ..ACTION
 };
-static BLOSSOM_DODGE: Action =
-    Action { cast: Cast::GroundDodge, cast_position: Grounded, form_of: Some(&GROUND_DODGE), ..BLOSSOM_DODGE_DEF };
+static BLOSSOM_DODGE: Action = Action {
+    cast: Cast::GroundDodge,
+    cast_position: Grounded,
+    plays: &[play(M1603, "1603701 AM_Move_B_Ex")],
+    form_of: Some(&GROUND_DODGE),
+    ..BLOSSOM_DODGE_DEF
+};
 static BLOSSOM_AIR_DODGE: Action = Action {
     cast: Cast::AirDodge,
     cast_position: Midair,
     form_of: Some(&AIR_DODGE),
+    plays: &[play(M1603, "1603711 AM_Move_B_Ex")],
     stamina_rate: &[Rate { from: 0, to: 21, per_second: 0.0, midair: true }, hang(21)],
     ..BLOSSOM_DODGE_DEF
 };
@@ -254,6 +260,7 @@ static CAMELLYA_RESONATOR: Resonator = Resonator {
     },
     matrix: Some(&MATRIX),
     max_forte: Some([10000.0, 0.0, 0.0]),
+    by_table: true,
     ..resonator!(1603, "Camellya")
 };
 

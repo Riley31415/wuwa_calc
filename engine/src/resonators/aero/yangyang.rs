@@ -11,7 +11,7 @@ presses!(
     1402,
     tag(1677971994): never,
     tag(-2135101104): never,
-    skill(1402402): never,
+    skill(1402402): skill(1402401),
     skill(1402603): never,
 );
 pieces!(1402);
@@ -47,7 +47,8 @@ static YANGYANG_OUTRO: Effect = Effect {
 };
 
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
-pub static YANGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1402, "Yangyang") };
+pub static YANGYANG_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1402, "Yangyang") };
 
 pub static YANGYANG: Loadout = Loadout {
     id: 14021,

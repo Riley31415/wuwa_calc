@@ -8,6 +8,7 @@ use super::gauges::{Bars, Regen};
 use super::height::{Moving, Stance};
 use super::layers::{FIGHT, Layers};
 use super::mechanics::Placed;
+use super::picks::LeftBehind;
 use super::resonator::{Moves, Resonator};
 use super::room::{Room, emptied, keeps_room};
 use super::rotation::{Chain, Chains, Step, Steps, Until, WAIT};
@@ -277,6 +278,7 @@ pub struct Fight {
     pub timed: Vec<Timed>,
     pub steps: Steps,
     pub rows: Vec<Played>,
+    pub(super) left: LeftBehind,
     // Those pressed after the frame the fight ends on.
     pub past_end: std::ops::Range<usize>,
     pub hits: Vec<Landed>,

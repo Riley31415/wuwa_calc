@@ -172,7 +172,8 @@ static S6_ATK: Effect = Effect {
 };
 
 static SANHUA_BREAK: Action = tune_break(92, 70, SWORD_BREAK);
-pub static SANHUA_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1102, "Sanhua") };
+pub static SANHUA_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1102, "Sanhua") };
 
 pub static SANHUA: Loadout = Loadout {
     id: 11021,

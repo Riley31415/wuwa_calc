@@ -628,9 +628,10 @@ impl<'a> Maker<'a> {
             Join::Never => Known(false),
             Join::Always => Known(true),
             Join::Effect(name) => asks(What::Held(name.clone(), 1)),
+            Join::Lacks(name) => asks(What::Held(name.clone(), 1)).turned(),
             Join::Least(bar, least) => asks(What::Least(bar.clone(), *least as i64)),
             Join::Most(bar, most) => asks(What::Least(bar.clone(), *most as i64 + 1)).turned(),
-            Join::Own | Join::Every(_) => return None,
+            Join::Own | Join::Every(_) | Join::Skill(_) => return None,
         })
     }
     fn bar(&self, gauge: &str, of: &[Value]) -> Answer {
@@ -1025,7 +1026,8 @@ impl<'a> Maker<'a> {
         turns.filter(|&turn| turn > least).chain(own).collect::<BTreeSet<_>>().into_iter().collect()
     }
     fn is_never(&self, skill: i64) -> bool {
-        self.kit.joins.get(&format!("skill({skill})")) == Some(&Join::Never) || self.is_never_cast(skill)
+        matches!(self.kit.joins.get(&format!("skill({skill})")), Some(Join::Never | Join::Skill(_)))
+            || self.is_never_cast(skill)
     }
     // An Intro that nothing of hers casts, where the data says what casts the others.
     fn is_never_cast(&self, skill: i64) -> bool {

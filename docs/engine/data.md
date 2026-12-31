@@ -95,8 +95,9 @@ edited by hand. Two ways in:
 
 # button tables
 `build/tables.rs` makes `Resonator::buttons` (`src/engine/buttons.rs`) from `data/inputs/` and `data/tags/`: for each
-event of a button its branches in the game's order, each a row of bits it needs and bits it needs off. **no fight reads
-them yet**: they stand beside the presses' own fields, and the shadow check holds the two against each other
+event of a button its branches in the game's order, each a row of bits it needs and bits it needs off. a kit with
+`by_table` (`docs/resonators.md` # picking by the tables) takes its presses through them (`src/engine/picks.rs`). for the others they
+stand beside the presses' own fields, and the shadow check holds the two against each other
 - a bit is the stand, the window, the skill's end, how long the button was down, or a tag, a count, a bar, a stage. a
   resonator's fit one `Word`, and the build stops where they do not
 - who puts a bit up: a play over its frames (`Buttons::plays`), or a `Giver`: an effect of the kit, a bar, a stage, a
@@ -112,6 +113,19 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
 - a skill no branch gives has no row: it is cast by the ability of the skill in front, as a charge let go is, or by a
   summon
 - a cooldown is no part of the pick: the button gives its press, which is then refused
+- a held button gives twice: as it goes down and once it was down long enough. what it gives as it goes down counts against the hold
+  only where that skill is a charge with nothing of its own (`Buttons::charges`)
+- where a table does not answer, a switched kit's own fields do (`given()` returns `None`): a press no branch names, the first of a
+  fight, one asked for a moment to come, a branch that gives nothing (`refusing-branches`, `docs/engine/rules.md`), and a hold whose button gives a press of its own as it goes down
+- a branch that hangs on a condition or tag nobody answers is no refusal: a fight that reaches it stops with the press and what it hangs on
+- the walk is kept through one frame's asks (`Walks`), and a watch's answer until something it looked at changes
+  (`docs/engine/transitions.md`). what a table reads of the fight notes itself as any read does. what turns by time alone, a stretch, a stage, a
+  kept tag, notes its frame in `LeftBehind::turns_at` as it is asked: a new kind of such a bit has to as well, or the answer goes stale
+- a kept tag's frame is that on which another number of it can stand, not the next on which one of its buffs is renewed: what a play gives as it
+  ends is worked out as if it ended on the frame asked, so it comes by any later frame the same (`Standing::plays_on`)
+- what does not hang on the fight is worked out once a press: what a play has up by its frames (`Stretch`), and what each button comes down
+  to there (`Rest`), the rows that can still fit with only the bits left to ask. a new kind of giver goes in `is_up`, and in `turns_in`
+  where time alone turns it
 - the check: `cargo build --profile solve --features shadow`, then a `precompute` with `SHADOW=<file>`. a line of the
   file is a kind of disagreement: how often, whether cast or only asked, who lets it out, the press, the event and row,
   what the table gives, why, and the first of them. `U` lines are the presses that hang on what nobody answers

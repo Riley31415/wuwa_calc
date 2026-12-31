@@ -16,6 +16,7 @@ presses!(
     1608,
     tag(-1521033040): CODA_SPENT,
     tag(-691676532): never,
+    skill(1608103): skill(1608104),
     tag(-259874930): never,
     tag(1775723543): never,
     tag(-237423837): never,
@@ -588,6 +589,7 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
     sent_off: Some(|f| end_maestro(f, true)),
     // matrix: Some(&MATRIX),
     max_forte: Some([6.0, 0.0, 0.0]),
+    by_table: true,
     ..resonator!(1608, "Phrolova")
 };
 

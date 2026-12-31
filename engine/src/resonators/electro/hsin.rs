@@ -15,6 +15,7 @@ use crate::weapons::standard::COSMIC_RIPPLES;
 presses!(
     1311,
     form(BP_Input_XinyuehuShen): ILLUMINING_FORM,
+    tag(1748929007): own,
     tag(-773681040): Need::Least(Forte1, 10000.0),
     tag(-336508915): MECHANISM_DOMINION,
     tag(-751161556): Need::Least(Forte2, 30000.0),
@@ -711,6 +712,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
+static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1311, "13112904 AM_Move_B_Air")], ..AIR };
 pub static HSIN_RESONATOR: Resonator = Resonator {
     tier: Rarity::Limited,
     effect: Effect {
@@ -741,6 +743,7 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
+    by_table: true,
     ..resonator!(1311, "Hsin")
 };
 

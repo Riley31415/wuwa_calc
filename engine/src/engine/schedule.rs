@@ -193,7 +193,7 @@ impl<'a> Schedule<'a> {
         }
         let rides = steps.get(1).is_some_and(|s| s.rides.is_some());
         let rest = &steps[if rides { 2 } else { 1 }..];
-        let rested = View { after: None, position: Position::Grounded, opening: false };
+        let rested = View { position: Position::Grounded, ..View::default() };
         if !rest.iter().find_map(press).is_some_and(|p| f.valid(p, f.active, rested)) {
             return steps;
         }

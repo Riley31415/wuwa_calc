@@ -79,7 +79,9 @@ ranks those that have not.
   by the `rows` of the kit's effects. where that finds none, behind the id: `presses!(1302, tag(645608518): never)`. it reads
   `<what the data asks>: <what it is here>`. on the left `tag(..)`, `buff(..)`, `skill(..)`, `form(<blueprint>)` or the text the comment has;
   on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)` (the amount may be a const of the kit's), `always`, `never`, or `own`:
-  there only behind the skill whose own play gives it, and no state of the kit's. `[A, B]` is all of them at once. a `skill(..): never` is not
+  there only behind the skill whose own play gives it, and no state of the kit's. `[A, B]` is all of them at once, `!EFFECT` is without that
+  effect, and `skill(<one>): skill(<other>)` finds the stage of one skill where the other's is kept. for the button tables `never` and `own` also say
+  that nobody but the plays gives it, so both are claims about the game: only after the giver was looked for. a `skill(..): never` is not
   made at all, and what the game asks after it is kept from where it stands: not for a second skill that is the same press
 - a press that another begins by itself is made with `begun` in place of a button, behind each skill whose `hands` name it
   (`docs/extract/actions.md`): `Input::Auto`, a row, hits and hooks of its own, and no place in a rotation. a kit builds on it as on any, and
@@ -100,6 +102,16 @@ ranks those that have not.
   command says before and after, and hold them against each other with its `compare`: `made` and the conditions of every press.
   a press the generator calls whole can still differ from the one written by hand, which is then a question for the game
 - `tests/rows.rs` refuses a press that such a kit writes by hand, or takes as it is, where the data has it whole
+
+## picking by the tables
+`by_table: true` in `resonator!` lets the button tables (`docs/engine/data.md` # button tables) say which press a button gives, in place of
+the presses' `after`, `holds`, `lacks`, `needs`, `cast_position` and `input_priority`. the fields stay written: they answer where the
+tables do not, and part several presses of one skill on one input, where both have to hold.
+- to switch a kit: run the shadow check, and explain each of its lines from the game. the table is right (the kit follows and the move is
+  named), a join is missing, or it is a rule that is off. then the switch, and `solves.py diff`
+- a fight that stops with `hangs on <tag>, which neither the data nor the kit says` wants the giver found or a join. a join
+  is written only where a rotation reaches it
+- a kit that is not switched has its reason in `docs/pending.md` # Button tables
 
 ## sequences and inherents made from the data
 a kit with a `pieces!` line has its sequences and inherents from `data/`, by the names `resonator!` takes: `S1` to `S6`, `INHERENT_1` and

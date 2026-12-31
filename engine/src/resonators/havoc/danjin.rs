@@ -128,7 +128,8 @@ static S5: Effect = Effect {
 };
 
 static DANJIN_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
-pub static DANJIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1602, "Danjin") };
+pub static DANJIN_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1602, "Danjin") };
 
 pub static DANJIN: Loadout = Loadout {
     id: 16021,

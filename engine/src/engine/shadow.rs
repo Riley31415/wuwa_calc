@@ -3,12 +3,10 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::sync::{Arc, Mutex};
 
-use super::action::{NEVER, Need, P, Pace, StackNeed, TAP};
-use super::buttons::{
-    Bit, Event, Giver, Gives, IN_AIR, Kept, Known, ON_GROUND, Row, Span, Standing, Word, events, first, skills,
-};
+use super::action::{NEVER, Need, P, StackNeed, TAP};
+use super::buttons::{Bit, Event, Giver, Gives, Known, Row, Span, Word, events, first, skills};
 use super::fight::Fight;
-use super::stats::{Cast, Input, Position};
+use super::stats::{Input, Position};
 use super::valid::{Verdict, View};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -86,47 +84,6 @@ impl Fight {
         let made = || Arc::new(buttons.spans(p));
         SPANS.with(|of| of.borrow_mut().entry((address(buttons), address(p))).or_insert_with(made).clone())
     }
-    // The press playing, if any, and which of its frames this is.
-    fn plays_now(&self, who: usize) -> Option<(P, i32)> {
-        let m = &self.members[who];
-        m.last_press?;
-        // A summon plays beside the skill it is cast in.
-        // Nor is a Tune Break the engine puts in noted as what she plays.
-        let is_break = |row: &&super::fight::Played| row.who == who && row.press.cast == Cast::TuneBreak;
-        if let Some(row) = self.rows[m.playing? + 1..].iter().rev().find(is_break) {
-            return Some((row.press, self.clock.real - row.at));
-        }
-        let own = |row: &&super::fight::Played| row.who == who && !row.triggered && row.press.pace != Pace::Summon;
-        let playing = &self.rows[..=m.playing?];
-        let row = playing.iter().rev().take_while(|row| row.triggered || row.who == who).find(own)?;
-        Some((row.press, self.clock.real - row.at))
-    }
-    // How many of a tag its presses since it came in have left.
-    fn left_behind(&self, who: usize, of: &'static Kept, stands: Position) -> i32 {
-        let of_visit = self.rows.iter().rev().filter(|row| !row.triggered).take_while(|row| row.who == who);
-        let mut rows: Vec<_> = of_visit.filter(|row| row.press.pace != Pace::Summon).collect();
-        rows.reverse();
-        let mut standing = Standing::new(of);
-        let mut air = false;
-        let place = |air: bool| if air { IN_AIR } else { ON_GROUND };
-        let mut now = Vec::new();
-        for (nth, row) in rows.iter().enumerate() {
-            let p = row.press;
-            air |= p.action.cast_position == Position::Midair;
-            now = skills_of(p).to_vec();
-            now.push(place(air));
-            let until = rows.get(nth + 1).map_or(self.clock.real, |next| next.at);
-            standing.plays(p, row.at, until - row.at, &now);
-            air = p.end_position.or(if air { Position::Midair } else { Position::Grounded }) == Position::Midair;
-            if p.end_skill > 0 && until - row.at >= p.end_skill {
-                now.clear();
-            }
-        }
-        now.retain(|of| ![ON_GROUND, IN_AIR].contains(of));
-        now.push(place(stands == Position::Midair));
-        standing.stands_by(self.clock.real, &now);
-        standing.count(&now, |bar| self.bar(who, bar))
-    }
     fn found(&self, who: usize, input: Input, view: View, held: i32, guess: Word, casts: Option<usize>) -> Vec<Found> {
         let buttons = self.members[who].resonator.buttons;
         let millis = |frames: i32| frames * 1000 / 60;
@@ -173,7 +130,7 @@ impl Fight {
                     Giver::Held(effect, n) => self.stacks_meet(who, StackNeed::Least(effect, n)),
                     Giver::Bar(bar, n) => self.bar(who, bar) >= n,
                     Giver::Stage(skill, next, from, to) => self.stage_opens(who, (skill, next), from, to),
-                    Giver::Kept(nth, n) => self.left_behind(who, &buttons.kept[nth], view.position) >= n,
+                    Giver::Kept(nth, n) => self.left_behind(who, nth, view.position, None) >= n,
                     // The press cast has already paid for itself.
                     Giver::Spent(action) => {
                         let key = action.press().cooldown.map(|of| of.key);
@@ -212,18 +169,6 @@ impl Fight {
             }
         }
         out
-    }
-    fn stage_opens(&self, who: usize, (skill, next): (u32, u32), from: i32, to: i32) -> bool {
-        for row in self.rows.iter().rev().filter(|row| row.who == who && !row.triggered) {
-            let of = skills_of(row.press);
-            if of.contains(&next) {
-                return false;
-            }
-            if of.contains(&skill) {
-                return (from..to).contains(&(self.clock.real - row.at));
-            }
-        }
-        false
     }
     pub(super) fn shadow_ask(&self, p: P, who: usize, view: View, met: bool) {
         if !view.opening {

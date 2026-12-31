@@ -298,7 +298,7 @@ static REMEMBRANCE: Effect = Effect {
     ..B1109.buff(1109600602)
 };
 
-pub static LUCILLA_RESONATOR: Resonator = Resonator { ..resonator!(1109, "Lucilla") };
+pub static LUCILLA_RESONATOR: Resonator = Resonator { by_table: true, ..resonator!(1109, "Lucilla") };
 
 const LUCILLA_LOADOUT: Loadout = Loadout {
     resonator: &LUCILLA_RESONATOR,

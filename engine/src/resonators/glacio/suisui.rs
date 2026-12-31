@@ -320,6 +320,7 @@ static SUISUI_RESONATOR: Resonator = Resonator {
         every_hit: Some(landscape_caps),
         ..PIECE
     },
+    by_table: true,
     ..resonator!(1110, "Suisui")
 };
 

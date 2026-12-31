@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use serde_json::Value;
@@ -139,12 +139,9 @@ impl<'a> Maker<'a> {
         }
         self.windows(&mut made);
         self.fill_forms(&mut made);
-        for giver in made.asks.iter_mut().flat_map(|of| &mut of.givers) {
-            if let Giver::Spent(press) = giver
-                && !presses.contains(press)
-            {
-                *giver = Giver::Unknown(format!("the cooldown of {press}"));
-            }
+        // What the kit has no press for is never cast, and never on cooldown.
+        for of in &mut made.asks {
+            of.givers.retain(|giver| !matches!(giver, Giver::Spent(press) if !presses.contains(press)));
         }
         self.written(made, rows)
     }
@@ -193,7 +190,10 @@ impl<'a> Maker<'a> {
     }
     // What it gives, the furthest stage first, each with what that one asks.
     fn gives(&self, way: &Value) -> Vec<(String, Option<Vec<Value>>)> {
-        let skill = |id: i64| format!("Gives::Skill({id})");
+        let skill = |id: i64| match self.kit.joins.get(&format!("skill({id})")) {
+            Some(Join::Skill(twin)) => format!("Gives::Skill({twin})"),
+            _ => format!("Gives::Skill({id})"),
+        };
         if let Some(first) = way["nextStageOf"].as_i64() {
             let mut stages = vec![(first, None)];
             while let Some(next) = self.stage_after(stages[0].0).filter(|next| stages.iter().all(|(of, _)| of != next))
@@ -250,7 +250,7 @@ impl<'a> Maker<'a> {
                 let is = |has: f64| super::is_met(has, asked[2].as_str().unwrap(), asked[3].as_f64().unwrap());
                 match (is(next), is(0.0)) {
                     (true, false) => named(format!("stage({})", id())),
-                    (false, true) => named(format!("stage({})", id())).turned(),
+                    (false, true) => named(format!("stages({})", id())).turned(),
                     (is_met, _) => Said::Always(is_met),
                 }
             }
@@ -288,6 +288,17 @@ impl<'a> Maker<'a> {
             }
         }
     }
+    // What opens the stage behind this skill's: the kit's state for it, or its window.
+    fn stage_giver(&self, id: i64) -> Option<Giver> {
+        let of = format!("skill({id})");
+        let is_no = self.said(&of).is_some_and(|of| matches!(of, Known(false)));
+        let state = self.effect(&[of]).map(|of| Giver::Held(of, 1));
+        state.filter(|_| !is_no).or_else(|| {
+            let mut windows = self.skills.get(&id)?.iter().map(|key| &self.play(key)["nextWindow"]);
+            let window = windows.find(|of| of.is_array())?;
+            Some(Giver::Stage(id, self.stage_after(id)?, window[0].as_i64()?, window[1].as_i64()?))
+        })
+    }
     // A tag, a count of it, a buff, a skill or a stage: who puts it up beside the plays.
     fn asks_up(&self, name: String) -> Said {
         let (word, of) = name.trim_end_matches(')').split_once('(').unwrap();
@@ -297,16 +308,21 @@ impl<'a> Maker<'a> {
         let effect = |rows: &[String]| self.effect(rows).map(|of| Giver::Held(of, least));
         match word {
             "playing" => return asks(vec![]),
-            "stage" => {
-                let is_no = self.said(&format!("skill({id})")).is_some_and(|of| matches!(of, Known(false)));
-                let given = effect(&[format!("skill({id})")]).filter(|_| !is_no).or_else(|| {
-                    let mut windows = self.skills.get(&id)?.iter().map(|key| &self.play(key)["nextWindow"]);
-                    let window = windows.find(|of| of.is_array())?;
-                    Some(Giver::Stage(id, self.stage_after(id)?, window[0].as_i64()?, window[1].as_i64()?))
-                });
-                return asks(vec![given.unwrap_or(Giver::Unknown(name.clone()))]);
+            "stage" => return asks(vec![self.stage_giver(id).unwrap_or(Giver::Unknown(name.clone()))]),
+            // Any stage of the chain that starts there.
+            "stages" => {
+                let mut chain = vec![id];
+                while let Some(next) = self.stage_after(chain[chain.len() - 1]).filter(|next| !chain.contains(next)) {
+                    chain.push(next);
+                }
+                chain.pop();
+                let opens = chain.into_iter().map(|id| self.stage_giver(id).unwrap_or(Giver::Unknown(name.clone())));
+                return asks(opens.collect());
             }
             "buff" => {
+                if let Some(answer) = self.said(&format!("buff({id})")) {
+                    return self.said_by(answer, "");
+                }
                 let given = effect(&[format!("buff({id})")]).map(|of| vec![of]);
                 return asks(given.unwrap_or_else(|| Self::held_by(self.holders_of_buff(id), &name, least)));
             }
@@ -346,7 +362,9 @@ impl<'a> Maker<'a> {
             let holders = self.holders_of_tag(id);
             let is_read = holders.is_some() || is_no && !is_given;
             if holders.is_some() {
-                givers.extend(Self::held_by(holders, &format!("tag({id})"), least));
+                let held = Self::held_by(holders, &format!("tag({id})"), least);
+                let is_said = is_own || is_no;
+                givers.extend(held.into_iter().filter(|of| !is_said || !matches!(of, Giver::Unknown(_))));
             }
             if by["player"] == true {
                 givers.push(Giver::Player);
@@ -423,6 +441,13 @@ impl<'a> Maker<'a> {
         let rows: Vec<String> = self.buffs_of(id).iter().map(|id| format!("buff({id})")).collect();
         let is_own = self.kit.joins.get(&format!("tag({id})")) == Some(&Join::Own);
         if !is_own && !self.is_shared(id) && self.effect(&[rows, vec![format!("tag({id})")]].concat()).is_some() {
+            // The kit's state comes with the press: until it is let go of, what the hold itself plays has it.
+            let skill = |key: &str| key.split(' ').next().and_then(|of| of.parse::<i64>().ok());
+            let charging = self.charging();
+            let is_charge = |key: &str| skill(key).is_some_and(|of| charging.contains(&of));
+            for (key, spans) in pairs(&by["added"]).filter(|(key, _)| least == 1 && is_charge(key)) {
+                out.entry(self.key_of(key)).or_default().extend(spans.as_array().into_iter().flatten().map(span));
+            }
             return out;
         }
         for (key, spans) in pairs(&by["added"]) {
@@ -441,6 +466,15 @@ impl<'a> Maker<'a> {
             }
         }
         out
+    }
+    // The skills a held button plays that deal nothing, or that the data has no play of.
+    fn charging(&self) -> BTreeSet<i64> {
+        let blueprints = pairs(self.of.inputs).filter(|(name, _)| *name != "tags");
+        let of_hold = blueprints.flat_map(|(_, of)| pairs(of)).filter(|(event, _)| event.ends_with("hold"));
+        let given = of_hold.flat_map(|(_, rows)| rows.as_array().into_iter().flatten());
+        let given = given.filter_map(|row| row["skill"].as_i64());
+        let deals = |key: &&str| self.play(key)["hits"].is_array();
+        given.filter(|skill| self.skills.get(skill).is_none_or(|keys| !keys.iter().any(deals))).collect()
     }
     // All of a skill, montage by montage, to where its last one stops.
     fn whole(&self, skill: i64) -> BTreeMap<String, Spans> {
@@ -543,7 +577,7 @@ impl<'a> Maker<'a> {
             of_all.filter_map(|of| if let Giver::Kept(code, _) = of { Some(code.as_str()) } else { None }).collect();
         kept.sort_unstable();
         kept.dedup();
-        let mut out = String::from("Buttons { asks: &[");
+        let mut out = String::from("asks: &[");
         for bit in &order {
             let of = &made.asks[*bit];
             let bit = match &of.bit {
@@ -602,13 +636,12 @@ impl<'a> Maker<'a> {
                 by.iter().map(|((from, until), bits)| format!("({from}, {}, {})", to(*until), word(bits))).collect();
             write!(out, "({key:?}, &[{}]), ", spans.join(", ")).unwrap();
         }
-        let charges: Vec<String> =
-            self.charges.values().map(i64::to_string).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        let charges: Vec<String> = self.charging().iter().map(i64::to_string).collect();
         let holds = ["Basic", "Skill", "Liberation"].map(|button| {
             let blueprint = pairs(self.of.inputs).find(|(name, _)| *name != "tags").map_or(&Value::Null, |(_, of)| of);
             super::holds_after(blueprint, button).to_string()
         });
-        write!(out, "], charges: &[{}], holds_after: [{}] }}", charges.join(", "), holds.join(", ")).unwrap();
+        write!(out, "], charges: &[{}], holds_after: [{}]", charges.join(", "), holds.join(", ")).unwrap();
         Tables { code: out, unknown, bits: order.len(), rows: rows.len() }
     }
 }

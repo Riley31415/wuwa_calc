@@ -228,7 +228,8 @@ static S5: Effect = Effect {
 };
 static S6: Effect = pieces::S6;
 
-pub static CALCHARO_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1301, "Calcharo") };
+pub static CALCHARO_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS0, by_table: true, ..resonator!(1301, "Calcharo") };
 
 pub static CALCHARO: Loadout = Loadout {
     id: 13011,

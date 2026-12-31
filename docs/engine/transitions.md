@@ -238,7 +238,8 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
 
 ## when the next press comes out
 - available: every condition a press declares is met, and no press above it on its input (`input_priority`) has its own
-  met with a charge ready: it is what its input gives (`Fight::verdict()`). castable at f: available there, and this
+  met with a charge ready: it is what its input gives (`Fight::verdict()`). for a kit with `by_table` the button tables say that instead
+  (`docs/engine/data.md` # button tables), and its own conditions only part presses that are one skill. castable at f: available there, and this
   press's priority, transform and no-swap frames let it out
 - not a held input: instant, hit and commit aim at 0 / the nth hit / the nth commit (the last by default) and take the
   first frame f from the target either way makes, searched past the animation's end (to the last hit still landing)

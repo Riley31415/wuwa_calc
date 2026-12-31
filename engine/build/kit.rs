@@ -17,6 +17,10 @@ pub enum Join {
     // No state of the kit's: there only behind the skill whose own play gives it.
     Own,
     Effect(String),
+    // None of it.
+    Lacks(String),
+    // The same press as this other skill, for the row of a button that gives it.
+    Skill(i64),
     // So much of a bar or more, or no more than so much.
     Least(String, f64),
     Most(String, f64),
@@ -126,7 +130,10 @@ impl Kit {
                 let amount = self.amount(amount);
                 if word == "Most" { Join::Most(bar.into(), amount) } else { Join::Least(bar.into(), amount) }
             }
-            effect => Join::Effect(effect.into()),
+            twin if twin.starts_with("skill(") => {
+                Join::Skill(twin["skill(".len()..].trim_end_matches(')').parse().unwrap())
+            }
+            effect => effect.strip_prefix('!').map_or(Join::Effect(effect.into()), |of| Join::Lacks(of.into())),
         }
     }
     // A number as it is written, or a const of the kit's.

@@ -160,7 +160,7 @@ static MATRIX: Effect = Effect {
     ..PIECE
 };
 pub static JIYAN_RESONATOR: Resonator =
-    Resonator { matrix: Some(&MATRIX), max_forte: Some([60.0, 0.0, 0.0]), ..resonator!(1404, "Jiyan") };
+    Resonator { matrix: Some(&MATRIX), max_forte: Some([60.0, 0.0, 0.0]), by_table: true, ..resonator!(1404, "Jiyan") };
 
 pub static JIYAN: Loadout = Loadout {
     id: 14041,

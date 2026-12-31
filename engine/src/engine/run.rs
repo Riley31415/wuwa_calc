@@ -4,12 +4,14 @@ use super::facts::Facts;
 use super::fight::*;
 use super::frames::Kind;
 use super::height::{Moving, STANDING, Stance};
+use super::picks::Walks;
 use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, is_swap};
 use super::rules;
 use super::stats::*;
 use super::time::Time;
 use super::valid::View;
+use std::cell::OnceCell;
 
 const MAX_PRESSES: usize = 100_000;
 // A rotation that waits for something longer than this waits for what never comes.
@@ -187,11 +189,17 @@ impl Fight {
     // Whether any press comes out of an input as things stand.
     fn takes(&self, who: usize, input: Input) -> bool {
         let view = if input == Input::SwapIn {
-            View { after: None, position: self.arrival(who).position.or(Position::Grounded), opening: true }
+            View {
+                after: None,
+                position: self.arrival(who).position.or(Position::Grounded),
+                opening: true,
+                paid: false,
+            }
         } else {
             self.view(who)
         };
-        self.members[who].moves.on(input).iter().any(|p| self.ready(p, who) && self.valid(p, who, view))
+        let seen = Walks::default();
+        self.members[who].moves.on(input).iter().any(|p| self.ready(p, who) && self.valid_by(p, who, view, &seen))
     }
     // Ends the wait being stood out where what it is for is seen.
     fn ends_wait(&mut self) -> bool {
@@ -386,6 +394,9 @@ impl Fight {
         let (by, shift) = beside.map_or((step.effect, 0), |t| (t.by, t.shift));
         let triggered = p.pace == Pace::Background || beside.is_some();
         let splits = wait.is_some() || p.splits();
+        if !triggered || p.cast == Cast::TuneBreak {
+            self.changed |= Facts::ALWAYS;
+        }
         self.rows.push(Played {
             press: p,
             who,
@@ -558,6 +569,12 @@ impl Fight {
         if p.input == Input::Intro && visit.is_some_and(|c| !c.intros.iter().any(|i| std::ptr::eq(*i, p))) {
             self.fail(|f| format!("{}: the chain doesn't open on {}", f.name(who), p.name));
         }
+        view.paid = true;
+        if let Some(what) = self.unsaid(p, who, view) {
+            self.fail(|f| {
+                format!("{}: {} hangs on {what}, which neither the data nor the kit says", f.name(who), p.name)
+            });
+        }
         if !self.valid(p, who, view) {
             self.fail(|f| format!("{}: {} is cast where it isn't valid", f.name(who), p.name));
         }
@@ -599,7 +616,7 @@ impl Fight {
             let watched = self.watch.as_ref().map_or(NEVER, |w| w.strides_to(from));
             let to = if next < self.plays_to { from.max(next) } else { self.plays_to };
             let to = to.min(clock.next_freeze_after(from)).min(motion).min(watched).min(from + ticks);
-            let to = self.awaited.map_or(to, |a| to.min(from + self.quiet_for(a.who, ticks).max(1)));
+            let to = self.awaited.map_or(to, |a| to.min(from + self.quiet_for(a.who, None, ticks).max(1)));
             let thaw = to.min(from + clock.frozen_from(from));
             let stop = (to.min(clock.motion_until) - thaw.max(clock.motion_from)).max(0);
             self.who = self.active;
@@ -892,7 +909,7 @@ impl Fight {
         let press = by.press;
         let found = |frame| {
             let position = by.stance(frame).position;
-            let view = View { after: Some(press), position, opening: false };
+            let view = View { after: Some(press), position, ..View::default() };
             let next = self.next_written(view)?;
             let summon = self.written(view).next().filter(|(p, _)| p.pace == Pace::Summon);
             let stands = |p: P| [Position::Any, position].contains(&p.action.cast_position);
@@ -982,14 +999,14 @@ impl Fight {
         } else if w.asked < now {
             self.keep_fork(&w);
             w.look_back(now);
-            let quiet = (now + self.quiet_for(w.owner, ticks)).min(w.horizon).max(now + 1);
+            let next = w.next;
             if holds && now < w.turns {
                 w.asked = now;
                 w.misfires = self.misfires(&w, w.next, w.other, now);
             } else {
-                self.ask(&mut w, now, quiet);
+                self.ask(&mut w, now, ticks);
             }
-            let until = self.holds_until(&w, now, quiet);
+            let until = self.holds_until(&w, now, || self.quiet_until(&w, next, ticks));
             w.look_ahead(now, until);
             if let Some(cut) = w.ahead.filter(|cut| cut.at == now) {
                 return self.cut(w, cut);
@@ -1010,7 +1027,9 @@ impl Fight {
         if now >= w.horizon {
             return self.fail(|f| {
                 let (who, press, next) = (f.name(w.owner), &w.press.name, &w.next.name);
-                format!("{who}: {press}: {:?} timing into {next} found no frame to cut on", w.timing)
+                let hangs = f.hangs_on(w.next, w.owner);
+                let why = hangs.map_or(String::new(), |of| format!(", which hangs on {of} that nobody says"));
+                format!("{who}: {press}: {:?} timing into {next} found no frame to cut on{why}", w.timing)
             });
         }
         self.watch = Some(w);
@@ -1030,18 +1049,18 @@ impl Fight {
         }
         w.look_back(now);
         w.asked = now;
-        let until = self.holds_until(w, now, now + 1);
+        let until = self.holds_until(w, now, || now + 1);
         w.look_ahead(now, until);
         w.start + now < w.strides_to
     }
     // Until when the last answer is taken to hold where nothing it looked at changes but by itself. `quiet`: until when
     // nothing at all does.
-    fn holds_until(&self, w: &Watch, now: i32, quiet: i32) -> i32 {
+    fn holds_until(&self, w: &Watch, now: i32, quiet: impl FnOnce() -> i32) -> i32 {
         if !w.looked_at.is_told() {
-            return quiet;
+            return quiet();
         }
         if w.other.is_some() {
-            return quiet.min(w.turns);
+            return quiet().min(w.turns);
         }
         let expires = if w.looked_at.has_effects() { self.next_own_expiry } else { NEVER };
         let expires = if expires < NEVER { self.clock.real_of(expires) } else { NEVER };
@@ -1060,7 +1079,7 @@ impl Fight {
         } else {
             NEVER
         };
-        charge.min(stop) - w.start
+        charge.min(stop).min(self.left.turns_at.get()) - w.start
     }
     #[cfg(debug_assertions)]
     fn ask_again(&mut self, w: &Watch, now: i32) {
@@ -1081,11 +1100,14 @@ impl Fight {
             w.asked
         );
     }
-    // What the next press is there, and what lets it out as things stand, which they do until `quiet`.
-    fn ask(&mut self, w: &mut Watch, now: i32, quiet: i32) {
+    // What the next press is there, and what lets it out as things stand, which they do until `quiet_until`.
+    fn ask(&mut self, w: &mut Watch, now: i32, ticks: i32) {
         (self.asker, self.changed) = (w.owner, Facts::NONE);
+        self.left.turns_at.set(i32::MAX);
         let ((coming, tune_break), looked_at) = self.looking(|f| {
-            let coming = f.hedged(w.owner, |f| f.coming(w, now), |a, b| w.takes_alike(a, b, now, quiet));
+            let quiet = OnceCell::new();
+            let quiet = || *quiet.get_or_init(|| f.quiet_until(w, w.next, ticks));
+            let coming = f.hedged(w.owner, |f| f.coming(w, now), |a, b| w.takes_alike(a, b, now, quiet()));
             (coming, if w.takes_break { f.break_for(w.press) } else { None })
         });
         w.asked = now;
@@ -1099,16 +1121,17 @@ impl Fight {
         let owner = w.owner;
         let mut view = self.view(owner);
         view.after = view.after.or(Some(w.press));
-        let written = w.step.varies().then(|| self.find(&w.step, self.view(owner)));
+        let seen = Walks::default();
+        let written = w.step.varies().then(|| self.find_by(&w.step, self.view(owner), &seen));
         let next = match written {
             Some(Found::Press(next)) if next.input == w.next.input => next,
             _ => w.next,
         };
         let same = |p: P| std::ptr::eq(p.action.root(), next.action.root());
-        let given = if self.valid(next, owner, view) {
+        let given = if self.valid_by(next, owner, view, &seen) {
             Some(next)
         } else if self.members[owner].moves.on(next.input).iter().any(|p| same(p)) {
-            self.pick(owner, next.input, view)
+            self.pick_by(owner, next.input, view, &seen)
         } else {
             None
         };
@@ -1123,14 +1146,20 @@ impl Fight {
     fn misfires(&self, w: &Watch, next: P, other: Option<P>, now: i32) -> bool {
         other.is_some_and(|p| now >= self.no_swap(w, next) && w.press.opens_to(p, now))
     }
+    // The frame of a watch up to which nothing at all changes, by what the press it was for asks.
+    fn quiet_until(&self, w: &Watch, next: P, ticks: i32) -> i32 {
+        let now = self.clock.real - w.start;
+        (now + self.quiet_for(w.owner, Some(next), ticks)).min(w.horizon).max(now + 1)
+    }
     // How long nothing a press is asked against can change.
-    fn quiet_for(&self, owner: usize, ticks: i32) -> i32 {
+    fn quiet_for(&self, owner: usize, next: Option<P>, ticks: i32) -> i32 {
         let (real, game) = (self.clock.real, self.clock.game);
         if rules::STAMINA && !self.stamina.steady_above(STAMINA_TO_GLIDE, game) {
             return 1;
         }
         let due = self.timed.first().map_or(NEVER, |t| t.due - real);
         let frozen = self.clock.frozen_from(real);
+        let due = if due <= 1 || frozen == 1 { due } else { due.min(self.turns_in(owner, next)) };
         if due <= 1 || frozen > 0 {
             return if frozen > 0 { due.min(frozen) } else { due };
         }

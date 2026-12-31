@@ -1771,7 +1771,8 @@ impl<'a> Maker<'a> {
             Join::Effect(of) if self.kit.has(of) => Some(format!("Trigger::Held(&super::{of})")),
             Join::Effect(of) => Some(format!("Trigger::Held(&{of})")),
             Join::Every(all) => all.iter().map(|one| self.join(one)).collect::<Option<Vec<_>>>().map(all_of),
-            Join::Own | Join::Least(..) | Join::Most(..) => None,
+            Join::Lacks(of) => self.join(&Join::Effect(of.clone())).map(|of| format!("Trigger::Not(&{of})")),
+            Join::Own | Join::Least(..) | Join::Most(..) | Join::Skill(_) => None,
         }
     }
     // The plays of a skill that hit.

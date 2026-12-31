@@ -17,6 +17,7 @@ presses!(
     tag(-1274378597): Need::Least(Forte3, 2.0),
     buff(1306004021): always,
     buff(1306004023): always,
+    buff(1306000041): never,
     tag(1519720150): never,
     tag(-1111806047): never,
 );
@@ -260,6 +261,7 @@ pub static AUGUSTA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([650.0, 5000.0, 2.0]),
+    by_table: true,
     ..resonator!(1306, "Augusta")
 };
 

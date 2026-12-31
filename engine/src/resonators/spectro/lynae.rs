@@ -218,6 +218,7 @@ pub static LYNAE_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([120.0, 12000.0, 3.0]),
+    by_table: true,
     ..resonator!(1509, "Lynae")
 };
 

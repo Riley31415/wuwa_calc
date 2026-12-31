@@ -11,6 +11,7 @@ pub mod gauges;
 pub mod height;
 pub mod layers;
 pub mod mechanics;
+pub mod picks;
 pub mod resonator;
 mod room;
 pub mod rotation;
@@ -33,6 +34,8 @@ pub mod rules {
     pub const SWAP_COOLDOWN: bool = cfg!(feature = "swap-cooldown");
     // Whoever leaves stays there a moment longer.
     pub const FADE: bool = cfg!(feature = "fade");
+    // A branch that gives nothing refuses the button.
+    pub const REFUSING_BRANCHES: bool = cfg!(feature = "refusing-branches");
     // When to Tune Break is planned ahead.
     pub const BREAK_PLAN: bool = cfg!(feature = "break-plan");
 }

@@ -67,7 +67,7 @@ static S6: Effect = pieces::S6;
 
 static ROVER_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static ROVER_SPECTRO_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, body: Some(Body::FemaleM), ..resonator!(1501, "Spectro Rover") };
+    Resonator { tier: Rarity::FreeS6, body: Some(Body::FemaleM), by_table: true, ..resonator!(1501, "Spectro Rover") };
 
 static OUTRO_OR_SWAP: Action = Action {
     name: named("Outro Or Swap Resolver"),

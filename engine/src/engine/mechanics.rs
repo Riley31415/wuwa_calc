@@ -478,7 +478,7 @@ impl Fight {
                 skipped = true;
                 continue;
             }
-            let after = View { after: Some(tb), position: at, opening: false };
+            let after = View { after: Some(tb), position: at, ..View::default() };
             if first && self.verdict(next, who, after) == Verdict::Missed {
                 return None;
             }

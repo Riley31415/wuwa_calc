@@ -352,6 +352,7 @@ pub static JINGRAN_RESONATOR: Resonator = Resonator {
         grants: &[Change { when: Trigger::Applied(&[&SHIELD]), gives: &[team(&GHOST_SHROUD).each()], ..CHANGE }],
         ..PIECE
     },
+    by_table: true,
     ..resonator!(1212, "Jingran")
 };
 

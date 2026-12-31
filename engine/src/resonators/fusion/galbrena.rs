@@ -16,6 +16,7 @@ presses!(
     1208,
     above(1000): never,
     tag(1717344222): never,
+    skill(1208009): skill(1208014),
     ..GALBRENA_ACTION
 );
 
@@ -294,6 +295,7 @@ pub static GALBRENA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([100.0, 100.0, 0.0]),
+    by_table: true,
     ..resonator!(1208, "Galbrena")
 };
 

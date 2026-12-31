@@ -18,6 +18,7 @@ use crate::weapons::standard::VARIATION;
 presses!(
     1103,
     companion(1): always,
+    unread("D_GreaterEqual_FloatFloat(D_Vector_Distance(D_K2_GetActorLocation(),D_K2_GetActorLocation()),1500)"): never,
     tag(-995517649): never,
     skill(1103003): never,
 );
@@ -262,7 +263,7 @@ static S6: Effect = pieces::S6;
 // };
 
 pub static BAIZHI_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, max_forte: Some([4.0, 0.0, 0.0]), ..resonator!(1103, "Baizhi") };
+    Resonator { tier: Rarity::FreeS6, max_forte: Some([4.0, 0.0, 0.0]), by_table: true, ..resonator!(1103, "Baizhi") };
 
 pub static BAIZHI: Loadout = Loadout {
     id: 11031,

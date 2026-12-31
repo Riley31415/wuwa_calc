@@ -250,6 +250,7 @@ pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([5.0, 0.0, 0.0]),
+    by_table: true,
     ..resonator!(1505, "Shorekeeper")
 };
 

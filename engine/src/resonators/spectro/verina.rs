@@ -219,6 +219,7 @@ pub static VERINA_RESONATOR: Resonator = Resonator {
         at_cast: &[Change { when: Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&BLOSSOM])]), ..HEALS_SELF[0] }],
         ..PIECE
     },
+    by_table: true,
     ..resonator!(1503, "Verina")
 };
 

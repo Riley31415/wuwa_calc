@@ -43,11 +43,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a handle that says less than the name in the kit, or is for another press: the exporter's names (k1 10, k2 7, k4 13)
 - Sigrika's Skill gives nothing at full confidence unless Learn My True Name is on its cooldown (tag 1896584801), and its release then gives
   Boomy Boom: the kit has the tag as `never`, and no bar the generator can tie her second gauge to
-- a branch that asks for no next stage of a skill (`["next stage", X, "==", 0]`) is written as the second stage alone, so Calcharo's
-  Extermination Orders 1 and 2 say their stages by hand (k7 i)
+- a branch that asks for no next stage of a skill (`["next stage", X, "==", 0]`) is written as the second stage alone in the presses (the button
+  tables have it right), so Calcharo's Extermination Orders 1 and 2 say their stages by hand (k7 i)
 - a montage that asks a tag of its own skill, or of the one before, is parted into ways that are not there (k4 7)
 - an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill, unless the tag is joined as `own` (k4 8)
-- a start, a loop and an end are one whole play, and a skill that casts another is not followed (k4 10)
+- a start, a loop and an end are one whole play (k4 10)
+- a press another begins is left to the kit where it comes about in too many ways (Phrolova's Hecate and Curtain Call), on a hit or a tag alone
+  (Verina's 1503608 and 1503609, Electro Rover's 1310101), or has no handle (Roccia's 1606013 and 1606014, in no rotation)
 - several tags for thresholds of one bar part a press into ways, one of which can never come out (k4 11)
 - the montage without the hit is taken for a skill that has both, and a stronger form comes without `form_of` (k4 12)
 - a branch whose skill has no play or no handle is only named in a comment, and does not bar what stands below it. making
@@ -67,7 +69,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a press given only on a button's release is not made: Chisa's Hanging Finality 1508003, Zani's Breakthrough (k6 d)
 - a form with `inherits` loses the note the kit names it by (Chisa's held Blitzes; k6 e)
 - a held Basic in the air whose play the ability picks is not made (Galbrena, `1208008 AM_AirAttack_Loop1`; k6 f)
-- a join can't say "not this state" (Chisa, tag 1812379303; k6 g). so Iuno's Fullness Beyond Wax and Wane 1410205 is asked by its Concerto
+- Iuno's Fullness Beyond Wax and Wane 1410205 is asked by its Concerto
   alone: buff 1410100013, which holds the tag it asks, sleeps under the one the press gives (1410100014), as her kit has it
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
@@ -91,6 +93,25 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a kit's `const` built on `presses::X` is not seen, so X counts as missing (Ciaccona's Cadenza; k7 e)
 - a tag asked by its parent is not matched with the child a skill has (Ciaccona's Basic 2 after Harmonic Allegro; k7 g)
 - a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge then refuses Beyond Imagination (k7 k)
+
+## Button tables
+- the two rules still off, to switch on one at a time and measure: `refusing-branches`, and a held button's own press coming out before the
+  hold, which is not written: today the hold's own fields answer there
+- they cost the precompute a few percent more instructions than the fields did, spread over the walks with no line that stands out
+  (`docs/engine/speed.md` # the button tables' cost). while both stand beside each other a press of a skill that others share is asked both ways
+- the kits still on their own fields:
+  - Luuk: his count of mid-air Basics (1510001018, below) is not whole
+  - Roccia: her Inspiration tags are ended by a buff that judges her position (1606009911), which nothing exports
+  - Zani: tag -217014885 has a born row, 1507002003, that would hold it always, and the tables then give Nightfall in every place. what
+    keeps that row from working is not found
+  - Iuno: tags 426563666 and 629802119 come of Arc Beyond the Edge by which Basic she made last, a value on a blackboard with no word here.
+    her rotations reach it
+  - Jianxin: one skill, 1405007, is three presses of the kit
+  - Chisa: several presses of one skill (1508423, 1508004, 1508404) told apart by tag 1812379303, and branches that give nothing
+  - Brant: a hold behind the press its button gives first, and tag -65448451 after a dodge
+  - Hiyuki: the kit has her held Liberation as a hold of 1108135, set so on purpose, where the game plays 1108132 and then 1108131
+- Hsin's `tag(1748929007): own` leaves out that a perfect dodge lifts the ban
+- once every kit is switched: the condition fields that only repeat the tables go
 
 ## The exporter's (the export tools)
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`

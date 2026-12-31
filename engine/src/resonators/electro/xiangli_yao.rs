@@ -111,7 +111,8 @@ static MATRIX: Effect = Effect {
     stats: matrix_stats!(B1305.line(9102000101).1),
     ..PIECE
 };
-pub static XIANGLI_YAO_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1305, "Xiangli Yao") };
+pub static XIANGLI_YAO_RESONATOR: Resonator =
+    Resonator { matrix: Some(&MATRIX), by_table: true, ..resonator!(1305, "Xiangli Yao") };
 
 pub static XIANGLI_YAO: Loadout = Loadout {
     id: 13051,

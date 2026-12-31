@@ -139,6 +139,7 @@ pub static ROVER_AERO_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
+    by_table: true,
     ..resonator!(1406, "Aero Rover")
 };
 

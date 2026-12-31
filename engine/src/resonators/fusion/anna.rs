@@ -20,7 +20,8 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
 presses!(
     1213,
-    tag(434985288): Need::Least(Forte2, 100.0),
+    tag(434985288): [Need::Least(Forte2, 100.0), !ECLIPSE_SPENT],
+    tag(-1319061446): [Need::Least(Forte2, 100.0), ECLIPSE_SPENT],
     tag(-1003964011): Need::Least(Forte1, 100.0),
     tag(526680885): own,
     tag(-1922072519): own,
@@ -400,7 +401,7 @@ static S6: Effect = pieces::S6;
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 
-pub static ANNA_RESONATOR: Resonator = Resonator { ..resonator!(1213, "Anna") };
+pub static ANNA_RESONATOR: Resonator = Resonator { by_table: true, ..resonator!(1213, "Anna") };
 
 const ANNA_SUBDPS: Loadout = Loadout {
     resonator: &ANNA_RESONATOR,

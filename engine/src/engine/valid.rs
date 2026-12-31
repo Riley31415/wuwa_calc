@@ -3,6 +3,7 @@ use super::effect::{E, Holder};
 use super::facts::Facts;
 use super::fight::{Fight, Member};
 use super::frames::Kind;
+use super::picks::Walks;
 use super::rules;
 use super::stamina::STAMINA_MAX;
 use super::stats::*;
@@ -15,6 +16,8 @@ pub struct View {
     pub position: Position,
     // Opening a visit: `after` holds whatever came before, and nothing outranks it.
     pub opening: bool,
+    // It is being cast, and its cooldown spent.
+    pub paid: bool,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Verdict {
@@ -27,7 +30,7 @@ pub enum Verdict {
 impl Fight {
     pub fn view(&self, who: usize) -> View {
         let m = &self.members[who];
-        View { after: m.last_press, position: m.position, opening: false }
+        View { after: m.last_press, position: m.position, ..View::default() }
     }
     pub(super) fn follows(after: Option<P>, p: P) -> bool {
         let mut prev = after.map(|p| p.action);
@@ -70,17 +73,24 @@ impl Fight {
     }
     pub(super) fn stacks_meet(&self, who: usize, asked: StackNeed) -> bool {
         let awake = |on, of| self.held(on, of).filter(|h| h.works(who)).map_or(0, |h| h.stacks);
-        let has = |of: E| [who, self.team(), self.enemy()].iter().map(|&on| awake(on, of)).max().unwrap();
+        let on = [who, self.team(), self.enemy()];
         match asked {
-            StackNeed::Least(of, n) => has(of) >= n,
-            StackNeed::Most(of, n) => has(of) <= n,
+            StackNeed::Least(of, n) => on.into_iter().any(|on| awake(on, of) >= n),
+            StackNeed::Most(of, n) => on.into_iter().all(|on| awake(on, of) <= n),
         }
     }
     pub fn verdict(&self, p: P, who: usize, view: View) -> Verdict {
-        let of = self.verdict_of(p, who, view);
         #[cfg(feature = "shadow")]
-        self.shadow_ask(p, who, view, of == Verdict::Met);
-        of
+        self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
+        let given = if self.reads(who, p.input, view) { self.given(p, who, view, &Walks::default()) } else { None };
+        match given {
+            Some(true) => Verdict::Met,
+            Some(false) => match self.verdict_of(p, who, view) {
+                Verdict::Met => Verdict::Missed,
+                of => of,
+            },
+            None => self.verdict_of(p, who, view),
+        }
     }
     // Whether the input gives this press there, and not one above it: that takes the input on its cooldown too.
     pub(super) fn verdict_of(&self, p: P, who: usize, view: View) -> Verdict {
@@ -98,16 +108,30 @@ impl Fight {
         }
     }
     pub fn valid(&self, p: P, who: usize, view: View) -> bool {
-        self.verdict(p, who, view) == Verdict::Met
+        self.valid_by(p, who, view, &Walks::default())
+    }
+    pub(super) fn valid_by(&self, p: P, who: usize, view: View, seen: &Walks) -> bool {
+        #[cfg(feature = "shadow")]
+        self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
+        let given = if self.reads(who, p.input, view) { self.given(p, who, view, seen) } else { None };
+        given.unwrap_or_else(|| self.verdict_of(p, who, view) == Verdict::Met)
     }
     // The press an input gives: the first valid one off cooldown, else the first valid one.
     pub fn pick(&self, who: usize, input: Input, view: View) -> Option<P> {
+        self.pick_by(who, input, view, &Walks::default())
+    }
+    pub(super) fn pick_by(&self, who: usize, input: Input, view: View, seen: &Walks) -> Option<P> {
+        if self.reads(who, input, view) {
+            return self.first_given(who, input, view, seen);
+        }
         self.first_ready(who, self.members[who].moves.on(input).iter(), view)
     }
-    pub fn first_ready<'a>(&self, who: usize, of: impl Iterator<Item = &'a P>, view: View) -> Option<P> {
+    pub(super) fn first_ready<'a>(&self, who: usize, of: impl Iterator<Item = &'a P>, view: View) -> Option<P> {
         let mut first = None;
         for &p in of {
-            if self.valid(p, who, view) {
+            #[cfg(feature = "shadow")]
+            self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
+            if self.verdict_of(p, who, view) == Verdict::Met {
                 if self.ready(p, who) {
                     return Some(p);
                 }
@@ -121,7 +145,7 @@ impl Fight {
         self.valid(action.press(), self.who, view)
     }
     pub fn swap_in(&self, who: usize, position: Position) -> Option<P> {
-        let view = View { after: None, position, opening: true };
+        let view = View { after: None, position, opening: true, paid: false };
         self.members[who].moves.on(Input::SwapIn).iter().copied().find(|p| self.valid(p, who, view))
     }
 }

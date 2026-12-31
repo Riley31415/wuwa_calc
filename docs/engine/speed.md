@@ -255,6 +255,16 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   the last is what stands. the two profiles want opposite things of the inlining, so a change to those functions is raced
   in both: `solve` has 16 code units and `release`, which the page's WASM is built with, one. a plain `#[inline]` on
   `collect` and `run_ticks` gave +3.8% and +1.1%. one fight by `bench` said nothing: its pairs were 7 to 16% apart
+- the button tables (`docs/engine/data.md` # button tables) in place of the fields they repeat, for the kits with `by_table`: +21% instructions
+  as first written, +3.2% on top of the kept answers (# counted, one process). what brought it down, most first:
+  - what a button comes down to is kept for each stretch of a play, and the tables are found by the resonator's place, not by its address
+  - a press that shares its skill is asked by its own fields only against the others of it that come before it
+  - one walk stands for every press of a step, and the frame that turns an answer is noted as it is asked, not looked for afterwards
+  - bits for the skills a branch names and for the buffs behind a tag, in place of lists
+
+  tried and left out, each worth 0.1% or less, or a loss: the frames an input next turns on kept by themselves, a list of the presses each
+  input can give, and looking ahead through a tag's coming turns for the first that changes its number. what is left has no line above
+  0.1%; the teams of Galbrena stay furthest behind, as her Basics ask for four tags of many buffs each at every press
 
 # where to read what was done
 | doc | its # speed has |

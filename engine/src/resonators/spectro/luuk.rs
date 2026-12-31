@@ -295,6 +295,7 @@ static DAWN_UNFURLING: Effect = Effect {
 
 static LUUK_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1510010130)]), ..STRAIN_PAYOUT };
 
+static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1510, "1510502 AM_Dodge")], ..AIR };
 pub static LUUK_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Luuk Herssen",

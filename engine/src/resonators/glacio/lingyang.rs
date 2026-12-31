@@ -244,7 +244,8 @@ static DEMONS_TREMBLE: Effect = Effect {
 static S6: Effect = pieces::S6;
 
 static LINGYANG_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
-pub static LINGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1104, "Lingyang") };
+pub static LINGYANG_RESONATOR: Resonator =
+    Resonator { tier: Rarity::FreeS0, by_table: true, ..resonator!(1104, "Lingyang") };
 
 // need to check better s6 rot
 pub static LINGYANG: Loadout = Loadout {

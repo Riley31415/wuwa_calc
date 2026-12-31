@@ -530,7 +530,8 @@ fn kits() {
         each.into_iter().map(|one| one.join().expect("a kit's presses")).collect()
     });
     // One by one: a piece that sleeps goes by the rows that the kits before it have named.
-    for ((file, id, text), Pressed { actions, mut named, mut there, buttons }) in texts.iter().zip(all) {
+    for (nth, ((file, id, text), of)) in texts.iter().zip(all).enumerate() {
+        let Pressed { actions, mut named, mut there, buttons } = of;
         let kit = read(text);
         NAMED.lock().unwrap().extend(kit.pieces.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
         let by_play = kit.plays().into_iter().chain(kit.plays_by_const()).filter_map(|(key, name)| {
@@ -561,7 +562,7 @@ fn kits() {
         let (pieces, presses) = (refs(&sequences), refs(&actions));
         writeln!(
             arms,
-            "({id}, $name:literal) => {{ {{ use $crate::engine::buttons::*; static BUTTONS: Buttons = {buttons}; Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
+            "({id}, $name:literal) => {{ {{ use $crate::engine::buttons::*; static BUTTONS: Buttons = Buttons {{ nth: {nth}, {buttons} }}; Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
              inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{pieces}], actions: &[{presses}], buttons: &BUTTONS, ..RESONATOR }} }} }};"
         )
         .unwrap();

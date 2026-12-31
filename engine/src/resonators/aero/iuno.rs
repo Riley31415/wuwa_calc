@@ -251,6 +251,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
+static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1410, "1410811 AM_Move_B_Air_EX")], ..AIR };
 pub static IUNO_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Iuno",

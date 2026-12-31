@@ -338,6 +338,7 @@ static CANTARELLA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
+    by_table: true,
     ..resonator!(1607, "Cantarella")
 };
 

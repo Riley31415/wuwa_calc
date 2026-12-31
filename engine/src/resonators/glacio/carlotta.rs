@@ -20,7 +20,7 @@ presses!(
     tag(-206928655): never,
     tag(-173373417): never,
     tag(-730755823): own,
-    skill(1107022): never,
+    skill(1107022): skill(1107021),
 );
 pieces!(1107);
 
@@ -242,6 +242,7 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     },
     matrix: Some(&MATRIX),
     max_forte: Some([6.0, 120.0, 4.0]),
+    by_table: true,
     ..resonator!(1107, "Carlotta")
 };
 

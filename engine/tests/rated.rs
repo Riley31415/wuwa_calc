@@ -8,6 +8,7 @@ use phrololab::engine::valid::Verdict;
 use phrololab::gear::{Weapons, weapon};
 use phrololab::resonators::LOADOUTS;
 use phrololab::resonators::glacio::sanhua::SANHUA;
+use phrololab::resonators::havoc::phrolova::PHROLOVA;
 use phrololab::resonators::teams::TEAMS;
 use phrololab::solve::fought::{Fought, Trial};
 use phrololab::solve::loadout::{Loadout, Pick};
@@ -661,13 +662,15 @@ fn a_press_on_its_cooldown_takes_the_input_from_those_below_it() {
 
 #[test]
 fn a_held_input_comes_out_once_its_button_was_down_as_long_as_it_asks() {
+    // Longer than any press before one holds it back, for a kit whose button gives the same however long it is held.
+    const HOLDS: [i32; 2] = [100, 130];
     let mut dice = Dice(0x369dea0f31a53f85);
     let mut compared = 0;
     for _ in 0..200 {
         let mut team = any_listed(&mut dice);
-        let Some(at) = team.iter().position(|(of, _)| of.id == SANHUA.id) else { continue };
+        let Some(at) = team.iter().position(|(of, _)| of.id == PHROLOVA.id) else { continue };
         let of = team[at].0;
-        let starts = [100, 130].map(|hold| {
+        let starts = HOLDS.map(|hold| {
             team[at].0 = rewritten(of, move |_, step| {
                 if let Does::Press(a) = step.does
                     && a.press().input == Input::BasicHold
@@ -680,7 +683,7 @@ fn a_held_input_comes_out_once_its_button_was_down_as_long_as_it_asks() {
             Some(fight.rows[nth].at - fight.rows[nth - 1].at)
         });
         let [Some(shorter), Some(longer)] = starts else { continue };
-        assert_eq!(longer - shorter, 30, "{shorter}, {longer}");
+        assert_eq!(longer - shorter, HOLDS[1] - HOLDS[0], "{shorter}, {longer}");
         compared += 1;
     }
     assert!(compared > 10, "{compared} fights");

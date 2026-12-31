@@ -134,7 +134,8 @@ impl<'a> Reader<'a, '_> {
             let brings = |row: &Value| LINKS.iter().any(|kind| gives(row, kind));
             let clears = |row: &Value| {
                 let of = ["clears", "refuses"].into_iter().flat_map(|kind| row[kind].as_array().into_iter().flatten());
-                at <= self.own && of.into_iter().any(|tag| numbers(&tag["buffs"]).any(|of| of == buff))
+                at <= self.own
+                    && (gives(row, "takes") || of.into_iter().any(|tag| numbers(&tag["buffs"]).any(|of| of == buff)))
             };
             let found: Vec<i64> = all
                 .filter(|(id, row)| (brings(row) || clears(row)) && !self.maker.is_nobodys(*id))
@@ -190,12 +191,25 @@ impl<'a> Reader<'a, '_> {
                 .collect();
             let [clears, refuses] = ["clears", "refuses"].map(|kind| {
                 let of = row[kind].as_array().into_iter().flatten().flat_map(|tag| numbers(&tag["buffs"]));
-                let there = of.filter(|of| self.buffs.contains(of) && *of != buff).collect();
+                let taken = numbers(&row["takes"]).filter(|_| kind == "clears");
+                let there = of.chain(taken).filter(|of| self.buffs.contains(of) && *of != buff).collect();
                 self.places(there)
             });
             // Several that run out one by one, and those given several at once.
             let most = row["stacks"].as_i64().unwrap_or(1);
             let is_many = |of: &Value| of[1].as_i64().is_some_and(|n| n > 1);
+            // Those taken a few at a time.
+            let mut some = row["takes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|of| self.buffs.contains(&of[0].as_i64().unwrap()));
+            let is_part = some.any(|of| {
+                of[1]
+                    .as_i64()
+                    .is_some_and(|n| n > 0 && n < self.row(of[0].as_i64().unwrap())["stacks"].as_i64().unwrap_or(1))
+            });
+            self.is_whole &= !is_part;
             let links = LINKS.iter().flat_map(|kind| row[*kind].as_array().into_iter().flatten());
             self.is_whole &= !links.into_iter().any(is_many) && (most == 1 || row["expiresBy"].is_null());
             let [first, more] = ["starts", "adds"].map(|kind| row[kind].as_i64().unwrap_or(1));
