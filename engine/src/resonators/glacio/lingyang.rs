@@ -257,7 +257,7 @@ pub static LINGYANG: Loadout = Loadout {
             MOUNTAIN_ROAMER,
             MOUNTAIN_ROAMER,
             MOUNTAIN_ROAMER,
-            MOUNTAIN_ROAMER,
+            MOUNTAIN_ROAMER.hit(1),
             // FERAL_GYRATE2.insta(), MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034, // best is 9 skill in practice?
             STORMY_KICKS.insta(),
             FROSTY_MARKS,
