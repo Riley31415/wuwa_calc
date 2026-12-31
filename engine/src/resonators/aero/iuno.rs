@@ -107,10 +107,17 @@ static FROM_GLOOM_TO_GLEAM: Action = Action {
     end_skill: Some(0),
     after: &[&ABSOLUTE_FULLNESS],
     ways: &[&FROM_GLOOM_TO_GLEAM_OUTSIDE_FULLNESS],
-    plays: &[play(M1410, "bullet 1410701004").apart()],
-    effect: Effect { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
+    effect: Effect {
+        at_cast: &[
+            Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE },
+            Change { at: HANDOFF, plays: &[&FROM_GLOOM_TO_GLEAM_HIT], ..CHANGE },
+        ],
+        ..BUFF
+    },
     ..ACTION
 };
+static FROM_GLOOM_TO_GLEAM_HIT: Action =
+    Action { name: named("From Gloom to Gleam"), plays: &[play(M1410, "bullet 1410701004").apart()], ..ACTION };
 static FROM_GLOOM_TO_GLEAM_OUTSIDE_FULLNESS: Action = Action {
     name: named("From Gloom to Gleam"),
     input: Input::SwapOut,
@@ -206,7 +213,11 @@ static S1: Effect = Effect {
     rows: rows(&[buff(1410010311), buff(1410010313)]),
     at_cast: &[
         Change {
-            when: Trigger::All(&[Trigger::Team(&FULL_MOON_DOMAIN), Trigger::Not(&Trigger::Held(&S1_REGEN))]),
+            when: Trigger::All(&[
+                Trigger::Team(&FULL_MOON_DOMAIN),
+                Trigger::Not(&Trigger::Held(&S1_REGEN)),
+                Trigger::If(|f| !f.triggered),
+            ]),
             gives: &[own(&S1_REGEN)],
             ..CHANGE
         },

@@ -30,11 +30,16 @@ const FIELD_TICKS_APART: i32 = F1203.every(1203601005, 1203601006);
 static THERMAL_FIELD: Action = Action {
     name: named("Thermal Field"),
     input: Input::SwapOut,
+    cast: Cast::Outro,
+    end_skill: Some(0),
+    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&THERMAL_FIELD_HITS], ..CHANGE }], ..BUFF },
+    ..ACTION
+};
+static THERMAL_FIELD_HITS: Action = Action {
+    name: named("Thermal Field"),
     element: FUSION,
     scaling: Scaling::Atk,
-    cast: Cast::Outro,
     kind: OUTRO,
-    end_skill: Some(0),
     bullets: &[
         FIELD_TICK,
         Bullet { at: At::Frame(FIELD_TICKS_APART), ..FIELD_TICK },

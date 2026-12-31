@@ -283,6 +283,25 @@ fn a_change_on_a_frame_of_its_press_is_made_there_or_lost_to_the_cut() {
     assert!(AT_ITS_END.get().iter().all(|&n| n > 50), "{:?} presses", AT_ITS_END.get());
 }
 
+#[test]
+fn what_an_outro_shoots_at_the_handoff_is_the_leavers_and_waits_for_the_next_intro() {
+    let mut dice = Dice(0x3c6ef372fe94f82b);
+    let mut shot = 0;
+    for _ in 0..400 {
+        let Ok(run) = (Fights { traced: true, ..Fights::default() }).run(&any_listed(&mut dice)) else { continue };
+        let rows = &run.traced.as_ref().unwrap().rows;
+        for (nth, outro) in rows.iter().enumerate().filter(|(_, row)| row.press.cast == Cast::Outro) {
+            let mut laid = outro.press.action.effect.at_cast.iter().filter(|change| change.at == HANDOFF);
+            let Some(shoots) = laid.next().map(|change| change.plays[0]) else { continue };
+            let Some(intro) = rows[nth..].iter().find(|row| row.press.cast == Cast::Intro) else { continue };
+            let hits = rows[nth + 1..].iter().find(|row| row.press.is(shoots)).unwrap();
+            assert_eq!((hits.who, hits.at), (outro.who, intro.at + intro.press.qte_frames), "{}", outro.press.name);
+            shot += 1;
+        }
+    }
+    assert!(shot > 20, "{shot} Outros");
+}
+
 // 8.4 frames, for 100.8: the 13th tick would come 8.4 past the 12th, which is the last.
 const UNEVEN: Time = Time::units(840);
 static UNEVEN_TICKS: Effect = Effect {

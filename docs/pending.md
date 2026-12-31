@@ -180,9 +180,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a button set to repeat (`holdRepeats`) that is held into the end of a cooldown comes out on its frame in the game, and `INPUT_PRECISION`
   after in the engine: only Waybreaker's Charged Round and Lucielle's held Rod Technique, in no rotation
 - where a transform cast in the air leaves its owner is in `data/gear/` (`rise`, `fall`, `bound`, `touches`, `inAir`) and read by nothing: `echo_cast` in `src/gear.rs` ends all of them on the ground
-- nothing plays an action at the handoff, as whoever leaves: `qte(..)` hands over effects alone. what it takes is a `Change`'s `plays` laid where
-  `Due::Qte` runs what the Outro gave (the Intro's `qte_frames`), as the leaver's queued hits: Calcharo's Shadowy Raid, Encore's Thermal
-  Field and Iuno's From Gloom to Gleam out of Absolute Fullness, whose hits the engine counts from the Outro's cast ([kits.md](kits.md) # open)
 - the two figures of [engine/rules.md](engine/rules.md) for whoever has the field letting Hecate's attacks finish were measured with her old
   timing, before her moves went by `GA_Fuluoluo_Burst`'s tags: to be measured again
 - an echo skill that has the tag 切人强制地面寻点 (Phrolova's phantom) does not say so in `gear/`: no loadout has it

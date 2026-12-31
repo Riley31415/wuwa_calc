@@ -1,6 +1,6 @@
 use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
-use super::effect::{Change, Duration, E, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
+use super::effect::{Change, Duration, E, HANDOFF, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
 use super::eval::{AsOf, Steady};
 use super::facts::{Facts, TOLD_BARS, Told};
 use super::frames::Kind;
@@ -294,6 +294,7 @@ pub struct Fight {
     pub stamina: Stamina,
     // On their way to who comes in next.
     handed: Told<Vec<(Holder, E, usize)>>,
+    at_handoff: Vec<Timed>,
     // To play behind the next press, moved by the motion stop that one makes.
     pub(super) behind: Vec<Timed>,
     // Why it can't be played on.
@@ -369,7 +370,7 @@ pub struct Fight {
 }
 const NOBODY: u8 = u8::MAX;
 keeps_room!(
-    Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, gone, ticked, landing, counts, raises,
+    Fight: clock, timed, rows, hits, alike, converts, handed, at_handoff, behind, layers, queued, hooks, gone, ticked, landing, counts, raises,
     echoes, asked_after; each of pools
 );
 
@@ -835,8 +836,12 @@ impl Fight {
     }
     #[cold]
     fn lay(&mut self, c: &'static Change) {
+        let does = Due::Change(c, self.layer);
+        if c.at == HANDOFF {
+            return self.at_handoff.push(self.timed(NEVER, does, self.who));
+        }
         self.rows[self.row].later = true;
-        let timed = self.timed(self.cast_at + c.at, Due::Change(c, self.layer), self.who);
+        let timed = self.timed(self.cast_at + c.at, does, self.who);
         self.insert(Timed { row: Some(self.row), ..timed });
     }
     #[cold]
@@ -889,6 +894,10 @@ impl Fight {
             self.put(if on == Holder::QteTeam { self.team() } else { self.who }, effect, 1);
         }
         self.layer = FIGHT;
+        if qte {
+            let now = self.clock.real;
+            self.queued.extend(self.at_handoff.drain(..).map(|t| Timed { due: now, ..t }));
+        }
     }
     pub fn is_handed(&self, on: Holder, effect: E) -> bool {
         self.looks_at(Facts::HANDED);

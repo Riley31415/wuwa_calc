@@ -179,6 +179,11 @@ static SHADOWY_RAID: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
+    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&SHADOWY_RAID_HITS], ..CHANGE }], ..BUFF },
+    ..CALCHARO_ACTION
+};
+static SHADOWY_RAID_HITS: Action = Action {
+    name: named("Shadowy Raid"),
     plays: &[
         play(M1301, "bullet 1301600007").later(F1301.after(1301600005, 1301600007)),
         play(M1301, "bullet 1301600008").later(F1301.after(1301600005, 1301600008)),
