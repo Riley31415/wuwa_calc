@@ -112,7 +112,8 @@ export function framesPopover(snaps: Snap[]): string {
     const delay = whole ? 0 : Math.min(cut.delay, frames), input = Math.min(delay, HIT_PRECISION), hold = delay - input;
     const [from, to] = press.timeStop ?? [0, 0], stop = from > 0 && from >= frames ? 0 : to - from;
     const own = stop && Math.max(0, Math.min(to, frames) - from);
-    banked += stop - own;
+    // Their next press ends it, and so does a swap once the skill has: any other leaves the rest to who comes in.
+    if (cut?.into === "SwapOut" && frames < press.endSkill) banked += stop - own;
     return [
       ...(whole || frames > delay ? [line(early ? `${name} (c)` : name, frames - delay)] : []),
       ...(own ? [line("Timestop", -own)] : []),
