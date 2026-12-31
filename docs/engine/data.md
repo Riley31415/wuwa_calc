@@ -142,7 +142,8 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
 - told apart: a row nothing in the data gives (`has no giver in the data`), a node nothing answers to, and a piece whose rows are all read and do
   nothing a fight counts, which is whole (`pieces count` has these on a line of their own)
 - what has no word here is told (`unsaid`), and such a piece is a const for the kit to finish. a piece with nothing to do is whole only where
-  a press or a montage asks for it, as they carry it then. a row that does nothing and that nothing goes by is left out, and so is what
+  a press or a montage asks for it, as they carry it then. a row that does nothing and that nothing goes by is left out (told where
+  it has a tag of its own, which something the data lacks may read), and so is what
   she takes and withstands (`HERS_TO_TAKE`)
 - the generator knows no resonator: it reads the kit's name, presses, joins and `rows` (`build/kit.rs`)
 

@@ -418,6 +418,8 @@ impl<'a> Maker<'a> {
         }
         let unread = std::mem::take(&mut self.unread);
         let is_empty = parts.changes.is_empty() && parts.pays.is_empty() && parts.converts.is_empty();
+        let tagged = unread.iter().filter(|id| self.has_tag(**id) && !is_empty);
+        parts.unsaid.extend(tagged.map(|id| format!("what goes by {id}")));
         if is_empty && parts.unsaid.is_empty() {
             parts.unsaid.extend(unread.iter().map(|id| format!("what goes by {id}")));
         }
@@ -498,6 +500,10 @@ impl<'a> Maker<'a> {
         let passives = pairs(self.of.passives).filter(|(_, row)| gives(row)).map(|(_, row)| is_unheard_of(row));
         let all: Vec<bool> = rows.chain(passives).collect();
         !all.is_empty() && all.into_iter().all(|is| is)
+    }
+    // A tag of its own is there for something to read, in the data or not.
+    fn has_tag(&self, id: i64) -> bool {
+        pairs(self.of.tags).any(|(_, of)| ids(&of["buffs"]).iter().any(|(row, _)| *row == id))
     }
     // Whether a row does nothing, and nothing else goes by it.
     fn is_idle(&self, id: i64) -> bool {
@@ -1090,7 +1096,8 @@ impl<'a> Maker<'a> {
         for (given, n) in ids(&row["gives"]) {
             let of = &self.of.buffs[given.to_string()];
             self.seen.insert(given);
-            if self.is_idle(given) && !(of["seconds"].is_null() && of["stacks"].is_null()) {
+            let is_state = self.has_tag(given) || !of["seconds"].is_null() || !of["stacks"].is_null();
+            if self.is_idle(given) && is_state {
                 self.unread.insert(given);
             }
             if let Some(status) = status(given) {
