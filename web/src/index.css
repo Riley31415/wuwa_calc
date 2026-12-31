@@ -310,22 +310,17 @@ body:has(> .topnav) { --navh: 76px; }
 @keyframes sitemenu-in { from { opacity: 0; translate: 0 -14px; } }
 @keyframes sitemenu-dim { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sitemenu[open], .sitemenu[open]::backdrop { animation: none; } }
-.sitemenu-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 10px 6px 18px;
-  background: var(--surface);
-}
+/* takes no room: the × stays at the corner, beside the first heading */
+.sitemenu-head { position: sticky; top: 0; z-index: 1; height: 0; }
 .sitemenu-close {
+  position: absolute;
+  top: 7px;
+  right: 8px;
   width: 36px;
   height: 36px;
   padding: 0;
   border: 0;
-  background: none;
+  background: var(--surface);
   color: var(--text-dim);
   font-size: 26px;
   line-height: 1;
@@ -341,11 +336,11 @@ body:has(> .topnav) { --navh: 76px; }
   color: var(--text-soft);
   font: inherit;
 }
-.sitemenu h3:first-child { margin-top: 4px; }
+.sitemenu h3:first-child { margin: 15px 32px 12px 0; }
 .sitemenu h3::after, .tcopt-name::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .sitemenu p { margin: 0 0 6px; }
 .setting { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.setting label { min-width: 9.5em; font-size: 15px; cursor: pointer; }
+.setting > span { min-width: 9.5em; font-size: 15px; }
 .sitemenu p.disclaimer { margin: 16px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-dim); text-align: center; }
 .kofi { display: inline-block; min-height: 26px; margin-left: 4px; vertical-align: middle; }
 /* over the widget's own styles, most of them `!important` */

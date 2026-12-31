@@ -14,15 +14,16 @@ const face = (cls: string, dir: string): string =>
 
 const link = (text: string, href: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 const setting = (id: string, label: string, icons: string): string =>
-  `<div class="setting"><label for="${id}">${label}</label>`
-  + `<button id="${id}" class="${id.toLowerCase()}" type="button" role="switch"><span class="knob"></span>${icons}`
+  `<div class="setting"><span id="${id}Name">${label}</span>`
+  + `<button id="${id}" class="${id.toLowerCase()}" type="button" role="switch" aria-labelledby="${id}Name">`
+  + `<span class="knob"></span>${icons}`
   + `</button></div>`;
 const section = (title: string, lines: string[]): string =>
   `<h3>${title}</h3>${lines.map((l) => (l.startsWith("<div") ? l : `<p>${l}</p>`)).join("")}`;
 
 const BODY = section("SETTINGS", [
-  setting("peebToggle", "Peeb icons", face("peeb", "peebs") + face("real", "resonators/80")),
-  setting("bannerToggle", "Animated background", STILL + MOVING),
+  setting("peebToggle", "Resonator Icons", face("peeb", "peebs") + face("real", "resonators/80")),
+  setting("bannerToggle", "Animated Background", STILL + MOVING),
 ]) + section("DEVELOPMENT", [
   "Found a bug or have a suggestion?",
   `${link("Open an issue on GitHub", "https://github.com/Riley31415/wuwa_calc/issues/new")} or ping `
@@ -52,7 +53,7 @@ export function wireSiteMenu(redrawIcons = (): void => {}, redrawBackground = ()
   const menu = document.createElement("dialog");
   menu.className = "sitemenu";
   menu.setAttribute("aria-label", "Settings and credits");
-  menu.innerHTML = `<div class="sitemenu-head"><span class="brand">Phrololab</span>`
+  menu.innerHTML = `<div class="sitemenu-head">`
     + `<button class="sitemenu-close" type="button" aria-label="Close">×</button></div>`
     + `<div class="sitemenu-body">${BODY}</div>`;
   document.body.append(menu);
