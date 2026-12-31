@@ -262,8 +262,7 @@ pub static LINGYANG: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::Skill, Sub::FlatAtk, Sub::Liberation])
     },
     rotations: |_| {
-        vec![rotation![
-            LION_AWAKENS,
+        let on = rotation![
             MECH_ABOMINATION,
             SENTRY_CONSTRUCT.commit(0).then(DODGE),
             LAMPYLUMEN_MYRIAD_1,
@@ -282,7 +281,8 @@ pub static LINGYANG: Loadout = Loadout {
             // FERAL_GYRATE2.insta(), MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034, // best is 9 skill in practice?
             STORMY_KICKS.insta(),
             FROSTY_MARKS,
-        ]]
+        ];
+        vec![[rotation![LION_AWAKENS], on.clone()].concat(), [rotation![LION_AWAKENS, BA1, ANCIENT_ARTS], on].concat()]
     },
     ..LOADOUT
 };
