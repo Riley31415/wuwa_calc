@@ -5,15 +5,16 @@
   uncommitted work. read committed content with `git show HEAD:<path>`
 - never start `tools/dev.py` or any other long-lived server (a Claude task dies with the session, a separate window pops
   up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
-- an agent's brief points to `docs/agents.md` for how to look the game up, measure a change and keep scratch, and
-  says only what that doc does not
+- an agent's brief says only what its definition (`.claude/agents/`) and this file do not: the goal, what is already
+  ruled out, the files it is about, what to hand back
+- what a change moves is measured with `python tools/solves.py`, `base` before it and `diff` after it. the top of a
+  tool says its commands
 - a scratch build (a cargo `--target-dir`, a copy of the engine, generated answers made outside the repo) is deleted as
   soon as it is no longer needed, not only at the end
 - never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically
   tell you to. a kit request, a check or a search is kit-side or scratch-side work; where it seems to need an engine
   change, say so and ask. significant engine changes must be optimized and benchmarked for speed.
 - avoid creating special cases unless I specifically tell you to. systems should be generalized and simple
-- no cycles of value imports (`npm run check`)
 - `.rs`: `rustfmt` clean; tests run in `engine/` with `cargo test --profile quick <part of a test's name>`
 - no images under `tools/`: the site's go in `assets/`, a tool's working ones in `web/dist/`
 - `data/` is written by the data export's `calc_export/calcdata/`, never by hand
@@ -30,9 +31,9 @@
 - what a comment used to record about a kit goes in `docs/`: its placeholder, predicted or unconfirmed numbers in
   `docs/kits.md` # gaps
 - how the game behaves is never a guess or a question for me: confirm it in the game's own code and data with
-  the data export (`docs/agents.md` says where it is; read its `CLAUDE.md` and README first), its `calc_export/look.py`
-  before any script of your own (`docs/agents.md`). where its docs and exports don't answer, dig deeper: the decompiled
-  C#, the assets, the native exe. do what the code does
+  the data export (the folder `DATA_EXPORT` names, else the one this repo sits in; read its `CLAUDE.md` and README
+  first), its `calc_export/look.py` before any script of your own, on the live client unless live lacks the data. where
+  its docs and exports don't answer, dig deeper: the decompiled C#, the assets, the native exe. do what the code does
 - never change a number to match a supporting source against the game
 - where a kit differs from the game's code or data, fix it to match without asking: as a step of its own, with what it
   moved measured and reported

@@ -164,7 +164,7 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 the data export's `calc_export/banners/setup.py` runs every step; each also runs on its own (its `docs/calc/banners.md`).
 
 1. the set exported by the data export (its README), and `python tools/dev.py` running with the data export found
-   (`docs/agents.md` # looking the game up): the fit and frame steps drive the shipped player through it
+   (`CLAUDE.md` says where it is looked for): the fit and frame steps drive the shipped player through it
 2. `python -X utf8 -I calc_export/banners/setup.py all <id>:<folder>`: banner, set, shrink, fit, frame
 3. add what it prints to `web/src/ui/banners.ts`: the id to `BANNER_ART`, `[id, [x, y, w, a]]` to
    `ANIMATED_ART`. A set needs its banner: with none there is no plate, and it isn't listed. A banner with no set

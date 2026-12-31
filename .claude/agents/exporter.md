@@ -5,11 +5,13 @@ model: opus
 effort: medium
 ---
 You extend what the data export writes into `data/`, for one task given by a brief. `CLAUDE.md` holds for you: read it
-if it is not before you, then `docs/agents.md` and the `docs/extract/` doc of the data you touch, and in the data
-export its own `CLAUDE.md`, README and `docs/calc/`.
+if it is not before you, then the `docs/extract/` doc of the data you touch, and in the data export its own
+`CLAUDE.md`, README and `docs/calc/`.
 
 - A reader, never a list by hand: a new kit comes out by running the tool. What it cannot match is written as unread,
   and a check command lists what is open, on live and on beta.
+- Look the game up with the export's `calc_export/look.py <resonator> <what>` before any script of your own: several
+  look-ups in one call, a `,` between them, narrowed by its own options and not by a pipe.
 - Build the export into a folder of your own (`-o bin_<task>`) and write only to a private copy of this repository
   (temp folder, named for the task). Keep to the writer you extend.
 - A new field goes into `engine/build/fields.rs`. Docs on both sides.

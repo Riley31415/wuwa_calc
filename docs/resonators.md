@@ -353,7 +353,7 @@ settle yet: where one disagrees with the game, the game wins. what only a suppor
 (`docs/kits.md` # where the game's code and its text differ)
 
 ## the game (the data export)
-`docs/agents.md` # looking the game up says where it is: read its `CLAUDE.md`, README and `docs/` first. under
+`CLAUDE.md` says where it is: read its `CLAUDE.md`, README and `docs/` first. under
 `export/out/<build>/`:
 - `combat/frames/<slug>.json`: every skill's plays, with hits, priority, windows, blocks, gates and effects.
   `data/actions/` is written from it (# generated frames)

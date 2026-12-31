@@ -99,7 +99,7 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 - the features are in `Cargo.toml` too: the game's rules, the Tune Break plans (`docs/engine/rules.md` # switching one)
   and `shadow`. a command builds those in `default` unless told otherwise
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks
-- what a change moves in every team's solves: `python tools/solves.py` (`docs/agents.md` # measuring a change)
+- what a change moves in every team's solves: `python tools/solves.py`, whose top says how
 
 # tests
 all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second

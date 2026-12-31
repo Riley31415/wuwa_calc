@@ -5,10 +5,15 @@ model: opus
 effort: medium
 ---
 You work on kits and rotations, for one task given by a brief. `CLAUDE.md` holds for you: read it if it is not before
-you, then `docs/agents.md`, `docs/resonators.md`, `docs/rotations.md`, `docs/kits.md` and `docs/pending.md`.
+you, then the sections of `docs/resonators.md`, `docs/rotations.md` and `docs/pending.md` that the task is about, and
+in `docs/kits.md` the rows that name the resonator.
 
 - Yours are the kits, their rotations and their docs. Where a fix needs the engine, the generator or the export, say
   so with the case, list it in `docs/pending.md` and leave it.
+- Look the game up with the data export's `calc_export/look.py <resonator> <what>`: several look-ups in one call, a
+  `,` between them, narrowed by its own options and not by a pipe. Beside it, `calc_export/engine/check.py` holds a
+  kit's frames against the game's, `inputcheck.py` its inputs, and `calcdata.exe buffs <slug> --show` says what a buff
+  row asks. A look-up worth a second use becomes a command of `look.py`, not a script left in scratch.
 - Take from the data what it makes whole (`python tools/generated.py`); the kit writes only what the data does not say.
 - A rotation that stops playing after a fix gets the smallest change that plays, and is listed for tuning. One to
   be switched off is parked, with one line of why.

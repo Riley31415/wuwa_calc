@@ -48,7 +48,6 @@ not public; `docs/` names its tools and docs by their path in it (`calc_export/`
 | [extract/inputs.md](docs/extract/inputs.md) | reading `data/inputs/` or `tags/`, or asking how the game takes a press |
 | [extract/names.md](docs/extract/names.md) | reading `data/names/`, or asking what a note or a handle says |
 | [extract/gear.md](docs/extract/gear.md) | reading `data/gear/`, `buffs/`, `passives/` or `nodes/` |
-| [agents.md](docs/agents.md) | briefing an agent or working as one: looking the game up, measuring what a change moves, scratch and load |
 | [pending.md](docs/pending.md) | picking up the move to data-made kits: what is done but not merged, what is next, what is open |
 
 ## License

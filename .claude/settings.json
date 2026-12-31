@@ -22,7 +22,7 @@
               "-c",
               "import os,sys;f=os.path.expanduser('~/.claude/hooks/'+sys.argv.pop(1));os.path.isfile(f) and exec(compile(open(f,encoding='utf-8').read(),f,'exec'))",
               "brief.py",
-              "Rules of this project for every agent. Before you start, read `docs/agents.md` in full and keep to it: how to look the game up, measure a change and keep scratch."
+              "Rules of this project for every agent: `CLAUDE.md` holds for you as for the main chat. Look the game up with the data export's `calc_export/look.py` and measure a change with `python tools/solves.py`: the top of each says how."
             ],
             "timeout": 10
           }

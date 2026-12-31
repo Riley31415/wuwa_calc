@@ -22,7 +22,9 @@ before has, so `--states` is for `base`. `casts` leaves out a cast that is as fa
 before it; --top N: its lines too (default 40). --features and --no-default-features are cargo's, for `base` and `diff`, each side
 built with its own (docs/engine/rules.md). It works on the repo it is in, so a copy of the repo measures itself;
 everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
-the tree can be edited once `diff` is done. The tree itself is built in engine/target."""
+the tree can be edited once `diff` is done. The tree itself is built in engine/target. `--states all` is for a change that
+only a cost with a main DPS reaches (a sequence or a refinement one member alone has, how a cost is shared out), or s0r0.
+Its two CPU times alone are no claim about speed: that is measured as docs/engine/speed.md says."""
 import argparse
 import contextlib
 import ctypes

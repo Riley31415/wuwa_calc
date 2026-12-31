@@ -31,7 +31,7 @@ port ends.
   cost. about ten seconds from save to page, the first build longer
 - the solves it serves are those of the last precompute; without one the pages solve their teams themselves
 - the banner test page (`tools/banners/animtest.html`) can show a set's full-size textures where the server finds the data export
-  (`docs/agents.md` # looking the game up). without it the server says so as it starts, and all else is the same
+  (`CLAUDE.md` says where it is looked for). without it the server says so as it starts, and all else is the same
 - the pages have to be served, not opened off disk: browsers block module imports on `file://`
 - use `127.0.0.1` rather than `localhost`: the server binds IPv4 only, and on Windows `localhost` tries IPv6 first and
   stalls on every connection
