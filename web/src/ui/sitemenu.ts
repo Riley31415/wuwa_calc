@@ -1,40 +1,34 @@
 import { wireBannerToggle } from "./banners.js";
 import { wirePeebToggle } from "./portraits.js";
-import { wireThemeToggle } from "./theme.js";
 
 const svg = (cls: string, paths: string): string =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">`
   + `${paths.split("|").map((d) => `<path d="${d}"/>`).join("")}</svg>`;
-const SUN = svg("sun", "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0|M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41"
-  + "M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41");
-const MOON = svg("moon", "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z");
-const WAVE = svg("wave", [6, 12, 18].map((y) =>
-  `M2 ${y}c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1`).join("|"));
-const BEACH = svg("beach", "M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"
-  + "|M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"
-  + "|M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35"
-  + "|M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14");
+const STILL = svg("still", "M2 2l20 20|M10.41 10.41a2 2 0 1 1-2.83-2.83|M13.5 13.5L6 21|M18 12l3 3"
+  + "|M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59|M21 15V5a2 2 0 0 0-2-2H9");
+const MOVING = svg("moving", "M15 15.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718"
+  + "l-4.997 2.997a1 1 0 0 1-1.517-.86z"
+  + "|M21 12.17V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6|M6 21l5-5|M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0");
 const face = (cls: string, dir: string): string =>
   `<img class="${cls}" src="./assets/webp/${dir}/1608.webp" alt="" width="24" height="24">`;
 
 const link = (text: string, href: string): string => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-const setting = (id: string, label: string, note: string, icons: string): string =>
-  `<div class="setting"><label for="${id}">${label}${note && ` <small>${note}</small>`}</label>`
+const setting = (id: string, label: string, icons: string): string =>
+  `<div class="setting"><label for="${id}">${label}</label>`
   + `<button id="${id}" class="${id.toLowerCase()}" type="button" role="switch"><span class="knob"></span>${icons}`
   + `</button></div>`;
 const section = (title: string, lines: string[]): string =>
   `<h3>${title}</h3>${lines.map((l) => (l.startsWith("<div") ? l : `<p>${l}</p>`)).join("")}`;
 
-const BODY = section("Settings", [
-  setting("peebToggle", "Peeb icons", "", face("peeb", "peebs") + face("real", "resonators/80")),
-  setting("bannerToggle", "Animated background", "on team pages", WAVE + BEACH),
-  setting("themeToggle", "Light mode", "", SUN + MOON),
-]) + section("Development", [
+const BODY = section("SETTINGS", [
+  setting("peebToggle", "Peeb icons", face("peeb", "peebs") + face("real", "resonators/80")),
+  setting("bannerToggle", "Animated background", STILL + MOVING),
+]) + section("DEVELOPMENT", [
   "Found a bug or have a suggestion?",
   `${link("Open an issue on GitHub", "https://github.com/Riley31415/wuwa_calc/issues/new")} or ping `
     + `<b>@rileyy._.</b> on ` + link("Discord", "https://discord.gg/fracturedshores"),
   `Enjoy the site? <span class="kofi"></span>`,
-]) + section("Credits", [
+]) + section("CREDITS", [
   `Most peeb icons by ${link("@yumetheyumyum", "https://carrotbang.carrd.co/")}`,
   "Christmas Lupa icon by ChemX32",
   `Frame data via ${link("wuwalab.com", "https://wuwalab.com/")} and `
@@ -75,7 +69,6 @@ export function wireSiteMenu(redrawIcons = (): void => {}, redrawBackground = ()
     kofi.classList.add("asked");
     loadKofi(kofi);
   });
-  wireThemeToggle();
   wirePeebToggle(redrawIcons);
   wireBannerToggle(redrawBackground);
 }

@@ -25,13 +25,17 @@ export function fitSide(): void {
   main.style.paddingLeft = "";
   side.style.width = "";
   side.style.marginInline = "";
+  side.style.height = "";
+  // room for the column's own scrollbar, only where it has one
+  layout.style.removeProperty("--sidebar");
+  if (side.scrollHeight > side.clientHeight) layout.style.setProperty("--sidebar", "var(--sb, 17px)");
   const row = getComputedStyle(layout).flexDirection === "row";
-  const nav = document.querySelector<HTMLElement>(".topnav"), box = side.querySelector<HTMLElement>(".tcopt");
-  if (row && nav && box) {
-    const edge = parseFloat(getComputedStyle(nav).paddingRight), gutter = main.offsetWidth - main.clientWidth;
-    const shift = document.documentElement.clientWidth - edge - gutter - rect(box).right;
+  const button = document.getElementById("siteMenu"), nav = button?.parentElement;
+  const box = side.querySelector<HTMLElement>(".tcopt");
+  if (row && button && nav && box) {
+    const shift = rect(button).right - rect(box).right;
     main.style.paddingRight = `${Math.max(0, parseFloat(getComputedStyle(main).paddingRight) - shift)}px`;
-    main.style.paddingLeft = `${edge}px`;
+    main.style.paddingLeft = getComputedStyle(nav).paddingLeft;
   }
   // Not scrollWidth, which would include the aside's own width
   const table = parseFloat(getComputedStyle(head!.parentElement!).minWidth) || rect(last).right - rect(first).left;
