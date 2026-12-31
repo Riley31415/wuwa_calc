@@ -279,11 +279,11 @@ pub static ZANI: Loadout = Loadout {
                     STANDARD_DEFENSE_PROTOCOL,
                     BA3_FOLLOW_UP,
                     RESTLESS_WATCH_SKILL,
-                    REKINDLE
+                    CAPITANEUS
                 ],
-                first.clone(),
-                vec![slashes.clone(); more].concat(),
-                rotation![THE_LAST_STAND, CAPITANEUS, BEACON_FOR_THE_FUTURE],
+                rotation![REKINDLE],
+                vec![slashes.clone(); more + 1].concat(),
+                rotation![THE_LAST_STAND, DODGE, STANDARD_DEFENSE_PROTOCOL, BEACON_FOR_THE_FUTURE],
             ]
             .concat(),
             [
