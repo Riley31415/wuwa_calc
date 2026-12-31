@@ -12,6 +12,7 @@ use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, keep};
 use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
+use crate::resonators::shared::{PLAYS_ANOTHER, WHILE_IT_PLAYS};
 use crate::solve::loadout::{LOADOUT, Loadout, five, mixed};
 use crate::weapons::pistol::SKULL_THRASHER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
@@ -66,11 +67,16 @@ static ITS_BIG_BOOMIN_TIME: Action = Action {
 };
 // The next press is let in before the loop it hands on to.
 const COME_N_GET_ME_LANDS: Play = play(M1308, "1308021 AM_Skill01_Start01");
+// What a Basic in the air comes to on the way down from drawing Huntress: Comin' in Hot!, not the Plunge.
+static DRAWS_HUNTRESS: Effect =
+    Effect { rows: rows(&[tag(1369328943)]), duration: WHILE_IT_PLAYS, lost_at_cast: PLAYS_ANOTHER, ..BUFF };
+const DRAWS: &[Change] = &[Change { gives: &[own(&DRAWS_HUNTRESS)], ..CHANGE }];
 static COME_N_GET_ME: Action = Action {
     plays: &[COME_N_GET_ME_LANDS],
     end_position: Grounded,
     shared_cooldown: Some(&SKILL_COOLDOWN),
     bullets: &[changes_gun(40, TO_HUNTRESS)],
+    effect: Effect { at_cast: DRAWS, ..BUFF },
     ..presses::COME_N_GET_ME
 };
 
@@ -198,14 +204,14 @@ const HEY_LANDS: Play = play(M1308, "1308501 AM_QTE_M_Start01");
 static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
     plays: &[HEY_LANDS],
     bullets: &[changes_gun(32, TO_HUNTRESS)],
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
+    effect: Effect { at_cast: DRAWS, on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..presses::HEY_LEADHEAD_COME_N_GET_ME
 };
 static COMIN_IN_HOT_HUNTRESS: Action = Action {
     name: named("Comin' in Hot!: Huntress"),
     plays: &[play(M1308, "1308412 AM_Dash_B_S_qte")],
     after: &[&COME_N_GET_ME, &HEY_LEADHEAD_COME_N_GET_ME],
-    cast_position: Grounded,
+    cast_position: Midair,
     input_priority: 1,
     holds: &[&HUNTRESS],
     ..REBECCA_ACTION
@@ -624,9 +630,9 @@ pub static REBECCA: Loadout = Loadout {
         let second = rotation![
             YO_ITS_BIG_BOOMIN_TIME.wait_for(hot_hand),
             HEY_LEADHEAD_COME_N_GET_ME.commit(0),
-            HUNTRESS_PLUNGE,
             ITS_BIG_BOOMIN_TIME.commit(0).then(DODGE),
             BA2,
+            BA3,
         ];
         vec![[first, finish.clone(), second, finish].concat()]
     },

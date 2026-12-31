@@ -65,13 +65,15 @@ const READIES_STARFLASH: Effect = Effect {
 static WIND_UP: Effect = Effect {
     rows: rows(&[tag(691571478)]),
     duration: Duration::By(|f, _| {
-        let lasts: [(&[&'static Action], i32); 6] = [
-            (&[&BA1], 24),
+        let lasts: [(&[&'static Action], i32); 8] = [
+            (&[&BA1], 26),
             (&[&CHAMUELS_STAR1], 22),
-            (&[&BA2, &CHAMUELS_STAR2], 32),
-            (&[&BA3, &CHAMUELS_STAR3, &DC, &CHAMUELS_STAR_DC], 40),
-            (&[&HA], 60),
-            (&[&PLUNGE], 39 + 65),
+            (&[&BA2], 33),
+            (&[&CHAMUELS_STAR2], 32),
+            (&[&BA3, &DC], 41),
+            (&[&CHAMUELS_STAR3, &CHAMUELS_STAR_DC], 40),
+            (&[&HA], 61),
+            (&[&PLUNGE], 114),
         ];
         Time::frames(lasts.iter().find(|(of, _)| f.runs_any(of)).map_or(0, |of| of.1))
     }),

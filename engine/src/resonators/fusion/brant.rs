@@ -6,6 +6,7 @@ use crate::echoes::rinascita::{DRAGON_OF_DIRGE, DRAGON_OF_DIRGE_MAINSLOT, TIDEBR
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::matrix_stats;
+use crate::resonators::shared::PLAYS_ANOTHER;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::{BLOODPACTS_PLEDGE_R5, EMERALD_OF_GENESIS, LASER_SHEARER};
@@ -17,7 +18,7 @@ presses!(
     skill(1206020): never,
     skill(1206030): never,
     skill(1206040): never,
-    tag(236499830): never,
+    tag(236499830): own,
     tag(500701717): never,
     tag(1820175576): never,
     tag(-1160803615): never,
@@ -84,8 +85,11 @@ static RETURNED_FROM_ASHES: Action = Action {
     ..presses::RETURNED_FROM_ASHES
 };
 
-const MIDAIR_ATTACK: Action = Action { cast_position: Midair, ..BASIC_ATTACK };
-const FLIP: Action = Action { input_priority: 0, ..MIDAIR_ATTACK };
+// A grapple is refused through the start of the first flip; the later ones shut nothing past their windows.
+static FLIPPING: Effect =
+    Effect { rows: rows(&[tag(-1374457142)]), duration: Duration::Frames(35), lost_at_cast: PLAYS_ANOTHER, ..BUFF };
+const MIDAIR_ATTACK: Action = Action { cast_position: Midair, lacks: &[&FLIPPING], ..BASIC_ATTACK };
+const FLIP: Action = Action { input_priority: 0, lacks: &[], ..MIDAIR_ATTACK };
 static MA1: Action = Action {
     name: named("Captain's Rhapsody").stage(1),
     plays: &[play(M1206, "1206010 AM_SwAttack01_Pre_Sec01 midair"), play(M1206, "1206010 AM_SwAttack01_Pre_Sec02")],
@@ -120,6 +124,7 @@ static MA1_FLIP: Action = Action {
     input: Input::Auto,
     plays: &[play(M1206, "1206010 AM_SwAttack01_F").alone()],
     after: &[&MA1, &MA1_CHARGED_ATTACK],
+    effect: Effect { at_cast: &[Change { gives: &[own(&FLIPPING)], ..CHANGE }], ..BUFF },
     ..FLIP
 };
 static MA2: Action = Action {

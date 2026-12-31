@@ -263,6 +263,7 @@ an Outro has none: its tag lands once the character has left
 | a permanent row that asks for a damage id or a type | no buff: `stats` and `when` on the piece |
 | used up by the next X, or removed as X starts | on the buff: `lost_at_cast` X. for one stack, or with something given for it, a `Change` on the buff that takes its own |
 | a tag a montage holds on some of its frames, which shuts another press | an effect given at that press's cast, `rows` the `tag`, `duration` those frames; the shut press `lacks` it. `lost_at_cast` names what stops the montage (`Trigger::If`: a dodge, a Skill, the Tune Break): a `Not` of her presses would take a proc, an Echo or a queued play for one |
+| a tag a montage puts on at a later frame, which opens another press | an effect with the tag's row and its frames, given by a `notify` bullet (`resonators/shared.rs`) where the press was `NOT_CUT`; the opened press `holds` it, and `presses!` joins the tag as `own` |
 | one state for another, or what a bullet's row removes | one `Change` that `takes` and `gives` |
 | goes with another buff; is removed off the field | `lost_with_it` on the other; `lost_on_swap` |
 | works only on field, off it, in a form or out of one (an ongoing tag, `BuffAction` 5 to 8 and 13 to 16) | nothing: `.buff(id)` has it. for an effect that writes the rest itself `sleeps: B1105.sleeps(id)`, for a part of one `when: B1105.works(id)` (`docs/engine/fight.md` # asleep) |

@@ -24,6 +24,9 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   Nightfall stays unlocked (buffs 1507002003 and 1507002011 last until it is cast, the kit has it through the chain and a dodge alone)
 
 - the chains of Mornye, Suisui (S3 on) and Verina for a swap-in in mid-air, behind Camellya, are the first that work and not searched for the best
+- rotations to tune, which now wait for a window the game makes them wait for: Anna's own damage ones (Finale and Overture are pressed once
+  their tag is on, where a tap at once gives the next Waltz), every Rebecca (no Plunge out of Hey, Leadhead, so Basic 3 fills the Fervor of
+  the later visits), Zhezhi's Creation's Zenith and Xuanling's opening switch
 - still by hand though the data has part of it: Brant's mid-air chain, whose flips the kit has on no input, and Verina's ground
   Starflowers, which no input gives here
 - a resolver that picks one press by a state can be the first press with the others in its `ways` (Sigrika's runes, Aemeath's Duet, Phoebe's
@@ -35,7 +38,8 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 ## The generator's (engine/build/)
 what the movers' reports list and is not fixed. in brackets the report and its number
 - a tag that starts or ends while the window is open is judged as the window opens (k1 8, k3 k): Anna's Waltz, Lupa, both Rovers and Changli
-  have such plays. a press that comes only from some frame of another on has no word in the engine
+  have such plays. a press that comes only from some frame of another on is the kit's to say, the tag joined as `own` ([resonators.md](resonators.md)):
+  as an effect with the tag's row it parts every press that asks the tag into ways
 - a handle that says less than the name in the kit, or is for another press: the exporter's names (k1 10, k2 7, k4 13)
 - Sigrika's Skill gives nothing at full confidence unless Learn My True Name is on its cooldown (tag 1896584801), and its release then gives
   Boomy Boom: the kit has the tag as `never`, and no bar the generator can tie her second gauge to
@@ -63,9 +67,15 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a press given only on a button's release is not made: Chisa's Hanging Finality 1508003, Zani's Breakthrough (k6 d)
 - a form with `inherits` loses the note the kit names it by (Chisa's held Blitzes; k6 e)
 - a held Basic in the air whose play the ability picks is not made (Galbrena, `1208008 AM_AirAttack_Loop1`; k6 f)
-- a join can't say "not this state" (Chisa, tag 1812379303; k6 g)
+- a join can't say "not this state" (Chisa, tag 1812379303; k6 g). so Iuno's Fullness Beyond Wax and Wane 1410205 is asked by its Concerto
+  alone: buff 1410100013, which holds the tag it asks, sleeps under the one the press gives (1410100014), as her kit has it
+- a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
-- an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs`; k6 k)
+- an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs` and `tables.rs`; k6 k)
+- the button tables know no buff that another's early end gives (`cutShort` of `buffs/`): Brant's third grapple 1206030, open again after a dodge
+  in the air cuts 1206010002, is missing from them. the kit has it
+- they follow a tag through the montages a kit's press names alone: Brant's second grapple is written from its second section, so what the first
+  clears as it starts (12060080019) stays up in them, and the first grapple out of To the Horizon reads as the second
 - a play that goes on into another after its own `chainFrame` gets the other's (Rebecca's 1308021 and 1308501; k6 l)
 - a tag that only a buff nothing gives has is left to say, and `own` answers it (Qingxiao's 14130052 to 14130054; k6 m)
 - the next stage behind a skill is found by the `rows` of an effect alone, not by a `skill(..)` join (Carlotta's Chromatic Splendor; k7 a)
@@ -81,6 +91,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   has no word for, and of `actions/` `launches`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
 - what an ability gives by a buff's stacks alone is exported as at none (Luuk's midair Basic, `GA_Weapon01_Attack02`)
+- a buff that takes itself off by a tag (effect 43, `RemoveSelfByTag`) is exported by its end on landing alone: Luuk's count of mid-air Basics
+  (1510001018) outlives his Forte Skills in `buffs/`, and the button tables then ask for Gavel of Earthshaker's stage where the kit starts again
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried
