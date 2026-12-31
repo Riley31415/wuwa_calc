@@ -147,11 +147,10 @@ body {
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--border);
-  transition: left .18s ease-out, transform .18s ease-out, background .18s;
+  transition: transform .18s ease-out;
 }
 :is(body:not(.nobanners) .bannertoggle, :root:not(.light) .themetoggle, body:not(.peebs) .peebtoggle) .knob {
-  left: calc(100% - 3px);
-  transform: translateX(-100%);
+  transform: translateX(33px);
 }
 :is(.pagetoggle, .menubutton, .bannertoggle, .themetoggle) svg {
   width: 20px;
@@ -247,8 +246,8 @@ body:has(> .topnav) { --navh: 76px; }
   .pagetoggle a[aria-label="Tier List"] { view-transition-name: pagetier; }
   .pagetoggle a[aria-label="Account"] { view-transition-name: pageaccount; }
   .pagetoggle a[aria-label="Insights"] { view-transition-name: pageinsights; }
-  ::view-transition-old(root) { display: none; }
-  ::view-transition-new(root) { animation: none; }
+  /* the page stays live: a picture of it lands between pixels at 120% zoom, and all of it shivers */
+  :root { view-transition-name: none; }
   ::view-transition-group(*) { animation-duration: .25s; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
   ::view-transition-group(pagetoggle), ::view-transition-group(pageknob) { box-sizing: border-box; border-radius: 999px; }
   ::view-transition-group(pagetoggle) { border: 1px solid var(--border); background: var(--surface); }
