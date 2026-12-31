@@ -112,8 +112,9 @@ pub struct Layers {
     payers: usize,
     line: Option<Box<Row>>,
     // While the fight's own effects are asked what they would do with some of them in it: those, and the ones they looked at.
+    pub(super) is_asking: bool,
     pub(super) with: Vec<usize>,
-    pub(super) asked: Option<RefCell<Vec<usize>>>,
+    pub(super) asked: RefCell<Vec<usize>>,
     // What each hit was paid, a layer and a place in its `paid` each.
     pub hits: Vec<(usize, usize)>,
 }
@@ -193,11 +194,22 @@ impl Layers {
     }
     // Where in `Layers::hits` what they paid this one is.
     pub(super) fn land(&mut self) -> Range<usize> {
-        self.note_paying();
         let from = self.hits.len();
+        if self.paid.is_empty() && self.payers == 0 {
+            return from..from;
+        }
+        self.note_paying();
         self.hits.extend(self.paid.iter().map(|kept| (kept.layer, kept.at)));
         self.hits[from..].sort_unstable();
         from..self.hits.len()
+    }
+    #[cold]
+    fn looked_at(&mut self) -> Vec<usize> {
+        let mut asked = self.asked.take();
+        asked.retain(|&l| !self.is_out(l));
+        asked.sort_unstable();
+        asked.dedup();
+        asked
     }
     // Whether the fight would have gone another way with it: nothing more it does counts.
     pub fn is_out(&self, layer: usize) -> bool {
@@ -397,14 +409,18 @@ impl Fight {
     }
     // What the fight's own effects answer with these layers in them, and the others they looked at.
     fn asked_with<T>(&mut self, with: &[usize], ask: impl FnOnce(&Fight) -> T) -> (T, Vec<usize>) {
-        self.layers.with.clear();
         self.layers.with.extend(with);
-        self.layers.asked = Some(RefCell::default());
+        let (answer, mut asked) = self.asked(ask);
+        self.layers.with.clear();
+        asked.retain(|l| !with.contains(l));
+        (answer, asked)
+    }
+    // The same with none of them. Hardly any question looks at one.
+    fn asked<T>(&mut self, ask: impl FnOnce(&Fight) -> T) -> (T, Vec<usize>) {
+        self.layers.is_asking = true;
         let answer = ask(self);
-        let mut asked = self.layers.asked.take().map(RefCell::into_inner).unwrap_or_default();
-        asked.retain(|&l| !self.layers.is_out(l) && !with.contains(&l));
-        asked.sort_unstable();
-        asked.dedup();
+        self.layers.is_asking = false;
+        let asked = if self.layers.asked.get_mut().is_empty() { Vec::new() } else { self.layers.looked_at() };
         (answer, asked)
     }
     // Any two layers it `asked` of have to come to what each does alone, as `sum` puts them on top of `plain`: three or
@@ -442,7 +458,7 @@ impl Fight {
         if self.layer != FIGHT {
             return (when.met(self), Vec::new());
         }
-        let (plain, asked) = self.asked_with(&[], |f| when.met(f));
+        let (plain, asked) = self.asked(|f| when.met(f));
         if asked.is_empty() {
             return (plain, asked);
         }
@@ -457,7 +473,7 @@ impl Fight {
     // What the running effect of the fight pays the running hit, and what it would on top with each layer.
     pub(super) fn pay_fight(&mut self, row: &mut Row) {
         let (effect, word) = (self.effect, self.word);
-        let ((), asked) = self.asked_with(&[], |f| effect.pay(f, row));
+        let ((), asked) = self.asked(|f| effect.pay(f, row));
         if asked.is_empty() {
             return;
         }
@@ -468,7 +484,7 @@ impl Fight {
             lines.sort_by(in_order);
             lines
         };
-        let plain = self.asked_with(&[], lines).0;
+        let plain = self.asked(lines).0;
         let sum = |a: &Vec<StatLine>, b: &Vec<StatLine>| {
             let (own, more) = (past(&plain, a)?, past(&plain, b)?);
             let mut all = [plain.clone(), own, more].concat();
@@ -494,7 +510,7 @@ impl Fight {
     }
     // How many times over the fight's own turns a stat into another, and for each layer that alone has it do so.
     pub(super) fn converts_fight(&mut self, convert: &'static Convert) -> f64 {
-        let (plain, asked) = self.asked_with(&[], |f| f.convert_stacks(convert));
+        let (plain, asked) = self.asked(|f| f.convert_stacks(convert));
         if asked.is_empty() {
             return plain;
         }

@@ -240,13 +240,13 @@ impl Fight {
     }
     // The soonest anything held ticks.
     pub(super) fn ticks_in(&mut self) -> i32 {
-        let is_uneven = self.pools.iter().any(|pool| pool.phases() & phase::UNEVEN != 0);
-        let mut least = if is_uneven { self.next_expiry - self.clock.game } else { NEVER };
+        let (mut least, mut phases) = (NEVER, 0);
         let who = self.who;
         for on in 0..self.pools.len() {
             if !self.pools[on].ticking() {
                 continue;
             }
+            phases |= self.pools[on].phases();
             if let Some(at) = self.pools[on].known_tick() {
                 least = least.min(at - self.clock.game);
                 continue;
@@ -265,6 +265,6 @@ impl Fight {
             least = least.min(soonest);
         }
         (self.who, self.layer) = (who, FIGHT);
-        least
+        if phases & phase::UNEVEN != 0 { least.min(self.next_expiry - self.clock.game) } else { least }
     }
 }

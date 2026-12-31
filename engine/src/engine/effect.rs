@@ -680,14 +680,19 @@ impl Held {
     }
 }
 
+#[derive(Clone, Copy, Default)]
+struct Place {
+    // Position in `held` plus one; 0 where the fight itself doesn't hold it.
+    at: u16,
+    // How many other layers do.
+    beside: u16,
+}
 // What one member, the team or the enemy holds, in the order it was put up.
 #[derive(Clone, Default)]
 pub struct Pool {
     held: Vec<Held>,
-    // Position in `held` plus one, by the effect's index; 0 where the fight itself doesn't hold it.
-    at: Vec<u16>,
-    // How many other layers do.
-    beside: Vec<u16>,
+    // By the effect's index.
+    places: Vec<Place>,
     // Every phase something held runs in.
     phases: u32,
     puts: u32,
@@ -695,7 +700,7 @@ pub struct Pool {
     steady_changes: u32,
     known_tick: Option<i32>,
 }
-keeps_room!(Pool: held, at, beside);
+keeps_room!(Pool: held, places);
 impl Pool {
     pub(super) fn constant_as_of(&self) -> u32 {
         self.constant_changes
@@ -728,9 +733,19 @@ impl Pool {
     pub(super) fn set_clock(&mut self, at: usize, Held { clock_from, ticks, .. }: Held) {
         (self.held[at].clock_from, self.held[at].ticks) = (clock_from, ticks);
     }
+    #[inline]
+    fn place_of(&self, effect: E) -> Place {
+        self.places.get(effect.index()).copied().unwrap_or_default()
+    }
+    // The fight's own, and whether a layer holds it too.
+    #[inline]
+    pub(super) fn own(&self, effect: E) -> (Option<&Held>, bool) {
+        let Place { at, beside } = self.place_of(effect);
+        (self.held.get((at as usize).wrapping_sub(1)), beside > 0)
+    }
     fn place(&self, effect: E, layer: usize) -> Option<usize> {
         if layer == FIGHT {
-            return self.at.get(effect.index()).filter(|&&at| at > 0).map(|&at| at as usize - 1);
+            return (self.place_of(effect).at as usize).checked_sub(1);
         }
         let here = |h: &Held| h.layer == layer && std::ptr::eq(h.effect, effect);
         if self.is_beside(effect) { self.held.iter().position(here) } else { None }
@@ -749,19 +764,24 @@ impl Pool {
         self.place(effect, FIGHT).is_some()
     }
     pub fn is_beside(&self, effect: E) -> bool {
-        self.beside.get(effect.index()).is_some_and(|&n| n > 0)
+        self.place_of(effect).beside > 0
     }
     // The layers past the fight's own that hold it.
     pub fn beside(&self, effect: E) -> impl Iterator<Item = usize> {
         self.held.iter().filter(move |h| h.layer != FIGHT && std::ptr::eq(h.effect, effect)).map(|h| h.layer)
     }
-    // The first put up after the `nth` that runs in one of these phases.
-    pub fn next_in(&self, nth: u32, phases: u32) -> Option<Held> {
+    // The first put up after the `nth` that runs in one of these phases, and the place past it. `from`: the place past that
+    // `nth` when it was found, which only what was lost since has moved, and down.
+    pub fn next_in(&self, (nth, from): (u32, usize), phases: u32) -> Option<(Held, usize)> {
         if self.phases & phases == 0 {
             return None;
         }
-        let from = self.held.partition_point(|h| h.nth <= nth);
-        self.held[from..].iter().find(|h| h.phases & phases != 0).copied()
+        let mut from = from.min(self.held.len());
+        while from > 0 && self.held[from - 1].nth > nth {
+            from -= 1;
+        }
+        let at = from + self.held[from..].iter().position(|h| h.phases & phases != 0)?;
+        Some((self.held[at], at + 1))
     }
 
     // `expires`: none leaves its time as it was. Whether it is new here.
@@ -777,11 +797,14 @@ impl Pool {
         let known = self.place(effect, layer);
         let at = known.unwrap_or_else(|| {
             let k = effect.index();
-            let list = if layer == FIGHT { &mut self.at } else { &mut self.beside };
-            if k >= list.len() {
-                list.resize(k + 128, 0);
+            if k >= self.places.len() {
+                self.places.resize(k + 128, Place::default());
             }
-            list[k] = if layer == FIGHT { self.held.len() as u16 + 1 } else { list[k] + 1 };
+            if layer == FIGHT {
+                self.places[k].at = self.held.len() as u16 + 1;
+            } else {
+                self.places[k].beside += 1;
+            }
             self.puts += 1;
             let mut held = Held { nth: self.puts, layer, clock_from, ..Held::new(effect, stacks) };
             held.phases = held.awake();
@@ -842,14 +865,14 @@ impl Pool {
         let Some(at) = self.place(effect, layer) else { return };
         let k = effect.index();
         if layer == FIGHT {
-            self.at[k] = 0;
+            self.places[k].at = 0;
         } else {
-            self.beside[k] -= 1;
+            self.places[k].beside -= 1;
         }
         let gone = self.held.remove(at);
         self.changes(gone.phases);
         for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {
-            self.at[h.effect.index()] -= 1;
+            self.places[h.effect.index()].at -= 1;
         }
         self.sum_phases();
     }

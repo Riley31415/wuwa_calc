@@ -293,7 +293,13 @@ impl Fight {
         }
     }
     // What the running effect just paid, `by` another where it says so.
+    #[inline]
     pub(super) fn trace_lines(&mut self, row: &mut Row, by: Option<E>) {
+        if row.log.is_some() {
+            self.trace_logged(row, by);
+        }
+    }
+    fn trace_logged(&mut self, row: &mut Row, by: Option<E>) {
         let Some(log) = &mut row.log else { return };
         let own = self.source();
         let paid = log.drain(..).filter(|(_, line)| line.1 != 0.0).map(|(credit, line)| {

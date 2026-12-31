@@ -486,13 +486,16 @@ impl Fight {
     }
 
     fn seen(&self, on: usize, effect: E) -> Option<&Held> {
-        if self.pools[on].is_beside(effect) {
-            if let Some(asked) = &self.layers.asked {
-                asked.borrow_mut().extend(self.pools[on].beside(effect));
-                return self.pools[on].find_with(effect, &self.layers.with);
-            }
-            self.meet_holders(on, effect);
+        let (own, is_beside) = self.pools[on].own(effect);
+        if is_beside { self.seen_beside(on, effect) } else { own }
+    }
+    #[inline(never)]
+    fn seen_beside(&self, on: usize, effect: E) -> Option<&Held> {
+        if self.layers.is_asking {
+            self.layers.asked.borrow_mut().extend(self.pools[on].beside(effect));
+            return self.pools[on].find_with(effect, &self.layers.with);
         }
+        self.meet_holders(on, effect);
         self.pools[on].find(effect, self.layer)
     }
     // Whether the running hook may change it: what the fight itself holds, no effect beside it can.
@@ -733,7 +736,13 @@ impl Fight {
         self.remove_on(self.who, effect, n);
     }
 
+    #[inline]
     pub fn change(&mut self, changes: &[Change]) {
+        if !changes.is_empty() {
+            self.change_each(changes);
+        }
+    }
+    fn change_each(&mut self, changes: &[Change]) {
         for c in changes {
             let (here, beside) = self.layers_where(&c.when);
             if here {

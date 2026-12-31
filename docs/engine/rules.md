@@ -28,6 +28,8 @@ and S6R5 (2,661) and picked no other build:
   is a plain `if rules::STAMINA`, so both ways are compiled whichever is built, and a rule that is off leaves no code. its
   numbers (how long a cooldown is) stay constants beside what uses them. a `#[cfg(feature)]` is for what is only wanted in
   one build, as `shadow.rs` is: with one, the other way is not looked at until someone builds it
+- a feature holds for every team. what only some teams use is told as the fight goes: `docs/engine/speed.md` # a team pays
+  only for what it uses
 - the state of a rule stays in the fight either way (`Fight::stamina`, `Member::swap_ready_at`, `Member::fades`)
 - none of them asks for another, and any set may be built together. one that comes to is written so in `Cargo.toml`
   (`b = ["a"]`)

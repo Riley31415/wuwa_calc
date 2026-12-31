@@ -68,8 +68,9 @@ same buff, or one asks what the other put up, spent, gave or handed over (`seen`
 ## the fight's own effects
 Where one of the fight's own effects reads a node (`is_held`, a `Change`'s or a `Convert`'s `when`), it is asked again
 with that node in it, and what it does otherwise goes to the node's layer (`Fight::apart`).
-- `Fight::asked_with` asks with some layers taken as worn, and notes the others the answer looked at. every one of those
-  is then asked with by itself, and every two together
+- `Fight::asked` asks with none of them and notes the ones the answer looked at: 1 question in 1,000 looks at any, so this
+  one costs next to nothing when it doesn't. every one looked at is then asked with by itself, and every two together
+  (`Fight::asked_with`)
 - two that come to what each does alone go on side by side. otherwise they meet, and three or more looked at in one
   question always do
 - this is for what an effect pays (`pay_fight`), whether a `Change` happens (`layers_where`) and a `Convert`'s stacks

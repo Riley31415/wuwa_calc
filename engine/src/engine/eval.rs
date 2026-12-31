@@ -92,9 +92,9 @@ impl Fight {
         // A member's as the hooks before it leave them: one put up meanwhile runs too.
         for who in 0..self.team() {
             self.who = who;
-            let mut last = 0;
-            while let Some(h) = self.pools[who].next_in(last, at) {
-                last = h.nth;
+            let mut last = (0, 0);
+            while let Some((h, past)) = self.pools[who].next_in(last, at) {
+                last = (h.nth, past);
                 if !self.layers.is_out(h.layer) {
                     self.take_up(&h);
                     self.run_held(&h, at);
@@ -180,10 +180,13 @@ impl Fight {
         };
         self.trace_worn_lines(&mut row);
         let from = self.hooks.len();
-        self.hooks.push(Held { phases: phase::APPLY, ..Held::new(&self.press.action.effect, 1) });
+        let own = phase::APPLY | self.press.phases & phase::CONVERT;
+        self.hooks.push(Held { phases: own, ..Held::new(&self.press.action.effect, 1) });
         self.collect(&self.reached(), pays | phase::CONVERT);
+        let mut found = 0;
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
+            found |= h.phases;
             if h.phases & pays == 0 {
                 continue;
             }
@@ -196,8 +199,14 @@ impl Fight {
             }
         }
         let mut shown = self.trace.is_some().then(|| row.shown_with(&self.me().echoes));
-        for late in [false, true] {
+        let is_told = |h: &Held| h.effect.converts.is_empty() || h.phases & phase::CONVERT != 0;
+        debug_assert!(self.hooks[from..].iter().all(is_told), "a convert no phase tells of");
+        let lates: &[bool] = if found & phase::CONVERT != 0 { &[false, true] } else { &[] };
+        for &late in lates {
             for i in from..self.hooks.len() {
+                if self.hooks[i].phases & phase::CONVERT == 0 {
+                    continue;
+                }
                 let h = self.hooks[i];
                 self.take_up(&h);
                 for convert in h.effect.converts.iter().filter(|c| c.late == late) {

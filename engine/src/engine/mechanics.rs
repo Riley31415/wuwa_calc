@@ -454,6 +454,9 @@ impl Fight {
         }
     }
     fn ready_break(&self, behind: P) -> Option<P> {
+        if self.offtune < MAX_OFFTUNE {
+            return None;
+        }
         let same = |a: &Option<P>, b: &Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);
         self.hedged(self.active, |f| f.break_ready(behind), same)
     }
@@ -465,8 +468,7 @@ impl Fight {
     fn break_ready(&self, behind: P) -> Option<P> {
         let who = self.active;
         let held = |g| self.stacks_on(self.enemy(), g) > 0;
-        if self.offtune < MAX_OFFTUNE
-            || held(&BREAK_QUEUED)
+        if held(&BREAK_QUEUED)
             || !held(&BREAK_BUTTON)
             || held(&TUNE_SHIFTABLE) && !SHIFTINGS.iter().any(|s| held(s))
             || behind.action.waits.is_some()

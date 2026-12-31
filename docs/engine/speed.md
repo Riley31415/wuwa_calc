@@ -82,6 +82,31 @@ the amplify keys and the rounding, of 17,807M instructions before them:
 | a `Row` one stat longer, copied and compared | +15 |
 | `Row::pay` with a loop that calls nothing | -143, so 38 under before |
 
+what a question that finds nothing costs, of 18,322M before (# a team pays only for what it uses):
+
+| | M |
+| --- | --- |
+| a question to the fight's own effects that looks at no layer keeps no list (`Fight::asked`) | -542 |
+| an effect's two lookups, the fight's place and the layers', side by side in one list (`Place`) | -612 |
+| no walk where nothing converts, no search for the next hook, no ask for a Tune Break on a bar that isn't full | -436 |
+
+no team of the slice takes more instructions than before. four states of every team, five rounds in turns, medians: 89.9 and
+82.0 s of CPU, and the ranges don't touch.
+
+# a team pays only for what it uses
+A system that a team never uses costs it the question whether it does. what a team uses can't be told ahead: hooks are
+functions, and the search changes gear and nodes from fight to fight. so it is told as the fight goes, and can't be wrong:
+- an effect has a bit for each phase it does something in, set as it is put up, and a pool has those of all it holds
+  (`Pool::phases`). a walk for a phase that no pool has ends at once. a new system asks its bit first, before anything
+  that costs
+- `stats` leaves its converts out by such a bit, and a debug build stops where one is left out that shouldn't be
+- an engine compiled for each set of systems was weighed and left. with every retype, uneven timer, paused timer, sleeper
+  and trace compiled out, fights of the teams that use none of them take 3.5% fewer instructions, and those are 96 of
+  1,378 teams. leaving the layers out too gives 10.6%, but the search needs them. each set would be the engine's loop once
+  more in the program, and all kits as well, as their hooks take a `Fight`
+- what no team pays for unless it is held: the enemy's statuses, Shiftings, Unison, the features that are off
+  (`docs/engine/rules.md`)
+
 # before and after
 Commit be6ef00 against the engine 18 steps later, on a quiet machine: Ryzen 7 5800X3D (8 cores, 16 threads), Windows 11,
 Rust 1.98.1. two of the steps were still in that were taken back later. the least of the runs:
