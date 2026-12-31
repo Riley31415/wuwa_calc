@@ -18,7 +18,6 @@
   "1404500003": {"stats": [["DmgBonus", 30, "Aero"]], "seconds": 10},
   "1404500005": {"cuts": {"skills": [1404200, 1404201, 1404202], "seconds": 3}},
   "1404500007": {"once": {"stats": [["DmgBonus", 50]]}, "seconds": 3, "stacks": 5, "when": [["damage", 1404302004, 1404302005, 1404302006]]},
-  "1404500012": {"stats": [], "attributes": [{"attribute": "EnergyMax", "rate": -5000}]},
   "1404700011": {"stats": [], "seconds": 0.5},
   "1404700015": {"stats": [], "seconds": 0.5},
   "1404801001": {"stats": [], "on": "cast", "gives": [1404801002], "when": [["genre", "Intro"]]},
@@ -95,5 +94,6 @@
   "2002201211": {"stats": [], "seconds": 8, "stacks": 2, "cooldown": 1, "starts": 2, "on": "hit", "gives": [2002201212], "when": [["type", "Heavy"]], "spends": 1},
   "2002201212": {"to": "aimed at", "plays": [["bullet", 1404009013]]},
   "2002201214": {"stats": [], "seconds": 8, "ends": [{"none": [{"tag": "角色.R2T1JiyanMd10011.BuffID.退场被动1重击计数器", "buffs": [2002201211, 912312900141]}]}]},
-  "9102000101": {"amps": [[6, 25]]}
+  "9102000101": {"amps": [[6, 25]]},
+  "1404906006": {"nothing": "it does nothing"}
 }

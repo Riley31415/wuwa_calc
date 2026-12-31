@@ -1,11 +1,11 @@
 {
   "name": "Lupa",
-  "S1": {"name": "Behold the Nameless One", "rows": [12070001001, 12070001002]},
+  "S1": {"name": "Behold the Nameless One", "rows": [12070001001, 12070001002], "acts": [{"montage": "AM_Skill02_Sp_Ultra", "at": 480, "takes": 12070001005, "when": [["tag", 977910975]]}, {"montage": "AM_Skill02_Sp_Ultra_Child_Haizhinv", "at": 480, "takes": 12070001005, "when": [["tag", 977910975]]}]},
   "S2": {"name": "Every Ground, Her Hunting Field", "rows": [12070002001, 12070002002]},
   "S3": {"name": "Wolflame Howls in Her Wake", "rows": [12070003001], "bullets": {"with": [120780111, 120780112], "without": [120780101, 120780102]}},
   "S4": {"name": "High and Aflame Is Her Banner", "rows": [12070004001], "bullets": {"with": [120751311, 120751312, 120751313], "without": [120751301, 120751302, 120751303]}},
   "S5": {"name": "Embrace the Thunderous Triumph", "rows": [12070005001]},
-  "S6": {"name": "To the Brightest Flaming Star", "rows": [12070006001, 12070006002]},
+  "S6": {"name": "To the Brightest Flaming Star", "rows": [12070006001, 12070006002], "acts": [{"montage": "AM_SkillQte_Sp", "at": 0, "gives": 12079010102, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000021, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000022, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000023, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000024, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079010131, "when": [["unread", "not as the group before asks"], ["tag", 927578118]]}]},
   "I1": {"name": "Remember My Name", "unread": "no row is known to do what its text states"},
   "I2": {"name": "Applause of Victory", "byText": [12079000021, 12079000022]},
   "normal": {"name": "Flaming Star"},

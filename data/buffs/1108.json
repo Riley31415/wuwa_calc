@@ -154,5 +154,10 @@
   "1108999411": {"stats": [], "attributes": [{"attribute": "ToughReduce", "add": -5780}], "seconds": 0.5},
   "1108999413": {"gains": [["forte2", 20]]},
   "2002204701": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1108201, 1108202]}]}], "runsOut": [2002204702, 2002204703], "cutShort": [2002204702, 2002204703]},
-  "2002204703": {"stats": [["Amp", 20, "Glacio"]], "seconds": 20, "team": true, "ends": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.角色标识.绯雪", "buffs": [1108101107]}]}], "when": [["target", "stacks", 10011000, 1, 99]]}
+  "2002204703": {"stats": [["Amp", 20, "Glacio"]], "seconds": 20, "team": true, "ends": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.角色标识.绯雪", "buffs": [1108101107]}]}], "when": [["target", "stacks", 10011000, 1, 99]]},
+  "1108101003": {"nothing": "it does nothing"},
+  "1108101504": {"nothing": "it does nothing"},
+  "1108501110": {"nothing": "it does nothing"},
+  "1108501602": {"nothing": "for other players"},
+  "2002204702": {"nothing": "for other players"}
 }

@@ -233,5 +233,7 @@
   "1511999002": {"gains": [["forte1", 10000, "set"]]},
   "1511999003": {"gains": [["energy", 12500, "set"]]},
   "2002204501": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1511800]}]}], "runsOut": [2002204502, 1511910100, 1511910010, 1511910011], "cutShort": [2002204502, 1511910100, 1511910010, 1511910011]},
-  "2002204502": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]}
+  "2002204502": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
+  "1508990013": {"nothing": "for other players"},
+  "1511500025": {"nothing": "for other players"}
 }

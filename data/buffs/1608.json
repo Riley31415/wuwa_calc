@@ -60,7 +60,7 @@
   "1608250001": {"summoner": true, "needs": [{"none": ["onField"]}], "gains": [["forte3", 1]], "gives": [1608250000, 1608250010]},
   "1608250002": {"stats": [], "period": 0.2, "ticksAtOnce": true, "gives": [1608250005, 1608250006, 1608250007], "on": "tick"},
   "1608250003": {"stats": [], "period": 0.2, "gives": [1608250004], "on": "tick"},
-  "1608250004": {"stats": [], "seconds": 30, "ends": [{"all": [{"tag": "行为状态.逻辑状态.进入战斗"}]}], "runsOut": [1608250005, 1608250007]},
+  "1608250004": {"stats": [], "seconds": 30, "ends": [{"all": [{"tag": "行为状态.逻辑状态.进入战斗"}]}], "runsOut": [1608250005, 1608250007], "keepsTime": true},
   "1608250005": {"gains": [["forte3", -1, "of", "SpecialEnergy3Max"]], "takes": [1608250000, 1608250010]},
   "1608250006": {"takes": [1608250002]},
   "1608250007": {"takes": [1608250008, 1608250011]},
@@ -91,7 +91,7 @@
   "1608302004": {"clears": [{"tag": "角色.R2T1FuluoluoMd10011.状态标识.A乐章", "buffs": [1608302001]}, {"tag": "角色.R2T1FuluoluoMd10011.状态标识.B乐章", "buffs": [1608302002]}, {"tag": "角色.R2T1FuluoluoMd10011.状态标识.C乐章", "buffs": [1608302003]}]},
   "1608310000": {"stats": []},
   "1608310001": {"stats": [], "period": 0.2, "works": [{"none": [{"tag": "行为状态.逻辑状态.进入战斗"}, {"tag": "角色.R2T1FuluoluoMd10011.状态标识.大招状态", "buffs": [1608301004]}]}], "gives": [1608310002], "when": [["forte2", "<=", 199]], "on": "tick"},
-  "1608310002": {"stats": [], "seconds": 4, "ends": [{"any": [{"tag": "行为状态.逻辑状态.进入战斗"}, {"tag": "角色.R2T1FuluoluoMd10011.状态标识.大招状态", "buffs": [1608301004]}], "of": "giver"}], "runsOut": [1608310003, 1608310003]},
+  "1608310002": {"stats": [], "seconds": 4, "ends": [{"any": [{"tag": "行为状态.逻辑状态.进入战斗"}, {"tag": "角色.R2T1FuluoluoMd10011.状态标识.大招状态", "buffs": [1608301004]}], "of": "giver"}], "runsOut": [1608310003, 1608310003], "keepsTime": true},
   "1608310003": {"gives": [1608101003], "when": [["forte2", "<=", 199]]},
   "1608320000": {"stats": []},
   "1608320001": {"needs": [{"all": [{"tag": "角色.R2T1FuluoluoMd10011.共鸣.共鸣2", "node": "S2", "buffs": [1608320000]}], "of": "giver"}], "gains": [["forte3", 14]], "gives": [[1608250000, 14], [1608250010, 14]]},
@@ -140,5 +140,8 @@
   "1608999901": {"unread": "attribute DamageChangeNormalSkill by [62, 600]"},
   "2002203310": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1608401, 1608402]}]}], "runsOut": [2002203311, 2002203312], "cutShort": [2002203311, 2002203312]},
   "2002203311": {"stats": [["Amp", 20, "Havoc"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
-  "2002203312": {"stats": [["Amp", 25, "Heavy"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]}
+  "2002203312": {"stats": [["Amp", 25, "Heavy"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
+  "1608301009": {"nothing": "it does nothing"},
+  "1608666302": {"nothing": "another mode's"},
+  "1608666304": {"nothing": "another mode's"}
 }

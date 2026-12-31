@@ -582,7 +582,7 @@ impl<'a> Maker<'a> {
             }
             "nothing" => row.get("gives").is_some(),
             "seconds" | "stacks" | "expiresBy" | "works" | "needs" | "ends" | "lostOnSwap" | "team" | "one"
-            | "also" | "passes" | "cooldown" | "cooldownPerTarget" => false,
+            | "also" | "passes" | "cooldown" | "cooldownPerTarget" | "keepsTime" | "keepsBeat" | "pauses" => false,
             "takes" => row.get("asMany").is_some() || ids(of).iter().any(|(taken, _)| !self.is_idle(*taken)),
             _ => true,
         })

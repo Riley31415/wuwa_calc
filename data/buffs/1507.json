@@ -7,7 +7,7 @@
   "150721015": {"stats": [], "passives": [150721015]},
   "150721016": {"stats": [], "works": [{"none": [{"tag": "系统.肉鸽.通用.协奏角色"}]}], "passives": [150721016]},
   "150721017": {"stats": [], "works": [{"none": [{"tag": "系统.肉鸽.通用.协奏角色"}]}], "passives": [150721017]},
-  "150721020": {"stats": [["DamageReduce", -10]], "seconds": 6, "stacks": 60, "expiresBy": 1, "when": [["damage", 150790103]]},
+  "150721020": {"stats": [["DamageReduce", -10]], "seconds": 6, "stacks": 60, "expiresBy": 1, "keepsTime": true, "when": [["damage", 150790103]]},
   "150721030": {"stats": [["Amp", 20, "SpectroFrazzle"]], "seconds": 14},
   "150721031": {"stats": [], "seconds": 14},
   "150722011": {"stats": [], "on": "cast", "gives": [150722012], "when": [["skill", 1507901]]},
@@ -158,13 +158,13 @@
   "2002203211": {"to": "aimed at", "plays": [["bullet", 150790103]]},
   "2002203220": {"stats": [["Amp", 20, "Spectro"]], "seconds": 20, "team": true, "ends": [{"all": [{"tag": "角色.R2T1ZanniMd10011.角色标识.赞妮", "buffs": [1507000001]}]}], "when": [["target", "stacks", 150721020, 1, 99]]},
   "2002203230": {"takes": [150721020]},
-  "15076661000": {"stats": [], "on": "hit", "gives": [15076661001, 15076661002], "when": [["damage", 150700403, 150700407, 150740204, 150740254]]},
   "15076661001": {"gains": [["forte2", 100]]},
   "15076661002": {"gains": [["energy", 2000]]},
-  "15076661010": {"stats": [], "on": "hit", "gives": [15076661011], "when": [["damage", 150740204, 150740254]]},
   "15076661011": {"chance": 0.5, "ends": [{"none": [{"tag": "角色.R2T1ZanniMd10011.技能标识.认真状态", "buffs": [621600005, 1507501005, 1507501010]}]}], "gives": [1507002011, 1507002010]},
-  "15076661100": {"stats": [], "on": "hit", "gives": [15076661101], "when": [["damage", 150740204, 150740254]]},
   "15076661101": {"amps": [[26, 20, "Spectro"]], "seconds": 15, "stacks": 2},
-  "15076661200": {"stats": [], "on": "hit", "to": "target", "gives": [15076661201], "when": [["damage", 150740204, 150740254]]},
-  "15076661201": {"stats": [["ResReduce", 30, "Spectro"]], "seconds": 15}
+  "15076661201": {"stats": [["ResReduce", 30, "Spectro"]], "seconds": 15},
+  "150721011": {"nothing": "for other players"},
+  "1507501002": {"nothing": "it does nothing"},
+  "1507501003": {"nothing": "it does nothing"},
+  "2002203221": {"nothing": "for other players"}
 }

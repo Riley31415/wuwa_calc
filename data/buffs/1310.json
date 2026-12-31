@@ -19,5 +19,6 @@
   "2002204801": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1310300]}]}], "runsOut": [2002204802, 1309800010], "cutShort": [2002204802, 1309800010]},
   "2002204802": {"stats": [], "seconds": 20, "lostOnSwap": true, "ends": [{"none": ["onField"]}], "passives": [2002204802]},
   "2002204804": {"takes": [1309800010]},
-  "2002204805": {"stats": [["Amp", 25]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]}
+  "2002204805": {"stats": [["Amp", 25]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
+  "10031000": {"nothing": "not in the kit export"}
 }

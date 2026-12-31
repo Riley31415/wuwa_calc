@@ -36,7 +36,7 @@
   "1410010103": {"stats": [], "seconds": 30, "period": 5, "ticksAtOnce": true, "gives": [1410010104, 1410010105], "on": "tick"},
   "1410010104": {"team": true, "plays": [["damage", 1410300014]]},
   "1410010105": {"gains": [["stamina", 2000]]},
-  "1410010109": {"stats": [], "seconds": 0.5},
+  "1410010109": {"stats": [], "seconds": 0.5, "keepsTime": true},
   "1410010111": {"needs": [{"none": [{"tag": "角色.R2T1YounuoMd10011.状态标识.a4ef22f2", "buffs": [1410010109]}]}], "gives": [1410010101]},
   "1410010200": {"stats": [], "on": "cast", "gives": [1410010201], "when": [["genre", "Basic", "Heavy", "Skill", "Liberation", "Intro", "DodgeCounter"]]},
   "1410010201": {"stats": [], "seconds": 15, "shield": true},
@@ -99,5 +99,7 @@
   "1410100042": {"stats": [], "works": [{"none": ["onField"]}]},
   "1410100043": {"cuts": {"skills": [1410205], "share": 1}},
   "1410291001": {"stats": [], "seconds": 1.5},
-  "1410291002": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1FuluoluoMd10011.休闲待机.禁止触发打断特效"}]}], "passives": [1410291002]}
+  "1410291002": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1FuluoluoMd10011.休闲待机.禁止触发打断特效"}]}], "passives": [1410291002]},
+  "1410095402": {"nothing": "another mode's"},
+  "1410095404": {"nothing": "another mode's"}
 }

@@ -95,6 +95,9 @@ some buffs) and `recharges`. They stand beside `stats`.
 - `cooldown` is a trigger's own, between two answers of it, and `cooldownPerTarget` the same for each target
   (`ExtraEffectCD`, `ExtraEffectCdForTarget`). A trigger that launches a bullet has at least 0.5 s, whatever its row says
   (**C#** `ExtraEffectLibrary`)
+- `keepsTime`: given again while held, it runs on with the time it had (`StackDurationRefreshPolicy`, **C#** `BaseBuffComponent.OnBuffStackIncreased`).
+  Without it, its time starts anew. `keepsBeat` is the same of its `period` (`StackPeriodResetPolicy`)
+- `pauses`: its time stands still while a motion stop holds its holder (`docs/engine/fight.md` # timers)
 - Every time is in the game's seconds, as its row has it
 - **A passive's cooldown is in `data/passives/`**, by the passive's id: `cooldown`, `cooldownPerTarget` or
   `cooldownPerAttacker`, by whose it is (`CDType`), with what sets it off and what it does. They have a file of their own
@@ -121,8 +124,11 @@ some buffs) and `recharges`. They stand beside `stats`.
   (`restarts`). Without it a tick comes when it would have all the same: the rhythm runs on asleep
 - `works` is what keeps a held row awake. What a row asks for as it is given, or as it answers, is `needs` and `when` (# what a
   row does). A run ends with how many were not read, by why
-- Left out: the rows of other game modes, told by their tags, and an instant row, which is on nobody, but where it pays
+- Left out: the rows of other game modes, told by their tags or by a table of the mode that names them, and an instant row, which is on nobody, but where it pays
   a stat or does something. An instant row has no `stats` where it pays none
+- One left out that another row or passive gives is there with `nothing` alone, which says why, so that an id a row gives is
+  always one of the file's. "for other players" is `AddBuffToAdjacentRole`, which passes over every resonator of the giver's own
+  player (**C#** `AddBuffToAdjacentRoleExecution.OnExecute`)
 - An unkeyed amplify on its target (`DamageAmplifyOnBeHit`) is an `Amp`, as one on the attacker is (the code reference's
   `docs/game/skills.md`)
 - **A sequence that has its moves deal by other damage rows** is `"S5": MulMv`: the one percentage that gives every such
@@ -130,7 +136,7 @@ some buffs) and `recharges`. They stand beside `stats`.
   hits of one skill have several or it adds instead. A row that has the sequence's rate only in one of the kit's modes
   is read in each. A hit or heal that a buff or a passive deals by itself has its own, `"S4 damage <row>"`, by the row the buff plays. A sequence that adds a hit of its own is a bullet, not here
 - **Every row in a kit's own ids counts**, named by something or not, since nothing in the client says that a row is in
-  use (the code reference's `docs/game/buffs.md` # which rows are in use). A mode's row without a tag of the mode slips in the
+  use (the code reference's `docs/game/buffs.md` # which rows are in use). A mode's row that has no tag of the mode and that no table of it names slips in the
   same way: ids of the form xx999xxx, xx095xxx, xx912xxx and xx666xxx are mostly roguelike ones
 
 ## What a row does
@@ -165,7 +171,7 @@ from the row's effect (`ExtraEffectID` and its parameters), its execution fields
 | `extendsBuffs` | makes what is left of these longer by `extends` seconds or `extendsTimes` as long, `atLeast` and `upTo` as its bounds |
 | `raisesStacks`, `ticks`, `clears`, `clearsBullets`, `passives` | raises the most stacks of a buff; makes one tick now; removes those with a tag; removes bullets; the passives it stands for |
 | `byStack` | one of these for each number of stacks, the last for more |
-| `does` | several of these to different ones, each with its `to` |
+| `does` | several of these to different ones, each with its `to`. Of a passive also what the passives it runs do (`SubSkillAction`): on its own trigger, whatever theirs is (**C#** `CharacterPassiveSkillComponent.ParseActions`) |
 | `to` | whom it is done to where not its holder: `target`, `giver`, `attacker`, `team`, `next` (who comes on), `incoming`, `outgoing`. `within` is how near, in cm |
 | `summon` | what a summon of its holder gets |
 | `runsOut`, `cutShort`, `overflows` | rows given as it runs out, is taken early, or is given past its most |
@@ -180,7 +186,7 @@ tags it keeps out; `emptiedBySpill`, `leavesWithGiver`, `bindsTeam`, `shield`; `
 
 | entry | met when |
 | --- | --- |
-| `["skill", ids..]`, `["genre", ..]`, `["type", ..]`, `["element", ..]`, `["subtype", ..]`, `["damage", rows..]`, `["bullet", ids..]`, `["bullet tag", ..]` | the cast or the hit is one of these |
+| `["skill", ids..]`, `["genre", ..]`, `["type", ..]`, `["element", ..]`, `["subtype", ..]`, `["damage", rows..]`, `["bullet", ids..]`, `["bullet tag", ..]` | the cast or the hit is one of these. A hit asked for by its bullet is a `damage` where none but the bullets asked for deal that row, else it stays a `bullet` |
 | `["stacks", id, from, to]` | a buff has so many |
 | `["concerto", ..]`, `["hp", ..]`, `["forte1", ..]` | as the bars of `inputs/` |
 | `["crit"]`, `["monster", ..]`, `["is", who, who]`, `["apart", who, who, sign, cm]`, `["flag", ..]` | the hit crits; what is hit; two are the same; how far; a flag of the hit |
@@ -204,9 +210,10 @@ reference's (its export's `births.json`).
 - **`byText` are rows known only by the inherent's text**: no table and no class says whose they are (the server gives them), and this inherent's text alone states every amount they
   pay. The text only picks the row: every number a kit pays is the
   row's own in `buffs/`, never the text's. They stand in `born` or are given by what does. `unread` says why an inherent has none, or that a row fits another part's text as well
-- `bullets` and `acts` are what a node's tag does that no row and no play says. `bullets`: those there only `with` it and only `without`. `acts`: what an
+- `bullets` and `acts` are what a node's tag does where a bullet, an ability or a montage asks for it. A play of `actions/` can have the same act. `bullets`: those there only `with` it and only `without`. `acts`: what an
   `ability` (of `skills`, `on` an event) or a `montage` (`at` a frame) does as `when` holds: `gives` and `takes` rows, shoots a `bullet`, `casts` a skill, `plays` a montage,
   `sends` an event, `calls` a function of the game's by its name. With `unread` the ability could not be run, and `names` are the rows in it that ask for the tag
+- `branches` of `born` are the ways a role can be set to play, by the id of each, with the rows it has from the start in that way
 - A sequence's row can be named by no table and ask for no tag: Zani's S2, S5 and S6 each have one that stands from birth like any other. What says
   whose it is is the designers' old note of it (`old_buff_notes.tsv`), and `noted` are the rows a sequence has by that. A note can be older than
   the kit, so the sequence's text has to state every amount the row pays too: Ciaccona's 1407800000 is noted for S1 and stays in `born`. A

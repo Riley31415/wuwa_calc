@@ -2,7 +2,7 @@
   "name": "Rebecca",
   "S1": {"name": "Try Not to Get in the Way!", "rows": [1308910001, 1308901001]},
   "S2": {"name": "Oh, Hey Choom!", "rows": [1308910002, 1308902001, 1308902008]},
-  "S3": {"name": "Don't Sweat Your Six!", "rows": [1308910003], "bullets": {"with": [1308201003, 1308202003, 1308203003], "without": [1308201002, 1308202002, 1308203002]}},
+  "S3": {"name": "Don't Sweat Your Six!", "rows": [1308910003], "acts": [{"ability": "GA_Rebecca_BurstAttack", "skills": [1308201], "on": ["event", -1478901426], "bullet": 1308201003, "when": [["tag", 321758740]]}, {"ability": "GA_Rebecca_BurstAttack", "skills": [1308201], "on": ["event", -1478901426], "bullet": 1308201002, "when": [["not", "tag", 321758740]]}, {"ability": "GA_Rebecca_BurstAttack", "skills": [1308201], "on": ["event", 958351218], "bullet": 1308202003, "when": [["tag", 321758740]]}, {"ability": "GA_Rebecca_BurstAttack", "skills": [1308201], "on": ["event", 958351218], "bullet": 1308202002, "when": [["not", "tag", 321758740]]}, {"ability": "GA_Rebecca_BurstAttack", "skills": [1308201], "on": ["event", -203131850], "bullet": 1308203003, "when": [["tag", 321758740]]}, {"ability": "GA_Rebecca_BurstAttack", "skills": [1308201], "on": ["event", -203131850], "bullet": 1308203002, "when": [["not", "tag", 321758740]]}], "bullets": {"with": [1308201003, 1308202003, 1308203003], "without": [1308201002, 1308202002, 1308203002]}},
   "S4": {"name": "Got Ya Covered!", "rows": [1308910004, 1308904001, 1308904002]},
   "S5": {"name": "Dreamin' on the Edge", "rows": [1308910005, 1308905001]},
   "S6": {"name": "Maybe, Just Maybe...", "rows": [1308910006, 1308906001, 1308403004, 1308403005, 1308906003], "bullets": {"with": [1308901001, 1308901002]}},

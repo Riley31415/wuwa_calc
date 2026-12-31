@@ -76,5 +76,12 @@
   "11072000500": {"stats": []},
   "11072000501": {"stats": [], "seconds": 1.5, "needs": [{"all": [{"tag": "角色.R2T1KamolaMd10011.共鸣.共鸣6", "node": "S6", "buffs": [11072000500]}], "of": "giver"}], "on": "struck", "gives": [1107011], "spends": 1, "also": [11072000502]},
   "11072000502": {"stats": [], "seconds": 1.5, "nothing": "time scale"},
-  "11076660502": {"clears": [{"tag": "角色.R2T1KamolaMd10011.被动.破碎", "buffs": [11071000001]}, {"tag": "角色.R2T1KamolaMd10011.被动.破碎2", "buffs": [11071000000]}]}
+  "11076660502": {"clears": [{"tag": "角色.R2T1KamolaMd10011.被动.破碎", "buffs": [11071000001]}, {"tag": "角色.R2T1KamolaMd10011.被动.破碎2", "buffs": [11071000000]}]},
+  "1107011": {"nothing": "not in the kit export"},
+  "11070910101": {"nothing": "it does nothing"},
+  "11070910102": {"nothing": "it does nothing"},
+  "11070910201": {"nothing": "it does nothing"},
+  "11070910202": {"nothing": "it does nothing"},
+  "11076660101": {"nothing": "another mode's"},
+  "81107001002": {"nothing": "another mode's"}
 }

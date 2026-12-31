@@ -5,7 +5,7 @@
   "S3": {"name": "Summoner of Spirits, Seeker of Fate", "rows": [13077000103]},
   "S4": {"name": "Wanderer of Solaris, Blessed by Fortune", "rows": [13077000104, 13079000401]},
   "S5": {"name": "Forum Ban? New Account!", "rows": [13077000105], "bullets": {"with": [1307019021, 1307019022]}},
-  "S6": {"name": "\"Almighty Forum Lord of Thunder Spell\"", "rows": [13077000106]},
+  "S6": {"name": "\"Almighty Forum Lord of Thunder Spell\"", "rows": [13077000106], "acts": [{"montage": "AM_Burst01", "at": 236, "gives": 1307600009, "when": [["tag", -1533237711]]}]},
   "I1": {"name": "Time Arrives, Evil Declines", "rows": [13078000401]},
   "I2": {"name": "Earthly Immortal is Here!", "rows": [13079000101]},
   "normal": {"name": "Hexagram Calls, Lightning Falls"},
@@ -15,5 +15,5 @@
   "outro": {"name": "Exorcism Spell", "rows": [2002203702]},
   "tuneBreak": {"name": "Tune Break: Rectifier"},
   "forte": {"name": "Thunder Begets Life"},
-  "born": {"rows": [1307095006, 1307095007, 1307100002, 1307200001, 1307200012, 1307200013, 1307200014, 1307200022, 1307200023, 1307200024, 1307200032, 1307200033, 1307200034, 1307300001, 1307300002, 1307300031, 1307300032, 1307300033, 1307300034, 1307600001, 1307600002, 1307600011, 13078000101, 13078000603]}
+  "born": {"rows": [1307095006, 1307100002, 1307200001, 1307200012, 1307200013, 1307200014, 1307200022, 1307200023, 1307200024, 1307200032, 1307200033, 1307200034, 1307300001, 1307300002, 1307300031, 1307300032, 1307300033, 1307300034, 1307600001, 1307600002, 1307600011, 13078000101, 13078000603]}
 }

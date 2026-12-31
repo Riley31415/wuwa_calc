@@ -52,7 +52,7 @@
   "1105040001": {"stats": [], "seconds": 30, "passives": [1105040001]},
   "1105040011": {"stats": [], "seconds": 30, "stacks": 21, "starts": 21, "needs": [{"none": [{"tag": "角色.R2T1ZhezhiMd10011.状态.共鸣1", "node": "S2", "buffs": [1105009101]}], "of": "giver"}], "emptiedBySpill": true},
   "1105040012": {"stats": [], "seconds": 0.2},
-  "1105040013": {"stats": [], "seconds": 3, "period": 1, "ticksAtOnce": true, "gives": [1105040012], "on": "tick"},
+  "1105040013": {"stats": [], "seconds": 3, "period": 1, "ticksAtOnce": true, "keepsBeat": true, "gives": [1105040012], "on": "tick"},
   "1105040014": {"stats": [], "seconds": 30, "stacks": 27, "starts": 27, "needs": [{"all": [{"tag": "角色.R2T1ZhezhiMd10011.状态.共鸣1", "node": "S2", "buffs": [1105009101]}], "of": "giver"}], "emptiedBySpill": true},
   "1105040015": {"stats": [], "seconds": 30, "passives": [1105040015]},
   "1105040020": {"stats": [], "seconds": 30, "stacks": 30, "ends": [{"none": [{"tag": "角色.R2T1ZhezhiMd10011.状态.大招打击次数", "buffs": [1105040011, 1105040014]}]}]},

@@ -1,6 +1,6 @@
 {
   "name": "Luuk Herssen",
-  "S1": {"name": "Gold Kindled in Ash", "rows": [1510010070, 1510010072]},
+  "S1": {"name": "Gold Kindled in Ash", "rows": [1510010070, 1510010072], "acts": [{"ability": "GA_Weapon01_Skill01", "skills": [1510204], "gives": 1510001053, "when": [["tag", 2130310167], ["tag", -573722694]]}, {"ability": "GA_Weapon01_Skill01", "skills": [1510204], "gives": 1510001153, "when": [["tag", 2130310167], ["tag", -573722694]]}, {"ability": "GA_Weapon02_Skill01", "skills": [1510104], "gives": 1510001053, "when": [["tag", 2130310167], ["tag", -573722694]]}, {"ability": "GA_Weapon02_Skill01", "skills": [1510104], "gives": 1510001153, "when": [["tag", 2130310167], ["tag", -573722694]]}, {"ability": "GA_Weapon02_Skill02", "skills": [1510304], "gives": 1510001053, "when": [["tag", 2130310167], ["tag", -573722694]]}, {"ability": "GA_Weapon02_Skill02", "skills": [1510304], "gives": 1510001153, "when": [["tag", 2130310167], ["tag", -573722694]]}]},
   "S2": {"name": "Avalanche Roaring in Eyes", "rows": [1510010100, 15100100500, 15100100510, 15100100520, 15100100530, 15100100540, 15100100550]},
   "S3": {"name": "Spine Tempered by Golden Rain", "rows": [1510102070, 1510102010, 1510102050]},
   "S4": {"name": "Pulse Thrumming Under Rime", "rows": [1510010080]},

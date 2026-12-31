@@ -24,7 +24,7 @@
   "1302101091": {"clears": [{"tag": "角色.R2T1YinlinMd10011.状态.连锁敌人", "buffs": [1302121011]}, {"tag": "角色.R2T1YinlinMd10011.状态.连锁敌人强化", "buffs": [1302121030, 1302121040]}]},
   "1302121011": {"stats": [], "needs": [{"none": [{"tag": "角色.R2T1YinlinMd10011.状态.电荷附着", "buffs": [1302101060]}]}], "ends": [{"all": [{"tag": "角色.R2T1YinlinMd10011.状态.电荷附着", "buffs": [1302101060]}]}], "on": "bar", "about": ["forte1"], "whose": "giver", "to": "giver", "gives": [1302121034], "whileThere": true, "when": [["forte1", ">", 9000], ["forte1", "<=", 10001]], "spends": 1},
   "1302121030": {"stats": [], "seconds": 10, "needs": [{"none": [{"tag": "角色.R2T1YinlinMd10011.状态.电荷附着", "buffs": [1302101060]}]}], "ends": [{"all": [{"tag": "角色.R2T1YinlinMd10011.状态.电荷附着", "buffs": [1302101060]}]}], "runsOut": [1302121011], "cutShort": [1302121011], "on": "bar", "about": ["forte1"], "whose": "giver", "to": "giver", "gives": [1302121034], "whileThere": true, "when": [["forte1", ">", 9000], ["forte1", "<=", 10001]], "spends": 1},
-  "1302121031": {"stats": [], "seconds": 10, "stacks": 4, "starts": 4, "runsOut": [1302121033], "cutShort": [1302121033]},
+  "1302121031": {"stats": [], "seconds": 10, "stacks": 4, "starts": 4, "runsOut": [1302121033], "cutShort": [1302121033], "keepsTime": true},
   "1302121032": {"stats": [], "seconds": 0.1, "clears": [{"tag": "角色.R2T1YinlinMd10011.状态.连锁敌人强化", "buffs": [1302121030, 1302121040]}]},
   "1302121033": {"period": 0.2, "ticksAtOnce": true, "plays": [["bullet", 1302020011]], "on": "tick"},
   "1302121035": {"gains": [["forte1", 10000]]},
@@ -47,7 +47,7 @@
   "1302904010": {"stats": [["BonusAtk", 20]], "seconds": 12, "team": true},
   "1302905001": {"stats": [["DmgBonus", 100]], "when": [["genre", "Liberation"], ["any", ["target", "tag", 671546140], ["target", "tag", 1928269964], ["target", "tag", 1439868999]]]},
   "1302906001": {"stats": [], "on": "cast", "gives": [1302906010], "when": [["genre", "Liberation"]]},
-  "1302906010": {"stats": [], "seconds": 30, "stacks": 4, "expiresBy": 1, "cooldown": 0.5, "starts": 4, "on": "hit", "plays": [["bullet", 1302020021]], "when": [["genre", "Basic"]], "spends": 1},
+  "1302906010": {"stats": [], "seconds": 30, "stacks": 4, "expiresBy": 1, "cooldown": 0.5, "starts": 4, "keepsTime": true, "on": "hit", "plays": [["bullet", 1302020021]], "when": [["genre", "Basic"]], "spends": 1},
   "1302911001": {"stats": [], "on": "cast", "gives": [1302911010], "when": [["skill", 1302020]]},
   "1302911010": {"stats": [["CritRate", 15]], "seconds": 5},
   "1302912001": {"stats": [], "on": "cast", "gives": [1302912010], "when": [["skill", 1302021]]},
@@ -63,5 +63,7 @@
   "2002201712": {"stats": [["Amp", 25, "Liberation"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "9102000102": {"amps": [[6, 20]]},
   "9102000201": {"stats": [], "on": "cast", "gives": [9102000202], "when": [["genre", "Liberation"]]},
-  "9102000202": {"stats": [["DmgBonus", 30, "Liberation"]], "seconds": 30, "team": true}
+  "9102000202": {"stats": [["DmgBonus", 30, "Liberation"]], "seconds": 30, "team": true},
+  "1302121034": {"nothing": "it does nothing"},
+  "921302000051": {"nothing": "another mode's"}
 }

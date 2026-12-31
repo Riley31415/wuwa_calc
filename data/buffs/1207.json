@@ -1,6 +1,4 @@
 {
-  "1207666301": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1LupaMd10011.状态标识.强化E期间", "buffs": [12070100101]}]}]},
-  "1207666302": {"stats": [["BonusAtk", 40]], "works": [{"all": [{"tag": "角色.R2T1LupaMd10011.状态标识.强化E期间", "buffs": [12070100101]}]}]},
   "2002203110": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1207800, 1207801]}]}], "runsOut": [2002203111, 2002203112], "cutShort": [2002203111, 2002203112]},
   "2002203111": {"stats": [["Amp", 20, "Fusion"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
   "2002203112": {"stats": [["Amp", 25, "Basic"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
@@ -113,7 +111,7 @@
   "12070005002": {"stats": [["DmgBonus", 15, "Liberation"]], "seconds": 10},
   "12070006001": {"stats": []},
   "12070006002": {"stats": [["DefPen", 30]], "works": [{"all": [{"tag": "角色.R2T1LupaMd10011.共鸣.共鸣6", "node": "S6", "buffs": [12070006001]}]}], "when": [["skill", 1207612, 1207901, 1207801, 1207999241, 1207999291]]},
-  "12070006003": {"stats": [], "seconds": 20},
+  "12070006003": {"stats": [], "seconds": 20, "keepsTime": true},
   "12070006004": {"needs": [{"all": [{"tag": "角色.R2T1LupaMd10011.共鸣.共鸣6", "node": "S6", "buffs": [12070006001]}]}, {"none": [{"tag": "角色.R2T1LupaMd10011.状态标识.6共回能CD中", "buffs": [12070006003]}]}, {"all": [{"tag": "角色.R2T1LupaMd10011.共鸣.共鸣6", "node": "S6", "buffs": [12070006001]}], "of": "giver"}, {"none": [{"tag": "角色.R2T1LupaMd10011.状态标识.6共回能CD中", "buffs": [12070006003]}], "of": "giver"}], "gains": [["forte1", 10000]], "gives": [12070006003]},
   "12070100101": {"stats": [], "seconds": 12},
   "12070100102": {"clears": [{"tag": "角色.R2T1LupaMd10011.状态标识.强化E期间", "buffs": [12070100101]}, {"tag": "角色.R2T1LupaMd10011.状态标识.96188752", "buffs": [12070100103]}]},
@@ -186,5 +184,10 @@
   "12079000201": {"stats": [["BonusAtk", 0]], "seconds": 8},
   "12079010101": {"stats": [], "seconds": 35, "team": true, "one": true, "runsOut": [12079010102], "cutShort": [12079010102], "leavesWithGiver": true},
   "12079010102": {"team": true, "one": true, "clears": [{"tag": "角色.R2T1LupaMd10011.被动.露帕火光环", "buffs": [12079010101]}], "takes": [12079010131, 12079000101, 12079000102, 12079000111, 12079000121, 12079000131]},
-  "12079010131": {"stats": [], "seconds": 35, "works": [{"all": [{"tag": "角色.R2T1LupaMd10011.被动.光环三阶", "buffs": [12079000131]}]}], "team": true, "one": true}
+  "12079010131": {"stats": [], "seconds": 35, "works": [{"all": [{"tag": "角色.R2T1LupaMd10011.被动.光环三阶", "buffs": [12079000131]}]}], "team": true, "one": true},
+  "1207666201": {"nothing": "another mode's"},
+  "12070910102": {"nothing": "it does nothing"},
+  "12070910201": {"nothing": "it does nothing"},
+  "12070910202": {"nothing": "it does nothing"},
+  "12070920301": {"nothing": "it does nothing"}
 }

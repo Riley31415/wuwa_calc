@@ -76,10 +76,11 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | key | |
 | --- | --- |
 | `gives.start`, `gives.while`, `gives.end` | as the skill starts, held to its end, as it ends. `startRemoves` and `endRemoves` take away. Once a cast: the first are on the play without `starts`, or on the skill's first where all have it, the last on the one without `then` |
-| `gives.at`, `gives.held`, `gives.removes` | `[frame, id]`, `[from, to, id]` and `[frame, id]`, with a last entry `when` where it asks for something, also what an ability asks before it gives |
+| `gives.at`, `gives.held`, `gives.removes` | `[frame, id]`, `[from, to, id]` and `[frame, id]`, with a last entry `when` where it asks for something, also what an ability asks before it gives, the stacks it counts too. Of several counts each is taken alone, with the others at none; `["unread", "count", id]` is one it gives by in turns, as the two landings of an air shot |
 | `gives.incoming`, `gives.target`, `gives.summon`, `gives.summoner` | `[frame, id]` as `at` has it, of what an ability gives another: the role coming on, its target, an entity it keeps, and of a summon's ability its summoner. `incomingRemoves` and so on take away. Which entity a `summon` is is not told: the buff's own row says what it is for. What an Outro gives the role coming on is under `outro` of `nodes/` |
 | a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
 | `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/` |
+| `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
 | a hit's `heals` | the row is a cure |
 
 **What casts a skill without a press** is `castBy` on its plays: a list, one entry for each trigger, with `on` (`intro`, `outro`, `tune break`,

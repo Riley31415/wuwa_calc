@@ -65,7 +65,7 @@
   "1208003101": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1CalbrenaMd10011.状态标识.强化状态", "buffs": [633140010, 1208001001, 1208001031, 1208009902]}, {"tag": "行为状态.逻辑状态.濒死"}]}], "passives": [1208003101]},
   "1208003102": {"stats": [["BonusAtk", 10]], "seconds": 30, "stacks": 5, "expiresBy": 1},
   "1208003103": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [1208003104], "when": [["forte1", "<=", 30]]},
-  "1208003104": {"stats": [["CritDmg", 50]], "seconds": 15, "stacks": 4, "when": [["flag", "角色.2e985a12.ab2b6d02.0c77b016"]]},
+  "1208003104": {"stats": [["CritDmg", 50]], "seconds": 15, "stacks": 4, "keepsTime": true, "when": [["flag", "角色.2e985a12.ab2b6d02.0c77b016"]]},
   "1208003105": {"stats": [], "on": "bar", "about": ["forte2"], "gives": [1208003106], "whileThere": true, "when": [["forte2", "<=", 40]]},
   "1208003106": {"stats": []},
   "1208003107": {"stats": [], "on": "bar", "about": ["forte2"], "gives": [1208003108], "whileThere": true, "when": [["forte2", ">", 39], ["forte2", "<=", 41]]},
@@ -167,5 +167,6 @@
   "11070001103": {"needs": [{"none": [{"tag": "角色.R2T1KamolaMd10011.技能标识.启用狙击枪", "buffs": [81107001002]}]}, {"all": [{"tag": "角色.R2T1KamolaMd10011.技能ID.强化普攻1派生"}], "of": "giver"}], "gains": [["forte1", 30]]},
   "11070001104": {"needs": [{"none": [{"tag": "角色.R2T1KamolaMd10011.技能标识.启用狙击枪", "buffs": [81107001002]}]}, {"all": [{"tag": "角色.R2T1KamolaMd10011.技能ID.强化普攻1派生"}], "of": "giver"}], "gains": [["forte1", 40]]},
   "11070001105": {"needs": [{"none": [{"tag": "角色.R2T1KamolaMd10011.技能标识.启用狙击枪", "buffs": [81107001002]}]}, {"all": [{"tag": "角色.R2T1KamolaMd10011.技能ID.强化普攻1派生"}], "of": "giver"}], "gains": [["forte1", 50]]},
-  "11070001106": {"needs": [{"none": [{"tag": "角色.R2T1KamolaMd10011.技能标识.启用狙击枪", "buffs": [81107001002]}]}, {"all": [{"tag": "角色.R2T1KamolaMd10011.技能ID.强化普攻1派生"}], "of": "giver"}], "gains": [["forte1", 60]]}
+  "11070001106": {"needs": [{"none": [{"tag": "角色.R2T1KamolaMd10011.技能标识.启用狙击枪", "buffs": [81107001002]}]}, {"all": [{"tag": "角色.R2T1KamolaMd10011.技能ID.强化普攻1派生"}], "of": "giver"}], "gains": [["forte1", 60]]},
+  "1208095403": {"nothing": "another mode's"}
 }

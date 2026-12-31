@@ -71,6 +71,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   alone: buff 1410100013, which holds the tag it asks, sleeps under the one the press gives (1410100014), as her kit has it
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
+- Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is answered by nobody in the button tables, though `buffs/` has all that gives and ends it
 - an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs` and `tables.rs`; k6 k)
 - Brant's third grapple 1206030, open again after a dodge in the air cuts 1206010002, is still missing from the button tables on some casts, though
   they follow what a buff's early end gives now (`cutShort` of `buffs/`). the kit has it
@@ -93,14 +94,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 
 ## The exporter's (the export tools)
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
-  has no word for, and of `actions/` `launches`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
+  has no word for, and of `actions/` `launches`, `touched`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
 - the tags that forbid a genre of skills (战斗状态.技能限制.禁止E技能 and its siblings, asked by **C#** `BaseSkillComponent.IsSkillGenreForbidden` as a
   skill begins) are in the frame export's `tags` and not among the `blocks` of `actions/` (`Refusals` in `export/combat/frames/Writer.cs`), and the
   engine's `Blocks` has no word for one genre. where the tag outlasts what the priorities refuse: Electro Rover's Liberation, which the kit
   shuts by `input` (`ULTIMATE_TACTICS` in `rover_electro.rs`, which goes once the data says it), and plays of Ciaccona, Lucy, Qiuyuan and
   Zani, whose kits were not checked against it
-- what an ability gives by a buff's stacks alone is exported as at none (Luuk's midair Basic, `GA_Weapon01_Attack02`)
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried
@@ -110,16 +110,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   is on the other montage (k5 i)
 - where a move to the target leaves her in height, for Lucielle's Wave Chasers (k2, ends left): the height it goes to is known
   (`docs/kits.md` # assumed), but the data export follows only the moves that always correct it (`永远修正Z轴`), which hers don't
-- of `nodes/`, `byText`, `acts` and `bullets` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
+- of `nodes/`, `byText`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
 - ten inherents have no row or one that fits another part too, and some abilities the export can't run to their end: `calcdata nodes --gaps`,
   [kits.md](kits.md) # gaps
 - it also lists the rows that ask for a node's tag and that nothing in the client names: no kit pays one for the tag alone
 - `named_by_tables` of the export's `births.py` looks for whole numbers and text, where ConfigDB stores ids as doubles: it misses most rows a table names
 - a sequence or inherent whose tag only a damage row's variables ask for is a name in the files and no effect
 - a bullet an ability shoots past what the export runs has its hits and what it asks (`bullet <id>`), not when it is launched (Yinlin's third)
-- `onCast` counts a trigger row of another game mode as the role's: Calcharo's Mercy and Death Messenger have 1000 Energy more than their
-  own rows (1301900014, 1301900016), from 1301990010, which 1301990015 gives on both casts. that row is the roguelike's, as `look.py
-  calcharo buff 1301990015 --modes` says, and `Triggers` of `export/combat/frames/Config.cs` asks no mode. the kit has its own rows' (k7 f)
 - `onCast` has 200 Forte for Roccia's Acrobatic Trick and the text 100: 1606001005, given as the skill starts, and 1606009004, given by
   1606009003 on the same cast. nothing in the client gives her 1606009003 (`born` by rule, as the row of her Intro's 100 is). S1's own 100
   (1606010110) is not in the sum. the kit has 100 (k7 f)

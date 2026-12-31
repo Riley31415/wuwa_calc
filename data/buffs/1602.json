@@ -1,13 +1,13 @@
 {
   "1602100001": {"gives": [1602100005], "when": [["hp", ">", 2]]},
-  "1602100002": {"unread": "Atk from Life", "seconds": 7, "needs": [{"none": [{"tag": "角色.R2T1MicaiMd10011.被动.被动2激活", "buffs": [1602802001]}], "of": "giver"}]},
-  "1602100003": {"unread": "Atk from Life", "seconds": 7, "needs": [{"all": [{"tag": "角色.R2T1MicaiMd10011.被动.被动2激活", "buffs": [1602802001]}], "of": "giver"}]},
+  "1602100002": {"unread": "Atk from Life", "seconds": 7, "needs": [{"none": [{"tag": "角色.R2T1MicaiMd10011.被动.被动2激活", "buffs": [1602802001]}], "of": "giver"}], "pauses": true},
+  "1602100003": {"unread": "Atk from Life", "seconds": 7, "needs": [{"all": [{"tag": "角色.R2T1MicaiMd10011.被动.被动2激活", "buffs": [1602802001]}], "of": "giver"}], "pauses": true},
   "1602201001": {"cuts": {"skills": [1602201], "share": 1}},
   "1602201002": {"stats": []},
   "1602201003": {"stats": []},
   "1602201004": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [1602201006], "whileThere": true, "when": [["forte1", "of its most", ">", 0.999]]},
   "1602201006": {"stats": [], "works": [{"all": ["onField"]}]},
-  "1602201010": {"stats": [], "seconds": 12},
+  "1602201010": {"stats": [], "seconds": 12, "pauses": true},
   "1602201011": {"stats": [["DmgBonus", 20]], "when": [["target", "tag", -14653772]]},
   "1602202001": {"gains": [["forte1", 5]], "plays": [["damage", 1602007001]]},
   "1602204002": {"gains": [["forte1", 0, "set"]]},
@@ -22,10 +22,10 @@
   "1602300006": {"gains": [["forte1", 10]]},
   "1602300007": {"stats": [["DmgBonus", 20]], "needs": [{"all": [{"tag": "角色.R2T1MicaiMd10011.被动.被动1激活", "buffs": [1602300003, 1602801001]}]}], "when": [["skill", 1602025, 1602026]]},
   "1602300008": {"stats": [], "on": "cast", "gives": [1602300009], "when": [["genre", "Intro"]]},
-  "1602300009": {"stats": [["DmgBonus", 40]], "seconds": 10, "starts": 3, "when": [["skill", 1602204, 1602205, 1602206]], "spends": 1},
+  "1602300009": {"stats": [["DmgBonus", 40]], "seconds": 10, "starts": 3, "keepsTime": true, "when": [["skill", 1602204, 1602205, 1602206]], "spends": 1},
   "1602300010": {"stats": [], "on": "cast", "gives": [1602300011], "when": [["skill", 1602204, 1602205, 1602206]]},
   "1602300011": {"stats": [["DmgBonus", 30, "Heavy"]], "seconds": 5},
-  "1602301001": {"stats": [], "period": 0.1, "ticksAtOnce": true, "gains": [["forte1", -0.0166, "of", "SpecialEnergy1Max"]], "on": "tick"},
+  "1602301001": {"stats": [], "period": 0.1, "ticksAtOnce": true, "pauses": true, "gains": [["forte1", -0.0166, "of", "SpecialEnergy1Max"]], "on": "tick"},
   "1602301002": {"stats": [], "seconds": 1, "period": 0.1, "ticksAtOnce": true, "gains": [["forte1", 0, "of", "SpecialEnergy1Max"]], "on": "tick"},
   "1602310201": {"stats": [], "on": "cast", "gives": [1602310202], "when": [["skill", 1602101]]},
   "1602310202": {"gains": [["energy", 2000]]},
@@ -65,5 +65,7 @@
   "1602906002": {"stats": [["BonusAtk", 20]], "seconds": 25, "needs": [{"all": [{"tag": "角色.R2T1MicaiMd10011.共鸣.共鸣6激活", "buffs": [1602310601, 1602906001]}], "of": "giver"}]},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002200510": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1602501]}]}], "runsOut": [2002200511], "cutShort": [2002200511]},
-  "2002200511": {"stats": [["Amp", 23, "Havoc"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]}
+  "2002200511": {"stats": [["Amp", 23, "Havoc"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
+  "1602100005": {"nothing": "it does nothing"},
+  "1602310503": {"nothing": "it does nothing"}
 }

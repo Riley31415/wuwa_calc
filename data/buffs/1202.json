@@ -23,7 +23,7 @@
   "1202951009": {"stats": [["DmgBonus", 50]], "attributes": [{"attribute": "SpecialEnergy2Max", "add": 10}], "when": [["skill", 120207, 120254, 120257]]},
   "1202951011": {"stats": []},
   "1202951012": {"stats": [["BonusAtk", 1]], "seconds": 10, "stacks": 30, "needs": [{"all": [{"tag": "角色.R2T1MaxiaofangMd10011.技能标识.被动2", "buffs": [1202951011, 1202951012]}], "of": "giver"}], "overflows": [1202951026]},
-  "1202951013": {"stats": [["CritRate", 100]], "when": [["damage", 1202009002]]},
+  "1202951013": {"stats": [["CritRate", 100]], "when": [["bullet", 1202061006, 1202061007]]},
   "1202951016": {"stats": [], "on": "cast", "gives": [1202951017], "when": [["skill", 120231]]},
   "1202951017": {"needs": [{"all": [{"tag": "角色.R2T1MaxiaofangMd10011.技能标识.共鸣4", "node": "S4", "buffs": [1202951016]}], "of": "giver"}], "gains": [["forte2", 60]], "cuts": {"skills": [120221], "share": 1}},
   "1202951019": {"stats": [], "on": "kill", "gives": [1202951000, 1202951020], "when": [["damage", 1202011001, 1202011002]]},

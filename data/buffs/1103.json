@@ -1,6 +1,6 @@
 {
   "1103000001": {"stats": [], "on": "struck", "gives": [1103000002]},
-  "1103000002": {"stats": [], "seconds": 1},
+  "1103000002": {"stats": [], "seconds": 1, "keepsTime": true},
   "1103000005": {"needs": [{"all": [{"tag": "角色.R2T1BaiLianMd10011.被动.被动1", "buffs": [1103801001]}], "of": "giver"}], "gains": [["forte1", 2]]},
   "1103000006": {"gains": [["forte1", 2]]},
   "1103002001": {"stats": []},
@@ -95,5 +95,10 @@
   "2002200411": {"gives": [2002200412]},
   "2002200412": {"stats": [], "seconds": 30, "period": 3, "works": [{"all": ["onField"]}], "team": true, "plays": [["damage", 1103100504]], "also": [2002200413], "on": "tick"},
   "2002200413": {"stats": [], "seconds": 30, "period": 3, "works": [{"all": ["onField"]}], "team": true, "gives": [2002200414, 2002200415], "on": "tick"},
-  "2002200414": {"stats": [["Amp", 15]], "seconds": 6}
+  "2002200414": {"stats": [["Amp", 15]], "seconds": 6},
+  "1103200021": {"nothing": "for other players"},
+  "1103200030": {"nothing": "for other players"},
+  "1103200031": {"nothing": "for other players"},
+  "1103425000": {"nothing": "revive"},
+  "2002200415": {"nothing": "it does nothing"}
 }

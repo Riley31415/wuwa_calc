@@ -1,9 +1,9 @@
 {
   "name": "Lucielle",
-  "S1": {"name": "Quick-Draw Duel", "rows": [1513301005, 1513816001, 1513817001]},
+  "S1": {"name": "Quick-Draw Duel", "rows": [1513301005, 1513816001, 1513817001], "bullets": {"with": [1513201024]}},
   "S2": {"name": "Mind and Heart", "rows": [1513301006, 1513818011]},
   "S3": {"name": "A Watch at Storm's End", "rows": [1513301007, 1513820001, 1513820011, 1513820031]},
-  "S4": {"name": "Beyond the Sunset", "rows": [1513301008, 1513821001, 1513821012]},
+  "S4": {"name": "Beyond the Sunset", "rows": [1513301008, 1513821001, 1513821012], "acts": [{"ability": "GA_Luxier_Attack_Hold01", "skills": [1513201], "when": [["tag", -1950701115]], "plays": ["AM_Attack_Hold01_Start_sp"]}, {"ability": "GA_Luxier_Attack_Hold01", "skills": [1513201], "when": [["not", "tag", -1950701115]], "plays": ["AM_Attack_Hold01_Start"]}]},
   "S5": {"name": "Unspoken Understanding", "rows": [1513301009, 1513822001, 1513822002]},
   "S6": {"name": "What I Believe In", "rows": [1513301010, 1513823001, 1513823011]},
   "I1": {"name": "Second Heartbeat", "rows": [1513301003]},

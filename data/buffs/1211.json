@@ -136,5 +136,6 @@
   "2002204208": {"team": true, "takes": [2002204206, 2002204207]},
   "2002204212": {"stats": [], "seconds": 30, "team": true, "ends": [{"notAll": [{"tag": "角色.Common.双模式.模式1", "buffs": [], "elsewhere": [1001009001]}], "of": "giver"}], "on": "gone", "clearsBullets": [1211991013], "also": [2002204222]},
   "2002204222": {"leavesWithGiver": true},
-  "2002204232": {"team": true, "takes": [2002204212]}
+  "2002204232": {"team": true, "takes": [2002204212]},
+  "1211999101": {"nothing": "another mode's"}
 }

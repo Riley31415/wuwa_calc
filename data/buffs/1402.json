@@ -25,7 +25,7 @@
   "1402702007": {"gains": [["forte1", -3]]},
   "1402702008": {"stats": [], "seconds": 0.01, "needs": [{"none": [{"tag": "角色.R2T1YangyangMd10011.技能标识.e技能命中", "buffs": [1402701007]}]}, {"none": [{"tag": "角色.R2T1YangyangMd10011.技能标识.e技能命中", "buffs": [1402701007]}], "of": "giver"}], "runsOut": [1402701007, 1402702001], "cutShort": [1402701007, 1402702001]},
   "1402702009": {"gains": [["forte1", 2]]},
-  "1402702010": {"stats": [], "seconds": 0.3, "period": 0.5, "ticksAtOnce": true, "gains": [["forte1", 1]], "on": "tick"},
+  "1402702010": {"stats": [], "seconds": 0.3, "period": 0.5, "ticksAtOnce": true, "keepsBeat": true, "gains": [["forte1", 1]], "on": "tick"},
   "1402801001": {"stats": [], "on": "cast", "gives": [1402801002], "when": [["skill", 1402304]]},
   "1402801002": {"needs": [{"all": [{"tag": "角色.R2T1YangyangMd10011.被动.被动1", "buffs": [1402801001]}], "of": "giver"}], "gains": [["stamina", 3000]]},
   "1402802001": {"stats": [], "on": "cast", "gives": [1402802002], "when": [["genre", "Intro"]]},
@@ -46,5 +46,6 @@
   "1402999104": {"amps": [[6, -30]]},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002200210": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1402601]}]}], "runsOut": [2002200211], "cutShort": [2002200211]},
-  "2002200211": {"stats": [], "seconds": 5, "period": 1, "gains": [["energy", 400]], "gives": [2002200212], "on": "tick"}
+  "2002200211": {"stats": [], "seconds": 5, "period": 1, "gains": [["energy", 400]], "gives": [2002200212], "on": "tick"},
+  "2002200212": {"nothing": "it does nothing"}
 }

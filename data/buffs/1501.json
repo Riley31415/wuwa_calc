@@ -1,5 +1,4 @@
 {
-  "1501700060": {"stats": [], "cooldown": 10, "on": "cast", "gives": [1502700061], "when": [["skill", 1501401]]},
   "1502700061": {"stats": [], "seconds": 0.2, "runsOut": [1502700062]},
   "1502700062": {"cuts": {"genres": [2], "seconds": 10, "share": 1}},
   "1502801001": {"stats": [["DmgBonus", 60]], "when": [["skill", 1502401, 1501401]]},

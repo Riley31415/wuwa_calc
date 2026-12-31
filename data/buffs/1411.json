@@ -59,7 +59,7 @@
   "1411800100": {"stats": [["DamageReduce", -50]], "works": [{"all": [{"tag": "角色.R2T1Qiuyuan01Md10011.被动技能.被动1", "buffs": [1411000010]}, {"tag": "角色.R2T1Qiuyuan01Md10011.共鸣技能机制.且从容", "buffs": [1411800102]}]}, {"none": [{"tag": "角色.R2T1Qiuyuan01Md10011.b7ac6cbc.cd40f8ed", "buffs": [1411932003]}]}], "when": [["skill", 1411110, 1411120, 1411130]]},
   "1411800101": {"needs": [{"all": [{"tag": "角色.R2T1Qiuyuan01Md10011.共鸣技能机制.且从容", "buffs": [1411800102]}], "of": "giver"}], "gains": [["concerto", 3000]]},
   "1411800102": {"stats": [], "seconds": 10, "lostOnSwap": true, "needs": [{"all": [{"tag": "角色.R2T1Qiuyuan01Md10011.被动技能.被动1", "buffs": [1411000010]}], "of": "giver"}, {"none": [{"tag": "角色.R2T1Qiuyuan01Md10011.听声辩位.寻找中", "buffs": [1411800103]}, {"tag": "角色.R2T1Qiuyuan01Md10011.b7ac6cbc.cd40f8ed", "buffs": [1411932003]}], "of": "giver"}], "ends": [{"all": [{"tag": "角色.R2T1Qiuyuan01Md10011.b7ac6cbc.cd40f8ed", "buffs": [1411932003]}]}, {"any": ["offField", "leaving"], "of": "giver"}]},
-  "1411800103": {"stats": [], "seconds": 22},
+  "1411800103": {"stats": [], "seconds": 22, "keepsTime": true},
   "1411800104": {"needs": [{"all": [{"tag": "角色.R2T1Qiuyuan01Md10011.共鸣技能机制.且从容", "buffs": [1411800102]}], "of": "giver"}], "gives": [1411800103]},
   "1411900001": {"gains": [["concerto", 1000]]},
   "1411900002": {"gains": [["concerto", 1000]]},
@@ -102,12 +102,13 @@
   "1411932015": {"gains": [["concerto", 3000]]},
   "1411932016": {"takes": [[1411932002, 1]]},
   "1411983004": {"stats": [], "seconds": 2, "nothing": "time scale"},
-  "1411990000": {"stats": [], "seconds": 0.5},
   "1411990001": {"stats": []},
   "1411990002": {"stats": [], "seconds": 14},
   "1411990003": {"stats": [], "seconds": 14},
   "1411990004": {"stats": [], "passives": [1411000008]},
   "1411990005": {"needs": [{"all": [{"tag": "功能.系统状态标识.出招教学"}], "of": "giver"}], "cuts": {"genres": [2], "share": 1}},
   "2002203410": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1411400]}]}], "runsOut": [2002203411], "cutShort": [2002203411]},
-  "2002203411": {"stats": [["Amp", 50, "Echo"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]}
+  "2002203411": {"stats": [["Amp", 50, "Echo"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
+  "1411600002": {"nothing": "for other players"},
+  "1411930006": {"nothing": "it does nothing"}
 }

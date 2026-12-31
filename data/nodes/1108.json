@@ -1,7 +1,7 @@
 {
   "name": "Hiyuki",
-  "S1": {"name": "Springless", "rows": [1108101101, 1108501309]},
-  "S2": {"name": "To Burn Cold in Silence", "rows": [1108101102, 1108501401, 1108501420]},
+  "S1": {"name": "Springless", "rows": [1108101101, 1108501309], "acts": [{"montage": "AM_AttackBurst03", "at": 10, "bullet": 1108103001, "when": [["not", "tag", -1056226912]]}, {"montage": "AM_AttackBurst03", "at": 10, "bullet": 1108103101, "when": [["unread", "not as the group before asks"], ["tag", -1056226912]]}, {"montage": "AM_AttackBurst03_Child", "at": 10, "bullet": 1108103001, "when": [["not", "tag", -1056226912]]}, {"montage": "AM_AttackBurst03_Child", "at": 10, "bullet": 1108103101, "when": [["unread", "not as the group before asks"], ["tag", -1056226912]]}], "bullets": {"with": [1108101101, 1108102101], "without": [1108101001, 1108102001]}},
+  "S2": {"name": "To Burn Cold in Silence", "rows": [1108101102, 1108501401, 1108501420], "acts": [{"montage": "AM_SkillBurst01", "at": 18, "gives": 1108501407, "when": [["tag", 420254302]]}, {"montage": "AM_SkillBurst01", "at": 18, "gives": 1108501408, "when": [["tag", 420254302]]}, {"montage": "AM_SkillBurst02_Start", "at": 16, "gives": 1108501407, "when": [["tag", 420254302]]}, {"montage": "AM_SkillBurst02_Start", "at": 16, "gives": 1108501408, "when": [["tag", 420254302]]}]},
   "S3": {"name": "No Self, No Bound", "rows": [1108101103, 1108501501, 1108501505]},
   "S4": {"name": "Like Reeds on Tides", "rows": [1108101104, 1108501601, 1108501610]},
   "S5": {"name": "Vessel of Thousand Wishes", "rows": [1108101105]},

@@ -144,7 +144,7 @@
   "7101000016": {"stats": [], "works": [{"all": [{"tag": "角色.机甲通用.战斗模式.探索模式", "buffs": [71010047]}]}, {"none": [{"tag": "角色.机甲通用.特技", "abilities": ["GA_Common_Stunt_Dive_01"], "skills": [800073, 71014001, 71014101, 71014201, 71014301, 71014401, 71014501, 71014502, 71014701, 71014702]}, {"tag": "行为状态.动作状态.机甲喷射飞行", "abilities": ["GA_7101_Common_SwitchFocusMode", "GA_Common_Stunt_Dive_01", "GA_Common_Stunt_Flight_02", "GA_Common_Stunt_FreeUse_01", "GA_Common_Stunt_Inverted_01", "GA_Common_Stunt_Push_01", "GA_Common_Stunt_WaterSurface_01"], "buffs": [7800000011]}, {"tag": "行为状态.方向状态.注视方向"}]}], "ends": [{"all": [{"tag": "角色.Common.技能通用标识.闪避", "buffs": [], "elsewhere": [3109, 10902003, 80044103, 80044104], "skills": [100001, 100002, 100003, 100004, 100005, 100006, 100007, 100014, 100016, 100026, 100029, 100030, 100037, 100038, 100040, 210074, 210075, 71011101, 71011102, 71011103, 71011104, 71011105, 71011109, 71011110, 71011111, 71011112]}]}]},
   "7101000017": {"stats": [], "ends": [{"none": [{"tag": "角色.机甲通用.技能.探索模式技能.重击.开始", "skills": [71013301]}]}]},
   "7101000018": {"stats": [], "ends": [{"none": [{"tag": "角色.机甲通用.技能.探索模式技能.E技能.锁定目标", "abilities": ["GA_7101_Explore_Skill_LockOn", "GA_7101_Explore_Skill_LockOn_NoAction_EnableLongPress_02"], "buffs": [640056001], "skills": [71013403, 71013404, 71013406, 71013409]}]}]},
-  "7101000019": {"stats": [], "seconds": 20, "stacks": 3},
+  "7101000019": {"stats": [], "seconds": 20, "stacks": 3, "keepsTime": true},
   "7101001010": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [7101240103, 71011004, 71011010], "whileThere": true, "when": [["forte1", "of its most", ">", 0.9999]]},
   "7101001011": {"stats": [], "works": [{"none": [{"tag": "角色.机甲通用.协战模式.标记.协战冷却中", "buffs": [7101010003]}, {"tag": "系统.Link.Link爆发"}, {"tag": "系统.Link.Link能量积攒中"}]}]},
   "7101001013": {"stats": [], "passives": [7101001013]},
@@ -208,7 +208,12 @@
   "7101360005": {"gains": [["forte1", 3000]]},
   "7101360006": {"gains": [["forte1", 20]]},
   "7101360007": {"stats": [], "seconds": 25},
-  "7101360008": {"stats": [], "stacks": 5, "ends": [{"none": [{"tag": "角色.EMechaMd10011.事件.强化状态.处于强化状态", "buffs": [640060092, 7101003002, 7101360002]}]}]},
+  "7101360008": {"stats": [], "stacks": 5, "ends": [{"none": [{"tag": "角色.EMechaMd10011.事件.强化状态.处于强化状态", "buffs": [640060092, 7101003002, 7101360002]}]}], "keepsTime": true},
   "7101360009": {"needs": [{"none": [{"tag": "角色.机甲通用.活动.977a8da5.标记.格挡强化", "buffs": [632590020, 1071010050, 1071010060]}], "of": "giver"}], "gains": [["forte1", -3000]]},
-  "7101360010": {"needs": [{"none": [{"tag": "角色.机甲通用.活动.977a8da5.标记.ce041eab", "buffs": [632590019, 1071010040, 1071010060]}, {"tag": "行为状态.逻辑状态.前台Ai控制"}], "of": "giver"}], "gains": [["stamina", -1500]]}
+  "7101360010": {"needs": [{"none": [{"tag": "角色.机甲通用.活动.977a8da5.标记.ce041eab", "buffs": [632590019, 1071010040, 1071010060]}, {"tag": "行为状态.逻辑状态.前台Ai控制"}], "of": "giver"}], "gains": [["stamina", -1500]]},
+  "70067011": {"nothing": "not in the kit export"},
+  "70067013": {"nothing": "not in the kit export"},
+  "70067014": {"nothing": "not in the kit export"},
+  "70067015": {"nothing": "not in the kit export"},
+  "71010003": {"nothing": "revive"}
 }

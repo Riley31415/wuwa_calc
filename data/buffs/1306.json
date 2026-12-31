@@ -163,5 +163,8 @@
   "1306600611": {"stats": [], "seconds": 2, "ends": [{"all": [{"tag": "角色.R2T1AogusitaMd10011.技能组.大招攻击7", "skills": [1306670]}]}, {"none": [{"tag": "角色.R2T1AogusitaMd10011.战斗逻辑.大循环充能X", "buffs": [1306000100]}]}]},
   "1306600901": {"stats": [], "seconds": 1, "lostOnSwap": true, "ends": [{"any": ["leaving", "offField"], "of": "giver"}], "nothing": "time scale"},
   "13060001009": {"clears": [{"tag": "角色.R2T1AogusitaMd10011.技能组.领域状态S", "buffs": [1306000100]}]},
-  "13060001010": {"clears": [{"tag": "角色.R2T1AogusitaMd10011.状态标识.团结", "buffs": [1306008001, 1306008002, 1306008003]}]}
+  "13060001010": {"clears": [{"tag": "角色.R2T1AogusitaMd10011.状态标识.团结", "buffs": [1306008001, 1306008002, 1306008003]}]},
+  "1101002008": {"nothing": "not in the kit export"},
+  "1306095951": {"nothing": "another mode's"},
+  "1306095952": {"nothing": "another mode's"}
 }

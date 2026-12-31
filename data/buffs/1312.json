@@ -37,7 +37,7 @@
   "1312006001": {"stats": [], "seconds": 8, "passives": [1312002001]},
   "1312006011": {"stats": [], "seconds": 8, "stacks": 6, "starts": 6, "emptiedBySpill": true},
   "1312006012": {"stats": [], "seconds": 0.2},
-  "1312006013": {"stats": [], "seconds": 3, "period": 1, "ticksAtOnce": true, "gives": [1312006012], "on": "tick"},
+  "1312006013": {"stats": [], "seconds": 3, "period": 1, "ticksAtOnce": true, "keepsBeat": true, "gives": [1312006012], "on": "tick"},
   "1312006020": {"stats": [], "seconds": 8, "stacks": 30, "ends": [{"none": [{"tag": "角色.R2T1SuomingMd10011.能量状态.ac7793a2", "buffs": [1312006011]}]}]},
   "1312006030": {"clears": [{"tag": "角色.R2T1SuomingMd10011.能量状态.ac7793a2", "buffs": [1312006011]}]},
   "1312006040": {"stats": [], "seconds": 1},
@@ -101,5 +101,6 @@
   "1312995013": {"stats": [], "ends": [{"none": [{"tag": "角色.R2T1SuomingMd10011.技能.终结技", "skills": [1312031]}]}]},
   "2002205401": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1312040, 1312041]}]}], "runsOut": [2002205402, 2002205403], "cutShort": [2002205402, 2002205403]},
   "2002205402": {"stats": [["Amp", 20, "Electro"]], "seconds": 8, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
-  "2002205403": {"stats": [["Amp", 25, "Skill"]], "seconds": 8, "lostOnSwap": true, "works": [{"all": [{"tag": "角色.Common.c12d1817.c6472d76", "buffs": [1312010092], "elsewhere": [3203]}]}], "ends": [{"none": ["onField"]}]}
+  "2002205403": {"stats": [["Amp", 25, "Skill"]], "seconds": 8, "lostOnSwap": true, "works": [{"all": [{"tag": "角色.Common.c12d1817.c6472d76", "buffs": [1312010092], "elsewhere": [3203]}]}], "ends": [{"none": ["onField"]}]},
+  "1312995005": {"nothing": "it does nothing"}
 }

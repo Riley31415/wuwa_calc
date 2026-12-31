@@ -70,7 +70,7 @@
   "1512400001": {"stats": [], "seconds": 1},
   "1512400002": {"stats": [], "seconds": 2},
   "1512400003": {"stats": [], "seconds": 2},
-  "1512400004": {"stats": [], "seconds": 0.2},
+  "1512400004": {"stats": [], "seconds": 0.2, "keepsTime": true},
   "1512800101": {"stats": [], "seconds": 25, "lostOnSwap": true, "ends": [{"none": ["onField"]}], "cutShort": [1512800102], "passives": [1512800101]},
   "1512800102": {"stats": [], "seconds": 25, "ends": [{"all": ["onField"]}], "runsOut": [1512800103], "cutShort": [1512800103], "passives": [1512800101]},
   "1512800103": {"takes": [1512800104]},

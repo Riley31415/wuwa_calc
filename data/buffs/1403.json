@@ -25,7 +25,7 @@
   "1403032002": {"gives": [1403032004], "when": [["forte1", ">", 99], ["forte1", "<=", 600]]},
   "1403032004": {"gains": [["forte1", -100]]},
   "1403060001": {"stats": [], "stacks": 999, "ends": [{"none": [{"tag": "行为状态.位置状态.空中"}]}]},
-  "1403080001": {"stats": [["BonusAtk", 10]], "seconds": 10, "team": true, "when": [["bullet tag", 890921852]]},
+  "1403080001": {"stats": [["BonusAtk", 10]], "seconds": 10, "team": true, "pauses": true, "when": [["bullet tag", 890921852]]},
   "1403080002": {"stats": [], "seconds": 1},
   "1403080003": {"stats": [], "attributes": [{"attribute": "SpeedRatio", "add": -9000}], "seconds": 10},
   "1403081001": {"stats": [], "seconds": 10, "runsOut": [1403081011]},
@@ -50,9 +50,9 @@
   "1403905001": {"stats": [], "on": "cast", "gives": [1403905002], "when": [["skill", 1403030]]},
   "1403905002": {"stats": [["DmgBonus", 25, "Aero"]], "seconds": 6},
   "1403906001": {"stats": [], "on": "cast", "gives": [1403906010, 1403906011], "when": [["skill", 1403080]]},
-  "1403906010": {"stats": [["DmgBonus", 50, "Heavy"]], "seconds": 10, "when": [["damage", 1403040001, 1403040003, 1403040006], ["bullet tag", 890921852]]},
+  "1403906010": {"stats": [["DmgBonus", 50, "Heavy"]], "seconds": 10, "when": [["any", ["damage", 1403040001, 1403040006], ["bullet", 1403040002]], ["bullet tag", 890921852]]},
   "1403906011": {"stats": [["CritRate", 8]], "seconds": 10, "team": true, "when": [["bullet tag", 890921852]]},
-  "1403907001": {"stats": [["CritRate", 1000]], "cooldown": 30, "when": [["damage", 1403040001, 1403040003]]},
+  "1403907001": {"stats": [["CritRate", 1000]], "cooldown": 30, "when": [["any", ["damage", 1403040001], ["bullet", 1403040002]]]},
   "1403907101": {"stats": [], "on": "cast", "to": "giver", "gives": [1403907110], "when": [["skill", 1403030]]},
   "1403907110": {"stats": [], "period": 0.2, "ticksAtOnce": true, "ends": [{"none": [{"tag": "角色.R2T1QiushuiMd10011.技能.小技能长按", "skills": [1403030]}]}], "gains": [["stamina", 100]], "on": "tick"},
   "1403908001": {"stats": [], "on": "cast", "gives": [1403908010], "when": [["genre", "Skill", "Liberation"]]},
@@ -60,9 +60,7 @@
   "1403912102": {"stats": [["BonusAtk", 5]], "seconds": 10, "stacks": 30},
   "1403912103": {"gains": [["energy", 500]]},
   "1403912202": {"stats": [["DmgBonus", 20, "Aero"]], "seconds": 10, "stacks": 10},
-  "1403912205": {"stats": [], "passives": [1403912201]},
   "1403912302": {"plays": [["bullet", 1403912311], ["bullet", 1403912312], ["bullet", 1403912313], ["bullet", 1403912314], ["bullet", 1403912315], ["bullet", 1403912316]]},
-  "1403912303": {"stats": [], "cooldown": 0.5, "on": "hit", "plays": [["bullet", 1403912301]], "when": [["skill", 1403005, 1403912302]]},
   "1403912402": {"stats": [], "seconds": 5, "stacks": 49, "expiresBy": 1, "overflows": [1403912403], "emptiedBySpill": true, "spends": 50},
   "1403912403": {"plays": [["bullet", 1403912403]]},
   "1403912502": {"plays": [["bullet", 1403912501], ["bullet", 1403912502], ["bullet", 1403912503], ["bullet", 1403912504], ["bullet", 1403912505], ["bullet", 1403912506]]},
@@ -72,5 +70,6 @@
   "1403991002": {"stats": [], "seconds": 1},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002200910": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1403070]}]}], "runsOut": [2002200911], "cutShort": [2002200911]},
-  "2002200911": {"stats": [["Amp", 23, "Aero"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]}
+  "2002200911": {"stats": [["Amp", 23, "Aero"]], "seconds": 14, "lostOnSwap": true, "ends": [{"none": ["onField"]}]},
+  "1403081011": {"nothing": "it does nothing"}
 }

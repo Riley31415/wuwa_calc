@@ -48,7 +48,7 @@ pub const PLAY: Fields = Fields {
         "touches",
         "when",
     ],
-    left: &["actor", "chainEnd", "clearsInputs", "cooldownDelay", "gives", "launches", "montageEnd"],
+    left: &["actor", "chainEnd", "clearsInputs", "cooldownDelay", "gives", "launches", "montageEnd", "touched"],
 };
 pub const HIT: Fields = Fields {
     read: &[
@@ -137,12 +137,15 @@ pub const BUFF: Fields = Fields {
         "ids",
         "ifHeld",
         "keeps",
+        "keepsBeat",
+        "keepsTime",
         "leavesWithGiver",
         "levels",
         "low",
         "marks",
         "one",
         "passes",
+        "pauses",
         "recharges",
         "sets",
         "shield",
@@ -219,7 +222,7 @@ pub const NODES: Fields = Fields {
     left: &["name", "normal", "skill", "liberation", "intro", "forte", "outro", "tuneBreak", "matrix", "born"],
 };
 pub const NODE: Fields =
-    Fields { read: &["name", "rows"], left: &["acts", "bullets", "by", "byText", "noted", "unread"] };
+    Fields { read: &["name", "rows"], left: &["acts", "branches", "bullets", "by", "byText", "noted", "unread"] };
 // A token of the Matrix, and one of its cycles.
 pub const TOKEN: Fields = Fields {
     read: &["rows"],
