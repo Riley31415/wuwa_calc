@@ -10,6 +10,8 @@ WSL, and the two held against each other by source line. For a speed difference 
     python tools/count.py diff --every 10  # every 10th team, in place of every 25th and one for each loadout those leave out
     python tools/count.py diff --split 1   # one process a side, not 8: slower, for a total without repeated starts
     python tools/count.py diff --cores 8-10  # on those processors of WSL alone (default: all). a build goes by the affinity it is started with
+    python tools/count.py diff --requests <file>  # what a page asks in place of the teams' solves: a request a line
+                                           # (docs/engine/pages.md), dealt out over the processes
     python tools/count.py diff --keep      # then the tree it counted is the before of the next change, with no `base` in between
     python tools/count.py diff --to <file> # what it prints goes to the file too
     python tools/count.py keep             # the same as --keep, afterwards
@@ -49,7 +51,7 @@ SIDES, OUT = SCRATCH / "sides.json", SCRATCH / "out"
 TARGET = "x86_64-unknown-linux-musl"
 STATES = "default,default_mx,s6r5,s6r5_mx"
 EVERY, SPLIT = 25, 8
-cores = ""
+cores = requests = ""
 # An example is built with the crate and asks it through what is public, so neither side needs the engine changed.
 DRIVER = r"""use std::{env, time::Instant};
 
@@ -64,6 +66,14 @@ fn main() {
         TEAMS.iter().for_each(|t| println!("{}", t.members.iter().map(of).collect::<Vec<_>>().join("\t")));
         return;
     };
+    if mode == "ask" {
+        let asked = std::fs::read_to_string(names).expect("a file of requests");
+        for at in places {
+            let request = asked.lines().nth(at.parse().expect("a line")).expect("a request");
+            println!("{at}\t{}", phrololab::site::solve(request, &mut |_| ()));
+        }
+        return;
+    }
     let names: Vec<String> = names.split(',').map(String::from).collect();
     let states = states::named(&names).expect("states of the precompute");
     for at in places {
@@ -76,12 +86,18 @@ fn main() {
     }
 }
 """
+# A program is run from WSL's own disk: the Windows drive goes through a file share.
+THERE = r"""
+export at=$(mktemp -d /tmp/phrololab_count.XXXXXX); trap 'rm -rf "$at"' EXIT; cd "$at"
+brought() { cp "$1" "$at/$2" && chmod +x "$at/$2" || exit 1; }
+"""
 COUNT = r"""
-export at=$(mktemp -d /tmp/phrololab_count.XXXXXX) out; trap 'rm -rf "$at"' EXIT; cd "$at"
-while read -r side program; do cp "$program" "$at/$side" && chmod +x "$at/$side" || exit 1; done < "$out/programs"
+export out
+while read -r side program; do brought "$program" "$side"; done < "$out/programs"
+if [ -f "$out/requests" ]; then cp "$out/requests" "$at/"; fi
 counted() {
     side=$1 job=$2; shift 2
-    valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file="$at/$side$job.lines" "$at/$side" solve "$@" \
+    valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file="$at/$side$job.lines" "$at/$side" "$@" \
         > "$at/$side$job.answers" 2> "$at/$side$job.said" || { tail -5 "$at/$side$job.said" >&2; exit 255; }
     cp "$at/$side$job.lines" "$at/$side$job.answers" "$out/"
 }
@@ -101,6 +117,10 @@ def ran(args: list, what: str, **more) -> subprocess.CompletedProcess:
 def in_wsl(script: str, what: str) -> str:
     held = ["taskset", "-c", cores] if cores else []
     return ran(["wsl", "--", *held, "bash", "-s"], what, input=script.encode()).stdout.decode("utf-8")
+
+
+def on_wsl(program: Path, script: str, what: str) -> str:
+    return in_wsl(f"{THERE}brought '{wsl_path(program)}' program\n{script}", what)
 
 
 def wsl_path(path: Path) -> str:
@@ -176,8 +196,10 @@ def keep() -> None:
 
 
 def teams_of(program: Path) -> dict[str, tuple[int, str]]:
-    """By its loadouts, as a team's place may differ between the sides."""
-    rows = [line.split("\t") for line in in_wsl(f"'{wsl_path(program)}'", "the teams").splitlines()]
+    """By its loadouts, as a team's place may differ between the sides. Of a file of requests, each line."""
+    if requests:
+        return {line: (at, f"request {at}") for at, line in enumerate(Path(requests).read_text(encoding="utf-8").splitlines())}
+    rows = [line.split("\t") for line in on_wsl(program, "./program", "the teams").splitlines()]
     return {",".join(row[::2]): (at, " / ".join(row[1::2])) for at, row in enumerate(rows)}
 
 
@@ -197,8 +219,10 @@ def planned(program: Path, teams: dict, picked: list[str], split: int) -> list[l
     """The slice in `split` parts that take as long, by how long each team takes without valgrind."""
     if split >= len(picked):
         return [[team] for team in picked]
+    if requests:
+        return [picked[at::split] for at in range(split)]
     places = "\n".join(str(teams[team][0]) for team in picked)
-    said = in_wsl(f"xargs -P \"$(nproc)\" -n 1 '{wsl_path(program)}' time {STATES} <<'END'\n{places}\nEND\n", "the teams' times")
+    said = on_wsl(program, f"xargs -P \"$(nproc)\" -n 1 ./program time {STATES} <<'END'\n{places}\nEND\n", "the teams' times")
     took = {int(at): float(seconds) for at, seconds in map(str.split, said.splitlines())}
     parts = [[0.0, []] for _ in range(split)]
     for team in sorted(picked, key=lambda team: -took[teams[team][0]]):
@@ -231,17 +255,20 @@ def lines_of(file: Path, slot: str) -> Counter:
 def counted(programs: dict[str, tuple[str, Path]], teams: dict[str, dict], parts: list[list[str]]) -> dict[str, dict]:
     kept, todo = {}, {}
     for side, (slot, program) in programs.items():
-        of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, STATES, parts]).encode()).hexdigest()
+        of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, STATES, parts, requests and "ask"]).encode()).hexdigest()
         kept[side] = SCRATCH / "counts" / f"{of[:20]}.json"
         if not kept[side].is_file():
             todo[side] = kept[side]
     if todo:
         shutil.rmtree(OUT, ignore_errors=True)
         OUT.mkdir(parents=True)
-        jobs = [f"{side} {at} {STATES} {' '.join(str(teams[side][team][0]) for team in part)}\n" for at, part in enumerate(parts) for side in todo]
+        if requests:
+            shutil.copyfile(requests, OUT / "requests")
+        said = "ask requests" if requests else f"solve {STATES}"
+        jobs = [f"{side} {at} {said} {' '.join(str(teams[side][team][0]) for team in part)}\n" for at, part in enumerate(parts) for side in todo]
         (OUT / "jobs").write_text("".join(jobs), newline="\n")
         (OUT / "programs").write_text("".join(f"{side} {wsl_path(programs[side][1])}\n" for side in todo), newline="\n")
-        in_wsl(f"out='{wsl_path(OUT)}'\n{COUNT}", "not counted")
+        in_wsl(f"out='{wsl_path(OUT)}'\n{THERE}{COUNT}", "not counted")
         for side, file in todo.items():
             lines, by_part, answers = Counter(), [], {}
             for at in range(len(parts)):
@@ -339,9 +366,9 @@ def diff(commit: str | None, every: int | None, split: int, by_team: bool, top: 
     with ThreadPoolExecutor(2) as pool:
         teams = dict(zip(slots, pool.map(lambda side: teams_of(programs[side][1]), slots)))
     both = [team for team in teams["base"] if team in teams["work"]]
-    plans, asked = now.setdefault("plans", {}), f"every {every or 'default'}, {'a team each' if by_team else split}"
+    plans, asked = now.setdefault("plans", {}), f"{requests} every {every or 'default'}, {'a team each' if by_team else split}"
     if not {team for part in plans.get(asked, [[""]]) for team in part} <= set(both):
-        plans[asked] = planned(programs["base"][1], teams["base"], sliced(both, every), len(both) if by_team else split)
+        plans[asked] = planned(programs["base"][1], teams["base"], both if requests else sliced(both, every), len(both) if by_team else split)
         SIDES.write_text(json.dumps(now))
     parts = plans[asked]
     counts = counted(programs, teams, parts)
@@ -374,13 +401,14 @@ def main() -> None:
     parser.add_argument("--every", type=int)
     parser.add_argument("--split", type=int, default=SPLIT)
     parser.add_argument("--cores", default="")
+    parser.add_argument("--requests", default="")
     parser.add_argument("--teams", action="store_true")
     parser.add_argument("--top", type=int, default=15)
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--to", type=Path)
     args = parser.parse_args()
-    global cores
-    cores = args.cores
+    global cores, requests
+    cores, requests = args.cores, args.requests
     if args.command == "clean":
         shutil.rmtree(SCRATCH, ignore_errors=True)
         print(f"deleted {SCRATCH}")
