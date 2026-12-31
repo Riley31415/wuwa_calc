@@ -13,12 +13,12 @@ interface Unreleased { id: string; name: string; color: string; release: number 
 type Shown = Listed | Unreleased;
 
 const UNRELEASED: Unreleased[] = [
-  { id: "amethyst", name: "Amethyst", color: "#7cc8e0", release: 4.1 },
-  { id: "cairn", name: "Cairn", color: "#c04a52", release: 4.1 },
-  { id: "gordia", name: "Gordia", color: "#c8485c", release: 4.2 },
-  { id: "iya", name: "I.YA", color: "#7ab8f0", release: 4.2 },
-  { id: "april", name: "April", color: "#e8a08c", release: 4.3 },
-  { id: "simulsys", name: "Simulsys", color: "#d8bc80", release: 4.3 },
+  { id: "amethyst", name: "Amethyst", color: "#7cc8e0", release: 4.11 },
+  { id: "cairn", name: "Cairn", color: "#c04a52", release: 4.11 },
+  { id: "gordia", name: "Gordia", color: "#c8485c", release: 4.21 },
+  { id: "iya", name: "I.YA", color: "#7ab8f0", release: 4.21 },
+  { id: "april", name: "April", color: "#e8a08c", release: 4.31 },
+  { id: "simulsys", name: "Simulsys", color: "#d8bc80", release: 4.31 },
 ];
 
 const REGIONS = [
@@ -37,10 +37,9 @@ const ATTRIBUTES = new Map([
 
 const isRover = (r: Listed): boolean => r.name.endsWith("Rover");
 const isStandard = (r: Listed): boolean => r.release === 1 && r.tier !== Rarity.Limited && !isRover(r);
-const isFreeFiveStar = (r: Listed): boolean => isRover(r) || (r.tier === Rarity.FreeS0 && !isStandard(r));
 const kits = new Set<Listed>(Object.values(TEAMS).flat().map((m) => m.loadout.resonator));
 const resonators = [...kits, ...KITLESS]
-  .sort((a, b) => b.release - a.release || +isFreeFiveStar(b) - +isFreeFiveStar(a) || a.name.localeCompare(b.name));
+  .sort((a, b) => b.release - a.release || a.name.localeCompare(b.name));
 
 const regional: Shown[] = [...UNRELEASED, ...resonators.filter((r) => !isStandard(r))]
   .sort((a, b) => b.release - a.release);
