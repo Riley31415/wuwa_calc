@@ -79,6 +79,9 @@ fights hardly shows in it.
   Windows build and that change took calls out. 18f20fe -> 331c8aa is -8.27% and was -8.29%. old figures are marked with the
   counter that gave them, not converted
 - a tree against itself is 0.0M apart, whatever each target folder was built from before
+- two builds of the same sources are not always the same program: commit 4e0a612 against ff48e94 counted -10.016% on target
+  folders built on from earlier sources and -9.987% built from nothing (5M of a side), each the same again when the same two
+  programs were counted twice more. so 0.1 to 0.2 points between two measures of one change is the build's, not the change's
 - an edit anywhere can turn what the compiler inlines elsewhere, always the same way for the same sources: picking the teams by an
   edit of `precompute.rs`, as was done before the tool, moved 68M (0.4%, valgrind) of commit 624852b, 184M of it on the one line of
   `library/core/src/slice/cmp.rs` that calls `memcmp`. so a difference under some 0.5% is only the change's where the lines it
@@ -136,6 +139,7 @@ the watch's answers kept while what they looked at stands (`docs/engine/transiti
 | the prototype, on commit 5373e37 | valgrind | 16,260.4M to 14,750.8M, -9.28% |
 | the same, on commit 80e4f56 | DynamoRIO | 15,953.6M to 14,384.2M, -9.84% |
 | as it went in, on commit 3384da9 | DynamoRIO | 15,847.9M to 14,303.1M, -9.75% |
+| as committed, 4e0a612 against ff48e94, built from nothing | DynamoRIO | 15,842.3M to 14,260.1M, -9.99% |
 
 - writes that can't leave out what they change (`Told`) cost nothing to be seen: 12.9M (0.1%) less with them
 - the search for cut frames was 19.2% of the instructions, and 10.0% are left of it (`callgrind`). over every team in four states it asks
