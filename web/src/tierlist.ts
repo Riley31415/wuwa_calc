@@ -6,6 +6,7 @@ import type { Filters, TeamCost } from "./game/picks.js";
 import { TEAMS, RESONATOR_HUE, FALLBACK_HUE, bestPicks, filters, MATRIX_RESONATORS, weaponPart, memberTag, roleOf } from "./model.js";
 import { applyHash, syncHash, pageUrl, resonatorUrl } from "./state/hash.js";
 import { loadSolves, saveSolves } from "./state/solvestore.js";
+import { slideEnd } from "./state/slide.js";
 import { settingsBox, teamMode, setTeamMode } from "./ui/options.js";
 import { paint } from "./state/pool.js";
 import { overlay, overlayHide, ensureBestPicks, redrawWaits } from "./state/loading.js";
@@ -253,6 +254,7 @@ async function boot(): Promise<void> {
   syncHash(null);
   addEventListener("hashchange", () => location.reload());
   wireSiteMenu(() => render());
+  await slideEnd();
   await loadSolves();
   compute();
   render();

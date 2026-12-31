@@ -47,6 +47,9 @@ browser solved itself is kept for as long as that stays. so a page draws without
 question (`state/ask.ts`), or right after the catalog on the calculator and team pages, where one is sure to come. the
 resonators page never loads it.
 
+on a move between pages the nav's bar slides. the code and the catalog load meanwhile; what is heavy, reading the solves and
+drawing, waits for `slideEnd` (`state/slide.ts`). reading the solves during the slide made the calculator's stutter.
+
 the settings that hold on every page (icons, team backgrounds), the credits, the disclaimer and the Ko-fi button
 are one box, `ui/sitemenu.ts`, which a page opens with the `#siteMenu` button of its nav and `wireSiteMenu`. Ko-fi's script
 is asked for only when the box is first opened.

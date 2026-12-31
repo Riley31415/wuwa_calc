@@ -2,6 +2,7 @@ import { TEAMS, filters, results, rowFromKey, solvedRows, admitBuild } from "./m
 import type { TeamRow } from "./model.js";
 import { applyHash, syncHash, hashTeam, pageUrl, reopenDetail, tagTeam, gearShut, tagFilters } from "./state/hash.js";
 import { discardRestoredSolves, loadSolves, saveSolves } from "./state/solvestore.js";
+import { slideEnd } from "./state/slide.js";
 import { wireSourcePanels } from "./ui/panels.js";
 import { renderDetail, previewBackdrop, redrawBackdrop } from "./detail/detail.js";
 import { tracedRun } from "./detail/traced.js";
@@ -99,6 +100,7 @@ async function boot(): Promise<void> {
   syncCalc();
   const named = hashTeam();
   const teamKey = named && (TEAMS[named.split("-")[0]!] ? named.split("-")[0]! : tagTeam(named));
+  await slideEnd();
   if (teamKey) previewBackdrop(TEAMS[teamKey]!);
   await loadSolves();
   let shown = await bootDetail().catch((err: unknown) => {

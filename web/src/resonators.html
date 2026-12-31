@@ -149,9 +149,8 @@
     if (!started) import("./bundle/resonators.js?v=__BUILD__").catch(reloadOnce);
     started = true;
   };
-  const begin = () => (window.navSlide || Promise.resolve()).then(start);
-  requestAnimationFrame(() => setTimeout(begin));
-  setTimeout(begin, 200);
+  requestAnimationFrame(() => setTimeout(start));
+  setTimeout(start, 200);
 </script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import { TEAMS, filters, results, bestPicks, teamWanted, teamRows, setVisibleRow
 import type { TeamRow } from "./model.js";
 import { applyHash, syncHash, hashParams, pageUrl } from "./state/hash.js";
 import { discardRestoredSolves, loadSolves, saveSolves } from "./state/solvestore.js";
+import { slideEnd } from "./state/slide.js";
 import { wireSourcePanels } from "./ui/panels.js";
 import { renderComparison } from "./table/table.js";
 import { onRefresh } from "./table/tableactions.js";
@@ -106,6 +107,7 @@ async function boot(): Promise<void> {
   });
   applyHash();
   syncHash(null);
+  await slideEnd();
   await loadSolves();
   await refresh();
 

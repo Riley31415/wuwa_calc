@@ -3,6 +3,7 @@ import type { Resonator } from "./game/catalog.js";
 import { Attribute, Rarity } from "./game/stats.js";
 import { TEAMS, memberBare } from "./model.js";
 import { applyHash, syncHash, resonatorUrl } from "./state/hash.js";
+import { slideEnd } from "./state/slide.js";
 import { previewUrls, rolesOfId } from "./ui/banners.js";
 import { esc } from "./ui/dom.js";
 import { selectTab, tabButtons } from "./ui/tabs.js";
@@ -104,6 +105,7 @@ function list(view: string): void {
   el.innerHTML = listing(view);
   for (const banner of el.querySelectorAll(".banner")) nearing.observe(banner);
 }
+await slideEnd();
 main.innerHTML = `<div class="regions">
   <div class="region regionbar"><div class="rtabs" role="tablist">
     ${tabButtons("view", VIEWS.map((v) => [v, iconed(v)] as const), first)}</div></div>
