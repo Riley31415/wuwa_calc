@@ -52,8 +52,10 @@ function bannerOf(r: Shown): string {
   // absolute: a url() in a custom property resolves against the stylesheet, not the page
   const set = urls.map(([scale, url]) => `url('${new URL(url, document.baseURI).href}') ${scale}x`);
   const style = `style="--mem:${r.color};--art:image-set(${set})"`;
-  if (typeof r.id === "string" || !kits.has(r as Listed))
-    return `<div class="banner nokit" ${style}><span class="banner-title">${name}</span></div>`;
+  const plain = (cls: string): string =>
+    `<div class="banner nokit${cls}" ${style}><span class="banner-title">${name}</span></div>`;
+  if (typeof r.id === "string") return plain(" unreleased");
+  if (!kits.has(r as Listed)) return plain("");
   return `<a class="banner" href="${esc(resonatorUrl(...rolesOfId(r.id).map(memberBare)))}" ${style}>`
     + `<span class="banner-title">${name}<span class="arrow">›</span></span></a>`;
 }
