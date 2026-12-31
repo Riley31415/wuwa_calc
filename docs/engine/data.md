@@ -251,7 +251,7 @@ sword left on the ground (`docs/extract/actions.md` # Bullets). each reader fail
 | the same as a number, for a sum | `F1209.frames(120900508)` | `seconds` |
 | until it can hit | `F1403.delay(1403004003)` | `delay` |
 | between its hits on one target | `F1209.interval(120900503)` | `interval` |
-| from its launch to that of the first it fires of another, its own life where that comes at its end | `F1301.after(1301600005, 1301600007)` | `after`, `atEnd` |
+| from its launch to that of the first it fires of another, on the game's frame: a tick after the row's time, or its own life where that comes at its end | `F1301.after(1301600005, 1301600007)` | `after`, `atEnd` |
 | between two of those | `F1203.every(1203601005, 1203601006)` | `every` |
 
 - `interval` and `every` refuse a time that is no whole number of frames

@@ -68,10 +68,10 @@ impl Bullets {
         }
         found.expect("it fires no such bullet")
     }
-    // From its launch to that of the first it fires of another.
+    // From its launch to that of the first it fires of another. It asks its age as of the last tick, so a shot is a tick late.
     pub const fn after(self, id: u64, child: u64) -> i32 {
         let fired = self.fired(id, child);
-        if fired.at_end { self.frames(id) } else { fired.after }
+        if fired.at_end { self.frames(id) } else { fired.after + 1 }
     }
     pub const fn every(self, id: u64, child: u64) -> i32 {
         whole(self.fired(id, child).every)

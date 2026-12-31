@@ -140,7 +140,8 @@ static LIB: Action = Action {
 
 const ARRAY_PULL: Hit = play(M1307, "damage 1307019002").hits[0];
 const ARRAY_LAUNCH: i32 = 235;
-const FIRST_PULL: i32 = ARRAY_LAUNCH + F1307.after(1307019002, 1307019006) + F1307.delay(1307019011);
+const FIRST_PULL: i32 =
+    ARRAY_LAUNCH + F1307.after(1307019002, 1307019006) + F1307.after(1307019006, 1307019011) + F1307.delay(1307019011);
 const PULLS_APART: i32 = F1307.every(1307019006, 1307019011);
 const PULLS_FLARE: &[Change] = &[Change { gives: &[enemy(&FLARE).n(2)], ..CHANGE }];
 const fn pull(nth: i32) -> Bullet {
