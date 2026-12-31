@@ -1832,8 +1832,7 @@ body.nobanners.backdropped { background: var(--page); }
   line-height: 14px;
 }
 .tcard-up { margin-left: 3px; color: var(--neon); font-size: 10px; }
-.tierpage .trow .c a.tcard-dpr { color: var(--link); }
-.tierpage .trow .c a.tcard-dpr:hover { color: color-mix(in srgb, var(--link) 70%, var(--text)); }
+.tierpage .trow .c a.tcard-dpr:hover { color: var(--link); }
 .tcard-dpr { font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
 .pop.tteam { display: flex; gap: 4px; padding: 4px; border-radius: 6px; pointer-events: none; }
 .pop.tteam .tcard-art { width: 54px; border-bottom-width: 3px; }
