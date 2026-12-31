@@ -61,10 +61,13 @@ pub static YANGYANG: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Liberation, Sub::FlatAtk, Sub::Basic, Sub::Skill])
     },
     rotations: |_| {
-        let ending = rotation![ZEPHYR_DOMAIN.commit(0), JUMP, FEATHER_RELEASE, HERON.insta(), WHISPERING_BREEZE];
+        let domain = rotation![ZEPHYR_DOMAIN.commit(0), JUMP, FEATHER_RELEASE];
+        let ending = rotation![HERON.insta(), WHISPERING_BREEZE];
         let opener = rotation![SWAP_IN, HA, ZEPHYR_SONG, WIND_SPIRALS, BA1, HA, ZEPHYR_SONG];
-        let visit = rotation![CERULEAN_SONG, PLUNGE, WIND_SPIRALS, BA1, HA, ZEPHYR_SONG];
-        vec![[opener, ending.clone(), visit, ending].concat()]
+        let spirals = rotation![WIND_SPIRALS, BA1];
+        let intro = rotation![CERULEAN_SONG, PLUNGE];
+        let opens = [opener, domain.clone(), ending.clone(), intro].concat();
+        vec![[&opens[..], &rotation![HA, ZEPHYR_SONG.insta()], &domain, &spirals, &ending].concat()]
     },
     ..LOADOUT
 };
