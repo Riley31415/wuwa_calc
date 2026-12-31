@@ -43,15 +43,9 @@ static MIDAIR_BASICS: Effect = Effect {
     lost_on_swap: true,
     ..BUFF
 };
-const COUNTS: Effect = Effect { at_cast: &[Change { gives: &[own(&MIDAIR_BASICS)], ..CHANGE }], ..BUFF };
-static MA1: Action = Action { effect: COUNTS, ..presses::MA1 };
-static MA1_SWAP_IN: Action = Action { effect: COUNTS, ..presses::BA1_SWAP_IN };
-static MA2: Action = Action { effect: COUNTS, ..presses::MA2 };
-static MA3: Action = Action { effect: COUNTS, ..presses::MA3 };
 static HA_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::HA };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
-const STARFLOWER_MIDAIR: Effect = Effect { at_hit: STARFLOWER_CONCERTO, ..COUNTS };
 static STARFLOWER_BLOOMS_HA: Action = Action {
     input: Input::BasicHold,
     node: Node::Forte,
@@ -69,20 +63,25 @@ static STARFLOWER_BLOOMS_HA_TAP: Action = Action {
     input_priority: 1,
     ..on_input(&STARFLOWER_BLOOMS_HA, Input::Basic)
 };
-static STARFLOWER_BLOOMS_MA1: Action =
-    Action { casts: SPEND_FORTE, effect: STARFLOWER_MIDAIR, ..presses::MA1_WITHOUT_3_MIDAIR_BASICS };
+static STARFLOWER_BLOOMS_MA1: Action = Action {
+    casts: SPEND_FORTE,
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..presses::MA1_WITHOUT_3_MIDAIR_BASICS.effect },
+    ..presses::MA1_WITHOUT_3_MIDAIR_BASICS
+};
 static STARFLOWER_BLOOMS_MA1_SWAP_IN: Action = Action {
     casts: SPEND_FORTE,
-    effect: STARFLOWER_MIDAIR,
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..presses::BA1_SWAP_IN_WITH_FORTE1.effect },
     form_of: Some(&STARFLOWER_BLOOMS_MA1),
     ..presses::BA1_SWAP_IN_WITH_FORTE1
 };
-static STARFLOWER_BLOOMS2: Action =
-    Action { casts: SPEND_FORTE, effect: STARFLOWER_MIDAIR, ..presses::MA2_WITH_MIDAIR_BASICS };
+static STARFLOWER_BLOOMS2: Action = Action {
+    casts: SPEND_FORTE,
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..presses::MA2_WITH_MIDAIR_BASICS.effect },
+    ..presses::MA2_WITH_MIDAIR_BASICS
+};
 static STARFLOWER_BLOOMS3: Action = Action {
     casts: SPEND_FORTE,
     bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
-    effect: COUNTS,
     ..presses::MA3_WITH_2_MIDAIR_BASICS
 };
 const STARFLOWERS: Trigger =

@@ -79,12 +79,9 @@ static LION_AWAKENS: Action = Action {
 };
 
 const READIES_FURIOUS: Bullet = Bullet { at_hit: &[Change { gives: &[own(&FURIOUS_READY)], ..CHANGE }], ..BULLET };
-static BA3: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::BA3 };
-static BA4: Action = Action { bullets: &[Bullet { at: At::Hit(6), ..READIES_FURIOUS }], ..presses::BA4 };
 static BA5: Action = Action { bullets: &[Bullet { at: At::Hit(1), ..READIES_FURIOUS }], ..presses::BA5 };
 static FERAL_ROARS: Action =
     Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::FERAL_ROARS };
-static DC: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..READIES_FURIOUS }], ..presses::DC };
 
 const fn furious(of: Action) -> Action {
     Action {

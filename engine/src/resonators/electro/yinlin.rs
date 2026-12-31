@@ -46,7 +46,6 @@ static CHAMELEON_CIPHER: Action = Action {
         at_hit: &[Change { when: MARKED, takes: &[enemy(&SINNERS_MARK)], gives: &[enemy(&PUNISHMENT_MARK)], ..CHANGE }],
         ..BULLET
     }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&JUDGING)], ..CHANGE }], ..BUFF },
     ..presses::CHAMELEON_CIPHER
 };
 static JUDGMENT_STRIKE: Action = Action {

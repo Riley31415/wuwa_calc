@@ -81,11 +81,8 @@ static BLOSSOM_AIR_DODGE: Action = Action {
     ..BLOSSOM_DODGE_DEF
 };
 
-static CRIMSON_BLOSSOM: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&BLOSSOM_MODE)], ..CHANGE }], ..BUFF },
-    stamina_rate: &[hang(play(M1603, "1603010 AM_Skill01").end_skill)],
-    ..presses::CRIMSON_BLOSSOM
-};
+static CRIMSON_BLOSSOM: Action =
+    Action { stamina_rate: &[hang(play(M1603, "1603010 AM_Skill01").end_skill)], ..presses::CRIMSON_BLOSSOM };
 static VINING_WALTZ1_1603211: Action =
     Action { stamina_rate: &hangs(play(M1603, "1603211 AM_Attack01_Ex")), ..presses::VINING_WALTZ1_1603211 };
 static VINING_WALTZ2_1603212: Action =

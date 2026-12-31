@@ -135,11 +135,6 @@ static BITTERFROST: Action = Action {
     ..presses::BITTERFROST_FORECLAIMED_SELF
 };
 
-static PRESENT_SELF_SKILL: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&FROSTBLIGHT_ENHANCED)], ..CHANGE }], ..BUFF },
-    ..presses::PRESENT_SELF_SKILL
-};
-
 static INWARD_VISION: Action = Action {
     empties: &[Forte3],
     casts: &[(Forte2, 50.0)],

@@ -82,7 +82,6 @@ static SERRATED_LOOP_HOLD: Action = Action {
 
 static MOMENT_OF_NIHILITY: Action = Action {
     bullets: &[Bullet { at: At::Frame(170), element: NONE, kind: NONE, subtype: NONE, at_hit: GIVE_HEAL, ..BULLET }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&WOVEN_MYRIAD_CONVERGENCE)], ..CHANGE }], ..BUFF },
     ..presses::MOMENT_OF_NIHILITY
 };
 const SNIP: Play = play(M1508, "1508004 AM_Attack_Ex2_Lv1");

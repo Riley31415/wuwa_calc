@@ -22,7 +22,7 @@ edited by hand. Two ways in:
   `build/fields.rs` does not list stops the build: it is listed there as read, or as known and left out. so that file says which fields the build
   reads. what is left out makes no difference to it: a montage with nothing but such a field is still an empty one
 - of `nodes/<resonator id>.json`, what each sequence, inherent and talent gives (`docs/extract/gear.md` # the parts of a resonator), the talents are read by
-  nothing yet. nor is what a play gives and launches but for what a sequence or an inherent needs of it: # pieces
+  nothing yet. what a play gives and launches is read for the kit's states (# presses) and for what a sequence or an inherent needs of it (# pieces)
 - what a skill gives by a montage behind its first is not there at the cast: `build.rs` dates it at that montage's start
 - what a row's frames mean is `docs/resonators.md` # frames, and how a press is made of its row and its kit
   `docs/engine/fight.md`
@@ -97,6 +97,12 @@ edited by hand. Two ways in:
   row (`qte_team`). a bullet it shoots is a press of its own, `<handle>_HITS`, played at `HANDOFF`. a kit that adds to either builds on
   `presses::<handle>`, and its own `<handle>_HITS` is the one that is played. a kit that writes an Outro of its own under another name gets none
 - what a row takes from who comes in is told, as no change can say it, and so is a montage of hers that a state picks
+- a press gives the states its plays give (`Maker::gifts` in `build/pieces.rs`): for each effect of the kit, by its `rows`, on the play's own
+  frame or with the hit that brings it, under what the row asks for where that has a word. the kit writes no such give of its own
+- it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
+  effect: `by hand`), where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
+  press writes an `effect` or `bullets` of its own: that list is taken whole, so what the plays give is told as `<handle> gives by hand what its
+  plays do`. a kit that adds a hook alone ends its effect in `..presses::<handle>.effect`, which keeps the data's
 - not made: Tune Breaks, dodges, and what no input gives (a field's hits)
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)

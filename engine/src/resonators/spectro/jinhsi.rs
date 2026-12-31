@@ -42,14 +42,6 @@ static ORDINATION_GLOW: Effect = Effect {
     ..BUFF
 };
 
-static BA4: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&RADIANCE_WINDOW)], ..CHANGE }], ..BUFF },
-    ..presses::BA4
-};
-static OVERFLOWING_RADIANCE: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
-    ..presses::OVERFLOWING_RADIANCE
-};
 static FIRST_INCARNATION_DODGE: Effect =
     Effect { rows: rows(&[buff(1304800001)]), duration: B1304.lasts(1304800001), ..BUFF };
 static NO_INCARNATION_DODGE: Effect =

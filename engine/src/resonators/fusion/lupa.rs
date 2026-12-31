@@ -109,13 +109,8 @@ static FIRE_KISSED_GLORY: Action = Action {
     }],
     ..presses::FIRE_KISSED_GLORY
 };
-static FOEBREAKER: Action = Action {
-    input: Input::Skill,
-    also: &[Input::Basic, Input::BasicHold],
-    input_priority: 13,
-    effect: Effect { at_cast: &[Change { gives: &[own(&BURNING_MATCHPOINT)], ..CHANGE }], ..BUFF },
-    ..presses::FOEBREAKER
-};
+static FOEBREAKER: Action =
+    Action { input: Input::Skill, also: &[Input::Basic, Input::BasicHold], input_priority: 13, ..presses::FOEBREAKER };
 
 const DANCES: Effect = Effect { at_cast: &[Change { gives: &[own(&SET_THE_ARENA_ABLAZE_READY)], ..CHANGE }], ..BUFF };
 const fn dance(of: Action) -> Action {

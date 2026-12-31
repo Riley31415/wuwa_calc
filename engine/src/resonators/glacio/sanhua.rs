@@ -12,8 +12,6 @@ use crate::weapons::sword::BLAZING_BRILLIANCE;
 presses!(1102, tag(-693023716): never, tag(-632499539): never, tag(1605467167): never);
 pieces!(1102);
 
-static BA5: Action =
-    Action { effect: Effect { at_cast: &[Change { gives: &[own(&CLARITY)], ..CHANGE }], ..BUFF }, ..presses::BA5 };
 static FREEZING_THORNS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&THORN), own(&CLARITY)], ..CHANGE }], ..BUFF },
     ..presses::FREEZING_THORNS

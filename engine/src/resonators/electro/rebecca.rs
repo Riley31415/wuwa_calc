@@ -120,10 +120,6 @@ static MK31_HMG: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&BOOM_FIREWORKS]),
     ..BUFF
 };
-static PARTY_TIL_DAWN: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&MK31_HMG)], ..CHANGE }], ..BUFF },
-    ..presses::PARTY_TIL_DAWN
-};
 const fn shots<const N: usize>(frames: [i32; N], shot: Bullet) -> [Bullet; N] {
     let mut out = [shot; N];
     let mut n = 0;

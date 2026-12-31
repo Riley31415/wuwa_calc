@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
@@ -32,6 +32,8 @@ pub struct Kit {
     pub items: Vec<Item>,
     // Every string of the file.
     written: Vec<String>,
+    // What it gives otherwise than on a press of its own: in a `gives`, or by `apply` and `hold` in a hook.
+    given: HashSet<String>,
     pub joins: HashMap<String, Join>,
     // What each press of the data is built on, in place of `ACTION`.
     pub base: Option<String>,
@@ -103,6 +105,7 @@ impl Kit {
                 _ => (),
             }
         }
+        kit.given = kit.given_beside_presses(&trees);
         joins.iter().filter(|join| !join.is_empty()).for_each(|join| kit.join(join));
         kit
     }
@@ -159,6 +162,41 @@ impl Kit {
     }
     fn item(&self, name: &str) -> Option<&Item> {
         self.items.iter().find(|item| item.name == name)
+    }
+    fn given_beside_presses(&self, trees: &[TokenTree]) -> HashSet<String> {
+        let mut out = self.given_by(self.items.iter().filter(|item| item.is_static && item.kind != "Action").collect());
+        // Its functions: what stands outside its items.
+        let word = |at: usize| trees.get(at).map(ToString::to_string).unwrap_or_default();
+        for at in (0..trees.len()).filter(|at| word(*at) == "fn") {
+            let body = trees[at..].iter().position(|tree| group(Some(tree), Delimiter::Brace).is_some());
+            body.into_iter().for_each(|end| given(&trees[at..=at + end], &mut out));
+        }
+        out
+    }
+    // What some items give, with the consts they name.
+    fn given_by<'a>(&'a self, mut asked: Vec<&'a Item>) -> HashSet<String> {
+        let (mut out, mut next) = (HashSet::new(), 0);
+        while let Some(item) = asked.get(next).copied() {
+            given(&item.value, &mut out);
+            let mut named = HashSet::new();
+            words(&item.value, &mut named);
+            let consts = self.items.iter().filter(|of| !of.is_static && named.contains(&of.name));
+            let new: Vec<&Item> = consts.filter(|of| asked.iter().all(|known| known.name != of.name)).collect();
+            asked.extend(new);
+            next += 1;
+        }
+        out
+    }
+    // Whether a press of the kit's own gives it.
+    pub fn is_given_on(&self, press: &str, effect: &str) -> bool {
+        self.item(press).is_some_and(|item| self.given_by(vec![item]).contains(effect))
+    }
+    pub fn gives(&self, effect: &str) -> bool {
+        self.given.contains(effect)
+    }
+    // Whether an item's code has these words in it.
+    pub fn names(&self, name: &str, words: &str) -> bool {
+        self.item(name).is_some_and(|item| text(&item.value).contains(words))
     }
     pub fn writes(&self, name: &str, field: &str) -> bool {
         self.item(name).is_some_and(|item| self.field(item, field).is_some())
@@ -280,6 +318,36 @@ impl Kit {
         let pairs = whole.split('(').filter_map(|pair| pair.split(')').next()?.split_once(','));
         let to = pairs.into_iter().find(|(from, _)| *from == gauge).map(|(_, to)| to.trim_start_matches("Kind::"));
         to.unwrap_or(gauge).into()
+    }
+}
+fn words(of: &[TokenTree], to: &mut HashSet<String>) {
+    for tree in of {
+        match tree {
+            TokenTree::Group(group) => words(&group.stream().into_iter().collect::<Vec<_>>(), to),
+            TokenTree::Ident(word) => _ = to.insert(word.to_string()),
+            _ => (),
+        }
+    }
+}
+fn given(of: &[TokenTree], to: &mut HashSet<String>) {
+    for (at, tree) in of.iter().enumerate() {
+        let is_giving = match tree {
+            TokenTree::Ident(word) if word == "gives" => of.get(at + 1).is_some_and(|tree| is(tree, ':')),
+            TokenTree::Ident(word) if ["apply", "apply_on", "hold", "hold_on"].iter().any(|said| word == said) => true,
+            // A function of the kit's called in a hook may give what it is told of.
+            TokenTree::Ident(_) if at == 0 || !is(&of[at - 1], '.') => {
+                let args = group(of.get(at + 1), Delimiter::Parenthesis);
+                args.is_some_and(|args| args.first().is_some_and(|first| first.to_string() == "f"))
+            }
+            _ => false,
+        };
+        if is_giving {
+            let next = of[at + 1..].iter().find(|tree| matches!(tree, TokenTree::Group(_)));
+            next.into_iter().for_each(|group| words(std::slice::from_ref(group), to));
+        }
+        if let TokenTree::Group(group) = tree {
+            given(&group.stream().into_iter().collect::<Vec<_>>(), to);
+        }
     }
 }
 // The keys of a list of plays, less those that stand apart from the press, or those alone.

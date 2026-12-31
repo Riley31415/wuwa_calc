@@ -37,7 +37,6 @@ static RESOLVING_CHORD: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&WALTZ_OF_FORSAKEN_DEPTHS, &CURTAIN_CALL]),
     ..BUFF
 };
-const GIVES_REINCARNATE: Effect = Effect { at_cast: &[Change { gives: &[own(&REINCARNATE)], ..CHANGE }], ..BUFF };
 
 static CURTAIN_CALL_READY: Effect = Effect {
     name: "Phrolova: Curtain Call Ready",
@@ -98,7 +97,7 @@ const GAINS_STRINGS: Bullet =
     Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], on_hit: Some(|f| gain_note(f, STRINGS_NOTE)), ..BULLET };
 const GAINS_WINDS: Bullet = Bullet { on_hit: Some(|f| gain_note(f, WINDS_NOTE)), ..GAINS_STRINGS };
 
-static BA3: Action = Action { bullets: &[GAINS_STRINGS], effect: GIVES_REINCARNATE, ..presses::BA3 };
+static BA3: Action = Action { bullets: &[GAINS_STRINGS], ..presses::BA3 };
 
 const WHISPERS_HIT: Hit = play(M1608, "bullet 1608101002").hits[0];
 static WHISPERS_IN_A_FLEETING_DREAM: Action = Action {
@@ -114,7 +113,6 @@ static WHISPERS_IN_A_FLEETING_DREAM: Action = Action {
         },
         Bullet { at: At::Frame(48), commit: Some(18), mv: Some(WHISPERS_HIT.mv), gives: WHISPERS_HIT.gives, ..BULLET },
     ],
-    effect: GIVES_REINCARNATE,
     ..presses::WHISPERS_IN_A_FLEETING_DREAM
 };
 static MOVEMENT_OF_FATE_AND_FINALITY: Action =
@@ -135,7 +133,6 @@ static SCARLET_CODA: Action = Action {
     subcast: Cast::Echo,
     casts: &[(Forte1, -6.0)],
     bullets: &[Bullet { at: At::Hit(11), at_hit: &[Change { gives: &[own(&RESOLVING_CHORD)], ..CHANGE }], ..BULLET }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&CODA_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::SCARLET_CODA
 };
 
@@ -144,11 +141,7 @@ const CURTAIN: Play = play(M1608, "1608302 AM_Burst_NomalEnd");
 static WALTZ_OF_FORSAKEN_DEPTHS: Action = Action {
     plays: &[WALTZ],
     empties: &[Forte1],
-    effect: Effect {
-        at_cast: &[Change { gives: &[own(&CURTAIN_CALL_READY)], ..CHANGE }],
-        on_end: Some(start_maestro),
-        ..BUFF
-    },
+    effect: Effect { on_end: Some(start_maestro), ..presses::WALTZ_OF_FORSAKEN_DEPTHS.effect },
     ..presses::WALTZ_OF_FORSAKEN_DEPTHS
 };
 static CURTAIN_CALL: Action = Action {

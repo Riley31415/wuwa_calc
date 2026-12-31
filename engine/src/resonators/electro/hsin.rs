@@ -127,10 +127,6 @@ static REALM_PROTECTOR: Action = Action {
 const COLLAPSE_HEARTLOCK: &[Change] =
     &[Change { when: Trigger::Held(&HEARTLOCK), takes: &[own(&HEARTLOCK)], plays: &[&HEARTLOCK_COLLAPSE], ..CHANGE }];
 const COLLAPSES: Bullet = Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..BULLET };
-static ILLUMINING_FORM1: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&HEARTLOCK)], ..CHANGE }], ..BUFF },
-    ..presses::ILLUMINING_FORM1
-};
 const IBA2_BULLET: Play = play(M1311, "bullet 1311200205").later(18);
 const IBA2: Play = play(M1311, "13112002 AM_Attack02");
 const IBA2_HIT: Bullet = Bullet { gives: &[(Forte2, 1583.0)], ..BULLET };

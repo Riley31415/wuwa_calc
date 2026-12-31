@@ -42,10 +42,6 @@ static EFFLORESCENT_LIBERATION: Action = Action {
     effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
     ..presses::EFFLORESCENT_1213191
 };
-static ROSETTE_VORACITY: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&BUD)], ..CHANGE }], ..BUFF },
-    ..presses::ROSETTE_VORACITY
-};
 
 // `n` is what a hit devours while Gluttony lasts; the data's own Blood Frenzy is what it gives without.
 fn devour(f: &mut Fight, n: f64, own: f64) {
@@ -131,7 +127,6 @@ static ECLIPSE_SPENT: Effect = Effect {
 static ECLIPSE: Action = Action {
     lacks: &[&ECLIPSE_SPENT],
     effect: Effect {
-        at_cast: &[Change { gives: &[own(&ECLIPSE_SPENT)], ..CHANGE }],
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST);
             if n > 0 {
@@ -139,7 +134,7 @@ static ECLIPSE: Action = Action {
                 f.apply(&ECLIPSE_FEAST, n);
             }
         }),
-        ..BUFF
+        ..presses::ECLIPSE.effect
     },
     ..presses::ECLIPSE
 };

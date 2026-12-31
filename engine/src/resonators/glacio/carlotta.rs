@@ -62,8 +62,6 @@ static DISPERSION: Effect = Effect {
 };
 const DECONSTRUCT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }], ..BULLET };
-const DISPERSE: Bullet =
-    Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DISPERSION)], ..CHANGE }], ..BULLET };
 const NO_HIT: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 const SPEND_CRYSTAL: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte1, -1.0)], ..BULLET };
 const GAIN_CRYSTALS: Change =
@@ -105,12 +103,11 @@ static IMMINENT_OBLIVION: Action = Action {
     input_priority: 2,
     lacks: &[&OBLIVION_SPENT],
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&OBLIVION_SPENT)], ..CHANGE }], ..SHORTEN_ART_OF_VIOLENCE },
+    effect: Effect { on_cast: SHORTEN_ART_OF_VIOLENCE.on_cast, ..presses::IMMINENT_OBLIVION.effect },
     ..presses::IMMINENT_OBLIVION
 };
 
 static ART_OF_VIOLENCE: Action = Action {
-    bullets: &[DISPERSE, Bullet { at: At::Hit(2), ..DISPERSE }],
     effect: Effect { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
     ..presses::ART_OF_VIOLENCE
 };

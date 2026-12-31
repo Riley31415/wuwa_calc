@@ -187,18 +187,13 @@ static THRESHOLD_SPENT: Effect = Effect {
     duration: B7101.lasts(7101360007),
     ..BUFF
 };
-static THRESHOLD_EXECUTION: Action = Action {
-    name: named("Threshold Execution"),
-    lacks: &[&THRESHOLD_SPENT],
-    effect: Effect { at_cast: &[Change { gives: &[own(&THRESHOLD_SPENT)], ..CHANGE }], ..BUFF },
-    ..presses::THRESHOLD_EXECUTION
-};
+static THRESHOLD_EXECUTION: Action =
+    Action { name: named("Threshold Execution"), lacks: &[&THRESHOLD_SPENT], ..presses::THRESHOLD_EXECUTION };
 
 static RESONANCE_OVERRUN: Effect = Effect { name: "Waybreaker: Resonance Overrun", ..B7101.buff(710130001) };
 static RESONANCE_BARRAGE: Action = Action {
     name: named("Resonance Barrage"),
     renames: &[(Forte2, Kind::None)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&RESONANCE_OVERRUN)], ..CHANGE }], ..BUFF },
     ..presses::RESONANCE_OVERRUN_LIBERATION
 };
 

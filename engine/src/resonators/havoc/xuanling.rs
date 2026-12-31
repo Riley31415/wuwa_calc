@@ -204,7 +204,6 @@ static HUSH_OF_A_THOUSAND_VOICES: Action = Action {
         on_hit: Some(|f| f.apply_on(f.enemy(), &HAVOC_BANE, f.enemy_max(&HAVOC_BANE))),
         ..BULLET
     }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&VOICE_UPON_VOICE)], ..CHANGE }], ..BUFF },
     ..presses::HUSH_OF_A_THOUSAND_VOICES
 };
 static SHADOW_OF_XUANLING: Action = Action {
