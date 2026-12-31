@@ -15,8 +15,8 @@ if it is not before you, then the `docs/extract/` doc of the data you touch, and
 - Build the export into a folder of your own (`-o bin_<task>`) and write only to a private copy of this repository
   (temp folder, named for the task). Keep to the writer you extend.
 - A new field goes into `engine/build/fields.rs`. Docs on both sides.
-- Measure with `python tools/solves.py base` and `diff`: 0 moved unless the brief expects a change. Say what the
-  export of everything took before and after.
+- Measure with `python tools/measure.py run`: 0 moved unless the brief expects a change. Say what the export of
+  everything took before and after.
 - Report what the game holds and where, the reader, counts before and after, what stays unread and why, the measure.
   You do not commit, stage or push.
 - You land it yourself, once the orchestrator says the report is accepted and never before: the change into the

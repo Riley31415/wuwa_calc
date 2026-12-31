@@ -9,6 +9,8 @@
   ruled out, the files it is about, what to hand back
 - what a change moves is measured with `python tools/solves.py`, `base` before it and `diff` after it. the top of a
   tool says its commands
+- a private copy is made and removed with `python tools/copies.py`; a whole measure is `python tools/measure.py run`,
+  never a script of your own that chains the tools
 - a scratch build (a cargo `--target-dir`, a copy of the engine, generated answers made outside the repo) is deleted as
   soon as it is no longer needed, not only at the end
 - never change the engine (`engine/src/engine/`, the solver, the run harness) unless I specifically

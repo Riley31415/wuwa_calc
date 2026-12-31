@@ -17,8 +17,9 @@ in `docs/kits.md` the rows that name the resonator.
 - Take from the data what it makes whole (`python tools/generated.py`); the kit writes only what the data does not say.
 - A rotation that stops playing after a fix gets the smallest change that plays, and is listed for tuning. One to
   be switched off is parked, with one line of why.
-- After each step: `cargo test --profile quick --test rows` (and `rated`, `teams`, `buttons`), then
-  `python tools/solves.py diff --keep`. Errors stay 0; trace the largest mover in one named team.
+- After each step: `python tools/measure.py run --base kept --keep --test rows,rated,teams,buttons` (the first step
+  without `--base kept`), then `wait`. Errors stay 0; trace the largest mover in one named team with `solves.py trace`
+  or `pays`.
 - In the real tree, save an undo patch before each step; in a private copy (temp folder, named for the task) none.
   You do not commit, stage or push.
 - Report each case: what the game says and where, what changed, the measure, or why it was left.
