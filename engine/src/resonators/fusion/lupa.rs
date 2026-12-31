@@ -338,7 +338,8 @@ pub static LUPA: Loadout = Loadout {
         vec![rotation![
             SWAP_IN,
             MA1,
-            BA1,
+            PLUNGE,
+            STARFALL,
             SWAP_IN,
             BA2.hit(1),
             SHEWOLFS_HUNT,

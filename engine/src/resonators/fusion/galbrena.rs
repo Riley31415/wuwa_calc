@@ -47,9 +47,13 @@ static ASHFALL_BARRAGE_SUSTAINED_FIRE: Action = Action {
     lacks: &[&DEMON_HYPOSTASIS],
     ..GALBRENA_ACTION
 };
-const LET_GO: Play = play(M1208, "1208008 AM_AirAttack_End midair");
+const LET_GO: &[Play] = &[
+    play(M1208, "1208008 AM_AirAttack_Start_Child midair"),
+    play(M1208, "1208008 AM_AirAttack_Loop after AM_AirAttack_Start_Child"),
+    play(M1208, "1208008 AM_AirAttack_End after AM_AirAttack_Start_Child"),
+];
 static ASHFALL_BARRAGE_PLUNGE_RELEASE: Action = Action {
-    plays: &[LET_GO],
+    plays: LET_GO,
     input_priority: 1,
     after: &[&ASHFALL_BARRAGE_SUSTAINED_FIRE],
     casts: &[(Stamina, 0.0)],
@@ -100,9 +104,10 @@ static HELLSENT_BARRAGE_SUSTAINED_FIRE: Action = Action {
     input_priority: 3,
     ..IN_DEMON
 };
-const LET_GO_IN_DEMON: Play = play(M1208, "1208008 AM_AirAttack_End 0c77b016");
+const LET_GO_IN_DEMON: &[Play] =
+    &[LET_GO[0], LET_GO[1], play(M1208, "1208008 AM_AirAttack_End after AM_AirAttack_Start_Child 0c77b016")];
 static HELLSENT_RELEASE: Action = Action {
-    plays: &[LET_GO_IN_DEMON],
+    plays: LET_GO_IN_DEMON,
     input_priority: 3,
     after: &[&HELLSENT_BARRAGE_SUSTAINED_FIRE],
     casts: &[(Stamina, 0.0)],
