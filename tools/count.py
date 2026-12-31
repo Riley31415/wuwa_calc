@@ -13,7 +13,7 @@ WSL, and the two held against each other by source line. For a speed difference 
     python tools/count.py diff --keep      # then the tree it counted is the before of the next change, with no `base` in between
     python tools/count.py diff --to <file> # what it prints goes to the file too
     python tools/count.py keep             # the same as --keep, afterwards
-    python tools/count.py clean [--all]    # deletes the copies, their builds and every count; --all the Rust toolchain too
+    python tools/count.py clean            # deletes the copies, their builds and every count
 
 A side's count is kept until its program or the slice changes, so the next `diff` counts one side. Nothing is built that
 did not change: each side has a target folder of its own, and both are built at once. Two counts of one program differ by
@@ -22,8 +22,8 @@ while the difference stays: --split 1 is the one to quote a share by. A line is 
 where it was inlined; a base line is found again in the tree by git's diff, and one that is only on one side is marked.
 It counts work, not time, and musl's allocator, not the one the site or the precompute run with.
 
-It needs WSL with valgrind, and rustup. All it makes is outside the repo, in %TEMP%/phrololab_count: a folder for each
-copy of the repo it is run from, and `rustup`, a toolchain with the musl target that it installs by itself. In WSL it uses
+It needs WSL with valgrind, and rustup. All it makes is outside the repo, in %TEMP%/phrololab_count, a folder for each
+copy of the repo it is run from. It builds with the installed Rust, and adds the musl target to it once. In WSL it uses
 a folder of /tmp while it counts, and deletes it."""
 import argparse
 import contextlib
@@ -44,8 +44,7 @@ from pathlib import Path
 
 from solves import ROOT, SCRATCH as SOLVES, Both
 
-HOME = Path(tempfile.gettempdir()) / "phrololab_count"
-SCRATCH, RUSTUP = HOME / SOLVES.name, HOME / "rustup"
+SCRATCH = Path(tempfile.gettempdir()) / "phrololab_count" / SOLVES.name
 SIDES, OUT = SCRATCH / "sides.json", SCRATCH / "out"
 TARGET = "x86_64-unknown-linux-musl"
 STATES = "default,default_mx,s6r5,s6r5_mx"
@@ -108,19 +107,16 @@ def wsl_path(path: Path) -> str:
     return f"/mnt/{path.drive[0].lower()}{path.as_posix()[2:]}"
 
 
-def ready() -> str:
+def ready() -> None:
     if not shutil.which("wsl"):
         sys.exit("no WSL here: the count runs in it, under valgrind (wsl --install)")
     if not in_wsl("command -v valgrind || true", "WSL has no distribution that starts").strip():
         sys.exit("WSL's default distribution has no valgrind: wsl -u root -- apt install -y valgrind")
     if not shutil.which("rustup"):
-        sys.exit("no rustup here: it installs the toolchain with the musl target")
-    version = ran(["rustc", "--version"], "rustc", cwd=ROOT / "engine").stdout.decode().split()[1]
-    if not list(RUSTUP.glob(f"toolchains/{version}-*/lib/rustlib/{TARGET}/lib")):
-        print(f"installing Rust {version} for {TARGET} in {RUSTUP}")
-        ran(["rustup", "toolchain", "install", version, "--profile", "minimal", "--target", TARGET, "--no-self-update"],
-            "the toolchain was not installed", env={**os.environ, "RUSTUP_HOME": str(RUSTUP)})
-    return version
+        sys.exit("no rustup here: it adds the musl target to the installed Rust")
+    if TARGET not in ran(["rustup", "target", "list", "--installed"], "rustup", cwd=ROOT).stdout.decode().split():
+        print(f"adding the target {TARGET} to the installed Rust", flush=True)
+        ran(["rustup", "target", "add", TARGET], "the target was not added", cwd=ROOT)
 
 
 def sources(commit: str | None) -> dict[str, bytes]:
@@ -147,13 +143,12 @@ def put(slot: str, commit: str | None) -> None:
             file.write_bytes(text)
 
 
-def built(slot: str, version: str) -> Path:
-    env = {**os.environ, "RUSTUP_HOME": str(RUSTUP), "RUSTUP_TOOLCHAIN": version, "CARGO_PROFILE_SOLVE_DEBUG": "line-tables-only",
-           "CARGO_PROFILE_SOLVE_STRIP": "none",
+def built(slot: str) -> Path:
+    env = {**os.environ, "CARGO_PROFILE_SOLVE_DEBUG": "line-tables-only", "CARGO_PROFILE_SOLVE_STRIP": "none",
            "RUSTFLAGS": "-C target-cpu=x86-64-v3 -C linker=rust-lld -C link-self-contained=yes -C dwarf-version=4"}
     target = SCRATCH / f"target_{slot}"
     ran(["cargo", "build", "--locked", "--profile", "solve", "--example", "count", "--target", TARGET, "--manifest-path",
-         str(SCRATCH / slot / "engine" / "Cargo.toml"), "--target-dir", str(target)], f"{slot}: not built", env=env)
+         str(SCRATCH / slot / "engine" / "Cargo.toml"), "--target-dir", str(target)], f"{slot}: not built", env=env, cwd=ROOT)
     return target / TARGET / "solve" / "examples" / "count"
 
 
@@ -161,12 +156,15 @@ def sides() -> dict:
     return json.loads(SIDES.read_text()) if SIDES.is_file() else {}
 
 
+def named(commit: str | None) -> str:
+    return ran(["git", "-C", str(ROOT), "rev-parse", "--short", commit], commit).stdout.decode().strip() if commit else "the tree"
+
+
 def base(commit: str | None) -> None:
-    named = ran(["git", "-C", str(ROOT), "rev-parse", "--short", commit], commit).stdout.decode().strip() if commit else "the tree"
     slot = sides().get("base", {}).get("slot", "a")
     put(slot, commit)
-    SIDES.write_text(json.dumps({"base": {"slot": slot, "of": named}}))
-    print(f"base: {named}, copied. `diff` builds and counts it")
+    SIDES.write_text(json.dumps({"base": {"slot": slot, "of": named(commit)}}))
+    print(f"base: {named(commit)}, copied. `diff` builds and counts it")
 
 
 def keep() -> None:
@@ -211,7 +209,7 @@ def planned(program: Path, teams: dict, picked: list[str], split: int) -> list[l
 
 
 def short(path: str, slot: str) -> str:
-    path = path.replace("\\", "/")
+    path = re.sub(r".*/(?=\w:/)", "", path.replace("\\", "/"))
     for mark, start in ((f"/{slot}/engine/", "engine/"), ("/library/", "library/"), ("/src_musl/", "musl/")):
         if mark in path:
             return start + path.split(mark)[-1]
@@ -323,18 +321,18 @@ def diff(commit: str | None, every: int | None, split: int, by_team: bool, top: 
     now = sides()
     if "base" not in now:
         sys.exit("no base yet: python tools/count.py base")
-    version = ready()
+    ready()
     slots = {"base": now["base"]["slot"], "work": "b" if now["base"]["slot"] == "a" else "a"}
     put(slots["work"], commit)
-    now["work"] = {"slot": slots["work"], "of": commit or "the tree"}
+    now["work"] = {"slot": slots["work"], "of": named(commit)}
     SIDES.write_text(json.dumps(now))
     start = time.time()
     try:
         with ThreadPoolExecutor(2) as pool:
-            paths = list(pool.map(lambda slot: built(slot, version), slots.values()))
+            paths = list(pool.map(built, slots.values()))
     except SystemExit:
         # other work may have left too little memory for two builds: what is wrong with a source fails here again
-        paths = [built(slot, version) for slot in slots.values()]
+        paths = [built(slot) for slot in slots.values()]
     programs = dict(zip(slots, zip(slots.values(), paths)))
     print(f"{now['base']['of']} -> {now['work']['of']}: built in {time.time() - start:.0f} s", flush=True)
     start = time.time()
@@ -380,14 +378,12 @@ def main() -> None:
     parser.add_argument("--top", type=int, default=15)
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--to", type=Path)
-    parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
     global cores
     cores = args.cores
     if args.command == "clean":
-        gone = HOME if args.all else SCRATCH
-        shutil.rmtree(gone, ignore_errors=True)
-        print(f"deleted {gone}")
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+        print(f"deleted {SCRATCH}")
         return
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
