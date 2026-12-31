@@ -64,6 +64,10 @@ One line a play of the export:
   montage, its order and damage rows too, is left out
 - The `holds` of a skill and the `blocks` of its play are merged. `swap`, `dodge`, `jump` and `echo` have a cutscene
   camera's last frame too, as the export writes it: `docs/engine/transitions.md` # blocks
+- `blocks.casts` is what the tags that forbid a genre of skills refuse (战斗状态.技能限制.禁止E技能 and its siblings, **C#**
+  `BaseSkillComponent.IsSkillGenreForbidden`): the last frame of each, by the `cast` a play of that genre has. A montage's tag
+  stays past `endSkill`, to its own end or the start of the montage it hands on to. One that a buff puts on is not in it, as it outlives
+  the play: `calcdata actions --gaps` lists those
 - An Outro gets no `clearsBreak`: **C#** `RoleQteComponent.UseExitSkill` casts it by an event as its resonator leaves.
   It is told by its genre (passive) and the stays-on-swap tag from frame 0, which no pressed move has together
 - `actor` names whose montage it is where not the resonator's own: a summon's, or that of a thing of hers with a skill table (Hecate)

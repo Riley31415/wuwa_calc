@@ -54,6 +54,9 @@ pub fn number(n: f64) -> Value {
 fn known(frame: i32) -> Option<i32> {
     (frame < NEVER).then_some(frame)
 }
+fn casts(blocked: &[(Cast, i32)]) -> Value {
+    blocked.iter().map(|&(cast, until)| (format!("{cast:?}"), json!(until))).collect()
+}
 fn span(of: (i32, i32)) -> Option<(i32, i32)> {
     (of.1 > 0).then_some(of)
 }
@@ -68,6 +71,7 @@ fn action(p: P) -> Value {
         "animPriority": p.anim_priority,
         "blocks": {
             "swap": p.swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
+            "casts": casts(&p.blocked_casts),
             "morph": p.morph, "arrival": p.arrival,
         },
         "timestop": span(p.timestop),
@@ -190,6 +194,7 @@ fn made(p: P, all: &[P]) -> Value {
         "clearsBreak": p.clears_break,
         "blocks": {
             "swap": p.swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
+            "casts": casts(&p.blocked_casts),
             "morph": p.morph, "arrival": p.arrival, "tuneBreak": p.tune_break,
         },
         "timestop": span(p.timestop),

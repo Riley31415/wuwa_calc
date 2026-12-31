@@ -88,6 +88,19 @@ fn a_press_taken_in_the_window_waits_for_it_whatever_its_priority() {
     assert_eq!((first(plain), first(windowed)), (Some(8), Some(41)));
 }
 
+#[test]
+fn a_press_of_a_genre_what_plays_forbids_waits_for_its_tag() {
+    const LIBERATION: Action = Action { plays: &[play(M1310, "1310200 AM_Burst01")], ..ACTION };
+    const PRESSED: Action = Action { input: Input::Skill, cast: Cast::Skill, cast_priority: 11, ..ACTION };
+    static OF_THE_DATA: Action = LIBERATION;
+    static BY_HAND: Action = Action { blocks: Blocks { casts: &[(Cast::Skill, 30)], ..BLOCKS }, ..LIBERATION };
+    static SKILLED: Action = PRESSED;
+    static HEAVY: Action = Action { cast: Cast::Heavy, ..PRESSED };
+    let first = |of: &'static Action, next: &'static Action| (0..999).find(|&f| of.press().opens_to(next.press(), f));
+    assert_eq!((first(&OF_THE_DATA, &SKILLED), first(&OF_THE_DATA, &HEAVY)), (Some(224), Some(0)));
+    assert_eq!(first(&BY_HAND, &SKILLED), Some(30));
+}
+
 // `InputController` adds each tick's time before `ShouldTriggerHoldEvent` is asked, which weighs what was there before it.
 fn first_hold(from: f32, repeats: bool) -> i32 {
     const TICK: f32 = 1.0 / 60.0;

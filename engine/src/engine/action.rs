@@ -89,9 +89,10 @@ pub struct Blocks {
     pub dodge: Option<i32>,
     pub jump: Option<i32>,
     pub echo: Option<i32>,
+    pub casts: &'static [(Cast, i32)],
 }
 pub const BLOCKS: Blocks =
-    Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None, jump: None, echo: None };
+    Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None, jump: None, echo: None, casts: &[] };
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Need {
@@ -425,6 +426,9 @@ pub struct Press {
     pub dodge: i32,
     pub jump: i32,
     pub echo: i32,
+    pub blocked_casts: Vec<(Cast, i32)>,
+    // The genre of its skill in the data, which a kit's `cast` may differ from.
+    pub genre: Cast,
     pub tune_break: i32,
     pub qte_frames: i32,
     pub clears_break: Option<i32>,
@@ -519,6 +523,12 @@ impl Press {
             let of = |p: Option<&Play>| p.map(data).filter(|&n| n != 0);
             own.or(of(last)).or(of(first)).unwrap_or(0)
         };
+        let mut blocked_casts = a.blocks.casts.to_vec();
+        for &(cast, until) in plays.iter().rev().flat_map(|p| p.blocked_casts) {
+            if !blocked_casts.iter().any(|(known, _)| *known == cast) {
+                blocked_casts.push((cast, until));
+            }
+        }
         let morph = a.blocks.morph.unwrap_or(0);
         let hides_break = matches!(cast, Cast::Liberation | Cast::Intro);
         let default_clears = if timestop.1 > 0 { Some(timestop.0) } else { (morph > 0).then_some(0) };
@@ -579,6 +589,8 @@ impl Press {
             dodge: blocked(a.blocks.dodge, |p| p.dodge),
             jump: blocked(a.blocks.jump, |p| p.jump),
             echo: blocked(a.blocks.echo, |p| p.echo),
+            blocked_casts,
+            genre: first.map_or(cast, |p| p.cast),
             tune_break: if hides_break { end_skill } else { 0 },
             qte_frames: first.and_then(|p| p.qte_frames).unwrap_or(0),
             clears_break: last.and_then(|p| p.clears_break).unwrap_or(default_clears),
@@ -797,6 +809,9 @@ impl Press {
         block(self.jump, next.input == Input::Jump);
         block(self.echo, next.input == Input::Echo);
         block(self.tune_break, next.input == Input::TuneBreak);
+        for &(cast, until) in &self.blocked_casts {
+            block(until, next.genre == cast);
+        }
         out
     }
     pub fn opens_to(&self, next: &Press, frame: i32) -> bool {
@@ -886,11 +901,14 @@ impl<T> Made<T> {
     pub const fn new() -> Made<T> {
         Made(AtomicPtr::new(ptr::null_mut()))
     }
+    #[inline]
     pub fn get_or(&self, make: impl FnOnce() -> T) -> &'static T {
         let made = self.0.load(Ordering::Acquire);
-        if !made.is_null() {
-            return unsafe { &*made };
-        }
+        if made.is_null() { self.first(make) } else { unsafe { &*made } }
+    }
+    #[cold]
+    #[inline(never)]
+    fn first(&self, make: impl FnOnce() -> T) -> &'static T {
         let new = Box::into_raw(Box::new(make()));
         let set = self.0.compare_exchange(ptr::null_mut(), new, Ordering::AcqRel, Ordering::Acquire);
         unsafe { &*set.map_or_else(|other| other, |_| new) }

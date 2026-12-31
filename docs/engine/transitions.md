@@ -85,6 +85,10 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   - `dodge`, 不可闪避/禁止闪避: the dodge inputs; a perfect dodge's runs 22-39 frames, past its window on most bodies
   - `jump`, 禁止跳跃: the jump input
   - `echo`: the Echo input, from a cutscene camera alone
+  - `casts`, 战斗状态.技能限制.禁止E技能 and its siblings: every press cast as that, whatever its input or its priority
+    (**C#** `BaseSkillComponent.IsSkillGenreForbidden`, asked as a skill begins). it goes by the genre the data has of the press's
+    skill (`Press::genre`), not by a `cast` its kit writes: one of no genre (无类别: Zani's Targeted Action) is never held
+    off, nor is a dodge counter, which no tag is for
   - a cutscene camera refuses the swap, dodge, jump and echo keys alike (`BlockInputDistribute` lets
     `CharacterSkillInput` through alone: basic, skill and Liberation), so its last frame is in those four blocks where
     no tag stands longer: Jiyan's Liberation to 149 (tag 109), Verina's 135 (106), Lynae's 247 (240). it runs in the

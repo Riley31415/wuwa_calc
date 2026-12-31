@@ -110,6 +110,7 @@ fn play(name: &str, m: &Value) -> String {
         _ => "None".to_string(),
     };
     let block = |k: &str| m["blocks"].get(k).cloned().unwrap_or(0.into());
+    let blocked_casts = list(pairs(&m["blocks"]["casts"]).map(|(cast, until)| format!("(Cast::{cast}, {until})")));
     let stamina = list(
         m["stamina"].as_array().into_iter().flatten().map(|r| format!("({}, {:?})", r[0], r[1].as_f64().unwrap())),
     );
@@ -138,7 +139,7 @@ fn play(name: &str, m: &Value) -> String {
     let air = list(m["air"].as_array().into_iter().flatten().map(|span| format!("({}, {})", span[0], span[1])));
     format!(
         "({name:?}, Play {{ key: {name:?}, name: {}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
-         qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, clears_break: {clears}, timestop: {}, \
+         qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, blocked_casts: {blocked_casts}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
          stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, grounds_arriver: {}, flight: {flight}, slice: WHOLE }})",
         self::name(&m["name"]),

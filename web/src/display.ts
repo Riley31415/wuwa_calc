@@ -146,7 +146,8 @@ export const actionInfo = ({ press, type, source }: Snap): InfoEntry[] => {
   push("Break Point", frame(press.breakPoint));
   push("End Skill", frame(press.endSkill || null));
   push("Anim Priority", press.animPriority.map(([f, level]) => `${f}f: ${level}`).join(", "));
-  push("Blocks", BLOCKS.filter((b) => press.blocks[b]! > 0).map((b) => `${b} ${press.blocks[b]}f`).join(", "));
+  const blocks = BLOCKS.map((b): [string, number] => [b, press.blocks[b]!]).filter(([, until]) => until > 0);
+  push("Blocks", [...blocks, ...press.blockedCasts].map(([what, until]) => `${what} ${until}f`).join(", "));
   push("Outro Buff", frame(press.outroBuff || null));
   push("Time Stop", spanText(press.timeStop));
   push("Motion Stop", spanText(press.motionStop));

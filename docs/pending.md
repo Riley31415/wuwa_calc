@@ -123,11 +123,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
   has no word for, and of `actions/` `launches`, `touched`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
-- the tags that forbid a genre of skills (战斗状态.技能限制.禁止E技能 and its siblings, asked by **C#** `BaseSkillComponent.IsSkillGenreForbidden` as a
-  skill begins) are in the frame export's `tags` and not among the `blocks` of `actions/` (`Refusals` in `export/combat/frames/Writer.cs`), and the
-  engine's `Blocks` has no word for one genre. where the tag outlasts what the priorities refuse: Electro Rover's Liberation, which the kit
-  shuts by `input` (`ULTIMATE_TACTICS` in `rover_electro.rs`, which goes once the data says it), and plays of Ciaccona, Lucy, Qiuyuan and
-  Zani, whose kits were not checked against it
+- the tags that forbid a genre of skills are in `blocks.casts` of `actions/` where a play holds them. where a buff does, the kit has to say it: `calcdata actions
+  --gaps` lists those buffs. two are in no kit, and no rotation goes against them: Lucy's 1511902010
+  (no echo while she is in the air) and Zani's 1507501011 (Rekindle shuts The Last Stand until it runs out, while the kit has the tag its input asks for
+  as `always`)
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried

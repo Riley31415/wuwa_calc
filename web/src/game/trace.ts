@@ -39,6 +39,7 @@ interface RawPress {
   opensAt: number;
   cutFrame: number;
   blocks: Record<string, number>;
+  blockedCasts: [cast: string, until: number][];
   outroBuff: number;
   timeStop: [from: number, to: number] | null;
   motionStop: [from: number, to: number] | null;

@@ -403,6 +403,7 @@ fn pressed(p: P) -> impl Say {
     });
     json!({
         "animPriority": Each(p.anim_priority.iter().map(|&(from, priority)| [from, priority])),
+        "blockedCasts": Each(p.blocked_casts.iter().map(|&(cast, until)| json!([format!("{cast:?}"), until]))),
         "blocks": blocks,
         "breakPoint": known(p.break_point),
         "bullets": Each(p.shots.iter().map(bullet)),
