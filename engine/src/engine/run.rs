@@ -815,6 +815,7 @@ impl Watch {
         None
     }
     // The next frame that lets out or shuts, or that `decide` or `Open` tells from the one before it.
+    #[inline]
     fn next_turn(&self, f: i32, is_open: bool) -> i32 {
         if self.next.input == Input::Auto {
             return f + 1;
@@ -831,6 +832,7 @@ impl Watch {
         let since = [1, INPUT_PRECISION].map(|by| shown.next.since + by);
         first(&[held, since[0], since[1], shown.breaks.since + INPUT_PRECISION], first(&noted, shuts))
     }
+    #[inline]
     fn decide(&self, f: i32, open: bool, breaks: bool) -> Option<Cut> {
         if self.next.input == Input::Auto {
             let begun = self.next.action.begun;
