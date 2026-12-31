@@ -307,23 +307,6 @@ body:has(> .topnav) { --navh: 76px; }
 @keyframes sitemenu-in { from { opacity: 0; translate: 0 -14px; } }
 @keyframes sitemenu-dim { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sitemenu[open], .sitemenu[open]::backdrop { animation: none; } }
-/* takes no room: the × stays at the corner, beside the first heading */
-.sitemenu-head { position: sticky; top: 0; z-index: 1; height: 0; }
-.sitemenu-close {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  background: var(--surface);
-  color: var(--text-dim);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-}
-.sitemenu-close:hover { color: var(--brand); }
 .sitemenu-body { padding: 0 18px 18px; }
 .sitemenu h3 {
   display: flex;
@@ -333,7 +316,7 @@ body:has(> .topnav) { --navh: 76px; }
   color: var(--text-soft);
   font: inherit;
 }
-.sitemenu h3:first-child { margin: 15px 32px 12px 0; }
+.sitemenu h3:first-child { margin: 15px 0 12px; }
 .sitemenu h3::after, .tcopt-name::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .sitemenu p { margin: 0 0 6px; }
 .settings { display: flex; flex-wrap: wrap; gap: 8px 22px; }

@@ -66,11 +66,8 @@ export function wireSiteMenu(redrawIcons = (): void => {}, redrawBackground = ()
   const menu = document.createElement("dialog");
   menu.className = "sitemenu";
   menu.setAttribute("aria-label", "Settings and credits");
-  menu.innerHTML = `<div class="sitemenu-head">`
-    + `<button class="sitemenu-close" type="button" aria-label="Close">×</button></div>`
-    + `<div class="sitemenu-body">${BODY}</div>`;
+  menu.innerHTML = `<div class="sitemenu-body">${BODY}</div>`;
   document.body.append(menu);
-  menu.querySelector(".sitemenu-close")!.addEventListener("click", () => menu.close());
   // the dialog itself is only hit outside its box, on the dimmed page
   menu.addEventListener("click", (e) => {
     if (e.target === menu) menu.close();
