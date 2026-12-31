@@ -1,4 +1,6 @@
-
+#
+wuwa ps optimize mcp tooling for agents match bnbs
+make sure we can restart wuwa ps without closing+opening client
 
 # website
 full language support
