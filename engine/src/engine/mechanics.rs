@@ -214,6 +214,7 @@ pub static FLARE_RETAINED: Effect = BUFF;
 pub static FLARE: Effect = Effect {
     name: "Electro Flare",
     max_stacks: 10,
+    spills: Some(&RAGE),
     duration: Duration::Frames(60 * 15),
     apply: Some(|f, row| {
         if worth_a_rung(f, ELECTRO_FLARE)
@@ -240,16 +241,6 @@ pub static FLARE: Effect = Effect {
     }),
     ..BUFF
 };
-// What the cap leaves out goes to Electro Rage.
-pub fn inflict_flare(f: &mut Fight, n: i32) {
-    let (enemy, before) = (f.enemy(), f.enemy_stacks(&FLARE));
-    f.apply_on(enemy, &FLARE, n);
-    let over = n - (f.enemy_stacks(&FLARE) - before);
-    if over > 0 {
-        f.apply_on(enemy, &RAGE, over);
-    }
-}
-
 pub const NEGATIVE_STATUSES: [E; 6] = [&HAVOC_BANE, &CHAFE, &FLARE, &BURST, &EROSION, &FRAZZLE];
 impl Fight {
     pub fn has_negative_status(&self) -> bool {

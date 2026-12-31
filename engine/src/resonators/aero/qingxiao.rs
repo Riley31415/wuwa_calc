@@ -378,18 +378,6 @@ static WORLD_IN_CHORUS: Effect = Effect {
     lost_at_end: RUNS_RECKONING,
     ..BUFF
 };
-static S4: Effect = Effect {
-    name: "Qingxiao S4: Wherever the Road Leads, Side by Side",
-    rows: rows(&[buff(1413701401)]),
-    every_hit: Some(|f| {
-        if f.applied_by(&STRAIN_SHIFTING, f.active) > 0 {
-            f.apply_on(f.active, &SIDE_BY_SIDE, 1);
-        }
-    }),
-    ..PIECE
-};
-static SIDE_BY_SIDE: Effect =
-    Effect { name: "Qingxiao S4: Wherever the Road Leads, Side by Side", ..B1413.buff(1413701402) };
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",

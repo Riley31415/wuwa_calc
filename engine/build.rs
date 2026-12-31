@@ -533,7 +533,7 @@ fn kits() {
     for ((file, id, text), Pressed { actions, mut named, mut there, buttons }) in texts.iter().zip(all) {
         let kit = read(text);
         NAMED.lock().unwrap().extend(kit.pieces.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
-        let by_play = kit.plays().into_iter().filter_map(|(key, name)| {
+        let by_play = kit.plays().into_iter().chain(kit.plays_by_const()).filter_map(|(key, name)| {
             Some(There { skill: key.split(' ').next()?.parse().ok()?, name: name.to_string(), plays: vec![key] })
         });
         there.extend(by_play);
@@ -716,12 +716,15 @@ fn pieces(id: &str, name: &str, kit: &Kit, there: &[There], text: Option<&str>) 
         NAMED.lock().unwrap().extend(held.iter().flat_map(|piece| numbers(&piece.code)));
     }
     let (mut out, mut all, mut statics) = (String::new(), String::new(), Vec::new());
-    for Piece { name, code, unsaid, is_idle } in made {
+    for Piece { name, code, unsaid, is_idle, left } in made {
         // What is held is one and the same by its place.
         let is_given = !pieces::NODES.iter().any(|(_, node)| *node == name);
         let is_static = alone || !kit.has(&name) && (unsaid.is_empty() || is_given);
         if !unsaid.is_empty() {
             writeln!(out, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
+        }
+        if !left.is_empty() {
+            writeln!(out, "// left out: {}", left.join("; ")).unwrap();
         }
         writeln!(out, "pub {} {name}: Effect = Effect {{ {code} }};", if is_static { "static" } else { "const" })
             .unwrap();

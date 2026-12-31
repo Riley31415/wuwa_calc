@@ -535,17 +535,6 @@ static S2: Effect = Effect {
     ..B1412.buff(sequence(2)).worn()
 };
 static S3: Effect = pieces::S3;
-static S4: Effect = Effect {
-    name: "Sigrika S4: I Lose, Yet I Gain",
-    rows: rows(&[buff(1412604002)]),
-    every_cast: Some(|f| {
-        if f.casting(Cast::Echo) {
-            f.apply_on(f.team(), &I_LOSE_YET_I_GAIN, 1);
-        }
-    }),
-    ..PIECE
-};
-static I_LOSE_YET_I_GAIN: Effect = Effect { name: "Sigrika S4: I Lose, Yet I Gain", ..B1412.buff(1412604003) };
 static S6: Effect = pieces::S6;
 
 static SIGRIKA_RESONATOR: Resonator = Resonator {

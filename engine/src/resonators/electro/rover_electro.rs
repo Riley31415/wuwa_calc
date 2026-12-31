@@ -72,7 +72,8 @@ static RAGE_DRAIN: Effect = Effect {
 };
 static OVERSHOCK_ATK: Effect = Effect { name: "Electro Rover: Overshock ATK", ..B1309.buff(1309800005) };
 
-const OVERSHOCK_HIT: Bullet = Bullet { at: At::Hit(9), on_hit: Some(|f| inflict_flare(f, 10)), ..BULLET };
+const OVERSHOCK_HIT: Bullet =
+    Bullet { at: At::Hit(9), at_hit: &[Change { gives: &[enemy(&FLARE).n(10)], ..CHANGE }], ..BULLET };
 const SPENDS_FORTE: Bullet = Bullet { at: At::Effect(Forte1), ..BULLET };
 static OVERSHOCK: Action = Action {
     bullets: &[OVERSHOCK_HIT, SPENDS_FORTE],
@@ -158,7 +159,7 @@ static S2: Effect = Effect {
     rows: rows(&[buff(1309820001)]),
     on_hit: Some(|f| {
         if f.runs(&ULTIMATE_TACTICS) {
-            inflict_flare(f, 5);
+            f.apply_on(f.enemy(), &FLARE, 5);
         }
     }),
     ..PIECE

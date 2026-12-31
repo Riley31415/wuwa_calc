@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1511;
 use crate::cooldowns::K1511;
 use crate::echoes::echo::INSTA_SUMMON;
@@ -381,20 +380,6 @@ static S3: Effect = Effect {
         Pay { when: Trigger::Action(&[&CRIPPLE_MOVEMENT, &DATA_CRASH]), stats: &[(MulMv, 65.0, ANY)], ..PAY },
     ],
     ..PIECE
-};
-static S4: Effect = Effect {
-    name: "Lucy S4: No Living Legends in Night City",
-    rows: rows(&[buff(1511940001)]),
-    every_hit: Some(|f| {
-        if f.applied(&HACK_SHIFTING) > 0 {
-            f.apply_on(f.team(), &S4_TEAM, 1);
-        }
-    }),
-    ..PIECE
-};
-static S4_TEAM: Effect = Effect {
-    name: "Lucy S4: No Living Legends in Night City",
-    ..buffs!(B1511, 1511940002, 1511940003, 1511940004, 1511940005, 1511940006, 1511940007)
 };
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {

@@ -166,11 +166,6 @@ static S3: Effect = Effect {
     when: Trigger::Action(&[&JUDGMENT_STRIKE]),
     ..PIECE
 };
-static S5: Effect = Effect {
-    name: "Yinlin S5: Resounding Will",
-    when: Trigger::All(&[Trigger::Action(&[&THUNDERING_WRATH]), MARKED]),
-    ..B1302.buff(1302905001).worn()
-};
 static S6: Effect = Effect {
     name: "Yinlin S6: Pursuit of Justice",
     rows: rows(&[buff(1302906001)]),

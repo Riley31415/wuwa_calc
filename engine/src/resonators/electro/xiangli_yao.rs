@@ -94,26 +94,7 @@ static S1: Effect = Effect {
     at_cast: &[Change { when: Trigger::Action(&[&LAW_OF_REIGNS]), plays: &[&CONVOLUTION_MATRICES], ..CHANGE }],
     ..PIECE
 };
-static S3: Effect = Effect {
-    name: "Xiangli Yao S3: Ruins of Ancient",
-    rows: rows(&[buff(1305073001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&COGITATION_MODEL]), gives: &[own(&RUINS_OF_ANCIENT).n(5)], ..CHANGE }],
-    ..PIECE
-};
 const RUINS_PAYS: Trigger = Trigger::Action(&[&DECIPHER, &DEDUCTION, &DIVERGENCE, &LAW_OF_REIGNS]);
-static RUINS_OF_ANCIENT: Effect = Effect {
-    name: "Xiangli Yao S3: Ruins of Ancient",
-    rows: rows(&[buff(1305073003)]),
-    max_stacks: 5,
-    duration: B1305.lasts(1305073003),
-    at_cast: &[Change {
-        when: RUINS_PAYS,
-        takes: &[own(&RUINS_OF_ANCIENT).n(1)],
-        gives: &[own(&RUINS_SPENT)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
 static RUINS_SPENT: Effect =
     Effect { name: "Xiangli Yao S3: Ruins of Ancient", pauses: true, when: RUINS_PAYS, ..B1305.buff(1305073002) };
 static S6: Effect = Effect {

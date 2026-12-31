@@ -299,27 +299,7 @@ static S2: Effect = Effect {
     at_start: &[Change { gives: &[team(&CLOUDS_POUR_WATCH)], ..CHANGE }],
     ..PIECE
 };
-static KINGFISHER: Effect = Effect {
-    name: "Suisui S3: Kingfisher",
-    rows: rows(&[buff(1110101001), buff(1110101002)]),
-    lost_on_swap: true,
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&DRIZZLE_STANCE4]), Trigger::Not(&Trigger::Held(&KINGFISHER_COOLDOWN))]),
-        takes: &[own(&KINGFISHER)],
-        gives: &[own(&KINGFISHER_COOLDOWN)],
-        gains: &[(Concerto, 2000.0), (Forte2, 350.0)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
-static KINGFISHER_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1110101003)]), duration: B1110.lasts(1110101003), ..BUFF };
-static S3: Effect = Effect {
-    name: "Suisui S3: Sparse Curtains Invite Evening Glow",
-    rows: rows(&[buff(1110101000)]),
-    at_cast: &[Change { when: Trigger::Action(&[&DRIZZLE_STANCE_SKILL3]), gives: &[own(&KINGFISHER)], ..CHANGE }],
-    ..PIECE
-};
+static KINGFISHER: Effect = Effect { name: "Suisui S3: Kingfisher", ..B1110.buff(1110101001) };
 static S4: Effect = pieces::S4;
 
 static INHERENT_1: Effect = Effect { after_hit: &[], ..pieces::INHERENT_1 };

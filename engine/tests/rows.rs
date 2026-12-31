@@ -402,6 +402,19 @@ fn no_kit_writes_a_press_the_data_has_whole() {
 }
 
 // Without the `$` of a macro's names, so that they read as any, and without what it repeats.
+#[test]
+fn no_piece_drops_a_row_without_a_word() {
+    let made = files_in(&Path::new(env!("OUT_DIR")).join("pieces"));
+    assert!(!made.is_empty(), "no pieces to read");
+    let dropped = |at: &PathBuf| {
+        let code = fs::read_to_string(at).unwrap();
+        // As `DROPPED` in `build/pieces.rs` has it.
+        let lines = code.lines().filter(|line| line.starts_with("//") && line.contains("is dropped without a word"));
+        lines.map(|line| format!("{}: {line}", at.display())).collect::<Vec<_>>()
+    };
+    let all: Vec<String> = made.iter().flat_map(dropped).collect();
+    assert!(all.is_empty(), "\n{}", all.join("\n"));
+}
 fn plain(code: TokenStream) -> TokenStream {
     let is = |tree: &TokenTree, signs: &str| matches!(tree, TokenTree::Punct(p) if signs.contains(p.as_char()));
     let mut trees = code.into_iter().peekable();

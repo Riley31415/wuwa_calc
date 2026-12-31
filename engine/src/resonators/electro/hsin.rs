@@ -73,12 +73,12 @@ const FLARE_HIT: Action = Action {
 };
 const FLARE_1: Option<Hook> = Some(|f| {
     if f.is_held(&MODE_FLARE) {
-        inflict_flare(f, 1);
+        f.apply_on(f.enemy(), &FLARE, 1);
     }
 });
 const FLARE_5: Option<Hook> = Some(|f| {
     if f.is_held(&MODE_FLARE) {
-        inflict_flare(f, 5);
+        f.apply_on(f.enemy(), &FLARE, 5);
     }
 });
 
@@ -222,7 +222,7 @@ const PILLAR_FLARE: Bullet = Bullet {
     at: At::Hit(1),
     on_hit: Some(|f| {
         if f.is_held(&MODE_FLARE) && f.is_held(&PILLAR_CHARGES) {
-            inflict_flare(f, 1);
+            f.apply_on(f.enemy(), &FLARE, 1);
             f.remove(&PILLAR_CHARGES, 1);
         }
     }),
@@ -318,7 +318,7 @@ static FORMSHIFT: Action = Action {
                 return;
             }
             fill_flare(f, f.enemy_max(&FLARE));
-            inflict_flare(f, 5);
+            f.apply_on(f.enemy(), &FLARE, 5);
         }),
         ..BULLET
     }],
@@ -628,13 +628,13 @@ static INHERENT_2: Effect = Effect {
             return;
         }
         if f.enemy_stacks(&FLARE) == 0 {
-            inflict_flare(f, 1);
+            f.apply_on(f.enemy(), &FLARE, 1);
         }
         if f.team_stacks(&THUNDERGLOW) < 10 {
             return;
         }
         f.apply_on(f.enemy(), &FLEETING_THUNDER, 1);
-        // Not `inflict_flare`: this top-up is no Flare she inflicts, so none may bank as Rage.
+        // This top-up is no Flare she inflicts, so none may bank as Rage.
         fill_flare(f, f.enemy_max(&FLARE).min(16));
     }),
     ..PIECE

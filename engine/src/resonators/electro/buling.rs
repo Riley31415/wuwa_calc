@@ -107,11 +107,7 @@ static HARMONY: Action = Action {
         Bullet {
             element: NONE,
             kind: NONE,
-            on_hit: Some(|f| {
-                if f.is_held(&S5) {
-                    inflict_flare(f, 6);
-                }
-            }),
+            at_hit: &[Change { when: Trigger::Held(&S5), gives: &[enemy(&FLARE).n(6)], ..CHANGE }],
             ..BULLET
         },
         Bullet {
@@ -146,13 +142,9 @@ const ARRAY_PULL: Hit = play(M1307, "damage 1307019002").hits[0];
 const ARRAY_LAUNCH: i32 = 235;
 const FIRST_PULL: i32 = ARRAY_LAUNCH + F1307.after(1307019002, 1307019006) + F1307.delay(1307019011);
 const PULLS_APART: i32 = F1307.every(1307019006, 1307019011);
+const PULLS_FLARE: &[Change] = &[Change { gives: &[enemy(&FLARE).n(2)], ..CHANGE }];
 const fn pull(nth: i32) -> Bullet {
-    Bullet {
-        at: At::Frame(FIRST_PULL + PULLS_APART * nth),
-        mv: Some(ARRAY_PULL.mv),
-        on_hit: Some(|f| inflict_flare(f, 2)),
-        ..BULLET
-    }
+    Bullet { at: At::Frame(FIRST_PULL + PULLS_APART * nth), mv: Some(ARRAY_PULL.mv), at_hit: PULLS_FLARE, ..BULLET }
 }
 static ARRAY_PULLS: Action = Action {
     name: named("Liberation - Five Thunders Spell Array"),
@@ -185,7 +177,7 @@ static FIVE_THUNDERS_SPELL_ARRAY: Effect = Effect {
 
 static SUMMON_AND_SMITE: Action = Action {
     bullets: &[
-        Bullet { at: At::Hit(1), on_hit: Some(|f| inflict_flare(f, 4)), ..BULLET },
+        Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FLARE).n(4)], ..CHANGE }], ..BULLET },
         Bullet { element: NONE, kind: NONE, at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET },
     ],
     ..presses::SUMMON_AND_SMITE_1307061

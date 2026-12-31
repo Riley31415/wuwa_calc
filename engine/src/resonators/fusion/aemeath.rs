@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1210;
 use crate::cooldowns::P1210;
 use crate::echoes::lahairoi::{SIGILLUM, SIGILLUM_MAINSLOT, TRAILBLAZING_STAR};
@@ -619,27 +618,6 @@ static S2: Effect = Effect {
     ..PIECE
 };
 static S3: Effect = pieces::S3;
-static S4: Effect = Effect {
-    name: "Aemeath S4: Ethereal Waltz on Binary Tides",
-    rows: rows(&[buff(1210064002)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[
-            &SONGS_ACROSS_THE_UNIVERSE,
-            &DEBUT_OF_METEORIC_RADIANCE,
-            &ARMAMENT_MERGE,
-            &CALL_OF_DAWN,
-            &OVERTURE,
-            &ENCORE,
-        ]),
-        gives: &[team(&ETHEREAL_WALTZ)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static ETHEREAL_WALTZ: Effect = Effect {
-    name: "Aemeath S4: Ethereal Waltz on Binary Tides",
-    ..buffs!(B1210, 1210064003, 1210064004, 1210064005, 1210064006, 1210064007, 1210064008)
-};
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",

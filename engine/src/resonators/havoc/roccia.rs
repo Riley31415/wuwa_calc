@@ -270,20 +270,6 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static WONDERS_GATHER: Effect = Effect {
-    name: "Roccia S4: When Wonders Gather in the Box",
-    rows: rows(&[buff(1606010410), sequence(4)]),
-    duration: B1606.lasts(1606010410),
-    stats: &[B1606.line(sequence(4))],
-    when: Trigger::Any(&[ANY_REAL_FANTASY, Trigger::Action(&[&RECREATION_BOUNCE, &RECREATION_LANDING])]),
-    ..BUFF
-};
-static S4: Effect = Effect {
-    name: "Roccia S4: When Wonders Gather in the Box",
-    rows: rows(&[buff(1606010401)]),
-    at_cast: &[Change { when: Trigger::Action(&[&ACROBATIC_TRICK]), gives: &[own(&WONDERS_GATHER)], ..CHANGE }],
-    ..PIECE
-};
 static GOLDEN_WINGS: Effect =
     Effect { name: "Roccia S6: When the Golden Wings Fly", when: ANY_REAL_FANTASY, ..B1606.buff(1606010610) };
 

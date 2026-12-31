@@ -243,17 +243,6 @@ static S3: Effect = Effect {
     when: Trigger::All(&[Trigger::Held(&AUREATE_JUDGE), AUREATE]),
     ..B1510.buff(sequence(3)).worn()
 };
-static S4: Effect = Effect {
-    name: "Luuk S4: Pulse Thrumming Under Rime",
-    rows: rows(&[buff(1510010080)]),
-    every_hit: Some(|f| {
-        if f.runs(&TUNE_BREAK) {
-            f.apply_on(f.team(), &PULSE_UNDER_RIME, 1);
-        }
-    }),
-    ..PIECE
-};
-static PULSE_UNDER_RIME: Effect = Effect { name: "Luuk S4: Pulse Thrumming Under Rime", ..B1510.buff(1510010081) };
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",

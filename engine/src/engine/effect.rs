@@ -406,6 +406,8 @@ pub struct Effect {
     pub lost_on_swap: bool,
     pub lost_with_it: &'static [E],
     pub barred_by: Option<E>,
+    // What is given past its most is put there, where it is up already.
+    pub spills: Option<E>,
     pub sleeps: Sleeps,
     pub tick: Option<Tick>,
     pub id: Id,
@@ -457,6 +459,7 @@ pub const BUFF: Effect = Effect {
     lost_on_swap: false,
     lost_with_it: &[],
     barred_by: None,
+    spills: None,
     sleeps: SLEEPLESS,
     tick: None,
     id: Id(AtomicU32::new(0)),

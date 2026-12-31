@@ -145,6 +145,11 @@ them yet**: they stand beside the presses' own fields, and the shadow check hold
   a press or a montage asks for it, as they carry it then. a row that does nothing and that nothing goes by is left out (told where
   it has a tag of its own, which something the data lacks may read), and so is what
   she takes and withstands (`HERS_TO_TAKE`)
+- every row of a node, and what it does and gives down to the last, is written, told, or named above the piece with the reason (`// left out: ...`).
+  `dropped` reads them from the data and not from what the generator went through, so a path that forgets one shows: it is told, the piece is not
+  whole, and `tests/rows.rs` fails
+- a skill a condition names that no press here has is named the same way. where the kit writes that skill's play, but by a word the build can't read
+  (a function, a table), it is told instead: the press is there, and the piece would leave it out (Augusta's Sublime is the Sun)
 - the generator knows no resonator: it reads the kit's name, presses, joins and `rows` (`build/kit.rs`)
 
 # names

@@ -26,6 +26,8 @@ pub enum Join {
 #[derive(Default)]
 pub struct Kit {
     pub items: Vec<Item>,
+    // Every string of the file.
+    written: Vec<String>,
     pub joins: HashMap<String, Join>,
     // What each press of the data is built on, in place of `ACTION`.
     pub base: Option<String>,
@@ -71,7 +73,7 @@ impl Item {
 impl Kit {
     pub fn read(code: &str) -> Kit {
         let trees: Vec<TokenTree> = code.parse::<TokenStream>().unwrap_or_default().into_iter().collect();
-        let mut kit = Kit::default();
+        let mut kit = Kit { written: literals(&trees), ..Kit::default() };
         let mut joins: Vec<Vec<TokenTree>> = Vec::new();
         for (at, tree) in trees.iter().enumerate() {
             match tree.to_string().as_str() {
@@ -160,16 +162,33 @@ impl Kit {
     }
     // The presses of the kit by the keys of what they play, but for forms on another button.
     pub fn plays(&self) -> Vec<(String, &str)> {
-        self.played(false)
+        self.played(false, false)
     }
     // Those of what stands apart from them: hits of another body.
     pub fn plays_apart(&self) -> Vec<(String, &str)> {
-        self.played(true)
+        self.played(true, false)
     }
-    fn played(&self, apart: bool) -> Vec<(String, &str)> {
-        let keys = |item: &Item| self.field(item, "plays").map(|plays| played(&plays, apart)).unwrap_or_default();
+    // Those a press has by a const of the kit's.
+    pub fn plays_by_const(&self) -> Vec<(String, &str)> {
+        self.played(false, true)
+    }
+    fn played(&self, apart: bool, by_const: bool) -> Vec<(String, &str)> {
+        let is_play = |item: &&Item| item.kind == "Play" || item.kind.starts_with("[Play;");
+        let consts: HashMap<&str, &[TokenTree]> =
+            self.items.iter().filter(is_play).map(|item| (item.name.as_str(), &item.value[..])).collect();
+        let written = |plays: Vec<TokenTree>| -> Vec<String> {
+            let list = group(plays.last(), Delimiter::Bracket).unwrap_or(plays);
+            let of = list.split(|tree| is(tree, ',')).filter(|play| text(play).contains(".apart()") == apart);
+            let named = |play: &[TokenTree]| consts.get(play.first()?.to_string().as_str()).map(|of| literals(of));
+            of.flat_map(|play| if by_const { named(play).unwrap_or_default() } else { literals(play) }).collect()
+        };
+        let keys = |item: &Item| self.field(item, "plays").map(&written).unwrap_or_default();
         let presses = self.items.iter().filter(|item| item.is_static && item.kind == "Action");
         presses.flat_map(|item| keys(item).into_iter().map(|key| (key, item.name.as_str()))).collect()
+    }
+    // Whether a play is written anywhere in it.
+    pub fn names_play(&self, key: &str) -> bool {
+        self.written.iter().any(|said| said == key)
     }
     // Whether a press is a form of one of these others.
     pub fn is_form(&self, name: &str, of: &[String]) -> bool {
@@ -251,13 +270,6 @@ impl Kit {
     }
 }
 // The keys of a list of plays, less those that stand apart from the press, or those alone.
-fn played(plays: &[TokenTree], apart: bool) -> Vec<String> {
-    let list = group(plays.last(), Delimiter::Bracket).unwrap_or(plays.to_vec());
-    list.split(|tree| is(tree, ','))
-        .filter(|play| text(play).contains(".apart()") == apart)
-        .flat_map(literals)
-        .collect()
-}
 fn literals(of: &[TokenTree]) -> Vec<String> {
     let of_tree = |tree: &TokenTree| match tree {
         TokenTree::Group(group) => literals(&group.stream().into_iter().collect::<Vec<_>>()),

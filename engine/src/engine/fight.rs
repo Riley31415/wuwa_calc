@@ -672,6 +672,12 @@ impl Fight {
         let max = if on == self.enemy() { self.enemy_max(effect) } else { effect.max_stacks };
         let stacks = (held + n).min(max);
         self.hold_from(on, effect, stacks, self.clock.game);
+        if held + n > max
+            && held > 0
+            && let Some(to) = effect.spills
+        {
+            self.apply_on(on, to, held + n - max);
+        }
     }
     fn set_on(&mut self, on: usize, effect: E, stacks: i32, expires: Option<Time>) {
         let clock_from = Time::frames(self.ticks_ran_to());

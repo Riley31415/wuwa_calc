@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1208;
 use crate::cooldowns::P1208;
 use crate::echoes::mainstats::{Main, main_options};
@@ -271,20 +270,6 @@ static HELLFIRE_WINDOW: Effect = Effect {
 static S1: Effect = pieces::S1;
 static S2: Effect = pieces::S2;
 static S3: Effect = pieces::S3;
-static S4: Effect = Effect {
-    name: "Galbrena S4: Carry Forth This Fading Spark",
-    rows: rows(&[buff(1208003441), passive(1208003441)]),
-    every_cast: Some(|f| {
-        if f.casting(Cast::Echo) {
-            f.apply_on(f.team(), &S4_TEAM, 1);
-        }
-    }),
-    ..PIECE
-};
-static S4_TEAM: Effect = Effect {
-    name: "Galbrena S4: Carry Forth This Fading Spark",
-    ..buffs!(B1208, 1208003442, 1208003443, 1208003444, 1208003445, 1208003446, 1208003447)
-};
 // It multiplies over Hellfire Absolution's x1.85, but MulMv adds up, hence 60 * 1.85.
 static S6: Effect = Effect {
     name: "Galbrena S6: I Remain Who I am, Eternal My Flame",

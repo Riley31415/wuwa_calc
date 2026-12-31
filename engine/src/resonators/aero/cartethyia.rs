@@ -1,4 +1,3 @@
-use crate::buffs;
 use crate::buffs::B1409;
 use crate::bullets::F1409;
 use crate::cooldowns::K1409;
@@ -419,20 +418,6 @@ static S3: Effect = Effect {
     stats: &[(MulMv, 100.0, ANY)],
     when: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
     ..PIECE
-};
-static S4: Effect = Effect {
-    name: "Cartethyia S4: Sacrifice Made for Salvation",
-    rows: rows(&[buff(1409405001)]),
-    every_hit: Some(|f| {
-        if NEGATIVE_STATUSES.iter().any(|status| f.applied_by(status, f.active) > 0) {
-            f.apply_on(f.team(), &SACRIFICE, 1);
-        }
-    }),
-    ..PIECE
-};
-static SACRIFICE: Effect = Effect {
-    name: "Cartethyia S4: Sacrifice Made for Salvation",
-    ..buffs!(B1409, 1409405002, 1409405003, 1409405004, 1409405005, 1409405006, 1409405007)
 };
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {

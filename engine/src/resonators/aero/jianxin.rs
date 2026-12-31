@@ -185,17 +185,6 @@ static S1_BRANCHLET: Effect = Effect {
     ..BUFF
 };
 static S3: Effect = pieces::S3;
-static S4: Effect = Effect {
-    name: "Jianxin S4",
-    rows: rows(&[buff(1405040001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&PRIMORDIAL_CHI_SPIRAL]), gives: &[own(&S4_REFLECTION)], ..CHANGE }],
-    ..PIECE
-};
-static S4_REFLECTION: Effect = Effect {
-    name: "Jianxin S4: Multitide Reflection",
-    when: Trigger::Action(&[&PURIFICATION_FORCE_FIELD]),
-    ..B1405.buff(1405040002)
-};
 static S6: Effect = pieces::S6;
 
 pub static JIANXIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS2, ..resonator!(1405, "Jianxin") };

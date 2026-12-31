@@ -365,11 +365,6 @@ static S2: Effect = Effect {
     stats: &[B1508.line(1508952002)],
     ..PIECE
 };
-static S3: Effect = Effect {
-    name: "Chisa S3: Across the Confusion of the Long Night",
-    when: BLITZ_CHAIN,
-    ..B1508.buff(sequence(3)).worn()
-};
 static S4: Effect = Effect {
     name: "Chisa S4: Severing the Endless Cycle of Tragic Fate",
     rows: rows(&[buff(1508954001)]),
