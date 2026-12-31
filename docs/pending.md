@@ -158,6 +158,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   all the way, while Jingran's Stardome Meander, whose climb begins later, is not. it moves no landing here by more than that frame
 - a landing written by hand as its `_End` alone, without the plays before it, has no fall of its own, so the height she is pressed at does not move it:
   Galbrena's release of Ashfall Barrage, in no rotation. what the game plays between her Sustained Fire and that landing was not read
+- nothing plays an action at the handoff, as whoever leaves: `qte(..)` hands over effects alone. what it takes is a `Change`'s `plays` laid where
+  `Due::Qte` runs what the Outro gave (the Intro's `qte_frames`), as the leaver's queued hits: Calcharo's Shadowy Raid, Encore's Thermal
+  Field and Iuno's From Gloom to Gleam out of Absolute Fullness, whose hits the engine counts from the Outro's cast ([kits.md](kits.md) # open)
 - Lily's Fairytale's Finale is written with the plays of a press on the ground, though Woven Fairytale may end with her a little over it:
   the air's land two frames later. which the game plays was not looked at
 - the rise of Carlotta's Chromatic Splendor is a `CurveMove` of its blueprint, which the export has a little lower than the running game does

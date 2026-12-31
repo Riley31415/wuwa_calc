@@ -278,14 +278,10 @@ static ATTENTIVE_HEART: Action = Action {
             },
         ],
         at_cast: &[
-            Change {
-                when: Trigger::Held(&CONFESSION),
-                gives: &[team(&SILENT_PRAYER), enemy(&FRAZZLE_SLOWED)],
-                ..CHANGE
-            },
+            Change { when: Trigger::Held(&CONFESSION), gives: &[qte_team(&SILENT_PRAYER)], ..CHANGE },
             Change {
                 when: Trigger::All(&[Trigger::Held(&CONFESSION), Trigger::Held(&S2)]),
-                gives: &[team(&SILENT_PRAYER_S2)],
+                gives: &[qte_team(&SILENT_PRAYER_S2)],
                 ..CHANGE
             },
         ],
@@ -299,6 +295,12 @@ static SILENT_PRAYER: Effect = Effect {
     name: "Phoebe: Silent Prayer",
     rows: rows(&[buff(1506000111), buff(1506000112), buff(1506000113)]),
     duration: B1506.lasts(1506000111),
+    tick: Some(Tick {
+        every: Every::By(|_| B1506.time(1506000111)),
+        first: Some(AT_ONCE),
+        fire: Fire::Change(&[Change { gives: &[enemy(&FRAZZLE_SLOWED)], ..CHANGE }]),
+        ..TICK
+    }),
     stats: &[B1506.line(1506000113)],
     pays: &[Pay { stats: &[B1506.line(1506000112)], ..PAY }],
     ..BUFF

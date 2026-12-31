@@ -105,7 +105,18 @@ static FROM_GLOOM_TO_GLEAM: Action = Action {
     input: Input::SwapOut,
     cast: Cast::Outro,
     end_skill: Some(0),
+    after: &[&ABSOLUTE_FULLNESS],
+    ways: &[&FROM_GLOOM_TO_GLEAM_OUTSIDE_FULLNESS],
     plays: &[play(M1410, "bullet 1410701004").apart()],
+    effect: Effect { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
+    ..ACTION
+};
+static FROM_GLOOM_TO_GLEAM_OUTSIDE_FULLNESS: Action = Action {
+    name: named("From Gloom to Gleam"),
+    input: Input::SwapOut,
+    cast: Cast::Outro,
+    form_of: Some(&FROM_GLOOM_TO_GLEAM),
+    plays: &[play(M1410, "1410701 AM_ExitSkill")],
     effect: Effect { at_cast: &[Change { gives: &[qte(&IUNO_OUTRO)], ..CHANGE }], ..BUFF },
     ..ACTION
 };

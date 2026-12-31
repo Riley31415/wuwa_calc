@@ -88,7 +88,7 @@ taken as given about the fight or the player:
 | Lucielle | Moby Jr.'s Shock lands 4 of its 5 ticks: the fifth is out of reach from 250 cm |
 | Lucilla | Perfect Focus always hits |
 | Lupa | Pack Hunt's Overlord/Calamity gate is always met |
-| Luuk | Aureole of Execution: Glare is thrown from 443 cm up (the data export's `overrides.json`), which sets when it lands |
+| Luuk | Aureole of Execution: Glare is thrown from 443 cm up (the data export's `overrides.json`), which sets when it lands: seen so in the running game (beta 4.0.3), wherever he began |
 | Qingxiao | the target is Overlord or Calamity Class |
 | Sigrika | S2's Divergent, gained out of combat, is held from the fight's start |
 | Suisui | the Outro always counts as 600 Floral Epistle; her Energy Regen effects are at their cap (260%) |
@@ -106,7 +106,7 @@ taken as given about the fight or the player:
 |---|---|
 | Aalto, Mortefi | the charged shot's 50 and 47 frames: the charge completes about 44 and 42 frames after the aim starts (bullets 1403040022 and 1204008022 send the event), and the rest, release to shot, isn't traced |
 | Lucielle | Wave Chaser 3's hit on 98 rests on the data export's `overrides.json`, which has bullet 1513105004 fly 11 frames (from iris). the 4.0.8 hotfix changed its speed (6500 to 21666, now on a curve) and its life (1.25s to 0.35s), so the 11 is in doubt |
-| Calcharo, Encore, Iuno | their Outros' hits launch when the next Intro hands over (its `qteFrames` in the import): the engine counts them from the Outro's own cast |
+| Calcharo, Encore, Iuno | their Outros' hits launch when the next Intro hands over (its `qteFrames` in the import), seen so in the running game (beta 4.0.3): the engine counts them from the Outro's own cast ([pending.md](pending.md) # engine). Iuno's does so out of Absolute Fullness alone (`GA_ExitSkill_Younuo`): else her own montage lands it (1410701), as the kit has it |
 | the Matrix | the token all damage has there is the total DMG half of a later cycle's General Enhancement (9101000103, key 6), taken as a typical baseline: the owner's choice. its half for one type of attack is left out. it adds up with a Matrix Buff's (9102000101 and 9102000102, effect 127, key 6), as they share the key. the first cycle's plain General Enhancement (9101000101, effect 38) has key 8 and would multiply with them. the client has no code that joins keys: `GENERAL` alone changes which is used |
 | Cartethyia | the row her S2 has here for the 3 more stacks of Aero Erosion (1409402001) stands from birth by the data, and the build warns of it: no node names it, neither it nor what it gives asks for the sequence, and the designers' note calls it dropped. what raises the cap at S2 in its place is not found |
 | Aemeath | S2's +20% a Tune Rupture instance, 5 stacks for 1s, runs on the server (1210062003, effect 128): it is averaged over the instances, 40% for 5 and 70% for 10. it multiplies with Rupturous Trail's 4% a stack, as the two have keys of their own (3 and 2, 1210072021): the client has no code of effect 128, so no more than the keys says that |
@@ -114,8 +114,7 @@ taken as given about the fight or the player:
 | Sanhua | what starts `GA_DestoryBullet` (skill 1102050) and its `_Vision` one (1102062) was not found: her buffs, passives, skills, bullets, montages and abilities name neither. it matters only if one breaks her ice outside Detonate |
 | Aemeath | the Mech dodges (`Body.FemaleZ2`) end at 13 back and 12 forward, right out of a skill (12102801, 12102802). Outside one (12102815, 12102816) they run to 17 and 16: no rotation uses one |
 | Brant | S2's blast answers a hit of the game's skill genre 2, taken as every teammate's `Cast::Skill`: not checked teammate by teammate |
-| Ciaccona | Solo Concert's Aero bonus starts on frame 80 of Basic Attack 4: the game renews it as a 0.5s buff (1407100014), and what first puts it on isn't exported. S6's first wave, on 72, comes before it |
-| Iuno | From Gloom to Gleam lands at the handoff, as when she leaves during Absolute Fullness (`GA_ExitSkill_Younuo`). left at any other time, as 14102's S6 rotation does, her own montage lands it on 41 (1410701) |
+| Ciaccona | Solo Concert's bonus (1407100014) is counted from the first tick of the aura on her Vision (1407100010), 2 frames after `AM_Attack04_*` puts it on, and stays: the game's goes 0.5s after the last tick. which of the three montages plays goes by the instrument she took up last (1407100101 to 1407100103). the microphone's was seen in the running game, the drum's and the strings' frames (78 and 69) are by the data alone |
 | Luuk | S6's 2 extra Interfered stacks are counted in his own Tune Strain payout alone: 1510010132 (effect 109) is a further effect of 1510010131, and the text has only his damage count them. the server runs it |
 | Danjin | Chaoscleave's 20 Energy (row 1602310201, on the cast of 1602101) is left out: nothing in the client gives her that row, and her text has no such Energy |
 | Carlotta | Final Bow's 80% is from the text: 11070620020 and 11070610010 carry the state, but no buff row holds the 80%. her buff rows were searched, the damage formula was not |
@@ -130,13 +129,11 @@ taken as given about the fight or the player:
 | Yinlin | Electromagnetic Blast is given at the Basic's cast: in the game her ability listens for a hit |
 | Augusta | what her stance windows give lasts, in the game, until a dodge or leaving the stand, then 2s: the kit has no such 2s |
 | Augusta | the Ascendancy of Warrior's Blade: two rows of hers answer its cast, one with 10% of the bar (1306003038, gives 1306003039) and one with twice that (1306003016, gives 1306003017), alike in every other column. which of them she holds, or whether both, isn't settled: no buff, passive, skill, role package or class of the client names either, her montage (`AM_Skill_JumpHack`) and ability (`GA_Aogusita_Skill`) give no Ascendancy, the server hands out such rows at birth, and no recording has her. the data sums both, and the kit gives the text's 10%. a recording of her buffs on the field would settle it |
-| Calcharo | S4's row (1301600007) is given by the Outro's chain, at a moment that was not found: the kit gives it at the cast |
 | Suoming | Seal Master's 5 Concerto is paid at the cast, where the text says on hit. the text's "every 25s" (Inherent, S3) has no cooldown on their passives, and the kit has none |
 | Hsin | a Heartlock bullet (1311200105) lives 2.8s: the kit has no such time |
-| Changli | S2's Pursuit of Desires is given by the Enflamement bullets of Conquest and Charge (1205005011, 1205005110). what gives it for Radiance of Fealty was not found: the kit gives it at the cast, from the text |
 | Lupa | Burning Matchpoint's +500% Wolflame: 12070000110 to 12070000112 give 25, 50 and 75 where 12070000100 to 12070000102 give 5, 10 and 25, so the third is x3, not x6. what gives either set was not found, and the kit keeps the text's |
-| Denia | what gives Entropy Shift: Stagecraft Form (1211400001, 1211400004) outside S1 was not found: the kit gives it at Final Act: Breakdown Form's cast |
 | Denia | S6's Fusion Burst from the Erosion Field runs on the server (effect 121 of 1211702602): the client holds its limits alone. the kit has it once until Final Act: Breakdown Form hits again, as the rows (1211702612, 1211702622) and the text both say; the reset's own 2s cooldown is not modelled |
+| Denia | Final Act changes her form at its cast, where `AM_Burst02` does at 142: nothing is pressed in between |
 | Qiuyuan | S5's DEF ignore is in two rows of the same size, 1411000005 (the node's own) and 1411930019 (hers from the start by rule, asleep without S5): no file read gives the second. the kit has the first alone, which is what the text says |
 | Qiuyuan | Inksplash of Mind running out by itself empties Swordster's Soliloquy (1411800002) and sets off S6's blast (passive 1411000002): the kit does neither, and every rotation spends it with To Sacrifice |
 | Qiuyuan | Bamboo's Shade starts its 30s as Swordster's Soliloquy rises past 400 (1411100008): the kit starts it again on every press from 400 on |
@@ -145,7 +142,7 @@ taken as given about the fight or the player:
 | Aalto | the Mist Avatar draws fire for 7.8s from its appearance (1403020020), and stands for 8s (1403020060): the kit has 8s from the cast |
 | Aalto | Gate of Quandary's ATK and S6's Crit. Rate are shared to the team in the game (1403080001, 1403906011), on bullets that pass the gate: the kit pays Aalto alone |
 | Iuno | S4's shield for the team (1410010341) isn't given to the teammates, so an effect that asks for a shield doesn't see it |
-| Phoebe | Silent Prayer's aura (1506000111) also goes with a tag (角色.3f9237d8.逻辑.9f89f980), which looks to come with her entering Absolution: not modelled, as when it is put on wasn't traced |
+| Phoebe | Silent Prayer's aura (1506000111) also goes with a tag (角色.3f9237d8.逻辑.9f89f980), which looks to come with her entering Absolution: not modelled, as nothing read says what gives that tag. the aura itself comes at the handoff, by 1506000110 (`GA_ExitSkill_Feibi`) |
 | Cantarella | S3's Liberation puts Mirage on at its cast, where the game does at 214, the end of its time stop (`AM_Burst01`) |
 | Danjin | Vindication's +10 Energy at the cast is row 1602901002, which asks for a tag only 1602901001 gives, and nothing exported gives that one: it may not happen in the game |
 | Phrolova | Hecate's first attack after Waltz of Forsaken Depths comes at its end, 240. in the game the Waltz has her play 1608941 (`AM_Show`) from 232, whose priority drops from 5 only 30 frames in, so an attack (priority 2, enhanced 4) can't start before 262 unless the time stop holds that clock another way |
@@ -159,7 +156,7 @@ taken as given about the fight or the player:
 | Vow for Tomorrow | the team's DMG Bonus is 0.01% for every 0.1% of the wearer's Energy Regen, 25% at most (31000040006-31000040011): the kit pays the full 25%, which takes 250% |
 | Cartethyia, Yinlin | the last two hits of Blade of Howling Squall (304 and 315, the skill ends on 302) and the last of Lightning Execution (97, ends on 94) land after the skill has ended: uncut or left on a swap, the kit still pays them the crown and Deadly Focus, as an uncut press ends on its last bullet (`docs/engine/fight.md` # sides of a press) |
 | every kit | a buff that pauses (`docs/engine/fight.md` # timers) also slows with its holder's hitlag, and the enemy's stands still in a motion stop: neither is modelled. what the server does with a buff's time under a stop (`RTimeStopPush`, `RTimeStopAnimPush`) isn't in the client |
-| Mornye | the game empties her bar on landing out of Wide Field (skill 1209202, buff 12090000203) and when Wide Field's 30s run out; here what is left stays until Convergence or the next Geopotential Shift. what a swap out leaves on it isn't traced |
+| Mornye | the game empties her bar however Wide Field goes (its tag going sets off skill 1209202, which gives 12090000203): the kit does on a swap out, not when its 30s run out or as Reactor Husk lands. no rotation reaches the first, and after the second she swaps out |
 | Mortefi | S2's Energy is also refused while he holds a tag whose source isn't found |
 | Roccia | Super Attractive Magic Box's 100 points of Havoc DMG are the text's: no damage row or buff of hers has them |
 | Verina | her grounded Heavies (1503608, 1503609) leave out the dash that begins them when it hits (1503607, 1503105): the frame it lands on at 250 cm isn't read. no rotation plays them |
@@ -171,7 +168,7 @@ taken as given about the fight or the player:
 every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 - one with a skill of its own (Baizhi, Carlotta, Encore, Spectro Rover, Taoqi, Verina, Zhezhi) is taken to chain into what
   the pressed stage with its damage does; Baizhi's into Basic 1
-- Carlotta's banks no Moldable Crystals, as its damage rows have none: not seen in game
+- Carlotta's banks no Moldable Crystals: its damage rows have none, and none came in the running game (beta 4.0.3)
 - Waybreaker's is predicted: the client has no blueprint for a mech
 - a move's stay on the field (`field_frames`, `docs/resonators.md` # frames) is `end_skill` where the press names no
   play
@@ -331,11 +328,11 @@ read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Capitaneus | hits with two of its four blades: the import has the other two fly away from the target |
 | Myriad Snare: Rustfire Chassis | crushes 5 times of the import's 19: the box follows the echo's root motion off the target (the code reference's `docs/game/echoes.md`) |
 | Lady of the Sea | the ten small hits, 13.68% each, are two tornadoes that start at the echo and fly sideways, timed by hand: all ten need a target about 10 m wide |
-| Nightmare: Feilian Beringal | the five small hits, 21.88% each on 107, 228, 347, 466 and 588, come from a second entity's skill (1405003, `AM_FeilianZhu_Tafang_Loop_Yingzi`), which the exporter doesn't follow: read by hand |
+| Nightmare: Feilian Beringal | the five small hits, 21.88% each on 107, 228, 347, 466 and 588, come from a second entity's skill (1405003, `AM_FeilianZhu_Tafang_Loop_Yingzi`), which the exporter doesn't follow: read by hand, and seen within 2 frames of it in the running game (beta 4.0.3) |
 | Tempest Mephis | takes the import's 10 hits, some from notifies whose trigger chance is 0, as on Baizhi's basics, which do hit. no kit wears it |
 | Thundering Mephis | its last stage has the 5 thunder strikes the export finds, 31.56% each: not checked in game, and no kit wears it |
 | Stonewall Bracer | its montage launches the contact bullet twice (20000102, from two notifies), each good for one hit: counted once, as in its text |
-| Collapsar Blade | predicted: 61 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. the last starts within a frame or two of the mode's end, so it may be 60. unseen in game |
+| Collapsar Blade | predicted: 61 shots, the client's looped animation (8 every 40 frames) over its 300, each landing 2 frames on from 250 cm. the last starts within a frame or two of the mode's end: in the running game (beta 4.0.3) it came five times and was missing once |
 | Collapsar Blade, Nebulous Cannon | their pairing isn't modelled, since it needs a second equipped echo: each looks for the other's tag (buffs 200116, 200117001-7), for the alternating casts, Collapsar's Spectro and Dyad Origins (+10% a stack to 6, 8s). Nebulous Cannon has the pair's 2 charges all the same. Dyad Origins (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
 | Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
 | Dreamless | its +50% for 5s after a Liberation is by hand: row 280011002. it is given by the trigger 280011001, which nothing in the client gives |
