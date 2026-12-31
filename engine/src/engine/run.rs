@@ -369,7 +369,7 @@ impl Fight {
         m.swap_ready_at = if arrived { -NEVER } else { real + SWAP_COOLDOWN.due() };
         // Whoever's skill is ready to end is gone at once, and it with them.
         if !m.fades {
-            self.clock.resume(self.active, &mut self.changed);
+            self.end_stops(self.active);
         }
     }
     fn cooldown(&self, who: usize, p: P, now: i32) -> Option<Wait> {
@@ -451,7 +451,7 @@ impl Fight {
         self.trace_press(wait, by, opens);
         // It takes the place of what they were playing: a summon plays beside that, and a swap out leaves it playing.
         if mover && p.pace != Pace::Summon && (!p.swap_out || p.end_skill > 0) {
-            self.clock.resume(who, &mut self.changed);
+            self.end_stops(who);
         }
         let out = self.evaluate(if splits { Part::Cast } else { Part::Whole }, held, wait);
         self.trace_length(row, out.frames, mover.then_some(step.timing));
@@ -595,6 +595,12 @@ impl Fight {
         view.opening
     }
 
+    fn end_stops(&mut self, who: usize) {
+        self.clock.resume(who, &mut self.changed);
+        if let Some((lost, from)) = self.clock.release_motion(who) {
+            self.shift_off_field(-lost, from);
+        }
+    }
     fn shift_off_field(&mut self, shift: i32, from: i32) {
         let shifted = |at: &mut i32| {
             if *at > from {

@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::sync::LazyLock;
 
 use phrololab::engine::action::Made;
+use phrololab::engine::fight::Part;
 use phrololab::engine::fight::Played;
 use phrololab::engine::prelude::*;
 use phrololab::engine::trace::{Moment, Trace};
@@ -535,6 +536,46 @@ fn a_time_stop_stands_as_long_as_the_play_that_put_it_up() {
         cut > 100 && gone > 0 && left > 100 && held > 100,
         "{cut} cut, {gone} gone, {left} left behind, {held} held"
     );
+}
+
+#[test]
+fn a_motion_stop_holds_the_others_bullets_until_its_play_is_cut() {
+    let mut dice = Dice(0x5851f42d4c957f2d);
+    let mut let_go = 0;
+    for _ in 0..1000 {
+        let team = any_listed(&mut dice);
+        let Ok(run) = (Fights { traced: true, ..Fights::default() }).run(&team) else { continue };
+        let fight = run.traced.unwrap();
+        for (n, row) in fight
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| !row.triggered && row.press.motion_stop.0 == 0 && row.press.motion_stop.1 > 0)
+        {
+            let from = row.at + row.press.motion_stop.0;
+            let until = from + row.press.motion_stop.1;
+            let is_ready = |next: &Played| next.at >= row.at + row.press.field_frames;
+            let is_pressed = |next: &Played| next.press.input != Input::None && next.press.pace == Pace::Pressed;
+            let ends_it = |next: &&Played| {
+                let is_over = if next.press.swap_out { is_ready(next) } else { !next.triggered && is_pressed(next) };
+                next.who == row.who && is_over
+            };
+            let end = fight.rows[n + 1..].iter().find(ends_it).map_or(until, |next| next.at.min(until));
+            for hit in &fight.trace.as_ref().unwrap().moments {
+                let of = &fight.rows[hit.row];
+                if of.who != row.who
+                    && !of.triggered
+                    && of.at < from
+                    && matches!(hit.part, Part::Hit(_))
+                    && (from + 1..until).contains(&hit.real)
+                {
+                    assert!(hit.real >= end, "{} {} into {}", of.press.name, hit.real - from, row.press.name);
+                    let_go += 1;
+                }
+            }
+        }
+    }
+    assert!(let_go > 100, "{let_go} bullets let go");
 }
 
 #[test]

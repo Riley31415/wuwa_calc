@@ -19,6 +19,7 @@ pub struct Clock {
     // The motion stop that holds what isn't the presser's.
     pub motion_from: i32,
     pub motion_until: i32,
+    motion_by: usize,
 }
 // It stands for as long as the play of `who` that put it up.
 #[derive(Clone, Copy)]
@@ -117,13 +118,24 @@ impl Clock {
         self.game = self.game_of(now);
     }
     // How much later it leaves everybody off field.
-    pub fn stop_motion(&mut self, from: i32, frames: i32) -> i32 {
+    pub(super) fn stop_motion(&mut self, who: usize, from: i32, frames: i32) -> i32 {
+        self.motion_by = who;
         if self.motion_until < from {
             self.motion_from = from;
         }
         let was = self.motion_until.max(from);
         self.motion_until = from + frames;
         self.motion_until - was
+    }
+    // The play that put it up is over: how much of it is lost, and from when on.
+    pub(super) fn release_motion(&mut self, who: usize) -> Option<(i32, i32)> {
+        let from = self.real.max(self.motion_from);
+        let lost = self.motion_until - from;
+        if self.motion_by != who || lost <= 0 {
+            return None;
+        }
+        self.motion_until = from;
+        Some((lost, from))
     }
 }
 

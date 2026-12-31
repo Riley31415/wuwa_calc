@@ -350,7 +350,7 @@ impl Fight {
         out.shift_from = start + press.motion_stop.0;
         let (a, b) = split_stop(press.motion_stop, own, own + past);
         if a + b > 0 {
-            out.shift = self.clock.stop_motion(out.shift_from, a + b);
+            out.shift = self.clock.stop_motion(self.active, out.shift_from, a + b);
         }
     }
 

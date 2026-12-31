@@ -412,8 +412,8 @@ and its row says which:
   Chafe on a target it froze)
 - off-field time: a press's motion stop holds only what animates off field (every inactive
   resonator's queued hits, a swapped-out press playing on, and a field's clock: a tick with `field`, `.in_field()`)
-  on the real timer, for as long as it lasts, a new motion stop cutting off
-  the rest of the old the same way. a buff's own clock (a regen, a drain, a status, a stack timer) and its duration run
+  on the real timer, for as long as it lasts. it ends with the play that put it up, by the same presses and swaps as
+  its time stop (# timers; `SkillUtils.EndAbsoluteTimeStop`), and what it held goes on from there. a buff's own clock (a regen, a drain, a status, a stack timer) and its duration run
   on the game timer through it, whoever holds the buff, unless its row has `BDurationAffectedByBulletTime`: then it is
   `pauses: true`, and stands still while a motion stop holds its holder (`ActiveBuffInternal.OnTimeScaleChanged`:
   `GetTimeScale` in place of `GetLogicTimeScale`). whoever stops motion is not held, nor is one who has left the field
