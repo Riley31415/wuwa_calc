@@ -73,7 +73,7 @@ pub struct Run {
     pub hits: usize,
     pub log: Vec<String>,
     // The fight it was, where it was traced.
-    pub traced: Option<Fight>,
+    pub traced: Option<Box<Fight>>,
 }
 impl Run {
     pub fn damage(&self) -> f64 {
@@ -182,7 +182,7 @@ impl Fights<'_> {
             let (mut f, played) = self.fight(team, &[], &shown, Fight::default());
             played?;
             run.log = f.log.take().unwrap_or_default();
-            run.traced = self.traced.then_some(f);
+            run.traced = self.traced.then(|| Box::new(f));
         }
         Ok(run)
     }

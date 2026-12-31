@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use super::blow::{Averages, Blows, Sorted};
 use super::loadout::Pick;
+use super::print::ByParts;
 use super::team::{Build, Choice, Rated, SECTIONS, Scored, Section, add};
 use crate::engine::fight::{Fight, Member};
 use crate::engine::gauges::Regen;
@@ -25,7 +26,7 @@ pub struct Play {
     pub blows: Blows,
     // The layers that pay any of their hits or fill their Energy: no other changes what they deal.
     pub reach: Vec<Vec<usize>>,
-    rated: HashMap<(usize, Pick, Vec<usize>), (f64, Rc<[Rated]>)>,
+    rated: HashMap<(usize, Pick, Vec<usize>), (f64, Rc<[Rated]>), ByParts>,
     landed: usize,
 }
 // One that is not played but worked out from two that are, by their layers, and how far it is from the first to the
@@ -58,7 +59,7 @@ impl Play {
             regens: Vec::new(),
             blows: Blows::default(),
             reach: Vec::new(),
-            rated: HashMap::new(),
+            rated: HashMap::default(),
             landed: f.hits.len(),
             played,
         };
@@ -155,16 +156,24 @@ impl Play {
     }
     fn rate(&self, who: usize, build: &Build, need: f64, layers: &[usize], averages: &mut Averages) -> Vec<Rated> {
         let (outfit, er) = averages.outfits.place(build.0, build.1, need, 0..build.0.kit().mainstats.len());
-        let mut sums = vec![[0.0; SECTIONS * 2]; er.len()];
+        let wide = er.len();
+        // By section, then by main stat.
+        let mut sums = vec![0.0; SECTIONS * 2 * wide];
+        let mut on = vec![false; self.beside.len() + 1];
+        layers.iter().for_each(|&layer| on[layer] = true);
+        let mut worn = Vec::new();
         for blow in self.blows.of(who) {
-            for (hit, each) in blow.hits().iter().zip(averages.of(blow, layers, outfit).chunks(er.len())) {
+            blow.worn(&on, &mut worn);
+            for (hit, each) in blow.hits().iter().zip(averages.of(blow, &worn, outfit).chunks_exact(wide)) {
                 for (at, &times) in hit.landed.iter().enumerate().filter(|(_, times)| **times > 0) {
-                    sums.iter_mut().zip(each).for_each(|(sum, each)| sum[at] += each * f64::from(times));
+                    let times = f64::from(times);
+                    sums[at * wide..][..wide].iter_mut().zip(each).for_each(|(sum, each)| *sum += each * times);
                 }
             }
         }
-        let by_section = |sum: [f64; SECTIONS * 2]| std::array::from_fn(|k| [sum[k], sum[SECTIONS + k]]);
-        er.into_iter().zip(sums).map(|(er, sum)| Rated { er, dealt: by_section(sum) }).collect()
+        let sum = |k: usize, on: usize| sums[k * wide + on];
+        let by_section = |on| std::array::from_fn(|k| [sum(k, on), sum(SECTIONS + k, on)]);
+        er.into_iter().enumerate().map(|(on, er)| Rated { er, dealt: by_section(on) }).collect()
     }
 }
 fn same_slot(a: &Choice, b: &Choice) -> bool {

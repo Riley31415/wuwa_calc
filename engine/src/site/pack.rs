@@ -8,6 +8,8 @@ use crate::solve::search::Team;
 
 pub const VERSION: i32 = 4;
 const NONE: [i32; 0] = [];
+// What few rows are longer than, with their picks.
+const ROW_BYTES: usize = 640;
 
 // In tenths, cut and never rounded up, once float noise is out of the way.
 fn tenths(n: f64) -> i64 {
@@ -59,6 +61,7 @@ pub fn packed(team: &Team, solved: &Solved) -> Json {
     let picks = |row: &Row| packed_picks(&row.picks);
     let listed = |row: &Row| if picks(row) == best { 0.json() } else { picks(row).json() };
     let rows = Each(solved.rows.iter().map(listed)).json();
+    let room = (solved.rows.len() + solved.hidden.len()) * ROW_BYTES;
     json!([
         best,
         rows,
@@ -66,5 +69,5 @@ pub fn packed(team: &Team, solved: &Solved) -> Json {
         Each(solved.hidden.iter().map(picks)),
         Each(solved.hidden.iter().map(|row| packed_row(team, row))),
     ])
-    .json()
+    .json_in(room)
 }

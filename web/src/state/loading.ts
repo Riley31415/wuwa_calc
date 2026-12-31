@@ -1,7 +1,7 @@
 import { fmt } from "../ui/format.js";
 import { hasBuild, bestKey } from "../game/picks.js";
 import type { Member, Filters } from "../game/picks.js";
-import { TEAMS, bestPicks, estimatedRowCount } from "../model.js";
+import { ROW_CAP, overCap, TEAMS, bestPicks, estimatedRowCount } from "../model.js";
 import { loadShipped, saveSolves, isShipped } from "./solvestore.js";
 import { paint, solveAll } from "./pool.js";
 import { showError } from "../ui/errors.js";
@@ -80,11 +80,18 @@ async function solveMissing(passes: SolvePass[], stale: () => boolean): Promise<
       seen.add(bk);
       return true;
     }).map((t) => [t, rowsOf(t[1])] as const).sort((a, b) => b[1] - a[1]).map(([t]) => t);
-    return { f, teams, rowsOf };
+    return { f, teams, rowsOf, rows: teams.reduce((n, [, members]) => n + rowsOf(members), 0) };
   }).filter((job) => job.teams.length);
   if (!jobs.length) return false;
 
-  const total = jobs.reduce((n, job) => job.teams.reduce((m, [, members]) => m + job.rowsOf(members), n), 0);
+  // The menus undo what goes over the cap, a link does not
+  const most = Math.max(...jobs.map((job) => job.rows));
+  if (most > ROW_CAP) {
+    showError(overCap(most));
+    return false;
+  }
+
+  const total = jobs.reduce((n, job) => n + job.rows, 0);
   await overlayNow("Running Calculations...");
   if (stale()) return false;
   let done = 0;

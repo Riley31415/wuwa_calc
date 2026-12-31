@@ -34,3 +34,34 @@ impl Hasher for Printed {
     }
 }
 pub type ByPrint = BuildHasherDefault<Printed>;
+
+// For builds and what they wear, which nobody from outside picks.
+#[derive(Default)]
+pub struct Mixed(u64);
+impl Mixed {
+    fn mix(&mut self, part: u64) {
+        self.0 = self.0.wrapping_add(part).wrapping_mul(0xf135_7aea_2e62_a9c5);
+    }
+}
+impl Hasher for Mixed {
+    fn write(&mut self, parts: &[u8]) {
+        for part in parts.chunks(8) {
+            let mut whole = [0; 8];
+            whole[..part.len()].copy_from_slice(part);
+            self.mix(u64::from_le_bytes(whole));
+        }
+    }
+    fn write_u8(&mut self, part: u8) {
+        self.mix(u64::from(part));
+    }
+    fn write_u64(&mut self, part: u64) {
+        self.mix(part);
+    }
+    fn write_usize(&mut self, part: usize) {
+        self.mix(part as u64);
+    }
+    fn finish(&self) -> u64 {
+        self.0.rotate_left(26)
+    }
+}
+pub type ByParts = BuildHasherDefault<Mixed>;

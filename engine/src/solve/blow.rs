@@ -38,7 +38,7 @@ pub struct Blow<'a> {
     of: &'a Blows,
     own: &'a Struck,
 }
-struct Lines {
+pub struct Lines {
     adds: Range<usize>,
     converts: Range<usize>,
     print: Print,
@@ -155,13 +155,14 @@ impl<'a> Blow<'a> {
     fn extra(self, at: usize) -> Extra<'a> {
         self.of.extra(self.lines(at))
     }
-    // What the layers add that are among these.
-    fn worn(self, layers: &[usize]) -> impl Iterator<Item = &'a Lines> {
-        self.added().iter().filter(|(l, _)| layers.contains(l)).map(|&(_, lines)| &self.of.lines[lines])
+    // What the layers add that are on.
+    pub fn worn(self, on: &[bool], out: &mut Vec<&'a Lines>) {
+        out.clear();
+        out.extend(self.added().iter().filter(|(l, _)| on[*l]).map(|&(_, lines)| &self.of.lines[lines]));
     }
     // Each hit's in turn, on what these layers add: by what they wear and what their mainstats come to.
-    fn averages(self, layers: &[usize], echoes: &[Rc<Added>], columns: &mut Columns, out: &mut Vec<f64>) {
-        let extras = |_| self.worn(layers).map(|lines| self.of.extra(lines));
+    fn averages(self, worn: &[&Lines], echoes: &[Rc<Added>], columns: &mut Columns, out: &mut Vec<f64>) {
+        let extras = |_| worn.iter().map(|lines| self.of.extra(lines));
         columns.averages(self.paid(), extras, echoes, self.hits().iter().map(|hit| hit.mv), out);
     }
     // Of everything these hits come to, whatever is worn.
@@ -234,8 +235,8 @@ pub struct Averages {
 }
 impl Averages {
     // A blow's with those layers: each hit's in turn, on all of the outfit's mainstats.
-    pub fn of(&mut self, blow: Blow, layers: &[usize], outfit: usize) -> &[f64] {
-        let print = blow.worn(layers).fold(blow.own.print, |print, lines| print.and(lines.print)).with(outfit as u64);
+    pub fn of(&mut self, blow: Blow, worn: &[&Lines], outfit: usize) -> &[f64] {
+        let print = worn.iter().fold(blow.own.print, |print, lines| print.and(lines.print)).with(outfit as u64);
         let wide = self.outfits.mainstats(outfit);
         if self.all.len() > KEPT {
             self.at.clear();
@@ -244,7 +245,7 @@ impl Averages {
         let from = *self.at.entry(print).or_insert_with(|| {
             let from = self.all.len();
             let echoes = self.outfits.columns(outfit, blow.word());
-            blow.averages(layers, &[echoes], &mut self.columns, &mut self.all);
+            blow.averages(worn, &[echoes], &mut self.columns, &mut self.all);
             from
         });
         &self.all[from..from + blow.hits().len() * wide]

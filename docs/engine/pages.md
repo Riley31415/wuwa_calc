@@ -50,6 +50,27 @@ in the lists of what their loadout has:
   (`request::place`). so is a loadout or a cost that isn't there
 - a new option that changes a fight has to be in the team or in a pick: # speed, kept fights
 
+## how much it may ask
+rows multiply: each member's weapons x ranks x sets x main stats, times the next member's. three limits, each for what the
+others can't see:
+
+| limit | where | what it stops |
+| --- | --- | --- |
+| `ROW_CAP` | `web/src/model.ts` | what a page lists over all its teams, by `estimatedRowCount`. a menu undoes a change that goes past it (`withRowCap`, `take`). `solveMissing` in `web/src/state/loading.ts` refuses the same for a link, which no menu checked, before any worker is asked |
+| `MOST_BUILDS` | `rows.rs` | one team's rows with all that is scored beside them, counted from the options alone, before anything is reserved for them (`Rows::at_most`) |
+| `MOST_FIGHTS` | `rows.rs` | what the count can't tell: at other sequences the rotations are searched again on every set, so a few hundred builds can take ten thousand fights and more, each of them kept |
+
+- the last two are the engine's, so no page, link or tool gets past them. the answer is a solve with one row, the best build
+  with why as its error. the pages show it as any other, but for a pick menu, which has no percentages then
+- `estimatedRowCount` is no upper bound: it leaves out main stats that only who is short of Energy is listed on, all that is not
+  listed, and with an echo filter on, the sets that are solved but not shown. `Rows::at_most` is one:
+  `a_request_comes_to_no_more_builds_than_it_is_counted_for` (`tests/page.rs`)
+- `MOST_BUILDS` is above the most that the menus let through for any team without an echo filter, counted for every team and
+  every set of axes at s0r1 (no `scoped` ones). raising `ROW_CAP`, or longer lists of gear, need that counted again
+- a pick menu's percentages (`showRatios`) open one more comparison than is listed, so they may pass `ROW_CAP`, and stop at the
+  engine's limits
+- kept fights count too, so a request within `MOST_KEPT` fights of the limit can be met or not by what was asked before
+
 # a solve, packed
 `[best, rows, scores, hidden rows, hidden scores]` (`pack::packed`). hidden rows are not listed: the listed ones are
 measured against them. `web/src/game/run.ts` reads it (`unpack`), and `web/src/state/rust.ts` for the account and
@@ -144,8 +165,20 @@ visits of 85 requests in all on one worker, on a busy machine, so the times are 
 - with no cap, 57 requests to one team in one worker take 538 MB, where they take 258 at any cap up to 200
 - a cap in bytes would be exact, as a fight holds from 0.05 to over 1.5 MB, but takes counting in several files to win
   back 20 MB at most
-- the largest memory seen is not from this: comparing up to 3,000 rows at once takes one worker to 642 MB with nothing
-  kept
+- the largest memory seen is not from this: comparing up to 3,000 rows at once took one worker to 642 MB with nothing
+  kept, before a row and the answer's text took less
+
+**A row holds no fight, and the answer's text gets its room at once** (`Run::traced`, `ROW_BYTES` in `pack.rs`). a listed row had
+an empty place for a traced fight in it, twelve times what the rest of it takes: that is a pointer now. text that outgrows its
+buffer is moved to one twice as large, and is there twice until it has moved: a solve reserves by its number of rows
+instead. the memory of a new worker, in WASM:
+
+| rows, and builds not listed | before | the pointer | and the room |
+| --- | --- | --- | --- |
+| 3,000 and 44,778 | 181 MB | 138 | 112 |
+| 4,500 and 47,548 | 281 MB | 234 | 184 |
+| 40,500 and 47,635, refused since | 347 MB | 267 | 231 |
+| 243,000 and 47,688, refused since | 1,122 MB | 858 | 498 |
 
 **A trace scores from the kept fight** (`traced`). the solve before it has played that build mostly, so the trace plays
 one fight, not two.

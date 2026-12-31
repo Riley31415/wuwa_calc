@@ -1,9 +1,8 @@
 import { scopedKey } from "../game/picks.js";
 import type { Axis, ScopedCompare } from "../game/picks.js";
-import { fmt } from "../ui/format.js";
 import { syncHash } from "../state/hash.js";
 import { lift, dismissOn } from "../ui/layer.js";
-import { ROW_CAP, prospectiveRows, teamRows, results, setVisibleRows, filters, resonatorFilters, OPTION_FILTER_MAPS, buildFilters, pruneGearFilters, pinnedRows } from "../model.js";
+import { ROW_CAP, overCap, prospectiveRows, teamRows, results, setVisibleRows, filters, resonatorFilters, OPTION_FILTER_MAPS, buildFilters, pruneGearFilters, pinnedRows } from "../model.js";
 import type { ResonatorFilter } from "../model.js";
 
 export const app = document.getElementById("app")!;
@@ -28,8 +27,7 @@ export function rowCapWarning(total: number | null): void {
   if (total === null) return;
   const pop = document.createElement("div");
   pop.className = "ctxmenu rowcap";
-  pop.textContent = `That would open ${fmt(total)} rows, which is over the ${fmt(ROW_CAP)} cap.`
-    + ` Try using less comparisons, removing a resonator, or hiding resonators.`;
+  pop.textContent = overCap(total);
   lift(pop);
   const [x, y] = lastPoint;
   const r = pop.getBoundingClientRect();

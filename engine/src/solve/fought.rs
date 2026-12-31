@@ -5,6 +5,7 @@ use super::blow::Averages;
 use super::breakplan::{Holds, break_plan, is_planned, plain};
 use super::loadout::Pick;
 use super::play::Play;
+use super::print::ByParts;
 use super::team::{Build, Choice, Fights, Scored, averages, choices};
 use crate::engine::fight::Fight;
 use crate::engine::mechanics::Placed;
@@ -38,11 +39,11 @@ impl Trial {
 #[derive(Default)]
 pub struct Fought {
     // By the build, its mainstats left out: each is rated on all of them.
-    scored: HashMap<Vec<Pick>, Rc<Scored>>,
-    plays: HashMap<(Timeline, Holds), Vec<Play>>,
+    scored: HashMap<Vec<Pick>, Rc<Scored>, ByParts>,
+    plays: HashMap<(Timeline, Holds), Vec<Play>, ByParts>,
     // What the builds still to come wear.
-    expected: HashMap<Timeline, HashSet<Vec<Choice>>>,
-    steering: HashSet<Choice>,
+    expected: HashMap<Timeline, HashSet<Vec<Choice>, ByParts>, ByParts>,
+    steering: HashSet<Choice, ByParts>,
     // Each member's.
     averages: Vec<Averages>,
     last_fight: Fight,
@@ -101,8 +102,8 @@ fn settle(
     team: &[Build],
     fights: Fights,
     worn: &[Choice],
-    expected: &HashSet<Vec<Choice>>,
-    steering: &mut HashSet<Choice>,
+    expected: &HashSet<Vec<Choice>, ByParts>,
+    steering: &mut HashSet<Choice, ByParts>,
     mut from: Option<&Fork>,
     last: &mut Fight,
 ) -> (usize, Vec<usize>) {
@@ -134,17 +135,17 @@ fn settle(
 fn differing(
     worn: &[Choice],
     core: &[Choice],
-    expected: &HashSet<Vec<Choice>>,
-    steering: &HashSet<Choice>,
+    expected: &HashSet<Vec<Choice>, ByParts>,
+    steering: &HashSet<Choice, ByParts>,
 ) -> Vec<Choice> {
     let steers_alike = |other: &&Vec<Choice>| {
         core.iter().all(|choice| other.contains(choice))
             && other.iter().all(|choice| core.contains(choice) || !steering.contains(choice))
     };
-    let alike = || expected.iter().filter(steers_alike);
+    let alike: Vec<&Vec<Choice>> = expected.iter().filter(steers_alike).collect();
     let mut out = Vec::new();
     for (slot, own) in worn.iter().enumerate() {
-        let mut here: Vec<Choice> = alike().map(|other| other[slot]).collect();
+        let mut here: Vec<Choice> = alike.iter().map(|other| other[slot]).collect();
         here.sort_unstable();
         here.dedup();
         if here.iter().any(|choice| choice != own) {

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::loadout::{Loadout, Pick};
+use super::print::ByParts;
 use super::team::tier_past;
 use crate::engine::columns::Added;
 use crate::engine::stats::{Row, Stat, StatLine};
@@ -15,7 +16,7 @@ struct Outfit {
 // Everything one member's main stats and substats ever come to, whatever fight they are in.
 #[derive(Default)]
 pub struct Outfits {
-    at: HashMap<(bool, Vec<(usize, usize)>), usize>,
+    at: HashMap<(bool, Vec<(usize, usize)>), usize, ByParts>,
     all: Vec<Outfit>,
 }
 impl Outfits {

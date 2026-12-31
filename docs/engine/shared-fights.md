@@ -13,7 +13,7 @@ doc is how a fight is shared, how its hits are kept, and how builds are scored f
 | `solve/blow.rs` | its hits in flat tables (`Blows`), and what each deals (`Averages`) |
 | `solve/outfits.rs` | what a member's main stats and substats add: `Outfits` |
 | `solve/dealt.rs` | a member's damage on every way to dress at once: `Dealt`, `Workings` |
-| `solve/print.rs` | `Print`: 128 bits to look something up by, in place of comparing it |
+| `solve/print.rs` | `Print`: 128 bits to look something up by, in place of comparing it. `ByParts`: a cheap hash for maps by builds, which keep and compare the whole key |
 
 # what never changes a fight
 - main stats, substats and ER tiers never change a fight: each is rated after it (`Play::scored`, `Regen::need`)
@@ -185,6 +185,14 @@ teams on 16 threads. every one left all answers the same bytes.
 | a fight takes the last one's room (`keeps_room!`) | whole: wall -12%, CPU -1%. one thread -1.8% |
 | hits in flat tables (`Alike`, `Blows`) | whole: wall -6%, CPU -3.0%, peak memory 417 to 317 MB. one thread -3.1% |
 
+Beside the fights, of the instructions of 70 comparison requests and of the slice of `tools/count.py`, one on top of the other:
+
+| what | requests | slice |
+| --- | --- | --- |
+| who could stand beside a new fight is gathered once, not for each slot of gear (`differing`), and a main stat is named only for a row that has a warning | -12.2% | -0.7% |
+| maps by builds hash cheaply (`ByParts`) | -9.0% | -0.7% |
+| which layers are worn is marked once for a member, their lines listed once for a `Blow`, and the sums lie by section and then by main stat (`Play::rate`) | -3.5% | -0.2% |
+
 What each stands on, and what guards it. the tests are in `engine/tests/rated.rs`:
 - sharing at all: a layer reads the fight and never the other way round. without it, each build alone would take 2.23
   times the play time. `a_build_deals_in_a_shared_fight_what_it_does_in_its_own` scores four random builds of each of
@@ -198,6 +206,9 @@ What each stands on, and what guards it. the tests are in `engine/tests/rated.rs
 - flat tables: a `Blow` holds all its hits are paid, the `Print` included. the first test above and
   `engine/tests/every.rs` go through them. one more case to try by hand is a fight that is refused: an early version
   passed a sample and then panicked on those
+
+- `ByParts`: a poor hash costs time and can't mix two builds up. nothing may go by the order of such a map, as of any other
+  (`docs/engine/search.md` # the order of groups)
 
 The room matters far more on many threads than on one: `docs/engine/precompute.md` # speed has why, and why there is
 no heap for each thread.

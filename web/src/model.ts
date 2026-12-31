@@ -6,6 +6,7 @@ import type { Member, Combo, Pick, Filters, Axis, TeamCost, ScopedCompare } from
 import { runOf } from "./game/run.js";
 import type { Solved, TeamRun } from "./game/run.js";
 import { Rarity, Stat } from "./game/stats.js";
+import { fmt } from "./ui/format.js";
 
 const listedMainstats = (m: Member): number => m.loadout.mainstats.filter((b) => !b.fallback).length;
 
@@ -106,6 +107,9 @@ export function comparable(name: string, axis: Axis): boolean {
 }
 
 export const ROW_CAP = 3_000;
+export const overCap = (total: number): string =>
+  `That would open ${fmt(total)} rows, which is over the ${fmt(ROW_CAP)} cap.`
+    + ` Try using less comparisons, removing a resonator, or hiding resonators.`;
 
 export const bestPicks = new Map<string, Solved>();
 export const picksCache = new Map<string, Pick[]>();

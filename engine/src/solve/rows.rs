@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::filters::Axis;
 use super::loadout::Pick;
+use super::print::ByParts;
 use super::search::{Failed, Picks, Search, Short, fitted, product, with_rotations};
 use super::team::Run;
 use crate::engine::stats::Rarity;
@@ -29,6 +30,11 @@ fn listed(picks: &[Pick]) -> Listed {
 fn replaced(picks: &[Pick], who: usize, pick: Pick) -> Picks {
     picks.iter().enumerate().map(|(i, &p)| if i == who { pick } else { p }).collect()
 }
+
+// The most builds a request may come to, listed or not: some seconds of a page's worker. The pages' menus stop well below.
+pub const MOST_BUILDS: f64 = 100_000.0;
+// The most fights it may play: few builds at many sequences take one each, and every one is kept.
+pub const MOST_FIGHTS: usize = 10_000;
 
 struct Rows<'a, 'b> {
     search: &'a mut Search<'b>,
@@ -78,12 +84,14 @@ pub fn solve(search: &mut Search, known: Option<Picks>, listed: bool, progress: 
 fn warning(search: &Search, picks: &[Pick], run: &Run) -> Option<String> {
     picks.iter().enumerate().find_map(|(i, &p)| {
         let of = search.team[i].of;
-        let (name, mainstats) = (of.resonator.name, of.mainstat_name(p.mainstat));
-        search.short(i, p, run.er[i].1).map(|short| match short {
-            Short::CritRate => format!("{name} on {mainstats} shows under their {}% Crit Rate", of.min_crit_rate),
-            Short::Energy => {
-                let most = p.spread(of).most();
-                format!("{name} on {mainstats} cannot fill their Energy bar using {most} ER rolls.")
+        search.short(i, p, run.er[i].1).map(|short| {
+            let (name, mainstats) = (of.resonator.name, of.mainstat_name(p.mainstat));
+            match short {
+                Short::CritRate => format!("{name} on {mainstats} shows under their {}% Crit Rate", of.min_crit_rate),
+                Short::Energy => {
+                    let most = p.spread(of).most();
+                    format!("{name} on {mainstats} cannot fill their Energy bar using {most} ER rolls.")
+                }
             }
         })
     })
@@ -122,20 +130,34 @@ fn refused(search: &mut Search, best: Picks, listed: bool) -> Tried<Option<Picks
     Err(Failed { why, on: Some(best) })
 }
 
-fn all_rows<'a, 'b>(search: &'a mut Search<'b>, best: Picks, progress: &mut dyn FnMut(f64)) -> Tried<Rows<'a, 'b>> {
-    let compared = search.compared.iter().any(|c| c.any());
-    let mut rows = Rows { search, best, rotations: HashMap::new(), rows: Vec::new(), hidden: Vec::new() };
+// No fewer builds than a team's rows and all they are measured against come to.
+pub fn at_most(search: &mut Search, best: Picks) -> f64 {
+    let rows = Rows::new(search, best);
     let options: Vec<Picks> = (0..rows.best.len()).map(|i| rows.options(i)).collect();
+    rows.at_most(&options)
+}
+fn all_rows<'a, 'b>(search: &'a mut Search<'b>, best: Picks, progress: &mut dyn FnMut(f64)) -> Tried<Rows<'a, 'b>> {
+    let mut rows = Rows::new(search, best);
+    let compared = rows.compared();
+    let options: Vec<Picks> = (0..rows.best.len()).map(|i| rows.options(i)).collect();
+    let all = rows.at_most(&options);
+    if all > MOST_BUILDS {
+        let why = format!(
+            "comparing all of this takes up to {all} builds, and one team may take {MOST_BUILDS}. Try comparing less at once"
+        );
+        return Err(Failed { why, on: Some(rows.best) });
+    }
     let mut builds: Vec<Picks> = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen: HashSet<Listed, ByParts> = HashSet::default();
     for picks in product(&options) {
         let picks = rows.rerotated(&picks)?;
+        rows.within_fights()?;
         if seen.insert(listed(&picks)) {
             builds.push(picks);
         }
     }
     rows.expect(&builds, compared);
-    let mut twins = HashSet::new();
+    let mut twins: HashSet<Listed, ByParts> = HashSet::default();
     for (i, build) in builds.iter().enumerate() {
         progress(i as f64 / builds.len() as f64);
         let own = if compared { rows.own_echoes(build)? } else { build.clone() };
@@ -148,11 +170,43 @@ fn all_rows<'a, 'b>(search: &'a mut Search<'b>, best: Picks, progress: &mut dyn 
             }
         }
         rows.list(&settled)?;
+        rows.within_fights()?;
     }
     Ok(rows)
 }
 
-impl Rows<'_, '_> {
+impl<'a, 'b> Rows<'a, 'b> {
+    fn new(search: &'a mut Search<'b>, best: Picks) -> Rows<'a, 'b> {
+        Rows { search, best, rotations: HashMap::new(), rows: Vec::new(), hidden: Vec::new() }
+    }
+    fn compared(&self) -> bool {
+        self.search.compared.iter().any(|c| c.any())
+    }
+    // Of every build of these: each on its main stats, on every set of who compares none, and its twins.
+    fn at_most(&self, options: &[Picks]) -> f64 {
+        let (mut builds, mut listed, mut beside) = (1.0, 1.0, 0.0);
+        for (who, picks) in options.iter().enumerate() {
+            let (of, asked) = (self.search.team[who].of, &self.search.compared[who]);
+            let mainstats = if asked.uses(Axis::Mainstats) { of.kit().mainstats.len() } else { 1 };
+            let sets = if self.compared() { self.search.sets(who).len() } else { 0 };
+            let own = |pick| if self.compares(Axis::Echoes, who, pick) { 0 } else { sets };
+            let each: usize = picks.iter().map(|&pick| own(pick) + self.twins_of(who, pick).len()).sum();
+            let all = picks.len() as f64;
+            beside = beside * all + builds * each as f64;
+            builds *= all;
+            listed *= all * mainstats as f64;
+        }
+        listed + beside
+    }
+    fn within_fights(&self) -> Tried<()> {
+        if self.search.fights.played_fights() <= MOST_FIGHTS {
+            return Ok(());
+        }
+        let why = format!(
+            "comparing all of this takes more than the {MOST_FIGHTS} fights one team may take. Try comparing less at once"
+        );
+        Err(Failed { why, on: Some(self.best.clone()) })
+    }
     fn compares(&self, axis: Axis, who: usize, pick: Pick) -> bool {
         self.search.compared[who].compares(axis, self.search.team[who].of, pick)
     }
@@ -284,30 +338,31 @@ impl Rows<'_, '_> {
 
     // What each compared axis is measured from, in this build's own sets.
     fn twins(&self, picks: &[Pick]) -> Vec<Picks> {
+        let of = |who: usize| self.twins_of(who, picks[who]).into_iter().map(move |pick| replaced(picks, who, pick));
+        (0..picks.len()).flat_map(of).collect()
+    }
+    fn twins_of(&self, who: usize, p: Pick) -> Picks {
+        let (of, asked) = (self.search.team[who].of, &self.search.compared[who]);
         let mut out = Vec::new();
-        for (who, &p) in picks.iter().enumerate() {
-            let (of, asked) = (self.search.team[who].of, &self.search.compared[who]);
-            let mut twin = |pick: Pick| out.push(replaced(picks, who, pick));
-            let ranked = asked.uses(Axis::Refinements);
-            if asked.open(Axis::Sequences) {
-                let first = asked.sequences(of, self.search.cost, true)[0];
-                if p.sequence != first {
-                    twin(Pick { sequence: first, ..p });
-                }
+        let ranked = asked.uses(Axis::Refinements);
+        if asked.open(Axis::Sequences) {
+            let first = asked.sequences(of, self.search.cost, true)[0];
+            if p.sequence != first {
+                out.push(Pick { sequence: first, ..p });
             }
-            if ranked && p.refinement != 0 {
-                twin(Pick { refinement: 0, ..p });
+        }
+        if ranked && p.refinement != 0 {
+            out.push(Pick { refinement: 0, ..p });
+        }
+        if asked.open(Axis::Weapons) {
+            let free = |&w: &usize| w != p.weapon && of.weapons[w][0].tier != Rarity::Limited;
+            for weapon in (0..of.weapons.len()).filter(free) {
+                let refinement = if ranked { 0 } else { p.refinement.min(of.weapons[weapon].len() - 1) };
+                out.push(Pick { weapon, refinement, ..p });
             }
-            if asked.open(Axis::Weapons) {
-                let free = |&w: &usize| w != p.weapon && of.weapons[w][0].tier != Rarity::Limited;
-                for weapon in (0..of.weapons.len()).filter(free) {
-                    let refinement = if ranked { 0 } else { p.refinement.min(of.weapons[weapon].len() - 1) };
-                    twin(Pick { weapon, refinement, ..p });
-                }
-            }
-            if asked.open(Axis::Substats) && p.high_subs {
-                twin(Pick { high_subs: false, ..p });
-            }
+        }
+        if asked.open(Axis::Substats) && p.high_subs {
+            out.push(Pick { high_subs: false, ..p });
         }
         out
     }

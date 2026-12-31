@@ -6,7 +6,11 @@ pub trait Say: Sized {
         false
     }
     fn json(self) -> Json {
-        let mut out = Vec::new();
+        self.json_in(0)
+    }
+    // With room for as many bytes from the start: text that outgrows its room is moved, and there twice until it is.
+    fn json_in(self, room: usize) -> Json {
+        let mut out = Vec::with_capacity(room);
         self.say(&mut out);
         Json(out)
     }

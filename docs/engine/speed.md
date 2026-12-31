@@ -65,6 +65,8 @@ then compare byte for byte what the two write (the commands: `docs/engine/overvi
 A difference of 1 or 2% that a race can't place is found by counting instructions, which come out the same to 0.001% each time: `python
 tools/count.py base` before the change, `diff` after it. its top says how it is run and what it needs. it solves a slice of the
 teams in four states under `valgrind --tool=cachegrind` in WSL, and holds the two sides against each other by source line.
+`--requests <file>` counts what a page asks in their place: the slice compares nothing, so what a comparison spends beside its
+fights hardly shows in it.
 - it counts work, not time: what a memory access or a real mispredicted branch costs is still the race's to say
 - by function it misleads, as another build inlines other functions. by line it holds
 - a copy of a `Row` counts for more than it takes: musl copies by `rep movsq`, an instruction each 8 bytes to valgrind
