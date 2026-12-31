@@ -5,6 +5,7 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::matrix_stats;
+use crate::resonators::shared::notify;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::BLAZING_BRILLIANCE;
@@ -47,8 +48,16 @@ static FLAMING_SACRIFICE: Action = Action {
     ..presses::FLAMING_SACRIFICE
 };
 static RADIANCE_OF_FEALTY: Action = Action {
-    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE }], ..BUFF },
+    bullets: &[
+        Bullet { at: At::Effect(Forte1), ..BULLET },
+        Bullet {
+            at_hit: &[
+                Change { gives: &[own(&FIERY_FEATHER)], ..CHANGE },
+                Change { when: Trigger::Held(&S2), gives: &[own(&PURSUIT_OF_DESIRES)], ..CHANGE },
+            ],
+            ..notify(158)
+        },
+    ],
     ..presses::RADIANCE_OF_FEALTY
 };
 static OBEDIENCE_OF_RULES: Action = Action { bullets: &[GIVES_TRUE_SIGHT], ..presses::OBEDIENCE_OF_RULES_1205301 };
@@ -110,12 +119,7 @@ static S1: Effect = Effect {
     ..PIECE
 };
 static PURSUIT_OF_DESIRES: Effect = Effect { name: "Changli S2: Pursuit of Desires", ..B1205.buff(1205900201) };
-static S2: Effect = Effect {
-    name: "Changli S2: Pursuit of Desires",
-    rows: rows(&[buff(1205900210)]),
-    at_cast: &[Change { when: Trigger::Action(&[&RADIANCE_OF_FEALTY]), gives: &[own(&PURSUIT_OF_DESIRES)], ..CHANGE }],
-    ..PIECE
-};
+static S2: Effect = Effect { name: "Changli S2: Pursuit of Desires", rows: rows(&[buff(1205900210)]), ..PIECE };
 static S3: Effect = Effect {
     name: "Changli S3: Learned Secrets",
     rows: rows(&[buff(1205900301)]),

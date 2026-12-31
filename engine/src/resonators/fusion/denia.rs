@@ -9,6 +9,7 @@ use crate::engine::prelude::*;
 use crate::gear::Weapons;
 use crate::resonators::aero::qingxiao::QINGXIAO_RESONATOR;
 use crate::resonators::fusion::aemeath::AEMEATH_RESONATOR;
+use crate::resonators::shared::{NOT_CUT, notify};
 use crate::resonators::spectro::luuk::LUUK_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
@@ -182,16 +183,23 @@ static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     renames: TO_BARS,
     ways: &[&FINAL_ACT_BREAKDOWN_FORM_WITHOUT_STAGECRAFT_FORM],
     plays: &[presses::FINAL_ACT_BREAKDOWN_FORM.plays[0].first_hits(4)],
-    bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
+    bullets: &[
+        laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2)),
+        Bullet {
+            at_hit: &[Change {
+                when: NOT_CUT,
+                takes: &[own(&ENTROPY_BREAKDOWN)],
+                gives: &[own(&ENTROPY_STAGECRAFT)],
+                ..CHANGE
+            }],
+            ..notify(150)
+        },
+    ],
     empties: &[Forte1, Forte2],
     effect: Effect {
         on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])),
         at_cast: &[
-            Change {
-                takes: &[own(&BREAKDOWN_FORM)],
-                gives: &[own(&ENTROPY_STAGECRAFT), own(&STAGECRAFT_FORM)],
-                ..CHANGE
-            },
+            Change { takes: &[own(&BREAKDOWN_FORM)], gives: &[own(&STAGECRAFT_FORM)], ..CHANGE },
             Change { when: Trigger::Held(&S4), plays: &[&EROSION_FIELD_S4], ..CHANGE },
             Change { when: Trigger::Not(&Trigger::Held(&S4)), plays: &[&EROSION_FIELD], ..CHANGE },
         ],
@@ -299,11 +307,7 @@ static ENTROPY_BREAKDOWN: Effect = Effect {
     duration: B1211.lasts(1211100011),
     stats: &[B1211.line(1211100011)],
     on_cast: Some(|f| {
-        let ends = f.runs(&FINAL_ACT_BREAKDOWN_FORM);
-        if f.is_held(&ENTROPY_STAGECRAFT) && !ends {
-            f.revoke(&ENTROPY_BREAKDOWN);
-        }
-        if f.is_held(&S3) && ends {
+        if f.is_held(&S3) && f.runs(&FINAL_ACT_BREAKDOWN_FORM) {
             f.as_gear(&S3, |f| f.gain(&[(Concerto, 3000.0)]));
         }
     }),
