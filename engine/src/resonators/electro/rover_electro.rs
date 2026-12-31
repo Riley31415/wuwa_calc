@@ -231,21 +231,11 @@ pub static ROVER_ELECTRO: Loadout = Loadout {
     ],
     substats: || substats([Sub::CritDmg, Sub::CritRate, Sub::Skill, Sub::AtkPct, Sub::FlatAtk, Sub::Liberation]),
     rotations: |_| {
-        vec![rotation![
-            THUNDEROUS_FURY,
-            BA1,
-            BA2,
-            BA3,
-            BA4,
-            THUNDERCLAP,
-            REPEL,
-            ULTIMATE_TACTICS,
-            OVERSHOCK,
-            HERON.insta(),
-            SOULFRAYER,
-            SUHSIN,
-            RUMBLING_THUNDERS,
-        ]]
+        let on = rotation![THUNDEROUS_FURY, BA1, BA2, BA3, BA4, THUNDERCLAP, REPEL, ULTIMATE_TACTICS];
+        vec![
+            [&on[..], &rotation![OVERSHOCK, HERON.insta(), SOULFRAYER, SUHSIN, RUMBLING_THUNDERS]].concat(),
+            [&on[..], &rotation![SOULFRAYER, SUHSIN, OVERSHOCK, HERON.insta(), RUMBLING_THUNDERS]].concat(),
+        ]
     },
     ..ROVER_LOADOUT
 };
