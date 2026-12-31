@@ -12,22 +12,31 @@ const END: i64 = i32::MAX as i64;
 const GROUND: i64 = 1;
 const AIR: i64 = 2;
 
-// The buffs that hold a tag up, as `buttons::Kept`, and whether anything of them is left that this cannot say.
+// A tag or a buff that something holds up, and whether anything of that is left that this cannot say.
 pub struct Holders {
-    pub code: String,
+    pub of: Of,
     pub is_whole: bool,
 }
-#[derive(Clone, Copy, PartialEq)]
-enum Of {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Of {
     Tag(i64),
     Buff(i64),
+}
+// Those whose buffs hang together share one `buttons::Kept`: its place, and which of its buffs count for each.
+#[derive(Default)]
+pub struct Grouped {
+    pub kept: Vec<String>,
+    pub places: BTreeMap<Of, (usize, u64)>,
 }
 type Steps = BTreeMap<String, Vec<(i64, usize, bool, String)>>;
 const ON_FIELD: &str = "行为状态.逻辑状态.前台";
 // Whom a row gives to that is not her.
 const FOES: [&str; 5] = ["target", "aimed at", "attacker", "enemies", "giver's enemies"];
-// A tag put on by itself, among the buffs.
-const LOOSE: i64 = 0;
+// A tag put on by itself, among the buffs: further down than any id.
+const LOOSE: i64 = i64::MIN / 2;
+fn tag_put_on(buff: i64) -> Option<i64> {
+    (buff < LOOSE / 2).then(|| buff - LOOSE)
+}
 
 // The buff rows of a resonator and those of others that she is given, and those that nothing gives.
 pub struct Rows<'a> {
@@ -65,33 +74,67 @@ impl<'a> Maker<'a> {
     fn is_nobodys(&self, buff: i64) -> bool {
         self.rows_of().nobodys.contains(&buff)
     }
-    pub fn holders_of_tag(&self, id: i64) -> Option<Holders> {
-        self.holders(Of::Tag(id), self.buffs_of(id))
+    // The buffs that count for it.
+    fn own_buffs(&self, of: Of) -> Vec<i64> {
+        let id = match of {
+            Of::Tag(id) => id,
+            Of::Buff(id) => return vec![id],
+        };
+        let mut acts = self.of.tags[id.to_string()]["acts"].as_array().into_iter().flatten();
+        let loose = acts.any(|act| act["gives"][0] == "tag").then_some(LOOSE + id);
+        self.buffs_of(id).into_iter().chain(loose).collect()
     }
-    pub fn holders_of_buff(&self, id: i64) -> Option<Holders> {
-        self.holders(Of::Buff(id), vec![id])
+    pub fn grouped(&self, asked: &BTreeSet<Of>) -> Grouped {
+        // By all that each hangs on, those with something in common together.
+        let mut groups: Vec<(BTreeSet<i64>, Vec<Of>)> = Vec::new();
+        for &of in asked {
+            let mut reader = Reader::new(self, self.own_buffs(of));
+            reader.written();
+            let (mut buffs, mut all) = (reader.buffs.into_iter().collect::<BTreeSet<i64>>(), vec![]);
+            groups.retain_mut(|(others, tags)| {
+                let is_apart = others.is_disjoint(&buffs);
+                if !is_apart {
+                    buffs.append(others);
+                    all.append(tags);
+                }
+                is_apart
+            });
+            all.push(of);
+            groups.push((buffs, all));
+        }
+        let mut out = Grouped::default();
+        for (nth, (_, tags)) in groups.into_iter().enumerate() {
+            let mut own: Vec<i64> = Vec::new();
+            for buff in tags.iter().flat_map(|of| self.own_buffs(*of)) {
+                own.extend((!own.contains(&buff)).then_some(buff));
+            }
+            let mut reader = Reader::new(self, own);
+            out.kept.push(reader.written());
+            assert!(reader.buffs.len() <= 64, "{}: {} buffs behind the tags {tags:?}", self.of.id, reader.buffs.len());
+            for of in tags {
+                let counts = self.own_buffs(of).into_iter().fold(0, |all, buff| all | 1 << reader.place(buff));
+                out.places.insert(of, (nth, counts));
+            }
+        }
+        out
     }
-    fn holders(&self, of: Of, mut buffs: Vec<i64>) -> Option<Holders> {
+    pub fn holders(&self, of: Of) -> Option<Holders> {
         let by = match of {
             Of::Tag(id) => &self.of.tags[id.to_string()],
             Of::Buff(_) => &Value::Null,
         };
-        let is_loose = |act: &Value| act["gives"][0] == "tag";
-        if by["acts"].as_array().into_iter().flatten().any(is_loose) {
-            buffs.push(LOOSE);
-        }
+        let buffs = self.own_buffs(of);
         if buffs.is_empty() {
             return None;
         }
-        let own = buffs.len();
-        let mut reader = Reader { maker: self, buffs, own, is_whole: true };
-        let code = reader.written(by);
+        let mut reader = Reader::new(self, buffs);
+        reader.written();
         let named = |kind: &str| pairs(&by[kind]).map(|(name, _)| name.clone()).collect::<Vec<_>>();
         let blueprints = by["blueprints"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from);
         let acts = by["acts"].as_array().map(Vec::as_slice).unwrap_or_default();
         let is_read = |name: &String| acts.iter().any(|act| act["ability"] == **name);
         let is_whole = reader.is_whole && named("abilities").into_iter().chain(blueprints).all(|name| is_read(&name));
-        Some(Holders { code, is_whole })
+        Some(Holders { of, is_whole })
     }
 }
 
@@ -100,7 +143,10 @@ fn numbers(of: &Value) -> impl Iterator<Item = i64> {
     of.as_array().into_iter().flatten().filter_map(|one| one.as_i64().or_else(|| one[0].as_i64()))
 }
 
-impl<'a> Reader<'a, '_> {
+impl<'a, 'b> Reader<'a, 'b> {
+    fn new(maker: &'b Maker<'a>, buffs: Vec<i64>) -> Reader<'a, 'b> {
+        Reader { maker, own: buffs.len(), buffs, is_whole: true }
+    }
     fn row(&self, buff: i64) -> &'a Value {
         self.maker.rows_of().all.get(&buff).copied().unwrap_or(&Value::Null)
     }
@@ -154,7 +200,7 @@ impl<'a> Reader<'a, '_> {
         }
         self.watched(buff, &mut Vec::new(), &mut Vec::new());
     }
-    fn written(&mut self, by: &Value) -> String {
+    fn written(&mut self) -> String {
         self.gather();
         let mut steps = Steps::new();
         let mut sourced: BTreeSet<usize> = BTreeSet::new();
@@ -163,7 +209,7 @@ impl<'a> Reader<'a, '_> {
         while at < self.buffs.len() {
             let buff = self.buffs[at];
             self.played(buff, at, &mut steps, &mut sourced);
-            self.acted(buff, at, by, &mut steps, &mut sourced);
+            self.acted(buff, at, &mut steps, &mut sourced);
             let row = self.row(buff).clone();
             let mut works = Vec::new();
             let mut bars = Vec::new();
@@ -220,10 +266,9 @@ impl<'a> Reader<'a, '_> {
             let lasts =
                 row["seconds"].as_f64().map_or("i32::MAX".to_string(), |s| ((s * 60.0).round() as i64).to_string());
             out.push(format!(
-                "Buff {{ counts: {}, born: {is_born}, lasts: {lasts}, most: {most}, adds: [{first}, {more}], empties: {}, bars: &[{}], needs: &[{}], works: &[{}], \
+                "Buff {{ born: {is_born}, lasts: {lasts}, most: {most}, adds: [{first}, {more}], empties: {}, bars: &[{}], needs: &[{}], works: &[{}], \
                  ends: &[{}], over: {over}, cut: {cut}, spills: {spills}, with: {with}, clears: {clears}, \
                  refuses: {refuses} }}",
-                at < self.own,
                 row["emptiedBySpill"] == true,
                 bars.join(", "),
                 needs.join(", "),
@@ -290,12 +335,14 @@ impl<'a> Reader<'a, '_> {
         }
     }
     // What the abilities do to it by themselves.
-    fn acted(&mut self, buff: i64, nth: usize, by: &Value, steps: &mut Steps, sourced: &mut BTreeSet<usize>) {
+    fn acted(&mut self, buff: i64, nth: usize, steps: &mut Steps, sourced: &mut BTreeSet<usize>) {
         let mut met: Vec<&Value> = Vec::new();
         let of_all = pairs(self.maker.of.tags).flat_map(|(_, by)| by["acts"].as_array().into_iter().flatten());
-        let of_tag = by["acts"].as_array().into_iter().flatten().filter(|_| buff == LOOSE);
-        for act in of_all.filter(|_| buff != LOOSE).chain(of_tag) {
-            let is = |of: &Value| if buff == LOOSE { of[0] == "tag" } else { *of == buff };
+        let put_on = tag_put_on(buff);
+        let of_tag = put_on.map(|tag| &self.maker.of.tags[tag.to_string()]["acts"]);
+        let of_tag = of_tag.and_then(Value::as_array).into_iter().flatten();
+        for act in of_all.filter(|_| put_on.is_none()).chain(of_tag) {
+            let is = |of: &Value| if put_on.is_some() { of[0] == "tag" } else { *of == buff };
             let adds = is(&act["gives"]);
             if !adds && !is(&act["takes"]) || met.contains(&act) {
                 continue;

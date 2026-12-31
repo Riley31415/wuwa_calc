@@ -10,8 +10,8 @@ use super::{Answer, Asked, Maker, What, last_stage, millis, montage, unsaid};
 
 #[path = "holders.rs"]
 mod holders;
-use holders::Holders;
 pub use holders::Rows;
+use holders::{Holders, Of};
 
 // `buttons::Word` of the engine.
 const WIDTH: usize = 64;
@@ -54,7 +54,7 @@ enum Giver {
     Stage(i64, i64, i64, i64),
     Spent(String),
     // So many of a tag, by the buffs that hold it up.
-    Kept(String, i64),
+    Kept(Of, i64),
     // The player's: where the stick is, whether they aim.
     Player,
     Unknown(String),
@@ -324,7 +324,7 @@ impl<'a> Maker<'a> {
                     return self.said_by(answer, "");
                 }
                 let given = effect(&[format!("buff({id})")]).map(|of| vec![of]);
-                return asks(given.unwrap_or_else(|| Self::held_by(self.holders_of_buff(id), &name, least)));
+                return asks(given.unwrap_or_else(|| Self::held_by(self.holders(Of::Buff(id)), &name, least)));
             }
             _ => (),
         }
@@ -359,7 +359,7 @@ impl<'a> Maker<'a> {
         if let Some(of) = effect(&rows).filter(|_| !is_own && !self.is_shared(id)) {
             givers.push(of);
         } else {
-            let holders = self.holders_of_tag(id);
+            let holders = self.holders(Of::Tag(id));
             let is_read = holders.is_some() || is_no && !is_given;
             if holders.is_some() {
                 let held = Self::held_by(holders, &format!("tag({id})"), least);
@@ -412,8 +412,8 @@ impl<'a> Maker<'a> {
         let unknown = Giver::Unknown(why.to_string());
         match of {
             None => vec![unknown],
-            Some(of) if of.is_whole => vec![Giver::Kept(of.code, least)],
-            Some(of) => vec![Giver::Kept(of.code, least), unknown],
+            Some(of) if of.is_whole => vec![Giver::Kept(of.of, least)],
+            Some(of) => vec![Giver::Kept(of.of, least), unknown],
         }
     }
     // Where the plays put it up: by the skill and the montage, or by the skill alone where it has none.
@@ -573,10 +573,8 @@ impl<'a> Maker<'a> {
             }
         }
         let of_all = made.asks.iter().enumerate().filter(|(bit, _)| order.contains(bit)).flat_map(|(_, of)| &of.givers);
-        let mut kept: Vec<&str> =
-            of_all.filter_map(|of| if let Giver::Kept(code, _) = of { Some(code.as_str()) } else { None }).collect();
-        kept.sort_unstable();
-        kept.dedup();
+        let grouped =
+            self.grouped(&of_all.filter_map(|of| if let Giver::Kept(of, _) = of { Some(*of) } else { None }).collect());
         let mut out = String::from("asks: &[");
         for bit in &order {
             let of = &made.asks[*bit];
@@ -596,8 +594,9 @@ impl<'a> Maker<'a> {
                 Giver::Bar(bar, n) => format!("Giver::Bar(Kind::{bar}, {n}.0)"),
                 Giver::Stage(skill, next, from, to) => format!("Giver::Stage({skill}, {next}, {from}, {to})"),
                 Giver::Spent(press) => format!("Giver::Spent(&{press})"),
-                Giver::Kept(code, n) => {
-                    format!("Giver::Kept({}, {n})", kept.binary_search(&code.as_str()).unwrap())
+                Giver::Kept(of, n) => {
+                    let (nth, counts) = grouped.places[of];
+                    format!("Giver::Kept({nth}, {counts:#x}, {n})")
                 }
                 Giver::Player => "Giver::Player".into(),
                 Giver::Unknown(why) => format!("Giver::Unknown({why:?})"),
@@ -625,7 +624,7 @@ impl<'a> Maker<'a> {
             }
             out.push_str("]), ");
         }
-        write!(out, "], kept: &[{}], plays: &[", kept.join(", ")).unwrap();
+        write!(out, "], kept: &[{}], plays: &[", grouped.kept.join(", ")).unwrap();
         for (key, spans) in &made.plays {
             let mut by: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
             // One that ends as it starts is never up, but for a window: from its end on it is shut.

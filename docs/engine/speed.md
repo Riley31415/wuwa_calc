@@ -264,7 +264,9 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
 
   tried and left out, each worth 0.1% or less, or a loss: the frames an input next turns on kept by themselves, a list of the presses each
   input can give, and looking ahead through a tag's coming turns for the first that changes its number. what is left has no line above
-  0.1%; the teams of Galbrena stay furthest behind, as her Basics ask for four tags of many buffs each at every press
+  0.1%; the teams of Galbrena stay furthest behind, as her Basics ask for four tags of many buffs each at every press. one standing
+  for all tags whose buffs hang together (nine of hers in two, `buttons::Kept`) took 4.8% off her teams, just under 0.5% off the slice and next to
+  nothing off the others. most of the rest is the walk of her branches
 
 # where to read what was done
 | doc | its # speed has |

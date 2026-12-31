@@ -199,7 +199,7 @@ struct Open {
     press: P,
     at: i32,
 }
-// What one member's visit has left of the buffs behind a tag: `standing` before its last press, `current` as of when it was asked.
+// What one member's visit has left of the buffs behind some tags: `standing` before its last press, `current` as of when it was asked.
 struct Left {
     done: usize,
     standing: Standing,
@@ -410,7 +410,7 @@ fn rest_at(
             for giver in ask.by {
                 match *giver {
                     Giver::Stage(skill, next, from, to) => stages.push((mark(of, skill), mark(of, next), from, to)),
-                    Giver::Kept(nth, _) if !kept.contains(&nth) => kept.push(nth),
+                    Giver::Kept(nth, ..) if !kept.contains(&nth) => kept.push(nth),
                     _ => (),
                 }
             }
@@ -447,7 +447,7 @@ impl Asker<'_> {
                     .for_each(|at| f.turns_at(at));
                 since.is_some_and(|at| real - at >= from)
             }
-            Giver::Kept(nth, n) => f.left_behind(who, nth, self.position, self.holds) >= n,
+            Giver::Kept(nth, of, n) => f.left_behind(who, (nth, of), self.position, self.holds) >= n,
             Giver::Spent(action) => {
                 let key = action.press().cooldown.map(|of| of.key);
                 (self.paid.is_none() || key != self.paid) && !f.ready(action.press(), who)
@@ -564,15 +564,21 @@ impl Fight {
         (plays, nth, at)
     }
     // How many of a tag its presses since it came in have left, and so many frames of a hold begun on top of them.
-    pub(super) fn left_behind(&self, who: usize, nth: usize, stands: Position, holds: Option<(u32, i32)>) -> i32 {
+    pub(super) fn left_behind(
+        &self,
+        who: usize,
+        (nth, of): (usize, Word),
+        stands: Position,
+        holds: Option<(u32, i32)>,
+    ) -> i32 {
         let on = |left: &Left| match holds {
             Some((skill, frame)) => {
                 let now = [skill, place(stands == Position::Midair)];
                 let mut standing = left.current.clone();
                 standing.plays_skill(skill, self.clock.real, frame, &now);
-                standing.count(&now, |bar| self.bar(who, bar))
+                standing.count(of, &now, |bar| self.bar(who, bar))
             }
-            None => left.current.count(&left.now, |bar| self.bar(who, bar)),
+            None => left.current.count(of, &left.now, |bar| self.bar(who, bar)),
         };
         self.with_left(who, nth, stands, |left| {
             self.turns_at(if holds.is_some() { left.turns } else { left.counts });

@@ -66,7 +66,6 @@ const fn step(at: i32, buff: usize, adds: bool) -> Step {
     Step { at, buff, adds, when: &[] }
 }
 const BUFF: Buff = Buff {
-    counts: true,
     born: false,
     lasts: i32::MAX,
     most: 2,
@@ -86,7 +85,7 @@ const BUFF: Buff = Buff {
 static WHOLE: Action = Action { plays: &ONCE, ..ACTION };
 static PART: Action = Action { plays: &ALONE, ..ACTION };
 fn count(of: &Standing) -> i32 {
-    of.count(&[], |_| 0.0)
+    of.count(1, &[], |_| 0.0)
 }
 #[test]
 fn a_kept_tag_adds_up_until_a_play_takes_it() {
@@ -109,7 +108,7 @@ fn a_tag_comes_from_a_buff_that_runs_out_and_ends_by_what_plays() {
     static LINKED: Kept = Kept {
         buffs: &[
             Buff { lasts: 30, ends: &[&[Met { is: false, skills: &[12], buffs: &[] }]], ..BUFF },
-            Buff { counts: false, lasts: 6, over: &[0], ..BUFF },
+            Buff { lasts: 6, over: &[0], ..BUFF },
         ],
         steps: &[("12 AM_Flip", &[step(54, 1, true)])],
     };
@@ -153,7 +152,7 @@ fn every_table_holds_together() {
             }
         }
         for ask in of.asks.iter().skip(3) {
-            let kept = ask.by.iter().filter_map(|by| if let Giver::Kept(nth, _) = by { Some(*nth) } else { None });
+            let kept = ask.by.iter().filter_map(|by| if let Giver::Kept(nth, ..) = by { Some(*nth) } else { None });
             kept.for_each(|nth| assert!(nth < of.kept.len(), "{} {}", r.name, ask.name));
         }
     }

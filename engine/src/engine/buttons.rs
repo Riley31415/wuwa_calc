@@ -61,8 +61,8 @@ pub enum Giver {
     // So long after this skill's cast, from and to, until this next stage of it is cast.
     Stage(u32, u32, i32, i32),
     Spent(&'static Action),
-    // So many of `Buttons::kept`, by its place there.
-    Kept(usize, i32),
+    // So many of these buffs of `Buttons::kept`, by its place there.
+    Kept(usize, Word, i32),
     // Where the player has the stick, or whether they aim: whichever the press wants.
     Player,
     // Neither the data nor the kit says.
@@ -85,7 +85,6 @@ pub const ON_GROUND: u32 = 1;
 pub const IN_AIR: u32 = 2;
 // A buff that gives a tag, or that one of those comes from or ends by.
 pub struct Buff {
-    pub counts: bool,
     pub born: bool,
     // In frames, `i32::MAX` for one without an end.
     pub lasts: i32,
@@ -117,7 +116,7 @@ pub struct Step {
     pub adds: bool,
     pub when: &'static [Met],
 }
-// The buffs behind a tag, and what the plays do to them.
+// The buffs behind the tags that hang together, and what the plays do to them.
 pub struct Kept {
     pub buffs: &'static [Buff],
     // By the skill and its montage.
@@ -208,7 +207,7 @@ impl Standing {
     // As before any press.
     pub fn is_new(&mut self) {
         self.lasts = i32::MAX;
-        assert!(self.of.buffs.len() <= Word::BITS as usize, "more buffs behind a tag than there are bits");
+        assert!(self.of.buffs.len() <= Word::BITS as usize, "more buffs behind tags than there are bits");
         let of =
             |is: fn(&Buff) -> bool| self.of.buffs.iter().rev().fold(0, |all, buff| all << 1 | Word::from(is(buff)));
         (self.on, self.by_bar) = (of(|buff| buff.born), of(|buff| !buff.bars.is_empty()));
@@ -258,11 +257,18 @@ impl Standing {
         if at < self.lasts {
             return;
         }
-        let next = |up: &[(i32, i32)]| {
-            let due = up.iter().enumerate().filter(|(_, of)| of.0 > 0 && of.1 <= at && of.1 < i32::MAX);
-            due.min_by_key(|(_, of)| of.1).map(|(nth, of)| (nth, of.1))
+        let next = |of: &Standing| {
+            let mut due: Option<(usize, i32)> = None;
+            of.find_on(|nth| {
+                let ends = of.up[nth].1;
+                if ends <= at && ends < due.map_or(i32::MAX, |(_, first)| first) {
+                    due = Some((nth, ends));
+                }
+                false
+            });
+            due
         };
-        while let Some((nth, ended)) = next(&self.up) {
+        while let Some((nth, ended)) = next(self) {
             self.up[nth].0 = 0;
             self.on &= !(1 << nth);
             self.of.buffs[nth].over.iter().for_each(|&of| self.give(of, ended, skills, 0));
@@ -330,14 +336,14 @@ impl Standing {
         }
         if adds { self.give(buff, at + frame, skills, 0) } else { self.take(buff, at + frame, skills, 0) }
     }
-    // How many of the tag stand, by what each bar has.
-    pub fn count(&self, skills: &[u32], bar: impl Fn(Kind) -> f64) -> i32 {
-        let (mut left, mut all) = (self.on | self.by_bar, 0);
+    // How many of these stand, by what each bar has.
+    pub fn count(&self, of: Word, skills: &[u32], bar: impl Fn(Kind) -> f64) -> i32 {
+        let (mut left, mut all) = ((self.on | self.by_bar) & of, 0);
         while left != 0 {
             let nth = left.trailing_zeros() as usize;
             left &= left - 1;
             let buff = &self.of.buffs[nth];
-            if buff.counts && buff.works.iter().all(|met| self.is_met(met, skills)) {
+            if buff.works.iter().all(|met| self.is_met(met, skills)) {
                 let stands = || buff.bars.iter().all(|&(of, least, is)| (bar(of) >= least) == is);
                 all += if buff.bars.is_empty() { self.up[nth].0 } else { i32::from(stands()) };
             }

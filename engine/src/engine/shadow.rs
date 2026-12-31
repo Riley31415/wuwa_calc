@@ -130,7 +130,7 @@ impl Fight {
                     Giver::Held(effect, n) => self.stacks_meet(who, StackNeed::Least(effect, n)),
                     Giver::Bar(bar, n) => self.bar(who, bar) >= n,
                     Giver::Stage(skill, next, from, to) => self.stage_opens(who, (skill, next), from, to),
-                    Giver::Kept(nth, n) => self.left_behind(who, nth, view.position, None) >= n,
+                    Giver::Kept(nth, of, n) => self.left_behind(who, (nth, of), view.position, None) >= n,
                     // The press cast has already paid for itself.
                     Giver::Spent(action) => {
                         let key = action.press().cooldown.map(|of| of.key);
