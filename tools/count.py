@@ -46,6 +46,7 @@ import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 from solves import ROOT, SCRATCH as SOLVES, Both
 
@@ -64,7 +65,19 @@ SHARED = SCRATCH.parent / "tools"
 RUNNER, TOOLS = SHARED / DYNAMO, SHARED / MADE_OF
 STATES = "default,default_mx,s6r5,s6r5_mx"
 EVERY, SPLIT = 25, 8
+BUILT_WITH = {**os.environ, "CARGO_PROFILE_SOLVE_DEBUG": "line-tables-only", "CARGO_PROFILE_SOLVE_STRIP": "none", "RUSTFLAGS": "-C target-cpu=x86-64-v3"}
 requests = ""
+
+
+class Side(NamedTuple):
+    """What a program was built from: the name of the folder that held its tree then, and where the two are now."""
+    slot: str
+    tree: Path
+    target: Path
+
+
+def side_of(slot: str) -> Side:
+    return Side(slot, SCRATCH / slot, SCRATCH / f"target_{slot}")
 
 
 def ran(args: list, what: str, **more) -> subprocess.CompletedProcess:
@@ -145,10 +158,9 @@ def written(file: Path, text: bytes) -> None:
         file.write_bytes(text)
 
 
-def put(slot: str, commit: str | None) -> None:
+def put(tree: Path, files: dict[str, bytes]) -> None:
     """Not solves.py's copy, which makes every file new: only what differs is written, so cargo builds nothing else, and
     it is written now, so cargo sees it whatever time the commit has."""
-    tree, files = SCRATCH / slot, sources(commit)
     for file in [path for path in tree.rglob("*") if path.is_file()]:
         if file != tree / DRIVER and file.relative_to(tree).as_posix() not in files:
             file.unlink()
@@ -156,15 +168,12 @@ def put(slot: str, commit: str | None) -> None:
         written(tree / name, text)
 
 
-def built(slot: str) -> Path:
-    written(SCRATCH / slot / DRIVER, (OWN / "driver.rs").read_bytes())
-    env = {**os.environ, "CARGO_PROFILE_SOLVE_DEBUG": "line-tables-only", "CARGO_PROFILE_SOLVE_STRIP": "none",
-           "RUSTFLAGS": "-C target-cpu=x86-64-v3"}
-    target = SCRATCH / f"target_{slot}"
+def built(side: Side, *features: str) -> Path:
+    written(side.tree / DRIVER, (OWN / "driver.rs").read_bytes())
     # Loaded at one address, as a little of what runs goes by it
-    ran(["cargo", "rustc", "--locked", "--profile", "solve", "--example", "count", "--manifest-path", str(SCRATCH / slot / "engine" / "Cargo.toml"),
-         "--target-dir", str(target), "--", "-C", "link-arg=/DYNAMICBASE:NO"], f"{slot}: not built", env=env, cwd=ROOT)
-    return target / "solve" / "examples" / "count.exe"
+    ran(["cargo", "rustc", "--locked", "--profile", "solve", "--example", "count", "--manifest-path", str(side.tree / "engine" / "Cargo.toml"),
+         "--target-dir", str(side.target), *features, "--", "-C", "link-arg=/DYNAMICBASE:NO"], f"{side.slot}: not built", env=BUILT_WITH, cwd=ROOT)
+    return side.target / "solve" / "examples" / "count.exe"
 
 
 def sides() -> dict:
@@ -177,7 +186,7 @@ def named(commit: str | None) -> str:
 
 def base(commit: str | None) -> None:
     slot = sides().get("base", {}).get("slot", "a")
-    put(slot, commit)
+    put(SCRATCH / slot, sources(commit))
     SIDES.write_text(json.dumps({"base": {"slot": slot, "of": named(commit)}}))
     print(f"base: {named(commit)}, copied. `diff` builds and counts it")
 
@@ -214,7 +223,8 @@ def planned(program: Path, teams: dict, picked: list[str], split: int) -> list[l
     """The slice in `split` parts that take as long, by how long each team takes with nothing counting."""
     if split >= len(picked):
         return [[team] for team in picked]
-    if requests:
+    # what a team costs goes by those solved before it, so one process has them in an order that is the same every time
+    if requests or split == 1:
         return [picked[at::split] for at in range(split)]
     said = ran([str(program), "time", STATES, *(str(teams[team][0]) for team in picked)], "the teams' times").stdout.decode()
     took = {int(at): float(seconds) for at, seconds in map(str.split, said.splitlines())}
@@ -246,9 +256,9 @@ def lines_of(file: Path, slot: str) -> Counter:
     return found
 
 
-def counted(programs: dict[str, tuple[str, Path]], teams: dict[str, dict], parts: list[list[str]]) -> dict[str, dict]:
+def counted(programs: dict[str, tuple[Side, Path]], teams: dict[str, dict], parts: list[list[str]]) -> dict[str, dict]:
     kept, todo = {}, {}
-    for side, (slot, program) in programs.items():
+    for side, ((slot, *_), program) in programs.items():
         of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, MADE_OF, STATES, parts, requests and "ask"]).encode()).hexdigest()
         kept[side] = SCRATCH / "counts" / f"{of[:20]}.json"
         if not kept[side].is_file():
@@ -273,7 +283,7 @@ def counted(programs: dict[str, tuple[str, Path]], teams: dict[str, dict], parts
         for side, file in todo.items():
             lines, by_part, answers = Counter(), [], {}
             for at in range(len(parts)):
-                own = lines_of(OUT / f"{side}{at}.lines", programs[side][0])
+                own = lines_of(OUT / f"{side}{at}.lines", programs[side][0].slot)
                 lines.update(own)
                 by_part.append(sum(own.values()))
                 for line in (OUT / f"{side}{at}.answers").read_text(encoding="utf-8").splitlines():
@@ -301,15 +311,15 @@ def moved_to(was: Path, now: Path) -> dict[int, int | None]:
     return place
 
 
-def source(slot: str, name: str) -> Path | None:
+def source(side: Side, name: str) -> Path | None:
     if name.startswith("out/"):
-        made = max((SCRATCH / f"target_{slot}" / "solve" / "build").glob(f"phrololab-*/{name}"), key=os.path.getmtime, default=None)
+        made = max((side.target / "solve" / "build").glob(f"phrololab-*/{name}"), key=os.path.getmtime, default=None)
         return made
-    path = SCRATCH / slot / name
+    path = side.tree / name
     return path if path.is_file() else None
 
 
-def by_line(slots: dict[str, str], was: Counter, now: Counter) -> list[tuple[int, int, str]]:
+def by_line(slots: dict[str, Side], was: Counter, now: Counter) -> list[tuple[int, int, str]]:
     """Each line as (before, after, where and what it is)."""
     files = {name: [source(slot, name) for slot in slots.values()] for name in {name for name, _ in [*was, *now]}}
     place = {name: moved_to(*both) for name, both in files.items() if all(both) and both[0].read_bytes() != both[1].read_bytes()}
@@ -350,9 +360,9 @@ def diff(commit: str | None, every: int | None, split: int, by_team: bool, top: 
     if "base" not in now:
         sys.exit("no base yet: python tools/count.py base")
     ready()
-    slots = {"base": now["base"]["slot"], "work": "b" if now["base"]["slot"] == "a" else "a"}
-    put(slots["work"], commit)
-    now["work"] = {"slot": slots["work"], "of": named(commit)}
+    slots = {"base": side_of(now["base"]["slot"]), "work": side_of("b" if now["base"]["slot"] == "a" else "a")}
+    put(slots["work"].tree, sources(commit))
+    now["work"] = {"slot": slots["work"].slot, "of": named(commit)}
     SIDES.write_text(json.dumps(now))
     start = time.time()
     try:
@@ -363,14 +373,19 @@ def diff(commit: str | None, every: int | None, split: int, by_team: bool, top: 
         paths = [built(slot) for slot in slots.values()]
     programs = dict(zip(slots, zip(slots.values(), paths)))
     print(f"{now['base']['of']} -> {now['work']['of']}: built in {time.time() - start:.0f} s", flush=True)
-    start = time.time()
+    report(programs, now.setdefault("plans", {}), every, split, by_team, top)
+    SIDES.write_text(json.dumps(now))
+
+
+def report(programs: dict[str, tuple[Side, Path]], plans: dict, every: int | None, split: int, by_team: bool, top: int) -> None:
+    """`plans` keeps how the slice was dealt out, as another deal is another count."""
+    start, slots = time.time(), {side: of for side, (of, _) in programs.items()}
     with ThreadPoolExecutor(2) as pool:
         teams = dict(zip(slots, pool.map(lambda side: teams_of(programs[side][1]), slots)))
     both = [team for team in teams["base"] if team in teams["work"]]
-    plans, asked = now.setdefault("plans", {}), f"{requests} every {every or 'default'}, {'a team each' if by_team else split}"
+    asked = f"{requests} every {every or 'default'}, {'a team each' if by_team else split}"
     if not {team for part in plans.get(asked, [[""]]) for team in part} <= set(both):
         plans[asked] = planned(programs["base"][1], teams["base"], both if requests else sliced(both, every), len(both) if by_team else split)
-        SIDES.write_text(json.dumps(now))
     parts = plans[asked]
     counts = counted(programs, teams, parts)
     picked = [team for part in parts for team in part]

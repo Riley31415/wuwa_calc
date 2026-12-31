@@ -3,6 +3,7 @@ s6r5, each with everybody's Matrix and without, and compared.
 
     python tools/solves.py base            # before the change: the tree as it is, copied, built and solved
     python tools/solves.py base --head     # or the last commit, where the change is already made
+    python tools/solves.py base <commit>   # or any other
     python tools/solves.py base --states all              # in every state of the precompute, not those four
     python tools/solves.py base --states s6r5mdps,s2r1mdps_mx  # or in the ones named
     python tools/solves.py diff [--top 20] # after: the tree built and solved, then what moved, by how much, and both CPU times
@@ -13,13 +14,14 @@ s6r5, each with everybody's Matrix and without, and compared.
     python tools/solves.py diff --to <file>      # what it prints goes to the file too
     python tools/solves.py trace <team> [state]  # that team's best build traced by both, around the first row that differs
     python tools/solves.py casts <team> [name] [state]  # both sides' casts of it, or of one resonator, from the first that differs
+    python tools/solves.py pays <team> [name] [state]   # what each press of it paid on both sides, and its first hit that pays another sum
     python tools/solves.py teams <name> ...      # the numbers of the teams those resonators are all in, once a side is built
     python tools/solves.py clean           # deletes the copy, its build and every answer (docs: scratch builds are deleted)
 
 <team> is its number in `diff`'s list, [state] one that was solved (default `default`). a state is named as its file of
 the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves those its
 before has, so `--states` is for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
-before it; --top N: its lines too (default 40). --features and --no-default-features are cargo's, for `base` and `diff`, each side
+before it; --top N: its lines too, and those of `pays` (default 40). --features and --no-default-features are cargo's, for `base` and `diff`, each side
 built with its own (docs/engine/rules.md). It works on the repo it is in, so a copy of the repo measures itself;
 everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
 the tree can be edited once `diff` is done. The tree itself is built in engine/target. `--states all` is for a change that
@@ -73,11 +75,19 @@ def cleared(which: str) -> None:
     TREE[which].mkdir(parents=True)
 
 
-def copied(which: str) -> None:
+def copied(which: str, root: Path = ROOT) -> None:
     cleared(which)
     for folder in ("engine", "data"):
         # as new files: cargo builds again only what is newer than its last build, which may have been of a later tree
-        shutil.copytree(ROOT / folder, TREE[which] / folder, ignore=shutil.ignore_patterns("target"), copy_function=shutil.copy)
+        shutil.copytree(root / folder, TREE[which] / folder, ignore=shutil.ignore_patterns("target"), copy_function=shutil.copy)
+
+
+def committed(which: str, commit: str) -> None:
+    cleared(which)
+    packed = subprocess.run(["git", "-C", str(ROOT), "archive", commit, "engine", "data"], stdout=subprocess.PIPE)
+    if packed.returncode:
+        sys.exit(f"{commit}: no such commit")
+    subprocess.run(["tar", "-xm", "-C", str(TREE[which])], input=packed.stdout, check=True)
 
 
 def states_of(which: str) -> list[str]:
@@ -129,11 +139,9 @@ def solved(built_exe: Path, which: str, states: list[str], features: list[str]) 
     print(f"{which}: {said[-1] if said else ''}, {time.time() - start:.0f} s, cpu {cpu:.1f} s")
 
 
-def base(head: bool, states: list[str], features: list[str]) -> None:
-    if head:
-        cleared("base")
-        archive = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD", "engine", "data"], stdout=subprocess.PIPE)
-        subprocess.run(["tar", "-xm", "-C", str(TREE["base"])], stdin=archive.stdout, check=True)
+def base(commit: str | None, states: list[str], features: list[str]) -> None:
+    if commit:
+        committed("base", commit)
     else:
         copied("base")
     solved(built(TREE["base"], SCRATCH / "target", features), "base", states, features)
@@ -216,6 +224,11 @@ def diff(top: int, features: list[str]) -> None:
     (SCRATCH / "catalog.json").unlink(missing_ok=True)
     copied("work")
     solved(built(ROOT, ROOT / "engine" / "target", features), "work", states, features)
+    report(states, top)
+
+
+def report(states: list[str], top: int, ends: int = 0) -> None:
+    """Of `ends`, the most that moved up and the most down in place of the `top` that moved most."""
     rows, count = compared(states)
     teams, of = catalog()
     up, down = [row for row in rows if row["moved"] > 0], [row for row in rows if row["moved"] < 0]
@@ -236,7 +249,7 @@ def diff(top: int, features: list[str]) -> None:
     share = sorted(((moved[name] / every[name], name) for name in every if moved[name]), reverse=True)
     if share:
         print("teams moved, by resonator: " + ", ".join(f"{name} {moved[name]}/{every[name]}" for _, name in share[:14]))
-    for row in rows[:top]:
+    for row in up[:ends] + down[:ends] if ends else rows[:top]:
         print(f"{row['team']:5d} {' / '.join(names(teams[row['team']], of))} | {row['state']} | {row['was']:.1f} -> {row['now']:.1f} "
               f"{100 * row['moved']:+.3f}%{' other build' if row['other'] else ''}")
 
@@ -316,6 +329,33 @@ def casts(team: int, name: str, state: str, top: int) -> None:
         print(f"  {lines[which][-1][:170]}")
 
 
+def pays(team: int, name: str, state: str, top: int) -> None:
+    lines = traced(team, state)
+    presses, hits = {}, {}
+    for side, which in enumerate(("base", "work")):
+        for line in lines[which]:
+            row = [part.strip() for part in line.split("|")]
+            if len(row) < 5 or name.lower() not in row[0].split(" ", 2)[2].lower():
+                continue
+            (frame, _, who), press, kind, damage = row[0].split(" ", 2), row[1], row[2], float(row[3].split()[0])
+            of = presses.setdefault((who, press), [[0, 0, 0], [0, 0, 0]])[side]
+            of[kind != "cast"] += 1
+            of[2] += damage
+            hits.setdefault((who, press, kind), ([], []))[side].append((frame, damage))
+    if not presses:
+        sys.exit(f"nothing of {name or 'anyone'} in either: not in the team")
+    moved = sorted((of for of in presses.items() if of[1][0] != of[1][1]), key=lambda of: -abs(of[1][1][2] - of[1][0][2]))
+    print(f"{len(moved)} of {len(presses)} presses differ\n{'damage':>11} {'before':>11} {'after':>11}   casts     hits  press")
+    for (who, press), (was, new) in moved[:top]:
+        at = next((f"; first {kind}, at {a[0]}: {a[1]:.1f}, at {b[0]}: {b[1]:.1f}" for (of, said, kind), (old, now) in hits.items()
+                   if (of, said) == (who, press) for a, b in zip(old, now) if a[1] != b[1]), "")
+        print(f"{new[2] - was[2]:+11.0f} {was[2]:11.0f} {new[2]:11.0f} {was[0]:3d}>{new[0]:<3d} {was[1]:4d}>{new[1]:<4d} {who}: {press}{at}")
+    if len(moved) > top:
+        print(f"... {len(moved) - top} more: --top")
+    for which in ("base", "work"):
+        print(f"  {lines[which][-1][:170]}")
+
+
 class Both:
     def __init__(self, *files) -> None:
         self.files = files
@@ -332,7 +372,7 @@ class Both:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("base", "diff", "keep", "trace", "casts", "teams", "clean"))
+    parser.add_argument("command", choices=("base", "diff", "keep", "trace", "casts", "pays", "teams", "clean"))
     parser.add_argument("team", nargs="?")
     parser.add_argument("of", nargs="*", help="[name] [state]")
     parser.add_argument("--head", action="store_true")
@@ -355,7 +395,7 @@ def main() -> None:
         parser.error("--features is for `base` and `diff`: the rest goes by what those built")
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
-        base(args.head, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES), features)
+        base("HEAD" if args.head else args.team, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES), features)
     elif args.command == "diff":
         with open(args.to or os.devnull, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(Both(sys.stdout, file)):
             diff(args.top or 15, features)
@@ -375,8 +415,8 @@ def main() -> None:
         state = states[-1] if states else "default"
         if state not in known:
             sys.exit(f"{state} was not solved, only {', '.join(known)}: name one")
-        if args.command == "casts":
-            casts(int(args.team), rest, state, args.top or 40)
+        if args.command in ("casts", "pays"):
+            (casts if args.command == "casts" else pays)(int(args.team), rest, state, args.top or 40)
         elif rest:
             sys.exit(f"{rest} was not solved, only {', '.join(known)}: `base --states` has others solved")
         else:
