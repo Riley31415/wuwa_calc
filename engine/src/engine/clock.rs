@@ -23,11 +23,13 @@ impl Clock {
         self.real = real;
         self.game = self.game_of(real);
     }
-    fn live(&self, from: i32) -> impl Iterator<Item = &(i32, i32)> {
-        self.freezes.iter().rev().take_while(move |(_, end)| *end > from)
+    // Those that end past it, mostly none.
+    fn live(&self, from: i32) -> &[(i32, i32)] {
+        let ended = self.freezes.iter().rposition(|(_, end)| *end <= from).map_or(0, |at| at + 1);
+        &self.freezes[ended..]
     }
     pub fn game_of(&self, real: i32) -> i32 {
-        real - self.frozen + self.live(real).map(|&(start, end)| end - start.max(real)).sum::<i32>()
+        real - self.frozen + self.live(real).iter().map(|&(start, end)| end - start.max(real)).sum::<i32>()
     }
     pub fn real_of(&self, game: i32) -> i32 {
         if game <= self.game {
@@ -48,13 +50,13 @@ impl Clock {
         real + game - at
     }
     pub fn frozen_within(&self, from: i32, to: i32) -> i32 {
-        self.live(from).map(|&(start, end)| (end.min(to) - start.max(from)).max(0)).sum()
+        self.live(from).iter().map(|&(start, end)| (end.min(to) - start.max(from)).max(0)).sum()
     }
     pub fn frozen_from(&self, from: i32) -> i32 {
-        self.live(from).find(|(start, _)| *start <= from).map_or(0, |(_, end)| end - from)
+        self.live(from).iter().rev().find(|(start, _)| *start <= from).map_or(0, |(_, end)| end - from)
     }
     pub fn next_freeze_after(&self, from: i32) -> i32 {
-        self.live(from).filter(|(start, _)| *start > from).last().map_or(NEVER, |(start, _)| *start)
+        self.live(from).iter().find(|(start, _)| *start > from).map_or(NEVER, |(start, _)| *start)
     }
     // One stop at a time: a new one cuts what is left of the last.
     pub fn freeze(&mut self, from: i32, frames: i32) {
@@ -96,30 +98,32 @@ impl Fight {
             self.next_own_expiry = self.next_own_expiry.min(at);
         }
     }
+    #[inline]
     pub(super) fn expire(&mut self, now: i32) {
         while self.next_expiry <= now {
-            (self.next_expiry, self.next_own_expiry) = (NEVER, NEVER);
-            let mut gone = Vec::new();
-            for on in 0..self.pools.len() {
-                for i in 0..self.pools[on].held().len() {
-                    let h = self.pools[on].held()[i];
-                    if h.expires <= Time::frames(now) {
-                        gone.push((on, h));
-                    } else {
-                        self.note_expiry(h.expires, h.layer);
-                    }
-                }
-            }
-            for (on, Held { effect, stacks, expires, layer, .. }) in gone {
-                self.layer = layer;
-                if effect.expires_by > 0 && stacks > effect.expires_by {
-                    self.hold_from(on, effect, stacks - effect.expires_by, expires.due());
-                } else {
-                    self.revoke_on(on, effect);
-                }
-            }
-            self.layer = FIGHT;
+            self.run_out(now);
         }
+    }
+    #[inline(never)]
+    fn run_out(&mut self, now: i32) {
+        let mut gone = std::mem::take(&mut self.gone);
+        let mut next = [Time::NEVER; 2];
+        for (on, pool) in self.pools.iter_mut().enumerate() {
+            let first = pool.run_out(Time::frames(now), |h| gone.push((on, *h)));
+            next = [next[0].min(first[0]), next[1].min(first[1])];
+        }
+        [self.next_expiry, self.next_own_expiry] = next.map(Time::due);
+        for (on, Held { effect, stacks, expires, layer, .. }) in gone.drain(..) {
+            self.layer = layer;
+            if effect.expires_by > 0 && stacks > effect.expires_by {
+                self.hold_from(on, effect, stacks - effect.expires_by, expires.due());
+            } else {
+                self.revoke_on(on, effect);
+                self.pools[on].look_again_for(effect, layer);
+            }
+        }
+        self.gone = gone;
+        self.layer = FIGHT;
     }
 
     pub(super) fn ticks_ran_to(&self) -> i32 {
@@ -135,54 +139,66 @@ impl Fight {
             self.pause_held(motion_stop);
         }
         let has_expiry = self.next_expiry < to;
-        let mut due = std::mem::take(&mut self.ticked);
-        let (start, end) = (Time::frames(from), Time::frames(to));
         for on in 0..self.pools.len() {
-            let goes_on = motion_stop == 0 && !has_expiry && self.pools[on].known_tick().is_some_and(|at| to < at);
-            if !self.pools[on].ticking() || goes_on {
+            let pool = &mut self.pools[on];
+            if !pool.ticking() {
                 continue;
             }
-            self.pools[on].forget_tick();
-            self.who = if on < self.team() { on } else { self.active };
-            for i in 0..self.pools[on].held().len() {
-                let h = &self.pools[on].held()[i];
-                if h.phases & phase::TICK == 0 || self.layers.is_out(h.layer) {
-                    continue;
-                }
-                let mut h = *h;
-                self.layer = h.layer;
-                let tick = h.effect.tick.as_ref().unwrap();
-                let owner = tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
-                let held = tick.field && owner.is_some() && self.presser.is_some() && owner != self.presser;
-                let skip = Time::frames(if held { motion_stop } else { 0 });
-                let until = h.expires.min(end);
-                let mut every = self.tick_span(tick, h.ticks);
-                if until - start <= skip || !every.is_some() {
-                    h.clock_from += end - start;
-                    self.pools[on].set_clock(i, h);
-                    continue;
-                }
-                h.clock_from += skip + end - until;
-                while end - h.clock_from >= every {
-                    h.clock_from += every;
-                    h.ticks += 1;
-                    due.push(Ticked {
-                        at: from.max((h.clock_from - (end - until)).due()),
-                        on,
-                        effect: h.effect,
-                        nth: h.ticks,
-                        layer: h.layer,
-                    });
-                    every = self.tick_span(tick, h.ticks);
-                    if !every.is_some() {
-                        break;
-                    }
-                }
-                self.pools[on].set_clock(i, h);
+            let is_even = motion_stop == 0 && !(has_expiry && pool.may_lose_by(to));
+            if is_even && pool.known_tick().is_some_and(|at| to < at) {
+                continue;
             }
+            self.tick_pool(on, from, to, motion_stop);
         }
         self.ticked_to = to;
-        // In time order, and none whose buff ran out or was spent before its frame.
+        if !self.ticked.is_empty() {
+            self.fire_ticks(from, real_from);
+        }
+        self.who = self.active;
+        (self.effect, self.layer) = (&NOTHING, FIGHT);
+    }
+    // Moves its clocks on, and notes what ticks meanwhile.
+    fn tick_pool(&mut self, on: usize, from: i32, to: i32, motion_stop: i32) {
+        let (start, end) = (Time::frames(from), Time::frames(to));
+        self.who = if on < self.team() { on } else { self.active };
+        let (mut next, mut soonest) = (0, Time::NEVER);
+        while let Some(i) = self.pools[on].next_ticking(next) {
+            next = i + 1;
+            let mut h = self.pools[on].held()[i];
+            if self.layers.is_out(h.layer) {
+                continue;
+            }
+            self.layer = h.layer;
+            let tick = h.effect.tick.as_ref().unwrap();
+            let owner = || tick.owner.map(|r| self.member_of(r)).or((on < self.team()).then_some(on));
+            let held = tick.field && self.presser.is_some_and(|presser| owner().is_some_and(|owner| owner != presser));
+            let skip = Time::frames(if held { motion_stop } else { 0 });
+            let until = h.expires.min(end);
+            let mut every = self.tick_span(tick, h.ticks);
+            let runs = until - start > skip && every.is_some();
+            h.clock_from += if runs { skip + end - until } else { end - start };
+            while runs && every.is_some() && end - h.clock_from >= every {
+                h.clock_from += every;
+                h.ticks += 1;
+                self.ticked.push(Ticked {
+                    at: from.max((h.clock_from - (end - until)).due()),
+                    on,
+                    effect: h.effect,
+                    nth: h.ticks,
+                    layer: h.layer,
+                });
+                every = self.tick_span(tick, h.ticks);
+            }
+            self.pools[on].set_clock(i, h);
+            if every.is_some() {
+                soonest = soonest.min(h.clock_from + every);
+            }
+        }
+        self.pools[on].note_tick(soonest.due());
+    }
+    // In time order, and none whose buff ran out or was spent before its frame.
+    fn fire_ticks(&mut self, from: i32, real_from: i32) {
+        let mut due = std::mem::take(&mut self.ticked);
         due.sort_by_key(|t| t.at);
         let game = self.clock.game;
         for Ticked { at, on, effect, nth, layer } in due.drain(..) {
@@ -215,8 +231,6 @@ impl Fight {
         self.ticked = due;
         self.clock.game = game;
         self.tick_at = None;
-        self.who = self.active;
-        (self.effect, self.layer) = (&NOTHING, FIGHT);
     }
     // Whoever left the field is no longer held, and neither are their buffs.
     fn pause_held(&mut self, frames: i32) {
@@ -247,24 +261,34 @@ impl Fight {
                 continue;
             }
             phases |= self.pools[on].phases();
-            if let Some(at) = self.pools[on].known_tick() {
-                least = least.min(at - self.clock.game);
-                continue;
-            }
-            self.who = if on < self.team() { on } else { self.active };
-            let mut soonest = Time::NEVER;
-            for i in 0..self.pools[on].held().len() {
-                let h = self.pools[on].held()[i];
-                if h.phases & phase::TICK != 0 && !self.layers.is_out(h.layer) {
-                    self.layer = h.layer;
-                    soonest = soonest.min(self.next_tick(&h).unwrap_or(Time::NEVER));
-                }
-            }
-            let soonest = soonest.due();
-            self.pools[on].note_tick(self.clock.game + soonest);
-            least = least.min(soonest);
+            let known = self.pools[on].known_tick();
+            // A span that never ends is `NEVER` units, a hundredth of that in frames.
+            let is_far = |at: i32| at >= Time::NEVER.in_units() / 100;
+            debug_assert!(
+                known.is_none_or(|at| at <= self.next_tick_of(on) || is_far(self.next_tick_of(on))),
+                "a tick nobody waits for"
+            );
+            let at = known.unwrap_or_else(|| {
+                let at = self.next_tick_of(on);
+                self.pools[on].note_tick(at);
+                at
+            });
+            least = least.min(at - self.clock.game);
         }
         (self.who, self.layer) = (who, FIGHT);
         if phases & phase::UNEVEN != 0 { least.min(self.next_expiry - self.clock.game) } else { least }
+    }
+    fn next_tick_of(&mut self, on: usize) -> i32 {
+        self.who = if on < self.team() { on } else { self.active };
+        let (mut next, mut soonest) = (0, Time::NEVER);
+        while let Some(i) = self.pools[on].next_ticking(next) {
+            next = i + 1;
+            let layer = self.pools[on].held()[i].layer;
+            if !self.layers.is_out(layer) {
+                self.layer = layer;
+                soonest = soonest.min(self.next_tick(&self.pools[on].held()[i]).unwrap_or(Time::NEVER));
+            }
+        }
+        self.clock.game + soonest.due()
     }
 }

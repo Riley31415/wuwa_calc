@@ -168,6 +168,8 @@ pub struct Member {
     pub(super) steady: Vec<AsOf<Steady>>,
     // Everything its hits were ever paid, each once.
     pub paid: Vec<Paid>,
+    // For each, its `Row::mark` and the last in `Fight::alike` that it paid.
+    pub(super) marks: Vec<(f64, Option<usize>)>,
     // The ER of those and its effects that buffs come on top of.
     pub worn_er: f64,
     // Where the fight is shown: its main stats and substats, and all the constant ER its bar fills at.
@@ -180,6 +182,7 @@ impl Member {
         self.constants = emptied(last.constants);
         self.steady = emptied(last.steady);
         self.paid = emptied(last.paid);
+        self.marks = emptied(last.marks);
     }
     pub fn new(resonator: &'static Resonator, moves: &'static Moves, stats: Vec<StatLine>) -> Member {
         Member {
@@ -213,6 +216,7 @@ impl Member {
             constants: Vec::new(),
             steady: Vec::new(),
             paid: Vec::new(),
+            marks: Vec::new(),
             worn_er: 0.0,
             echoes: Vec::new(),
             er: 0.0,
@@ -337,6 +341,7 @@ pub struct Fight {
     // Those still to run, the innermost phase's on top.
     pub(super) hooks: Vec<Held>,
     // Emptied after every use, and kept to be filled again.
+    pub(super) gone: Vec<(usize, Held)>,
     pub(super) ticked: Vec<Ticked>,
     pub(super) landing: Vec<Timed>,
     // What the running moment put up, and what it spent of the enemy's, below 0.
@@ -352,7 +357,7 @@ pub struct Fight {
 }
 const NOBODY: u8 = u8::MAX;
 keeps_room!(
-    Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, ticked, landing, counts, raises,
+    Fight: clock, timed, rows, hits, alike, converts, handed, behind, layers, queued, hooks, gone, ticked, landing, counts, raises,
     echoes, asked_after; each of pools
 );
 

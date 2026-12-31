@@ -127,6 +127,9 @@ anything along from the last fight.
 # how hits are kept
 - hits that are paid alike are told once, as an `Alike`, when they land (`Fight::alike_to`): the same member, scaling,
   stats and layers' pay. each `Landed` is a frame, a press, a motion value and its `Alike`
+- stats are looked for among all a member was ever paid (`Fight::keep`), as effects that aren't steady are asked on every
+  hit and nothing says that they paid the same. rows that are equal have the same sum (`Row::mark`), so only those are
+  compared in whole. as numbers, not as bytes: 0 and -0 are one, and a row told twice would be two hits where there is one
 - `sort_blows` leaves out what lands past the end of the fight. of the rest, those alike with the same motion value are
   one `Hit`: how many of them land in each section, the Tune Break's apart from the others
 - a `Play` keeps them in flat tables (`Blows`), of which a `Blow` is one place. the fight itself is not kept, only what

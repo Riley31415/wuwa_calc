@@ -68,6 +68,8 @@ link-self-contained=yes`, line tables on, a Rust toolchain in a scratch `RUSTUP_
 minutes a side, then the two are held against each other by source line.
 - it counts work, not time: what a memory access or a real mispredicted branch costs is still the race's to say
 - by function it misleads, as another build inlines other functions. by line it holds
+- a copy of a `Row` counts for more than it takes: musl copies by `rep movsq`, an instruction each 8 bytes to valgrind
+- one more dump before each call of `states::solved` (`--dump-before='*states6solved*'`) gives a count for each team
 - sampling the threads from outside gave too few samples to tell 1% apart: a thread at idle priority is slow to be stopped
 
 the amplify keys and the rounding, of 17,807M instructions before them:
@@ -92,6 +94,20 @@ what a question that finds nothing costs, of 18,322M before (# a team pays only 
 
 no team of the slice takes more instructions than before. four states of every team, five rounds in turns, medians: 89.9 and
 82.0 s of CPU, and the ranges don't touch.
+
+expiry, telling hits apart and ticks, of 16,745M before, each step on top of the last. the parts' docs have what must stay
+true (`docs/engine/fight.md` # speed, `docs/engine/shared-fights.md` # how hits are kept):
+
+| | M |
+| --- | --- |
+| each pool keeps when its first runs out, and only one that is due or lost its first is looked through (`Pool::run_out`). that nothing is due is seen without a call | -678 |
+| a hit's stats are looked for by their sum first (`Row::mark`), compared in whole after, and no `Row` is copied on its way. like hits are looked for among those with the same stats alone (`Alike::before`) | -418 |
+| what ticks is gone through in place, a pool is passed by unless something of its own runs out, and moving its clocks says the next tick too (`tick_pool`). the time stops still to end are a slice (`Clock::live`) | -469 |
+
+no solve of the slice takes more instructions than before, whatever it ticks or lets run out. four states of every team,
+five rounds in turns, medians: 88.8 and 82.8 s of CPU, on a computer that other builds shared, so the ranges just touch.
+
+tried and dropped: finding where the hits still to land that are due end by halving their list, sorted by due (-27M).
 
 # a team pays only for what it uses
 A system that a team never uses costs it the question whether it does. what a team uses can't be told ahead: hooks are

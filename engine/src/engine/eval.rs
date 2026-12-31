@@ -1,11 +1,12 @@
 use super::action::{Press, split_stop};
 use super::effect::{BUFF, Convert, Duration, Effect, Held, NOTHING, phase};
-use super::fight::{Due, Fight, Part, Wait};
+use super::fight::{Due, Fight, Member, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
 use super::layers::{FIGHT, Payer};
 use super::mechanics::MAX_OFFTUNE;
 use super::stats::*;
+use std::ops::Range;
 
 // What everybody's cast gives by itself, and how long before it does again.
 static INTRO_PAID: Effect = Effect { duration: Duration::Frames(90), ..BUFF };
@@ -171,14 +172,16 @@ impl Fight {
         self.layer = FIGHT;
     }
     // What its effects pay the running hit, what turns one stat into another left for when it has them all.
-    fn stats(&mut self) -> Row {
+    fn stats(&mut self, row: &mut Row) {
         self.converts.clear();
-        let (mut row, pays) = if self.trace.is_some() {
-            (self.constants(), phase::STEADY | phase::APPLY)
+        let pays = if self.trace.is_some() {
+            self.constants(row);
+            phase::STEADY | phase::APPLY
         } else {
-            (self.steady(), phase::APPLY)
+            self.steady(row);
+            phase::APPLY
         };
-        self.trace_worn_lines(&mut row);
+        self.trace_worn_lines(row);
         let from = self.hooks.len();
         let own = phase::APPLY | self.press.phases & phase::CONVERT;
         self.hooks.push(Held { phases: own, ..Held::new(&self.press.action.effect, 1) });
@@ -192,8 +195,8 @@ impl Fight {
             }
             self.take_up(&h);
             if h.layer == FIGHT {
-                self.pay_fight(&mut row);
-                self.trace_lines(&mut row, None);
+                self.pay_fight(row);
+                self.trace_lines(row, None);
             } else {
                 self.pay_beside();
             }
@@ -229,7 +232,6 @@ impl Fight {
         }
         self.hooks.truncate(from);
         (self.effect, self.layer) = (&NOTHING, FIGHT);
-        row
     }
     // How many times over it pays the running hit.
     pub(super) fn convert_stacks(&self, convert: &Convert) -> f64 {
@@ -239,37 +241,37 @@ impl Fight {
         let held = |effect| self.reached().iter().map(|&on| self.stacks_on(on, effect)).sum::<i32>();
         convert.each.map_or(1.0, |effect| held(effect) as f64)
     }
-    fn steady(&mut self) -> Row {
+    fn steady(&mut self, row: &mut Row) {
         let (who, word, changes) = (self.who, self.word, self.reached().map(|on| self.pools[on].steady_as_of()));
         if let Some(known) = AsOf::find(&self.members[who].steady, word, changes) {
             self.layers.pay(&known.beside);
-            return known.row.clone();
+            (row.of, row.word) = (known.row.of, word);
+            return;
         }
-        let mut row = self.constants();
+        self.constants(row);
         let from = self.collect(&self.reached(), phase::STEADY);
         for i in from..self.hooks.len() {
             let h = self.hooks[i];
             self.take_up(&h);
-            if h.layer == FIGHT { h.effect.pay(self, &mut row) } else { self.pay_beside() }
+            if h.layer == FIGHT { h.effect.pay(self, row) } else { self.pay_beside() }
         }
         self.hooks.truncate(from);
         self.layer = FIGHT;
         self.layers.note_paying();
         let new = Steady { row: row.clone(), beside: self.layers.paid.clone() };
         AsOf::note(&mut self.members[who].steady, word, changes, new);
-        row
     }
-    fn constants(&mut self) -> Row {
+    fn constants(&mut self, row: &mut Row) {
         let (who, word, changes) = (self.who, self.word, self.reached().map(|on| self.pools[on].constant_as_of()));
-        if let Some(row) = AsOf::find(&self.members[who].constants, word, changes) {
-            return row.clone();
+        if let Some(known) = AsOf::find(&self.members[who].constants, word, changes) {
+            (row.of, row.word) = (known.of, word);
+            return;
         }
-        let mut row = Row::paid(word, &self.me().stats);
+        *row = Row::paid(word, &self.me().stats);
         for h in self.worn() {
             row.pay(h.effect.stats, 1.0);
         }
         AsOf::note(&mut self.members[who].constants, word, changes, row.clone());
-        row
     }
     // What pays every hit the same, whoever put it on.
     pub(super) fn worn(&self) -> impl Iterator<Item = &Held> {
@@ -390,7 +392,7 @@ impl Fight {
             if mv > 0.0 {
                 self.retype();
             }
-            row = self.stats();
+            self.stats(&mut row);
         }
         let beside = self.layers.land();
         self.trace_held();
@@ -416,8 +418,8 @@ impl Fight {
             self.show(start, out.at, mv, &row, wait);
         }
         if scaling != Scaling::None && motion_value(mv, &row) != 0.0 {
-            let paid = self.keep(row);
-            let alike = self.alike_to(Alike { who: self.who, scaling, paid, beside });
+            let paid = self.keep(&row);
+            let alike = self.alike_to(scaling, paid, beside);
             self.hits.push(Landed { at: out.at, row: self.row, mv, alike });
         } else if scaling != Scaling::None {
             self.meet_makers(beside);
@@ -434,27 +436,34 @@ impl Fight {
         self.run_phase(phase::END);
     }
 
-    fn keep(&mut self, row: Row) -> usize {
-        let (converts, all) = (&self.converts, &mut self.members[self.who].paid);
-        let same =
-            |paid: &Paid| paid.row.word == row.word && paid.row.of == row.of && same_converts(&paid.converts, converts);
-        all.iter().rposition(same).unwrap_or_else(|| {
-            all.push(Paid { row, converts: converts.clone() });
-            all.len() - 1
-        })
-    }
-    fn alike_to(&mut self, own: Alike) -> usize {
-        let paid = &mut self.layers.hits;
-        let same = |one: &Alike| {
-            (one.who, one.scaling, one.paid) == (own.who, own.scaling, own.paid)
-                && paid[one.beside.clone()] == paid[own.beside.clone()]
-        };
-        if let Some(known) = self.alike.iter().rposition(same) {
-            paid.truncate(own.beside.start);
-            return known;
+    fn keep(&mut self, row: &Row) -> usize {
+        let (converts, Member { paid, marks, .. }) = (&self.converts, &mut self.members[self.who]);
+        let mark = row.mark();
+        let same = |own: &Paid| own.row.is_same(row) && same_converts(&own.converts, converts);
+        let known = marks.iter().enumerate().rev().find(|&(at, known)| known.0 == mark && same(&paid[at]));
+        if let Some((at, _)) = known {
+            return at;
         }
-        self.alike.push(own);
-        self.alike.len() - 1
+        paid.push(Paid { row: row.clone(), converts: converts.clone() });
+        marks.push((mark, None));
+        paid.len() - 1
+    }
+    // Which of those told already it is, or where it is now told.
+    fn alike_to(&mut self, scaling: Scaling, paid: usize, beside: Range<usize>) -> usize {
+        let (all, hits, who) = (&mut self.alike, &mut self.layers.hits, self.who);
+        let last = &mut self.members[who].marks[paid].1;
+        let mut at = *last;
+        while let Some(known) = at {
+            let one = &all[known];
+            if one.scaling == scaling && hits[one.beside.clone()] == hits[beside.clone()] {
+                hits.truncate(beside.start);
+                return known;
+            }
+            at = one.before;
+        }
+        all.push(Alike { who, scaling, paid, before: *last, beside });
+        *last = Some(all.len() - 1);
+        all.len() - 1
     }
     fn show(&mut self, start: i32, at: i32, mv: f64, row: &Row, wait: Option<Wait>) {
         let hits = self.bullet.is_some();

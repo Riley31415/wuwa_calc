@@ -699,6 +699,8 @@ pub struct Pool {
     constant_changes: u32,
     steady_changes: u32,
     known_tick: Option<i32>,
+    // When the first of all it holds runs out, and of what the fight itself does; none where that has to be looked up.
+    first_out: Option<[Time; 2]>,
 }
 keeps_room!(Pool: held, places);
 impl Pool {
@@ -718,11 +720,59 @@ impl Pool {
     pub(super) fn known_tick(&self) -> Option<i32> {
         self.known_tick
     }
+    // Whether it may lose something before that frame.
+    pub(super) fn may_lose_by(&self, at: i32) -> bool {
+        self.first_out.is_none_or(|first| first[0].due() < at)
+    }
+    // The place of the first from there on that ticks.
+    pub(super) fn next_ticking(&self, from: usize) -> Option<usize> {
+        Some(from + self.held[from..].iter().position(|h| h.phases & phase::TICK != 0)?)
+    }
     pub(super) fn note_tick(&mut self, at: i32) {
         self.known_tick = Some(at).filter(|_| self.phases & phase::UNEVEN == 0);
     }
-    pub(super) fn forget_tick(&mut self) {
-        self.known_tick = None;
+    // Tells of what has run out by then, and when the first of the rest does: of all, and of the fight's own.
+    pub(super) fn run_out(&mut self, by: Time, mut gone: impl FnMut(&Held)) -> [Time; 2] {
+        if let Some(first) = self.first_out.filter(|first| first[0] > by) {
+            debug_assert_eq!(first, self.first_past(by, |_| panic!("it ran out unseen")));
+            return first;
+        }
+        let first = self.first_past(by, &mut gone);
+        self.first_out = Some(first);
+        first
+    }
+    fn first_past(&self, by: Time, mut gone: impl FnMut(&Held)) -> [Time; 2] {
+        let mut first = [Time::NEVER; 2];
+        for h in self.held.iter().filter(|h| h.expires < Time::NEVER) {
+            if h.expires <= by {
+                gone(h);
+                continue;
+            }
+            first[0] = first[0].min(h.expires);
+            if h.layer == FIGHT {
+                first[1] = first[1].min(h.expires);
+            }
+        }
+        first
+    }
+    // One that ran out may not be this layer's to take: it is asked for again the next time anything runs out.
+    pub(super) fn look_again_for(&mut self, effect: E, layer: usize) {
+        if self.place(effect, layer).is_some() {
+            self.first_out = None;
+        }
+    }
+    fn no_longer_out(&mut self, at: Time) {
+        self.first_out = self.first_out.filter(|first| at == Time::NEVER || !first.contains(&at));
+    }
+    fn set_expires(&mut self, at: usize, expires: Time) {
+        let was = std::mem::replace(&mut self.held[at].expires, expires);
+        self.no_longer_out(was);
+        if let Some(first) = &mut self.first_out {
+            first[0] = first[0].min(expires);
+            if self.held[at].layer == FIGHT {
+                first[1] = first[1].min(expires);
+            }
+        }
     }
     pub fn held(&self) -> &[Held] {
         &self.held
@@ -815,7 +865,7 @@ impl Pool {
         let held = &mut self.held[at];
         let (was, phases) = (std::mem::replace(&mut held.stacks, stacks), held.phases);
         if let Some(expires) = expires {
-            held.expires = expires;
+            self.set_expires(at, expires);
         }
         if known.is_none() || was != stacks {
             self.changes(phases);
@@ -850,13 +900,14 @@ impl Pool {
     }
     pub fn extend(&mut self, effect: E, by: Time, layer: usize) {
         if let Some(at) = self.place(effect, layer).filter(|&at| self.held[at].expires < Time::NEVER) {
-            self.held[at].expires += by;
+            self.set_expires(at, self.held[at].expires + by);
         }
     }
     pub(super) fn pause(&mut self, by: Time) {
         if self.phases & phase::PAUSES == 0 {
             return;
         }
+        self.first_out = None;
         for h in self.held.iter_mut().filter(|h| h.phases & phase::PAUSES != 0 && h.expires < Time::NEVER) {
             h.expires += by;
         }
@@ -870,6 +921,7 @@ impl Pool {
             self.places[k].beside -= 1;
         }
         let gone = self.held.remove(at);
+        self.no_longer_out(gone.expires);
         self.changes(gone.phases);
         for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {
             self.places[h.effect.index()].at -= 1;

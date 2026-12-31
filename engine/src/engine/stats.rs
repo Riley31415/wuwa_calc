@@ -230,6 +230,18 @@ impl Row {
         row.pay(lines, 1.0);
         row
     }
+    // Two rows that are equal have the same: all of it summed, four at a time.
+    pub(super) fn mark(&self) -> f64 {
+        let mut lanes = [0.0; 4];
+        for four in self.of.chunks(4) {
+            lanes.iter_mut().zip(four).for_each(|(sum, n)| *sum += n);
+        }
+        lanes.iter().sum()
+    }
+    // Every number looked at, as that is a few instructions for all of them.
+    pub(super) fn is_same(&self, other: &Row) -> bool {
+        self.word == other.word && self.of.iter().zip(&other.of).fold(true, |same, (a, b)| same & (a == b))
+    }
     pub fn get(&self, stat: Stat) -> f64 {
         self.of[stat as usize]
     }
@@ -516,6 +528,8 @@ pub struct Alike {
     pub scaling: Scaling,
     // In their member's `paid`.
     pub paid: usize,
+    // The one that it paid before these.
+    pub(super) before: Option<usize>,
     // What the effect they were played beside pays them, in `Layers::hits`.
     pub beside: Range<usize>,
 }
