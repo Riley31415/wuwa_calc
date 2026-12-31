@@ -7,8 +7,10 @@ const BANNER_ART = new Set<number>([1102, 1104, 1105, 1107, 1108, 1109, 1110, 12
   1412, 1413, 1501, 1503, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512, 1513, 1603, 1604, 1606, 1607, 1608, 1610]);
 
 const STATIC_BANNER = new Set<number>([1104, 1203, 1405, 1503]);
+const ROVERS = new Set<number>([1309, 1406, 1501, 1604]);
 
-function bannerLayers(id: number): string[] {
+export function bannerLayers(id: number): string[] {
+  if (ROVERS.has(id)) return ["./assets/webp/banners/alt/rover.webp"];
   return STATIC_BANNER.has(id) ? ["art", "backdrop"].map((layer) => `./assets/webp/banners/static/${id}/${layer}.webp`)
     : [`./assets/webp/banners/drip/${id}.webp`];
 }

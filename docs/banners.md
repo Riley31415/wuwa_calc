@@ -2,7 +2,7 @@
 How a resonator gets its art: the static banner, the animated set, and the tools that fetch and prepare both.
 
 # what the page shows
-- `assets/webp/banners/`, a folder per source, with `drip/` and `alt/` in `assets/raw/banners/`
+- `assets/webp/banners/`, a folder per source, with `drip/`, `alt/` and `skins/` in `assets/raw/banners/`
   ([assets.md](assets.md)):
   - `drip/<id>.webp`: the official 16:9 drip art, 1920 wide. Anna's, Lucielle's, Amethyst's,
     Cairn's and the Waybreaker's have their name printed on
@@ -11,6 +11,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   - `static/<id>/`: the five standard resonators, who have no animated set: `art.webp`, their see-through convene art,
     laid over `backdrop.webp`, a convene backdrop, both the whole 1920×1080 screen (# sources)
   - `animated/<id>/`: the game's Spine set, with the `plate.webp` and `firstframe.webp` made for it (below)
+  - `skins/<id>.webp` in `raw/`: the outfit's share scene, which its plate and preview are cut from (# sources)
   - `skins/<id>/`: the same as `animated/<id>/`, made from an outfit's set. It plays only for a resonator with none in
     `animated/`, and on a team page only where no other member's banner would show (or they are the main DPS)
   - `preview/<id>@<scale>x.webp`: made for the resonators page (`web/src/resonators.ts`), which shows them at
@@ -68,7 +69,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
   no per-character page; its card on the character list carries the one credit. The Rovers go by slug
   (`roveraero`, `roverelectro`, `roverspectro`, `roverhavoc`): wuwalab's ids for them are the other gender's
 - skins, from the client: the set is `convene/spine_skin/<folder>/` of the data export, and its banner the outfit's share
-  scene, `T_RoleSkinShare<name>` (`UiPhotograph/Image/SkinShare/`), 2560×1440 with no lettering, kept in `alt/`. The
+  scene, `T_RoleSkinShare<name>` (`UiPhotograph/Image/SkinShare/`), 2560×1440 with no lettering, kept in `raw/`'s `skins/`. The
   scene stands on a plain gradient, so its plate is that gradient (the data export's `docs/calc/banners.md` # Plates).
   Eleven outfits have both; only Sanhua's (1102) is used, the one resonator with an outfit's set and none of their own
 - the Waybreaker's drip art (7101) is the wiki's `Strider Mechsuit.png`, its official announcement, name printed on
@@ -94,7 +95,7 @@ How a resonator gets its art: the static banner, the animated set, and the tools
 - fetch with curl: Python's own certificate store rejects api.wuwalab.com
 
 # alt art
-1102 Sanhua's is her outfit's share scene (# sources). The other 4-stars' are the pieces wuwalab shows, its hero files at
+Sanhua's preview is cut from her outfit's scene (`skins/`). The other 4-stars' are the pieces wuwalab shows, its hero files at
 up to 1920 wide. The menu credits and links each one but the two official ones (`ART_BY`, `web/src/ui/sitemenu.ts`):
 
 | id | resonator | artist | original post |
@@ -114,6 +115,10 @@ up to 1920 wide. The menu credits and links each one but the two official ones (
 They were found by matching the picture against Danbooru's posts of the character
 (`danbooru.donmai.us/posts.json?tags=<name>_(wuthering_waves)`), whose `source` is the original post.
 
+The four Rovers share one piece, `rover.webp`, for their previews and team pages: wuwalab's hero for `roverspectro`, the
+1.4 Game Awards art without its lettering. `rover_7days.webp` is unused: the official "7 days" launch countdown
+(x.com/wuthering_waves/status/1790940245480870216, May 2024), lettering printed on.
+
 Nine more are fan pieces for 4.0, from the official fan account 鸣潮先行公约
 (`https://www.bilibili.com/opus/1284604227005448290`, Dec 22 2026), scaled to 1920×1080.
 - ids: 1213 Anna, 1512 Lily, 1513 Lucielle, whose previews use their drip art instead, as do `amethyst` and `cairn`. The unreleased
@@ -131,7 +136,7 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 
 | id | resonator | static banner | animated set |
 |---|---|---|---|
-| 1102 | Sanhua | her outfit's share scene (`alt/`, # sources) | client `Sanhua`, in `skins/` |
+| 1102 | Sanhua | her outfit's share scene (`skins/`, # sources) | client `Sanhua`, in `skins/` |
 | 1104 | Lingyang | standard selector (# sources) | - |
 | 1105 | Zhezhi | wuwalab hero (`zhezhi`) | client `C_ZheZhi_01` |
 | 1107 | Carlotta | wuwalab hero (`carlotta`) | client `C_KeLaiTa_01` |
@@ -154,19 +159,19 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 | 1305 | Xiangli Yao | wuwalab hero (`xiangliyao`) | client `C_XiangLiYao_01` |
 | 1306 | Augusta | wuwalab hero (`augusta`) | client `C_AoGuSiTa_01` |
 | 1308 | Rebecca | wuwalab hero (`rebecca`) | client `C_Rebecca_1` |
-| 1309 | Electro Rover | wuwalab splash (`roverelectro`), 1600×900 | - |
+| 1309 | Electro Rover | `alt/rover.webp` (# alt art) | - |
 | 1311 | Hsin | wuwalab splash (`hsin`), 1600×900 scaled up | client `C_Xin_01` |
 | 1312 | Suoming | wuwalab hero (`suoming`) | client `C_SuoMing_01` |
 | 1404 | Jiyan | wuwalab hero (`jiyan`) | client `C_JiYan_01` |
 | 1405 | Jianxin | standard selector (# sources) | - |
-| 1406 | Aero Rover | wuwalab splash (`roveraero`), 1600×900 | - |
+| 1406 | Aero Rover | `alt/rover.webp` (# alt art) | - |
 | 1407 | Ciaccona | wuwalab hero (`ciaccona`) | client `C_XiaKong_01` |
 | 1409 | Cartethyia | wuwalab hero (`cartethyia`) | client `C_KaTiXiYa_01` |
 | 1410 | Iuno | wuwalab hero (`iuno`) | client `C_YouNuo_01` |
 | 1411 | Qiuyuan | wuwalab hero (`qiuyuan`) | client `C_QiuYuan_1` |
 | 1412 | Sigrika | wuwalab hero (`sigrika`) | client `C_XiGeLiKa_1` |
 | 1413 | Qingxiao | wuwalab hero (`qingxiao`) | client `C_QingXiao_1` |
-| 1501 | Spectro Rover | wuwalab hero (`roverspectro`) | - |
+| 1501 | Spectro Rover | `alt/rover.webp` (# alt art) | - |
 | 1503 | Verina | standard selector (# sources) | - |
 | 1505 | Shorekeeper | wuwalab hero (`shorekeeper`) | client `C_ShouAnRen_01` |
 | 1506 | Phoebe | wuwalab hero (`phoebe`) | client `C_FeiBi_01` |
@@ -178,7 +183,7 @@ noted). Animated: the client folder of `assets/webp/banners/animated/<id>/` (`se
 | 1512 | Lily | wuwalab hero (`lily`) | client `C_LiLi_01` |
 | 1513 | Lucielle | wiki character sheet (# sources) | client `C_LuXiEr_01` |
 | 1603 | Camellya | wuwalab hero (`camellya`) | client `C_Chun_01` |
-| 1604 | Havoc Rover | wuwalab hero (`roverspectro`): all four Rovers share the piece | - |
+| 1604 | Havoc Rover | `alt/rover.webp` (# alt art) | - |
 | 1606 | Roccia | wuwalab hero (`roccia`) | client `C_LuoKeKe_01` |
 | 1607 | Cantarella | wuwalab hero (`cantarella`) | client `C_KanTeLeiLa_01` |
 | 1608 | Phrolova | wuwalab hero (`phrolova`) | client `C_FuLuoLuo_01` |

@@ -93,18 +93,14 @@ const grounds = new Map(Object.entries(sets).filter(([, s]) => s.ground).map(([i
 const src = await (await fetch("./web/src/ui/banners.ts")).text();
 
 const { ALL_TEAMS } = await import("./tools/catalog.js");
-const { bannerFocus } = await import("./tools/banners.js");
+const { bannerFocus, bannerLayers } = await import("./tools/banners.js");
 const names = new Map(ALL_TEAMS.flatMap((t) => t.loadouts).map((l) => [String(l.resonator.id), l.resonator.name]));
 const $ = (id) => document.getElementById(id);
 const who = $("who"), backdrop = $("backdrop"), stage = $("stage"), plate = $("plate");
 const ids = Object.keys(sets);
 const dirOf = (id) => `./assets/webp/banners/${sets[id].skin ? "skins" : "animated"}/${id}`;
-const drip = (id) => `./assets/raw/banners/drip/${id}.webp`;
-const dripless = (await Promise.all(ids.map(async (id) => (await realFetch(drip(id), { method: "HEAD" })).ok ? [] : [id]))).flat();
-const bannerOf = (id) => statics.includes(id)
-  ? ["art", "backdrop"].map((layer) => `./assets/webp/banners/static/${id}/${layer}.webp`)
-  : [dripless.includes(id) ? `./assets/raw/banners/alt/${id}.webp` : drip(id)];
-const statics = /STATIC_BANNER = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);
+const bannerOf = (id) => ids.includes(id) ? [`./assets/raw/banners/${sets[id].skin ? "skins" : "drip"}/${id}.webp`]
+  : bannerLayers(Number(id));
 const art = /BANNER_ART = new Set<[^>]*>\(\[([^\]]*)\]/.exec(src)[1].match(/\d{4}/g);
 const label = (id) => names.has(id) ? `${id} ${names.get(id)}` : id;
 for (const [name, list] of [["animated", ids], ["banner only", art.filter((k) => !ids.includes(k))]]) {

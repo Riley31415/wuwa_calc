@@ -40,7 +40,8 @@ def is_animated(id_: str) -> bool:
 
 def still_banners() -> list[Path]:
     drip = (RAW / "banners" / "drip").glob("*.webp")
-    return [art for art in drip if art.stem.isdigit() and not is_animated(art.stem)]
+    return [*(art for art in drip if art.stem.isdigit() and not is_animated(art.stem)),
+            RAW / "banners" / "alt" / "rover.webp"]
 
 
 FOLDERS: dict[str, Callable[[Path, Path], None]] = {
@@ -53,7 +54,7 @@ Job = tuple[Callable[[Path, Path], None], Path, Path]
 def all_jobs() -> list[Job]:
     jobs: list[Job] = [(make, source, WEBP / folder / f"{source.stem}.webp")
                        for folder, make in FOLDERS.items() for source in (RAW / folder).iterdir()]
-    jobs += [(shutil.copyfile, art, WEBP / "banners" / "drip" / art.name) for art in still_banners()]
+    jobs += [(shutil.copyfile, art, WEBP / "banners" / art.parent.name / art.name) for art in still_banners()]
     return jobs
 
 
