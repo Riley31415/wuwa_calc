@@ -30,7 +30,6 @@ const BODY = section("SETTINGS", [
   `Enjoy the site? <span class="kofi"></span>`,
 ]) + section("CREDITS", [
   `Most peeb icons by ${link("@yumetheyumyum", "https://carrotbang.carrd.co/")}`,
-  "Christmas Lupa icon by ChemX32",
   `Frame data via ${link("wuwalab.com", "https://wuwalab.com/")} and `
     + link("iriscalcs.moe", "https://iriscalcs.moe/"),
   `${link("Lagu Sans", "https://alessiolaiso.com/lagu-sans")} font by Alessio Laiso`,
