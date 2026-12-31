@@ -38,6 +38,7 @@ static DEVASTATION: Action = Action {
 
 const FIELD_HIT: Hit = play(M1604, "bullet 1604009010").hits[0];
 const FIELD_TICK: Bullet = Bullet { commit: Some(0), mv: Some(FIELD_HIT.mv), ..BULLET };
+const FIRST_FIELD_TICK: i32 = F1604.after(1604009009, 1604009010);
 const FIELD_TICKS_APART: i32 = F1604.every(1604009009, 1604009010);
 static SOUNDWEAVER: Action = Action {
     name: named("Soundweaver"),
@@ -52,10 +53,10 @@ static SOUNDWEAVER_HITS: Action = Action {
     scaling: Scaling::Atk,
     kind: OUTRO,
     bullets: &[
-        FIELD_TICK,
-        Bullet { at: At::Frame(FIELD_TICKS_APART), ..FIELD_TICK },
-        Bullet { at: At::Frame(2 * FIELD_TICKS_APART), ..FIELD_TICK },
-        Bullet { at: At::Frame(3 * FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(FIRST_FIELD_TICK), ..FIELD_TICK },
+        Bullet { at: At::Frame(FIRST_FIELD_TICK + FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(FIRST_FIELD_TICK + 2 * FIELD_TICKS_APART), ..FIELD_TICK },
+        Bullet { at: At::Frame(FIRST_FIELD_TICK + 3 * FIELD_TICKS_APART), ..FIELD_TICK },
     ],
     ..ACTION
 };
