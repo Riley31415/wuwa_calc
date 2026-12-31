@@ -12,7 +12,7 @@ and S6R5 (2,661) and picked no other build:
 | --- | --- |
 | `stamina` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
 | `swap-cooldown` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
-| `refusing-branches` | a branch of a button that gives nothing while it fits shuts what stands below it. only for kits with `by_table`, and not in the figure above: it was written later and is not measured |
+| `refusing-branches` | a branch of a button that gives nothing while it fits shuts what stands below it. only for kits with `by_table`, and not in the figure above: alone it stops rotations (# refusing branches) |
 | `fade` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
 
 - nothing waits by a rule of its own: every press is held until it is valid, an Outro for its bar like any other
@@ -20,6 +20,16 @@ and S6R5 (2,661) and picked no other build:
   (`docs/engine/transitions.md` # swaps)
 - in 4,200 random fights, `fade` refuses one that plays without it and the others change none
 - a kit writes its stamina as it always did: it does nothing until the feature is on
+
+# refusing branches
+what `refusing-branches` moves (`python tools/solves.py diff --features refusing-branches`), by the branch that does it. it stays off until the
+rotations it stops are written anew, or the bit behind the branch is found to be wrong:
+- Aemeath's Basic 1 straight out of Finale (12101202), in all her teams: while Finale's next-attack window is open `BP_Input_Aimisi_2`, 攻击按下, gives
+  nothing, as it leaves out Heavenfall Edict's own tag (大招变身, 12101201) but not Finale's. Basic 1 is let go of, once the window is over
+- Lucy's Dual Threading (1511315): a held Basic gives nothing in the window unless one of the hacker's skills just played (攻击长按)
+- Lupa's Flaming Star 1 behind Foebreaker, with Jingran: a Basic pressed in the air gives nothing but after a perfect dodge or in Foebreaker's own state
+- later, not stopped: Baizhi's Basics wait for the window where her companion is not out, and Changli's True Sight: Conquest for the window or the end of what
+  plays. both are what the game does. Jingran's held Basic moves both ways, by what plays before it, and was not followed to its branch
 
 # what is switched on
 a feature that `default` names, for what a build may do without:

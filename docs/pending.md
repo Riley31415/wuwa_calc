@@ -95,8 +95,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge then refuses Beyond Imagination (k7 k)
 
 ## Button tables
-- the two rules still off, to switch on one at a time and measure: `refusing-branches`, and a held button's own press coming out before the
-  hold, which is not written: today the hold's own fields answer there
+- the two rules still off: `refusing-branches`, measured, which waits for the rotations it stops (`docs/engine/rules.md` # refusing branches), and a
+  held button's own press coming out before the hold, which is not written: today the hold's own fields answer there
 - they cost the precompute a few percent more instructions than the fields did, spread over the walks with no line that stands out
   (`docs/engine/speed.md` # the button tables' cost). while both stand beside each other a press of a skill that others share is asked both ways
 - the kits still on their own fields:
