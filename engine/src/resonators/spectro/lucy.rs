@@ -432,6 +432,7 @@ static ADAM_SMASHER_LUCY: Loaded<Action> = Loaded::new(|| {
         mainslot: Some(&ADAM_SMASHER_MAINSLOT.effect),
         cooldown: Some(Time::frames(60 * 20)),
         input_priority: 1,
+        cast_position: Grounded,
         holds: const { &[&LUCY_RESONATOR.effect] },
         element: SPECTRO,
         scaling: Scaling::Atk,

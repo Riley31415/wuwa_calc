@@ -123,10 +123,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
   has no word for, and of `actions/` `launches`, `touched`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
-- the tags that forbid a genre of skills are in `blocks.casts` of `actions/` where a play holds them. where a buff does, the kit has to say it: `calcdata actions
-  --gaps` lists those buffs. two are in no kit, and no rotation goes against them: Lucy's 1511902010
-  (no echo while she is in the air) and Zani's 1507501011 (Rekindle shuts The Last Stand until it runs out, while the kit has the tag its input asks for
-  as `always`)
+- the tags that forbid a genre of skills are in `blocks.casts` of `actions/` where a play holds them. where a buff does, the kit has to say it:
+  `calcdata actions --gaps` lists those buffs
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried

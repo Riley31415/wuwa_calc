@@ -9,6 +9,9 @@ create a "and X more supports..." button to show interchangeables
 expand action row display tags for input: hold/release/press
 
 #
+clean up tools that should be in wuwa_extract vs this vs deleted
+
+#
 clean up Effect fields - not all gear needs all those field
 
 # rotation optimizer

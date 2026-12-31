@@ -18,7 +18,7 @@ presses!(
     forte2: Forte2,
     tag(-217014885): never,
     tag(-1915934298): own,
-    tag(1271021040): always,
+    tag(1271021040): !LAST_STAND_LOCKED,
     tag(1711542439): never,
     tag(1287756240): never,
     tag(469671874): own,
@@ -35,6 +35,12 @@ static INFERNO_MODE: Effect = Effect {
     duration: B1507.lasts(1507501005),
     lost_at_end: Trigger::Action(&[&THE_LAST_STAND]),
     lost_with_it: &[&CLOCK_OUT_REFILL],
+    ..BUFF
+};
+static LAST_STAND_LOCKED: Effect = Effect {
+    name: "Zani: The Last Stand Locked",
+    rows: rows(&[buff(1507501011)]),
+    duration: B1507.lasts(1507501011),
     ..BUFF
 };
 static BLOCK_STANCE: Effect = Effect {
@@ -129,7 +135,13 @@ fn refill_low_blaze(f: &mut Fight) {
 
 static REKINDLE: Action = Action {
     casts: &[(Forte2, 50.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
+    effect: Effect {
+        at_cast: &[
+            Change { gives: &[own(&INFERNO_MODE), team(&BLAZE).n(50)], ..CHANGE },
+            Change { at: 110, gives: &[own(&LAST_STAND_LOCKED)], ..CHANGE },
+        ],
+        ..BUFF
+    },
     ..presses::REKINDLE
 };
 static THE_LAST_STAND: Action = Action {
@@ -183,6 +195,9 @@ static BLAZE: Effect = Effect {
             return;
         }
         f.remove_on(f.team(), &BLAZE, spend);
+        if f.team_stacks(&BLAZE) < 30 {
+            f.revoke(&LAST_STAND_LOCKED);
+        }
         if f.is_held(&S3) && f.is_held(&INFERNO_MODE) {
             f.apply(&BLAZE_SPENT, spend);
         }
