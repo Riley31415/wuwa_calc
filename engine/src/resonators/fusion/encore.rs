@@ -99,6 +99,7 @@ pub static ENCORE: Loadout = Loadout {
         vec![rotation![
             WOOLIES_HELPERS,
             FLAMING_WOOLIES,
+            ENERGETIC_WELCOME,
             COSMOS_RAVE_CAST,
             FROLICKING1,
             FROLICKING2,
