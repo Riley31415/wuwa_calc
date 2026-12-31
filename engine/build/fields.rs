@@ -120,6 +120,7 @@ pub const BUFF: Fields = Fields {
         "team",
         "ticksAtOnce",
         "to",
+        "unnamed",
         "waking",
         "when",
         "whileThere",
@@ -174,7 +175,18 @@ pub const BUFF: Fields = Fields {
     ],
 };
 pub const PASSIVE: Fields = Fields {
-    read: &["cooldown", "cooldownPerAttacker", "cooldownPerTarget", "gives", "nothing", "on", "takes", "to", "when"],
+    read: &[
+        "cooldown",
+        "cooldownPerAttacker",
+        "cooldownPerTarget",
+        "gives",
+        "nothing",
+        "on",
+        "takes",
+        "to",
+        "unnamed",
+        "when",
+    ],
     left: &[
         "about",
         "by",
@@ -190,6 +202,7 @@ pub const PASSIVE: Fields = Fields {
         "ifNew",
         "mostPerEcho",
         "plays",
+        "runBy",
         "signals",
         "unread",
     ],

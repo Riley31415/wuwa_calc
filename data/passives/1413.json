@@ -3,7 +3,7 @@
   "1413700201": {"on": "damage", "when": [["any", ["value", "DamageValue", ">=", 1], ["skill", 14130110, 1413083]], ["any", ["value", "SkillDamageCountByVictim", "==", 1], ["damage", 1413018001]]], "to": "target", "gives": [3160]},
   "1413700401": {"on": "inflicts", "by": "team", "about": [3170], "to": "target", "gives": [1413700404, 1413700405]},
   "1413700411": {"on": "tag", "about": [1996802261], "clearsBullets": [1413019002, 1413019003], "does": [{"gives": [1413700412, 1413701610, 1413700502, 1413700423, 1413700424]}]},
-  "1413700421": {"when": [["never"]], "gives": [1413700412, 1413701610, 1413700502, 1413700423, 1413700424]},
+  "1413700421": {"when": [["never"]], "gives": [1413700412, 1413701610, 1413700502, 1413700423, 1413700424], "runBy": [1413700411]},
   "1413700422": {"on": "at or above", "about": [[1413700407, 1]], "when": [["buff", 1413700408, "<", 7]], "gives": [[1413700408, "GetBuffStack(Owner,1413700407)-GetBuffStack(Owner,1413700408)"]]},
   "1413700423": {"on": "at or above", "about": [[1413700407, 1]], "when": [["value", "GetBuffStack(Owner,1413700408)+GetBuffStack(Owner,1413700409)", ">", 7], ["value", "GetBuffStack(Owner,1413700407)-GetBuffStack(Owner,1413700409)", ">", 7]], "gives": [[1413700409, "GetBuffStack(Owner,1413700407)-GetBuffStack(Owner,1413700409)-GetBuffStack(Owner,1413700408)"]]},
   "1413700424": {"on": "at or above", "about": [[1413700407, 1]], "when": [["buff", 1413700407, ">", 7], ["value", "GetBuffStack(Owner,1413700408)+GetBuffStack(Owner,1413700409)", "<=", 7]], "gives": [[1413700409, "GetBuffStack(Owner,1413700407)-7"]]},

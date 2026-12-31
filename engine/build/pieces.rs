@@ -660,6 +660,9 @@ impl<'a> Maker<'a> {
     }
     // Whether nothing but what no fight has would give a row.
     fn is_never_given(&self, id: i64, deep: u8) -> bool {
+        if is_unnamed(&self.of.buffs[id.to_string()]) {
+            return true;
+        }
         let born = ids(&self.of.nodes["born"]["rows"]);
         if deep == 0
             || born.iter().any(|(of, _)| *of == id)
@@ -2226,8 +2229,12 @@ fn paid(row: &Value) -> &[Value] {
     let of = if row["once"].is_object() { &row["once"]["stats"] } else { &row["stats"] };
     of.as_array().map_or(&[], Vec::as_slice)
 }
+// What nothing of the game names was left behind: nothing gives it.
+fn is_unnamed(row: &Value) -> bool {
+    row["unnamed"] == true
+}
 fn is_unheard_of(row: &Value) -> bool {
-    row["on"].as_str().is_some_and(|on| UNHEARD_OF.contains(&on))
+    is_unnamed(row) || row["on"].as_str().is_some_and(|on| UNHEARD_OF.contains(&on))
 }
 fn is_hers_to_take(of: &Value) -> bool {
     HERS_TO_TAKE.iter().any(|name| of["attribute"] == *name)

@@ -2,7 +2,7 @@
   "-2044964178": {"name": "功能.功能制作.被击硬直时间", "buffs": [12070800102], "code": ["CharacterHitComponent", "CommonNpcPerformComponent"], "fight": false, "acts": [{"ability": "GA_summonLupa", "skills": [100036], "common": true, "gives": 12070800102}, {"ability": "GA_summonLupa", "skills": [100036], "common": true, "takes": 12070800102, "after": 0.2}, {"ability": "GA_summon_Changli", "skills": [800066], "common": true, "gives": 12070800102}, {"ability": "GA_summon_RoleTower", "skills": [800064], "common": true, "gives": 12070800102}, {"ability": "GA_summon_RoleTower", "skills": [800064], "common": true, "takes": 12070800102, "after": 0.2}]},
   "-1989694637": {"name": "行为状态.动作状态.受击.被弹反", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"], "fight": false},
   "-1936884442": {"name": "战斗状态.技能限制.禁止空中闪避", "buffs": [80017011, 80045001], "acts": [{"skills": [100022], "common": true, "gives": 80017011}], "rows": {"80017011": {"triggerChance": 1}, "80045001": {"triggerChance": 1}}},
-  "-1932416436": {"name": "角色.R2T1LupaMd10011.状态标识.QTE可用", "buffs": [12079010131], "nobody": [12079000100, 12079010131]},
+  "-1932416436": {"name": "角色.R2T1LupaMd10011.状态标识.QTE可用", "buffs": [12079010131], "born": [12079000100]},
   "-1615707547": {"name": "行为状态.逻辑状态.濒死销毁推迟", "elsewhere": [3075, 70000031, 1001002002]},
   "-1503953470": {"name": "行为状态.动作状态.受击", "code": ["CharacterSlideComponent"], "fight": false},
   "-1390464883": {"name": "战斗状态.技能限制.禁止地面闪避", "buffs": [80045001], "rows": {"80045001": {"triggerChance": 1}}},
@@ -55,7 +55,7 @@
   "1748929007": {"name": "角色.Common.技能通用标识.闪避禁止", "buffs": [1101004005], "acts": [{"skills": [100003], "montage": "AM_Jump_Second_F", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}, {"skills": [100004], "montage": "AM_Jump_Second_B", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}, {"skills": [100005], "castBy": [{"on": "perfect dodge"}], "montage": "", "common": true, "takes": 1101004005, "when": [["tag", 40422668]]}, {"ability": "GA_summonLupa", "skills": [100036], "common": true, "takes": 1101004005, "after": 0.2, "when": [["not", "unread", "GetHeightAboveGround(EntityId, 50000) < 150"]]}, {"ability": "GA_summon_Changli", "skills": [800066], "common": true, "takes": 1101004005, "after": 0.2, "when": [["not", "unread", "GetHeightAboveGround(EntityId, 50000) < 150"]]}, {"ability": "GA_summon_RoleTower", "skills": [800064], "common": true, "takes": 1101004005, "after": 0.2, "when": [["not", "unread", "GetHeightAboveGround(EntityId, 50000) < 150"]]}], "rows": {"1101004005": {"team": true, "triggerChance": 1, "needs": [{"none": [{"tag": "怪物.AI角色"}]}, {"none": [{"tag": "怪物.AI角色"}], "of": "giver"}], "ends": [{"all": [{"tag": "行为状态.位置状态.地面"}, "onField"]}]}}},
   "1772430974": {"name": "角色.R2T1LupaMd10011.被动.光环二阶", "buffs": [12079000121]},
   "1781274524": {"name": "行为状态.动作状态.冲刺", "skills": [100017], "plays": {"100003 AM_Jump_Second_F": [[19, 60]]}, "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"]},
-  "1797212250": {"name": "角色.R2T1LupaMd10011.被动.光环一阶", "buffs": [12079000111], "nobody": [12079000100, 12079000111]},
+  "1797212250": {"name": "角色.R2T1LupaMd10011.被动.光环一阶", "buffs": [12079000111], "born": [12079000100]},
   "1847263173": {"name": "角色.R2T1LupaMd10011.技能ID.地面普攻02", "skills": [1207102]},
   "1888918118": {"name": "行为状态.位置状态.滑雪", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"], "fight": false},
   "1935037848": {"name": "角色.R2T1LupaMd10011.技能ID.空中普攻02", "skills": [1207402, 1207800]}

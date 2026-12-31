@@ -40,6 +40,5 @@
   "damage 120902203": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 11340, "type": "Basic", "element": "Physical", "scaling": "Def", "damage": 120902203, "heals": true}]},
   "damage 120902204": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 2494, "type": "Basic", "element": "Physical", "scaling": "Def", "damage": 120902204, "heals": true}]},
   "damage 1209600005": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 15000, "type": "Basic", "element": "Physical", "scaling": "Def", "damage": 1209600005, "heals": true}]},
-  "damage 1209800014": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 14500, "type": "Liberation", "element": "Fusion", "scaling": "Def", "damage": 1209800014}]},
   "damage 120999004": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 29822, "type": "Rupture", "element": "Fusion", "scaling": "Atk", "damage": 120999005}]}
 }

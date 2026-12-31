@@ -180,6 +180,8 @@ from the row's effect (`ExtraEffectID` and its parameters), its execution fields
 | `runsOut`, `cutShort`, `overflows` | rows given as it runs out, is taken early, or is given past its most |
 | `effect`, `given`, `low`, `high`, `calls`, `signals` | an effect or a call there is no word for, as the game has it |
 | `nothing` | it does nothing a fight of the calculator's has, and what that is |
+| `unnamed` | nothing gives it: no asset of a kit, table, class or other row has its number, and no birth can bring it. Left behind by an older design |
+| `runBy` | of a passive: those that do its deeds with their own (`SubSkillAction`) |
 
 **How it is held**: `team` (all of them), `one` (the team as one), `passes` (whoever is on the field in turn), `summoner`; `starts` and
 `adds` its stacks at first and each time after; `spends` what it loses as it answers; `ends` what takes it off, in the shape of `works`; `refuses` the

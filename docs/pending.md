@@ -132,7 +132,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - of `nodes/`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
 - ten inherents have no row or one that fits another part too, and some abilities the export can't run to their end: `calcdata nodes --gaps`,
   [kits.md](kits.md) # gaps
-- it also lists the rows that ask for a node's tag and that nothing in the client names: no kit pays one for the tag alone
+- it also lists the rows without end that ask for a node's tag and that only a birth could give. no kit pays one for the tag alone
+- of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
+  `does`, `binds`, `touched` and `runBy`
+- an ability that asks many things that have nothing to do with each other can't be run to its end (`GA_Summon_Bailian_Skill`, Cartethyia's and Phoebe's):
+  its ways double with each. a hundred times the steps did not reach the end either. it wants the ways told apart by what they change
 - `named_by_tables` of the export's `births.py` looks for whole numbers and text, where ConfigDB stores ids as doubles: it misses most rows a table names
 - a sequence or inherent whose tag only a damage row's variables ask for is a name in the files and no effect
 - a bullet an ability shoots past what the export runs has its hits and what it asks (`bullet <id>`), not when it is launched (Yinlin's third)

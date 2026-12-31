@@ -18,5 +18,5 @@
   "2002200111": {"plays": [["bullet", 1502009006]]},
   "2002200112": {"stats": [], "seconds": 3, "team": true, "one": true},
   "2002200113": {"stats": [], "seconds": 3, "nothing": "time scale"},
-  "15018031001": {"stats": []}
+  "15018031001": {"stats": [], "unnamed": true}
 }

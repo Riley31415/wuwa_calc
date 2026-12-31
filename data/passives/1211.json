@@ -29,5 +29,5 @@
   "1211703117": {"cooldownPerTarget": 2, "on": "damage", "when": [["value", "DamageValue", ">=", 1], ["skill", 1211028]], "to": "target", "gives": [10021000]},
   "1211703125": {"cooldownPerTarget": 2, "on": "damage", "when": [["value", "DamageValue", ">=", 1], ["skill", 1211027]], "to": "target", "gives": [3160, 1211701104]},
   "1211703127": {"cooldownPerTarget": 2, "on": "damage", "when": [["value", "DamageValue", ">=", 1], ["skill", 1211028]], "to": "target", "gives": [3160, 1211701104]},
-  "1211999105": {"on": "tag", "about": [1996802261], "gives": [1211999101]}
+  "1211999105": {"on": "tag", "about": [1996802261], "gives": [1211999101], "unnamed": true}
 }

@@ -1,5 +1,5 @@
 {
   "1105001101": {"cooldown": 0.1, "on": "tag", "about": [1008164187], "clearsBullets": [110504030]},
   "1105040001": {"cooldown": 1, "on": "damage", "by": "team", "when": [["tag", -543265271], ["not", "damage", 110504002, 110504102], ["value", "DamageValue", ">=", 1], ["not", "type", "Echo", 6], ["not", "attacker", "tag", -1207177910]], "gives": [1105040013]},
-  "1105040015": {"cooldown": 1, "on": "damage", "when": [["tag", -543265271], ["not", "damage", 110504002, 110504102], ["value", "DamageValue", ">=", 1], ["not", "type", "Echo", 6]], "gives": [1105040013]}
+  "1105040015": {"cooldown": 1, "on": "damage", "when": [["tag", -543265271], ["not", "damage", 110504002, 110504102], ["value", "DamageValue", ">=", 1], ["not", "type", "Echo", 6]], "gives": [1105040013], "unnamed": true}
 }

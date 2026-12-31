@@ -1,7 +1,7 @@
 {
   "1302101064": {"cooldown": 1, "on": "any damage", "when": [["target", "tag", 1439868999]], "gives": [1302101065]},
-  "1302101065": {"cooldown": 0.5, "on": "hit", "when": [["not", "tag", -1532396309], ["damage", 1302060001], ["target", "tag", 1439868999]], "plays": [["bullet", 1302040101]], "does": [{"gives": [921302000051]}]},
-  "1302101066": {"when": [["never"]], "gives": [921302000051]},
-  "1302101068": {"cooldown": 1, "on": "damage", "when": [["target", "tag", 1439868999]], "gives": [1302101065]},
+  "1302101065": {"cooldown": 0.5, "on": "hit", "when": [["not", "tag", -1532396309], ["damage", 1302060001], ["target", "tag", 1439868999]], "plays": [["bullet", 1302040101]], "does": [{"gives": [921302000051]}], "unnamed": true},
+  "1302101066": {"when": [["never"]], "gives": [921302000051], "runBy": [1302101065]},
+  "1302101068": {"cooldown": 1, "on": "damage", "when": [["target", "tag", 1439868999]], "gives": [1302101065], "unnamed": true},
   "1302101090": {"cooldown": 0.5, "on": "tag", "about": [-1207177910], "plays": [["bullet", 1302101091]]}
 }

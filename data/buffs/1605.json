@@ -12,10 +12,10 @@
   "1604007001": {"stats": [["ResReduce", 10, "Havoc"]], "seconds": 20},
   "1604008000": {"stats": []},
   "1604009000": {"stats": []},
-  "1604912511": {"cuts": {"genres": [2], "share": 0.15}},
-  "1605912510": {"stats": [], "cooldown": 0.2, "works": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态"}]}], "on": "hit", "gives": [1604912511], "when": [["genre", "Basic"]]},
-  "1605912520": {"stats": [], "cooldown": 0.5, "on": "hit", "plays": [["bullet", 1605912511]], "when": [["any", ["damage", 1604003012], ["bullet", 1604003012]]]},
+  "1605912510": {"stats": [], "cooldown": 0.2, "works": [{"all": [{"tag": "角色.R2T1DarkNvzhuMd10011.技能标识.强化状态"}]}], "on": "hit", "gives": [1604912511], "when": [["genre", "Basic"]], "unnamed": true},
+  "1605912520": {"stats": [], "cooldown": 0.5, "on": "hit", "plays": [["bullet", 1605912511]], "when": [["any", ["damage", 1604003012], ["bullet", 1604003012]]], "unnamed": true},
   "2002100731": {"stats": [], "seconds": 0.5},
   "2002201820": {"stats": [], "ends": [{"all": [{"tag": "功能.功能制作.QTE.连携技能触发效果", "plays": [1605302]}]}], "runsOut": [2002201821], "cutShort": [2002201821]},
-  "2002201821": {"to": "aimed at", "plays": [["bullet", 1604009109]]}
+  "2002201821": {"to": "aimed at", "plays": [["bullet", 1604009109]]},
+  "1604912511": {"nothing": "another mode's"}
 }

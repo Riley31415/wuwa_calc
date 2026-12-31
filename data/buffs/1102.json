@@ -34,7 +34,6 @@
   "1102912034": {"stats": [], "seconds": 0.5, "clears": [{"tag": "系统.肉鸽.角色BD.散华.二段E", "buffs": [1102912033, 1102912092]}]},
   "1102912048": {"stats": [["CritDmg", 15]], "seconds": 10, "stacks": 3, "expiresBy": 1},
   "1102912054": {"stats": [["BonusAtk", 10]], "seconds": 10, "stacks": 6, "expiresBy": 1},
-  "1102912093": {"stats": [], "seconds": 0.5, "clears": [{"tag": "系统.肉鸽.角色BD.散华.二段E", "buffs": [1102912033, 1102912092]}]},
   "1102951001": {"stats": [], "on": "cast", "gives": [1102951002], "when": [["skill", 1102040]]},
   "1102951002": {"stats": [["DmgBonus", 20, "Skill"]], "seconds": 8, "needs": [{"all": [{"tag": "角色.R2T1SanhuaMd10011.状态标识.被动技能1", "buffs": [1102951001]}], "of": "giver"}]},
   "1102952001": {"stats": [], "on": "cast", "gives": [1102952002], "when": [["skill", 1102005]]},

@@ -36,7 +36,6 @@
   "damage 1403009012": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 5353, "type": "Basic", "element": "Aero", "scaling": "Atk", "damage": 1403009012}]},
   "bullet 1403030030": {"endSkill": 0, "hits": [{"hitFrame": 10, "commitFrame": 0, "mv": 5965, "energy": 100, "concerto": 150, "offtune": 3450, "type": "Skill", "element": "Aero", "scaling": "Atk", "damage": 1403030030}]},
   "damage 1403020010": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 20000, "offtune": 23000, "type": "Basic", "element": "Physical", "scaling": "Hp", "damage": 1403020010}]},
-  "damage 1403912500": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 150, "type": "Basic", "element": "Physical", "scaling": "Hp", "damage": 1403912500, "heals": true}]},
   "bullet 1403001010": {"endSkill": 0, "hits": [{"hitFrame": 1, "commitFrame": 0, "mv": 3181, "energy": 50, "concerto": 160, "offtune": 1840, "type": "Basic", "element": "Aero", "scaling": "Atk", "damage": 1403001010, "gives": {"once": [1403090004, 1403090005]}}]},
   "bullet 1403001011": {"endSkill": 0, "hits": [{"hitFrame": 1, "commitFrame": 0, "mv": 796, "type": "Basic", "element": "Aero", "scaling": "Atk", "damage": 1403001011}], "when": [["tag", 193016007]]},
   "bullet 1403001012": {"endSkill": 0, "hits": [{"hitFrame": 1, "commitFrame": 0, "mv": 796, "type": "Basic", "element": "Aero", "scaling": "Atk", "damage": 1403001012}], "when": [["tag", 193016007]]},

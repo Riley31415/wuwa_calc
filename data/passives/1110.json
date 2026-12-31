@@ -2,7 +2,7 @@
   "1110100404": {"on": "damage", "when": [["damage", 1110022002, 1110010002]], "gives": [1110100401]},
   "1110100600": {"on": "inflicts", "by": "team", "about": [10051000], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}]},
   "1110100602": {"on": "damage", "by": "team", "when": [["subtype", "SpectroFrazzle"]], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}]},
-  "1110100603": {"on": "refused", "by": "team", "about": [10051000], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}]},
+  "1110100603": {"on": "refused", "by": "team", "about": [10051000], "does": [{"to": "target", "gives": [1110100601]}, {"to": "attacker", "gives": [1110100901]}], "unnamed": true},
   "1110100610": {"on": "inflicts", "by": "team", "about": [10021000], "does": [{"to": "target", "gives": [1110100611]}, {"to": "attacker", "gives": [1110100901]}]},
   "1110100612": {"on": "damage", "by": "team", "when": [["subtype", "FusionBurst"]], "does": [{"to": "target", "gives": [1110100611]}, {"to": "attacker", "gives": [1110100901]}]},
   "1110100620": {"on": "inflicts", "by": "team", "about": [10011000], "does": [{"to": "target", "gives": [1110100621]}, {"to": "attacker", "gives": [1110100901]}]},
@@ -19,5 +19,5 @@
   "1110100744": {"on": "inflicts stacks", "about": [10011000, 10021000, 10031000, 10041000, 10051000, 10061000, 10035000], "when": [["value", "OldStack", ">", "NewStack"]], "gives": [1110100743]},
   "1110100800": {"on": "inflicts", "about": [10011000, 10021000, 10031000, 10041000, 10051000, 10061000], "gives": [1110100743]},
   "1110100801": {"on": "damage", "when": [["subtype", "AeroErosion", "ElectroFlare", "GlacioChafe", "FusionBurst", "SpectroFrazzle", 1006]], "gives": [1110100743]},
-  "1110100802": {"on": "refused", "about": [10051000], "to": "attacker", "gives": [1110100743]}
+  "1110100802": {"on": "refused", "about": [10051000], "to": "attacker", "gives": [1110100743], "unnamed": true}
 }

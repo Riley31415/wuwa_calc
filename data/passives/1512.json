@@ -7,6 +7,6 @@
   "1512360301": {"on": "cast", "when": [["skill", 15128001]], "gives": [1512360303]},
   "1512360302": {"cooldown": 12, "on": "fight begins", "gives": [1512360304]},
   "1512800101": {"on": "intro", "by": "team", "gives": [1512800104]},
-  "1512800104": {"on": "tag", "about": [-1384309247], "takes": [1512800106]},
-  "1512800105": {"on": "cast", "when": [["genre", "Intro"]], "gives": [1512800106]}
+  "1512800104": {"on": "tag", "about": [-1384309247], "takes": [1512800106], "unnamed": true},
+  "1512800105": {"on": "cast", "when": [["genre", "Intro"]], "gives": [1512800106], "unnamed": true}
 }
