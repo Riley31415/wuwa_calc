@@ -18,6 +18,9 @@ review all resonator's rotation
 check if we can import real time to the same engine
 use to search for fast rotations
 
+#
+check if we can disable features of teams to improve time
+
 # page optimizations
 Ship the catalog as a built file	about 85 ms on every page load; pages with all solves shipped skip the 705 KB engine download	+48 KB gzip; catalog and WASM must be versioned together
 Ship the precompute's plans to the page	first Mornye solve in WASM 181 ms to 75 ms	+2.2 kB gzip; touches precompute, web/kept/ and the page
