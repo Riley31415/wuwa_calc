@@ -136,6 +136,8 @@ pub struct Played {
     pub behind: bool,
     // The next press came out of it, before or as it ended.
     pub cut: bool,
+    // Has a change set for a frame of its own.
+    pub later: bool,
 }
 
 #[derive(Clone)]
@@ -646,6 +648,7 @@ impl Fight {
         }
     }
     // What an effect does as something befalls it, whatever runs meanwhile.
+    #[cold]
     pub(super) fn change_as(&mut self, on: usize, effect: E, changes: &'static [Change]) {
         let who = if on < self.members.len() { on } else { self.who };
         let running = (std::mem::replace(&mut self.who, who), std::mem::replace(&mut self.effect, effect));
@@ -749,12 +752,14 @@ impl Fight {
             self.pools[self.who].extend(effect, by, self.layer, &mut self.changed);
         }
     }
+    #[inline(never)]
     pub fn revoke_on(&mut self, on: usize, effect: E) {
         if self.lose(on, effect) && !effect.at_loss.is_empty() {
             self.change_as(on, effect, effect.at_loss);
         }
     }
     // Whether it was there to lose.
+    #[inline(always)]
     pub(super) fn lose(&mut self, on: usize, effect: E) -> bool {
         if self.seen(on, effect).is_none() || !self.may_change(on, effect) {
             return false;
@@ -826,13 +831,25 @@ impl Fight {
         }
     }
     fn change_by(&mut self, c: &'static Change) {
-        if c.at == 0 {
-            return self.make(c);
-        }
+        if c.at == 0 { self.make(c) } else { self.lay(c) }
+    }
+    #[cold]
+    fn lay(&mut self, c: &'static Change) {
+        self.rows[self.row].later = true;
         let timed = self.timed(self.cast_at + c.at, Due::Change(c, self.layer), self.who);
         self.insert(Timed { row: Some(self.row), ..timed });
     }
-    pub(super) fn make(&mut self, c: &Change) {
+    #[cold]
+    pub(super) fn make_laid(&mut self, c: &'static Change, layer: usize, by: Option<E>) {
+        if self.layers.is_out(layer) {
+            return;
+        }
+        (self.effect, self.layer) = (by.unwrap_or(&NOTHING), layer);
+        self.make(c);
+        self.layer = FIGHT;
+    }
+    #[inline(always)]
+    fn make(&mut self, c: &Change) {
         for &Stacks { effect, n, on } in c.takes {
             let on = self.holder(on);
             if n == 0 { self.revoke_on(on, effect) } else { self.remove_on(on, effect, n) }

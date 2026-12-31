@@ -4,7 +4,6 @@ use super::facts::Facts;
 use super::fight::*;
 use super::frames::Kind;
 use super::height::{Moving, STANDING, Stance};
-use super::layers::FIGHT;
 use super::picks::Walks;
 use super::resonator::STAMINA_TO_GLIDE;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, is_swap};
@@ -142,12 +141,7 @@ impl Fight {
         match (t.does, t.row) {
             (Due::Do(hook), _) => hook(self),
             (Due::Qte, _) => self.hand_over(true),
-            (Due::Change(_, layer), _) if self.layers.is_out(layer) => {}
-            (Due::Change(c, layer), _) => {
-                (self.effect, self.layer) = (t.by.unwrap_or(&NOTHING), layer);
-                self.make(c);
-                self.layer = FIGHT;
-            }
+            (Due::Change(c, layer), _) => self.make_laid(c, layer, t.by),
             (Due::Play(p, part), row) => {
                 self.active = t.who;
                 if let Some(row) = row {
@@ -302,9 +296,12 @@ impl Fight {
                 played.pending -= 1;
                 false
             }
-            Due::Change(..) => t.row != Some(row) || t.due - played.at <= cut,
             _ => true,
         });
+        if played.later {
+            let last = played.at + cut;
+            self.timed.retain(|t| !matches!(t.does, Due::Change(..)) || t.row != Some(row) || t.due <= last);
+        }
     }
 
     fn waits(&mut self, step: Step, p: P) -> bool {
@@ -415,6 +412,7 @@ impl Fight {
             triggered,
             behind: false,
             cut: false,
+            later: false,
         });
         let timed = |due, part| Timed { due, does: Due::Play(p, part), who, row: Some(row), shift: 0, by };
         if splits {
