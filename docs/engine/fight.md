@@ -357,6 +357,15 @@ and its row says which:
   stop freezes the game timer from its start for its whole length, what outlasts the animation
   included (banked: the presses after it play inside it), and a new time stop cuts off whatever of
   an earlier one is still to run. never subtract time stop by hand: `game_of()` and `real_of()` convert
+- the game timer is what the endgame's own timer shows (`CountDownTimer`: Tower, Whimpering Wastes, Endstate Matrix,
+  holograms). that one counts `Time.FlowTime`, set onto the server's every few seconds. it leaves out what
+  `TsAnimNotifyStateTimeStopRequest` holds (`timestop`) and pauses, and counts all else: an animation past the end of
+  its `timestop`, `motionStop` (`TsAnimNotifyStateAbsoluteTimeStop`: most Intros have only that), hitlag, a dodge's
+  slowing. so the game timer stands still by `timestop`, never by `motionStop`; the two of one cast often differ
+- it is no Windows clock: a frame's length comes from `QueryPerformanceCounter`. the server ends a run, not the
+  client. that Liberations make real runs last some tenths longer is not confirmed: the client alone counts at most a
+  frame or two of a stop, and what the real server counts is unknown (a recording of its time check around a
+  Liberation would settle it)
 - a duration is a window: granted on game frame 0 for 100 frames, a buff stands for 0-99 and is gone on 100 for every
   press, bullet, end and other clock landing there; only its own tick due on 100 still fires. `Duration::Frames(0)` is
   for good, `Duration::Time` one read from the data, `Duration::By` a length that depends on the stacks or the fight
