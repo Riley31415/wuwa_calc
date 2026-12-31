@@ -43,6 +43,9 @@ stretches are `Vec<Word>`s joined with `.concat()`
 - a team led by the only member with a `.previsit()` is refused: nobody ahead of them hands over to it
 - `X.wait_for(...)`: # waiting for something
 - `.every_other()` plays a press every other time its step is reached
+- a press that commits its last hit long before it lets the next one out has an idle tail. a `DODGE` behind it cuts that: a plain dodge
+  outranks most Skills and Basics, and hands over at its own window (Xiangli Yao's Law of Reigns into Impale). it gains nothing where the
+  next press waits on its cooldown anyway
 
 # waiting for something
 `X.wait_for(...)` has the player see something before they press X, where the game would let them press it sooner:
