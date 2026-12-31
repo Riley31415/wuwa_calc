@@ -55,7 +55,10 @@ rules are `CLAUDE.md`'s. A script's commands are at its top, and `--help` prints
   <team> [name] [state]` has both sides' casts of it beside each other
 - `keep`, or `diff --keep`, makes the tree just measured the before of the next change: `base` is only for the first.
   `diff --to <file>` saves what it says
-- a measure (`base`, `diff`, a build, the tests) is run under the budget (# scratch and load), in the foreground with a long timeout, never polled with `sleep`
+- a measure (`base`, `diff`, a build, the tests) is run under the budget (# scratch and load), in the foreground with a
+  long timeout. a job that outlasts the tool's limit runs in the background, writes a last line of its own when it ends
+  (`echo DONE $?`), and is waited on by a loop that ends at that line, alone in its message: never a fixed `sleep`,
+  which waits on after the job is done, and holds back the answers of the calls sent with it
 - a side is about 90 s of CPU, with `--states all` about 215 s. `clean` when done: the copy, its build and both sets of
   answers are outside the repo, and are scratch
 - one fight: `cargo run --profile quick -- trace builds.txt` (`docs/engine/overview.md` # commands)
