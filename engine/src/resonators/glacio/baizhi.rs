@@ -283,11 +283,7 @@ pub static BAIZHI: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::Er, Sub::Liberation, Sub::AtkPct, Sub::Basic, Sub::Heavy])
     },
     rotations: |_| {
-        vec![rotation![
-            SWAP_IN,
-            BA_SWAP_IN_1103802,
-            SWAP_IN,
-            BA_SWAP_IN,
+        let visit = rotation![
             BA1,
             BA2,
             MOMENTARY_UNION,
@@ -301,16 +297,11 @@ pub static BAIZHI: Loadout = Loadout {
             SPACETREK_EXPLORER,
             FORMRENDER,
             REJUVENATING_FLOW,
-            OVERFLOWING_FROST,
-            BA1,
-            BA2,
-            MOMENTARY_UNION,
-            BA1,
-            BA2,
-            BA3,
-            EMERGENCY_PLAN,
-            REJUVENATING_FLOW,
-        ]]
+        ];
+        let looped =
+            rotation![OVERFLOWING_FROST, BA1, BA2, MOMENTARY_UNION, BA1, BA2, BA3, EMERGENCY_PLAN, REJUVENATING_FLOW,];
+        let in_mid_air = rotation![SWAP_IN, BA_SWAP_IN_1103802];
+        vec![[in_mid_air, visit.clone(), rotation![SWAP_IN, BA_SWAP_IN], visit, looped].concat()]
     },
     ..LOADOUT
 };
