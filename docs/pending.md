@@ -105,8 +105,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
   is on the other montage (k5 i)
-- where a move to the target leaves her in height, for Lucielle's Wave Chasers (k2, ends left): it goes to the middle of the target
-  (`TsAnimNotifyStatePositionBranchTarget`), whose base capsule is in no file of the client
+- where a move to the target leaves her in height, for Lucielle's Wave Chasers (k2, ends left): the height it goes to is known
+  (`docs/kits.md` # assumed), but the data export follows only the moves that always correct it (`永远修正Z轴`), which hers don't
 - some inherents have no row of their own: nothing says which `born` row is theirs, by name or by the tag it grants
 - a sequence or inherent whose tag only a damage row's variables ask for is a name in the files and no effect
 - a bullet an ability shoots past what the export runs has its hits and what it asks (`bullet <id>`), not when it is launched (Yinlin's third)

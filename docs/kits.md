@@ -81,6 +81,7 @@ taken as given about the fight or the player:
 
 | kit | value |
 |---|---|
+| every kit | what flies to the target's height (`TsAnimNotifyStatePositionBranchTarget`, its `rise` and `fall` in `actions/`) goes to the Matrix Mimic's lock-on socket: `HitCase`, the one part its `DA_PartHitEffect` lists, taken as it is halfway through its idle (`Stand2`), which moves it some 10 cm either way. the data export's `PullHeight`, with its arithmetic in `docs/game/framecount.md` # the target. another enemy has a socket and an idle of its own |
 | Danjin | S5's bonus below 60% HP is always on |
 | Encore | always above 70% HP |
 | Sanhua | S3's 35% against a target below 70% HP is taken as 24.5% throughout, 70% of a fight |
