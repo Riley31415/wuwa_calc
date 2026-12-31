@@ -56,6 +56,10 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
 is only reached where those above it are not met, and does not repeat that.
 
+`["above", cm]` is measured from the middle of her body, so her feet are half her capsule lower. How high each play has her on each
+frame is no part of `data/`: the frame exporter dumps it with `frames.exe live all --heights <folder>`, and `tools/heights.py` holds
+the heights the kits state against it.
+
 What is the same in every fight is answered on the way and leaves no trace: `Settled` in calcdata's `inputs/Reading.cs`
 and `OtherMode` in its `shared/Rows.cs`, each with its reason.
 A tag is only dropped by `Settled` where nothing of the resonator's gives it. Two tags that only different main skills give are never

@@ -22,7 +22,14 @@ pieces!(1308);
 const LUCY: u32 = 1511;
 const FULL_HOT_HAND: f64 = 120.0;
 const REBECCA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Kind::None)], ..ACTION };
-presses!(1308, tag(-997735775): own, tag(874212399): own, tag(1512625754): never, ..REBECCA_ACTION);
+presses!(
+    1308,
+    above(600): never,
+    tag(-997735775): own,
+    tag(874212399): own,
+    tag(1512625754): never,
+    ..REBECCA_ACTION
+);
 
 static HUNTRESS: Effect = Effect {
     name: "Rebecca: Huntress",
@@ -207,15 +214,7 @@ static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
     effect: Effect { at_cast: DRAWS, on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..presses::HEY_LEADHEAD_COME_N_GET_ME
 };
-static COMIN_IN_HOT_HUNTRESS: Action = Action {
-    name: named("Comin' in Hot!: Huntress"),
-    plays: &[play(M1308, "1308412 AM_Dash_B_S_qte")],
-    after: &[&COME_N_GET_ME, &HEY_LEADHEAD_COME_N_GET_ME],
-    cast_position: Midair,
-    input_priority: 1,
-    holds: &[&HUNTRESS],
-    ..REBECCA_ACTION
-};
+static COMIN_IN_HOT_HUNTRESS: Action = Action { name: named("Comin' in Hot!: Huntress"), ..presses::BA };
 
 static STREET_SMARTS: Effect = Effect {
     name: "Rebecca S1: Street Smarts",

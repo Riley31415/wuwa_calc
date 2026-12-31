@@ -211,7 +211,10 @@ fn made(p: P, all: &[P]) -> Value {
     out
 }
 fn played(p: P) -> Value {
-    json!({ "name": p.name, "plays": p.action.plays.iter().map(|m| m.key).collect::<Value>() })
+    let plays = p.action.plays;
+    // Which of its frames each begins on: none of one another body plays.
+    let begins = plays.iter().map(|m| (!m.is_apart()).then(|| m.begins())).collect::<Value>();
+    json!({ "name": p.name, "plays": plays.iter().map(|m| m.key).collect::<Value>(), "begins": begins })
 }
 // What lets an input give this press, and its place among those of that input.
 fn asked(p: P, r: &Resonator, all: &[P]) -> Value {

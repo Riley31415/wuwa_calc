@@ -21,6 +21,7 @@ use crate::weapons::standard::CADENZA;
 const LUCIELLE_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 presses!(
     1513,
+    above(1000): never,
     tag(-481286397): never,
     tag(1108568622): never,
     tag(1618915889): own,

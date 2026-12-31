@@ -85,6 +85,8 @@ ranks those that have not.
   bar, `count(<tag>): Need::Least(Forte2, 1.0)`, where one of the tag is so much of it
 - `forte2: Forte1`: the bar the data calls Forte 2 is what the kit keeps in Forte 1
 - a state nothing here can bring about is a join as well: `aiming: never`, or `tag(..): never` for a Sequence whose hits the kit writes
+- how high she must be, `above(1000): never`, holds only while no rotation takes her there: `python tools/heights.py` walks the best
+  builds and says which stated height a rotation breaks, or comes near. run it after a change of a rotation that climbs
 - each way a press comes in has a handle of its own (`docs/engine/data.md` # presses). a rotation names the first of a button's, and the fight takes the way
   that is valid there (`ways`): on the ground or in the air, behind what comes before, in the state or sequence she is in. a way by its own
   handle is that one alone

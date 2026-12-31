@@ -13,6 +13,7 @@ use crate::weapons::standard::DISCORD;
 
 presses!(
     1209,
+    above(355): always,
     tag(262865373): never,
     tag(-1476752271): never,
     tag(-1273752856): Need::Least(Forte1, 10000.0),
