@@ -831,7 +831,14 @@ main > footer {
   align-self: stretch;
 }
 .disclaimer { grid-column: 2; margin: 0; text-align: center; white-space: pre-line; }
-.kofi { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 8px; }
+.kofi { grid-column: 3; justify-self: end; }
+/* over the widget's own styles, most of them `!important` */
+.kofi .btn-container { display: block !important; min-width: 0; }
+.kofi a.kofi-button { display: block !important; min-width: 0; padding: 0 9px !important; border-radius: 6px;
+  font-size: 12px !important; line-height: 26px !important; }
+.kofi span.kofitext { line-height: 26px !important; }
+.kofi .kofitext img.kofiimg { width: 18px !important; height: 12px !important; margin-bottom: 2px !important;
+  animation: none; }
 @media (max-width: 960px) {
   main > footer { grid-template-columns: 1fr; }
   .disclaimer, .kofi { grid-column: 1; }
