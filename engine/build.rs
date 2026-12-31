@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{LazyLock, Mutex};
-use std::{collections::HashSet, env, fmt::Write, fs};
+use std::{collections::HashSet, env, fmt::Write, fs, thread};
 
 use fields::Fields;
 use kit::Kit;
@@ -475,6 +475,36 @@ fn sources() {
     println!("cargo:rustc-env=FEATURES={}", features.join(","));
 }
 
+// A kit as it is read, and the pieces that it leaves to the data.
+fn read(text: &str) -> Kit {
+    let mut kit = Kit::read(text);
+    if let Some(of) = &kit.pieces_of {
+        let mut left = pieces::rows(&data(format!("nodes/{of}.json")), &data(format!("buffs/{of}.json")));
+        left.retain(|(name, _)| !kit.has(name));
+        kit.pieces = left;
+    }
+    kit
+}
+// What takes long to make of a kit and needs no other kit.
+#[derive(Default)]
+struct Pressed {
+    actions: Vec<String>,
+    named: Vec<String>,
+    there: Vec<There>,
+    buttons: String,
+}
+fn pressed(id: &str, text: &str, resonators: &Value) -> Pressed {
+    let kit = read(text);
+    let mut of = Pressed { actions: kit.declared("Action").cloned().collect(), ..Default::default() };
+    if let Some(from) = &kit.made_of {
+        let (statics, others) = made(from, &kit, &resonators[from]["forte"], &mut of.there);
+        of.actions.extend(statics);
+        of.named = [others, vec![from.clone()]].concat();
+    }
+    of.buttons = tables_of(kit.made_of.as_deref().unwrap_or(id), &kit, resonators, &of.actions);
+    of
+}
+
 // `resonator!`, an arm a kit: its presses as they are declared and then those of the data, its inherents and sequences by
 // their names.
 fn kits() {
@@ -483,38 +513,35 @@ fn kits() {
     let mut files = files_in(Path::new("src/resonators"));
     files.sort();
     let resonators = data("resonators.json");
-    for file in files {
-        let text = fs::read_to_string(&file).unwrap();
-        let Some((id, _)) = text.split_once("resonator!(").and_then(|(_, of)| of.split_once(',')) else { continue };
-        let mut kit = Kit::read(&text);
-        if let Some(of) = &kit.pieces_of {
-            let mut left = pieces::rows(&data(format!("nodes/{of}.json")), &data(format!("buffs/{of}.json")));
-            left.retain(|(name, _)| !kit.has(name));
-            NAMED.lock().unwrap().extend(left.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
-            kit.pieces = left;
-        }
-        let of = |kind: &str, named: fn(&str) -> bool| -> Vec<String> {
-            kit.declared(kind).filter(|name| named(name)).cloned().collect()
-        };
-        let mut actions = of("Action", |_| true);
-        let mut named = Vec::new();
-        let mut there = Vec::new();
-        if let Some(of) = &kit.made_of {
-            let (statics, others) = made(of, &kit, &resonators[of]["forte"], &mut there);
-            actions.extend(statics);
-            named = [others, vec![of.clone()]].concat();
-        }
+    let texts = files.iter().filter_map(|file| {
+        let text = fs::read_to_string(file).unwrap();
+        let id = text.split_once("resonator!(")?.1.split_once(',')?.0.to_string();
+        Some((file, id, text))
+    });
+    let texts: Vec<_> = texts.collect();
+    let all: Vec<Pressed> = thread::scope(|on| {
+        let one = |(_, id, text): &'_ (&PathBuf, String, String)| pressed(id, text, &resonators);
+        let each: Vec<_> = texts.iter().map(|of| on.spawn(move || one(of))).collect();
+        each.into_iter().map(|one| one.join().expect("a kit's presses")).collect()
+    });
+    // One by one: a piece that sleeps goes by the rows that the kits before it have named.
+    for ((file, id, text), Pressed { actions, mut named, mut there, buttons }) in texts.iter().zip(all) {
+        let kit = read(text);
+        NAMED.lock().unwrap().extend(kit.pieces.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
         let by_play = kit.plays().into_iter().filter_map(|(key, name)| {
             Some(There { skill: key.split(' ').next()?.parse().ok()?, name: name.to_string(), plays: vec![key] })
         });
         there.extend(by_play);
         let apart = kit.plays_apart().into_iter();
         there.extend(apart.map(|(key, name)| There { skill: 0, name: name.to_string(), plays: vec![key] }));
-        let mut inherents = of("Effect", |name| matches!(name, "INHERENT_1" | "INHERENT_2"));
-        let mut sequences = of("Effect", |name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
+        let of = |named: fn(&str) -> bool| -> Vec<String> {
+            kit.declared("Effect").filter(|name| named(name)).cloned().collect()
+        };
+        let mut inherents = of(|name| matches!(name, "INHERENT_1" | "INHERENT_2"));
+        let mut sequences = of(|name| matches!(name, "S1" | "S2" | "S3" | "S4" | "S5" | "S6"));
         let title = text.split_once("resonator!(").unwrap().1.split('"').nth(1).unwrap();
         if let Some(of) = &kit.pieces_of {
-            let (statics, others) = pieces(of, title, &kit, &there, Some(&text));
+            let (statics, others) = pieces(of, title, &kit, &there, Some(text));
             let is_sequence = |name: &String| name.len() == 2;
             sequences.extend(statics.iter().filter(|name| is_sequence(name)).cloned());
             inherents.extend(statics.into_iter().filter(|name| !is_sequence(name) && name.len() == "INHERENT_1".len()));
@@ -527,7 +554,6 @@ fn kits() {
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
         let refs = |of: &[String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
         let (pieces, presses) = (refs(&sequences), refs(&actions));
-        let buttons = tables_of(kit.made_of.as_deref().unwrap_or(id), &kit, &resonators, &actions);
         writeln!(
             arms,
             "({id}, $name:literal) => {{ {{ use $crate::engine::buttons::*; static BUTTONS: Buttons = {buttons}; Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \

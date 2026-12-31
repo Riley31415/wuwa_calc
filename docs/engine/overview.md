@@ -96,6 +96,15 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 - the profiles are in `Cargo.toml`: `release` is one codegen unit and what the site's WASM is built with, `quick`
   compiles in a fraction of the time and is what the dev server builds, `solve` runs as fast as `release` and builds
   again quickly
+- what a rebuild waits for: `cargo build --profile solve --timings` after an edit, which writes a page with the build script's
+  run and each crate's compile under `target/cargo-timings/`
+  - `build.rs` runs at each change of `src/` or `data/`. unoptimized and on one thread it took as long as the crate, so `dev`,
+    `quick` and `solve` optimize it, and it makes each kit's presses on a thread of its own. pieces stay one by one: whether one
+    sleeps goes by the rows of the kits before it
+  - tests unwind on a panic and link the program too, so a profile that aborts compiles the library twice for them. `quick`
+    and `solve` unwind
+  - most of the rest in `solve` is thin LTO: one unit's change optimizes others again. `lto = "off"` spares that and makes
+    the solver more than half again as slow
 - the features are in `Cargo.toml` too: the game's rules, the Tune Break plans (`docs/engine/rules.md` # switching one)
   and `shadow`. a command builds those in `default` unless told otherwise
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks

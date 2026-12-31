@@ -48,11 +48,12 @@ lto = "off"
 codegen-units = 1
 panic = "abort"
 
-# Builds in a fraction of the time, for working on a kit.
+# Builds in a fraction of the time, for working on a kit. Its tests and its program share one build, as those of `solve`.
 [profile.quick]
 inherits = "release"
 opt-level = 1
 codegen-units = 16
+panic = "unwind"
 incremental = true
 
 # For the precompute: as fast as a release, and quick to build again. Its tests and its solves share one build, which
@@ -63,3 +64,13 @@ lto = false
 codegen-units = 16
 panic = "unwind"
 incremental = true
+
+# `build.rs` runs again at each change of `src/` or `data/`: unoptimized it takes far longer than the crate.
+[profile.dev.build-override]
+opt-level = 1
+
+[profile.quick.build-override]
+opt-level = 1
+
+[profile.solve.build-override]
+opt-level = 1
