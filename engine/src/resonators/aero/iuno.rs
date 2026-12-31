@@ -205,24 +205,12 @@ static S1_REGEN: Effect = Effect {
     rows: rows(&[buff(1410010314)]),
     duration: Duration::By(|f, _| f.left(f.team(), &FULL_MOON_DOMAIN)),
     tick: Some(Tick { fire: Fire::Now(|f| f.gain(&[(Energy, 100.0)])), ..B1410.ticks(1410010314) }),
-    lost_on_swap: true,
     ..BUFF
 };
 static S1: Effect = Effect {
     name: "Iuno S1: Wax or Wane, All Gild the Bough",
     rows: rows(&[buff(1410010311), buff(1410010313)]),
-    at_cast: &[
-        Change {
-            when: Trigger::All(&[
-                Trigger::Team(&FULL_MOON_DOMAIN),
-                Trigger::Not(&Trigger::Held(&S1_REGEN)),
-                Trigger::If(|f| !f.triggered),
-            ]),
-            gives: &[own(&S1_REGEN)],
-            ..CHANGE
-        },
-        Change { when: FULLNESS, gives: &[own(&S1_REGEN)], ..CHANGE },
-    ],
+    at_cast: &[Change { when: FULLNESS, gives: &[own(&S1_REGEN)], ..CHANGE }],
     when: Trigger::Held(&LUNAR_CYCLE),
     sleeps: SLEEPLESS,
     ..B1410.buff(1410010311).worn()
