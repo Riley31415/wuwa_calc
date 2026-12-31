@@ -152,7 +152,7 @@ body {
 :is(body:not(.nobanners) .bannertoggle, :root:not(.light) .themetoggle, body:not(.peebs) .peebtoggle) .knob {
   transform: translateX(33px);
 }
-:is(.pagetoggle, .menubutton, .bannertoggle, .themetoggle) svg {
+:is(.pagetoggle, .bannertoggle, .themetoggle) svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -260,14 +260,16 @@ body:has(> .topnav) { --navh: 76px; }
 .menubutton {
   width: 44px;
   display: grid;
-  place-items: center;
+  place-content: center;
+  gap: 3px;
   padding: 0;
   color: var(--text-dim);
   cursor: pointer;
-  transition: border-color .12s, color .12s;
+  transition: none;
 }
-.menubutton:hover { color: var(--brand); }
-.menubutton svg { stroke: currentColor; }
+.menubutton:hover { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 65%, var(--surface)); }
+/* boxes, as the browser puts those on whole pixels at any zoom and an svg's lines not */
+.menubutton i { width: 14px; height: 2px; background: currentColor; }
 @media (max-width: 900px) {
   .pagetoggle:has(> a:nth-of-type(5)) a { padding: 0 8px; }
   .pagetoggle:has(> a:nth-of-type(5)) svg + span { display: none; }
