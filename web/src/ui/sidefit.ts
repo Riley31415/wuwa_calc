@@ -1,4 +1,5 @@
 import { rect } from "./dom.js";
+import { placeKofi } from "./footer.js";
 
 const app = document.getElementById("app")!;
 
@@ -52,6 +53,7 @@ export function fitSide(): void {
     side.style.width = `${Math.min(room, wide)}px`;
     side.style.marginInline = wide < room ? "auto" : "0";
   }
+  placeKofi(app);
   side.style.maxHeight = stacked ? "" : `calc(${main.clientHeight}px - var(--navh, 0px))`;
   // Floored: rounded up, rows show through a subpixel gap under the heading
   const label = app.querySelector<HTMLElement>(".tcbody > .summary-label");

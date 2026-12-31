@@ -832,6 +832,7 @@ main > footer {
 }
 .disclaimer { grid-column: 2; margin: 0; text-align: center; white-space: pre-line; }
 .kofi { grid-column: 3; justify-self: end; }
+.tcopt > .kofi { width: max-content; margin: 8px 0 0 auto; }
 /* over the widget's own styles, most of them `!important` */
 .kofi .btn-container { display: block !important; min-width: 0; }
 .kofi a.kofi-button { display: block !important; min-width: 0; padding: 0 9px !important; border-radius: 6px;
@@ -839,7 +840,7 @@ main > footer {
 .kofi span.kofitext { line-height: 26px !important; }
 .kofi .kofitext img.kofiimg { width: 18px !important; height: 12px !important; margin-bottom: 2px !important;
   animation: none; }
-@media (max-width: 960px) {
+@media (max-width: 640px) {
   main > footer { grid-template-columns: 1fr; }
   .disclaimer, .kofi { grid-column: 1; }
 }
