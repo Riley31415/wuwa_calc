@@ -125,13 +125,15 @@ pub static XIANGLI_YAO: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Liberation, Sub::FlatAtk, Sub::Skill, Sub::Basic])
     },
     rotations: |_| {
-        let opens = rotation![PRINCIPLE, COGITATION_MODEL, DIVERGENCE, REVAMP_WITH_INTUITION, LAW_OF_REIGNS];
+        let opens = rotation![PRINCIPLE, COGITATION_MODEL, DIVERGENCE, REVAMP_WITH_INTUITION];
         let string = rotation![IMPALE1, IMPALE2, IMPALE3];
-        let closes = rotation![DIVERGENCE, REVAMP_WITH_INTUITION, LAW_OF_REIGNS, NM_MEPHIS.insta(), CHAIN_RULE];
-        let (law, dodge) = (rotation![LAW_OF_REIGNS], rotation![DODGE]);
+        let (law, dodge, impale) = (rotation![LAW_OF_REIGNS], rotation![DODGE], rotation![IMPALE1]);
+        let last = rotation![DIVERGENCE, REVAMP_WITH_INTUITION, LAW_OF_REIGNS];
+        let basics = rotation![DODGE, BA1, BA2];
+        let ends = rotation![NM_MEPHIS.insta(), CHAIN_RULE];
         vec![
-            [&opens[..], &string, &law, &closes].concat(),
-            [&opens[..], &dodge, &string, &dodge, &rotation![IMPALE1], &law, &dodge, &closes].concat(),
+            [&opens[..], &law, &dodge, &string, &dodge, &impale, &law, &dodge, &last, &basics, &ends].concat(),
+            [&opens[..], &law, &dodge, &string, &dodge, &impale, &law, &dodge, &last, &ends].concat(),
         ]
     },
     ..LOADOUT
