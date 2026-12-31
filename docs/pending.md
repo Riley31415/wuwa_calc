@@ -118,10 +118,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 
 ## The exporter's (the export tools)
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
-  has no word for, and of `actions/` `launches`, `touched`, `heals` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
+  has no word for, and of `actions/` `launches`, `touched`, `heals`, `mvPer` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
 - the tags that forbid a genre of skills are in `blocks.casts` of `actions/` where a play holds them. where a buff does, the kit has to say it:
   `calcdata actions --gaps` lists those buffs
+- what starts a skill without a button is in the data (`hands`, `castBy` and `casts` of `actions/`, `Swap in` of `inputs/`), and the generator makes presses of a part of it:
+  no `castBy` but an Intro's, none of a `hands` with `after`, `check` or `through` in its `on`. `calcdata inputs --gaps` lists the skills that nothing read starts
+- `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence, Chisa
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried

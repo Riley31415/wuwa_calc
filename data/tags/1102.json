@@ -1,5 +1,6 @@
 {
   "-2081066232": {"name": "角色.R2T1SanhuaMd10011.状态标识.蓄力状态中", "buffs": [1102012010, 1102012020, 1102012021, 1102012030], "added": {"1102012": [[0, 44], [0, null]]}, "acts": [{"ability": "GA_PassiveBuffEffect", "skills": [1102052], "born": true, "on": ["tag", 1659230325], "gives": 1102012022}, {"ability": "GA_PassiveBuffEffect", "skills": [1102052], "born": true, "on": ["tag", 1605467167], "gives": 1102012030}]},
+  "-2074580337": {"name": "系统.标识.角色标识.赞妮", "elsewhere": [96030001002]},
   "-1503953470": {"name": "行为状态.动作状态.受击", "code": ["CharacterSlideComponent"], "fight": false},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007]},
   "-1215173599": {"name": "角色.R2T1LucyMd10011.专属识别", "elsewhere": [1511201000, 1511902000]},

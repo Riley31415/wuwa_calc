@@ -1,4 +1,5 @@
 {
+  "-2074580337": {"name": "系统.标识.角色标识.赞妮", "elsewhere": [96030001002]},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007]},
   "-1215173599": {"name": "角色.R2T1LucyMd10011.专属识别", "elsewhere": [1511201000, 1511902000]},
   "-1167409290": {"name": "功能.功能制作.瞄准模式.射击通知", "abilities": {"GA_Maxiaofang_AimMode": [120211]}, "acts": [{"ability": "GA_Maxiaofang_AimMode", "skills": [120211], "on": ["end", null], "takes": ["tag", -1167409290], "when": [["unread", "too many ways"]]}, {"ability": "GA_Maxiaofang_AimMode", "skills": [120211], "on": ["event", 822250815], "gives": ["tag", -1167409290], "when": [["unread", "too many ways"]]}, {"ability": "GA_Maxiaofang_AimMode", "skills": [120211], "on": ["event", 822250815], "takes": ["tag", -1167409290], "after": 0.3, "when": [["unread", "too many ways"]]}]},

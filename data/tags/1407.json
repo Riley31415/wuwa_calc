@@ -28,6 +28,7 @@
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
   "24802177": {"name": "角色.Common.技能通用标识.闪避.前闪", "skills": [100001]},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
+  "60970920": {"name": "角色.R2T1XiakongMd10011.逻辑.打断继承"},
   "100713917": {"name": "角色.R2T1XiakongMd10011.技能.强化重击", "plays": {"1407111 AM_Skill03": [[0, 66]], "1407112 AM_Skill04": [[0, 66]]}},
   "251393600": {"name": "角色.Common.技能通用标识.闪避.极限闪避后闪", "skills": [100005, 100007]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},

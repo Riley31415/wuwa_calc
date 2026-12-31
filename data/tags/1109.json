@@ -2,6 +2,7 @@
   "-1791250236": {"name": "角色.Common.处决.处决中"},
   "-1758979692": {"name": "角色.R2T1LuoselaMd10011.事件.蓄力中.蓄力1", "blueprints": ["BP_Input_Luosela"], "acts": [{"ability": "BP_Input_Luosela", "on": ["press", "攻击按下"], "gives": ["tag", -1758979692], "when": [["ground"], ["tag", 293749884], ["not", "tag", -1221493771], ["tag", -1026414170], ["not", "tag", -1758979692]]}, {"ability": "BP_Input_Luosela", "on": ["press", "攻击长按"], "gives": ["tag", -1758979692], "when": [["ground"], ["tag", 293749884], ["not", "tag", -1221493771], ["tag", -1026414170], ["not", "tag", -1758979692]]}, {"ability": "GA_Luosela_Sp_A03", "skills": [1109103], "on": ["end", null], "takes": ["tag", -1758979692]}, {"ability": "GA_Luosela_Sp_A03", "skills": [1109103], "on": ["montage", "over"], "takes": ["tag", -1758979692], "when": [["unread", "too many ways"]]}]},
   "-1744196662": {"name": "角色.R2T1LuoselaMd10011.技能ID.QTE入场技能", "skills": [1109601]},
+  "-1558393656": {"name": "角色.R2T1LuoselaMd10011.洛瑟菈", "buffs": [1109101005], "born": [1109101005]},
   "-1503953470": {"name": "行为状态.动作状态.受击", "code": ["CharacterSlideComponent"], "fight": false},
   "-1384309247": {"name": "行为状态.逻辑状态.前台", "code": ["RoleTeamComponent"]},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007]},

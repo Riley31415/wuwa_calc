@@ -88,11 +88,13 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
 | a hit's `bullet` | the bullet that lands it, only where a condition of `buffs/` or `passives/` goes by it: another bullet deals the same `damage` row and is not asked for |
 | a hit's `heals` | the row is a cure |
+| a hit's `mvPer` | what its rate grows by for each point of an attribute of the attacker's: `[attribute, share]`, the share in `mv`'s unit at the same level, the attribute `forteN` or by the game's own name (Phrolova's Aftersound, Zani's Blaze). `["unread", ..]`: a formula not read |
 
 **What casts a skill without a press** is `castBy` on its plays: a list, one entry for each trigger, with `on` (`intro`, `outro`, `tune break`,
-`perfect dodge`, `tag`, `untag`, `event`, `inflicts`), `about` and `when` as a passive has them. So of a resonator's Intros the
+`perfect dodge`, `tag`, `untag`, `event`, `inflicts`, `passive` with its id, `button` with its input), `about` and `when` as a passive has them. So of a resonator's Intros the
 one whose `when` holds is the one the game casts: `incoming` is she, `["value", "QteType", ..]` is 1 where the two are of one system and the swap spends no Concerto (`RoleQteComponent.GetRoleQteType`), else 0.
-`through` is the skill that has the trigger and does nothing but cast this one. It is from the skill's `SkillTriggers` and, for the older
+`through` is the skill that has the trigger, or the button, and does nothing but go on to this one, `waits` what it waits for first (each as in `on` of `hands`)
+and `after` for how many seconds. It is from the skill's `SkillTriggers` and, for the older
 kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself, whatever is asked.
 
 **What a play goes on to by itself** is `hands`, from the code of its ability: a list of `skill`, `on`, `when` (as elsewhere) and `after`, seconds waited from there.
@@ -108,9 +110,11 @@ kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skil
 | `["ability ends"]` | however it ends, played out or cut |
 | `["tag", id]`, `["untag", id]`, `["event", id]` | as the tag comes or goes, or something else sends the event: a hit, another skill, a buff |
 | `["bar", ..]` | as a bar changes |
+| `["check", how, from, to]` | as a timed check of those frames is `passed`, `failed`, has `ran out` or is `called off` |
+| `["through", how]` | as `through` itself ends, is cut, plays or its ability ends |
 
-In its `when`, `["down", "Basic"]` is a button held then and `["before", ..]` an event that has not come yet. `through` is a skill between the two that only
-waits. A play that begins one skill in several ways has an entry for each. The frames of the skill begun count from its own start, but where it has `starts`
+In its `when`, `["down", "Basic"]` is a button held then and `["before", ..]` an event that has not come yet. `through` is a skill between the two that plays
+nothing itself. A play that begins one skill in several ways has an entry for each. The frames of the skill begun count from its own start, but where it has `starts`
 without another play before it: then from the press of the one that begins it.
 
 **Hits outside a montage** have `endSkill` 0, no cast or input, and are committed on frame 0. `<skill id>`, a skill
