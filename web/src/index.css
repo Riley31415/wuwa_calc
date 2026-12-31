@@ -825,11 +825,12 @@ main::after {
   font-size: 10px;
   line-height: 1.4;
   color: var(--text-dim);
-  text-align: right;
+  text-align: center;
   position: sticky;
   left: 0;
   align-self: stretch;
 }
+main:empty::after { display: none; }
 .teampage main, .tierpage main, .resonatorspage main { --endroom: 26px; }
 
 .tcfilters {
