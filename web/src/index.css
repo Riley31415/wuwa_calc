@@ -136,9 +136,6 @@ body {
   cursor: pointer;
 }
 :is(.menubutton, .peebtoggle, .bannertoggle, .themetoggle):hover { border-color: color-mix(in srgb, var(--brand) 65%, transparent); }
-.peebs .peebtoggle:hover, .nobanners .bannertoggle:hover, .light .themetoggle:hover {
-  border-color: color-mix(in srgb, var(--link) 65%, transparent);
-}
 :is(.bannertoggle, .themetoggle, .peebtoggle) .knob {
   position: absolute;
   top: 3px;
