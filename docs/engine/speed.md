@@ -62,29 +62,36 @@ then compare byte for byte what the two write (the commands: `docs/engine/overvi
   can't
 
 # counted
-A difference of 1 or 2% that a race can't place is found by counting instructions, which come out the same to 0.001% each time: `python
+A difference of 1 or 2% that a race can't place is found by counting instructions, which come out the same each time: `python
 tools/count.py base` before the change, `diff` after it. its top says how it is run and what it needs. it solves a slice of the
-teams in four states under `valgrind --tool=cachegrind` in WSL, and holds the two sides against each other by source line.
+teams in four states under DynamoRIO, built as the precompute builds, and holds the two sides against each other by source line.
 `--requests <file>` counts what a page asks in their place: the slice compares nothing, so what a comparison spends beside its
 fights hardly shows in it.
 - it counts work, not time: what a memory access or a real mispredicted branch costs is still the race's to say
 - by function it misleads, as another build inlines other functions. by line it holds
-- a copy of a `Row` counts for more than it takes: musl copies by `rep movsq`, an instruction each 8 bytes to valgrind
+- an allocation counts for less than it takes: the count has an allocator of a few instructions, where Windows' own heap was 7%
+  of all instructions on four teams. so a change that saves allocations still wants a race
+- what made two counts of one program differ, and what holds it still now: the seed of std's hash maps (`client.rs` of
+  `tools/count/` answers for the system), the heap's own work and where it puts things (the allocator of `driver.rs`), where
+  the stack starts (`driver.rs` begins at a page's edge) and where the program is loaded (linked at one address)
+- until December 2026 it counted under `valgrind --tool=cachegrind` in WSL, a musl build. **a figure of one counter is not to be
+  compared with one of the other**: 624852b -> 90d2f8e is -12.3% now and was -9.24%, as a call takes more instructions in the
+  Windows build and that change took calls out. 18f20fe -> 331c8aa is -8.27% and was -8.29%. old figures are marked with the
+  counter that gave them, not converted
 - a tree against itself is 0.0M apart, whatever each target folder was built from before
 - an edit anywhere can turn what the compiler inlines elsewhere, always the same way for the same sources: picking the teams by an
-  edit of `precompute.rs`, as was done before the tool, moved 68M (0.4%) of commit 624852b, 184M of it on the one line of
+  edit of `precompute.rs`, as was done before the tool, moved 68M (0.4%, valgrind) of commit 624852b, 184M of it on the one line of
   `library/core/src/slice/cmp.rs` that calls `memcmp`. so a difference under some 0.5% is only the change's where the lines it
   touches show it
 - the slice is every 25th team, which leaves 8 of the 74 loadouts out, and 7 teams more that have those (9% more to count). a
   slice of 40 teams would have every loadout too, for two thirds of the work, but it leans to the odd teams
-- a split slice makes the team list, the gear and the kits' tables again in each process, 33M with one team in it and 56M
-  with seven: 8 processes add 390M (2%) to a side, and move the difference by less than 1% of itself (-1,708M whole, -1,696M in 8). so a total is held against another of the same
-  `--split` alone
-- `callgrind`, which counted what is below, takes 2.5 times as long for the same lines, and 41M (0.2%) less on both sides. its
-  `--branch-sim` takes longer still, and nothing read what it gave
+- a split slice makes the team list, the gear and the kits' tables again in each process: 8 processes add 270M (1.3%) to a side,
+  and move the difference by less than 1% of itself (-2,507M whole, -2,503M in 8). it is split by how long each team
+  took, so anew after each `base`, and the total in 8 moves by some 0.1% with that. both sides of a `diff` share one split, but
+  totals of two are only compared with `--split 1`
 - sampling the threads from outside gave too few samples to tell 1% apart: a thread at idle priority is slow to be stopped
 
-the figures below are of every 25th team alone, in one process (`--every 25 --split 1`).
+the figures below are valgrind's (`callgrind`), of every 25th team alone, in one process (`--every 25 --split 1`).
 
 the amplify keys and the rounding, of 17,807M instructions before them:
 

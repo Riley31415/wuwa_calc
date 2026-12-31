@@ -185,7 +185,7 @@ teams on 16 threads. every one left all answers the same bytes.
 | a fight takes the last one's room (`keeps_room!`) | whole: wall -12%, CPU -1%. one thread -1.8% |
 | hits in flat tables (`Alike`, `Blows`) | whole: wall -6%, CPU -3.0%, peak memory 417 to 317 MB. one thread -3.1% |
 
-Beside the fights, of the instructions of 70 comparison requests and of the slice of `tools/count.py`, one on top of the other:
+Beside the fights, of the instructions of 70 comparison requests and of the slice of `tools/count.py`, one on top of the other (valgrind, `docs/engine/speed.md` # counted):
 
 | what | requests | slice |
 | --- | --- | --- |

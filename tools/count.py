@@ -1,5 +1,5 @@
-"""What a change to the engine costs in instructions: a slice of the teams solved before and after under valgrind in
-WSL, and the two held against each other by source line. For a speed difference too small to be timed
+"""What a change to the engine costs in instructions: a slice of the teams solved before and after under
+DynamoRIO, and the two held against each other by source line. For a speed difference too small to be timed
 (docs/engine/speed.md # counted); what a change moves in the answers is tools/solves.py's to say.
 
     python tools/count.py base             # before the change: the tree as it is, copied (`diff` builds and counts it)
@@ -9,7 +9,7 @@ WSL, and the two held against each other by source line. For a speed difference 
     python tools/count.py diff --teams     # by team too: a process for each, so both sides are counted once more
     python tools/count.py diff --every 10  # every 10th team, in place of every 25th and one for each loadout those leave out
     python tools/count.py diff --split 1   # one process a side, not 8: slower, for a total without repeated starts
-    python tools/count.py diff --cores 8-10  # on those processors of WSL alone (default: all). a build goes by the affinity it is started with
+    python tools/count.py diff --cores 4-7  # on those processors alone, its builds too (default: those it is started on)
     python tools/count.py diff --requests <file>  # what a page asks in place of the teams' solves: a request a line
                                            # (docs/engine/pages.md), dealt out over the processes
     python tools/count.py diff --keep      # then the tree it counted is the before of the next change, with no `base` in between
@@ -18,17 +18,19 @@ WSL, and the two held against each other by source line. For a speed difference 
     python tools/count.py clean            # deletes the copies, their builds and every count
 
 A side's count is kept until its program or the slice changes, so the next `diff` counts one side. Nothing is built that
-did not change: each side has a target folder of its own, and both are built at once. Two counts of one program differ by
-less than 0.001%. Each process repeats the start of the program (the team list, the gear), so totals grow with --split
+did not change: each side has a target folder of its own, and both are built at once. Two counts of one program are the
+same to the instruction. Each process repeats the start of the program (the team list, the gear), so totals grow with --split
 while the difference stays: --split 1 is the one to quote a share by. A line is counted where it was written, also
 where it was inlined; a base line is found again in the tree by git's diff, and one that is only on one side is marked.
-It counts work, not time, and musl's allocator, not the one the site or the precompute run with.
+It counts work, not time: the program and what copies memory for it, without what the system does, and with an allocator
+that costs next to nothing (tools/count/driver.rs). It runs on the processors it is started on, and leaves nothing running.
 
-It needs WSL with valgrind, and rustup. All it makes is outside the repo, in %TEMP%/phrololab_count, a folder for each
-copy of the repo it is run from. It builds with the installed Rust, and adds the musl target to it once. In WSL it uses
-a folder of /tmp while it counts, and deletes it."""
+It needs Windows and the installed Rust. Once, it fetches DynamoRIO, whose hash it checks and of which it keeps the files a
+count needs, and builds the counter and the reader of tools/count/. All it makes is outside the repo, in
+%TEMP%/phrololab_count: a folder for each copy of the repo it is run from, and `tools`, which they share and `clean` leaves."""
 import argparse
 import contextlib
+import ctypes
 import hashlib
 import io
 import json
@@ -40,6 +42,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -48,62 +51,20 @@ from solves import ROOT, SCRATCH as SOLVES, Both
 
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_count" / SOLVES.name
 SIDES, OUT = SCRATCH / "sides.json", SCRATCH / "out"
-TARGET = "x86_64-unknown-linux-musl"
+# An example is built with the crate and asks it through what is public, so neither side needs the engine changed.
+DRIVER = "engine/examples/count.rs"
+OWN = ROOT / "tools" / "count"
+MADE_OF = hashlib.sha256(b"".join((OWN / name).read_bytes() for name in ("client.rs", "lines.rs", "Cargo.toml", "Cargo.lock"))).hexdigest()[:12]
+DYNAMO = "DynamoRIO-Windows-11.92.20811"
+DYNAMO_FROM = f"https://github.com/DynamoRIO/dynamorio/releases/download/cronbuild-11.92.20811/{DYNAMO}.zip"
+DYNAMO_HASH = "f98be1063031ce6cd5d4d6b601bae6a6c979b93260513b007f9a12bac6a0e47b"
+DYNAMO_FILES = ("License.txt", "bin64/drrun.exe", "bin64/drconfiglib.dll", "bin64/drinjectlib.dll", "lib64/drpreinject.dll",
+                "lib64/release/dynamorio.dll", *(f"ext/lib64/release/{name}.dll" for name in ("drmgr", "drreg", "drx", "drwrap")))
+SHARED = SCRATCH.parent / "tools"
+RUNNER, TOOLS = SHARED / DYNAMO, SHARED / MADE_OF
 STATES = "default,default_mx,s6r5,s6r5_mx"
 EVERY, SPLIT = 25, 8
-cores = requests = ""
-# An example is built with the crate and asks it through what is public, so neither side needs the engine changed.
-DRIVER = r"""use std::{env, time::Instant};
-
-use phrololab::resonators::teams::TEAMS;
-use phrololab::site::states;
-use phrololab::solve::search::Member;
-
-fn main() {
-    let args: Vec<String> = env::args().skip(1).collect();
-    let [mode, names, places @ ..] = &args[..] else {
-        let of = |m: &Member| format!("{}{}\t{}", m.of.id, if m.main_dps { "m" } else { "" }, m.of.resonator.name);
-        TEAMS.iter().for_each(|t| println!("{}", t.members.iter().map(of).collect::<Vec<_>>().join("\t")));
-        return;
-    };
-    if mode == "ask" {
-        let asked = std::fs::read_to_string(names).expect("a file of requests");
-        for at in places {
-            let request = asked.lines().nth(at.parse().expect("a line")).expect("a request");
-            println!("{at}\t{}", phrololab::site::solve(request, &mut |_| ()));
-        }
-        return;
-    }
-    let names: Vec<String> = names.split(',').map(String::from).collect();
-    let states = states::named(&names).expect("states of the precompute");
-    for at in places {
-        let (team, started) = (&TEAMS[at.parse::<usize>().expect("a team's place")], Instant::now());
-        let parts = states::solved(&team.members, team.shown, &states);
-        match mode.as_str() {
-            "time" => println!("{at} {}", started.elapsed().as_secs_f64()),
-            _ => parts.iter().for_each(|(state, p)| println!("{at}\t{state}\t{:?}\t{}\t{}", p.error, p.best, p.solve)),
-        }
-    }
-}
-"""
-# A program is run from WSL's own disk: the Windows drive goes through a file share.
-THERE = r"""
-export at=$(mktemp -d /tmp/phrololab_count.XXXXXX); trap 'rm -rf "$at"' EXIT; cd "$at"
-brought() { cp "$1" "$at/$2" && chmod +x "$at/$2" || exit 1; }
-"""
-COUNT = r"""
-export out
-while read -r side program; do brought "$program" "$side"; done < "$out/programs"
-if [ -f "$out/requests" ]; then cp "$out/requests" "$at/"; fi
-counted() {
-    side=$1 job=$2; shift 2
-    valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file="$at/$side$job.lines" "$at/$side" "$@" \
-        > "$at/$side$job.answers" 2> "$at/$side$job.said" || { tail -5 "$at/$side$job.said" >&2; exit 255; }
-    cp "$at/$side$job.lines" "$at/$side$job.answers" "$out/"
-}
-export -f counted
-xargs -P "$(nproc)" -L 1 bash -c 'counted "$@"' _ < "$out/jobs"
-"""
+requests = ""
 
 
 def ran(args: list, what: str, **more) -> subprocess.CompletedProcess:
@@ -114,29 +75,58 @@ def ran(args: list, what: str, **more) -> subprocess.CompletedProcess:
     return done
 
 
-def in_wsl(script: str, what: str) -> str:
-    held = ["taskset", "-c", cores] if cores else []
-    return ran(["wsl", "--", *held, "bash", "-s"], what, input=script.encode()).stdout.decode("utf-8")
-
-
-def on_wsl(program: Path, script: str, what: str) -> str:
-    return in_wsl(f"{THERE}brought '{wsl_path(program)}' program\n{script}", what)
-
-
-def wsl_path(path: Path) -> str:
-    return f"/mnt/{path.drive[0].lower()}{path.as_posix()[2:]}"
+@contextlib.contextmanager
+def whole(folder: Path):
+    """A folder that is made beside its place and moved there at the end, as another count may be making it too."""
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    made = Path(tempfile.mkdtemp(dir=folder.parent))
+    try:
+        yield made
+        try:
+            made.rename(folder)
+        except OSError:
+            if not folder.is_dir():
+                raise
+    finally:
+        shutil.rmtree(made, ignore_errors=True)
 
 
 def ready() -> None:
-    if not shutil.which("wsl"):
-        sys.exit("no WSL here: the count runs in it, under valgrind (wsl --install)")
-    if not in_wsl("command -v valgrind || true", "WSL has no distribution that starts").strip():
-        sys.exit("WSL's default distribution has no valgrind: wsl -u root -- apt install -y valgrind")
-    if not shutil.which("rustup"):
-        sys.exit("no rustup here: it adds the musl target to the installed Rust")
-    if TARGET not in ran(["rustup", "target", "list", "--installed"], "rustup", cwd=ROOT).stdout.decode().split():
-        print(f"adding the target {TARGET} to the installed Rust", flush=True)
-        ran(["rustup", "target", "add", TARGET], "the target was not added", cwd=ROOT)
+    if not RUNNER.is_dir():
+        print(f"fetching {DYNAMO}", flush=True)
+        with whole(RUNNER) as made:
+            packed = made / "all.zip"
+            ran(["curl", "-sSfL", "-o", str(packed), DYNAMO_FROM], "DynamoRIO was not fetched")
+            with open(packed, "rb") as file:
+                if (found := hashlib.file_digest(file, "sha256").hexdigest()) != DYNAMO_HASH:
+                    sys.exit(f"{DYNAMO_FROM} is not the file it was: its sha256 is {found}")
+            with zipfile.ZipFile(packed) as files:
+                for name in DYNAMO_FILES:
+                    (made / name).parent.mkdir(parents=True, exist_ok=True)
+                    (made / name).write_bytes(files.read(f"{DYNAMO}/{name}"))
+            packed.unlink()
+    if not TOOLS.is_dir():
+        print("building the counter and its reader", flush=True)
+        with whole(TOOLS) as made:
+            ran(["rustc", "--edition", "2024", "--crate-type", "cdylib", "-O", "-C", "panic=abort", "-C", "link-args=/NOENTRY /NODEFAULTLIB",
+                 "-o", str(made / "client.dll"), str(OWN / "client.rs")], "the counter: not built", cwd=made)
+            ran(["cargo", "build", "--locked", "--release", "--manifest-path", str(OWN / "Cargo.toml"), "--target-dir", str(made / "target")],
+                "its reader: not built", cwd=ROOT)
+            (made / "target" / "release" / "lines.exe").rename(made / "lines.exe")
+            shutil.rmtree(made / "target")
+
+
+def processors(only: str = "") -> int:
+    """How many this process has, and with it all it starts: those of `only` alone from here on, where it names some."""
+    windows, own = ctypes.windll.kernel32, ctypes.c_void_p(-1)
+    if only:
+        ends = [part.split("-") for part in only.split(",")]
+        mask = sum(1 << at for at in {at for end in ends for at in range(int(end[0]), int(end[-1]) + 1)})
+        if not windows.SetProcessAffinityMask(own, ctypes.c_size_t(mask)):
+            sys.exit(f"--cores {only}: {ctypes.WinError()}")
+    may, there = ctypes.c_size_t(), ctypes.c_size_t()
+    windows.GetProcessAffinityMask(own, ctypes.byref(may), ctypes.byref(there))
+    return may.value.bit_count()
 
 
 def sources(commit: str | None) -> dict[str, bytes]:
@@ -149,27 +139,32 @@ def sources(commit: str | None) -> dict[str, bytes]:
     return {file.relative_to(ROOT).as_posix(): file.read_bytes() for file in files}
 
 
+def written(file: Path, text: bytes) -> None:
+    if not file.is_file() or file.read_bytes() != text:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(text)
+
+
 def put(slot: str, commit: str | None) -> None:
     """Not solves.py's copy, which makes every file new: only what differs is written, so cargo builds nothing else, and
     it is written now, so cargo sees it whatever time the commit has."""
-    tree, files = SCRATCH / slot, {**sources(commit), "engine/examples/count.rs": DRIVER.encode()}
+    tree, files = SCRATCH / slot, sources(commit)
     for file in [path for path in tree.rglob("*") if path.is_file()]:
-        if file.relative_to(tree).as_posix() not in files:
+        if file != tree / DRIVER and file.relative_to(tree).as_posix() not in files:
             file.unlink()
     for name, text in files.items():
-        file = tree / name
-        if not file.is_file() or file.read_bytes() != text:
-            file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(text)
+        written(tree / name, text)
 
 
 def built(slot: str) -> Path:
+    written(SCRATCH / slot / DRIVER, (OWN / "driver.rs").read_bytes())
     env = {**os.environ, "CARGO_PROFILE_SOLVE_DEBUG": "line-tables-only", "CARGO_PROFILE_SOLVE_STRIP": "none",
-           "RUSTFLAGS": "-C target-cpu=x86-64-v3 -C linker=rust-lld -C link-self-contained=yes -C dwarf-version=4"}
+           "RUSTFLAGS": "-C target-cpu=x86-64-v3"}
     target = SCRATCH / f"target_{slot}"
-    ran(["cargo", "build", "--locked", "--profile", "solve", "--example", "count", "--target", TARGET, "--manifest-path",
-         str(SCRATCH / slot / "engine" / "Cargo.toml"), "--target-dir", str(target)], f"{slot}: not built", env=env, cwd=ROOT)
-    return target / TARGET / "solve" / "examples" / "count"
+    # Loaded at one address, as a little of what runs goes by it
+    ran(["cargo", "rustc", "--locked", "--profile", "solve", "--example", "count", "--manifest-path", str(SCRATCH / slot / "engine" / "Cargo.toml"),
+         "--target-dir", str(target), "--", "-C", "link-arg=/DYNAMICBASE:NO"], f"{slot}: not built", env=env, cwd=ROOT)
+    return target / "solve" / "examples" / "count.exe"
 
 
 def sides() -> dict:
@@ -199,7 +194,7 @@ def teams_of(program: Path) -> dict[str, tuple[int, str]]:
     """By its loadouts, as a team's place may differ between the sides. Of a file of requests, each line."""
     if requests:
         return {line: (at, f"request {at}") for at, line in enumerate(Path(requests).read_text(encoding="utf-8").splitlines())}
-    rows = [line.split("\t") for line in on_wsl(program, "./program", "the teams").splitlines()]
+    rows = [line.split("\t") for line in ran([str(program)], "the teams").stdout.decode().splitlines()]
     return {",".join(row[::2]): (at, " / ".join(row[1::2])) for at, row in enumerate(rows)}
 
 
@@ -216,13 +211,12 @@ def sliced(teams: list[str], every: int | None) -> list[str]:
 
 
 def planned(program: Path, teams: dict, picked: list[str], split: int) -> list[list[str]]:
-    """The slice in `split` parts that take as long, by how long each team takes without valgrind."""
+    """The slice in `split` parts that take as long, by how long each team takes with nothing counting."""
     if split >= len(picked):
         return [[team] for team in picked]
     if requests:
         return [picked[at::split] for at in range(split)]
-    places = "\n".join(str(teams[team][0]) for team in picked)
-    said = on_wsl(program, f"xargs -P \"$(nproc)\" -n 1 ./program time {STATES} <<'END'\n{places}\nEND\n", "the teams' times")
+    said = ran([str(program), "time", STATES, *(str(teams[team][0]) for team in picked)], "the teams' times").stdout.decode()
     took = {int(at): float(seconds) for at, seconds in map(str.split, said.splitlines())}
     parts = [[0.0, []] for _ in range(split)]
     for team in sorted(picked, key=lambda team: -took[teams[team][0]]):
@@ -234,7 +228,7 @@ def planned(program: Path, teams: dict, picked: list[str], split: int) -> list[l
 
 def short(path: str, slot: str) -> str:
     path = re.sub(r".*/(?=\w:/)", "", path.replace("\\", "/"))
-    for mark, start in ((f"/{slot}/engine/", "engine/"), ("/library/", "library/"), ("/src_musl/", "musl/")):
+    for mark, start in ((f"/{slot}/engine/", "engine/"), ("/library/", "library/"), ("/rust/deps/", "deps/")):
         if mark in path:
             return start + path.split(mark)[-1]
     made = re.search(r"/build/phrololab-\w+/out/(.*)", path)
@@ -255,7 +249,7 @@ def lines_of(file: Path, slot: str) -> Counter:
 def counted(programs: dict[str, tuple[str, Path]], teams: dict[str, dict], parts: list[list[str]]) -> dict[str, dict]:
     kept, todo = {}, {}
     for side, (slot, program) in programs.items():
-        of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, STATES, parts, requests and "ask"]).encode()).hexdigest()
+        of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, MADE_OF, STATES, parts, requests and "ask"]).encode()).hexdigest()
         kept[side] = SCRATCH / "counts" / f"{of[:20]}.json"
         if not kept[side].is_file():
             todo[side] = kept[side]
@@ -264,11 +258,18 @@ def counted(programs: dict[str, tuple[str, Path]], teams: dict[str, dict], parts
         OUT.mkdir(parents=True)
         if requests:
             shutil.copyfile(requests, OUT / "requests")
-        said = "ask requests" if requests else f"solve {STATES}"
-        jobs = [f"{side} {at} {said} {' '.join(str(teams[side][team][0]) for team in part)}\n" for at, part in enumerate(parts) for side in todo]
-        (OUT / "jobs").write_text("".join(jobs), newline="\n")
-        (OUT / "programs").write_text("".join(f"{side} {wsl_path(programs[side][1])}\n" for side in todo), newline="\n")
-        in_wsl(f"out='{wsl_path(OUT)}'\n{THERE}{COUNT}", "not counted")
+        asked = ["ask", str(OUT / "requests")] if requests else ["solve", STATES]
+
+        def count(side: str, at: int) -> None:
+            program, of = programs[side][1], OUT / f"{side}{at}"
+            done = ran([str(RUNNER / "bin64" / "drrun.exe"), "-quiet", "-disable_traces", "-c", str(TOOLS / "client.dll"), f"{of}.blocks", "--",
+                        str(program), *asked, *(str(teams[side][team][0]) for team in parts[at])], "not counted", env={**os.environ, "DYNAMORIO_CONFIGDIR": str(OUT)})
+            Path(f"{of}.answers").write_bytes(done.stdout)
+            ran([str(TOOLS / "lines.exe"), str(program.with_suffix(".pdb")), program.name, f"{of}.blocks", f"{of}.lines"], "the lines were not read")
+            Path(f"{of}.blocks").unlink()
+
+        with ThreadPoolExecutor(processors()) as pool:
+            list(pool.map(count, *zip(*((side, at) for at in range(len(parts)) for side in todo))))
         for side, file in todo.items():
             lines, by_part, answers = Counter(), [], {}
             for at in range(len(parts)):
@@ -302,7 +303,7 @@ def moved_to(was: Path, now: Path) -> dict[int, int | None]:
 
 def source(slot: str, name: str) -> Path | None:
     if name.startswith("out/"):
-        made = max((SCRATCH / f"target_{slot}" / TARGET / "solve" / "build").glob(f"phrololab-*/{name}"), key=os.path.getmtime, default=None)
+        made = max((SCRATCH / f"target_{slot}" / "solve" / "build").glob(f"phrololab-*/{name}"), key=os.path.getmtime, default=None)
         return made
     path = SCRATCH / slot / name
     return path if path.is_file() else None
@@ -373,10 +374,10 @@ def diff(commit: str | None, every: int | None, split: int, by_team: bool, top: 
     parts = plans[asked]
     counts = counted(programs, teams, parts)
     picked = [team for part in parts for team in part]
-    print(f"{len(picked)} of {len(both)} teams in {STATES}, {len(parts)} processes a side: counted in {time.time() - start:.0f} s")
+    print(f"{len(picked)} of {len(both)} {'requests' if requests else f'teams in {STATES}'}, {len(parts)} processes a side: counted in {time.time() - start:.0f} s")
     other = [teams["base"][team][1] for team in picked
              if counts["base"]["answers"][str(teams["base"][team][0])] != counts["work"]["answers"][str(teams["work"][team][0])]]
-    print(f"answers: {'the same' if not other else f'{len(other)} teams have others, so it is not the same work: ' + ', '.join(other[:6])}")
+    print(f"answers: {'the same' if not other else f'{len(other)} {'requests' if requests else 'teams'} have others, so it is not the same work: ' + ', '.join(other[:6])}")
     lines = {side: Counter({(name, line): count for name, line, count in of["lines"]}) for side, of in counts.items()}
     was, after = (sum(of.values()) for of in lines.values())
     print(f"total {was / 1e6:,.1f}M -> {after / 1e6:,.1f}M: {share(was, after)}")
@@ -407,8 +408,9 @@ def main() -> None:
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--to", type=Path)
     args = parser.parse_args()
-    global cores, requests
-    cores, requests = args.cores, args.requests
+    global requests
+    requests = args.requests
+    processors(args.cores)
     if args.command == "clean":
         shutil.rmtree(SCRATCH, ignore_errors=True)
         print(f"deleted {SCRATCH}")

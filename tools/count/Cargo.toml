@@ -1,0 +1,15 @@
+[package]
+name = "lines"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "lines"
+path = "lines.rs"
+
+[dependencies]
+pdb-addr2line = "0.12"
+
+[profile.release]
+panic = "abort"
