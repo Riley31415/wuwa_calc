@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::sync::LazyLock;
 
 use phrololab::engine::action::Made;
+use phrololab::engine::fight::Played;
 use phrololab::engine::prelude::*;
 use phrololab::engine::trace::{Moment, Trace};
 use phrololab::engine::valid::Verdict;
@@ -353,21 +354,23 @@ fn rewritten(of: &Loadout, rewrite: impl Fn(usize, &mut Step) + 'static) -> &'st
     of.kit();
     of
 }
-fn rewrite_words(words: &mut [Word], rewrite: &Rewrite) {
+fn rewrite_words(words: &mut Vec<Word>, rewrite: &Rewrite) {
     let mut into_chain = 0;
-    for word in words {
+    for word in words.iter_mut() {
         let Word::Steps(steps) = word else {
             into_chain = 0;
             continue;
         };
-        for step in steps {
+        for step in steps.iter_mut() {
             if matches!(step.does, Does::Press(a) if a.press().cast == Cast::Intro) {
                 into_chain = 0;
             }
             rewrite(into_chain, step);
             into_chain += 1;
         }
+        steps.retain(|step| step.does != Does::Press(&NO_PRESS));
     }
+    words.retain(|word| !matches!(word, Word::Steps(steps) if steps.is_empty()));
 }
 // How long something has left is told to no question, so what rides on this is asked wherever the clock stops.
 static ASKED_ALWAYS: Action = Action {
@@ -444,6 +447,94 @@ fn a_press_comes_out_the_same_asked_on_every_frame_or_where_it_counts() {
         }
     }
     assert!(played > 100, "{played} teams");
+}
+
+static ALWAYS_FULL: Effect = Effect {
+    tick: Some(Tick {
+        every: Every::Frames(5),
+        fire: Fire::Now(|f| {
+            let by = f.who;
+            for (who, bar) in (0..3).flat_map(|who| [(who, Concerto), (who, Energy)]) {
+                f.who = who;
+                f.set_bar(bar, f.members[who].caps[bar]);
+            }
+            f.who = by;
+        }),
+        ..TICK
+    }),
+    ..BUFF
+};
+static FILLS: Weapons = LazyLock::new(|| {
+    const PUTS_UP: Effect = Effect { at_start: &[Change { gives: &[own(&ALWAYS_FULL)], ..CHANGE }], ..PIECE };
+    weapon(Rarity::Limited, 21010074, [PUTS_UP; 5])
+});
+static FULL: [&Weapons; 1] = [&FILLS];
+// Cut by its owner's next press, left behind by a swap, and held there by the motion stop of who came in.
+#[test]
+fn a_time_stop_stands_as_long_as_the_play_that_put_it_up() {
+    let mut dice = Dice(0x3c79ac492ba7b653);
+    let [mut cut, mut gone, mut left, mut held] = [0; 4];
+    for _ in 0..600 {
+        // The one Liberation that can be swapped out of long before its time stop is over.
+        let is_his = |(of, _): &Build| of.resonator.name == "Xiangli Yao";
+        let listed = std::iter::repeat_with(|| any_listed(&mut dice)).find(|team| team.iter().any(is_his)).unwrap();
+        let mut team = armed(&listed, &FULL, 0, 0);
+        let leaves_early = team.iter().position(is_his).filter(|_| dice.below(3) > 0).unwrap_or(3);
+        for (who, (of, _)) in team.iter_mut().enumerate() {
+            let is_leaving = who == leaves_early;
+            let is_out = Cell::new(false);
+            *of = rewritten(of, move |into_chain, step| {
+                let press = if let Does::Press(a) = step.does { Some(a.press()) } else { None };
+                if into_chain == 0 || press.is_some_and(|p| p.swap_out) {
+                    is_out.set(false);
+                } else if is_out.get() {
+                    step.does = Does::Press(&NO_PRESS);
+                } else if is_leaving && press.is_some_and(|p| p.cast == Cast::Liberation) {
+                    step.timing = Timing::Instant;
+                    is_out.set(true);
+                }
+            });
+        }
+        let Ok(run) = (Fights { traced: true, ..Fights::default() }).run(&team) else { continue };
+        let fight = run.traced.unwrap();
+        for (n, row) in fight.rows.iter().enumerate().filter(|(_, row)| !row.triggered && row.press.timestop.1 > 0) {
+            let until = row.at + row.press.timestop.0 + row.press.timestop.1;
+            let behind = || fight.rows[n + 1..].iter().take_while(|next| next.at < until);
+            if behind().any(|next| next.press.timestop.1 > 0) {
+                continue;
+            }
+            let leaves = |next: &&Played| next.who == row.who && next.press.swap_out && next.press.end_skill == 0;
+            let own = |next: &&Played| {
+                let is_pressed =
+                    next.press.pace == Pace::Pressed && next.press.input != Input::None && !next.press.swap_out;
+                next.who == row.who && !next.triggered && is_pressed
+            };
+            let stands = |real: i32| fight.clock.frozen_within(real, real + 1) == 1;
+            let next = behind().find(own);
+            let swap = behind().find(leaves).filter(|swap| next.is_none_or(|next| swap.at < next.at));
+            if let Some(swap) = swap {
+                let is_ready = swap.at >= row.at + row.press.field_frames;
+                let others =
+                    fight.rows[n + 1..].iter().filter(|other| other.who != row.who && other.press.motion_stop.1 > 0);
+                let mut end = if is_ready { swap.at } else { until };
+                for other in others.filter(|_| !is_ready) {
+                    if other.at + other.press.motion_stop.0 < end {
+                        end += other.press.motion_stop.1;
+                        held += 1;
+                    }
+                }
+                assert!(stands(end - 1) && !stands(end), "{} left at {}", row.press.name, swap.at - row.at);
+                *(if is_ready { &mut gone } else { &mut left }) += 1;
+            } else if let Some(next) = next {
+                assert!(stands(next.at - 1) && !stands(next.at), "{} into {}", row.press.name, next.press.name);
+                cut += 1;
+            }
+        }
+    }
+    assert!(
+        cut > 100 && gone > 0 && left > 100 && held > 100,
+        "{cut} cut, {gone} gone, {left} left behind, {held} held"
+    );
 }
 
 #[test]
@@ -792,9 +883,9 @@ const STOPS: Action = Action {
     ..ACTION
 };
 static STOPS_IN_FULL: Action = STOPS;
-static STOPS_CUT_SHORT: Action =
-    Action { effect: Effect { on_cast: Some(|f| f.queue_after(&SHORT_STOP, 20)), ..STOPS.effect }, ..STOPS };
-static SHORT_STOP: Action = Action { pace: Pace::Background, timestop: Some((0, 1)), ..ACTION };
+static STOPS_ON: Action =
+    Action { effect: Effect { on_cast: Some(|f| f.queue_after(&LATER_STOP, 20)), ..STOPS.effect }, ..STOPS };
+static LATER_STOP: Action = Action { pace: Pace::Background, timestop: Some((0, 90)), ..ACTION };
 static PAST_THE_GATE: Action = Action {
     input: Input::Skill,
     input_priority: 99,
@@ -816,9 +907,9 @@ fn before_each_outro(stops: &'static Action, sequence: usize) -> Vec<Vec<Word>> 
 }
 static IN_FULL: Loadout =
     Loadout { rotations: |sequence| before_each_outro(&STOPS_IN_FULL, sequence), made: Made::new(), ..SANHUA };
-static CUT_SHORT: Loadout =
-    Loadout { rotations: |sequence| before_each_outro(&STOPS_CUT_SHORT, sequence), made: Made::new(), ..SANHUA };
-// A watch takes what it looked at to run out once the stop it knows of is over. One cut short brings that forward.
+static DRAWN_OUT: Loadout =
+    Loadout { rotations: |sequence| before_each_outro(&STOPS_ON, sequence), made: Made::new(), ..SANHUA };
+// A watch takes what it looked at to run out once the stop it knows of is over. Another beside it puts that off.
 #[test]
 fn a_time_stop_that_changes_under_a_press_ends_the_answer_that_went_by_it() {
     let mut dice = Dice(0x369dea0f31a53f85);
@@ -826,15 +917,15 @@ fn a_time_stop_that_changes_under_a_press_ends_the_answer_that_went_by_it() {
     for _ in 0..500 {
         let mut team = any_listed(&mut dice);
         let Some(at) = team.iter().position(|(of, _)| of.id == SANHUA.id) else { continue };
-        let waited = [&IN_FULL, &CUT_SHORT].map(|of| {
+        let waited = [&IN_FULL, &DRAWN_OUT].map(|of| {
             team[at].0 = of;
             let fight = Fights { traced: true, ..Fights::default() }.run(&team).ok()?.traced.unwrap();
             let nth = fight.rows.iter().position(|p| std::ptr::eq(p.press.action, &PAST_THE_GATE)).unwrap();
             let stops = fight.rows[..nth].iter().rfind(|p| p.press.action.end_skill == STOPS.end_skill).unwrap();
             Some(fight.rows[nth].at - stops.at)
         });
-        let [Some(in_full), Some(cut_short)] = waited else { continue };
-        assert_eq!((in_full, cut_short), (60 + 60 + INPUT_PRECISION, 20 + 1 + 60 + INPUT_PRECISION));
+        let [Some(in_full), Some(drawn_out)] = waited else { continue };
+        assert_eq!((in_full, drawn_out), (60 + 60 + INPUT_PRECISION, 20 + 90 + 60 + INPUT_PRECISION));
         compared += 1;
     }
     assert!(compared > 10, "{compared} fights");
