@@ -15,7 +15,7 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{FORGED_DWARF_STAR, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-presses!(1211, tag(-1988384381): DARK_CORE, tag(903484898): Need::Least(Forte2, 100.0));
+presses!(1211, tag(-1988384381): DARK_CORE, tag(-1852674112): S6, tag(1140274167): MODE_BURST, tag(903484898): Need::Least(Forte2, 100.0));
 pieces!(1211);
 
 const TO_BARS: &[(Kind, Kind)] = &[(Forte2, Kind::None), (Forte3, Forte2)];
@@ -227,19 +227,10 @@ static KNOCK_KNOCK: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&ENTROPY_BREAKDOWN), own(&DARK_CORE)], ..CHANGE }], ..BUFF },
     ..presses::KNOCK_KNOCK
 };
-static UNFINISHED_LIES: Action = Action {
-    effect: Effect {
-        at_cast: &[
-            Change { when: IN_BURST, gives: &[qte_team(&UNFINISHED_LIES_BURST)], ..CHANGE },
-            Change { when: Trigger::Not(&IN_BURST), gives: &[qte(&UNFINISHED_LIES_STRAIN)], ..CHANGE },
-        ],
-        ..BUFF
-    },
-    ..presses::UNFINISHED_LIES
-};
+static UNFINISHED_LIES: Action = presses::UNFINISHED_LIES;
 
 const IN_BURST: Trigger = Trigger::Held(&MODE_BURST);
-static MODE_BURST: Effect = Effect { name: "Resonance Mode - Fusion Burst", ..PIECE };
+static MODE_BURST: Effect = Effect { name: "Resonance Mode - Fusion Burst", rows: rows(&[buff(1001009001)]), ..PIECE };
 static MODE_STRAIN: Effect = Effect {
     name: "Resonance Mode - Tune Strain",
     rows: rows(&[buff(1001009002)]),

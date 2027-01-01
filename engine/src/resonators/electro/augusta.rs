@@ -23,12 +23,8 @@ presses!(
 );
 pieces!(1306);
 
-static SPINSLASH_WINDOW: Effect = Effect {
-    name: "Augusta: Thunderoar: Spinslash Window",
-    rows: rows(&[buff(1306006100), buff(1306006101)]),
-    lost_at_cast: Trigger::Action(&[&SPINSLASH]),
-    ..BUFF
-};
+static SPINSLASH_WINDOW: Effect =
+    Effect { name: "Augusta: Thunderoar: Spinslash Window", rows: rows(&[buff(1306006100), buff(1306006101)]), ..BUFF };
 static LEAP_WINDOW: Effect = Effect {
     name: "Augusta: Undying Sunlight: Leap Window",
     rows: rows(&[buff(1306006300), buff(1306006310)]),
@@ -44,10 +40,13 @@ static PLUNGE_WINDOW: Effect = Effect {
 const OPENS_SPINSLASH: Effect = Effect { at_cast: &[Change { gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF };
 static BACKSTEP_HA: Action = Action { effect: OPENS_SPINSLASH, ..presses::BACKSTEP_HA };
 static BACKSTEP_DC: Action = Action { effect: OPENS_SPINSLASH, ..presses::BACKSTEP_DC };
-const SPINSLASH_S6_PLAY: Play = play(M1306, "1306211 AM_Attack_SpeedDrive 47a2fb5d");
+const SPINSLASH_S6_PLAY: Play = presses::SPINSLASH_WITH_S6.plays[0];
 const SPINSLASH_HITS: &[Hit] = SPINSLASH_S6_PLAY.hits;
 static SPINSLASH_WITH_S6: Action = Action {
-    plays: &[Play { hits: &[SPINSLASH_HITS[0], SPINSLASH_HITS[2], SPINSLASH_HITS[4]], ..SPINSLASH_S6_PLAY }],
+    plays: &[Play {
+        hits: &[SPINSLASH_HITS[0], SPINSLASH_HITS[2], SPINSLASH_HITS[4]],
+        ..presses::SPINSLASH_WITH_S6.plays[0]
+    }],
     ..presses::SPINSLASH_WITH_S6
 };
 const UPPERCUT_S6_PLAY: Play = play(M1306, "1306311 AM_RiseKick_Zero 47a2fb5d");

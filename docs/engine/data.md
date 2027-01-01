@@ -139,8 +139,12 @@ edited by hand. Two ways in:
   round are one
 - a take stays the kit's, and the file says why, where another effect or hook of the kit takes the state or the press itself does; where the forms of a
   press or the rows of the effect differ in when it goes (`not in all its forms`, `its rows go at different times`); where only one row goes (`<row> stays`)
-  or sleeps (`<row> sleeps`) and the kit's state has no `sleeps`; where the play gives it too and the kit does that by hand;
-  where it goes with a tag another may have; and where the `when` has no word here. so a row that only removes another does not belong in an effect's `rows`
+  or all of them only sleep (`<row> sleeps`) and the kit's state has no `sleeps`; where the play gives it too and the kit does that by hand;
+  where it goes with a tag another may have; and where the `when` has no word here. so a row that only removes another does not belong in an effect's `rows`.
+  a row that is there only through another of them (its tick's give, what its `stacksOf` counts, a bullet it clears) or while a play runs goes along and stays for nothing
+- a row's need of a tag of a sequence is asked as the kit's piece of it, and a tag that only rows of `nobody` give is never there
+- what an Outro's wait on who comes in brings (a row that ends by the tag of taking over, `is_handed_over`) is not ended by its own resonator's Intro, though `ends`
+  lists it there: the wait is on the next, and nobody hands over to themselves
 - what a bullet takes off the target as it lands with a hit of the press is that hit's (`At::Hit`), so it goes behind the kit's own hooks of the hit. a tag that several
   buffs give, none of which the kit has as a state, is asked as the kit joined the tag of that name in `presses!`
 - a take of an enemy's Negative Status is a consumption, which others answer (`Fight::consume`), but one that turns it into something else is not: the game names

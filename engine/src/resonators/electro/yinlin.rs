@@ -100,7 +100,7 @@ static JUDGING: Effect = Effect {
 };
 static EXECUTION_MODE: Effect = Effect {
     name: "Yinlin: Execution Mode",
-    rows: rows(&[buff(1302121031), buff(1302020001)]),
+    rows: rows(&[buff(1302121031)]),
     max_stacks: 4,
     duration: B1302.lasts(1302121031),
     at_cast: &[Change {

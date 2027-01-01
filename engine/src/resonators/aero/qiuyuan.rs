@@ -42,7 +42,7 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     lacks: &[&INKSPLASH_OF_MIND, &STRAW_CAPE_SPENT],
     effect: Effect {
         on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())),
-        at_cast: &[Change { gives: &[own(&STRAW_CAPE), own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)], ..CHANGE }],
+        at_cast: &[Change { gives: &[own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)], ..CHANGE }],
         ..BUFF
     },
     ..presses::THROUGH_THE_GROVES_1411280
@@ -184,9 +184,14 @@ static S3: Effect = Effect {
 };
 static STRAW_CAPE: Effect = Effect {
     name: "Qiuyuan S3: Straw Cape in Drizzly Rain",
-    rows: rows(&[buff(1411932003), buff(1411932005), buff(1411932008), buff(1411932015)]),
+    rows: rows(&[buff(1411932003), buff(1411932008), buff(1411932015)]),
     at_hit: &[Change { when: Trigger::Action(&[&TO_SACRIFICE]), gains: &[(Concerto, 3000.0)], ..CHANGE }],
     lost_at_end: Trigger::Action(&[&TO_SACRIFICE]),
+    ..BUFF
+};
+static STRAW_CAPE_BLADE: Effect = Effect {
+    name: "Qiuyuan S3: Straw Cape in Drizzly Rain (blade)",
+    rows: rows(&[buff(1411932005)]),
     stats: &[(AddMv, 60000.0, ANY)],
     when: Trigger::Any(&[
         Trigger::Bullet(&TO_TEACH, -1),

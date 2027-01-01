@@ -31,22 +31,14 @@ pieces!(1311);
 
 static ANSWERING_FORM: Effect =
     Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..B1311.buff(1311001301) };
-static ILLUMINING_FORM: Effect = Effect {
-    name: "Hsin: Illumining Form",
-    rows: rows(&[buff(1311001402)]),
-    lost_with_it: &[&MECHANISM_DOMINION],
-    ..BUFF
-};
+static ILLUMINING_FORM: Effect = Effect { name: "Hsin: Illumining Form", rows: rows(&[buff(1311001402)]), ..BUFF };
 static FORMSHIFT_UNLOCKED: Effect =
     Effect { name: "Hsin: Formshift Unlocked", rows: rows(&[buff(1311001406)]), ..BUFF };
-static PILLARS_UNLOCKED: Effect =
-    Effect { name: "Hsin: Pillars Across Heaven Unlocked", rows: rows(&[buff(1311001405)]), ..BUFF };
+static PILLARS_UNLOCKED: Effect = Effect { name: "Hsin: Pillars Across Heaven Unlocked", ..B1311.buff(1311001405) };
 static HEART_MANIFEST: Effect =
     Effect { name: "Hsin: Heart Manifest", rows: rows(&[buff(1311001401)]), duration: B1311.lasts(1311001401), ..BUFF };
 static MECHANISM_DOMINION: Effect = Effect {
     name: "Hsin: Mechanism Dominion",
-    rows: rows(&[buff(1311001403)]),
-    duration: B1311.lasts(1311001403),
     on_hit: Some(|f| {
         let gated = f.runs_any(&[
             &ILLUMINING_FORM1,
@@ -63,7 +55,7 @@ static MECHANISM_DOMINION: Effect = Effect {
             f.gain(&[(Forte2, -hit.gives[Forte2])]);
         }
     }),
-    ..BUFF
+    ..B1311.buff(1311001403)
 };
 
 const FLARE_HIT: Action = Action {

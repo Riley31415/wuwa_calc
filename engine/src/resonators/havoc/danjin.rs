@@ -62,27 +62,19 @@ static INCINERATING_WILL: Effect = Effect {
     ..BUFF
 };
 
-const EROSIONS: Trigger = Trigger::Action(&[
-    &CRIMSON_EROSION1,
-    &CRIMSON_EROSION2,
-    &CRIMSON_EROSION1_AFTER_DODGE_COUNTER,
-    &CRIMSON_EROSION2_AFTER_DODGE_COUNTER,
-]);
 static CRIMSON_LIGHT: Effect = Effect {
     name: "Inherent: Crimson Light",
-    rows: rows(&[buff(1602300004), buff(1602300006), buff(1602300007)]),
+    rows: rows(&[buff(1602300004), buff(1602300006)]),
     duration: B1602.lasts(1602300004),
-    stats: &[B1602.line(1602300007)],
-    when: EROSIONS,
-    lost_at_cast: Trigger::Not(&EROSIONS),
+    max_stacks: 2,
     ..BUFF
 };
 static INHERENT_2: Effect = pieces::INHERENT_2;
 static INHERENT_1: Effect = Effect {
-    name: "Inherent: Crimson Light",
-    rows: rows(&[buff(1602300003)]),
-    at_cast: &[Change { when: Trigger::Action(&[&DC]), gives: &[own(&CRIMSON_LIGHT)], ..CHANGE }],
-    ..PIECE
+    rows: rows(&[buff(1602300003), buff(1602300007)]),
+    stats: &[B1602.line(1602300007)],
+    when: Trigger::Action(&[&CRIMSON_EROSION1_AFTER_DODGE_COUNTER, &CRIMSON_EROSION2_AFTER_DODGE_COUNTER]),
+    ..pieces::INHERENT_1
 };
 
 static S1: Effect = pieces::S1;

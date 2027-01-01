@@ -199,7 +199,7 @@ fn releases_trail(f: &mut Fight) {
     }
     let enemy = f.enemy();
     f.apply_on(enemy, &RELEASED_TRAIL, f.enemy_stacks(&RUPTUROUS_TRAIL));
-    if f.stacks_of(&STARDUST_RESONANCE) != 2 {
+    if !f.is_held(&KEEPS_TRAILS) {
         f.revoke_on(enemy, &RUPTUROUS_TRAIL);
     }
 }
@@ -301,7 +301,6 @@ static OVERDRIVE: Action = Action {
     effect: Effect {
         at_cast: &[
             TO_MECH,
-            Change { gives: &[own(&STARDUST_RESONANCE).n(2)], ..CHANGE },
             Change {
                 when: Trigger::If(|f| f.forte(3) + if f.is_held(&STARLUME) { 2.0 } else { 1.0 } >= 4.0),
                 gives: &[own(&INSTANT_RESPONSE)],
@@ -337,7 +336,7 @@ const BURST_AT_RESONANCE: f64 = B1210.status_now(1210072023, 1) - B1210.status_n
 const BURST_AT_RESONANCE_IN_S2: f64 = B1210.status_now(1210072025, 1) - B1210.status_now(1210072024, 1);
 static STARDUST_RESONANCE: Effect = Effect {
     name: "Aemeath: Stardust Resonance",
-    rows: rows(&[buff(1210074001), buff(1210074003)]),
+    rows: rows(&[buff(1210074001)]),
     max_stacks: 2,
     duration: B1210.lasts(1210074001),
     pays: &[
@@ -349,13 +348,10 @@ static STARDUST_RESONANCE: Effect = Effect {
             ..PAY
         },
     ],
-    at_end: &[Change {
-        when: Trigger::Action(&[&OVERTURE, &ENCORE]),
-        takes: &[own(&STARDUST_RESONANCE).n(1)],
-        ..CHANGE
-    }],
     ..BUFF
 };
+static KEEPS_TRAILS: Effect =
+    Effect { name: "Aemeath: Stardust Resonance (keeps the Trails)", ..B1210.buff(1210074003) };
 const SECOND_CHARGES: Trigger = Trigger::Action(&[&AEMEATH_CHARGED_II, &MECH_CHARGED_II]);
 static INSTANT_RESPONSE: Effect = Effect {
     name: "Aemeath: Instant Response",
@@ -578,7 +574,7 @@ static FUSION_TRAIL: Effect = Effect {
         },
     ],
     on_after_hit: Some(|f| {
-        if f.runs(&DUET_BURST) && f.stacks_of(&STARDUST_RESONANCE) != 2 {
+        if f.runs(&DUET_BURST) && !f.is_held(&KEEPS_TRAILS) {
             f.revoke_on(f.enemy(), &FUSION_TRAIL);
         }
     }),

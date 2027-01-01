@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::super::pairs;
 use super::{
     ANY_MANY, Act, At, Gifts, Holder, Maker, NEVER_SO, Node, Piece, STATUSES, STAYS, Taken, WHEN_ENDS,
-    asks_what_is_taken, ids, is_node, is_turn, lists, mentions, so_many, status,
+    asks_what_is_taken, ids, is_handed_over, is_node, is_turn, lists, mentions, so_many, status,
 };
 
 const ALWAYS_SO: [&str; 2] = ["Trigger::Always", "Trigger::Not(&Trigger::Never)"];
@@ -140,7 +140,8 @@ impl Maker<'_> {
             if takes.is_empty() {
                 let of = &self.of.buffs[row.to_string()];
                 let is_held = pairs(of).any(|(field, _)| STAYS.contains(&field.as_str()));
-                stays = stays.or((is_held && !asleep.contains(row)).then_some(row));
+                let is_kept = is_held && !asleep.contains(row) && !self.goes_along(rows, *row);
+                stays = stays.or(is_kept.then_some(row));
                 continue;
             }
             if out.as_ref().is_some_and(|known| *known != takes) {
@@ -148,13 +149,33 @@ impl Maker<'_> {
             }
             out = Some(takes);
         }
-        // A row that only sleeps comes back by itself, which the kit's has to say. Where another goes all of it does.
+        // A row that only sleeps comes back by itself, which the kit's has to say where no other of them is up. Where
+        // another goes all of it does.
         let is_told = |row: &i64| self.kit.sleeps(effect) && self.sleeps(&self.of.buffs[row.to_string()]);
         match (out, asleep.iter().find(|row| !is_told(row)), stays) {
-            (None, Some(row), _) => Err(format!("{row} sleeps")),
+            (None, Some(row), None) => Err(format!("{row} sleeps")),
             (Some(_), _, Some(row)) => Err(format!("{row} stays")),
             (out, ..) => Ok(out.unwrap_or_default()),
         }
+    }
+    // Whether a row is there only through another of an effect's rows, or while a play runs.
+    fn goes_along(&self, rows: &[i64], row: i64) -> bool {
+        let (buffs, plays) = (self.of.buffs, self.of.plays);
+        let gives = |other: &Value| {
+            let cleared = other["clearsBullets"].as_array().into_iter().flatten();
+            other["on"] == "tick" && mentions(&other["gives"], &[row])
+                || cleared.into_iter().any(|of| mentions(&self.of.bullets[of.to_string()]["gives"], &[row]))
+        };
+        let counted = &buffs[row.to_string()]["stacksOf"]["buff"];
+        let mut others = rows.iter().filter(|other| **other != row);
+        let is_through = others.any(|other| *counted == *other || gives(&buffs[other.to_string()]));
+        let is_held = |(field, of): (&String, &Value)| {
+            let is_this = |held: &Value| held[2] == row;
+            field == "while" || field == "held" && of.as_array().into_iter().flatten().any(is_this)
+        };
+        let of_play = pairs(plays).flat_map(|(_, play)| pairs(&play["gives"]));
+        let mut of_play = of_play.filter(|(_, of)| mentions(of, &[row])).peekable();
+        is_through || of_play.peek().is_some() && of_play.all(is_held)
     }
     fn takes_of_row(
         &mut self,
@@ -190,6 +211,11 @@ impl Maker<'_> {
                 }
                 if end["asleep"] == true {
                     asleep.insert(row);
+                    continue;
+                }
+                // An Outro's wait on who comes in is never on the one who played it.
+                let by = end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64);
+                if by.into_iter().any(|by| is_handed_over(&buffs[by.to_string()])) {
                     continue;
                 }
                 let mut unsaid = Vec::new();
@@ -285,7 +311,7 @@ impl Maker<'_> {
         let is_whole = |take: &Take| take.n.is_none() && take.asks.is_empty();
         let is_given = pairs(plays).any(|(key, play)| {
             self.there.iter().any(|of| of.name == press && of.plays.contains(key))
-                && (mentions(&play["gives"], &[row]) && !mentions(&play["gives"]["removes"], &[row])
+                && (pairs(&play["gives"]).any(|(field, of)| !field.ends_with("emoves") && gives_it(of, row))
                     || mentions(&play["hits"], &[row]))
         });
         if is_given && !out.is_empty() && self.kit.gives(effect) {
@@ -332,6 +358,10 @@ fn either_way(one: &Take, all: &BTreeSet<Take>) -> Option<(Take, Take, String)> 
 fn written(at: &At, act: &Act) -> (At, String) {
     let from = if let At::Later(frame, _) = at { format!(", at: {frame}, ") } else { ", ".into() };
     (at.clone(), act.code(&[]).replacen(WHEN_ENDS, &from, 1))
+}
+// Whether a field of a play's gives has the row, and not only asks for it.
+fn gives_it(of: &Value, row: i64) -> bool {
+    of.as_array().into_iter().flatten().any(|one| *one == row || one[1] == row || one[2] == row)
 }
 // Whether a play has one of some rows there as another goes.
 fn is_handed_on(gives: &Value, rows: &[i64], at: i64) -> bool {

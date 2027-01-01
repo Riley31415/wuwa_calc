@@ -337,7 +337,7 @@ fn set_notes(f: &mut Fight, word: i32) {
 // nothing, and the gain is lost. Resolving Chord locks a full store, and Accidental sleeps while it holds.
 fn gain_note(f: &mut Fight, note: i32) {
     let locked = f.is_held(&RESOLVING_CHORD);
-    let accidental = !locked && f.is_held(&ACCIDENTAL);
+    let accidental = f.is_held(&ACCIDENTAL);
     if accidental {
         f.revoke(&ACCIDENTAL);
     }
@@ -464,7 +464,7 @@ static AFTERSOUND: Effect = Effect {
     }),
     ..BUFF
 };
-static ACCIDENTAL: Effect = Effect { name: "Inherent: Accidental", rows: rows(&[buff(1608001005)]), ..BUFF };
+static ACCIDENTAL: Effect = Effect { name: "Inherent: Accidental", ..B1608.buff(1608001005) };
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Accidental",
     rows: rows(&[buff(1608200001)]),

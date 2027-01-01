@@ -259,7 +259,6 @@ static RESONANT_CHIME: Effect = Effect {
 static HEAVENS_CLARITY: Effect = Effect {
     name: "Qingxiao: Heaven's Clarity",
     rows: rows(&[buff(1413700412)]),
-    lost_at_end: RUNS_RECKONING,
     at_cast: &[Change { when: Trigger::Action(&[&HA]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
     on_hit: Some(|f| {
         if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &BA1_14130111, &MA2, &MA3, &MA3_14130114, &DC, &ASCENDANT])
@@ -284,7 +283,6 @@ static RECKONING_ENHANCED: Effect = Effect {
             f.gain(&[(Offtune, 19.0 * hit.gives[Offtune])]);
         }
     }),
-    lost_at_end: RUNS_RECKONING,
     ..BUFF
 };
 

@@ -155,6 +155,7 @@ static PACK_HUNT_FUSION: Effect = Effect {
     name: "Lupa: Pack Hunt (Fusion DMG)",
     rows: rows(&[buff(12079000140), buff(12079000142), buff(12079000143)]),
     duration: B1207.lasts(12079000140),
+    sleeps: B1207.sleeps(12079000140),
     pays: &[
         Pay { stats: &[B1207.line(12079000140)], ..PAY },
         Pay { when: ALL_FUSION, stats: &[B1207.line(12079000142)], ..PAY },

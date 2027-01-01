@@ -180,8 +180,14 @@ static CRIMSON_BUD: Effect = Effect {
     duration: B1603.lasts(1603906017),
     ..BUFF
 };
-static CONSUME_CRIMSON_PISTIL: Effect =
-    Effect { name: "Camellya: Consume Crimson Pistil", rows: rows(&[buff(1603906019)]), ..BUFF };
+static CONSUME_CRIMSON_PISTIL: Effect = Effect {
+    name: "Camellya: Consume Crimson Pistil",
+    rows: rows(&[buff(1603906019)]),
+    stats: &[(HitEnergyMult, 150.0, ANY)],
+    when: Trigger::If(|f| pistils_spent(f) > 0.0 && f.forte(1) > 0.0),
+    sleeps: B1603.sleeps(1603906019),
+    ..BUFF
+};
 
 static MATRIX: Effect = Effect {
     name: "Camellya: Matrix Buff",
@@ -226,15 +232,7 @@ static CAMELLYA_BREAK: Action = Action { end_skill: Some(89), ..tune_break(91, 7
 static CAMELLYA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Camellya",
-        pays: &[Pay {
-            when: Trigger::All(&[
-                Trigger::If(|f| pistils_spent(f) > 0.0 && f.forte(1) > 0.0),
-                Trigger::Not(&Trigger::Held(&SWEET_DREAM)),
-            ]),
-            stats: &[(HitEnergyMult, 150.0, ANY)],
-            by: Some(&CONSUME_CRIMSON_PISTIL),
-            ..PAY
-        }],
+        at_start: &[Change { gives: &[own(&CONSUME_CRIMSON_PISTIL)], ..CHANGE }],
         on_hit: Some(|f| {
             // Counted down from the full bar: 100 to 95 gives none, where flooring the bar itself would give one.
             let thousands_spent = |left: f64| ((10000.0 - left) / 1000.0).floor();

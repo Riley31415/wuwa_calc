@@ -115,7 +115,19 @@ static INWARD_VISION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&FROSTHARDEN_IAI).n(3)], ..CHANGE }], ..BUFF },
     ..presses::INWARD_VISION
 };
-static BLADE_LIBERATION: Action = Action { also: &[], empties: &[Forte3], ..presses::BLADE_LIBERATION };
+static BLADE_LIBERATION: Action = Action {
+    also: &[],
+    empties: &[Forte3],
+    effect: Effect {
+        at_cast: &[Change {
+            when: Trigger::If(|f| f.stacks_of(&SNOWFORGED_BLADE) >= 3),
+            gives: &[own(&UNSHEATHED_BLADE).n(3)],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
+    ..presses::BLADE_LIBERATION
+};
 static BLADE_LIBERATION_HOLD: Action = Action {
     name: named("Blade Liberation - Charge"),
     plays: &[play(M1108, "1108132 AM_Burst02_Xuli")],
@@ -123,6 +135,15 @@ static BLADE_LIBERATION_HOLD: Action = Action {
     holds: &[&FORECLAIMED_SELF],
     // The game spends it on 1108131 and asks for it here: it stands still in between, as time does.
     shared_cooldown: Some(&presses::COOLDOWN_1108131),
+    effect: Effect {
+        at_cast: &[Change {
+            at: 252,
+            takes: &[own(&SNOWFORGED_BLADE)],
+            gives: &[own(&UNSHEATHED_BLADE).each()],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
     ..ACTION
 };
 static BLADE_LIBERATION_1108131: Action =
@@ -227,20 +248,16 @@ static FINE_SNOW_BITE: Action = Action {
 static FROSTHARDEN_IAI: Effect =
     Effect { name: "Hiyuki: Frostharden Iai", rows: rows(&[buff(1108101701)]), max_stacks: 3, ..BUFF };
 static FROSTHARDENED: Effect = Effect { rows: rows(&[bullet(1108122001), bullet(1108124001)]), ..BUFF };
-static SNOWFORGED_BLADE: Effect = Effect {
-    name: "Hiyuki: Snowforged Blade",
-    rows: rows(&[buff(1108101301), buff(1108101304)]),
+static SNOWFORGED_BLADE: Effect =
+    Effect { name: "Hiyuki: Snowforged Blade", rows: rows(&[buff(1108101301)]), max_stacks: 3, ..BUFF };
+static UNSHEATHED_BLADE: Effect = Effect {
+    name: "Hiyuki: Snowforged Blade (unsheathed)",
+    rows: rows(&[buff(1108101304)]),
     max_stacks: 3,
     stats: &[(MulMv, 80.0, ANY)],
     per_stack: true,
-    when: Trigger::Any(&[
-        Trigger::Action(&[&BLADE_LIBERATION_1108131]),
-        Trigger::All(&[Trigger::Action(&[&BLADE_LIBERATION]), Trigger::Stacks(3)]),
-    ]),
-    lost_at_end: Trigger::Any(&[
-        Trigger::Action(&[&BLADE_LIBERATION_1108131]),
-        Trigger::All(&[Trigger::Action(&[&BLADE_LIBERATION]), Trigger::Stacks(3)]),
-    ]),
+    when: Trigger::Action(&[&BLADE_LIBERATION, &BLADE_LIBERATION_1108131]),
+    lost_at_end: Trigger::Action(&[&BLADE_LIBERATION]),
     ..BUFF
 };
 static FROSTBLIGHT_ENHANCED: Effect = Effect {

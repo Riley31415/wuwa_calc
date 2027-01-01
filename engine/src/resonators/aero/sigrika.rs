@@ -1,3 +1,4 @@
+use crate::buffs;
 use crate::buffs::B1412;
 use crate::bullets::F1412;
 use crate::echoes::lahairoi::{NAMELESS_EXPLORER, NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME};
@@ -285,8 +286,9 @@ const RUNIC: Action = Action {
                 return;
             }
             spend_vitality(f, 30);
-            if f.is_held(&S3) || f.stacks_of(&INNATE_GIFT) < 2 {
-                f.apply(&INNATE_GIFT, 1);
+            f.apply(if f.is_held(&S3) { &INNATE_GIFT_S3 } else { &INNATE_GIFT }, 1);
+            if f.is_held(&S6) {
+                f.apply(&INNATE_GIFT_S6, 1);
             }
         }),
         ..BUFF
@@ -429,30 +431,10 @@ static INHERENT_1: Effect = Effect {
 };
 
 const PAYS_GIFT: Trigger = Trigger::Action(&[&RUNIC_CHAIN_WHIP, &RUNIC_OUTBURST, &RUNIC_SOLISKIN, &LEARN_MY_TRUE_NAME]);
-const BEFORE_S3: Trigger = Trigger::Not(&Trigger::Held(&S3));
-static INNATE_GIFT: Effect = Effect {
-    name: "Sigrika: Innate Gift?",
-    rows: rows(&[buff(1412999993), buff(1412603002), buff(1412606002), buff(1412606003)]),
-    max_stacks: 4,
-    pays: &[
-        Pay { when: Trigger::All(&[PAYS_GIFT, BEFORE_S3]), stats: &[B1412.line(1412999993)], per_stack: true, ..PAY },
-        Pay {
-            when: Trigger::All(&[PAYS_GIFT, Trigger::Held(&S3)]),
-            stats: &[B1412.line(1412603002)],
-            per_stack: true,
-            ..PAY
-        },
-        Pay {
-            when: Trigger::All(&[PAYS_GIFT, Trigger::Held(&S6)]),
-            stats: &[B1412.line(1412606002), B1412.line(1412606003)],
-            per_stack: true,
-            by: Some(&S6),
-        },
-    ],
-    lost_at_cast: Trigger::All(&[Trigger::SwapOut, BEFORE_S3]),
-    lost_at_end: Trigger::All(&[Trigger::Action(&[&LEARN_MY_TRUE_NAME]), BEFORE_S3]),
-    ..BUFF
-};
+static INNATE_GIFT: Effect = Effect { name: "Sigrika: Innate Gift?", when: PAYS_GIFT, ..B1412.buff(1412999993) };
+static INNATE_GIFT_S3: Effect = Effect { name: "Sigrika S3: Innate Gift?", when: PAYS_GIFT, ..B1412.buff(1412603002) };
+static INNATE_GIFT_S6: Effect =
+    Effect { name: "Sigrika S6: Innate Gift?", when: PAYS_GIFT, ..buffs!(B1412, 1412606002, 1412606003) };
 static SOLISKIN_VITALITY: Effect =
     Effect { name: "Sigrika: Soliskin Vitality", rows: rows(&[buff(1412999996)]), max_stacks: 60, ..BUFF };
 fn spend_vitality(f: &mut Fight, vitality: i32) {

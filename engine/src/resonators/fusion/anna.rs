@@ -215,7 +215,6 @@ static ECLIPSE_FEAST: Effect = Effect {
     rows: rows(&[buff(1213602021), buff(1213602024), passive(1213602022), buff(1213604011)]),
     max_stacks: 100,
     pays: &[FEAST, Pay { when: Trigger::All(&[CASTS_ECLIPSE, Trigger::Held(&S6)]), by: Some(&S6), ..FEAST }],
-    lost_at_end: CASTS_ECLIPSE,
     ..BUFF
 };
 

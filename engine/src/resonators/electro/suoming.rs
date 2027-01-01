@@ -11,7 +11,8 @@ use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{RED_SPRING, UNSPOKEN_RUE};
 
 static DEEP_MIND: Effect = Effect { name: "Suoming: Deep Mind", rows: rows(&[buff(1312000001)]), ..BUFF };
-static AWAKENED_MIND: Effect = Effect { name: "Suoming: Awakened Mind", rows: rows(&[buff(1312900001)]), ..BUFF };
+static ENGRAVED_HEART: Effect = Effect { name: "Suoming: Engraved Heart", rows: rows(&[buff(1312000002)]), ..BUFF };
+static AWAKENED_MIND: Effect = Effect { name: "Suoming: Awakened Mind", ..B1312.buff(1312900001) };
 
 presses!(
     1312,
@@ -85,7 +86,6 @@ static RAIN_ANSWERS: Effect = Effect {
 
 fn enter_deep_mind(f: &mut Fight) {
     f.apply(&DEEP_MIND, 1);
-    f.revoke(&AWAKENED_MIND);
     f.reset_cooldown(&RIFT_CLEAVER, i32::MAX / 2);
 }
 const FLASH_RIFT_DEF: Action = Action {
@@ -129,7 +129,6 @@ static ENGRAVED_HEART_HOLD: Action = Action {
     input: Input::SkillHold,
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
     input_priority: 2,
-    effect: Effect { at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }], ..BUFF },
     ..presses::ENGRAVED_HEART_HOLD
 };
 

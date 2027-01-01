@@ -77,8 +77,8 @@ const ALWAYS: [&str; 1] = ["行为状态.逻辑状态.进入战斗"];
 // What an Intro has as it takes over from the Outro before it.
 const TAKES_OVER: &str = "功能.功能制作.QTE.连携技能触发效果";
 const NEVER: [&str; 3] = ["行为状态.逻辑状态.濒死", "行为状态.位置状态.水中", "功能.逻辑状态标识.无敌"];
-// Words in the tags that only another mode of the game gives: its roguelikes, its tower and one boss fight.
-const OTHER_MODES: [&str; 3] = [".肉鸽", "RoleTower.", "Boss战."];
+// Words in the tags that only another mode of the game gives: its roguelikes, its tower, one boss fight and the trials.
+const OTHER_MODES: [&str; 4] = [".肉鸽", "RoleTower.", "Boss战.", "副本.试用角色"];
 
 // What nothing here is ever short of: what she takes and withstands.
 const HERS_TO_TAKE: [&str; 2] = ["ToughReduce", "DamageReduce"];
@@ -590,11 +590,7 @@ impl<'a> Maker<'a> {
                 self.leave(id, "its node's to give");
                 continue;
             }
-            let is_handed = row["ends"].as_array().is_some_and(|ends| {
-                ends.len() == 1
-                    && ends[0]["all"].as_array().is_some_and(|all| all.len() == 1 && tag_of(&all[0]) == TAKES_OVER)
-            });
-            if !is_handed {
+            if !is_handed_over(row) {
                 let gives = serde_json::json!({ "gives": [id] });
                 self.act(id, &gives, Holder::Own, Holder::Own, &[], &node, 4, &mut cast, &mut unsaid);
                 continue;
@@ -2372,6 +2368,10 @@ impl<'a> Maker<'a> {
             Some(_) => return None,
             None => (),
         }
+        // A sequence of hers, by the kit's piece of it.
+        if let Some(part) = one["node"].as_str().filter(|part| word == "Held" && self.kit.has(part)) {
+            return Some(format!("Trigger::Held(&super::{part})"));
+        }
         let is_more = ["skills", "plays", "abilities"].iter().any(|of| one.get(of).is_some());
         let of: Vec<i64> = if one.is_number() {
             vec![one.as_i64()?]
@@ -2390,8 +2390,11 @@ impl<'a> Maker<'a> {
             {
                 self.given(&own, node, unsaid)
             }
-            None if of.len() == 1 => self.awaited(of[0], node, unsaid)?,
-            None => return self.joined(one).filter(|_| word == "Held"),
+            None => {
+                let awaited = if of.len() == 1 { self.awaited(of[0], node, unsaid) } else { None };
+                let Some(named) = awaited else { return self.joined(one).filter(|_| word == "Held") };
+                named
+            }
         };
         Some(format!("Trigger::{word}(&{named})"))
     }
@@ -2616,11 +2619,19 @@ impl<'a> Maker<'a> {
         if ALWAYS.contains(&tag) || NEVER.contains(&tag) {
             return Some(ALWAYS.contains(&tag));
         }
-        if OTHER_MODES.iter().any(|mode| tag.contains(mode)) {
+        if OTHER_MODES.iter().any(|mode| tag.contains(mode)) || self.is_nobodys_tag(one) {
             return Some(false);
         }
         let of = one["buffs"].as_array().map_or(std::slice::from_ref(one), Vec::as_slice);
         of.iter().any(|row| row.as_i64().is_some_and(|row| family.contains(&row))).then_some(true)
+    }
+    // Whether a tag comes only by rows that nothing gives.
+    fn is_nobodys_tag(&self, one: &Value) -> bool {
+        let is_nobodys = |row: &Value| {
+            pairs(self.of.tags).any(|(_, by)| by["nobody"].as_array().is_some_and(|all| all.contains(row)))
+        };
+        pairs(one).count() == 2
+            && one["buffs"].as_array().is_some_and(|rows| !rows.is_empty() && rows.iter().all(is_nobodys))
     }
     fn is_settled(&self, clause: &Value, family: &[i64]) -> bool {
         pairs(clause).filter(|(kind, _)| *kind != "of").all(|(kind, asked)| {
@@ -2682,6 +2693,9 @@ impl<'a> Maker<'a> {
             "hp" if asked.ends_with(&[">".into(), 0.into()]) => Ok("Trigger::Always".into()),
             "buff" if asked.len() == 4 + usize::from(is_target) => {
                 let [.., row, sign, n] = asked else { return Err(text()) };
+                if let (false, Some(">="), Some(n @ 2..)) = (is_target, sign.as_str(), n.as_i64()) {
+                    return self.asked(&["stacks".into(), row.clone(), n.into(), ANY_MANY.into()], on, family);
+                }
                 let is = match (sign.as_str(), n.as_i64()) {
                     (Some(">" | "!="), Some(0)) | (Some(">="), Some(1)) => true,
                     (Some("==" | "<="), Some(0)) | (Some("<"), Some(1)) => false,
@@ -2956,6 +2970,13 @@ fn is_unheard_of(row: &Value) -> bool {
 }
 fn is_hers_to_take(of: &Value) -> bool {
     HERS_TO_TAKE.iter().any(|name| of["attribute"] == *name)
+}
+// Whether a row waits on who comes in, to end as they take over.
+fn is_handed_over(row: &Value) -> bool {
+    row["ends"].as_array().is_some_and(|ends| {
+        let is_it = |all: &Vec<Value>| all.len() == 1 && tag_of(&all[0]) == TAKES_OVER;
+        ends.len() == 1 && ends[0]["all"].as_array().is_some_and(is_it)
+    })
 }
 fn mentions(of: &Value, ids: &[i64]) -> bool {
     match of {
