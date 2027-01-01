@@ -266,6 +266,8 @@ pub struct Maker<'a> {
     found_at: HashMap<(i64, i64), i64>,
     // What letting go of a hold gives while the hold's own skill plays, by its skill: that one, which deals nothing.
     charges: HashMap<i64, i64>,
+    // What a skill with a play and no name of its own goes by.
+    unnamed: HashMap<i64, String>,
     known: RefCell<HashMap<Vec<Entry<'a>>, Vec<Entry<'a>>>>,
     effects: RefCell<HashMap<String, Option<String>>>,
     rows: OnceCell<tables::Rows<'a>>,
@@ -300,10 +302,14 @@ impl<'a> Maker<'a> {
         let stages = stages.collect();
         let found_at = found_at(&of);
         let charges = charges(&of);
+        let is_named = |skill: &&i64| of.names[skill.to_string()]["handle"].is_string();
+        let unnamed = skills.keys().filter(|skill| !is_named(skill)).map(|skill| (*skill, format!("SKILL_{skill}")));
+        let unnamed = unnamed.collect();
         Maker {
             stages,
             found_at,
             charges,
+            unnamed,
             of,
             kit,
             skills,
@@ -320,7 +326,7 @@ impl<'a> Maker<'a> {
         &self.of.plays[key]
     }
     fn handle(&self, skill: i64) -> Option<&str> {
-        self.of.names[skill.to_string()]["handle"].as_str()
+        self.of.names[skill.to_string()]["handle"].as_str().or(self.unnamed.get(&skill).map(String::as_str))
     }
     // What the press of a skill goes by in the kit.
     fn items(&self, skill: i64) -> Vec<String> {
@@ -339,6 +345,7 @@ impl<'a> Maker<'a> {
         if let Some(handle) = self.handle(skill).filter(|_| is_made) {
             match self.built.get(handle) {
                 Some(built) => out.extend(firsts(built)),
+                None if self.unnamed.contains_key(&skill) => (),
                 None => out.extend((!self.kit.has(handle)).then(|| handle.to_string())),
             }
         }
@@ -1054,16 +1061,17 @@ impl<'a> Maker<'a> {
     }
     // An Intro that nothing of hers casts, where the data says what casts the others.
     fn is_never_cast(&self, skill: i64) -> bool {
-        let is_cast = |skill: i64| {
-            self.triggers(skill).next().is_some()
-                || pairs(self.of.plays).any(|(_, play)| {
-                    play["casts"].as_array().into_iter().flatten().any(|cast| cast[1].as_i64() == Some(skill))
-                })
-        };
         self.is_intro(skill)
             && !self.goes_on(skill)
-            && !is_cast(skill)
+            && self.triggers(skill).next().is_none()
+            && !self.is_handed(skill)
             && self.skills.keys().any(|of| self.is_intro(*of) && self.triggers(*of).next().is_some())
+    }
+    fn is_handed(&self, skill: i64) -> bool {
+        pairs(self.of.plays).any(|(_, play)| {
+            let of = |field: &str| play[field].as_array().into_iter().flatten();
+            of("casts").any(|cast| cast[1] == skill) || of("hands").any(|hand| hand["skill"] == skill)
+        })
     }
     // Whether it begins where another skill hands on to it.
     fn goes_on(&self, skill: i64) -> bool {
@@ -1265,7 +1273,14 @@ impl<'a> Maker<'a> {
         let mut presses: Vec<Press> = Vec::new();
         pressed.iter().for_each(|of| presses.extend((!presses.contains(&of.press)).then_some(of.press)));
         let intros = self.skills.keys().copied().filter(|skill| self.is_intro(*skill) && self.handle(*skill).is_some());
-        let mut intros: Vec<i64> = intros.filter(|skill| !self.is_never(*skill)).collect();
+        // One another of her skills begins is no arrival of its own, where the data says what casts the others.
+        let is_arrival = |skill: &i64| {
+            self.triggers(*skill).next().is_some()
+                || self.goes_on(*skill)
+                || !self.is_handed(*skill)
+                || !self.skills.keys().any(|of| self.is_intro(*of) && self.triggers(*of).next().is_some())
+        };
+        let mut intros: Vec<i64> = intros.filter(|skill| !self.is_never(*skill) && is_arrival(skill)).collect();
         intros.sort();
 
         let title = |skill: i64| {
@@ -1435,7 +1450,76 @@ impl<'a> Maker<'a> {
             }
             out.push((made, after));
         }
+        let known: BTreeSet<i64> = out.iter().map(|(made, _)| made.skill).collect();
+        for of in self.triggered(&known) {
+            let handle = numbered(self.handle(of.press.0).unwrap().to_string());
+            out.push((self.press(&handle, &of, &[], None), of.way.after.clone()));
+        }
         self.settled(out, &arrivals)
+    }
+    // What neither a button nor the frames of another press begins, of what hits: who begins it is the kit's to say.
+    fn triggered(&self, known: &BTreeSet<i64>) -> Vec<Pressed<'a>> {
+        let list = |of: &Value| {
+            let all = of.as_array().into_iter().flatten().map(|of| of.to_string().replace('"', ""));
+            all.collect::<Vec<_>>().join(" ")
+        };
+        let mut all: BTreeMap<i64, Vec<(String, &Value)>> = BTreeMap::new();
+        let hands = self.hands();
+        for &skill in self.skills.keys() {
+            let is_others = |by: &&Value| {
+                let on = by["on"].as_str().unwrap_or_default();
+                ["intro", "outro", "tune break", "perfect dodge"].contains(&on)
+            };
+            for by in self.triggers(skill).filter(|by| !is_others(by)) {
+                let through = by["through"].as_i64().map_or(String::new(), |of| format!(" through {of}"));
+                let why = format!("{} {}{through}", by["on"].as_str().unwrap_or_default(), list(&by["about"]));
+                all.entry(skill).or_default().push((why, &by["when"]));
+            }
+        }
+        for (_, key, hand) in &hands {
+            let after = hand["after"].as_f64().map_or(String::new(), |of| format!(" after {of}"));
+            let why = format!("{key} at {}{after}", list(&hand["on"]));
+            all.entry(hand["skill"].as_i64().unwrap()).or_default().push((why, &hand["when"]));
+        }
+        let of = |key: &str| key.split(' ').next().and_then(|skill| skill.parse::<i64>().ok());
+        let is_hers = |key: &str| of(key).is_some_and(|skill| known.contains(&skill) || self.own.contains_key(&skill));
+        for (key, play) in pairs(self.of.plays).filter(|(key, _)| is_hers(key)) {
+            for cast in play["casts"].as_array().into_iter().flatten() {
+                let Some(skill) = cast[1].as_i64() else { continue };
+                all.entry(skill).or_default().push((format!("{key} at {}", cast[0]), &Value::Null));
+            }
+        }
+        let hits = |skill: &i64| {
+            let plays = self.skills.get(skill).into_iter().flatten().map(|key| &self.play(key)["hits"]);
+            plays.filter_map(Value::as_array).any(|hits| !hits.is_empty())
+        };
+        all.retain(|skill, _| {
+            hits(skill) && !known.contains(skill) && !self.is_never(*skill) && !self.is_break(*skill)
+        });
+        let pressed = all.into_iter().map(|(skill, by)| {
+            let at = Moment { after: None, window: false, air: false, held: 0 };
+            let when = |when: &Value| self.either(when.as_array().map(Vec::as_slice).unwrap_or_default());
+            let ways = by.iter().flat_map(|(_, of)| when(of)).collect::<Vec<_>>();
+            let ways = ways.iter().map(|way| met(All::new(), way.iter().map(|of| self.ask(of, at, None, ""))));
+            let ways: Vec<Option<All>> = ways.collect();
+            let asks = ways.first().filter(|first| ways.iter().all(|of| of == *first)).cloned().flatten();
+            let mut why: Vec<String> = Vec::new();
+            for (of, _) in by {
+                why.extend((!why.contains(&of)).then_some(of));
+            }
+            let mut unsaid = vec![format!("what begins it: {}", why.join(", or "))];
+            match &asks {
+                Some(asks) => unsaid.extend(asks.iter().filter_map(|of| match &of.what {
+                    What::Unsaid(what) => Some(if of.stands { what.clone() } else { format!("no {what}") }),
+                    _ => None,
+                })),
+                None => unsaid.push("what that asks".into()),
+            }
+            let way = Way { air: None, after: BTreeSet::new(), asks: asks.unwrap_or_default(), held: 0 };
+            let press = (skill, "");
+            Pressed { input: "Auto", press, way, level: 0, in_window: false, unsaid, hold: None, begun: None }
+        });
+        pressed.collect()
     }
     // What the last montage of each skill begins by itself, by the data.
     fn hands(&self) -> Vec<(i64, &'a str, Value)> {
@@ -1469,7 +1553,11 @@ impl<'a> Maker<'a> {
         let stances = self.stances();
         for (skill, key, hand) in self.hands() {
             let (hand, target) = (&hand, hand["skill"].as_i64().unwrap());
-            if !self.skills.contains_key(&target) || self.handle(target).is_none() || self.is_never(target) {
+            let is_idle = |skill: i64| {
+                let keys = &self.skills[&skill];
+                self.unnamed.contains_key(&skill) && keys.iter().all(|key| self.play(key)["hits"].is_null())
+            };
+            if !self.skills.contains_key(&target) || is_idle(target) || self.is_never(target) {
                 continue;
             }
             let Some(on) = self.begun_on(key, hand) else { continue };
@@ -1864,7 +1952,12 @@ impl<'a> Maker<'a> {
         })
     }
     fn is_another(&self, skill: i64) -> Option<String> {
-        self.items(skill).is_empty().then(|| "its handle, which the kit has for another press".into())
+        let why = match self.unnamed.contains_key(&skill) {
+            true => "its name",
+            false if self.items(skill).is_empty() => "its handle, which the kit has for another press",
+            false => return None,
+        };
+        Some(why.into())
     }
     fn form(&self, root: &str, handle: String, of: &Pressed, first: &Pressed) -> Made {
         let (skill, _) = of.press;

@@ -62,6 +62,9 @@ edited by hand. Two ways in:
 - where two sequences each pick a montage, the later one's comes first: who has it has the other too
 - an Intro's montages of a state are ways of it as well: a visit that opens on the Intro opens on them
 - a skill an input list gives that becomes no press is a comment in the generated file, `// left out, <skill>: <why>`
+- a skill with a play and no name in the data goes by `SKILL_<id>`, and its name is the kit's to say
+- what neither a button nor the frames of another press begins (an event, a passive, a hand that waits on one) and that hits is made too
+  (`triggered`), as a `const` whose comment says what begins it: who casts it, and when, is the kit's
 - an exact count (`==`, `!=`) is read as its two bounds, against the most the kit's effect, or the row it is built on, can stack to: a
   bound past it says nothing, and one past it that a press needs is the kit's to say. where every branch of a skill asks one count,
   what comes behind that skill finds that count
@@ -104,7 +107,7 @@ edited by hand. Two ways in:
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)
 - those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
-- not made: Tune Breaks, dodges, and what no input gives (a field's hits)
+- not made: Tune Breaks, dodges, and a field's hits
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
 

@@ -46,7 +46,7 @@ pub struct Outro {
     montage: Option<String>,
     // Each bullet's play, and the press that is its hits.
     hits: Vec<(String, String)>,
-    unsaid: Vec<String>,
+    pub unsaid: Vec<String>,
 }
 // A press as an item of `presses`.
 pub struct Press {

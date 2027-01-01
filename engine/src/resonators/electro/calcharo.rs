@@ -146,28 +146,22 @@ static DEATH_MESSENGER: Action = Action {
 };
 
 const OUTLAW_PLAYS: &[Play] = &[play(M1301, "1301992 AM_SkillQTE_Shadow").apart(), play(M1301, "1303603 AM_SkillQTE")];
-static WANTED_OUTLAW: Action = Action { plays: OUTLAW_PLAYS, ..presses::WANTED_OUTLAW_1303603 };
-static INTERRUPTED_INTRO: Action = Action {
-    name: named("Wanted Outlaw").note("Interrupted"),
-    input: Input::Intro,
-    cast_priority: 11,
-    cast: Cast::Intro,
+static WANTED_OUTLAW: Action =
+    Action { plays: OUTLAW_PLAYS, ways: &[&WANTED_OUTLAW_CUT], ..presses::WANTED_OUTLAW_1303603 };
+// The event that begins Necessary Means also ends the phantom's own ability, before its first hit.
+static WANTED_OUTLAW_CUT: Action = Action {
+    name: noted("Interrupted"),
+    plays: &[play(M1301, "1303603 AM_SkillQTE")],
     input_priority: 1,
     holds: &[&NECESSARY_MEANS_READY],
-    lacks: &[&DEATHBLADE_GEAR],
-    end_skill: Some(0),
-    ..CALCHARO_ACTION
-};
-static NECESSARY_MEANS: Action = Action {
-    node: Node::Liberation,
-    plays: &[play(M1301, "1301410 AM_Burst02")],
-    input: Input::Auto,
-    after: &[&INTERRUPTED_INTRO],
-    ..CALCHARO_ACTION
+    ..form_on(&WANTED_OUTLAW, Input::Intro)
 };
 static NECESSARY_MEANS_IF_READY: Action = Action {
     name: named("Necessary Means Resolver"),
-    resolve: Some(|_, view| view.after.is_some_and(|p| p.is(&INTERRUPTED_INTRO)).then_some(&NECESSARY_MEANS)),
+    resolve: Some(|f, view| {
+        let is_begun = view.after.is_some_and(|p| p.is(&WANTED_OUTLAW)) && f.is_held(&NECESSARY_MEANS_READY);
+        is_begun.then_some(&NECESSARY_MEANS)
+    }),
     ..ACTION
 };
 
@@ -191,7 +185,7 @@ static S2: Effect = Effect {
     name: "Calcharo S2: Zero-Sum Game",
     rows: rows(&[buff(1301600003)]),
     at_end: &[Change {
-        when: Trigger::Action(&[&WANTED_OUTLAW, &INTERRUPTED_INTRO, &NECESSARY_MEANS]),
+        when: Trigger::Action(&[&WANTED_OUTLAW, &NECESSARY_MEANS]),
         gives: &[own(&ZERO_SUM_GAME)],
         ..CHANGE
     }],
@@ -238,7 +232,6 @@ pub static CALCHARO: Loadout = Loadout {
         ];
         let opening = rotation![
             WANTED_OUTLAW,
-            INTERRUPTED_INTRO,
             NECESSARY_MEANS_IF_READY,
             EXTERMINATION_ORDER1,
             EXTERMINATION_ORDER2,

@@ -46,7 +46,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill, unless the tag is joined as `own` (k4 8)
 - a start, a loop and an end are one whole play (k4 10)
 - a press another begins is left to the kit where it comes about in too many ways (Phrolova's Hecate and Curtain Call), on a hit or a tag alone
-  (Verina's 1503608 and 1503609, Electro Rover's 1310101), or has no handle (Roccia's 1606013 and 1606014, in no rotation)
+  (Verina's 1503608 and 1503609, Roccia's 1606013 and 1606014): made as a `const` whose start is the kit's to say. nothing begins Electro Rover's 1310101
 - several tags for thresholds of one bar part a press into ways, one of which can never come out (k4 11)
 - the montage without the hit is taken for a skill that has both, and a stronger form comes without `form_of` (k4 12)
 - a branch whose skill has no play or no handle is only named in a comment, and does not bar what stands below it. making
@@ -123,7 +123,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the tags that forbid a genre of skills are in `blocks.casts` of `actions/` where a play holds them. where a buff does, the kit has to say it:
   `calcdata actions --gaps` lists those buffs
 - what starts a skill without a button is in the data (`hands`, `castBy` and `casts` of `actions/`, `Swap in` of `inputs/`), and the generator makes presses of a part of it:
-  no `castBy` but an Intro's, none of a `hands` with `after`, `check` or `through` in its `on`. `calcdata inputs --gaps` lists the skills that nothing read starts
+  a `castBy` other than an Intro's, and a `hands` with `after`, `check` or `through` in its `on`, give a press whose start is the kit's to say. `calcdata inputs --gaps` lists the skills that nothing read starts
 - `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence, Chisa
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
