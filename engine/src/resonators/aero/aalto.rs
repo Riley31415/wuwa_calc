@@ -116,7 +116,7 @@ static DC: Action = Action {
 
 static SHIFT_TRICK_COOLDOWN: Cooldown = Cooldown { upgrade: K1403.upgrade(&S1, 1403015), ..K1403.cooldown(1403010) };
 static SHIFT_TRICK: Action = Action {
-    bullets: &[Bullet { at: At::Frame(8 + MIST_OPENS), commit: Some(8), ..SPREADS_MIST }],
+    bullets: &[Bullet { at: At::Frame(9 + MIST_OPENS), commit: Some(9), ..SPREADS_MIST }],
     shared_cooldown: Some(&SHIFT_TRICK_COOLDOWN),
     effect: Effect { at_cast: &[Change { gives: &[own(&MIST_AVATAR)], ..CHANGE }], ..BUFF },
     ..presses::SHIFT_TRICK

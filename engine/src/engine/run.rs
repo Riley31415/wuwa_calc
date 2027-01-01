@@ -118,8 +118,9 @@ impl Fight {
             let drains = left.is_empty() && self.steps.is_empty() && until.is_some_and(|until| first <= until);
             let limit = if drains { first } else { real };
             if first <= limit {
-                // One due on the very frame the next press starts lands after it, off field: the Intro goes first.
-                let lands = |t: &mut Timed| t.due <= limit && (drains || t.due < real || walking || !t.away());
+                // What an Outro lands on the frame it is cast on comes after the Intro, which the same input starts.
+                let hands_over = |t: &Timed| t.away() && t.row.is_some_and(|row| self.rows[row].at == real);
+                let lands = |t: &mut Timed| t.due <= limit && (drains || walking || !hands_over(t));
                 let from = left.len();
                 left.extend(self.timed.extract_if(.., lands));
                 // What an Intro hands over is there for a hit on the same frame.

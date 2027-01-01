@@ -80,7 +80,14 @@ it.
 ## what lands on a frame
 `Fight::land` lands what is due, each with all it asks for before the next.
 - what an Intro hands over lands before a hit on the same frame. the rest goes in the order it was put there
-- a part of an Outro due on the very frame the next press starts lands after that press is cast: the Intro goes first
+- what an Outro lands on the very frame it is cast on comes after the Intro's cast, as one input starts both
+- every other hit, an Outro's too, lands ahead of a press that starts on its frame. so a press that waits for a cooldown
+  finds the hits of the frame it ends on landed, whether the rotation says to wait (`wait_for`) or not. the game's frame
+  takes the input first (`Global` makes the player's controller a prerequisite of the tick, and its
+  `ReceivePostProcessInput` carries out the press), then the timers that end cooldowns (`Core.Tick`), then the bullets
+  (`Game.Tick`, `BulletController.OnTick`): a cooldown's end is seen by the next frame's input, behind those hits
+- a press let out by a BreakPoint is behind them too, as notifies go out last (`Game.AfterTickPriority1`). one whose input
+  comes on a frame that already takes it is ahead of that frame's bullets in the game, and behind them here
 - the end of a press is behind its last bullet on the same frame
 
 ## a part of a press
