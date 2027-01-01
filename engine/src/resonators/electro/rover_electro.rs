@@ -12,7 +12,7 @@ use crate::weapons::battlepass::FEATHER_EDGE;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{BLAZING_BRILLIANCE, RED_SPRING, UNSPOKEN_RUE};
 
-presses!(1310, tag(-1180891051): APEX_RESONANCE, tag(1660679685): never);
+presses!(1310, tag(-1180891051): APEX_RESONANCE, tag(1660679685): never, above(300): never);
 pieces!(1309);
 use self::{
     AERO_MID_AIR_HOLD as THRUM_AERO_PLUNGE, MA4 as BA4, REPEL_1310005 as REPEL, SPECTRO1 as THRUM_SPECTRO1,
