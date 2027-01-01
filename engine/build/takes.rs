@@ -67,10 +67,13 @@ impl Maker<'_> {
                     theirs.iter().any(|press| made[*press].any(press, |press| kit.is_taken_on(press, effect)));
                 let is_team =
                     kit.is_on_team(effect) || rows.iter().any(|row| self.of.buffs[row.to_string()]["team"] == true);
+                let counted = format!("(&super::{effect}).n(");
+                let is_a_pieces = self.out.iter().any(|piece| {
+                    let mut lists = piece.code.split("takes: &[").skip(1).filter_map(|of| of.split(']').next());
+                    lists.any(|list| list.contains(&counted))
+                });
                 for Take { at, n, on_enemy, asks } in takes {
-                    if n.is_some()
-                        && self.out.iter().any(|piece| piece.code.contains(&format!("(&super::{effect}).n(")))
-                    {
+                    if n.is_some() && is_a_pieces {
                         told.push(format!("not taken by the plays of {handle}, {effect}: by hand, {n:?} at once"));
                         continue;
                     }
@@ -194,7 +197,11 @@ impl Maker<'_> {
                     },
                     _ => return Err(why(format!("at {}", end["at"]))),
                 };
-                let asks = self.when(&end["when"], on, &[], &mut unsaid);
+                // The tag a row gives is there as long as there is some of it to take.
+                let is_its_own =
+                    |ask: &Value| ask[0] == "tag" && mentions(&self.of.tags[ask[1].to_string()]["buffs"], &[row]);
+                let when = all(&end["when"]).into_iter().filter(|ask| !is_its_own(ask)).collect();
+                let asks = self.when(&Value::Array(when), on, &[], &mut unsaid);
                 if let Some(of) = unsaid.first() {
                     return Err(why(format!("when {of}")));
                 }

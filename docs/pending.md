@@ -165,14 +165,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
   `does`, `binds`, `touched` and `runBy`
 - the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
-  - Hsin's Pillar Charges: one a strike, two on the fourth, once the kit's joins have `tag(-526292850)` as her Flare mode
   - Lupa's Nowhere to Run: the kit's one Glory counts what are several rows, and her inherent gives it again
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
   - the `when` has no word: Luuk's by how often a skill was cast
   - Xuanling's One with the Wind goes as the press is cast, and the Havoc Bane given 3 frames in asks for it
   - Jinhsi's Incarnation, Carlotta's Twilight Tango and Waybreaker's Annihilation are two rows that go apart
 - the takes that `gives list` calls not found, by why:
-  - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hiyuki's Iai, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
+  - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
     statuses that Cartethyia and Zani take
   - nothing found in the client's data ends it: Aemeath's two forms (no asset of hers names 1210011001), Baizhi's Rejuvenating Flow, Hiyuki's Outro
   - it runs out by its own time alone: Electro Rover's Overshock, Iuno's Full Moon Domain

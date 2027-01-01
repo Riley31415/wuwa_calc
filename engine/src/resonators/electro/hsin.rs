@@ -26,6 +26,7 @@ presses!(
     above(1000): never,
     tag(-1656597578): own,
     tag(1140274167): MODE_UNISON,
+    tag(-526292850): MODE_FLARE,
 );
 pieces!(1311);
 
@@ -205,7 +206,6 @@ const PILLAR_FLARE: Bullet = Bullet {
     on_hit: Some(|f| {
         if f.is_held(&MODE_FLARE) && f.is_held(&PILLAR_CHARGES) {
             f.apply_on(f.enemy(), &FLARE, 1);
-            f.remove(&PILLAR_CHARGES, 1);
         }
     }),
     ..BULLET

@@ -155,8 +155,19 @@ const IAI_HIT: Bullet = Bullet {
     ..BULLET
 };
 const AFTER_FLASH: &[&Action] = &[&IAI_FLASH, &IAI_AIR_FLASH, &IAI, &IAI_MA];
-static IAI: Action = Action { after: AFTER_FLASH, input_priority: 7, bullets: &[IAI_HIT], ..presses::IAI };
-static IAI_MA: Action = Action { after: AFTER_FLASH, input_priority: 7, bullets: &[IAI_HIT], ..presses::IAI_MA };
+const FROSTHARDENS: Effect = Effect {
+    at_cast: &[Change {
+        when: Trigger::Held(&FROSTHARDEN_IAI),
+        gives: &[own(&FROSTHARDENED)],
+        gains: &[(Forte3, 1.0)],
+        ..CHANGE
+    }],
+    ..BUFF
+};
+static IAI: Action =
+    Action { after: AFTER_FLASH, input_priority: 7, bullets: &[IAI_HIT], effect: FROSTHARDENS, ..presses::IAI };
+static IAI_MA: Action =
+    Action { after: AFTER_FLASH, input_priority: 7, bullets: &[IAI_HIT], effect: FROSTHARDENS, ..presses::IAI_MA };
 const FULL_FROSTHEART: &[Need] = &[Need::Least(Forte2, 100.0)];
 const FLASH: Action = Action {
     name: named("Iai Stance"),
@@ -217,19 +228,8 @@ static FINE_SNOW_BITE: Action = Action {
     field: true,
     ..ACTION
 };
-static FROSTHARDEN_IAI: Effect = Effect {
-    name: "Hiyuki: Frostharden Iai",
-    rows: rows(&[buff(1108101701)]),
-    max_stacks: 3,
-    at_cast: &[Change {
-        when: Trigger::Action(&[&IAI, &IAI_MA]),
-        takes: &[own(&FROSTHARDEN_IAI).n(1)],
-        gives: &[own(&FROSTHARDENED)],
-        gains: &[(Forte3, 1.0)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
+static FROSTHARDEN_IAI: Effect =
+    Effect { name: "Hiyuki: Frostharden Iai", rows: rows(&[buff(1108101701)]), max_stacks: 3, ..BUFF };
 static FROSTHARDENED: Effect = Effect { rows: rows(&[bullet(1108122001), bullet(1108124001)]), ..BUFF };
 static SNOWFORGED_BLADE: Effect = Effect {
     name: "Hiyuki: Snowforged Blade",
