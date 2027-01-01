@@ -99,12 +99,12 @@
   "15119993 AM_Stand1_Action02_End1_1": {"castPriority": 2, "montageEnd": 414, "endSkill": 3, "animPriority": {"0": 2}, "fall": [[0, 0, 0], [414, -46658, -13524]]},
   "1511210 AM_Skill4_Loop": {"cast": "Basic", "castPriority": 4, "endSkill": 92, "animPriority": {"0": 4}, "actor": "R2T1LucyMd10011_Sub"},
   "1511314 AM_Sp_Attack04_Fx": {"cast": "Basic", "castPriority": 3, "montageEnd": 40, "endSkill": 30, "animPriority": {"0": 3}, "actor": "R2T1LucyMd10011_Sub"},
-  "bullet 1511500002": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 7953, "type": "Heavy", "element": "Spectro", "scaling": "Atk", "damage": 151102001}], "when": [["tag", 755631479]]},
-  "damage 151102003": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 91183, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151102003}]},
-  "damage 151107111": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 6839, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107111}]},
-  "damage 151107101": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 109419, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107101}]},
-  "bullet 1511500001": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 7953, "type": "Heavy", "element": "Spectro", "scaling": "Atk", "damage": 151102002}], "when": [["tag", 755631479]]},
-  "damage 151111007": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 109419, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107101}]},
-  "damage 151111008": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 91183, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151102003}]},
-  "damage 151111009": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 6839, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107111}]}
+  "bullet 1511500002": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 7953, "type": "Heavy", "element": "Spectro", "scaling": "Atk", "damage": 151102001}], "when": [["tag", 755631479]], "playedBy": [{"buff": 1511500101}]},
+  "damage 151102003": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 91183, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151102003}], "playedBy": [{"buff": 1511500106, "through": [{"damage": 151111008, "when": [["not", "tag", 1237873837]]}]}]},
+  "damage 151107111": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 6839, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107111}], "playedBy": [{"buff": 1511600109, "through": [{"damage": 151111009, "when": [["not", "tag", 1237873837]]}]}]},
+  "damage 151107101": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 109419, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107101}], "playedBy": [{"buff": 1511600107, "through": [{"damage": 151111007, "when": [["not", "tag", 1237873837]]}]}]},
+  "bullet 1511500001": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 7953, "type": "Heavy", "element": "Spectro", "scaling": "Atk", "damage": 151102002}], "when": [["tag", 755631479]], "playedBy": [{"buff": 1511500104}]},
+  "damage 151111007": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 109419, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107101}], "playedBy": [{"buff": 1511600107}]},
+  "damage 151111008": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 91183, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151102003}], "playedBy": [{"buff": 1511500106}]},
+  "damage 151111009": {"endSkill": 0, "hits": [{"hitFrame": 0, "commitFrame": 0, "mv": 6839, "type": "Hack", "element": "Spectro", "scaling": "Atk", "damage": 151107111}], "playedBy": [{"buff": 1511600109}]}
 }

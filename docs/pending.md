@@ -170,6 +170,15 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a wait a player chooses belongs in the rotation: the kits that still wait through a press's own `waits` take
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
 - not generated yet: Tune Breaks and a field's hits. The data has them now (`castBy`)
+- what sets off a hit that no press plays is in the data (`playedBy`, [extract/actions.md](extract/actions.md)) and read by no generator yet. `calcdata actions --gaps` counts the ways and lists
+  what nothing read sets off, and the hits of a row that nothing read gives:
+  - Ciaccona's Burst beats, 1407200010: `SpecialSkillXiaKong.OnResult` (C#) calls `判定结果` of her ability, and only what an ability's own graph starts is read
+  - Waybreaker's: functions of `GA_7101_*` with arguments, or with another shooter
+  - Aalto's 1403004012: a child of 1403004001, later than that one's life. Nothing found destroys it with its children, and its own hit does not
+  - Baizhi's 1103000010 to 1103000012: nothing in use names them
+  - rows given to somebody else: Shorekeeper's 1505009001 and 1505009003 (from rows on the adjacent roles), 1505999511 (to what `GA_summonShouAnRen` summons)
+  - rows that no asset, row or ability read gives: of Aalto, Baizhi, Lucielle, Lucy (two of whose hits her kit has), Lynae, Spectro Rover and Taoqi
+- Lynae's kit has 1509056001 as `bullet 1509056001`, where the game plays the damage row of that number (row 1509002305): its key is to be `damage 1509056001`
 - Outros still by hand: Jiyan's, Xiangli Yao's, Encore's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's, Camellya's and Havoc Rover's. Encore's and
   Havoc Rover's can be made now: `actions/` has as many hits as `bullets/` of a bullet that fires in a row (1203601005, 1604009009)
 - Hsin's two Outro rows (2002205301 and 2002205306) both run out into her hits, and the node does not say which is given when: the kit has them once

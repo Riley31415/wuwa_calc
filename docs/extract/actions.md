@@ -113,6 +113,23 @@ one whose `when` holds is the one the game casts: `incoming` is she, `["value", 
 and `after` for how many seconds. It is from the skill's `SkillTriggers` and, for the older
 kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself, whatever is asked.
 
+**What sets off a hit without a press** is `playedBy` of a play under `bullet <id>` or `damage <id>`: a list, one entry for each way there, each from what begins it.
+
+| field | what it is |
+| --- | --- |
+| `buff`, `passive` | the row that plays it. Its event, its period, its cooldown and what it asks are its own, in `buffs/` and `passives/` (`on`, `period`, `cooldown`, `when`, `needs`), and what gives the row is where it is given. `gone`: as the buff comes off |
+| `skill`, `montage`, `at` | the play that does, and its frame (`end`: as the skill does) |
+| `on` | in place of `at`: the event that the skill's ability waits for, as `on` of `hands` |
+| `castBy` | what casts that skill, where no press does |
+| `destroys` | the bullet that is destroyed there, which fires its own by it, due or not |
+| `when` | what is asked there, as elsewhere. Of a step: the tags its bullet comes out with, or those a damage row goes on to another by |
+| `through` | the bullets and damage rows between that and the hit, first to last, each with how it leads on |
+| `unread` | in place of all: why nothing read sets it off |
+
+A step of `through` is a `bullet` that fires the next (`after` seconds, `times`, `every`, as in `fires` of `bullets/`) or deals the hit, or a `damage` row that only goes on to another by what its
+attacker has. Where a bullet does not fire by the clock the step says what does: `atEnd` its time is over, `onHit` and `onObstacle` what it touches, `atLastHit` its hits are used up, `whileIn` a unit
+stands in it, `destroys` a bullet of its ability's or its turn's goes, `most` how many in all (none: no limit). With `onHit` and `whileIn` how often it can is there too: `seconds` it lasts, `delay`, `interval` and `hits`.
+
 **What a play goes on to by itself** is `hands`, from the code of its ability: a list of `skill`, `on`, `when` (as elsewhere) and `after`, seconds waited from there.
 `on` is every event that has to have come, in any order:
 
