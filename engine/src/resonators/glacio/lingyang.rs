@@ -9,7 +9,6 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::gauntlet::BLAZING_JUSTICE;
 use crate::weapons::standard::{ABYSS_SURGES, PULSATION_BRACER};
 
-const NO_FORTE: &[(Kind, Kind)] = &[(Forte1, Kind::None)];
 presses!(
     1104,
     tag(-722938309): LIONS_SPIRIT_DRAIN,
@@ -64,39 +63,14 @@ static FURIOUS_READY: Effect = Effect {
     ..BUFF
 };
 static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.buff(1104101050) };
-const NOT_DRAINING: Trigger = Trigger::Not(&Trigger::Held(&LIONS_SPIRIT_DRAIN));
 
-static LION_AWAKENS: Action = Action {
-    renames: NO_FORTE,
-    effect: Effect { at_cast: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 40.0)], ..CHANGE }], ..BUFF },
-    ..presses::LION_AWAKENS
-};
-
-const fn furious(of: Action) -> Action {
-    Action {
-        renames: NO_FORTE,
-        bullets: &[Bullet {
-            at: At::Hit(1),
-            at_hit: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 20.0)], ..CHANGE }],
-            ..BULLET
-        }],
-        ..of
-    }
-}
-static FURIOUS_PUNCHES: Action = furious(presses::FURIOUS_PUNCHES);
-static FURIOUS_PUNCHES_1104046: Action = furious(presses::FURIOUS_PUNCHES_1104046);
-static FURIOUS_PUNCHES_1104047: Action = furious(presses::FURIOUS_PUNCHES_1104047);
-static FURIOUS_PUNCHES_1104048: Action = furious(presses::FURIOUS_PUNCHES_1104048);
-static FURIOUS_PUNCHES_1104049: Action = furious(presses::FURIOUS_PUNCHES_1104049);
 static STRIVE: Action = Action {
-    renames: NO_FORTE,
     effect: Effect {
         on_cast: Some(|f| {
             if f.is_held(&S5) {
                 f.queue(&STRIVE_S5);
             }
         }),
-        at_cast: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 60.0)], ..CHANGE }],
         ..BUFF
     },
     ..presses::LIONS_VIGOR

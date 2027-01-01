@@ -43,51 +43,21 @@ const READIES_REFRAIN: Effect =
     Effect { at_cast: &[Change { when: OUT_OF_CYCLE, gives: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF };
 const STARTS_CYCLE: Change = Change { gives: &[own(&LUNAR_CYCLE)], ..CHANGE };
 
-const fn sentience<const HIT: i32, const N: i32>() -> Bullet {
-    Bullet {
-        at: At::Hit(HIT),
-        gives: &[(Forte1, 0.0)],
-        at_hit: const { &[Change { when: Trigger::Held(&LUNAR_CYCLE), gains: const { &[(Forte1, N as f64)] }, ..CHANGE }] },
-        ..BULLET
-    }
-}
+static BA3: Action = Action { effect: READIES_REFRAIN, ..presses::BA3 };
 
-static BA1: Action = Action { bullets: &[sentience::<1, 5>()], ..presses::BA1 };
-static BA2: Action =
-    Action { bullets: &[sentience::<1, 3>(), sentience::<2, 3>(), sentience::<3, 4>()], ..presses::BA2 };
-static BA3: Action = Action {
-    bullets: &[sentience::<1, 7>(), sentience::<2, 7>(), sentience::<3, 6>()],
-    effect: READIES_REFRAIN,
-    ..presses::BA3
-};
-static DC: Action = Action {
-    ways: &[],
-    casts: PAYS_NOTHING,
-    bullets: &[sentience::<1, 7>(), sentience::<2, 7>(), sentience::<3, 6>()],
-    ..presses::MOONBOW_DC
-};
-static PLUNGE: Action = Action { bullets: &[sentience::<1, 5>(), sentience::<2, 5>()], ..presses::PLUNGE };
-
-const PAYS_NOTHING: &[(Kind, f64)] = &[(Concerto, 0.0), (Forte1, 0.0)];
 const fn moonbow(of: Action) -> Action {
     Action { stamina_rate: NO_REGEN, ..of }
 }
-static MOONBOW1: Action = Action { casts: PAYS_NOTHING, ..moonbow(presses::MOONBOW1) };
-static MOONBOW2: Action = Action { casts: PAYS_NOTHING, ..moonbow(presses::MOONBOW2) };
-static MOONBOW3: Action = Action { casts: PAYS_NOTHING, ..moonbow(presses::MOONBOW3) };
+static MOONBOW1: Action = moonbow(presses::MOONBOW1);
+static MOONBOW2: Action = moonbow(presses::MOONBOW2);
+static MOONBOW3: Action = moonbow(presses::MOONBOW3);
 static MOONBOW1_WITH_NEW_MOON: Action = moonbow(presses::MOONBOW1_WITH_NEW_MOON);
 static MOONBOW2_WITH_NEW_MOON: Action = moonbow(presses::MOONBOW2_WITH_NEW_MOON);
 static MOONBOW3_WITH_NEW_MOON: Action = moonbow(presses::MOONBOW3_WITH_NEW_MOON);
-static MOONBOW_DC: Action = Action {
-    plays: &[play(M1410, "1410500 AM_Attack02_Ex_LimitDodge")],
-    holds: &[&NEW_MOON],
-    input_priority: 11,
-    casts: PAYS_NOTHING,
-    ..moonbow(ACTION)
-};
-static ARC_BEYOND_THE_EDGE: Action = Action { casts: &[(Forte1, 0.0)], ..moonbow(presses::ARC_BEYOND_THE_EDGE) };
-static ARC_BEYOND_THE_EDGE_WITH_NEW_MOON: Action =
-    Action { casts: &[(Concerto, 1800.0)], ..moonbow(presses::ARC_BEYOND_THE_EDGE_WITH_NEW_MOON) };
+static MOONBOW_DC: Action = moonbow(presses::MOONBOW_DC);
+static ENHANCED_MOONBOW_DC: Action = moonbow(presses::ENHANCED_MOONBOW_DC);
+static ARC_BEYOND_THE_EDGE: Action = moonbow(presses::ARC_BEYOND_THE_EDGE);
+static ARC_BEYOND_THE_EDGE_WITH_NEW_MOON: Action = moonbow(presses::ARC_BEYOND_THE_EDGE_WITH_NEW_MOON);
 
 static PULSE_OF_ORIGINS: Action = Action { effect: READIES_REFRAIN, ..presses::PULSE_OF_ORIGINS };
 static BENEATH_LUNAR_TIDES: Action =

@@ -514,7 +514,8 @@ its frames, never edited by hand:
 - `.later(n)` starts a play n frames after its press, `.during(from, to)` and `.from(n)` play part of one, where another
   goes on or it is let go
 - hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list with `.apart()`: no
-  cut of the caster's stops them, and the play's own length and gains are left out
+  cut of the caster's stops them, and the play's own length and gains are left out. the generator writes them where the body begins the
+  skill of the same name ([data.md](engine/data.md) # presses); by hand are Calcharo's, and Ciaccona's Basic 4 with both S6 and an instrument
 - `.alone()` makes a later part of a skill a press of its own, its frames counted from where it starts (Brant's
   flips); `.first_hits(8)` is a press let go after its first hits (Chisa's tapped Blitzes)
 - a number the kit writes itself stands over the generated one: that is where a correction goes. a bullet with a

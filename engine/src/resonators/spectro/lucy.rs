@@ -165,7 +165,7 @@ static TOO_EARLY_FOR_OLD_NET: Effect = Effect {
     )),
     ..BUFF
 };
-static PULSE_INTERFERENCE: Action = Action { casts: &[(Forte1, 0.0)], bullets: &[], ..presses::PULSE_INTERFERENCE };
+static PULSE_INTERFERENCE: Action = Action { bullets: &[], ..presses::PULSE_INTERFERENCE };
 const DEADLOCK_START: i32 = play(M1511, "1511200 AM_Skill4_Start").end_skill;
 static DEADLOCK: Action = Action {
     plays: &[play(M1511, "1511200 AM_Skill4_Start"), play(M1511, "1511200 AM_Skill05").later(DEADLOCK_START)],
@@ -246,17 +246,8 @@ static OUTDATED_HALLUCINATION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&HALLUCINATION)], ..CHANGE }], ..BUFF },
     ..presses::OUTDATED_HALLUCINATION
 };
-static HALLUCINATION: Effect = Effect {
-    name: "Lucy: Outdated Hallucination",
-    rows: rows(&[buff(1511000010), buff(1511000020)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&PULSE_INTERFERENCE]),
-        takes: &[own(&HALLUCINATION)],
-        gains: &[(Forte1, 2000.0)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
+static HALLUCINATION: Effect =
+    Effect { name: "Lucy: Outdated Hallucination", rows: rows(&[buff(1511000010), buff(1511000020)]), ..BUFF };
 static DIGITAL_HANDSHAKE: Effect = Effect {
     name: "Lucy: Digital Handshake",
     rows: rows(&[buff(1511102000)]),

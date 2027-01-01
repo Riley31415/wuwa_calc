@@ -646,7 +646,8 @@ impl Fight {
                 left.now.clear();
                 left.now.extend(of.skills.iter().copied().chain([place(air)]));
                 left.standing.plays_on(&of.kept[nth], last.at, row.at - last.at, &left.now);
-                stood = last.press.end_position.or(if air { Position::Midair } else { Position::Grounded })
+                let flies = air && row.at - last.at < last.press.lands;
+                stood = last.press.end_position.or(if flies { Position::Midair } else { Position::Grounded })
                     == Position::Midair;
             }
             let air = stood || row.press.action.cast_position == Position::Midair;

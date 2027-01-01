@@ -161,7 +161,6 @@ static CRITICAL_PROTOCOL: Action = Action {
 static CONVERGENCE: Action = Action {
     plays: &[ARRIVAL.first_hits(1)],
     bullets: &[Bullet { at: At::Frame(69), ..RAISES_FIELD }],
-    empties: &[Forte1],
     ..presses::CONVERGENCE
 };
 static PARTICLE_JET: Action = Action {

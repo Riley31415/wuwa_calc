@@ -11,7 +11,11 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - where a press ends, in the air or on the ground, is read from its play at the frame of the cut. The `end_position`s the
   kits still write are taken out as each kit moves, as a measured step of its own
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
-  the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit
+  the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit, and `why` the first cause of each press
+- the export says too little for these, which stay by hand: a buff that stops or sets the stamina rate while it is on (the tag
+  功能.功能制作.禁止体力恢复; Iuno, Camellya, Mornye), which value of 卡卡罗本地普攻名 each play of Calcharo's leaves for his phantom (`casts` has
+  one branch alone), a row an ability's code or an event gives that empties a bar (1301900111, 1603903002, 1608101005), and a row in `onCast`
+  that asks a tag of its giver (Ciaccona's 14076660101, asked in the roguelike mode alone)
 - the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
   the engine first: a buff held for a part of a play; a trigger on a tag that comes or
   goes, or on a bar's level. a node with nothing of its own but a tag

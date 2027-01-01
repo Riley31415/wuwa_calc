@@ -26,12 +26,17 @@ built with its own (docs/engine/rules.md). It works on the repo it is in, so a c
 everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
 the tree can be edited once `diff` is done. The tree itself is built in engine/target. `--states all` is for a change that
 only a cost with a main DPS reaches (a sequence or a refinement one member alone has, how a cost is shared out), or s0r0.
+`diff` also plays every way to put the members' rotations together on both sides, on the gear of the team's best build before, and lists
+each that only one side can play, with what stops it on the other. The search skips a rotation that stops as long as another
+plays (docs/rotations.md # several rotations on one loadout), so such a team has other numbers and no error. `rotation 0.1.1`
+is each member's place in its loadout's list, as the builds of `trace` have it.
 Its two CPU times alone are no claim about speed: that is measured as docs/engine/speed.md says."""
 import argparse
 import contextlib
 import ctypes
 import difflib
 import filecmp
+import itertools
 import json
 import os
 import shutil
@@ -41,6 +46,7 @@ import tempfile
 import time
 import tomllib
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +55,7 @@ TREE, OUT = ({side: SCRATCH / f"{start}{side}" for side in ("base", "work")} for
 EXE = "phrololab.exe" if os.name == "nt" else "phrololab"
 STATES = ("default", "default_mx", "s6r5", "s6r5_mx")
 STEPS = (0.0001, 0.001, 0.01, 0.03)
+MOST_TURNED = 20
 
 
 def cpu_seconds(process: subprocess.Popen) -> float:
@@ -214,6 +221,55 @@ def compared(states: list[str]) -> tuple[list, dict]:
     return sorted(rows, key=lambda row: -abs(row["moved"])), count
 
 
+def catalog_of(which: str) -> tuple[list, dict]:
+    """A side's own teams, and how many rotations each loadout has at each sequence."""
+    request = SCRATCH / "catalog.req"
+    request.write_text('{"catalog":true}\n')
+    cat = json.loads(answered(which, "solve", request))
+    return [team["members"] for team in cat["teams"]], {loadout["id"]: loadout["rotations"] for loadout in cat["loadouts"]}
+
+
+def whys(which: str, requests: list[str]) -> list[str | None]:
+    """Of each request for one build, why its fight stops."""
+    share = max(1, os.cpu_count() or 1)
+
+    def part(at: int) -> list[str | None]:
+        file = SCRATCH / f"rotations_{which}_{at}.req"
+        file.write_text("".join(f"{request}\n" for request in requests[at::share]))
+        replies = [json.loads(line) for line in answered(which, "solve", file).splitlines()]
+        file.unlink()
+        return [reply["error"] if "error" in reply else best(reply)[8] if failed(reply) else None for reply in replies]
+
+    found = [None] * len(requests)
+    with ThreadPoolExecutor(share) as pool:
+        for at, said in enumerate(pool.map(part, range(share))):
+            found[at::share] = said
+    return found
+
+
+def turned(states: list[str]) -> tuple[int, list]:
+    """How many rotations both sides have, and those that only one of them can play."""
+    (teams, had), (teams_now, has) = catalog_of("base"), catalog_of("work")
+    asked, requests = [], []
+    for state in states:
+        for key, solve in json.loads((OUT["base"] / f"{state}.json").read_text(encoding="utf-8"))["solves"]:
+            team, flat = int(key[1:].split("|")[0]), solve[0]
+            if not flat or team >= len(teams_now) or teams[team] != teams_now[team]:
+                continue
+            picks = [dict(weapon=weapon, echo=echo, mainstat=mainstat, sequence=sequence, refine=refine, highSubs=bool(flags & 2),
+                          matrix=bool(flags & 1)) for weapon, echo, mainstat, sequence, refine, flags in itertools.batched(flat, 6)]
+            counts = [min(of[loadout][pick["sequence"]] for of in (had, has)) for (loadout, _), pick in zip(teams[team], picks)]
+            for rotations in itertools.product(*map(range, counts)):
+                build = [{**pick, "rotation": rotation} for pick, rotation in zip(picks, rotations)]
+                asked.append((team, ".".join(map(str, rotations)), state))
+                requests.append(json.dumps({"team": teams[team], "builds": [build]}))
+    found = {}
+    for (team, rotation, state), was, now in zip(asked, whys("base", requests), whys("work", requests)):
+        if (was is None) != (now is None):
+            found.setdefault((team, rotation, now is not None, now or was), []).append(state)
+    return len(asked), [(*key, in_states) for key, in_states in found.items()]
+
+
 def mean(rows: list) -> str:
     return f"{100 * sum(row['moved'] for row in rows) / len(rows):+.3f}%" if rows else "-"
 
@@ -227,8 +283,9 @@ def diff(top: int, features: list[str]) -> None:
     report(states, top)
 
 
-def report(states: list[str], top: int, ends: int = 0) -> None:
+def report(states: list[str], top: int, ends: int = 0, rotations: tuple[int, list] | None = None) -> None:
     """Of `ends`, the most that moved up and the most down in place of the `top` that moved most."""
+    tried, turns = rotations or turned(states)
     rows, count = compared(states)
     teams, of = catalog()
     up, down = [row for row in rows if row["moved"] > 0], [row for row in rows if row["moved"] < 0]
@@ -239,6 +296,9 @@ def report(states: list[str], top: int, ends: int = 0) -> None:
     print(f"{count['solves']} solves, {len(rows)} moved in {len({row['team'] for row in rows})} teams: {len(up)} up (mean {mean(up)}), "
           f"{len(down)} down (mean {mean(down)}), {sum(row['other'] for row in rows)} with another build")
     print(f"errors {count['errors'][0]} -> {count['errors'][1]}, a build on one side only: {count['one-sided']}")
+    stops, plays = ([turn for turn in turns if turn[2] == side] for side in (True, False))
+    print(f"{tried} rotations tried: " + ", ".join(f"{sum(len(turn[4]) for turn in of)} {said} in {len({turn[0] for turn in of})} teams"
+                                                   for of, said in ((stops, "played before and stop now"), (plays, "stopped before and play now"))))
     print("moved by more than " + ", ".join(f"{100 * step:g}%: {sum(abs(row['moved']) > step for row in rows)}" for step in STEPS))
     print(f"cpu {run_of('base')['cpu']:.1f} -> {run_of('work')['cpu']:.1f} s")
     moved, every, changed = {}, {}, {row["team"] for row in rows}
@@ -252,6 +312,15 @@ def report(states: list[str], top: int, ends: int = 0) -> None:
     for row in up[:ends] + down[:ends] if ends else rows[:top]:
         print(f"{row['team']:5d} {' / '.join(names(teams[row['team']], of))} | {row['state']} | {row['was']:.1f} -> {row['now']:.1f} "
               f"{100 * row['moved']:+.3f}%{' other build' if row['other'] else ''}")
+    lines = {}
+    for team, rotation, stopped, why, in_states in stops + plays:
+        lines.setdefault((team, stopped, why, ", ".join(in_states)), []).append(rotation)
+    shown = MOST_TURNED if ends else len(lines)
+    for (team, stopped, why, in_states), which in itertools.islice(lines.items(), shown):
+        print(f"{team:5d} {' / '.join(names(teams[team], of))} | rotation {', '.join(which)} | {in_states} | "
+              f"{'stops now' if stopped else 'plays now, stopped before'}: {why}")
+    if len(lines) > shown:
+        print(f"... {len(lines) - shown} more lines of rotations")
 
 
 def teams_of(asked: list[str]) -> None:

@@ -766,14 +766,16 @@ fn taken(kit: &Kit, lines: &[Line]) -> HashMap<String, Taken> {
 fn written(Line { told, word, handle, code, .. }: &Line, gifts: Option<&Gifts>) -> String {
     let mut code = code.clone();
     let mut told = told.clone();
-    if let Some(Gifts { at_cast, at_end, at_hit, by_hand }) = gifts {
+    if let Some(Gifts { at_cast, at_end, at_hit, instead, by_hand }) = gifts {
         for given in by_hand {
             writeln!(told, "// {handle} gives by hand what its plays do: {given}").unwrap();
         }
         let base = code.rfind("..").unwrap();
         let hits = at_hit.iter().map(|(nth, all)| format!("({nth}, &[{}])", all.join(", ")));
         let hits = hits.collect::<Vec<_>>().join(", ");
-        let changes = [("at_cast", at_cast), ("at_end", at_end)].into_iter().filter(|(_, of)| !of.is_empty());
+        let changes = [("at_cast", at_cast), ("at_end", at_end), ("instead", instead)]
+            .into_iter()
+            .filter(|(_, of)| !of.is_empty());
         let changes: String = changes.map(|(field, of)| format!("{field}: &[{}], ", of.join(", "))).collect();
         let hits = if hits.is_empty() { hits } else { format!("at_hit: &[{hits}], ") };
         if !(changes.is_empty() && hits.is_empty()) {

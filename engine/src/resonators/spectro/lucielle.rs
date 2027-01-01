@@ -65,15 +65,8 @@ static WATCH_AT_STORMS_END: Effect = Effect {
     ..BUFF
 };
 
-fn forge(f: &mut Fight, gained: f64) {
-    if gained <= 0.0 {
-        return;
-    }
-    if f.is_held(&STORM) {
-        f.gain(&[(Forte1, -gained)]);
-        return;
-    }
-    if f.forte(1) + gained < 100.0 {
+fn forge(f: &mut Fight) {
+    if f.is_held(&STORM) || f.forte(1) < 100.0 {
         return;
     }
     f.apply(&STORM, 1);
@@ -236,6 +229,7 @@ static FORGE_CLOCK: Effect = Effect {
     rows: rows(&[buff(1513105001), buff(1513101005), buff(1513111005), buff(1513102001), buff(1513102002)]),
     tick: Some(Tick {
         fire: Fire::Now(|f| {
+            forge(f);
             let left = f.forte(1);
             if left <= 0.0 {
                 return;
@@ -258,13 +252,8 @@ static FORGE_CLOCK: Effect = Effect {
         gives: &[own(&FORGE_HOLD)],
         ..CHANGE
     }],
-    on_cast: Some(|f| {
-        forge(f, f.press.gives[Forte1]);
-    }),
-    on_hit: Some(|f| {
-        let gained = f.hit().map_or(0.0, |hit| hit.gives[Forte1]);
-        forge(f, gained);
-    }),
+    on_cast: Some(forge),
+    on_hit: Some(forge),
     ..BUFF
 };
 static HEARTFORGE_CLOCK: Effect = Effect {

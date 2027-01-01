@@ -358,6 +358,8 @@ pub struct Maker<'a> {
     kit: &'a Kit,
     // The plays of each skill, by their keys.
     skills: HashMap<i64, Vec<&'a str>>,
+    // The montages another body plays of a skill beside her own of the same name.
+    beside: HashMap<i64, Vec<&'a str>>,
     // The kit's presses that play each skill, in place of the data's.
     own: HashMap<i64, Vec<String>>,
     // And the montages each of those plays.
@@ -388,11 +390,18 @@ pub struct Maker<'a> {
 
 impl<'a> Maker<'a> {
     pub fn new(of: Data<'a>, kit: &'a Kit) -> Maker<'a> {
-        let (mut skills, mut own, mut built) = (HashMap::new(), HashMap::<i64, Vec<String>>::new(), HashMap::new());
+        let (mut skills, mut own, mut built) =
+            (HashMap::<i64, Vec<&str>>::new(), HashMap::<i64, Vec<String>>::new(), HashMap::new());
         let mut montages: HashMap<String, HashSet<String>> = HashMap::new();
-        for (key, _) in pairs(of.plays) {
+        let mut beside = HashMap::<i64, Vec<&str>>::new();
+        let named = |key: &str| key.splitn(3, ' ').take(2).collect::<Vec<_>>().join(" ");
+        let hers = pairs(of.plays).filter(|(_, play)| play["actor"].is_null());
+        let hers: HashSet<String> = hers.map(|(key, _)| named(key)).collect();
+        for (key, play) in pairs(of.plays) {
             if let Ok(skill) = key.split(' ').next().unwrap().parse() {
-                skills.entry(skill).or_insert_with(Vec::new).push(key.as_str());
+                let is_beside = !play["actor"].is_null() && hers.contains(&named(key));
+                let of = if is_beside { &mut beside } else { &mut skills };
+                of.entry(skill).or_default().push(key.as_str());
             }
         }
         for (key, name) in kit.plays() {
@@ -424,6 +433,7 @@ impl<'a> Maker<'a> {
             of,
             kit,
             skills,
+            beside,
             own,
             montages,
             built,
@@ -522,7 +532,7 @@ impl<'a> Maker<'a> {
     // The states that pick other montages of a skill, each with what it asks.
     fn states(&self, skill: i64) -> Vec<(&'a str, &'a Value)> {
         let mut out: Vec<(&str, &Value)> = Vec::new();
-        for &key in self.skills.get(&skill).into_iter().flatten() {
+        for &key in self.with_sides(skill) {
             let when = &self.of.plays[key]["when"];
             if !when.is_null() && !out.iter().any(|(_, of)| *of == when) {
                 out.push((tail(key), when));
@@ -537,6 +547,26 @@ impl<'a> Maker<'a> {
         out.sort_by_key(|(_, when)| std::cmp::Reverse(latest(when)));
         out
     }
+    fn with_sides(&self, skill: i64) -> impl Iterator<Item = &&'a str> {
+        [&self.skills, &self.beside].into_iter().filter_map(move |of| of.get(&skill)).flatten()
+    }
+    fn when_of(&self, (skill, state): Press) -> &'a Value {
+        let of = self.with_sides(skill).copied().find(|key| !state.is_empty() && tail(key) == state);
+        of.map_or(&Value::Null, |key| &self.of.plays[key]["when"])
+    }
+    // What another body plays beside a montage of hers and that hits otherwise than it: the state's own, else the plain one.
+    fn side_of(&self, (skill, state): Press, key: &str) -> Option<&'a str> {
+        let hers = self.play(key);
+        let all = self.beside.get(&skill)?.iter().copied();
+        let mut all: Vec<&str> = all.filter(|of| montage(of) == montage(key)).collect();
+        all.sort_by_key(|of| is_midair(of) != is_midair(key));
+        let when = Some(self.when_of((skill, state))).filter(|when| !when.is_null()).unwrap_or(&hers["when"]);
+        let of_state = all.iter().find(|of| !when.is_null() && self.play(of)["when"] == *when);
+        let is_plain = |of: &&&str| of.rsplit(' ').next().is_some_and(|nth| nth.parse::<u32>().is_ok());
+        let one = of_state.or_else(|| all.iter().find(is_plain))?;
+        let hits = &self.play(one)["hits"];
+        (!hits.is_null() && *hits != hers["hits"]).then_some(*one)
+    }
     // All that picks between the montages of a skill, first to last: a state after what is picked on the way in it, the plain last.
     fn parts(&self, skill: i64, air: bool) -> Rc<Vec<State<'a>>> {
         if let Some(known) = self.parts.borrow().get(&(skill, air)) {
@@ -545,7 +575,7 @@ impl<'a> Maker<'a> {
         // One that comes first and that no state has another of is picked in all of them.
         let in_all = |pick: &Pick| {
             let is_of_state = |key: &&str| montage(key) == montage(pick.key) && !self.play(key)["when"].is_null();
-            pick.at == 0 && !self.skills[&skill].iter().any(is_of_state)
+            pick.at == 0 && !self.with_sides(skill).any(|key| is_of_state(key))
         };
         let picked = |of: &'a str| {
             let picked = self.picked((skill, of), air).into_iter().filter_map(Result::ok);
@@ -574,8 +604,7 @@ impl<'a> Maker<'a> {
         let (skill, state) = press;
         let (chain, _) = self.replaced(press, air);
         let all = self.skills.get(&skill).map(Vec::as_slice).unwrap_or_default();
-        let when = all.iter().map(|key| &self.play(key)["when"]).zip(all).find(|(_, key)| tail(key) == state);
-        let when = when.map_or(&Value::Null, |(when, _)| if state.is_empty() { &Value::Null } else { when });
+        let when = self.when_of(press);
         let is_one = |key: &&&str| {
             let play = self.play(key);
             play["otherwise"] == true
@@ -885,9 +914,8 @@ impl<'a> Maker<'a> {
         // The data has a montage once where it plays the same from both stands: then a chain in the air begins with that one.
         let begins = |key: &str| self.play(key)["starts"].is_null() && self.play(key)["when"].is_null();
         let is_shared = is_midair && !all.iter().any(|key| tail(key) == "midair" && begins(key));
-        let when =
-            self.states(skill).into_iter().find(|(of, _)| *of == state && !state.is_empty()).map(|(_, when)| when);
-        let is_of = |key: &&&str| when.is_some_and(|when| self.play(key)["when"] == *when);
+        let when = self.when_of((skill, state));
+        let is_of = |key: &&&str| !when.is_null() && self.play(key)["when"] == *when;
         let of_state: Vec<&str> = all.iter().filter(is_of).copied().collect();
         let is_otherwise = |key: &&str| self.play(key)["otherwise"] == true;
         let of_state: Vec<&str> = if of_state.iter().all(is_otherwise) {
@@ -1013,7 +1041,12 @@ impl<'a> Maker<'a> {
         let in_place = all.iter().flat_map(|all| all.iter().map(|of| of.id)).find(is_it);
         let made =
             || self.picked_as.borrow().keys().filter(|(by, _)| *by == skill).map(|(_, id)| *id).filter(is_it).min();
-        in_place.or_else(made)
+        // In no state ahead of one that is for a state.
+        let plain = || {
+            let picked = [false, true].into_iter().flat_map(|air| self.picked((skill, ""), air)).flatten();
+            picked.map(|pick| pick.key).find(is_it)
+        };
+        in_place.map(|of| plain().unwrap_or(of)).or_else(made)
     }
     // Whether a press goes over to it by its button.
     fn is_by_button(&self, (skill, of): After) -> bool {
@@ -2612,7 +2645,15 @@ impl<'a> Maker<'a> {
         let goes_over = landing.map(|(_, key, from, until)| {
             format!("play(M{}, {key:?}).on_landing({}, {})", self.of.id, from + to, until + to)
         });
-        chain.iter().enumerate().take(played).map(play).chain(goes_over).collect()
+        let beside = chain.iter().take(played).filter_map(|key| {
+            let (one, starts) = (self.side_of(press, key)?, |key: &str| self.play(key)["starts"].as_i64().unwrap_or(0));
+            let later = match to + starts(key) - starts(one) {
+                0 => String::new(),
+                later => format!(".later({later})"),
+            };
+            Some(format!("play(M{}, {one:?}){later}.apart()", self.of.id))
+        });
+        chain.iter().enumerate().take(played).map(play).chain(goes_over).chain(beside).collect()
     }
     fn is_counted(&self, of: &Pressed) -> bool {
         let first = self.chain(of.press, of.way.air == Some(true)).0.first().copied().unwrap_or("");

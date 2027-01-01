@@ -9,6 +9,8 @@ use super::sides::{self, Fired, Side};
 
 #[path = "takes.rs"]
 mod takes;
+#[path = "terms.rs"]
+mod terms;
 
 // What the data has of a resonator's sequences and inherents, by the files of `data/`.
 #[derive(Clone, Copy)]
@@ -383,12 +385,14 @@ pub struct Gifts {
     pub at_cast: Vec<String>,
     pub at_end: Vec<String>,
     pub at_hit: BTreeMap<usize, Vec<String>>,
+    pub instead: Vec<String>,
     // Those that the kit's press gives itself.
     pub by_hand: Vec<String>,
 }
 impl Gifts {
     fn is_same(&self, other: &Gifts) -> bool {
-        (&self.at_cast, &self.at_end, &self.at_hit) == (&other.at_cast, &other.at_end, &other.at_hit)
+        (&self.at_cast, &self.at_end, &self.at_hit, &self.instead)
+            == (&other.at_cast, &other.at_end, &other.at_hit, &other.instead)
     }
 }
 // A state one press gives, by when: the change as it is written.
@@ -739,6 +743,7 @@ impl<'a> Maker<'a> {
                 }
             }
         }
+        self.terms(made, &mut out, &mut told);
         for of in out.values_mut() {
             // One that asks for a state not to be there comes ahead of what gives it.
             let asks_after = |of: &str, by: &str| {

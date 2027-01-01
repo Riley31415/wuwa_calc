@@ -8,7 +8,7 @@ use super::{
     asks_what_is_taken, ids, is_handed_over, is_node, is_turn, lists, mentions, so_many, status,
 };
 
-const ALWAYS_SO: [&str; 2] = ["Trigger::Always", "Trigger::Not(&Trigger::Never)"];
+pub(super) const ALWAYS_SO: [&str; 2] = ["Trigger::Always", "Trigger::Not(&Trigger::Never)"];
 // What one press takes of a state by its plays: when, of whom and how many, and what that asks.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Take {
@@ -325,7 +325,7 @@ impl Maker<'_> {
         Ok(out)
     }
     // The frame that a press begins on, as a play of it counts them: of its skill's, or of its own.
-    fn begins(&self, press: &str, key: &String) -> Option<i64> {
+    pub(super) fn begins(&self, press: &str, key: &String) -> Option<i64> {
         let of = self.there.iter().find(|of| of.name == press && of.plays.contains(key))?;
         if let Some(at) = of.comes.get(key) {
             return Some(-at);
@@ -335,7 +335,7 @@ impl Maker<'_> {
         is_its.then(|| self.of.plays[first]["starts"].as_i64().unwrap_or(0))
     }
     // Which hit of a press lands on a frame of one of its plays, from 1.
-    fn hit_on(&self, press: &str, of: &String, frame: &Value) -> Option<i64> {
+    pub(super) fn hit_on(&self, press: &str, of: &String, frame: &Value) -> Option<i64> {
         let plays = self.there.iter().find(|of| of.name == press).map_or(&[][..], |of| &of.plays);
         let hits = |key| self.of.plays[key]["hits"].as_array().into_iter().flatten().map(move |hit| (key, hit));
         plays
@@ -355,7 +355,7 @@ fn either_way(one: &Take, all: &BTreeSet<Take>) -> Option<(Take, Take, String)> 
         all.contains(&other).then(|| (one.clone(), other, ask.clone()))
     })
 }
-fn written(at: &At, act: &Act) -> (At, String) {
+pub(super) fn written(at: &At, act: &Act) -> (At, String) {
     let from = if let At::Later(frame, _) = at { format!(", at: {frame}, ") } else { ", ".into() };
     (at.clone(), act.code(&[]).replacen(WHEN_ENDS, &from, 1))
 }

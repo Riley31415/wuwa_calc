@@ -296,11 +296,16 @@ pub struct Gifts {
     pub at_end: &'static [Change],
     // By the hit, from 1.
     pub at_hit: &'static [(usize, &'static [Change])],
+    // The gains of its plays that only come in a state, which those changes give instead: by the frame, 0 the cast.
+    pub instead: &'static [(i32, Kind, f64)],
 }
-pub const GIFTS: Gifts = Gifts { at_cast: &[], at_end: &[], at_hit: &[] };
+pub const GIFTS: Gifts = Gifts { at_cast: &[], at_end: &[], at_hit: &[], instead: &[] };
 impl Gifts {
     fn is_empty(&self) -> bool {
-        self.at_cast.is_empty() && self.at_end.is_empty() && self.at_hit.is_empty()
+        self.at_cast.is_empty() && self.at_end.is_empty() && self.at_hit.is_empty() && self.instead.is_empty()
+    }
+    fn left(&self, at: i32, kind: Kind, amount: f64) -> f64 {
+        amount - self.instead.iter().filter(|of| (of.0, of.1) == (at, kind)).map(|of| of.2).sum::<f64>()
     }
 }
 fn beside(own: &'static [Change], given: &'static [Change]) -> &'static [Change] {
@@ -533,7 +538,7 @@ impl Press {
         let mut casts = Bars::NONE;
         let mut empties = a.empties.to_vec();
         let data = first.into_iter().flat_map(|p| p.on_cast.iter().copied());
-        let data = data.map(|(kind, n)| (a.renamed(kind), n));
+        let data = data.map(|(kind, n)| (a.renamed(kind), n.map(|n| a.gifts.left(0, kind, n))));
         for (kind, amount) in data.chain(a.casts.iter().map(|&(kind, n)| (kind, Some(n)))) {
             match amount {
                 Some(n) if kind == Kind::Offtune => casts[Kind::DirectOfftune] = n,
@@ -734,7 +739,7 @@ impl Press {
         for &(kind, rows) in effects().filter(|(kind, _)| !placed(*kind)) {
             for &(frame, amount) in rows {
                 if let Some(s) = shots.iter_mut().find(|s| s.at == frame) {
-                    s.gives[a.renamed(kind)] += amount;
+                    s.gives[a.renamed(kind)] += a.gifts.left(frame, kind, amount);
                 }
             }
         }
@@ -758,6 +763,7 @@ impl Press {
                     used.push(kind);
                     let rows = effects().filter(|(k, _)| *k == kind).flat_map(|(_, rows)| rows.iter());
                     let &(frame, amount) = rows.clone().nth(nth).expect("the data has no such effect left");
+                    let amount = a.gifts.left(frame, kind, amount);
                     shots.push(shot(frame, frame, 0.0, Bars::of(&[(a.renamed(kind), amount)]), 0));
                     shots.last_mut().unwrap()
                 }

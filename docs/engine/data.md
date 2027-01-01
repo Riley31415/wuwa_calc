@@ -112,6 +112,13 @@ edited by hand. Two ways in:
   ([transitions.md](transitions.md) # where a press leaves them). an `end_position` in the kit goes over them
 - a gain between hits is a bullet of the press, and a dated `all` takes the gauge's most. a loss that goes on behind the skill's end is
   the tick of a state the kit has
+- a gain the data gives by a row goes with what that row asks: the gifts of the press have the gain under the row's `needs`, and where it stands
+  in place of the play's own amount, `Gifts.instead` leaves that one out. what `ends` a row is asked not to hold, as the game refuses a row
+  that would end at once (**C#** `BaseBuffComponent`, `CheckRemove` and `RemoveTagExistAll`). a row with a `period` is no gain, and one that asks
+  a sequence or an inherent the play's own amounts leave out is the kit's to say
+- a skill a summoned body begins as she begins hers (**C#** `SkillBehaviorAction.UseSummonSkill`: a play with an `actor`, whose skill and montage
+  name she has too) is played beside hers in the same press, `.apart()`, from where its own start lies behind hers. it is the play of the state the
+  press is in, else the plain one, and only where its hits are not hers
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens

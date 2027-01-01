@@ -73,22 +73,6 @@ static HA: Action = Action {
     ..ACTION
 };
 
-static JUDGEMENT: Action = Action {
-    casts: &[(Forte1, 0.0)],
-    bullets: &[Bullet {
-        at: At::Frame(64),
-        element: NONE,
-        kind: NONE,
-        subtype: NONE,
-        at_hit: &[Change {
-            when: Trigger::Not(&Trigger::Held(&EPHEMERAL_TRANSCENDENCE)),
-            gains: &[(Forte1, 4500.0)],
-            ..CHANGE
-        }],
-        ..BULLET
-    }],
-    ..presses::JUDGEMENT
-};
 static BA4: Action = Action { after: &[&BA3, &DC, &JUDGEMENT], ..presses::BA4 };
 
 const fn ephemeral(of: Action, bullets: &'static [Bullet]) -> Action {
@@ -246,16 +230,8 @@ static GATHERED_MIND: Effect = Effect {
     }),
     ..BUFF
 };
-static RESONANT_CHIME: Effect = Effect {
-    name: "Qingxiao: Resonant Chime",
-    rows: rows(&[buff(1413700602), buff(1413700010)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(&[&JUDGEMENT]), Trigger::Not(&Trigger::Held(&EPHEMERAL_TRANSCENDENCE))]),
-        gains: &[(Forte1, 3000.0)],
-        ..CHANGE
-    }],
-    ..BUFF
-};
+static RESONANT_CHIME: Effect =
+    Effect { name: "Qingxiao: Resonant Chime", rows: rows(&[buff(1413700602), buff(1413700010)]), ..BUFF };
 static HEAVENS_CLARITY: Effect = Effect {
     name: "Qingxiao: Heaven's Clarity",
     rows: rows(&[buff(1413700412)]),

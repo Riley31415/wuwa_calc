@@ -296,7 +296,7 @@ pub static ZANI: Loadout = Loadout {
                 rotation![THE_LAST_STAND, STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP.insta(), CAPITANEUS, SWAP],
                 rotation![IMMEDIATE_EXECUTION],
                 slashes,
-                rotation![THE_LAST_STAND, CAPITANEUS, SWAP],
+                rotation![THE_LAST_STAND, STANDARD_DEFENSE_PROTOCOL, BA3_FOLLOW_UP.insta(), CAPITANEUS, SWAP],
             ]
             .concat(),
         ]

@@ -11,6 +11,7 @@ use crate::weapons::pistol::WOODLAND_ARIA;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
 pieces!(1407);
+use self::BA1_1407021 as MA1;
 
 const CIACCONA_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION };
 const ERODES: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET };
@@ -28,15 +29,8 @@ presses!(
     ..CIACCONA_ACTION,
 );
 
-// Her Vision deals the hits, in plays of its own.
-const BA1_PLAYS: &[Play] = &[play(M1407, "1407001 AM_Attack01 2"), play(M1407, "1407001 AM_Attack01")];
-static BA1: Action = Action { plays: BA1_PLAYS, ..presses::BA1 };
-static BA1_SWAP_IN: Action = Action { plays: BA1_PLAYS, ..presses::BA1_SWAP_IN };
-const BA2_PLAYS: &[Play] = &[play(M1407, "1407002 AM_Attack02 2"), play(M1407, "1407002 AM_Attack02")];
 // Harmonic Allegro's own tag is a child of the one Basic 2 asks for
-static BA2: Action = Action { plays: BA2_PLAYS, after: &[&BA1, &HARMONIC_ALLEGRO], ..presses::BA2 };
-const BA3_PLAYS: &[Play] = &[play(M1407, "1407003 AM_Attack03 2"), play(M1407, "1407003 AM_Attack03")];
-static BA3: Action = Action { plays: BA3_PLAYS, ..presses::BA3 };
+static BA2: Action = Action { after: &[&BA1, &HARMONIC_ALLEGRO], ..presses::BA2 };
 // Basic 4 plays as what she last took up: the microphone by Basic 1 and her Intro, the drum by her plunge, else the strings.
 static MICROPHONE: Effect = Effect { name: "Ciaccona: Microphone", rows: rows(&[buff(1407100102)]), ..BUFF };
 static DRUM: Effect = Effect { name: "Ciaccona: Drum", rows: rows(&[buff(1407100101)]), ..BUFF };
@@ -65,31 +59,23 @@ const fn solo_concert<const AURA: i32>() -> Bullet {
 }
 static BA4: Action = Action {
     ways: &[&BA4_MICROPHONE, &BA4_DRUM, &BA4_WITH_S6, &BA4_MICROPHONE_WITH_S6, &BA4_DRUM_WITH_S6],
-    plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 2").apart()],
     lacks: &[&MICROPHONE, &DRUM],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<67>()],
     ..presses::BA4
 };
 static BA4_MICROPHONE: Action = Action {
-    plays: &[play(M1407, "1407004 AM_Attack04_MKF"), play(M1407, "1407004 AM_Attack04_MKF 2").apart()],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<87>()],
     ..presses::BA4_WITH_MICROPHONE
 };
 static BA4_DRUM: Action = Action {
-    plays: &[play(M1407, "1407004 AM_Attack04_Gu"), play(M1407, "1407004 AM_Attack04_Gu 2").apart()],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<76>()],
     ..presses::BA4_WITH_DRUM
 };
-static BA4_WITH_S6: Action = Action {
-    lacks: &[&MICROPHONE, &DRUM],
-    plays: &[play(M1407, "1407004 AM_Attack04_Qin"), play(M1407, "1407004 AM_Attack04_Qin 151c8a9a").apart()],
-    form_of: Some(&BA4),
-    inherits: true,
-    ..presses::BA4_WITH_S6
-};
+static BA4_WITH_S6: Action =
+    Action { lacks: &[&MICROPHONE, &DRUM], form_of: Some(&BA4), inherits: true, ..presses::BA4_WITH_S6 };
 static BA4_MICROPHONE_WITH_S6: Action = Action {
     holds: &[&S6, &MICROPHONE],
     plays: &[play(M1407, "1407004 AM_Attack04_MKF"), play(M1407, "1407004 AM_Attack04_MKF 151c8a9a").apart()],
@@ -106,8 +92,6 @@ static BA4_DRUM_WITH_S6: Action = Action {
     inherits: true,
     ..presses::BA4_WITH_DRUM
 };
-const HA_PLAYS: &[Play] = &[play(M1407, "1407010 AM_Attack_Hold 2")];
-static HA: Action = Action { plays: HA_PLAYS, ..presses::HA };
 // The aimed shots are the hold's length, not a state: disabled.
 // const AIMED: Action = Action {
 //     cast: Cast::Heavy, kind: HEAVY, node: Node::Normal, input: Input::BasicHold, cast_priority: 2,
@@ -131,17 +115,6 @@ static HA: Action = Action { plays: HA_PLAYS, ..presses::HA };
 //     }],
 //     ..AIMED
 // };
-const MA1_PLAYS: &[Play] = &[play(M1407, "1407021 AM_AirAttack01 2"), play(M1407, "1407021 AM_AirAttack01")];
-static MA1: Action = Action { plays: MA1_PLAYS, ..presses::BA1_1407021 };
-const MA2_PLAYS: &[Play] = &[
-    play(M1407, "1407022 AM_AirAttack_Start"),
-    play(M1407, "1407022 AM_AirAttack_End 2"),
-    play(M1407, "1407022 AM_AirAttack_End"),
-];
-static MA2: Action = Action { plays: MA2_PLAYS, end_position: Grounded, ..presses::MA2 };
-const DC_PLAYS: &[Play] = &[play(M1407, "1407030 AM_Move_Attack 2"), play(M1407, "1407030 AM_Move_Attack")];
-static DC: Action = Action { plays: DC_PLAYS, ..presses::DC };
-
 static SKILL_COOLDOWN: Cooldown = Cooldown { upgrade: K1407.upgrade(&S3, 1407104), ..K1407.cooldown(1407101) };
 static HARMONIC_ALLEGRO: Action = Action {
     after: &[],

@@ -1,6 +1,6 @@
-"""A whole measure in one call, with one short report: both sides built and solved, then what moved, and where asked the
-tests and the count of instructions. For what follows up on it, its answers are left where solves.py's `trace`, `casts`,
-`pays` and `teams` read them.
+"""A whole measure in one call, with one short report: both sides built and solved, then what moved and which rotations
+only one side plays, and where asked the tests and the count of instructions. For what follows up on it, its answers are
+left where solves.py's `trace`, `casts`, `pays` and `teams` read them.
 
     python tools/measure.py run                     # the last commit against the tree
     python tools/measure.py run --base <commit>     # another before: a commit, `tree` for the tree as it is, or `kept`
@@ -291,10 +291,10 @@ def step(name: str, args: argparse.Namespace, states: list[str], base: count.Sid
     solved("base", base, states, [], before)
     solved("work", sides["work"], states, features, {})
     (solves.SCRATCH / "catalog.json").unlink(missing_ok=True)
-    full = OWN / f"solves_{name}.txt"
+    full, rotations = OWN / f"solves_{name}.txt", solves.turned(solves.states_of("base"))
     with open(full, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(file):
-        solves.report(solves.states_of("base"), 1000)
-    solves.report(solves.states_of("base"), 0, 3)
+        solves.report(solves.states_of("base"), 1000, 0, rotations)
+    solves.report(solves.states_of("base"), 0, 3, rotations)
     print(f"  all that moved: {full}")
     if args.count:
         counted(sides, args.every, OWN / f"count_{name}.txt")
