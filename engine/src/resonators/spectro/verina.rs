@@ -89,13 +89,8 @@ const STARFLOWERS: Trigger =
 const BLOSSOMS: Trigger = Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&ARBOREAL_FLOURISH, &BLOSSOM])]);
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
-static ARBOREAL_FLOURISH: Action = Action {
-    bullets: &[
-        Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&PHOTOSYNTHESIS_MARK)], ..CHANGE }], ..BULLET },
-        Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET },
-    ],
-    ..presses::ARBOREAL_FLOURISH
-};
+static ARBOREAL_FLOURISH: Action =
+    Action { bullets: &[Bullet { at: At::Effect(Heal), at_hit: HEALS_SELF, ..BULLET }], ..presses::ARBOREAL_FLOURISH };
 static PHOTOSYNTHESIS_MARK: Effect = Effect {
     name: "Verina: Photosynthesis Mark",
     rows: rows(&[buff(1503031001)]),

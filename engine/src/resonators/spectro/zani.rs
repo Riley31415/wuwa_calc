@@ -135,13 +135,7 @@ fn refill_low_blaze(f: &mut Fight) {
 
 static REKINDLE: Action = Action {
     casts: &[(Forte2, 50.0)],
-    effect: Effect {
-        at_cast: &[
-            Change { gives: &[team(&BLAZE).n(50)], ..CHANGE },
-            Change { at: 200, gives: &[own(&INFERNO_MODE), own(&LAST_STAND_LOCKED)], ..CHANGE },
-        ],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[team(&BLAZE).n(50)], ..CHANGE }], ..BUFF },
     ..presses::REKINDLE
 };
 static THE_LAST_STAND: Action = Action {

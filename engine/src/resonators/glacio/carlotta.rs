@@ -107,10 +107,8 @@ static IMMINENT_OBLIVION: Action = Action {
     ..presses::IMMINENT_OBLIVION
 };
 
-static ART_OF_VIOLENCE: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&CHROMATIC_SPLENDOR_READY)], ..CHANGE }, GAIN_CRYSTALS], ..BUFF },
-    ..presses::ART_OF_VIOLENCE
-};
+static ART_OF_VIOLENCE: Action =
+    Action { effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF }, ..presses::ART_OF_VIOLENCE };
 static CHROMATIC_SPLENDOR: Action = Action {
     bullets: &[
         Bullet { at: At::Hit(3), ..DECONSTRUCT },

@@ -72,11 +72,7 @@ static WOLFS_CLAW: Action = Action { casts: FOR_WOLFAITH, ..presses::WOLFS_CLAW 
 const WOLFLAME_HIT: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
 static SHEWOLFS_HUNT: Action = Action {
     bullets: WOLFLAME_HIT,
-    effect: Effect {
-        at_cast: &[Change { gives: &[own(&FERAL_FANG_READY)], ..CHANGE }],
-        at_hit: &[Change { gives: &[enemy(&LUPA_MARK)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&FERAL_FANG_READY)], ..CHANGE }], ..BUFF },
     ..presses::SHEWOLFS_HUNT
 };
 static FERAL_FANG: Action = Action { bullets: WOLFLAME_HIT, ..presses::FERAL_FANG };
@@ -100,13 +96,7 @@ static FIRE_KISSED_GLORY: Action = Action {
         }],
         ..BUFF
     },
-    bullets: &[Bullet {
-        at: At::Frame(120),
-        element: NONE,
-        kind: NONE,
-        at_hit: &[Change { gives: &[own(&FOEBREAKER_READY)], ..CHANGE }],
-        ..BULLET
-    }],
+    bullets: &[],
     ..presses::FIRE_KISSED_GLORY
 };
 static FOEBREAKER: Action =

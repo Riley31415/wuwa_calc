@@ -172,12 +172,7 @@ static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     effect: Effect {
         at_cast: &[
             Change { takes: &[own(&ENTROPY_STAGECRAFT)], gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
-            Change {
-                at: 251,
-                takes: &[own(&STAGECRAFT_FORM)],
-                gives: &[own(&ENTROPY_BREAKDOWN), own(&BREAKDOWN_FORM)],
-                ..CHANGE
-            },
+            Change { at: 251, takes: &[own(&STAGECRAFT_FORM)], gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
         ],
         ..BUFF
     },

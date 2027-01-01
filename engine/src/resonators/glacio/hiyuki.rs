@@ -141,11 +141,7 @@ static INWARD_VISION: Action = Action {
         ..BULLET
     }],
     effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&PRESENT_SELF)],
-            gives: &[own(&FROSTHARDEN_IAI).n(3), own(&FORECLAIMED_SELF)],
-            ..CHANGE
-        }],
+        at_cast: &[Change { takes: &[own(&PRESENT_SELF)], gives: &[own(&FROSTHARDEN_IAI).n(3)], ..CHANGE }],
         ..BUFF
     },
     ..presses::INWARD_VISION

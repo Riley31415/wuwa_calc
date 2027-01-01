@@ -302,7 +302,7 @@ static OVERDRIVE: Action = Action {
     effect: Effect {
         at_cast: &[
             TO_MECH,
-            Change { gives: &[own(&UNBOUND), own(&STARDUST_RESONANCE).n(2)], ..CHANGE },
+            Change { gives: &[own(&STARDUST_RESONANCE).n(2)], ..CHANGE },
             Change {
                 when: Trigger::If(|f| f.forte(3) + if f.is_held(&STARLUME) { 2.0 } else { 1.0 } >= 4.0),
                 gives: &[own(&INSTANT_RESPONSE)],

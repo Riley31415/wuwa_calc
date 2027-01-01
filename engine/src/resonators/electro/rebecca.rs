@@ -45,7 +45,6 @@ static GUTS: Effect = Effect {
     when: Trigger::Not(&Trigger::Held(&A_GIRL)),
     ..BUFF
 };
-const TO_GUTS: &[Change] = &[Change { takes: &[own(&HUNTRESS)], gives: &[own(&GUTS)], ..CHANGE }];
 const TO_HUNTRESS: &[Change] = &[Change { takes: &[own(&GUTS)], gives: &[own(&HUNTRESS)], ..CHANGE }];
 const fn changes_gun(frame: i32, to: &'static [Change]) -> Bullet {
     Bullet { at: At::Frame(frame), element: NONE, kind: NONE, subtype: NONE, at_hit: to, ..BULLET }
@@ -61,7 +60,7 @@ static HUNTRESS_HA_OUT_OF_DODGE: Action = Action {
 static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action {
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    bullets: &[changes_gun(47, TO_GUTS)],
+    effect: Effect { at_cast: &[Change { at: 47, takes: &[own(&HUNTRESS)], ..CHANGE }], ..BUFF },
     ..presses::ITS_BIG_BOOMIN_TIME
 };
 // The next press is let in before the loop it hands on to.
@@ -186,8 +185,11 @@ static YO_COOLDOWN: Effect = Effect {
     ..hack_cooldown(rows(&[passive(1308700016)]))
 };
 static YO_ITS_BIG_BOOMIN_TIME: Action = Action {
-    bullets: &[changes_gun(58, TO_GUTS)],
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
+    effect: Effect {
+        at_cast: &[Change { at: 58, takes: &[own(&HUNTRESS)], ..CHANGE }],
+        on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)),
+        ..BUFF
+    },
     ..presses::YO_ITS_BIG_BOOMIN_TIME
 };
 static HEY_COOLDOWN: Effect = Effect {

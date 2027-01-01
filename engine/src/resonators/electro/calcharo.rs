@@ -117,10 +117,7 @@ static OUT_OF_DEATHBLADE_RESOLVER: Action = Action {
 static PHANTOM_ETCHING_LIBERATION: Action = Action {
     empties: &[Forte2],
     casts: &[(Forte2, 5.0)],
-    effect: Effect {
-        at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR), own(&NECESSARY_MEANS_READY)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR)], ..CHANGE }], ..BUFF },
     ..presses::PHANTOM_ETCHING_LIBERATION
 };
 const GAINS_INTENT: &[Bullet] = &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }];

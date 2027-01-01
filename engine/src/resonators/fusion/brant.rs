@@ -52,7 +52,7 @@ static APPLAUD_FOR_ME: Action = Action {
 };
 
 static TO_THE_HORIZON: Action = Action {
-    effect: Effect { at_end: &[Change { gives: &[own(&AFLAME), own(&MY_MOMENT)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_end: &[Change { gives: &[own(&MY_MOMENT)], ..CHANGE }], ..BUFF },
     ..presses::TO_THE_HORIZON
 };
 static RETURNED_FROM_ASHES: Action = Action {

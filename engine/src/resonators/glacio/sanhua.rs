@@ -13,7 +13,7 @@ presses!(1102, tag(-693023716): never, tag(-632499539): never, tag(1605467167): 
 pieces!(1102);
 
 static GLACIAL_GAZE: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER), own(&CLARITY).n(2)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
     ..presses::GLACIAL_GAZE
 };
 

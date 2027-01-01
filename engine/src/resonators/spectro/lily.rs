@@ -113,10 +113,7 @@ static INTO_THE_DREAM_CRADLE: Action = Action {
     end_skill: Some(3302),
     anim_priority: &[(0, 10), (302, 2)],
     bullets: &[HEALING; 17],
-    effect: Effect {
-        at_cast: &[Change { gives: &[team(&CRADLE_LULLABY), own(&ETERNAL_READY), own(&SLUMBERLAND_STATE)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[team(&CRADLE_LULLABY)], ..CHANGE }], ..BUFF },
     ..presses::INTO_THE_DREAM_CRADLE
 };
 fn leave_slumberland(f: &mut Fight) {
@@ -139,7 +136,7 @@ static ETERNAL_BLOOM_PHANTASM: Action = Action {
     lacks: &[&FAIRYTALE_MODE],
     effect: Effect {
         on_cast: Some(leave_slumberland),
-        at_cast: &[Change { takes: &[team(&CRADLE_LULLABY)], gives: &[own(&DEEP_DREAM)], ..CHANGE }],
+        at_cast: &[Change { takes: &[team(&CRADLE_LULLABY)], ..CHANGE }],
         ..BUFF
     },
     ..presses::ETERNAL_BLOOM

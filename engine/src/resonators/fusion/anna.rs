@@ -113,13 +113,7 @@ static CRESCENT_MOON_WALTZ4: Action = Action {
 };
 
 static PYRE_OF_DESIRE: Action = Action {
-    effect: Effect {
-        at_cast: &[
-            Change { takes: &[own(&BUD)], ..CHANGE },
-            Change { at: 82, gives: &[own(&ECLIPSE_PHANTOM)], ..CHANGE },
-        ],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
     ..presses::PYRE_OF_DESIRE
 };
 static ECLIPSE_SPENT: Effect = Effect {

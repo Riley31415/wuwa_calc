@@ -95,8 +95,10 @@ static ARC_BEYOND_THE_EDGE_WITH_NEW_MOON: Action =
     Action { casts: &[(Concerto, 1800.0)], ..moonbow(presses::ARC_BEYOND_THE_EDGE_WITH_NEW_MOON) };
 
 static PULSE_OF_ORIGINS: Action = Action { effect: READIES_REFRAIN, ..presses::PULSE_OF_ORIGINS };
-static CLOSING_REFRAIN: Action =
-    Action { effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF }, ..presses::CLOSING_REFRAIN };
+static CLOSING_REFRAIN: Action = Action {
+    effect: Effect { at_cast: &[Change { takes: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF },
+    ..presses::CLOSING_REFRAIN
+};
 static BENEATH_LUNAR_TIDES: Action =
     Action { effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF }, ..presses::BENEATH_LUNAR_TIDES };
 static ILLUMINATED_MANIFESTATION: Action = Action { effect: READIES_REFRAIN, ..presses::ILLUMINATED_MANIFESTATION };
@@ -143,11 +145,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
     lacks: &[&FULLNESS_SPENT],
     effect: Effect {
         at_cast: &[
-            Change {
-                takes: &[team(&FULL_MOON_DOMAIN)],
-                gives: &[team(&FULL_MOON_DOMAIN), own(&FULLNESS_SPENT)],
-                ..CHANGE
-            },
+            Change { takes: &[team(&FULL_MOON_DOMAIN)], gives: &[team(&FULL_MOON_DOMAIN)], ..CHANGE },
             Change { takes: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
             Change { when: Trigger::Held(&S6), gives: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
         ],

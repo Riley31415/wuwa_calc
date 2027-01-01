@@ -109,10 +109,7 @@ static STRIVE: Action = Action {
                 f.queue(&STRIVE_S5);
             }
         }),
-        at_cast: &[
-            Change { when: NOT_DRAINING, gains: &[(Forte1, 60.0)], ..CHANGE },
-            Change { gives: &[own(&LIONS_VIGOR)], ..CHANGE },
-        ],
+        at_cast: &[Change { when: NOT_DRAINING, gains: &[(Forte1, 60.0)], ..CHANGE }],
         ..BUFF
     },
     ..presses::LIONS_VIGOR

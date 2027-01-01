@@ -114,18 +114,7 @@ static REALM_PROTECTOR: Action = Action {
     lacks: &[&ILLUMINING_FORM, &PROTECTOR_SPENT],
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     casts: &[(Forte1, -10000.0)],
-    effect: Effect {
-        at_cast: &[
-            Change { gives: &[own(&PROTECTOR_SPENT)], ..CHANGE },
-            Change {
-                at: 119,
-                when: Trigger::Not(&Trigger::Held(&HEART_MANIFEST)),
-                gives: &[own(&FORMSHIFT_UNLOCKED)],
-                ..CHANGE
-            },
-        ],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&PROTECTOR_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM
 };
 
@@ -244,10 +233,7 @@ static PILLARS_ALIGNED4: Action =
     Action { bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }], ..presses::PILLARS_ALIGNED4 };
 static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
-const LEAVES_DOMINION: Effect = Effect {
-    at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&PILLARS_UNLOCKED)], ..CHANGE }],
-    ..BUFF
-};
+const LEAVES_DOMINION: Effect = Effect { at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF };
 static BEHOLDING_ALL_HORIZONS: Action = Action {
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
@@ -268,18 +254,13 @@ static STILLING_ALL_HORIZONS: Action = Action {
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
     effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&MECHANISM_DOMINION)],
-            gives: &[own(&PILLARS_UNLOCKED), own(&STILLING_SPENT)],
-            ..CHANGE
-        }],
+        at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&STILLING_SPENT)], ..CHANGE }],
         ..BUFF
     },
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 
-const TO_ILLUMINING: Effect =
-    Effect { at_cast: &[Change { takes: &[own(&ANSWERING_FORM)], gives: &[own(&ILLUMINING_FORM)], ..CHANGE }], ..BUFF };
+const TO_ILLUMINING: Effect = Effect { at_cast: &[Change { takes: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
 const TO_ANSWERING: Effect =
     Effect { at_cast: &[Change { takes: &[own(&ILLUMINING_FORM)], gives: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
 static INVOKED_FORM_ILLUMINING: Action = Action {

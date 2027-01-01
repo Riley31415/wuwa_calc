@@ -156,19 +156,8 @@ const HEAVY_BANE: Bullet = Bullet {
     }),
     ..BULLET
 };
-static HA: Action = Action {
-    casts: &[(Forte2, -2.0)],
-    bullets: &[Bullet { at: At::Frame(50), ..HEAVY_BANE }],
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::Not(&Trigger::Held(&BATED_BREATH_CD)),
-            gives: &[own(&BATED_BREATH), own(&BATED_BREATH_CD)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
-    ..presses::HA
-};
+static HA: Action =
+    Action { casts: &[(Forte2, -2.0)], bullets: &[Bullet { at: At::Frame(50), ..HEAVY_BANE }], ..presses::HA };
 static FEATHER_RISE: Effect = Effect {
     rows: rows(&[tag(-1811380249)]),
     duration: Duration::Frames(67),
@@ -177,20 +166,12 @@ static FEATHER_RISE: Effect = Effect {
 };
 static FEATHER_SWORD_STANCE_HA: Action = Action {
     bullets: &[Bullet { at: At::Frame(34), ..HEAVY_BANE }],
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::Not(&Trigger::Held(&STREAMING_STORM_CD)),
-            gives: &[own(&STREAMING_STORM), own(&STREAMING_STORM_CD)],
-            ..CHANGE
-        }],
-        on_cast: Some(|f| f.apply(&FEATHER_RISE, 1)),
-        ..BUFF
-    },
+    effect: Effect { on_cast: Some(|f| f.apply(&FEATHER_RISE, 1)), ..BUFF },
     ..presses::FEATHER_SWORD_STANCE_HA
 };
 static FEATHER_FALL: Action = Action {
     casts: &[(Forte2, -2.0)],
-    effect: Effect { at_cast: &[Change { takes: &[own(&BLOOMS)], gives: &[own(&HARK_THE_WIND)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { takes: &[own(&BLOOMS)], ..CHANGE }], ..BUFF },
     ..presses::FEATHER_FALL
 };
 static HAVOC_IN_BLOOM_DC1: Action = Action { form_of: Some(&HAVOC_IN_BLOOM1), ..presses::HAVOC_IN_BLOOM_DC1 };

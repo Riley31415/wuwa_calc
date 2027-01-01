@@ -103,17 +103,11 @@ static GOLDEN_REFLUX_COOLDOWN: Cooldown =
 static GOLDEN_REFLUX: Action =
     Action { shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN), effect: STRAIN, ..presses::GOLDEN_REFLUX };
 static RING: Action = Action {
-    effect: Effect {
-        at_cast: &[Change { gives: &[own(&ENDNOTES), own(&BREACH_NEXT), own(&IMPALE_READY)], ..CHANGE }],
-        ..STRAIN
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BREACH_NEXT)], ..CHANGE }], ..STRAIN },
     ..presses::RING
 };
 static BREACH: Action = Action {
-    effect: Effect {
-        at_cast: &[Change { gives: &[own(&ENDNOTES), own(&GLARE_NEXT), own(&IMPALE_READY)], ..CHANGE }],
-        ..STRAIN
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&GLARE_NEXT)], ..CHANGE }], ..STRAIN },
     ..presses::BREACH
 };
 const GLARE_THROWN: Play = play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1);

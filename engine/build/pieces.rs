@@ -738,6 +738,11 @@ impl<'a> Maker<'a> {
                         why.push(format!("{id} asks for itself"));
                     }
                     asks = all;
+                    // Given again while it is held, it runs on with the time it had.
+                    let row = &buffs[id.to_string()];
+                    if row["keepsTime"] == true && row["stacks"].is_null() && row["team"] != true && on == Holder::Own {
+                        asks.push(format!("Trigger::Not(&Trigger::Held(&super::{effect}))"));
+                    }
                 }
                 for press in presses {
                     let n = giving.times.get(&(at.clone(), press.clone())).copied().unwrap_or(1).min(most);

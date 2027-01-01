@@ -155,7 +155,6 @@ static CONVERGENCE: Action = Action {
     plays: &[ARRIVAL.first_hits(1)],
     bullets: &[Bullet { at: At::Frame(70), commit: Some(38), ..RAISES_FIELD }],
     empties: &[Forte1],
-    effect: Effect { at_cast: &[Change { at: 69, gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF },
     ..presses::CONVERGENCE
 };
 static PARTICLE_JET: Action = Action {

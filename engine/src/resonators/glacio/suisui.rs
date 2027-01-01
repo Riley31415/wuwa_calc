@@ -37,7 +37,6 @@ static SKY_OVER_WATER_SPENT: Effect = Effect {
     ..BUFF
 };
 const ENTERS_DRIZZLE: Effect = Effect {
-    at_cast: &[Change { gives: &[own(&DRIZZLE_STANCE)], ..CHANGE }],
     at_hit: &[
         Change { gives: &[enemy(&CHAFE)], ..CHANGE },
         Change {
@@ -49,10 +48,8 @@ const ENTERS_DRIZZLE: Effect = Effect {
     ..BUFF
 };
 // The game asks for it as the bullet comes out and starts it on the hit, as long after either cast.
-const SPENDS_SKY_OVER_WATER: Effect = Effect {
-    at_cast: &[Change { gives: &[own(&DRIZZLE_STANCE), own(&SKY_OVER_WATER_SPENT)], ..CHANGE }],
-    ..ENTERS_DRIZZLE
-};
+const SPENDS_SKY_OVER_WATER: Effect =
+    Effect { at_cast: &[Change { gives: &[own(&SKY_OVER_WATER_SPENT)], ..CHANGE }], ..ENTERS_DRIZZLE };
 static AWAKENING_SPRING: Action = Action { effect: ENTERS_DRIZZLE, ..presses::AWAKENING_SPRING };
 static AWAKENING_SPRING_SKY_OVER_WATER: Action = Action {
     name: noted("Sky Over Water"),
@@ -93,6 +90,7 @@ static TINKLING_JADE_SKY_OVER_WATER: Action = Action {
     input_priority: 1,
     lacks: &[&SKY_OVER_WATER_SPENT],
     effect: SPENDS_SKY_OVER_WATER,
+    gifts: presses::TINKLING_JADE.gifts,
     ..ACTION
 };
 
