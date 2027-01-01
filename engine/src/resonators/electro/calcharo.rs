@@ -78,11 +78,7 @@ static EXTERMINATION_ORDER1: Action = Action {
     keeps_chain: true,
     ..presses::EXTERMINATION_ORDER1
 };
-// The data's `casts` has 1301911 here, the other branch of the switch in `GA_Kakaluo_Skill01_New`.
-const ORDER2_PLAYS: &[Play] =
-    &[play(M1301, "1301620 AM_Skill02_New"), play(M1301, "1301912 AM_Skill02_Shadow_New").later(1).apart()];
 static EXTERMINATION_ORDER2: Action = Action {
-    plays: ORDER2_PLAYS,
     holds: &[&STAGE2_OPEN],
     bullets: &[
         Bullet {

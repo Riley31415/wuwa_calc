@@ -174,14 +174,6 @@ fn play(name: &str, m: &Value) -> String {
 fn one_by_one(gain: &Value) -> &[Value] {
     gain.as_array().map_or(std::slice::from_ref(gain), Vec::as_slice)
 }
-// Without the skills that only hand on to another, which no press is made of.
-fn played(mut plays: Value) -> Value {
-    let hands_on = |key: &str, play: &Value| key.parse::<i64>().is_ok() && play["hits"].is_null();
-    if let Some(all) = plays.as_object_mut() {
-        all.retain(|key, play| !hands_on(key, play));
-    }
-    plays
-}
 // What only a later montage of a skill gives as it begins is a gain of the frame it begins on, not of the cast.
 fn with_late_gains(mut plays: Value) -> Value {
     let all = plays.clone();
@@ -693,8 +685,7 @@ fn kits() {
 // The tables of its buttons, for the resonator itself.
 fn tables_of(id: &str, kit: &Kit, resonators: &Value, presses: &[String]) -> String {
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
-    let (plays, inputs, names, tags, buffs) =
-        (played(of("actions")), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
     let passives = of("passives");
     let caps = &resonators[id]["forte"];
     let of = Data {
@@ -719,7 +710,7 @@ fn tables_of(id: &str, kit: &Kit, resonators: &Value, presses: &[String]) -> Str
 // builds on or that is not.
 fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
-    let plays = with_late_gains(played(of("actions")));
+    let plays = with_late_gains(of("actions"));
     let (inputs, names, tags, buffs) = (of("inputs"), of("names"), of("tags"), of("buffs"));
     pairs(&tags).for_each(|(tag, v)| fields::TAG.check(tag, v));
     let events = pairs(&inputs).filter(|(name, _)| *name != "tags").flat_map(|(_, events)| pairs(events));
@@ -856,7 +847,7 @@ fn pieces(
         let file = format!("{folder}/{id}.json");
         if Path::new("../data").join(&file).exists() { data(file) } else { Value::Null }
     };
-    let (plays, bullets, tags, inputs) = (played(of("actions")), of("bullets"), of("tags"), of("inputs"));
+    let (plays, bullets, tags, inputs) = (of("actions"), of("bullets"), of("tags"), of("inputs"));
     let run = rows_run(&plays);
     let (nodes, buffs, passives) =
         (of("nodes"), asked_of_those_run(amplified(of("buffs")), &run), asked_of_those_run(of("passives"), &run));

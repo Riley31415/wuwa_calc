@@ -261,8 +261,7 @@ static S1: Effect = Effect {
 static S2: Effect = pieces::S2;
 static S3: Effect = pieces::S3;
 static S4: Effect = pieces::S4;
-static S6: Effect =
-    Effect { name: "Mornye S6: To the Far Shores of the Stars", when: PROTOCOL, ..B1209.buff(1209700066).worn() };
+static S6: Effect = pieces::S6;
 
 static MORNYE_STRAIN_PAYOUT: Effect =
     Effect { rows: rows(&[buff(1209800003)]), converts: &[B1209.strain(1209800003)], ..BUFF };

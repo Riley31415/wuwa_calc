@@ -54,10 +54,7 @@ fn count_stages(f: &mut Fight) {
 
 const LAST_STAGE_BANE: Bullet = Bullet {
     at: At::Hit(3),
-    on_hit: Some(|f| {
-        let bane = if f.is_held(&S3) { 2 } else { 1 };
-        f.apply_on(f.enemy(), &HAVOC_BANE, bane);
-    }),
+    at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&S3)), gives: &[enemy(&HAVOC_BANE)], ..CHANGE }],
     ..BULLET
 };
 // A stance switch comes out of the other stance's Basics alone, on the frames their montages hold these.
@@ -86,6 +83,7 @@ const fn to_azure(at: i32) -> Bullet {
     Bullet { at_hit: OPENS_TO_AZURE, ..notify(at) }
 }
 static BA1: Action = Action { bullets: &[to_feather(17)], ..presses::BA1 };
+static BA1_BY_SKILL: Action = Action { bullets: &[to_feather(17)], ..presses::BA1_BY_SKILL };
 static BA2: Action = Action { bullets: &[to_feather(41)], ..presses::BA2 };
 static BA3: Action = Action { bullets: &[to_feather(40)], ..presses::BA3 };
 static BA4: Action = Action { bullets: &[LAST_STAGE_BANE, to_feather(45)], ..presses::BA4 };
@@ -98,6 +96,11 @@ static FEATHER_SWORD_STANCE4: Action =
 static FEATHER_SWORD_STANCE_DC: Action = Action { bullets: &[to_azure(39)], ..presses::FEATHER_SWORD_STANCE_DC };
 
 const TO_FEATHER: Change = Change { gives: &[own(&FEATHER_STANCE)], ..CHANGE };
+static FEATHER_SWORD_STANCE1_BY_SKILL: Action = Action {
+    bullets: &[to_azure(30)],
+    effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
+    ..presses::FEATHER_SWORD_STANCE1_BY_SKILL
+};
 static SWORD_STANCE_SWITCH_AZURE: Action = Action { holds: &[&TO_AZURE_OPEN], ..presses::SWORD_STANCE_SWITCH_AZURE };
 static SWORD_STANCE_SWITCH_FEATHER: Action = Action {
     holds: &[&TO_FEATHER_OPEN],
@@ -121,20 +124,18 @@ static FEATHER_RELEASE: Action = Action {
 };
 const RELEASES_FEATHER: Change =
     Change { when: Trigger::Held(&ONE_WITH_THE_WIND), plays: &[&FEATHER_RELEASE], ..CHANGE };
-// Out of a Basic the generated ways leave the empty bar to the switch above them, which waits for its tag here.
+// The generated presses leave the empty bar to the switch above them, which waits for its tag here.
 const BAR_EMPTY: &[Need] = &[Need::Most(Forte1, 0.0)];
-static SWORD_STANCE_FLOW_AZURE_OTHERWISE: Action =
-    Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_AZURE_OTHERWISE };
-static SWORD_STANCE_FLOW_FEATHER_OTHERWISE: Action =
-    Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_FEATHER_OTHERWISE };
 static SWORD_STANCE_FLOW_AZURE: Action = Action {
     casts: &[(Forte2, 1.0)],
     effect: Effect { at_cast: &[RELEASES_FEATHER], ..BUFF },
+    needs: BAR_EMPTY,
     ..presses::SWORD_STANCE_FLOW_AZURE
 };
 static SWORD_STANCE_FLOW_FEATHER: Action = Action {
     casts: &[(Forte2, 1.0)],
     effect: Effect { at_cast: &[TO_FEATHER, RELEASES_FEATHER], ..BUFF },
+    needs: BAR_EMPTY,
     ..presses::SWORD_STANCE_FLOW_FEATHER
 };
 
@@ -149,7 +150,7 @@ const HEAVY_BANE: Bullet = Bullet {
     ..BULLET
 };
 static HA: Action =
-    Action { casts: &[(Forte2, -2.0)], bullets: &[Bullet { at: At::Frame(50), ..HEAVY_BANE }], ..presses::HA };
+    Action { casts: &[(Forte2, -2.0)], bullets: &[Bullet { at: At::Frame(46), ..HEAVY_BANE }], ..presses::HA };
 static FEATHER_RISE: Effect = Effect {
     rows: rows(&[tag(-1811380249)]),
     duration: Duration::Frames(67),
@@ -341,15 +342,14 @@ static S2: Effect = Effect {
     ..B1610.buff(1610007206).worn()
 };
 static S3: Effect = Effect {
-    name: "Xuanling S3: My Grief Follows You into the Clouds",
+    // The heavies' come from a bullet of their own, whose hits count as hers: `HEAVY_BANE`.
+    at_cast: &[],
     on_hit: Some(|f| {
         if f.runs_any(&[&SKYBOUND_FEATHER, &SWORD_STANCE_FLOW_AZURE, &SWORD_STANCE_FLOW_FEATHER]) {
             f.raise_max(&HAVOC_BANE, 3);
         }
     }),
-    rows: rows(&[buff(1610007304), buff(1610007302), buff(1610007303), buff(1610007305), buff(1610007301)]),
-    when: Trigger::Action(&[&HUSH_OF_A_THOUSAND_VOICES]),
-    ..B1610.buff(1610007304).worn()
+    ..pieces::S3
 };
 static S5: Effect = pieces::S5;
 

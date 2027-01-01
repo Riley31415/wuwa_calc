@@ -14,8 +14,9 @@ const AEMEATH_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTI
 presses!(
     1210,
     form(BP_Input_AimisiGD_2): MECH_FORM,
+    tag(-1867735064): MECH_FORM,
     tag(225676701): MECH_FORM,
-    tag(-1267021124): never,
+    tag(-1267021124): grounded,
     tag(-544204870): STARDUST_RESONANCE,
     tag(247622984): never,
     tag(1510217976): INSTANT_RESPONSE,
@@ -108,79 +109,50 @@ static MECH_CHARGED_I: Action = Action { bullets: LAYS_IN_S3, ..presses::MECH_CH
 static MECH_CHARGED_II: Action = Action { bullets: LAYS_IN_S3, ..presses::MECH_CHARGED_II };
 static MECH_PLUNGE: Action = Action { end_position: Grounded, ..presses::MECH_PLUNGE };
 
-static FORM_SWITCH_COOLDOWN: Cooldown = Cooldown { time: Time::frames(60), ..COOLDOWN };
-// Her skill changes the form and hands over to an attack of the other one, which is what plays.
-const FORM_SWITCH: Action = Action {
-    input: Input::Skill,
-    subcast: Cast::Skill,
-    shared_cooldown: Some(&FORM_SWITCH_COOLDOWN),
-    ..AEMEATH_ACTION
-};
-const SWITCH_TO_MECH: Action = Action {
-    node: Node::Skill,
-    holds: &[&AEMEATH_FORM],
-    effect: Effect { at_cast: &[TO_MECH], ..BUFF },
-    ..FORM_SWITCH
-};
-const SWITCH_TO_AEMEATH: Action =
-    Action { holds: &[&MECH_FORM], effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF }, ..FORM_SWITCH };
-static MECH1_FORM_SWITCH: Action = Action {
-    name: named("Mech").stage(1).note("Form Switch"),
-    plays: MECH1.plays,
-    input_priority: -1,
-    cast_position: Grounded,
-    form_of: Some(&MECH1),
-    ..SWITCH_TO_MECH
-};
+const SWITCH_TO_MECH: Effect = Effect { at_cast: &[TO_MECH], ..BUFF };
+const SWITCH_TO_AEMEATH: Effect = Effect { at_cast: &[TO_AEMEATH], ..BUFF };
+static MECH1_FORM_SWITCH: Action =
+    Action { name: named("Mech").stage(1).note("Form Switch"), effect: SWITCH_TO_MECH, ..presses::MECH1_BY_SKILL };
 static MECH_PLUNGE_FORM_SWITCH: Action = Action {
     name: named("Mech Plunge").note("Form Switch"),
-    plays: MECH_PLUNGE.plays,
-    input_priority: -1,
-    cast_position: Midair,
     end_position: Grounded,
-    form_of: Some(&MECH_PLUNGE),
-    ..SWITCH_TO_MECH
+    effect: SWITCH_TO_MECH,
+    ..presses::MECH_PLUNGE_BY_SKILL
 };
 static MECH3_FORM_SWITCH: Action = Action {
     name: named("Mech").stage(3).note("Form Switch"),
-    plays: MECH3.plays,
     bullets: LAYS,
-    after: &[&SONGS_ACROSS_THE_UNIVERSE],
     end_position: Midair,
-    form_of: Some(&MECH3),
-    ..SWITCH_TO_MECH
+    effect: SWITCH_TO_MECH,
+    ..presses::MECH3_BY_SKILL
 };
-static BA1_FORM_SWITCH: Action = Action {
-    name: named("Aemeath").stage(1).note("Form Switch"),
-    plays: BA1.plays,
-    input_priority: -1,
-    cast_position: Grounded,
-    form_of: Some(&BA1),
-    ..SWITCH_TO_AEMEATH
-};
+static BA1_FORM_SWITCH: Action =
+    Action { name: named("Aemeath").stage(1).note("Form Switch"), effect: SWITCH_TO_AEMEATH, ..presses::BA1_BY_SKILL };
 static PLUNGE_FORM_SWITCH: Action = Action {
     name: named("Aemeath Plunge").note("Form Switch"),
-    plays: PLUNGE.plays,
-    input_priority: -1,
-    cast_position: Midair,
     end_position: Grounded,
-    form_of: Some(&PLUNGE),
-    ..SWITCH_TO_AEMEATH
+    effect: SWITCH_TO_AEMEATH,
+    ..presses::PLUNGE_BY_SKILL
 };
+// Skill 12101012, of which the data has no row yet.
 static BA2_FORM_SWITCH: Action = Action {
     name: named("Aemeath").stage(2).note("Form Switch"),
+    input: Input::Skill,
+    subcast: Cast::Skill,
+    shared_cooldown: Some(&COOLDOWN_12101101),
     plays: BA2.plays,
     after: &[&OVERDRIVE],
+    holds: &[&MECH_FORM],
     form_of: Some(&BA2),
-    ..SWITCH_TO_AEMEATH
+    effect: SWITCH_TO_AEMEATH,
+    ..AEMEATH_ACTION
 };
 static BA3_FORM_SWITCH: Action = Action {
     name: named("Aemeath").stage(3).note("Form Switch"),
-    plays: BA3.plays,
-    bullets: LAYS,
     after: &[&DEBUT_OF_METEORIC_RADIANCE],
-    form_of: Some(&BA3),
-    ..SWITCH_TO_AEMEATH
+    bullets: LAYS,
+    effect: SWITCH_TO_AEMEATH,
+    ..presses::BA3_BY_SKILL
 };
 
 static ARMAMENT_MERGE: Action =

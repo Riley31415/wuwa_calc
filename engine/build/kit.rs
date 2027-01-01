@@ -16,6 +16,8 @@ pub enum Join {
     Always,
     // No state of the kit's: there only behind the skill whose own play gives it.
     Own,
+    // So for who stands on the ground.
+    Grounded,
     Effect(String),
     // None of it.
     Lacks(String),
@@ -137,6 +139,7 @@ impl Kit {
             "never" => Join::Never,
             "always" => Join::Always,
             "own" => Join::Own,
+            "grounded" => Join::Grounded,
             need if need.starts_with("Need::") => {
                 let (word, of) = need["Need::".len()..].trim_end_matches(')').split_once('(').unwrap();
                 let (bar, amount) = of.split_once(',').unwrap();

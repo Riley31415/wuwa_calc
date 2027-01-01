@@ -212,10 +212,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- Calcharo's Extermination Order 2 can come from data: `casts` of his 1301620 has its own phantom (1301912)
-- Aemeath's presses out of a form switch (`BA1_FORM_SWITCH` and the like) are in the data: the switch plays nothing and casts them, as `castBy` says with `through` and a button, and
-  has a row of its own with its cooldown and what it gives. the generator leaves such rows out (`played` of `build.rs`): a press has to join the two, as Xuanling's
-  1610203 is such a switch too, and as presses of their own they take the handles her kit has
+- Aemeath's Basic 2 out of Overdrive by Resonance Skill (`BA2_FORM_SWITCH`) goes through skill 12101012 (`GA_Aimisi_Switch_A2`), which the export has no
+  row of, so it stays by hand. her other form switches are made
+- a skill that only hands on and adds nothing (Ciaccona's 1407100) is left out of the press it leads to, and with it a cast priority lower than that one's own
+- a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
 - Phrolova's commands in her Liberation are `castBy` an event, and nothing says yet which button sends it: `BP_Input_Fuluoluo` sends 指挥事件.普攻 to her, and
   `GA_Fuluoluo_Burst` waits for it and sends it on to Hecate. 指挥事件.技能 comes by a tag instead
 - Verina's Intro begins 1503402 by itself (`hands`), and her kit has the two as one press. as two, teams move a little either way and

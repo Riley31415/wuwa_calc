@@ -221,6 +221,7 @@ impl<'a> Maker<'a> {
         match word {
             "not" => self.asking(&asked[1..], event).turned(),
             "ground" => plain(Bit::Ground),
+            "tag" if self.kit.joins.get(&format!("tag({})", id())) == Some(&Join::Grounded) => plain(Bit::Ground),
             "air" => plain(Bit::Ground).turned(),
             "window" => plain(Bit::Window),
             "ended" => plain(Bit::Over),

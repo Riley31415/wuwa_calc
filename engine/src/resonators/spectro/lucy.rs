@@ -306,19 +306,7 @@ static S2: Effect = Effect {
     }],
     ..PIECE
 };
-static S3: Effect = Effect {
-    name: "Lucy S3: Cyberpunk",
-    rows: rows(&[sequence(3), buff(1511930004)]),
-    pays: &[
-        Pay {
-            when: Trigger::Action(&[&NETRUNNER_OVERRIDE, &OLD_NET_DEEP_DIVE_OVERRIDE]),
-            stats: &[B1511.line(sequence(3)), B1511.line(1511930004)],
-            ..PAY
-        },
-        Pay { when: Trigger::Action(&[&CRIPPLE_MOVEMENT, &DATA_CRASH]), stats: &[(MulMv, 65.0, ANY)], ..PAY },
-    ],
-    ..PIECE
-};
+static S3: Effect = pieces::S3;
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Lucy S6: I Really Want to Stay At Your House",

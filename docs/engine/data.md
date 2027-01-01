@@ -119,6 +119,9 @@ edited by hand. Two ways in:
 - a skill a summoned body begins as she begins hers (**C#** `SkillBehaviorAction.UseSummonSkill`: a play with an `actor`, whose skill and montage
   name she has too) is played beside hers in the same press, `.apart()`, from where its own start lies behind hers. it is the play of the state the
   press is in, else the plain one, and only where its hits are not hers. one her play `casts` on another body is beside it the same way, from the cast's frame
+- a skill with no montage that a button casts to hand on to another (`hands` at its start; [actions.md](../extract/actions.md)) is the first play of the press
+  it leads to, which has its button, cast, priority, cooldown and gains, and the other's cast as its `subcast`: `<the other's handle>_BY_<button>`, a form of
+  the other's press, one for each it hands on to. one that adds none of these is passed over, and its button gives the other's own press
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens

@@ -78,7 +78,8 @@ ranks those that have not.
 - what a state the game asks for is in the kit is said once, for every press that asks it. a tag, a buff or a skill's next stage is found
   by the `rows` of the kit's effects. where that finds none, behind the id: `presses!(1302, tag(645608518): never)`. it reads
   `<what the data asks>: <what it is here>`. on the left `tag(..)`, `buff(..)`, `skill(..)`, `form(<blueprint>)` or the text the comment has;
-  on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)` (the amount may be a const of the kit's), `always`, `never`, or `own`:
+  on the right an effect's name, `Need::Least(Forte1, 100.0)` or `Need::Most(..)` (the amount may be a const of the kit's), `always`, `never`,
+  `grounded` (so for who stands on the ground), or `own`:
   there only behind the skill whose own play gives it, and no state of the kit's. `[A, B]` is all of them at once, `!EFFECT` is without that
   effect, and `skill(<one>): skill(<other>)` finds the stage of one skill where the other's is kept. for the button tables `never` and `own` also say
   that nobody but the plays gives it, so both are claims about the game: only after the giver was looked for. a `skill(..): never` is not
@@ -517,7 +518,7 @@ its frames, never edited by hand:
 - hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list with `.apart()`: no
   cut of the caster's stops them, and the play's own length and gains are left out. the generator writes them where the body begins the
   skill of the same name, and where a play `casts` a skill of another body that hits otherwise than it does ([data.md](engine/data.md) # presses); by hand
-  are Calcharo's Hounds Roar 5 and Extermination Order 2 ([pending.md](pending.md)), and Ciaccona's Basic 4 with both S6 and an instrument
+  are Calcharo's Hounds Roar 5 and Ciaccona's Basic 4 with both S6 and an instrument
 - `.alone()` makes a later part of a skill a press of its own, its frames counted from where it starts (Brant's
   flips); `.first_hits(8)` is a press let go after its first hits (Chisa's tapped Blitzes)
 - a number the kit writes itself stands over the generated one: that is where a correction goes. a bullet with a

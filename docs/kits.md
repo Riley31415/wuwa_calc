@@ -46,9 +46,6 @@ multipliers the kit writes itself though they aren't fixed damage:
 lengths alone: Electro Rover (Parry Stance), Roccia (Pero, Easy and its loop); dodges of their own:
 Baizhi, Calcharo, Camellya, Carlotta, Mornye, Phrolova.
 
-Aemeath's Form Switch waits 1s between two (12101101's group): its skills play nothing of their own, so the import has no
-row of them to take it from.
-
 Lucy's rotation waits at Deadlock (`wait_for`) so that Old Net Deep Dive: Override comes as its cooldown ends. it goes
 by 315 game frames between the two, measured in the trace (305 with an auto Tune Break between them), less the 10 the
 player takes to see the mark gone: the game keeps the cooldown and nothing of the wait.

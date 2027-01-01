@@ -243,19 +243,7 @@ static WORLD_IN_CHORUS: Effect = Effect {
     ..BUFF
 };
 static S5: Effect = pieces::S5;
-static S6: Effect = Effect {
-    name: "Qingxiao S6: Cleanse This Tarnished Age, Till All Runs Clear",
-    rows: rows(&[buff(1413701601), buff(1413701602)]),
-    stats: &[B1413.line(1413701601)],
-    when: Trigger::Action(&[
-        &HA,
-        &HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE,
-        &BILLOWS_BENEATH_HEAVEN,
-        &JUQUE_PERDITION,
-    ]),
-    converts: &[B1413.strain(1413701602)],
-    ..PIECE
-};
+static S6: Effect = Effect { converts: &[B1413.strain(1413701602)], ..pieces::S6 };
 
 static QINGXIAO_STRAIN_PAYOUT: Effect =
     Effect { rows: rows(&[buff(1413700101)]), converts: &[B1413.strain(1413700101)], ..BUFF };

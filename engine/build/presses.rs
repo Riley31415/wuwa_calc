@@ -135,6 +135,8 @@ fn world(asked: &[Value], is_grounded: Option<bool>) -> Option<bool> {
         // What she stands on is the world's own.
         "floor" => Some(false),
         "hits" => Some(asked[1] == "enemy"),
+        // Whether it outranks what she is in, as the fight asks of every cast.
+        "unread" => asked[1].as_str()?.starts_with("GetActivePriority(").then_some(true),
         // Runs from the ability's start.
         "clock" => (asked[3].as_f64()? >= 60.0).then(|| asked[2].as_str().unwrap().starts_with('<')),
         _ => None,
@@ -358,6 +360,8 @@ pub struct Maker<'a> {
     kit: &'a Kit,
     // The plays of each skill, by their keys.
     skills: HashMap<i64, Vec<&'a str>>,
+    // The skills with no montage that a button casts to hand on to another, by their keys.
+    through: HashMap<i64, &'a str>,
     // The montages another body plays of a skill beside her own of the same name.
     beside: HashMap<i64, Vec<&'a str>>,
     // The kit's presses that play each skill, in place of the data's.
@@ -394,11 +398,18 @@ impl<'a> Maker<'a> {
             (HashMap::<i64, Vec<&str>>::new(), HashMap::<i64, Vec<String>>::new(), HashMap::new());
         let mut montages: HashMap<String, HashSet<String>> = HashMap::new();
         let mut beside = HashMap::<i64, Vec<&str>>::new();
+        let mut through = HashMap::<i64, &str>::new();
         let named = |key: &str| key.splitn(3, ' ').take(2).collect::<Vec<_>>().join(" ");
         let hers = pairs(of.plays).filter(|(_, play)| play["actor"].is_null());
         let hers: HashSet<String> = hers.map(|(key, _)| named(key)).collect();
         for (key, play) in pairs(of.plays) {
-            if let Ok(skill) = key.split(' ').next().unwrap().parse() {
+            if let Ok(skill) = key.parse::<i64>()
+                && play["hits"].is_null()
+            {
+                if !play["input"].is_null() {
+                    through.insert(skill, key);
+                }
+            } else if let Ok(skill) = key.split(' ').next().unwrap().parse() {
                 let is_beside = !play["actor"].is_null() && hers.contains(&named(key));
                 let of = if is_beside { &mut beside } else { &mut skills };
                 of.entry(skill).or_default().push(key.as_str());
@@ -433,6 +444,7 @@ impl<'a> Maker<'a> {
             of,
             kit,
             skills,
+            through,
             beside,
             own,
             montages,
@@ -471,6 +483,9 @@ impl<'a> Maker<'a> {
     // What a press of a state or of a picked montage is called, before it is numbered.
     fn named(&self, (skill, state): Press, apart: String) -> String {
         let plain = self.handle(skill).unwrap();
+        if self.is_through((skill, state)) {
+            return format!("{plain}_BY_{}", self.play(state)["input"].as_str().unwrap().to_uppercase());
+        }
         let own = self.of.names[state]["handle"].as_str().or(self.of.names[skill.to_string()]["handle"].as_str());
         match own.filter(|own| !self.play(state).is_null() && *own != plain) {
             Some(own) => own.to_string(),
@@ -919,6 +934,7 @@ impl<'a> Maker<'a> {
     }
     // Each run of montages a press can play, by which of them comes first, and whether those are all.
     fn chains(&self, (skill, state): Press, air: bool) -> (Vec<Vec<&'a str>>, bool) {
+        let state = if self.is_through((skill, state)) { "" } else { state };
         if !self.play(state).is_null() {
             return self
                 .chain_by((skill, state), air)
@@ -1112,6 +1128,9 @@ impl<'a> Maker<'a> {
         let by = &self.of.tags[id.to_string()];
         let of = |kind: &str| by[kind].as_array().into_iter().flatten().filter_map(Value::as_i64).collect::<Vec<_>>();
         let is_its_own = |after: After| of("skills").contains(&after.0) || self.holds_as_it_opens(after, &by["plays"]);
+        if self.kit.joins.get(&format!("tag({id})")) == Some(&Join::Grounded) {
+            return Known(!at.air);
+        }
         if let Some(said) = self.said(&format!("tag({id})")).or_else(|| self.said(&format!("count({id})"))) {
             return said;
         }
@@ -1220,7 +1239,7 @@ impl<'a> Maker<'a> {
             Join::Lacks(name) => asks(What::Held(name.clone(), 1)).turned(),
             Join::Least(bar, least) => asks(What::Least(bar.clone(), *least as i64)),
             Join::Most(bar, most) => asks(What::Least(bar.clone(), *most as i64 + 1)).turned(),
-            Join::Own | Join::Every(_) | Join::Skill(_) => return None,
+            Join::Own | Join::Grounded | Join::Every(_) | Join::Skill(_) => return None,
         })
     }
     fn bar(&self, gauge: &str, of: &[Value]) -> Answer {
@@ -1468,6 +1487,19 @@ impl<'a> Maker<'a> {
                     None if skill.is_none_or(|skill| self.is_never(skill)) => Gives::Another,
                     None => Gives::Unknown,
                 };
+                if let Some(&key) = skill.and_then(|skill| self.through.get(&skill)) {
+                    let begun = self.handed_on(key).filter(|(to, _)| is_here(to));
+                    let ways = begun.flat_map(|(to, when)| self.either(when).into_iter().map(move |when| (to, when)));
+                    for (to, when) in ways {
+                        let Some(asks) = met(asks.clone(), when.iter().map(ask)) else { continue };
+                        let ends = asks.is_empty();
+                        let state = if self.is_bare(key) { "" } else { key };
+                        out.push(Entry { gives: Gives::Press((to, state)), asks });
+                        if ends {
+                            return out;
+                        }
+                    }
+                }
                 if let Gives::Press((skill, _)) = gives {
                     for State { id, ways } in self.parts(skill, at.air).iter().filter(|of| !of.id.is_empty()) {
                         for when in ways {
@@ -1639,6 +1671,22 @@ impl<'a> Maker<'a> {
         let asked = asked.filter(|of| of[0] == "held");
         let turns = asked.filter_map(|of| Some(millis(&of[2])? + i64::from(matches!(of[1].as_str()?, "<=" | ">"))));
         turns.filter(|&turn| turn > least).chain(own).collect::<BTreeSet<_>>().into_iter().collect()
+    }
+    // What a skill with no montage casts as it starts, each with what that asks.
+    fn handed_on(&self, key: &str) -> impl Iterator<Item = (i64, &'a [Value])> {
+        let hands = self.of.plays[key]["hands"].as_array().into_iter().flatten();
+        let hands = hands.filter(|hand| hand["on"] == json!([["start"]]) && hand["after"].is_null());
+        hands.filter_map(|hand| {
+            Some((hand["skill"].as_i64()?, hand["when"].as_array().map(Vec::as_slice).unwrap_or_default()))
+        })
+    }
+    // Whether it adds nothing to what it hands on to: no cast, gains or cooldown.
+    fn is_bare(&self, key: &str) -> bool {
+        let play = self.play(key);
+        play["cast"] == "None" && ["gives", "gains", "cooldownSeconds"].iter().all(|of| play[*of].is_null())
+    }
+    fn is_through(&self, (_, state): Press) -> bool {
+        self.through.values().any(|key| *key == state)
     }
     fn is_never(&self, skill: i64) -> bool {
         matches!(self.kit.joins.get(&format!("skill({skill})")), Some(Join::Never | Join::Skill(_)))
@@ -2757,7 +2805,9 @@ impl<'a> Maker<'a> {
             unsaid.push("which of its montages it plays".into());
         }
         unsaid.extend(self.is_another(skill).into_iter().chain(self.asked_by_hits(skill)));
-        let first = self.play(self.skills[&skill][0]);
+        let by = Some(of.press.1).filter(|_| self.is_through(of.press));
+        let own_cast = &self.play(self.skills[&skill][0])["cast"];
+        let first = self.play(by.unwrap_or(self.skills[&skill][0]));
         let mut code = self.conditions(of, self.lowest(skill));
         let charge = self.charges.get(&skill).and_then(|charge| {
             let key = *self.skills[charge].first()?;
@@ -2772,7 +2822,7 @@ impl<'a> Maker<'a> {
         let goes_on = self.gone_over.borrow().contains_key(&of.press);
         let own = if is_counted {
             ".begun()"
-        } else if goes_on {
+        } else if goes_on || by.is_some() {
             ".later(0)"
         } else {
             ""
@@ -2784,6 +2834,8 @@ impl<'a> Maker<'a> {
             }
             None => self.played(of.press, air, 0).into_iter().map(|play| play + own).collect(),
         };
+        let by_play = by.map(|key| format!("play(M{}, {key:?})", self.of.id));
+        let plays: Vec<String> = by_play.into_iter().chain(plays).collect();
         code.insert_str(0, &format!("plays: &[{}], ", plays.join(", ")));
         let gains = self.gains(of.press, air);
         if !gains.is_empty() {
@@ -2809,6 +2861,9 @@ impl<'a> Maker<'a> {
         if let Some(cast) = shells.filter_map(|of| of[2].as_str()).find(|cast| first["cast"] != *cast) {
             code += &format!("subcast: Cast::{cast}, ");
         }
+        if let Some(cast) = own_cast.as_str().filter(|_| by.is_some() && first["cast"] != *own_cast) {
+            code += &format!("subcast: Cast::{cast}, ");
+        }
         if let Some(talent) = talent.or(usual.filter(|_| goes_on)).filter(|_| goes_on || talent != usual) {
             code += &format!("node: Node::{talent}, ");
         }
@@ -2819,7 +2874,7 @@ impl<'a> Maker<'a> {
             && let Some((_, by)) = self.shared().into_iter().find(|(of, _)| *of == group)
         {
             code += &format!("shared_cooldown: Some(&COOLDOWN_{group}), ");
-            if self.play(self.skills[&by][0])["cooldownSeconds"] != first["cooldownSeconds"] {
+            if self.play(self.first_key(by))["cooldownSeconds"] != first["cooldownSeconds"] {
                 code += &format!("cooldown: Some(crate::cooldowns::K{}.cooldown({skill}).time), ", self.of.id);
             }
         }
@@ -2827,7 +2882,7 @@ impl<'a> Maker<'a> {
         let gains_alike = |of: Press| self.gains(of, air) == gains;
         let is_built_on = self.is_built(handle) && self.kit.taken_whole(handle).next().is_none();
         let is_itself = |name: &String| name == handle || self.built.get(handle).is_some_and(|all| all.contains(name));
-        let is_montage = same == Some(&skill) && !goes_on && !is_built_on && gains_alike((skill, ""));
+        let is_montage = same == Some(&skill) && !goes_on && by.is_none() && !is_built_on && gains_alike((skill, ""));
         let of_same = same.and_then(|same| self.items_plain(*same).into_iter().find(|name| !is_itself(name)));
         let root = of_same.clone().filter(|_| is_montage);
         if let Some(root) = &root {
@@ -2888,6 +2943,9 @@ impl<'a> Maker<'a> {
         };
         Some(why.into())
     }
+    fn first_key(&self, skill: i64) -> &'a str {
+        self.through.get(&skill).copied().unwrap_or_else(|| self.skills[&skill][0])
+    }
     fn form(&self, root: &str, handle: String, of: &Pressed, first: &Pressed) -> Made {
         let (skill, _) = of.press;
         let keys = self.chain(of.press, of.way.air == Some(true)).0.iter().map(|key| key.to_string()).collect();
@@ -2910,10 +2968,13 @@ impl<'a> Maker<'a> {
     // The cooldowns several of its presses spend together, each with a skill that has it.
     pub fn shared(&self) -> Vec<(i64, i64)> {
         let mut groups: Vec<(i64, BTreeSet<i64>)> = Vec::new();
-        for (skill, keys) in &self.skills {
-            let play = self.play(keys[0]);
+        for (skill, is_through) in
+            self.skills.keys().map(|of| (of, false)).chain(self.through.keys().map(|of| (of, true)))
+        {
+            let play = self.play(self.first_key(*skill));
             let has_time = play["cooldownSeconds"].as_f64().is_some_and(|time| time > 0.0);
-            let Some(group) = play["cooldownGroup"].as_i64().filter(|_| has_time && !self.items(*skill).is_empty())
+            let Some(group) =
+                play["cooldownGroup"].as_i64().filter(|_| has_time && (is_through || !self.items(*skill).is_empty()))
             else {
                 continue;
             };
