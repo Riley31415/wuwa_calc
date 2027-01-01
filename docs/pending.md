@@ -138,6 +138,19 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - it also lists the rows without end that ask for a node's tag and that only a birth could give. no kit pays one for the tag alone
 - of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
   `does`, `binds`, `touched` and `runBy`
+- `ends` ([extract/actions.md](extract/actions.md) # what a play gives) is read by no kit yet: the takes that kits write by hand go as each kit moves. `python tools/generated.py gives list`
+  says which the data has and where its moment is another than the kit's. A take is matched by its row alone, so the `when` and `to` are still to be compared
+- the takes that `gives list` calls not found, by why:
+  - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hiyuki's Iai, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
+    statuses that Cartethyia and Zani take
+  - nothing found in the client's data ends it: Aemeath's two forms (no asset of hers names 1210011001), Baizhi's Rejuvenating Flow, Hiyuki's Outro
+  - it runs out by its own time alone: Electro Rover's Overshock, Iuno's Full Moon Domain
+  - held by the play before: Augusta's Leap Window goes as the next press cuts that play's montage, on a dodge's tag or on landing. `ends` knows one play alone, so this
+    wants the play before, which the kit or the engine has and the exporter does not
+  - not followed by the exporter: an Outro's rows (Suisui's Transcendent Dance), a passive as the next one comes on (Anna's Bloodbathed Ready), a field's rows taken by another
+    ability (Mornye's Syntony Field), a row that goes with another that runs out (Buling's Thunder Spells), Lucielle's Moby Jr.'s Aid, and Hsin's presses that join no written play
+  - not traced: why Perennial's play does not reach the end of Camellya's Sweet Dream (passive 1603906061, or her Forte at 0)
+- the rows a play gives that nothing read ends: `calcdata actions --gaps`. Some are never meant to end, and which is not told apart
 - an ability that asks many things that have nothing to do with each other can't be run to its end (`GA_Summon_Bailian_Skill`, Cartethyia's and Phoebe's):
   its ways double with each. a hundred times the steps did not reach the end either. it wants the ways told apart by what they change
 - `named_by_tables` of the export's `births.py` looks for whole numbers and text, where ConfigDB stores ids as doubles: it misses most rows a table names

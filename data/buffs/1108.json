@@ -95,6 +95,7 @@
   "1108501107": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.数值机制.固有1解锁", "buffs": [1108501101]}]}], "ends": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.数值机制.固有叠层.重置", "buffs": [1108501110]}]}]},
   "1108501108": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.数值机制.固有1解锁", "buffs": [1108501101]}]}], "bindsTeam": [1108501109]},
   "1108501109": {"gives": [1108501110]},
+  "1108501110": {"team": true},
   "1108501111": {"stats": [], "cutShort": [1108501110]},
   "1108501112": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.数值机制.固有1解锁", "buffs": [1108501101]}]}], "passives": [1108501112]},
   "1108501120": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.数值机制.固有1解锁", "buffs": [1108501101]}]}], "passives": [1108501120]},
@@ -157,7 +158,6 @@
   "2002204703": {"stats": [["Amp", 20, "Glacio"]], "seconds": 20, "team": true, "ends": [{"all": [{"tag": "角色.R2T1TaidaonvMd10011.角色标识.绯雪", "buffs": [1108101107]}]}], "when": [["target", "stacks", 10011000, 1, 99]]},
   "1108101003": {"nothing": "it does nothing"},
   "1108101504": {"nothing": "it does nothing"},
-  "1108501110": {"nothing": "it does nothing"},
   "1108501602": {"nothing": "for other players"},
   "2002204702": {"nothing": "for other players"}
 }

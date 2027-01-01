@@ -492,7 +492,7 @@ def mentioned(of):
 # The engine's statuses by their names here.
 STATUSES = {"Glacio Chafe": 10011000, "Fusion Burst": 10021000, "Electro Flare": 10031000, "Aero Erosion": 10041000, "Spectro Frazzle": 10051000, "Havoc Bane": 10061000}
 LEADS = ("gives", "runsOut", "cutShort", "overflows", "summon", "passives", "also")
-FOUND = ("the play's own", "a bullet it launches", "a row its own lead to", "the Outro's rows", "a row it sets off", "a tag its skill holds", "a heal of its play", "not found")
+FOUND = ("the play's own", "a bullet it launches", "a row its own lead to", "the Outro's rows", "a row it sets off", "a tag its skill holds", "a heal of its play", "what the play ends", "asleep by the play", "not found")
 
 
 class Gifts:
@@ -509,11 +509,21 @@ class Gifts:
                 if one not in seen: seen.add(one); of.append(one)
         return of[1:]
 
+    def goes(self, row):
+        """Whether a row ends as its holder or giver leaves the field."""
+        gone, here = ("offField", "leaving"), ("onField",)
+        def met(asks, of):
+            went, stayed = any(one in gone for one in of), any(one in here for one in of)
+            return went if asks == "any" else went and len(of) == 1 if asks == "all" else stayed if asks == "notAll" else stayed and len(of) == 1
+        return any(met(asks, [one for one in of if isinstance(one, str)] if asks in ("any", "notAll") else of) for clause in self.buffs[row].get("ends", []) for asks, of in clause.items() if asks != "of")
+
     def by(self, press):
         """{row: [(how, moment)]} of one press of the kit's."""
         out = defaultdict(list)
         def add(row, how, at):
             if (how, at) not in out[row]: out[row].append((how, at))
+        for row in press["cast"] == "Outro" and self.buffs or ():
+            if self.goes(row): add(-int(row), FOUND[7], 0)
         keys = [key.removesuffix(" midair") if key not in self.plays else key for key in press["plays"]]
         plays = [(key, self.plays[key]) for key in keys if key in self.plays]
         for _, play in plays:
@@ -526,6 +536,9 @@ class Gifts:
             for frame, row, *_ in gives.get("removes", []): add(-row, own, frame)
             for row in mentioned(gives.get("startRemoves")): add(-row, own, 0)
             for row in mentioned(gives.get("endRemoves")): add(-row, own, "end")
+            for of in play.get("ends", []):
+                at = of["at"] if not isinstance(of["at"], list) else f"hit {of['at'][1]}" if of["at"][0] == "hit" else json.dumps(of["at"])
+                add(-of["row"], FOUND[8 if "asleep" in of else 7], at)
             for hit in play.get("hits", []):
                 for row in [row for of in hit.get("gives", {}).values() for row in mentioned(of)]: add(row, own, f"hit {hit['hitFrame']}")
                 if hit.get("heal"): add("heal", FOUND[6], f"hit {hit['hitFrame']}")

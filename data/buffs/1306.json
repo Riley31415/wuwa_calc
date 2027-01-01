@@ -62,6 +62,7 @@
   "1306002034": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1AogusitaMd10011.战斗逻辑.大循环充能X", "buffs": [1306000100]}, {"tag": "角色.R2T1AogusitaMd10011.技能组.大招技能", "skills": [1306500]}, {"tag": "角色.R2T1AogusitaMd10011.动作标识.超能决斩", "skills": [1306699]}], "of": "giver"}]},
   "1306002099": {"stats": [], "seconds": 30, "unnamed": true},
   "1306002130": {"stats": [], "ends": [{"none": [{"tag": "角色.R2T1AogusitaMd10011.技能组.前冲重击", "skills": [1306100, 1306710]}]}], "runsOut": [1306002030], "cutShort": [1306002030]},
+  "1306002999": {},
   "1306003001": {"gains": [["concerto", 1000]]},
   "1306003002": {"gains": [["concerto", 700]]},
   "1306003003": {"gains": [["concerto", 700]]},

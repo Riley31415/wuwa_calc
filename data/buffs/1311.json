@@ -75,6 +75,7 @@
   "1311002013": {"stats": [], "seconds": 15, "ends": [{"any": [{"tag": "行为状态.逻辑状态.控物.控物中"}, {"tag": "角色.Common.技能通用标识.拉取巨物开始", "buffs": []}, {"tag": "行为状态.动作状态.XA"}, {"tag": "行为状态.位置状态.攀爬"}, {"tag": "行为状态.位置状态.水中"}, {"tag": "行为状态.动作状态.滑坡"}, {"tag": "行为状态.动作状态.滑翔"}, {"tag": "行为状态.位置状态.滑雪"}, {"tag": "行为状态.位置状态.载具"}, {"tag": "行为状态.动作状态.正常游泳"}, {"tag": "行为状态.动作状态.加速游泳"}], "of": "giver"}], "unnamed": true},
   "1311002014": {"stats": [], "seconds": 15, "works": [{"none": [{"tag": "行为状态.动作状态.其他"}]}], "ends": [{"none": [{"tag": "角色.R2T1XinMd10011.状态标记.岁主形态.悬浮开启", "buffs": [1311002013]}]}], "unnamed": true},
   "1311002015": {"stats": [], "passives": [1311001103, 1311001104, 1311001105, 1311001106, 1311001107, 1311001108]},
+  "1311002016": {"unnamed": true},
   "1311002017": {"stats": [], "seconds": 3},
   "1311002018": {"stats": [], "works": [{"all": [{"tag": "行为状态.位置状态.次状态.空中行走"}, "onField"]}], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -300},
   "1311002019": {"stats": [], "lostOnSwap": true, "ends": [{"any": ["leaving"], "of": "giver"}, {"any": ["offField"], "of": "giver"}], "nothing": "time scale"},
@@ -185,6 +186,7 @@
   "1311500131": {"stats": [["DmgBonus", 20, "Electro"]], "works": [{"all": [{"tag": "行为状态.逻辑状态.进入战斗"}]}], "team": true, "ends": [{"all": [{"tag": "角色.R2T1XinMd10011.状态标记.4daa3c31", "buffs": [1311500134]}]}, {"notAll": [{"tag": "角色.Common.双模式.模式2", "buffs": [], "elsewhere": [1001009002]}], "of": "giver"}, {"none": [{"tag": "角色.R2T1ThunderNanzhuMd10011.状态标识.角色专属标识"}, {"tag": "角色.R2T1XinMd10011.状态标记.角色专属标识", "buffs": [1311400000]}]}], "unnamed": true},
   "1311500132": {"stats": [], "works": [{"all": [{"tag": "角色.Common.双模式.模式2", "buffs": [], "elsewhere": [1001009002]}, {"tag": "角色.R2T1XinMd10011.状态标记.固有1解锁", "buffs": [1311500100]}]}], "bindsTeam": [1311500133]},
   "1311500133": {"gives": [1311500134]},
+  "1311500134": {"team": true},
   "1311500135": {"stats": [["DmgBonus", 20, "Electro"]], "seconds": 30, "team": true, "ends": [{"all": [{"tag": "角色.R2T1XinMd10011.状态标记.4daa3c31", "buffs": [1311500134]}]}, {"notAll": [{"tag": "角色.Common.双模式.模式2", "buffs": [], "elsewhere": [1001009002]}], "of": "giver"}, {"none": [{"tag": "角色.R2T1ThunderNanzhuMd10011.状态标识.角色专属标识"}, {"tag": "角色.R2T1XinMd10011.状态标记.角色专属标识", "buffs": [1311400000]}]}]},
   "1311500200": {"stats": []},
   "1311500211": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1XinMd10011.状态标记.固有2解锁", "buffs": [1311500200]}]}], "passives": [1311500211]},
@@ -346,6 +348,5 @@
   "131123010300": {"needs": [{"all": [{"tag": "角色.R2T1XinMd10011.状态标记.岁主形态", "buffs": [1311001402, 1311001413, 1311002001, 1311002013, 1311002016]}, "onField"], "of": "giver"}, {"none": [{"tag": "角色.R2T1XinMd10011.状态标记.岁主强化状态", "buffs": [1311001010, 1311001403]}, {"tag": "角色.R2T1XinMd10011.技能ID.二阶段.终结重击", "skills": [13112205]}], "of": "giver"}], "gains": [["forte2", 909]]},
   "1311001303": {"nothing": "it does nothing"},
   "1311002020": {"nothing": "it does nothing"},
-  "1311500134": {"nothing": "it does nothing"},
   "1311600143": {"nothing": "it does nothing"}
 }

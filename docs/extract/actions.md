@@ -86,9 +86,25 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
 | `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/` |
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
+| `ends` | what else the play ends of the buffs somebody may have as it comes, below |
 | a hit's `bullet` | the bullet that lands it, only where a condition of `buffs/` or `passives/` goes by it: another bullet deals the same `damage` row and is not asked for |
 | a hit's `heals` | the row is a cure |
 | a hit's `mvPer` | what its rate grows by for each point of an attribute of the attacker's: `[attribute, share]`, the share in `mv`'s unit at the same level, the attribute `forteN` or by the game's own name (Phrolova's Aftersound, Zani's Blaze). `["unread", ..]`: a formula not read |
+
+**What a play ends** beside what it takes itself (`startRemoves`, `removes`, `endRemoves` above) is `ends`, a list. A play that has a row in it does not say that the row is there: what nobody
+has is not ended.
+
+| key | |
+| --- | --- |
+| `row` | the buff that goes, all its stacks, or `stacks` of them |
+| `asleep` | it stays and stops working until its `works` holds again (a buff's `works`) |
+| `at` | a frame, `"end"`, `["hit", frame]` as that hit lands, or a list of what the ability waits for, each as in `on` of `hands` |
+| `by` | the way there, in order: a buff's id, `["passive", id]`, `["bullet", id]`, `["tag", id]` one of the play's own tags, `"ability"` its code, `"answers"` the row's own `spends`. The last is what ends it |
+| `when` | what the way asks, in the words of a passive's `when`, and what is not known from the play. Without it, always |
+| `to` | `target`: the row is on the enemy |
+
+A way that asks nothing stands for all others to the same row. What ends a row by its time, or by a resonator's coming and going, is the row's own (`seconds`, `onField`, `ends` in
+`buffs/`). `python tools/generated.py gives count` says how many of the kits' takes it has, and `gives list` at which moment.
 
 **What casts a skill without a press** is `castBy` on its plays: a list, one entry for each trigger, with `on` (`intro`, `outro`, `tune break`,
 `perfect dodge`, `tag`, `untag`, `event`, `inflicts`, `passive` with its id, `button` with its input), `about` and `when` as a passive has them. So of a resonator's Intros the

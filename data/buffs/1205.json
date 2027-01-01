@@ -47,6 +47,7 @@
   "1205301005": {"stats": [["DmgBonus", 5, "Fusion"]], "works": [{"all": [{"tag": "角色.R2T1ChangLiMd10011.buff相关.心火2层", "buffs": [1205104024]}]}], "when": [["skill", 1205005, 1205015, 1205106, 1205116, 12050052, 12050152, 12051062, 12051162]]},
   "1205301006": {"stats": [["DmgBonus", 5, "Fusion"]], "works": [{"all": [{"tag": "角色.R2T1ChangLiMd10011.buff相关.心火3层", "buffs": [1205104031]}]}], "when": [["skill", 1205005, 1205015, 1205106, 1205116, 12050052, 12050152, 12051062, 12051162]]},
   "1205301007": {"stats": [["DmgBonus", 5, "Fusion"]], "works": [{"all": [{"tag": "角色.R2T1ChangLiMd10011.buff相关.心火4层", "buffs": [1205104041]}]}], "when": [["skill", 1205005, 1205015, 1205106, 1205116, 12050052, 12050152, 12051062, 12051162]]},
+  "1205301009": {},
   "1205301010": {"stats": []},
   "1205400001": {"converts": [{"to": ["DmgBonus", "Fusion"], "from": ["DmgBonus", "Fusion"], "per": 0.16, "value": "base"}], "seconds": 8, "unnamed": true},
   "1205400002": {"stats": [["DefPen", 15]], "seconds": 8, "when": [["any", ["damage", 1205007002, 1205401001], ["bullet", 1205007001]]], "unnamed": true},

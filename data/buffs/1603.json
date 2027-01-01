@@ -122,6 +122,7 @@
   "1603906057": {"stats": [], "seconds": 15, "needs": [{"none": [{"tag": "角色.R2T1ChunMd10011.标记机制.强化状态", "buffs": [1603000004, 1603000005, 81603002003]}]}], "ends": [{"all": [{"tag": "角色.R2T1ChunMd10011.技能标识.清除66缓存", "buffs": [1603906060]}]}], "cutShort": [1603906037], "overflows": [1603906058]},
   "1603906058": {"stats": [], "seconds": 15, "needs": [{"none": [{"tag": "角色.R2T1ChunMd10011.标记机制.强化状态", "buffs": [1603000004, 1603000005, 81603002003]}]}], "ends": [{"all": [{"tag": "角色.R2T1ChunMd10011.技能标识.清除66缓存", "buffs": [1603906060]}]}], "cutShort": [1603906037], "overflows": [1603906059]},
   "1603906059": {"stats": [], "seconds": 15, "needs": [{"none": [{"tag": "角色.R2T1ChunMd10011.标记机制.强化状态", "buffs": [1603000004, 1603000005, 81603002003]}]}], "ends": [{"all": [{"tag": "角色.R2T1ChunMd10011.技能标识.清除66缓存", "buffs": [1603906060]}]}], "cutShort": [1603906037]},
+  "1603906060": {},
   "1603906061": {"stats": [], "passives": [1603906061]},
   "1603906062": {"stats": [], "period": 0.5, "ticksAtOnce": true, "works": [{"none": [{"tag": "角色.R2T1ChunMd10011.标记机制.强化状态", "buffs": [1603000004, 1603000005, 81603002003]}]}], "gives": [1603906031], "on": "tick"},
   "1603910001": {"stats": [], "cooldown": 0.4, "on": "hit", "gives": [1603910002, 1603910003], "unnamed": true},
@@ -159,6 +160,5 @@
   "9102000101": {"amps": [[6, 25]]},
   "1603000006": {"nothing": "it does nothing"},
   "1603100012": {"nothing": "it does nothing"},
-  "1603600113": {"nothing": "it does nothing"},
-  "1603906060": {"nothing": "it does nothing"}
+  "1603600113": {"nothing": "it does nothing"}
 }

@@ -36,6 +36,7 @@
   "1305061002": {"stats": [], "seconds": 0.2},
   "1305061010": {"stats": [], "seconds": 0.2, "unnamed": true},
   "1305061100": {"stats": [], "seconds": 24, "stacks": 3, "starts": 3, "needs": [{"none": [{"tag": "系统.肉鸽.角色BD.相里要.6层魔方规则", "buffs": [1305999033]}, {"tag": "系统.肉鸽.角色BD.相里要.9层魔方规则", "buffs": [1305999034]}, {"tag": "角色.R2T1XiangliyaoMd10011.共鸣.共鸣6", "node": "S6", "buffs": [1305076001]}], "of": "giver"}], "ends": [{"all": [{"tag": "角色.R2T1XiangliyaoMd10011.角色状态.强制结束大招", "buffs": [1305061101], "plays": [1305061]}]}], "runsOut": [1305061101], "cutShort": [1305061101], "on": "cast", "gives": [13050611], "when": [["skill", 1305053, 1305050002]], "spends": 1},
+  "1305061101": {},
   "1305061200": {"stats": [], "seconds": 24, "stacks": 3, "starts": 3, "needs": [{"all": [{"tag": "角色.R2T1XiangliyaoMd10011.共鸣.共鸣6", "node": "S6", "buffs": [1305076001]}], "of": "giver"}, {"none": [{"tag": "系统.肉鸽.角色BD.相里要.6层魔方规则", "buffs": [1305999033]}, {"tag": "系统.肉鸽.角色BD.相里要.9层魔方规则", "buffs": [1305999034]}], "of": "giver"}], "ends": [{"all": [{"tag": "角色.R2T1XiangliyaoMd10011.角色状态.强制结束大招", "buffs": [1305061101], "plays": [1305061]}]}], "runsOut": [1305061101], "cutShort": [1305061101], "on": "cast", "gives": [13050611], "when": [["skill", 1305053, 1305050002]], "spends": 1},
   "1305070001": {"stats": [], "on": "cast", "gives": [1305070003], "when": [["genre", "Skill"]]},
   "1305070002": {"stats": [], "attributes": [{"attribute": "ToughReduce", "from": "ToughReduce", "per": -0.25, "fixed": true}], "works": [{"all": [{"tag": "角色.R2T1XiangliyaoMd10011.角色状态.爆甲状态", "buffs": [1305003001, 1305003002, 1305099001], "skills": [1305061]}]}]},
@@ -74,6 +75,5 @@
   "2002202214": {"stats": [], "seconds": 8, "ends": [{"none": [{"tag": "角色.R2T1XiangliyaoMd10011.被动.退场被动计数器", "buffs": [2002202211, 912312900211]}]}]},
   "9102000101": {"amps": [[6, 25]]},
   "13050611": {"nothing": "it does nothing"},
-  "1305061101": {"nothing": "it does nothing"},
   "1503009003": {"nothing": "no such row"}
 }

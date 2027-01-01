@@ -128,7 +128,7 @@ some buffs) and `recharges`. They stand beside `stats`.
 - `works` is what keeps a held row awake. What a row asks for as it is given, or as it answers, is `needs` and `when` (# what a
   row does). A run ends with how many were not read, by why
 - Left out: the rows of other game modes, told by their tags or by a table of the mode that names them, and an instant row, which is on nobody, but where it pays
-  a stat or does something. An instant row has no `stats` where it pays none
+  a stat, does something, or has a tag that ends another row or sets a passive off (an empty `{}`). An instant row has no `stats` where it pays none
 - One left out that another row or passive gives is there with `nothing` alone, which says why, so that an id a row gives is
   always one of the file's. "for other players" is `AddBuffToAdjacentRole`, which passes over every resonator of the giver's own
   player (**C#** `AddBuffToAdjacentRoleExecution.OnExecute`)

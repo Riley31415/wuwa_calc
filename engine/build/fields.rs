@@ -48,7 +48,7 @@ pub const PLAY: Fields = Fields {
         "touches",
         "when",
     ],
-    left: &["actor", "chainEnd", "clearsInputs", "cooldownDelay", "gives", "launches", "montageEnd", "touched"],
+    left: &["actor", "chainEnd", "clearsInputs", "cooldownDelay", "ends", "gives", "launches", "montageEnd", "touched"],
 };
 // One cast of an echo, and what of it goes otherwise pressed in the air. `src/gear.rs` reads it as it runs.
 pub const ECHO_CAST: Fields = Fields {

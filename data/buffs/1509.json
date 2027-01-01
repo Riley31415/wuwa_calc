@@ -159,6 +159,7 @@
   "15090000178": {"stats": [], "seconds": 15, "lostOnSwap": true, "needs": [{"all": [{"tag": "角色.LinnaiMd10011.固有技能2标记", "buffs": [1509001002]}]}], "ends": [{"all": [{"tag": "行为状态.逻辑状态.进入战斗"}]}, {"none": ["onField"]}, {"any": [{"tag": "功能.逻辑状态标识.剧情中"}], "of": "giver"}], "runsOut": [15090000179, 15090000170], "cutShort": [15090000179, 15090000170]},
   "15090000179": {"clears": [{"tag": "角色.LinnaiMd10011.进入隐身", "buffs": [15090000178]}]},
   "15090000180": {"stats": [["DmgBonus", 60, "Spectro"]], "stacks": 3, "works": [{"all": [{"tag": "角色.LinnaiMd10011.轮滑下砸", "skills": [1509037]}]}], "needs": [{"none": [{"tag": "行为状态.逻辑状态.濒死"}], "of": "giver"}], "ends": [{"all": [{"tag": "角色.LinnaiMd10011.移除轮滑下砸增伤", "buffs": [15090000181]}]}], "when": [["bullet", 1509027001]]},
+  "15090000181": {"unnamed": true},
   "15090000182": {"stats": [], "works": [{"all": [{"tag": "角色.LinnaiMd10011.固有技能1标记", "buffs": [1509001001]}]}], "passives": [1509002701]},
   "15090000183": {"stats": [], "ends": [{"all": [{"tag": "行为状态.位置状态.地面"}, "onField"]}, {"any": [{"tag": "行为状态.位置状态.水中"}, {"tag": "行为状态.位置状态.攀爬"}], "of": "giver"}]},
   "15090000184": {"needs": [{"all": [{"tag": "角色.LinnaiMd10011.共鸣.共鸣6", "node": "S6", "buffs": [1509001106]}]}], "clears": [{"tag": "角色.LinnaiMd10011.空中重击限制", "buffs": [15090000183]}]},

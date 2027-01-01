@@ -103,6 +103,7 @@
   "1208003412": {"converts": [{"to": ["CritDmg"], "from": ["CritDmg"], "per": 0.05, "value": "base"}], "seconds": 15, "stacks": 5, "expiresBy": 1, "needs": [{"all": [{"tag": "角色.R2T1CalbrenaMd10011.共鸣链.共鸣1", "node": "S1", "buffs": [1208003410, 1208003415]}], "of": "giver"}], "unnamed": true},
   "1208003413": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1CalbrenaMd10011.共鸣链.共鸣1", "node": "S1", "buffs": [1208003410, 1208003415]}, {"tag": "角色.R2T1CalbrenaMd10011.状态标识.强化状态", "buffs": [633140010, 1208001001, 1208001031, 1208009902]}]}], "ends": [{"all": [{"tag": "角色.R2T1CalbrenaMd10011.共鸣链.共鸣1.移除霸体", "buffs": [1208003415]}]}]},
   "1208003414": {"converts": [{"to": ["CritDmg"], "from": ["Forte2"], "per": 2, "of": "giver"}], "works": [{"all": [{"tag": "角色.R2T1CalbrenaMd10011.状态标识.强化状态", "buffs": [633140010, 1208001001, 1208001031, 1208009902]}]}], "needs": [{"all": [{"tag": "角色.R2T1CalbrenaMd10011.共鸣链.共鸣1", "node": "S1", "buffs": [1208003410, 1208003415]}], "of": "giver"}], "ends": [{"none": [{"tag": "角色.R2T1CalbrenaMd10011.状态标识.强化状态", "buffs": [633140010, 1208001001, 1208001031, 1208009902]}]}], "when": [["skill", 1208011, 1208012, 1208013, 1208014, 1208009, 1208006, 1208020, 1208021, 1208022, 1208028, 1208027, 1208019]]},
+  "1208003415": {},
   "1208003420": {"stats": []},
   "1208003421": {"stats": [], "passives": [1208003421]},
   "1208003422": {"stats": [], "seconds": 5, "stacks": 10, "effect": "87:SpecialEnergyModifier", "given": ["62"], "low": 5000, "when": [["damage", 1208008001]], "unnamed": true},
