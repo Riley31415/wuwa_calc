@@ -244,41 +244,27 @@ static HBA2: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&HECATE_2_HOLDS)], ..CHANGE }], ..BUFF },
     ..presses::HECATE2
 };
-const COMMAND: Action = Action {
-    input_priority: 15,
-    after: &[&HBA2],
-    effect: Effect {
-        on_cast: Some(|f| {
-            let enhanced = f.stacks_of(&HECATE_QUEUE) & ENHANCED_BITS;
-            set_queue(f, enhanced, PLAYING_ENHANCED);
-        }),
-        ..HECATE_MOVE.effect
-    },
-    ..HECATE_MOVE
+const COMMANDED: Effect = Effect {
+    on_cast: Some(|f| {
+        let queued = f.stacks_of(&HECATE_QUEUE) & ENHANCED_BITS;
+        set_queue(f, (queued - 1).max(0), PLAYING_ENHANCED);
+    }),
+    ..HECATE_MOVE.effect
 };
 static STRINGS_COMMAND: Action = Action {
     name: named("Enhanced Hecate Strings").note("Command"),
-    cast: Cast::Basic,
-    input: Input::Basic,
-    holds: &[&MAESTRO, &NOTE_LEFT[0]],
-    plays: STRINGS_DEF.plays,
-    ..COMMAND
+    effect: COMMANDED,
+    ..presses::ENHANCED_ATTACK_HECATE_STRINGS
 };
 static WINDS_COMMAND: Action = Action {
     name: named("Enhanced Hecate Winds").note("Command"),
-    cast: Cast::Basic,
-    input: Input::Basic,
-    holds: &[&MAESTRO, &NOTE_LEFT[1]],
-    plays: WINDS_DEF.plays,
-    ..COMMAND
+    effect: COMMANDED,
+    ..presses::ENHANCED_ATTACK_HECATE_WINDS
 };
 static CADENZA_COMMAND: Action = Action {
     name: named("Enhanced Hecate Cadenza").note("Command"),
-    cast: Cast::Basic,
-    input: Input::Basic,
-    holds: &[&MAESTRO, &NOTE_LEFT[2]],
-    plays: CADENZA_DEF.plays,
-    ..COMMAND
+    effect: COMMANDED,
+    ..presses::ENHANCED_ATTACK_HECATE_CADENZA
 };
 static HECATE_DODGE: Action = Action {
     name: named("Hecate"),
@@ -520,7 +506,7 @@ static S6: Effect = Effect {
     rows: rows(&[sequence(6), buff(1608360001), buff(1608360002), buff(1608360003)]),
     at_hit: &[Change { when: APPARITION, gives: &[own(&AFTERSOUND).n(8)], ..CHANGE }],
     pays: &[
-        Pay { when: Trigger::Action(NOTE_ATTACKS), stats: &[(MulMv, 24.0, ANY)], ..PAY },
+        Pay { when: Trigger::Action(&[&STRINGS, &WINDS, &CADENZA]), stats: &[(MulMv, 24.0, ANY)], ..PAY },
         Pay {
             when: Trigger::All(&[Trigger::Held(&MAESTRO), Trigger::Active]),
             stats: &[B1608.line(1608360002)],

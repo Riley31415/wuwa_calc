@@ -78,15 +78,6 @@ const LAYS: &[Bullet] = &[Bullet {
     }),
     ..EVENT
 }];
-const LAYS_IN_S3: &[Bullet] = &[Bullet {
-    at: At::Hit(1),
-    on_hit: Some(|f| {
-        if f.is_held(&S3) && f.is_held(&INSTANT_RESPONSE) {
-            lays(f);
-        }
-    }),
-    ..BULLET
-}];
 
 static BA1: Action = Action { lacks: &[&FINALE_ENDING], ..presses::BA1 };
 static BA3: Action = Action { bullets: LAYS, ..presses::BA3 };
@@ -94,8 +85,6 @@ static BA4: Action = Action { bullets: LAYS, effect: GIVES_DUO, ..presses::BA4 }
 const CHARGING: Action =
     Action { name: named("Charge"), input: Input::BasicHold, cast_position: Grounded, ..AEMEATH_ACTION };
 static CHARGE: Action = Action { plays: &[play(M1210, "12101005 AM_AttackL01")], holds: &[&AEMEATH_FORM], ..CHARGING };
-static AEMEATH_CHARGED_I: Action = Action { bullets: LAYS_IN_S3, ..presses::AEMEATH_CHARGED_I };
-static AEMEATH_CHARGED_II: Action = Action { bullets: LAYS_IN_S3, ..presses::AEMEATH_CHARGED_II };
 
 static MECH3: Action = Action {
     after: &[&MECH2, &AEMEATH_CHARGED_II, &MECH_CHARGED_II, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
@@ -105,8 +94,6 @@ static MECH3: Action = Action {
 static MECH4: Action = Action { end_position: Grounded, bullets: LAYS, effect: GIVES_DUO, ..presses::MECH4 };
 static MECH_CHARGE: Action =
     Action { plays: &[play(M1210, "12102006 AM_AttackL01_GD")], holds: &[&MECH_FORM], ..CHARGING };
-static MECH_CHARGED_I: Action = Action { bullets: LAYS_IN_S3, ..presses::MECH_CHARGED_I };
-static MECH_CHARGED_II: Action = Action { bullets: LAYS_IN_S3, ..presses::MECH_CHARGED_II };
 static MECH_PLUNGE: Action = Action { end_position: Grounded, ..presses::MECH_PLUNGE };
 
 const SWITCH_TO_MECH: Effect = Effect { at_cast: &[TO_MECH], ..BUFF };
@@ -134,7 +121,7 @@ static PLUNGE_FORM_SWITCH: Action = Action {
     effect: SWITCH_TO_AEMEATH,
     ..presses::PLUNGE_BY_SKILL
 };
-// Skill 12101012, of which the data has no row yet.
+// Skill 12101012, which has no montage of its own and casts Basic 2.
 static BA2_FORM_SWITCH: Action = Action {
     name: named("Aemeath").stage(2).note("Form Switch"),
     input: Input::Skill,
@@ -581,7 +568,28 @@ static S2: Effect = Effect {
     ],
     ..PIECE
 };
-static S3: Effect = pieces::S3;
+static LAYS_IN_S3: Action = Action {
+    name: named("Fervor Sightly Burns Bright as New"),
+    bullets: &[Bullet { on_hit: Some(lays), ..EVENT }],
+    ..ACTION
+};
+const S3_RUPTURE: Change = Change {
+    then: Trigger::All(&[Trigger::Held(&INSTANT_RESPONSE), Trigger::Held(&MODE_RUPTURE)]),
+    plays: &[&LAYS_IN_S3],
+    ..CHANGE
+};
+static S3: Effect = Effect {
+    at_cast: &[
+        Change { when: Trigger::Action(&[&CHARGE]), at: 28, ..S3_RUPTURE },
+        Change { when: Trigger::Action(&[&MECH_CHARGE]), at: 10, ..S3_RUPTURE },
+        Change {
+            when: Trigger::All(&[SECOND_CHARGES, Trigger::Held(&INSTANT_RESPONSE), Trigger::Held(&MODE_BURST)]),
+            plays: &[&LAYS_IN_S3],
+            ..CHANGE
+        },
+    ],
+    ..pieces::S3
+};
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",

@@ -328,12 +328,7 @@ const ANNA_SUBDPS: Loadout = Loadout {
         high_subs([Sub::CritRate, Sub::CritDmg, Sub::AtkPct, Sub::Basic, Sub::FlatAtk, Sub::Liberation, Sub::Skill])
     },
     rotations: |_| {
-        vec![rotation![
-            SWAP_IN,
-            BA2,
-            BA3,
-            THORNROSE_BLOODRITE,
-            ROSETTE_VORACITY.hit(1),
+        let out_of_desire = rotation![
             POLEMOS,
             HYVATIA,
             HERON.insta().then(DODGE),
@@ -347,7 +342,11 @@ const ANNA_SUBDPS: Loadout = Loadout {
             CRESCENT_MOON_WALTZ4,
             ECLIPSE.wait_for(gone(&ECLIPSE_SPENT)),
             LINGERING_SCENT,
-        ]]
+        ];
+        let in_phantom =
+            rotation![SWAP_IN, CRESCENT_MOON_WALTZ2.insta(), EFFLORESCENT_LIBERATION, BA1, BA2, BA3.hit(17)];
+        let usual = rotation![SWAP_IN, BA2, BA3, THORNROSE_BLOODRITE, ROSETTE_VORACITY.hit(1)];
+        vec![[usual, out_of_desire.clone(), in_phantom, out_of_desire].concat()]
     },
     ..LOADOUT
 };

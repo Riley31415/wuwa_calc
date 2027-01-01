@@ -26,7 +26,8 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 
 - the chains for a swap-in in mid-air, which only who comes in behind Jingran needs, are the first that work and not searched for the best
 - rotations to tune, which now wait for a window the game makes them wait for: Anna's own damage ones (Finale and Overture are pressed once
-  their tag is on, where a tap at once gives the next Waltz), every Rebecca (no Plunge out of Hey, Leadhead, so Basic 3 fills the Fervor of
+  their tag is on, where a tap at once gives the next Waltz), her visits without an Intro in Eclipse Phantom (Waltz 2, her Liberation, then Basics up to
+  100 of Forte; played as the second half of her Sub-DPS rotation, behind Suoming and Brant), every Rebecca (no Plunge out of Hey, Leadhead, so Basic 3 fills the Fervor of
   the later visits), Zhezhi's Creation's Zenith and Xuanling's opening switch
 - still by hand though the data has part of it: Brant's mid-air chain, whose flips the kit has on no input, and Verina's ground
   Starflowers, which no input gives here
@@ -212,7 +213,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- Aemeath's Basic 2 out of Overdrive by Resonance Skill (`BA2_FORM_SWITCH`) goes through skill 12101012, which has its row now: her kit still writes the press by hand
+- Aemeath's Basic 2 out of Overdrive by Resonance Skill (`BA2_FORM_SWITCH`) goes through skill 12101012, which has no montage: the build leaves it out, and her kit writes the press by hand
 - a skill that only hands on and adds nothing (Ciaccona's 1407100) is left out of the press it leads to, and with it its own cast priority. that one is right to go: 1407100 is of
   `GroupId` 2, and `BaseSkillComponent.DoCheckInterrupt` weighs only those of group 1 against what plays. `GA_Xiakong_Skill` then asks that what plays is below 4 on the ground and 7 in
   the air, which are the priorities of what it begins. all it adds is that at the same level an open window does not let it out, and no play of hers has one open at 4 or 7.
@@ -220,10 +221,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `actions/` has no frame a damaging hit is let go on where that is not its commit (Denia's 1211008 and 1211028: both at 0). with it the kit's `.asked_at(0)` would go
 - a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
 - Phrolova's commands are made from `hands` of 1608301. off the field Hecate's are sent by ticks of the ability, which no press stands for: by hand (`HECATE_1`, `STRINGS`).
-  her commanded Enhanced Attacks still come `after` `HBA2` in the kit, where the game asks that Hecate's second basic is still up (`HECATE_2_HOLDS`), and take the note they play
-- Anna's `BA2_SWAP_IN` is pressed with Eclipse Phantom up, where the game's swap-in gives Crescent Moon Waltz 2 (`BP_Input_Anna`, Swap in): the rotations of hers that do so don't play.
-  she keeps it when she leaves, until her Intro or 1213191 takes it: a later visit without an Intro is to open on the Waltz
-- Aemeath's S3 gives Tune Rupture - Shifting by the data's launches on her charges, beside `LAYS_IN_S3` of her kit, which lays it again at the release
+- a status given between hits, by a `Change` with `at` or a play's launch, is not seen by what asks who inflicts it (`grants`, `Trigger::Inflicts`, `applied_by`), which is asked on a cast
+  or a hit alone. in the game it is (`BuffInstigatorTrigger`, Aemeath's passive 1210075012). so her S3 is not the piece's: the kit plays it (`LAYS_IN_S3`), on the data's frames
+- Aemeath's S3 in Fusion Burst mode (buff 1210063003 by bullets 1210100508 and 1210200605) is left to the kit by `pieces::S3`, which has the Tune Rupture half alone
 - Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
