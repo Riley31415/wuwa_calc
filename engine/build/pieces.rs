@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::kit::{Join, Kit};
 use super::pairs;
 use super::sides::{self, Fired, Side};
-use takes::written;
+use takes::{is_handed_on, written};
 
 #[path = "takes.rs"]
 mod takes;
@@ -329,7 +329,11 @@ pub struct Maker<'a> {
     // The bullets of the Outro, by the presses that are their hits.
     shots: Vec<(String, String)>,
     sides: Vec<Side>,
+    // By the press and the change, where the ability makes it among its gives.
+    places: HashMap<(String, String), Place>,
 }
+// A frame, a play of the press and a place in what that gives.
+type Place = (i64, usize, usize);
 // By the table and the row of each, the rows it is held by and those it gives.
 type Answers = BTreeMap<(&'static str, i64), (Vec<i64>, Vec<i64>)>;
 #[derive(Default)]
@@ -363,6 +367,8 @@ struct Giving {
     // What is given only where that holds, how many by each press, and how it is told.
     asked: BTreeMap<(At, Vec<String>), BTreeMap<String, i64>>,
     asked_told: BTreeSet<String>,
+    // Where a press has such a give among its others.
+    places: BTreeMap<(At, Vec<String>, String), Place>,
     // What no word is for.
     later: BTreeSet<String>,
     // Bullets that nothing in the data launches: told, and the rest is given.
@@ -534,6 +540,7 @@ impl<'a> Maker<'a> {
             takers: Vec::new(),
             shots: Vec::new(),
             sides: sides::sides(of.id, of.plays, of.bullets),
+            places: HashMap::new(),
         }
     }
     // The Outro that is made for a kit which has none of its own, or builds on it.
@@ -707,15 +714,23 @@ impl<'a> Maker<'a> {
     // gives otherwise than on a press or by rows is the kit's to give, and so is one whose giving has more to it than is said here.
     pub fn gifts(&mut self, made: &HashMap<String, Taken>) -> (BTreeMap<String, Gifts>, Vec<String>) {
         let (mut out, mut told) = (BTreeMap::<String, Gifts>::new(), Vec::new());
+        let mut places = HashMap::new();
         let kit = self.kit;
         for effect in kit.declared("Effect") {
             let given = format!("(&super::{effect})");
-            let is_piece = |piece: &Piece| lists(&piece.code, "gives").any(|list| list.contains(&given));
-            if is_node(effect) || self.out.iter().any(is_piece) {
-                continue;
-            }
+            // What the pieces give it on, `None` where one names no press for it.
+            let changes = self.out.iter().flat_map(|piece| piece.code.split("Change {"));
+            let by_pieces: Option<Vec<String>> = changes
+                .filter(|change| lists(change, "gives").any(|list| list.contains(&given)))
+                .map(|change| {
+                    Some(change.split_once("Trigger::Action(&[")?.1.split(']').next()?.replace("&super::", ""))
+                })
+                .collect();
+            let Some(by_pieces) = by_pieces.filter(|_| !is_node(effect)) else { continue };
+            let is_a_pieces = |press: &str| by_pieces.iter().any(|of| of.split(", ").any(|of| of == press));
             let (mut why, mut others) = (Vec::new(), Vec::new());
-            let gifts = self.gifts_of(effect, &mut why, &mut others);
+            let mut gifts = self.gifts_of(effect, &mut why, &mut others);
+            gifts.retain(|gift| !is_a_pieces(&gift.press));
             let presses: BTreeSet<&str> = gifts.iter().map(|gift| gift.press.as_str()).collect();
             let of_press = |press: &str| -> Vec<(&At, &String)> {
                 gifts.iter().filter(|of| of.press == press).map(|of| (&of.at, &of.code)).collect()
@@ -753,6 +768,8 @@ impl<'a> Maker<'a> {
                 if !done.insert((of.handle.clone(), at.clone(), code.clone())) {
                     continue;
                 }
+                let place = self.places.get(&(press.clone(), code.clone())).copied();
+                places.extend(place.map(|place| ((of.handle.clone(), code.clone()), place)));
                 let to = out.entry(of.handle.clone()).or_default();
                 if of.any(&press, |press| kit.is_given_on(press, effect)) {
                     to.by_hand.push(match at {
@@ -770,12 +787,20 @@ impl<'a> Maker<'a> {
             }
         }
         self.terms(made, &mut out, &mut told);
-        for of in out.values_mut() {
-            // One that asks for a state not to be there comes ahead of what gives it.
-            let asks_after = |of: &str, by: &str| {
+        for (handle, of) in &mut out {
+            // One that asks for what another gives comes ahead of it where the ability has it so, or, where that is not
+            // known, where it asks for none of it.
+            let place = |code: &String| places.get(&(handle.clone(), code.clone()));
+            let asks_after = |of: &String, by: &String| {
                 let given = by.split("gives: &[").nth(1).and_then(|of| of.split("(&").nth(1)).unwrap_or(")");
                 let given = given.split(')').next().unwrap();
-                !given.is_empty() && of.contains(&format!("Not(&Trigger::Held(&{given}))"))
+                let asks_any =
+                    || [format!("Held(&{given})"), format!("_of(&{given})")].iter().any(|ask| of.contains(ask));
+                !given.is_empty()
+                    && match (place(of), place(by)) {
+                        (Some(of), Some(by)) => of < by && asks_any(),
+                        _ => of.contains(&format!("Not(&Trigger::Held(&{given}))")),
+                    }
             };
             for nth in 1..of.at_cast.len() {
                 let first = (0..nth).find(|before| asks_after(&of.at_cast[nth], &of.at_cast[*before]));
@@ -895,6 +920,20 @@ impl<'a> Maker<'a> {
             }
         }
     }
+    // What a row adds to a bar whose count the state is: the game gives its rows by what the bar holds.
+    fn counts_in(&self, effect: &str, id: i64) -> Option<i64> {
+        let [gain] = self.of.buffs[id.to_string()]["gains"].as_array()?.as_slice() else { return None };
+        let [bar, n] = gain.as_array()?.as_slice() else { return None };
+        let rows = self.kit.rows_of(effect);
+        let is_given_by = |of: &Value| {
+            let gives = of["gives"].as_array().into_iter().flatten();
+            of["whileThere"] == true
+                && of["about"] == json!([bar])
+                && gives.into_iter().any(|row| rows.contains(&format!("buff({row})")))
+        };
+        let n = n.as_i64().filter(|n| *n > 0)?;
+        pairs(self.of.buffs).any(|(_, of)| is_given_by(of)).then_some(n)
+    }
     // When each press gives a state of the kit's. A hit's `At` has its place among those of the press.
     fn gifts_of(&mut self, effect: &str, why: &mut Vec<String>, others: &mut Vec<String>) -> Vec<Gift> {
         let node = Node { part: "press", name: "PRESS", family: &[] };
@@ -903,22 +942,23 @@ impl<'a> Maker<'a> {
         let of_row = |row: &str| buffs[row.split_once('(')?.1.trim_end_matches(')')]["stacks"].as_i64();
         let most = kit.max_stacks(effect, &of_row);
         let mut out: Vec<Gift> = Vec::new();
+        let (spans, mut spanned) = self.spans_of(effect, why);
         for row in kit.rows_of(effect) {
             let Some((kind, id)) = row.trim_end_matches(')').split_once('(') else { continue };
             let Ok(id) = id.parse::<i64>() else { continue };
             let is_its = kit.stands_for(std::slice::from_ref(&row)) == Some(effect);
+            // A row that only pays or takes is no state: it stands in an effect's rows for what it takes.
+            let only_pays = kind == "buff"
+                && pairs(&buffs[id.to_string()]).all(|(field, _)| matches!(field.as_str(), "gains" | "clears"));
+            let each = if only_pays { self.counts_in(effect, id) } else { Some(1) };
+            let Some(each) = each else { continue };
             let mut giving = match kind {
-                // A row that only pays or takes is no state: it stands in an effect's rows for what it takes.
-                "buff"
-                    if pairs(&buffs[id.to_string()]).all(|(field, _)| matches!(field.as_str(), "gains" | "clears")) =>
-                {
-                    continue;
-                }
                 "buff" if is_its => self.giving(id, &[]),
                 "bullet" if is_its => self.launching(id),
                 _ => continue,
             };
             let is_nodes = kind == "buff" && self.is_a_nodes(id);
+            giving.later.retain(|of| !spanned.remove(of));
             others.extend(giving.later.into_iter().chain(giving.loose));
             if giving.at.remove(&At::Along).is_some() {
                 others.push(format!("{id} for as long as a press plays"));
@@ -931,6 +971,7 @@ impl<'a> Maker<'a> {
             });
             let moments: Vec<_> = plain.chain(giving.asked).collect();
             for ((at, asked), presses) in moments {
+                let (moment, its) = (at.clone(), asked.clone());
                 let on = if matches!(at, At::Later(_, true) | At::Hit(_, true)) { Holder::Enemy } else { Holder::Own };
                 let plain = |n: i64| {
                     let n = if n > 1 { format!(".n({n})") } else { String::new() };
@@ -960,7 +1001,7 @@ impl<'a> Maker<'a> {
                     asks.extend(unless_held(&buffs[id.to_string()], on, effect));
                 }
                 for (press, n) in presses {
-                    let n = n.min(most);
+                    let n = (n * each).min(most);
                     let act = Act { asks: asks.clone(), gives: vec![plain(n)], ..Act::default() };
                     let moments = match at {
                         At::Hit(row, to_target) => {
@@ -982,6 +1023,8 @@ impl<'a> Maker<'a> {
                             continue;
                         }
                         let (at, code) = written(&at, &act);
+                        let place = giving.places.get(&(moment.clone(), its.clone(), press.clone())).copied();
+                        self.places.extend(place.map(|place| ((press.clone(), code.clone()), place)));
                         gifts.push(Gift { press: press.clone(), at, code });
                     }
                 }
@@ -1001,7 +1044,60 @@ impl<'a> Maker<'a> {
             out = all.unwrap_or(gifts);
         }
         out.extend(self.gifts_through(effect, most, why, others));
+        for gift in spans {
+            if !out.contains(&gift) {
+                out.push(gift);
+            }
+        }
         out
+    }
+    // What presses hold of a state for a part of their play, with how `giving` tells each. Where the row leaves another of
+    // the state's behind, that one's clock starts as the span ends; else the state ends with it.
+    fn spans_of(&mut self, effect: &str, why: &mut Vec<String>) -> (Vec<Gift>, BTreeSet<String>) {
+        let node = Node { part: "press", name: "PRESS", family: &[] };
+        let (buffs, plays) = (self.of.buffs, self.of.plays);
+        let rows = self.rows_it_is(effect);
+        let (mut out, mut told) = (Vec::new(), BTreeSet::new());
+        for &id in &rows {
+            let row = &buffs[id.to_string()];
+            let others: Vec<i64> = rows.iter().copied().filter(|other| *other != id).collect();
+            let runs_on = ids(&row["runsOut"]).iter().any(|(next, _)| others.contains(next));
+            for (key, play) in pairs(plays) {
+                let (Some(comes), Some(end)) = (self.comes_at(key), play["endSkill"].as_i64()) else { continue };
+                for of in play["gives"]["held"].as_array().into_iter().flatten().filter(|of| of[2] == id) {
+                    let asks = self.asks_beside(&of[3], key, &of[0], &[]);
+                    let (Some(from), Some(to), Some(Some(mut asks))) = (of[0].as_i64(), of[1].as_i64(), asks) else {
+                        continue;
+                    };
+                    let presses: Vec<String> =
+                        self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone()).collect();
+                    let is_handed_on = is_handed_on(&play["gives"], &others, to);
+                    if presses.is_empty() || !runs_on && !is_handed_on && !others.is_empty() {
+                        continue;
+                    }
+                    let Some(needs) = self.needs(id, Holder::Own, &node, why) else { continue };
+                    asks.extend(needs);
+                    told.insert(format!("{id} from {} to {} of {key}", of[0], of[1]));
+                    let state = || vec![format!("{}(&super::{effect})", Holder::Own.word(row["team"] == true))];
+                    let ends = if to < end { At::Later(comes + to, false) } else { At::End };
+                    let mut all = vec![(At::frame(comes + from), Act { asks, gives: state(), ..Act::default() })];
+                    if runs_on {
+                        let asks = vec![format!("Trigger::Held(&super::{effect})")];
+                        all.push((ends, Act { asks, gives: state(), ..Act::default() }));
+                    } else if !is_handed_on {
+                        let moments = BTreeSet::from([ends, At::End]).into_iter();
+                        all.extend(moments.map(|at| (at, Act { takes: state(), ..Act::default() })));
+                    }
+                    for press in presses {
+                        out.extend(all.iter().map(|(at, act)| {
+                            let (at, code) = written(at, act);
+                            Gift { press: press.clone(), at, code }
+                        }));
+                    }
+                }
+            }
+        }
+        (out, told)
     }
     // What presses give of a state by rows that are nothing but what they give.
     fn gifts_through(&mut self, effect: &str, most: i64, why: &mut Vec<String>, others: &mut Vec<String>) -> Vec<Gift> {
@@ -1747,7 +1843,8 @@ impl<'a> Maker<'a> {
                 add(is_whole.then_some(At::Along), format!("from {} to {}", of[0], of[1]));
             }
             let mut given = Vec::new();
-            for of in gives["at"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
+            let places = gives["at"].as_array().into_iter().flatten().enumerate();
+            for (place, of) in places.filter(|(_, of)| of[1] == id) {
                 let Some(asks) = self.asks_beside(&of[2], key, &of[0], family) else { continue };
                 // The press has it with its own.
                 if let Some(frame) = of[0].as_i64().filter(|frame| *frame > 0) {
@@ -1770,6 +1867,14 @@ impl<'a> Maker<'a> {
                     Some(frame) if frame > 0 => from.map(|from| At::Later(from + frame, false)),
                     _ => None,
                 };
+                if let Some((at, asks)) = at.clone().zip(asks.clone()) {
+                    let frame = if let At::Later(frame, _) = at { frame } else { 0 };
+                    for press in self.there.iter().filter(|press| press.plays.contains(key)) {
+                        let nth = press.plays.iter().position(|of| of == key).unwrap();
+                        let known = out.places.entry((at.clone(), asks.clone(), press.name.clone()));
+                        known.or_insert((frame, nth, place));
+                    }
+                }
                 given.push((at, asks, format!("at {}", of[0])));
             }
             for of in gives["on"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
@@ -1936,6 +2041,13 @@ impl<'a> Maker<'a> {
     // What plays give as `of`, which is or leads to `id`.
     fn by_plays(&mut self, of: i64, id: i64, part: &str, name: &str, family: &[i64], to: &mut Parts) {
         let (root, mut giving) = (of, self.giving(of, family));
+        // Where a press gives it for this alone, one that gives it to anyone is none of this.
+        let anyway = if family.is_empty() { BTreeMap::new() } else { self.giving(of, &[]).at };
+        let is_anyway = |at: &At, press: &String| anyway.get(at).is_some_and(|of| of.contains(press));
+        if giving.at.iter().any(|(at, of)| of.iter().any(|press| !is_anyway(at, press))) {
+            giving.at.iter_mut().for_each(|(at, of)| of.retain(|press| !is_anyway(at, press)));
+            giving.at.retain(|_, of| !of.is_empty());
+        }
         if !giving.paid.is_empty() && giving.at.is_empty() && giving.asked.is_empty() && giving.later.is_empty() {
             return self.leave(id, "its press pays it");
         }

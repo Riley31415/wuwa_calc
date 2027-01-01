@@ -563,9 +563,8 @@ fn sources() {
 fn read(text: &str) -> Kit {
     let mut kit = Kit::read(text);
     if let Some(of) = &kit.pieces_of {
-        let mut left = pieces::rows(&data(format!("nodes/{of}.json")), &data(format!("buffs/{of}.json")));
-        left.retain(|(name, _)| !kit.has(name));
-        kit.pieces = left;
+        kit.made = pieces::rows(&data(format!("nodes/{of}.json")), &data(format!("buffs/{of}.json")));
+        kit.pieces = kit.made.iter().filter(|(name, _)| !kit.has(name)).cloned().collect();
     }
     kit
 }

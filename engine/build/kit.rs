@@ -51,6 +51,8 @@ pub struct Kit {
     // Whose data its sequences and inherents are made from, and those it leaves to it: each name with the rows it stands for.
     pub pieces_of: Option<String>,
     pub pieces: Vec<(String, Vec<String>)>,
+    // The rows of each piece of the data's, what the kit builds on among them.
+    pub made: Vec<(String, Vec<String>)>,
 }
 
 fn is(tree: &TokenTree, sign: char) -> bool {
@@ -351,7 +353,7 @@ impl Kit {
     }
     fn rows(&self, item: &Item) -> Vec<String> {
         let whole = text(&item.value);
-        let base = item.base().unwrap_or_default();
+        let base = item.base().unwrap_or_else(|| whole.clone());
         let read = if whole.contains("rows:rows(") {
             let of = whole.split_once("rows:rows(&[").unwrap().1.split(']').next().unwrap();
             let kinds = of.split(')').filter_map(|row| row.trim_start_matches(',').split_once('('));
@@ -361,7 +363,7 @@ impl Kit {
         } else if let Some((_, ids)) = base.split_once("buffs!(") {
             numbers(ids.split(')').next().unwrap()).iter().skip(1).map(|id| format!("buff({id})")).collect()
         } else if let Some(name) = base.strip_prefix("pieces::") {
-            let made = self.pieces.iter().find(|(of, _)| of == name);
+            let made = self.made.iter().find(|(of, _)| of == name);
             made.map(|(_, rows)| rows.clone()).unwrap_or_default()
         } else {
             self.item(&base).map(|of| self.rows(of)).unwrap_or_default()
@@ -437,7 +439,9 @@ fn done(deed: &Deed, of: &[TokenTree], to: &mut HashSet<String>) {
     for (at, tree) in of.iter().enumerate() {
         let is_doing = match tree {
             TokenTree::Ident(word) if word == deed.0 => of.get(at + 1).is_some_and(|tree| is(tree, ':')),
-            TokenTree::Ident(word) if deed.1.iter().any(|said| word == said) => true,
+            TokenTree::Ident(word) if deed.1.iter().any(|said| word == said) => {
+                group(of.get(at + 1), Delimiter::Parenthesis).is_some()
+            }
             // A function of the kit's called in a hook may do it with what it is told of.
             TokenTree::Ident(_) if at == 0 || !is(&of[at - 1], '.') => {
                 let args = group(of.get(at + 1), Delimiter::Parenthesis);

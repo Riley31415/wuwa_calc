@@ -116,19 +116,7 @@ const ROAR5_PLAYS: &[Play] =
     &[play(M1301, "1301405 AM_Attack05_Burst"), play(M1301, "1301905 AM_Attack05_Burst_Shadow").apart()];
 static HOUNDS_ROAR5: Action = Action { plays: ROAR5_PLAYS, bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR5 };
 
-const MESSENGER_S6_PLAY: Play = play(M1301, "1301651 AM_BurstAttack10_2Special");
-const PHANTOM_PLAY: Play = Play { hits: &[MESSENGER_S6_PLAY.hits[7], MESSENGER_S6_PLAY.hits[8]], ..MESSENGER_S6_PLAY };
-static PHANTOM: Action = Action {
-    name: named("Forte Heavy - Death Messenger").note("S6 Phantom"),
-    node: Node::Forte,
-    plays: &[PHANTOM_PLAY.apart()],
-    ..CALCHARO_ACTION
-};
-static DEATH_MESSENGER: Action = Action {
-    casts: &[(Energy, 500.0)],
-    effect: Effect { at_cast: &[Change { when: Trigger::Held(&S6), plays: &[&PHANTOM], ..CHANGE }], ..BUFF },
-    ..presses::DEATH_MESSENGER
-};
+static DEATH_MESSENGER: Action = Action { casts: &[(Energy, 500.0)], ..presses::DEATH_MESSENGER };
 
 static WANTED_OUTLAW: Action = Action { ways: &[&WANTED_OUTLAW_CUT], ..presses::WANTED_OUTLAW_1303603 };
 // The event that begins Necessary Means also ends the phantom's own ability, before its first hit.

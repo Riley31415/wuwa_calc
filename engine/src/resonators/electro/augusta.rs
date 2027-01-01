@@ -23,24 +23,26 @@ presses!(
 );
 pieces!(1306);
 
-static SPINSLASH_WINDOW: Effect =
-    Effect { name: "Augusta: Thunderoar: Spinslash Window", rows: rows(&[buff(1306006100), buff(1306006101)]), ..BUFF };
+// Each stands while the play that opens it holds it, and two seconds behind that.
+static SPINSLASH_WINDOW: Effect = Effect {
+    name: "Augusta: Thunderoar: Spinslash Window",
+    rows: rows(&[buff(1306006100), buff(1306006101)]),
+    duration: B1306.lasts(1306006101),
+    ..BUFF
+};
 static LEAP_WINDOW: Effect = Effect {
     name: "Augusta: Undying Sunlight: Leap Window",
-    rows: rows(&[buff(1306006300), buff(1306006310)]),
+    rows: rows(&[buff(1306006310), buff(1306006311)]),
+    duration: B1306.lasts(1306006311),
     ..BUFF
 };
 static PLUNGE_WINDOW: Effect = Effect {
     name: "Augusta: Undying Sunlight: Plunge Window",
-    rows: rows(&[buff(1306006400), buff(1306006410)]),
-    lost_at_cast: Trigger::Action(&[&UNDYING_SUNLIGHT_PLUNGE]),
+    rows: rows(&[buff(1306006400), buff(1306006410), buff(1306006411)]),
+    duration: B1306.lasts(1306006411),
     ..BUFF
 };
 
-const OPENS_SPINSLASH: Effect =
-    Effect { at_cast: &[Change { at: 16, gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF };
-static BACKSTEP_HA: Action = Action { effect: OPENS_SPINSLASH, ..presses::BACKSTEP_HA };
-static BACKSTEP_DC: Action = Action { effect: OPENS_SPINSLASH, ..presses::BACKSTEP_DC };
 const SPINSLASH_S6_PLAY: Play = presses::SPINSLASH_WITH_S6.plays[0];
 const SPINSLASH_HITS: &[Hit] = SPINSLASH_S6_PLAY.hits;
 static SPINSLASH_WITH_S6: Action = Action {
@@ -54,16 +56,6 @@ const UPPERCUT_S6_PLAY: Play = play(M1306, "1306311 AM_RiseKick_Zero 47a2fb5d");
 static UPPERCUT_WITH_S6: Action = Action { plays: &[UPPERCUT_S6_PLAY.first_hits(2)], ..presses::UPPERCUT_WITH_S6 };
 
 static WARRIORS_BLADE: Action = Action { casts: &[(Forte2, 500.0)], ..presses::WARRIORS_BLADE };
-const OPENS_LEAP: Effect = Effect { at_cast: &[Change { at: 48, gives: &[own(&LEAP_WINDOW)], ..CHANGE }], ..BUFF };
-static STRIKE_SKILL: Action = Action { effect: OPENS_LEAP, ..presses::STRIKE_SKILL };
-static STRIKE_DC: Action = Action { effect: OPENS_LEAP, ..presses::STRIKE_DC };
-static LEAP: Action = Action {
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&LEAP_WINDOW)], gives: &[own(&PLUNGE_WINDOW)], ..CHANGE }],
-        ..BUFF
-    },
-    ..presses::LEAP
-};
 static UNDYING_SUNLIGHT_PLUNGE: Action = Action {
     bullets: &[Bullet { at: At::Hit(2), gives: &[(Forte3, 1.0)], ..BULLET }],
     ..presses::UNDYING_SUNLIGHT_PLUNGE

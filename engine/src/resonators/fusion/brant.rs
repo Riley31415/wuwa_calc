@@ -39,15 +39,10 @@ pieces!(1206);
 
 const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 
-static INTERLUDE_APPLAUSE: Effect = Effect {
-    name: "Brant: Interlude Applause",
-    rows: rows(&[buff(1206008001), buff(1206008002)]),
-    lost_on_swap: true,
-    ..BUFF
-};
+static INTERLUDE_APPLAUSE: Effect =
+    Effect { name: "Brant: Interlude Applause", rows: rows(&[buff(1206008001)]), lost_on_swap: true, ..BUFF };
 static APPLAUD_FOR_ME: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&INTERLUDE_APPLAUSE)], ..CHANGE }], ..BUFF },
     ..presses::APPLAUD_FOR_ME
 };
 
@@ -120,17 +115,22 @@ static MA1_FLIP: Action = Action {
     ..FLIP
 };
 static MA2: Action = Action {
+    ways: &[&MA2_IN_APPLAUSE],
     name: named("Captain's Rhapsody").stage(2),
     plays: &[play(M1206, "1206020 AM_SwAttack02_Pre_Sec02")],
     after: &[&MA1_FLIP],
     ..MIDAIR_ATTACK
 };
+static MA2_IN_APPLAUSE: Action = Action { after: &[], holds: &[&INTERLUDE_APPLAUSE], ..form_on(&MA2, Input::Basic) };
 static MA2_CHARGED_ATTACK: Action = Action {
+    ways: &[&MA2_CHARGED_ATTACK_IN_APPLAUSE],
     plays: &[play(M1206, "1206020 AM_SwAttack02_Pre_Sec02"), play(M1206, "1206020 AM_SwAttack02_R")],
     input: Input::BasicHold,
     after: &[&MA1_FLIP],
     ..MIDAIR_ATTACK
 };
+static MA2_CHARGED_ATTACK_IN_APPLAUSE: Action =
+    Action { after: &[], holds: &[&INTERLUDE_APPLAUSE], ..form_on(&MA2_CHARGED_ATTACK, Input::BasicHold) };
 static MA2_FLIP: Action = Action {
     input: Input::Auto,
     plays: &[play(M1206, "1206020 AM_SwAttack02_F").alone()],
@@ -273,13 +273,8 @@ static BRANT_RESONATOR: Resonator = Resonator {
                     f.chain_as(MA3_FLIP.press());
                 }
             }
-            if !f.is_held(&INTERLUDE_APPLAUSE) {
-                return;
-            }
             if f.runs_any(MIDAIR_ATTACKS) || f.runs(&ANCHORS_AWEIGH_MID_AIR) {
                 f.revoke(&INTERLUDE_APPLAUSE);
-            } else {
-                f.chain_as(MA1_FLIP.press());
             }
         }),
         at_end: &[Change {

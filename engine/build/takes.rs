@@ -259,7 +259,8 @@ impl Maker<'_> {
                         piece.code.contains(&row) && lists(&piece.code, "takes").any(|list| list.contains(&given))
                     };
                     let is_said = self.out.iter().any(is_said);
-                    (self.is_a_nodes(*by) || is_said) && self.standing(&[row.clone()]).is_none()
+                    let is_its_state = || self.kit.stands_for(&[row.clone()]).is_some_and(|of| !is_node(of));
+                    (self.is_a_nodes(*by) || is_said) && !is_its_state()
                 };
                 let by_piece = end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(is_its_piece);
                 // What ends with a tag of the play is there as long as anything else has that tag.
@@ -380,7 +381,7 @@ fn gives_it(of: &Value, row: i64) -> bool {
     of.as_array().into_iter().flatten().any(|one| *one == row || one[1] == row || one[2] == row)
 }
 // Whether a play has one of some rows there as another goes.
-fn is_handed_on(gives: &Value, rows: &[i64], at: i64) -> bool {
+pub(super) fn is_handed_on(gives: &Value, rows: &[i64], at: i64) -> bool {
     let all = |field: &str| gives[field].as_array().into_iter().flatten();
     let is_at = |frame: &Value, is: fn(&i64, &i64) -> bool| frame.as_i64().is_some_and(|frame| is(&frame, &at));
     all("held").any(|of| is_at(&of[0], i64::le) && is_at(&of[1], i64::ge) && mentions(&of[2], rows))

@@ -70,10 +70,6 @@ static FROM_GLOOM_TO_GLEAM_OUTSIDE_FULLNESS: Action = Action {
     ..presses::FROM_GLOOM_TO_GLEAM
 };
 
-static FLUX_MOONBOW: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
-    ..presses::FLUX_MOONBOW
-};
 static FULLNESS_SPENT: Effect = Effect {
     name: "Iuno: Absolute Fullness Cooldown",
     rows: rows(&[buff(1410100014)]),

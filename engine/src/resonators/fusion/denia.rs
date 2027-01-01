@@ -26,7 +26,14 @@ fn max_dark_core(f: &Fight) -> i32 {
 }
 static DARK_CORE: Effect = Effect {
     name: "Denia: Dark Core",
-    rows: rows(&[buff(1211300101), buff(1211300201), buff(1211300301), buff(1211300401), buff(1211300501)]),
+    rows: rows(&[
+        buff(1211300011),
+        buff(1211300101),
+        buff(1211300201),
+        buff(1211300301),
+        buff(1211300401),
+        buff(1211300501),
+    ]),
     // S3's cap, trimmed to 3 without it: only an enemy debuff's can be raised
     max_stacks: 5,
     on_cast: Some(|f| {
@@ -144,16 +151,10 @@ static EROSION_BURST: Action = Action {
     ..ACTION
 };
 
-static ITS_BEEN_A_WHILE: Action = Action {
-    bullets: &[laid(|f| lay_every_2s(f, &ITS_BEEN_A_WHILE_GAP, 2))],
-    effect: Effect { at_cast: &[Change { gives: &[own(&DARK_CORE)], ..CHANGE }], ..BUFF },
-    ..presses::ITS_BEEN_A_WHILE
-};
-static KNOCK_KNOCK: Action = Action {
-    bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))],
-    effect: Effect { at_cast: &[Change { gives: &[own(&DARK_CORE)], ..CHANGE }], ..BUFF },
-    ..presses::KNOCK_KNOCK
-};
+static ITS_BEEN_A_WHILE: Action =
+    Action { bullets: &[laid(|f| lay_every_2s(f, &ITS_BEEN_A_WHILE_GAP, 2))], ..presses::ITS_BEEN_A_WHILE };
+static KNOCK_KNOCK: Action =
+    Action { bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))], ..presses::KNOCK_KNOCK };
 static UNFINISHED_LIES: Action = presses::UNFINISHED_LIES;
 
 const IN_BURST: Trigger = Trigger::Held(&MODE_BURST);

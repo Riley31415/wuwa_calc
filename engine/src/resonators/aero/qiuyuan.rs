@@ -135,7 +135,6 @@ static INHERENT_1: Effect = Effect {
     ..PIECE
 };
 static INHERENT_2: Effect = Effect {
-    rows: rows(&[buff(1411000011), buff(1411910001), passive(1411000007)]),
     grants: &[Change { when: Trigger::Inflicts(&[&FLOWING_PANACEA]), takes: &[own(&FULL_FLASK)], ..CHANGE }],
     ..pieces::INHERENT_2
 };

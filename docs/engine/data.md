@@ -147,6 +147,12 @@ edited by hand. Two ways in:
   `build/terms.rs`). a bar it sets, or moves by another's amount, is a
   `BarMove` of that change. by the amount of a bar the kit does not have, it is told. one into a bar that holds nothing is left out, and a kit
   that counts something of its own in a bar the game uses for another thing renames the game's to `Kind::None` (Carlotta's Forte3)
+- gives of one frame stand in the order `gives.at` has them, as changes are made one after another: what asks for a count of a state is asked ahead
+  of what raises it (Luuk's third mid-air Basic)
+- a span (`gives.held`, `Maker::spans_of`) gives its state at its first frame and takes it at its last, or as the press is cut. where its row leaves
+  another row of the state behind (`runsOut`, `cutShort`), the state is given again there, so that its clock starts as the span ends (Augusta's windows)
+- a row that only raises a bar gives the state that the kit counts that bar by: one whose rows the game gives by what the bar holds (Denia's Dark
+  Core, 1211300011)
 - what the kit asks of a bar that its press spends by the data goes in the press's `effect`, asked ahead of the gifts of the same frame. a
   bullet of the kit's on that frame comes after them (Zhezhi's imprints)
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
@@ -246,6 +252,9 @@ stand beside the presses' own fields, and the shadow check holds the two against
   effect are given once
 - a row of a node that another of its rows gives for a time (Jiyan's second inherent) is not worn: the game puts it on as she is made, so it
   is over before a fight
+- of a row that some presses give for the node alone, the piece has those: a press that gives it to anyone has it as its own gift (Flux Moonbow, beside
+  what Iuno's S6 adds)
+- an effect of the kit that takes its `rows` from `..pieces::<piece>` stands for those rows as one that names them does
 - `when` by a skill is the kit's presses of that skill
 - a row that is only given with one of its own (`needs`), and that an effect of the kit names, is the kit's to give: said by both it would be
   given twice. a piece names in `rows` what it is made of and wears, never a buff it gives, or the presses would take that as always held

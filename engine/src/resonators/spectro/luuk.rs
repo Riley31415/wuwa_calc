@@ -28,6 +28,14 @@ static BREACH_READY: Effect =
     Effect { name: "Luuk: Aureole Breach Ready", rows: rows(&[buff(1510001015)]), ..UNTIL_SWAP };
 static GLARE_READY: Effect =
     Effect { name: "Luuk: Aureole Glare Ready", rows: rows(&[buff(1510001116)]), ..UNTIL_SWAP };
+static MIDAIR_BASICS: Effect = Effect {
+    name: "Luuk: Mid-Air Basics",
+    lost_at_cast: Trigger::Any(&[
+        Trigger::Action(&[&RING, &BREACH]),
+        Trigger::If(|f| f.me().position != Midair && !f.runs_any(MIDAIR_CYCLE) && !f.press.action.cast.is_dodge()),
+    ]),
+    ..B1510.buff(1510001018)
+};
 static IMPALE_READY: Effect = Effect {
     name: "Luuk: Golden Impale Ready",
     rows: rows(&[buff(1510001102)]),
@@ -46,23 +54,9 @@ const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTIN
 
 static DC_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::DC_MID_AIR };
 
-// The third mid-air Basic readies what Basic 4 does.
-static DISSECTION3: Action = Action {
-    effect: Effect { at_cast: BA4.gifts.at_cast, ..BUFF },
-    after: &[&DISSECTION2, &RESECTION2],
-    input_priority: 1,
-    ..presses::DISSECTION3
-};
 static RESECTION2: Action = Action { effect: STRAIN, ..presses::RESECTION2 };
-static RESECTION3: Action = Action {
-    effect: Effect { at_cast: BA4.gifts.at_cast, ..STRAIN },
-    cast_position: Midair,
-    after: &[&DISSECTION2, &RESECTION2],
-    after_casts: &[],
-    ..presses::RESECTION3
-};
-static PLUNGE: Action =
-    Action { name: named("Such is Light Plunge"), after: &[&DISSECTION3, &RESECTION3], ..presses::MA4 };
+static RESECTION3: Action = Action { effect: STRAIN, ..presses::RESECTION3 };
+static PLUNGE: Action = Action { name: named("Such is Light Plunge"), ..presses::MA4 };
 const MIDAIR_CYCLE: &[&Action] = &[&MA1, &DISSECTION2, &DISSECTION3, &RESECTION2, &RESECTION3];
 
 static GOLDEN_REFLUX_COOLDOWN: Cooldown =
@@ -218,12 +212,6 @@ pub static LUUK_RESONATOR: Resonator = Resonator {
         on_cast: Some(|f| {
             if f.forte(1) >= 30000.0 {
                 f.apply(&AUREATE_JUDGE, 1);
-            }
-            if f.me().position != Midair || f.runs_any(MIDAIR_CYCLE) || f.runs_any(&[&RING, &BREACH]) {
-                return;
-            }
-            if let Some(last) = f.me().last_press.filter(|p| MIDAIR_CYCLE.iter().any(|a| p.is(a))) {
-                f.chain_as(last);
             }
         }),
         ..PIECE

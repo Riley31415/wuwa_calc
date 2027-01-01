@@ -245,19 +245,6 @@ pub static LUPA_RESONATOR: Resonator = Resonator {
                 f.chain_as(stage.press());
             }
         }),
-        at_cast: &[Change {
-            when: Trigger::Action(&[
-                &FERAL_FANG,
-                &WOLFS_GNAWING,
-                &WOLFS_CLAW,
-                &FIRESTRIKE,
-                &FIRE_KISSED_GLORY,
-                &DANCE_WITH_THE_WOLF,
-                &CLIMAX,
-            ]),
-            gives: &[own(&WILDFIRE_BANNER)],
-            ..CHANGE
-        }],
         ..PIECE
     },
     max_forte: Some([10000.0, 2.0, 0.0]),
