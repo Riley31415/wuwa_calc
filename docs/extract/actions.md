@@ -58,10 +58,11 @@ One line a play of the export:
 - The level of a row is its skill's highest, up to 10 (**C#** `RoleSkillData.GetReferencedSkillLevel`), and 1 where the
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
-  Liberation's Energy is the whole bar. A spend of a gauge's whole maximum or more is written `all`. A healer and their
+  Liberation's Energy is the whole bar. A spend of a gauge's whole maximum or more is written `all`,
+  and `["all", n]` where a row behind it on that frame gives `n` into the emptied bar. A healer and their
   team heal by two buffs up to a frame apart, written as one. A row that only the ability's code gives is in `gives` alone.
   What a passive that hears nothing but this skill or its genre gains her at the cast is in it too, as if the skill gave it; one with a cooldown,
-  a need or any other question is not
+  a need or any other question is not, nor one whose trigger only stands for a time: whether it stands is the fight's to know (Jingran's 1212900708)
 - `gainsIf` has each of those gains that is not sure: its `gain`, `at`, `amount` and `row`; `when`, what the row asks that the play does not tell of;
   `supposed`, the trigger row behind it that nothing in the client names and only the rule of births gives her (`server` of [gear.md](gear.md));
   and `counted` where `onCast` or `effects` has it all the same. One without `counted` is in neither. What only another mode's tag lets through is in none
@@ -102,7 +103,7 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `gives.on` | `[on, id, when]`: what the ability gives once the events of `on` have come, which no frame says, where the row is in no other of the play's `gives`. `["unread", "too many ways"]` stands for too many sets of conditions to write, as of Sigrika's beans |
 | `programs` | what her hacking device can be made to do once the play has opened it (Lucy): each `program` with the `ram` of the device, its `cost` and `uses`, what it gives `self` and the `target`, `at` and `when` the device opens. Which are run is the player's choice |
 | `sent` | `[frame, event]`: the events that the montage's notifies send. A branch or an ability that waits for one goes on from there |
-| `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/`, with a last entry `when` where only a state lets it out |
+| `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/`, with a last entry `when` where only a state lets it out: a bullet that needs several tags to be born needs all of them (**C#** `BulletModel.InitBullet`, `BornRequireTagIds`) |
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
 | `ends` | what else the play ends of the buffs somebody may have as it comes, below |
 | a hit's `bullet` | the bullet that lands it, only where a condition of `buffs/` or `passives/` goes by it: another bullet deals the same `damage` row and is not asked for |

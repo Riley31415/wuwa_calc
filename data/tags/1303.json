@@ -24,7 +24,7 @@
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
   "351303197": {"name": "角色.R2T1YuanwuMd10011.状态标识.充盈状态就绪", "buffs": [1303900001], "acts": [{"ability": "GA_SpecialEnergy_Yuanwu", "skills": [1303991], "born": true, "gives": 1303900001, "when": [["forte1", ">=", 100]]}, {"ability": "GA_SpecialEnergy_Yuanwu", "skills": [1303991], "born": true, "on": ["bar", "forte1"], "takes": 1303900001, "when": [["forte1", "<", 100]]}, {"ability": "GA_SpecialEnergy_Yuanwu", "skills": [1303991], "born": true, "on": ["bar", "forte1"], "gives": 1303900001, "when": [["forte1", ">=", 100]]}]},
-  "373411895": {"name": "角色.R2T1YuanwuMd10011.事件.超雷印添加判断", "buffs": [1303700015], "nobody": [1303700015]},
+  "373411895": {"name": "角色.R2T1YuanwuMd10011.事件.超雷印添加判断", "buffs": [1303700015], "acts": [{"ability": "GA_LeiZhu_Destroy1", "skills": [1303993], "castBy": [{"on": "event", "about": [-946382588]}], "takes": 1303700015}], "onOthers": [1303700015]},
   "568858646": {"name": "角色.R2T1YuanwuMd10011.状态标识.充盈状态", "buffs": [1303900002, 1303900902], "added": {"1303201 AM_Skill03": [[24, 624]], "1303300 AM_Burst01": [[0, 600]]}},
   "672272634": {"name": "角色.R2T1YuanwuMd10011.状态标识.雷柱持续在场", "buffs": [1303904003], "added": {"1303900 AM_LeiZhu_Skill01_Start": [[0, 720]]}},
   "681176272": {"name": "角色.R2T1YuanwuMd10011.状态标识.落雷冷却标签", "buffs": [1303904005]},

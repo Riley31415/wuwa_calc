@@ -12,7 +12,7 @@
   "12101102": {"group": "Sync Strike: Armament Merge", "handle": "ARMAMENT_MERGE", "talent": "Skill"},
   "12101103": {"group": "Seraphic Duet: Overture", "handle": "OVERTURE", "talent": "Forte"},
   "12101103 AM_Skill04_GD 8b3e624b": {"group": "Tune Rupture Response: Starburst", "handle": "STARBURST"},
-  "12101103 AM_Skill04_GD ca575438": {"group": "Tune Rupture Response: Starburst", "handle": "STARBURST"},
+  "12101103 AM_Skill04_GD ca575438 8b3e624b": {"group": "Tune Rupture Response: Starburst", "handle": "STARBURST"},
   "12101201": {"group": "Heavenfall Edict: Overdrive", "handle": "OVERDRIVE", "talent": "Liberation"},
   "12101202": {"group": "Heavenfall Edict: Finale", "handle": "FINALE", "talent": "Liberation"},
   "12101702": {"group": "Shared Voyage", "handle": "SHARED_VOYAGE"},

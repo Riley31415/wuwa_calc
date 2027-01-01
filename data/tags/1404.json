@@ -21,7 +21,6 @@
   "38843642": {"name": "角色.R2T1JiyanMd10011.共鸣.共鸣6二层", "buffs": [1404906003], "parts": {"1404906001": [["chain", "6"]]}},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
-  "256689676": {"name": "角色.R2T1JiyanMd10011.技能ID.QTE", "skills": [1404601]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
   "383114877": {"name": "角色.R2T1JiyanMd10011.共鸣.共鸣1", "buffs": [1404901001], "parts": {"1404901001": [["chain", "1"]]}},
   "408926366": {"name": "角色.R2T1JiyanMd10011.共鸣.共鸣6一层", "buffs": [1404906002], "parts": {"1404906001": [["chain", "6"]]}},

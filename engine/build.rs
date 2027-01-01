@@ -96,7 +96,8 @@ fn play(name: &str, m: &Value) -> String {
         let damage = h["damage"].as_i64().unwrap_or(0);
         format!("Hit {{ at: {at}, commit: {commit}, mv: {mv}, damage: {damage}, {tags}, scaling: {scaling}, gives: {gives} }}")
     }));
-    let on_cast = list(pairs(&m["onCast"]).map(|(name, v)| {
+    let at_cast = pairs(&m["onCast"]).flat_map(|(name, v)| one_by_one(v).iter().map(move |v| (name, v)));
+    let on_cast = list(at_cast.map(|(name, v)| {
         let kind = kind(name).unwrap_or_else(|| panic!("onCast {name}"));
         let amount = if v.is_number() { format!("Some({:?})", v.as_f64().unwrap()) } else { "None".into() };
         format!("(Kind::{kind}, {amount})")
@@ -169,6 +170,10 @@ fn play(name: &str, m: &Value) -> String {
     )
 }
 
+// Each amount of a gain of the cast: `["all", 50]` empties the bar, then gives.
+fn one_by_one(gain: &Value) -> &[Value] {
+    gain.as_array().map_or(std::slice::from_ref(gain), Vec::as_slice)
+}
 // What only a later montage of a skill gives as it begins is a gain of the frame it begins on, not of the cast.
 fn with_late_gains(mut plays: Value) -> Value {
     let all = plays.clone();
@@ -188,7 +193,8 @@ fn with_late_gains(mut plays: Value) -> Value {
             let effects =
                 play.as_object_mut().unwrap().entry("effects").or_insert_with(|| Value::Object(Default::default()));
             let rows = effects.as_object_mut().unwrap().entry(kind).or_insert_with(|| Value::Array(Vec::new()));
-            rows.as_array_mut().unwrap().insert(0, vec![starts.into(), amount].into());
+            let given = one_by_one(&amount).iter().map(|amount| vec![starts.into(), amount.clone()].into());
+            rows.as_array_mut().unwrap().splice(0..0, given);
         }
     }
     plays

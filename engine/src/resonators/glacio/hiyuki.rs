@@ -105,7 +105,6 @@ static BITTERFROST: Action = Action {
 
 static INWARD_VISION: Action = Action {
     empties: &[Forte3],
-    casts: &[(Forte2, 50.0)],
     bullets: &[Bullet {
         at: At::Hit(1),
         at_hit: &[Change { gives: &[enemy(&CHAFE).n(4)], ..CHANGE }],

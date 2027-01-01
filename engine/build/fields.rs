@@ -257,7 +257,7 @@ pub const TAG: Fields = Fields {
         "rows",
         "skills",
     ],
-    left: &["elsewhere", "name"],
+    left: &["elsewhere", "name", "onOthers"],
 };
 pub const NAME: Fields = Fields { read: &["group", "handle", "note", "stage", "talent"], left: &[] };
 // A resonator's parts, and what each has.

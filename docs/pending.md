@@ -13,8 +13,7 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit, and `why` the first cause of each press
 - the export says too little for these, which stay by hand: a stamina rate that asks for what no press says (a move through the air, as
-  Mornye's 120900010 and Iuno's 1410100026 ask), the phantom of Calcharo's Extermination Order 2 (`casts` of 1301620 has 1301911, the branch of 1301610: `GA_Kakaluo_Skill01_New` switches on the
-  skill and casts 1301912), another body's hit that is the caster's own on the same frame (Calcharo's Hounds Roar 5, where both hit, and Baizhi's Dodge
+  Mornye's 120900010 and Iuno's 1410100026 ask), another body's hit that is the caster's own on the same frame (Calcharo's Hounds Roar 5, where both hit, and Baizhi's Dodge
   Counter, plunge and Intro with her pet, where the kit has one: nothing says which do), a row an ability's code or an event gives that empties a bar (1301900111, 1603903002, 1608101005), and a row in `onCast`
   that asks a tag of its giver (Ciaccona's 14076660101, asked in the roguelike mode alone)
 - the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
@@ -223,8 +222,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- a bullet with more than one tag to be born asks all of them (**C#** `BulletModel.InitBullet`, `BornRequireTagIds`), but `launches` has an entry for each, as if
-  one were enough (Aemeath's 1210200603, 605 and 606 and their like, two of Lynae's): until the export joins them, the generator reads no launch with a condition
+- the `when` of a launch now joins all the tags its bullet needs, and `casts` of Calcharo's 1301620 has its own phantom (1301912): the generator can read a launch with a condition, and
+  his Extermination Order 2 can come from data. neither is done
+- given by what no reader follows, so `nobody` or without an act in `tags/`: Jinhsi's 1304710001 (`GA_ExitSkill_Jinxi_Passive` gives it to its event's target), Rebecca's 1308405002 (an ability
+  of her turret, under `Character/Monster/Summon`), Aemeath's 1210998001 (a behavior of a montage)
 - Aemeath's Duets release the Rupturous Trail from data. still by hand: the trails S6 adds first (1210066006, 1210066007), as her kit gives trails
   otherwise too and the generator then leaves every give of them to it, and the Fusion side (1210072012, 1210072013 and their like), as her kit has the trail
   and what it turns into as one state

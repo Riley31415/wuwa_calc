@@ -55,7 +55,7 @@
   "1574573160": {"name": "功能.功能制作.QTE.触发退出技能"},
   "1733479717": {"name": "角色.Common.技能通用标识.大招", "skills": [1607301, 1607901, 1607902]},
   "1748929007": {"name": "角色.Common.技能通用标识.闪避禁止", "buffs": [1101004005], "acts": [{"skills": [100005], "castBy": [{"on": "perfect dodge", "when": [["not", "tag", -1058722553]]}], "montage": "", "takes": 1101004005, "when": [["tag", 40422668]]}, {"skills": [100003], "montage": "AM_Jump_Second_F", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}, {"skills": [100004], "montage": "AM_Jump_Second_B", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}], "rows": {"1101004005": {"team": true, "triggerChance": 1, "needs": [{"none": [{"tag": "怪物.AI角色"}]}, {"none": [{"tag": "怪物.AI角色"}], "of": "giver"}], "ends": [{"all": [{"tag": "行为状态.位置状态.地面"}, "onField"]}]}}},
-  "1913726824": {"name": "角色.R2T1KanteleilaMd10011.技能标识.催眠状态.等待惊醒", "buffs": [1607210102, 1607210103, 1607210203], "nobody": [1607210105]},
+  "1913726824": {"name": "角色.R2T1KanteleilaMd10011.技能标识.催眠状态.等待惊醒", "buffs": [1607210102, 1607210103, 1607210203], "onOthers": [1607210105]},
   "1965311544": {"name": "角色.Common.技能通用标识.闪避.空中前闪", "skills": [100003, 1607601]},
   "1972643071": {"name": "角色.R2T1KanteleilaMd10011.肉鸽.引发扩散", "buffs": [1607999301], "nobody": [1607999301]},
   "2053189737": {"name": "角色.R2T1KanteleilaMd10011.动作标识.强化普攻1", "skills": [1607011, 1607021, 1607113], "buffs": [1607101001], "added": {"1607011 AM_Sp_Attack01": [[0, null]], "1607011 AM_Stand3": [[0, null]], "1607021 AM_Sp_Attack01_Air": [[0, null]], "1607021 AM_Stand3": [[0, null]]}, "nobody": [1607999400, 1607999402]},

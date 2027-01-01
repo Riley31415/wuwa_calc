@@ -130,9 +130,11 @@ And when that is, for the buffs behind the tag too: those that give one of `buff
 | `acts.on` | what sets it off, nothing for the start of the skill: `end`, `montage` (it plays, is cut or is over), `tag` and `untag` (one comes or goes), `event`, `bar`, `press` (a function of the blueprint), `start` and `tick` (as she comes into the world, and each frame) |
 | `born` | those she has from the start |
 | `parts` | those that come with a branch of her skills, an inherent skill or a node, as `[kind, which]` |
-| `nobody` | those that nothing gives: they are never up |
+| `onOthers` | those that only another body is given: her companion, what she puts up, an enemy, who comes in. They are up on that body, never on her |
+| `nobody` | those that nothing gives: they are never up. A row that an ability names whose code could not be run to its end is not one |
 | `rows` | those that are no rows of hers, as `buffs/` would have them |
 
+The tag itself is never up only where all of its `buffs` are in `nobody` and it has no `skills`, `acts` or `born` (Hsin's 1313046693 is her own skill's, though nothing gives its buff).
 One with a name alone is never held as far as the export sees: no buff row of the game, no skill, montage, ability or blueprint of the
 resonator and no class adds it, only an input asks. Most are a stage's that was renamed or dropped (Yangyang's 极限闪避前闪), or an event's
 name (Hsin's 可变身, Lumi's 休闲待机). An act has `["unread", ..]` in its `when` where the time of it could not be told. The data export's

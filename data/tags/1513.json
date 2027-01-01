@@ -38,7 +38,7 @@
   "358694620": {"name": "角色.R2T1LuxierMd10011.技能ID.普攻5", "skills": [1513105]},
   "400631093": {"name": "角色.BaseRole.技能通用标识.钩锁", "skills": [210001]},
   "485336017": {"name": "行为状态.位置状态.载具", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"]},
-  "501201000": {"name": "功能.逻辑状态标识.无敌.通用无敌", "skills": [200061, 800030], "plays": {"1513012 AM_LimitAttack_2": [[0, 46]], "1513012 AM_LinitAttack": [[0, 46]], "1513301 AM_Skill01": [[14, 43]], "1513801 AM_Execute01": [[0, 96]]}, "buffs": [1513405001, 1513409001], "added": {"1513701 AM_AirDash01": [[0, 30]]}, "code": ["RoleBreakWeaknessComponent"], "nobody": [1513405001]},
+  "501201000": {"name": "功能.逻辑状态标识.无敌.通用无敌", "skills": [200061, 800030], "plays": {"1513012 AM_LimitAttack_2": [[0, 46]], "1513012 AM_LinitAttack": [[0, 46]], "1513301 AM_Skill01": [[14, 43]], "1513801 AM_Execute01": [[0, 96]]}, "buffs": [1513405001, 1513409001], "added": {"1513701 AM_AirDash01": [[0, 30]]}, "code": ["RoleBreakWeaknessComponent"], "onOthers": [1513405001]},
   "504239013": {"name": "行为状态.位置状态.攀爬", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"], "fight": false},
   "525255941": {"name": "角色.BaseRole.状态通用标识.驾驶载具", "code": ["RoleDriveVehicleComponent"]},
   "792800888": {"name": "角色.R2T1LuxierMd10011.技能ID.普攻4", "skills": [1513104]},

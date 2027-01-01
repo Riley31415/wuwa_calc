@@ -100,8 +100,6 @@ static MOONLIT_KISS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     ..presses::MOONLIT_KISS
 };
-static THORNROSE_BLOODRITE: Action =
-    Action { empties: &[Forte1], casts: &[(Forte1, 70.0)], ..presses::THORNROSE_BLOODRITE };
 static ANNA_BREAK: Action = Action { end_skill: Some(91), ..tune_break(90, 54, &[break_hit(76, 76, 160000.0)]) };
 
 const HANDS_A_STACK: &[Change] = &[

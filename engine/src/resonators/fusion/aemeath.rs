@@ -250,8 +250,8 @@ const fn from_launch<const N: usize>(play: Play, picks: [usize; N]) -> [Hit; N] 
     hits
 }
 const ENCORE_RUPTURE: Play = play(M1210, "12102103 AM_Skill03 8b3e624b");
-const ENCORE_STARDUST: Play = play(M1210, "12102103 AM_Skill03 ca575438");
-const RUPTURE_PLAY: Play = Play { hits: &from_launch(ENCORE_RUPTURE, [8, 12, 14, 17, 20]), ..ENCORE_RUPTURE };
+const ENCORE_STARDUST: Play = play(M1210, "12102103 AM_Skill03 ca575438 8b3e624b");
+const RUPTURE_PLAY: Play = Play { hits: &from_launch(ENCORE_RUPTURE, [8, 9, 10, 11, 12]), ..ENCORE_RUPTURE };
 const STARDUST_PLAY: Play =
     Play { hits: &from_launch(ENCORE_STARDUST, [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]), ..ENCORE_STARDUST };
 const DUET_RUPTURE_DEF: Action = Action {
