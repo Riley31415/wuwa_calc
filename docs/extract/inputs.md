@@ -48,10 +48,16 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 | `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below, from where the function measures (`TraceGround`, a line trace, `GetHeightAboveGround`) |
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |
 | `["stick", sign, degrees]` | the stick's angle, right of ahead: from her facing (`GetWorldMoveDirectionCache` less her rotation), and in Lynae's blueprint the bare input's (`GetMoveVector`) |
+| `["distance", sign, cm]`, `["distance", "flat", sign, cm]` | she is so far from the skill's target, or from its socket; `flat` leaves out the height |
+| `["targetAbove", cm]` | no ground is within so far below the target |
+| `["item", id, sign, n]` | the player owns so many of an item |
+| `["buffs", [id, times], .., sign, n]` | the stacks of several buffs, each times its number, come to so much |
+| `["board", name, sign, n]` | a number on the entity's blackboard (`GetIntValueByEntity`), which abilities keep from one cast to the next |
+| `["random", from, to, sign, n]` | a whole number drawn anew each time |
+| `["never", why]` | never |
 | `["companion", which]` | the actor she made is there (`GetEntityEnable`): `which` is its place among her custom entities, or the blackboard key that holds its id |
-| `["morph", n]` | the form she is in (`CharacterMorphComponent.GetMorphType`, 0 the plain one): a tag puts her there, `morphTagTypeMap` says which |
 | `["field", name]`, `["field", name, sign, n]` | a variable of the blueprint an earlier press left set: what sets it is in the blueprint's `fields` |
-| `["unread", text]` | the tool has no words for it: a distance between two actors, a tag of another actor, what the player's own settings or device say |
+| `["unread", text]` | the tool has no words for it: a distance from another than her, a trace of the world, a tag of another actor, what the player's own settings or device say |
 
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
 is only reached where those above it are not met, and does not repeat that.

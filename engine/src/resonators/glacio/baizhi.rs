@@ -18,7 +18,7 @@ use crate::weapons::standard::VARIATION;
 presses!(
     1103,
     companion(1): always,
-    unread("D_GreaterEqual_FloatFloat(D_Vector_Distance(D_K2_GetActorLocation(),D_K2_GetActorLocation()),1500)"): never,
+    unread("D_Vector_Distance(D_K2_GetActorLocation(),D_K2_GetActorLocation())<1500"): always,
     tag(-995517649): never,
     skill(1103003): never,
 );

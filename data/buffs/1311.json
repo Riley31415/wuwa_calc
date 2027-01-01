@@ -91,7 +91,7 @@
   "1311220106": {"gains": [["forte2", -30000]]},
   "1311220107": {"stats": [], "ends": [{"none": [{"tag": "行为状态.位置状态.空中"}]}]},
   "1311300201": {"stats": [], "seconds": 45},
-  "1311300202": {"stats": [], "unnamed": true},
+  "1311300202": {"stats": []},
   "1311400000": {"stats": []},
   "1311400001": {"needs": [{"all": [{"tag": "角色.Common.双模式.模式2", "buffs": [], "elsewhere": [1001009002]}], "of": "giver"}], "ends": [{"none": [1311400021], "of": "giver"}], "gives": [10031000]},
   "1311400002": {"stats": [], "attributes": [{"attribute": "ToughReduce", "times": 0.75}], "works": [{"all": [{"tag": "角色.R2T1XinMd10011.状态标记.大招期间", "buffs": [1311001401]}]}]},

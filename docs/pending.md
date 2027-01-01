@@ -99,11 +99,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   - `moving` and `stick`: whether the stick is pushed as the press comes out, and which way. a fight has no stick: a kit says `moving: never`, and the
     montages for standing are the press's (Carlotta). Chisa's 1508005 is left, as `moving` there would say the same of her dodges: its montage for the
     stick differs from the plain one in nothing a fight has. a side a rotation is to go to wants a word of the rotation's
-  - `morph` for Cartethyia: what puts her in the form (1409001013, the tag `FORMS` in `engine/build/presses.rs` has) is not in `data/tags/`, as the export writes a
-    tag only where something asks for it by name. until it counts a `["morph", n]` as asking for that tag, `morph(0): always` of her kit answers what
-    asks it
-  - Electro Rover's Overshock (1310106, 1310111, 1310112): the export needs a word of its own for a height traced from the target, as
-    `GA_ThunderNanzhu_Skill02_Ground` does. it says `above` for that too, so the kit joins `above(300): never` until then
   - when it comes, as no frame of the press says it:
     - on landing: Lucy's 1511316 wants a fall far longer than any press leaves her
     - on letting the button go, or pressing it again. it wants the frame from the rotation, as a hold's is: Galbrena's 1208008 and 1208028 (the releases
@@ -237,14 +232,15 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   another actor were not read. `calcdata inputs --gaps` lists them by resonator
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 - what picks an `otherwise` play is not whole in every `picks`: `calcdata actions --gaps [--build beta]` lists each open one with its reason. They are
-  plays no ability code makes (behaviours pick them), abilities with too many ways for the reader (Baizhi `1103802`, Phrolova `1608001` and
-  `1608301`, the mech `71013403`), and questions it has no word for: distance to the target, line and box traces, `GetIntValueByEntity` (Hiyuki,
-  Phrolova), the current skill's id or group (Phrolova, Qiuyuan), an item's count, the stick, chance, and Brant's `正在动画` fields
+  abilities with too many ways for the reader (Baizhi `1103802`, Phrolova `1608001` and `1608301`, the mech `71013403`), skills of the mech that C# runs
+  (`SkillMode` Code), and questions it has no word for: line and box traces and what they hit (Lingyang, Brant, Phoebe, the mech), and a distance or a
+  tag that is a summon's (Baizhi, Yinlin, Phrolova's Hecate)
 - `picks` takes a counter no event has set yet at its class default, so it takes an ability to be made anew at each cast. That is inferred:
   Cartethyia's sword count is never cleared by her ability, and neither the assets nor the decompiled code name an instancing policy
-- a hit without a press that nothing read sets off is written all the same, with why in its `playedBy`. `calcdata actions --gaps [--build beta]` lists
-  them; which of them the game still uses was not looked into
-- what `ends` has by a passive that only the server runs and nothing found gives (`server` is `open`) the generator leaves out: so far Hsin's 1311400025 alone ([kits.md](kits.md) # open). Her other
+- a hit without a press that nothing can set off is not written. one that something names, and how is not read, is, with why in its `playedBy`:
+  `calcdata actions --gaps [--build beta]` lists them (Baizhi, Ciaccona's Burst, Phrolova's Burst, Shorekeeper)
+- what `ends` has by a passive that only the server runs and nothing found gives (`server` is `open`) the generator leaves out: so far Hsin's 1311400025 ([kits.md](kits.md) # open), and a
+  buff that only the rule gives (Hiyuki's 1108501406, which would take her Frostheart a second time in one cast). Hsin's other
   `open` passives are the kit's by its text, so a take by one of them would be left out too
 
 ## Engine

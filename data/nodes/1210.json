@@ -1,6 +1,6 @@
 {
   "name": "Aemeath",
-  "S1": {"name": "Gilded Glimmer of the First Dawn", "rows": [1210061001, 1210061002, 1210061003, 1210061004, 1210061007], "acts": [{"ability": "GA_HoldAttack_End", "skills": [12101009, 12101011, 12102009], "when": [["any", ["tag", 860414201], ["tag", 834021413], ["not", "tag", 1510217976]]], "plays": ["AM_AttackL01_End1", "AM_AttackL01_End2", "AM_AttackL01_End_Ex_GD"]}, {"ability": "GA_HoldAttack_End", "skills": [12101009, 12101011, 12102009], "gives": 1210021118, "when": [["tag", 1510217976], ["not", "tag", 860414201], ["tag", 834021413]]}], "bullets": {"with": [1210100506]}},
+  "S1": {"name": "Gilded Glimmer of the First Dawn", "rows": [1210061001, 1210061002, 1210061003, 1210061004, 1210061007], "acts": [{"ability": "GA_HoldAttack_End", "skills": [12101011, 12102009], "when": [["any", ["tag", 860414201], ["tag", 834021413], ["not", "tag", 1510217976]]], "plays": ["AM_AttackL01_End2", "AM_AttackL01_End_Ex_GD"]}, {"ability": "GA_HoldAttack_End", "skills": [12101011, 12102009], "gives": 1210021118, "when": [["tag", 1510217976], ["not", "tag", 860414201], ["tag", 834021413]]}], "bullets": {"with": [1210100506]}},
   "S2": {"name": "Downy Notes of Snowfluff", "rows": [1210062001, 1210062002]},
   "S3": {"name": "Fervor Sightly Burns Bright as New", "rows": [1210063001], "bullets": {"with": [1210100508, 1210100509]}},
   "S4": {"name": "Ethereal Waltz on Binary Tides", "rows": [1210064001, 1210064002]},

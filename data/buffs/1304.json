@@ -3,7 +3,7 @@
   "S6": {"stats": [["MulMv", 45]], "when": [["skill", 1304310]]},
   "1304001001": {"stats": [], "seconds": 5, "works": [{"none": [{"tag": "角色.R2T1JinxiMd10011.状态标识.大招派生可用", "buffs": [680017051, 1304001004, 1304001005]}, {"tag": "角色.R2T1JinxiMd10011.状态标识.E技能分支三可用", "buffs": [680017024, 1304110001]}]}]},
   "1304001002": {"stats": [], "seconds": 10, "runsOut": [1304001011], "cutShort": [1304001011]},
-  "1304001003": {"stats": [], "seconds": 12, "works": [{"all": [{"tag": "角色.R2T1JinxiMd10011.状态标识.大招状态", "buffs": [1304001002]}]}]},
+  "1304001003": {"stats": [], "seconds": 12, "works": [{"all": [{"tag": "角色.R2T1JinxiMd10011.状态标识.大招状态", "buffs": [1304001002]}]}], "unnamed": true},
   "1304001004": {"stats": [], "seconds": 5, "needs": [{"none": [{"tag": "角色.R2T1JinxiMd10011.岁光Boss战.禁止终结E", "buffs": [680017044]}], "of": "giver"}], "clears": [{"tag": "角色.R2T1JinxiMd10011.技能标识.大招普攻1", "buffs": [1304001008], "skills": [1304101]}, {"tag": "角色.R2T1JinxiMd10011.技能标识.大招普攻2", "buffs": [1304001009], "skills": [1304102]}, {"tag": "角色.R2T1JinxiMd10011.技能标识.大招普攻3", "buffs": [1304001010], "skills": [1304103]}]},
   "1304001005": {"stats": [], "seconds": 5, "needs": [{"none": [{"tag": "角色.R2T1JinxiMd10011.岁光Boss战.禁止终结E", "buffs": [680017044]}], "of": "giver"}], "clears": [{"tag": "角色.R2T1JinxiMd10011.技能标识.大招普攻1", "buffs": [1304001008], "skills": [1304101]}, {"tag": "角色.R2T1JinxiMd10011.技能标识.大招普攻2", "buffs": [1304001009], "skills": [1304102]}, {"tag": "角色.R2T1JinxiMd10011.技能标识.大招普攻3", "buffs": [1304001010], "skills": [1304103]}], "unnamed": true},
   "1304001006": {"gains": [["forte1", 0, "set"]]},

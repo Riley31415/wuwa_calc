@@ -190,7 +190,7 @@ from the row's effect (`ExtraEffectID` and its parameters), its execution fields
 | `nothing` | it does nothing a fight of the calculator's has, and what that is |
 | `unnamed` | nothing gives it: no asset of a kit, table, class or other row has its number, and no birth can bring it. Left behind by an older design |
 | `runBy` | of a passive: those that do its deeds with their own (`SubSkillAction`) |
-| `server` | of a passive: the client does not run it, it only asks the server to (`ActionExecuteFlag` 1, **C#** `CharacterPassiveSkillComponent.LearnPassiveSkill`). `given`: a row, a node, a class or a recorded birth has what teaches it. `open`: only the rule puts that at birth, or not even that is known, so nothing in the game's data says she has it. `nothing`: nothing names it |
+| `server` | of a passive: the client does not run it, it only asks the server to (`ActionExecuteFlag` 1, **C#** `CharacterPassiveSkillComponent.LearnPassiveSkill`). `given`: a row, a node, a class or a recorded birth has what teaches it. `open`: only the rule puts that at birth, or not even that is known, so nothing in the game's data says she has it. `nothing`: nothing names it. Of a buff, `open`: only the rule puts it at birth, and it would give again what the casts it waits for give by their own montage |
 
 The client has no code for what `strain`, `strainMore` and `statusNow` do: what they mean was settled from the rows and the texts that go with them. Their rates are in 1/10000.
 

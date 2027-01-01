@@ -25,5 +25,5 @@
   "1513888003": {"on": "hit", "when": [["skill", 1513103], ["value", "SkillHitCount", "==", 1]], "gives": [1513703001]},
   "1513888004": {"on": "hit", "when": [["skill", 1513104], ["value", "SkillHitCount", "==", 1]], "gives": [1513703001]},
   "1513888006": {"on": "hit", "when": [["skill", 1513106], ["value", "SkillHitCount", "==", 1]], "gives": [1513703001]},
-  "1513888007": {"on": "damaged", "when": [["value", "DamageValue", ">=", 1]], "gives": [1513806005]}
+  "1513888007": {"on": "damaged", "when": [["value", "DamageValue", ">=", 1]], "gives": [1513806005], "unnamed": true}
 }

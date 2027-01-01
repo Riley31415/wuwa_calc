@@ -5,7 +5,7 @@
   "S3": {"name": "Iron Fist Diplomacy", "rows": [1301600004]},
   "S4": {"name": "Dark Alliance", "rows": [1301600006]},
   "S5": {"name": "Unconventional Compact", "rows": [1301600008]},
-  "S6": {"name": "The Ultimatum", "rows": [1301600010], "acts": [{"ability": "GA_Kakaluo_Attack10", "skills": [1301650, 1301651], "when": [["tag", -1943420569]], "plays": ["AM_BurstAttack10_2Special"]}, {"ability": "GA_Kakaluo_Attack10", "skills": [1301650, 1301651], "when": [["not", "tag", -1943420569]], "plays": ["AM_Attack10_2", "AM_BurstAttack10_2"]}]},
+  "S6": {"name": "The Ultimatum", "rows": [1301600010], "acts": [{"ability": "GA_Kakaluo_Attack10", "skills": [1301651], "when": [["tag", -1943420569]], "plays": ["AM_BurstAttack10_2Special"]}, {"ability": "GA_Kakaluo_Attack10", "skills": [1301651], "when": [["not", "tag", -1943420569]], "plays": ["AM_BurstAttack10_2"]}]},
   "I1": {"name": "Bloodshed Awaken", "rows": [1301500001]},
   "I2": {"name": "Revenant Rush", "rows": [1301500002]},
   "normal": {"name": "Gnawing Fangs"},

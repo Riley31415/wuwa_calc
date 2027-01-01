@@ -172,6 +172,7 @@ pub const BUFF: Fields = Fields {
         "passes",
         "pauses",
         "recharges",
+        "server",
         "sets",
         "shield",
         "spends",

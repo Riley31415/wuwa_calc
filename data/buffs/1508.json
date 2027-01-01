@@ -48,7 +48,7 @@
   "1508300000": {"stats": [], "works": [{"all": [{"tag": "行为状态.位置状态.地面"}]}], "ends": [{"all": [{"tag": "角色.R2T1QianxiaMd10011.状态标识.电锯状态", "buffs": [1508100000]}]}]},
   "1508300002": {"clears": [{"tag": "角色.R2T1QianxiaMd10011.状态标识.剪刀E可用", "buffs": [1508300000]}]},
   "1508300100": {"stats": [], "seconds": 30, "cooldown": 2, "needs": [{"none": [{"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记.4共", "buffs": [1508300102]}, {"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记.6共", "buffs": [1508300103]}]}], "ends": [{"any": [{"tag": "角色.R2T1QianxiaMd10011.共鸣.共鸣4", "node": "S4", "buffs": [1508954001]}], "of": "giver"}], "on": "struck", "gives": [10061000]},
-  "1508300101": {"clears": [{"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记", "buffs": [1508300100, 1508300102, 1508300103]}]},
+  "1508300101": {"clears": [{"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记", "buffs": [1508300100, 1508300102, 1508300103]}], "unnamed": true},
   "1508300102": {"stats": [], "seconds": 30, "cooldown": 1, "needs": [{"none": [{"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记.6共", "buffs": [1508300103]}]}], "ends": [{"notAll": [{"tag": "角色.R2T1QianxiaMd10011.共鸣.共鸣4", "node": "S4", "buffs": [1508954001]}], "of": "giver"}], "clears": [{"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记.0共", "buffs": [1508300100]}], "on": "struck", "gives": [10061000]},
   "1508300103": {"with": [1508956003], "seconds": 30, "cooldown": 1, "ends": [{"notAll": [{"tag": "角色.R2T1QianxiaMd10011.共鸣.共鸣6", "node": "S6", "buffs": [1508956001]}], "of": "giver"}], "clears": [{"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记.0共", "buffs": [1508300100]}, {"tag": "角色.R2T1QianxiaMd10011.技能标识.穿针标记.4共", "buffs": [1508300102]}], "on": "struck", "gives": [10061000]},
   "1508300110": {"stats": [], "seconds": 0.5, "nothing": "time scale"},

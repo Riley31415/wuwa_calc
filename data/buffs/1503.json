@@ -33,7 +33,7 @@
   "1503903001": {"stats": []},
   "1503904001": {"stats": [], "on": "cast", "gives": [1503904002], "when": [["skill", 1503105, 1503106, 1503031, 1503701]]},
   "1503904002": {"stats": [["DmgBonus", 15, "Spectro"]], "seconds": 24, "team": true, "needs": [{"all": [{"tag": "角色.R2T1JueyuanMd10011.共鸣.共鸣4前置", "node": "S4", "buffs": [1503904001]}], "of": "giver"}]},
-  "1503904003": {"stats": [], "on": "cast", "gives": [1503904002], "when": [["skill", 1503011, 1503012, 1503013], ["target", "forte1", ">", 0], ["target", "forte1", "<=", 5]]},
+  "1503904003": {"stats": [], "on": "cast", "gives": [1503904002], "when": [["skill", 1503011, 1503012, 1503013], ["target", "forte1", ">", 0], ["target", "forte1", "<=", 5]], "server": "open"},
   "1503905001": {"stats": [["HealingBonus", 20]], "when": [["target", "hp", "of its most", ">", 0], ["target", "hp", "of its most", "<=", 0.5]]},
   "1503906001": {"with": [1503906004, 1503906008], "also": [1503906002]},
   "1503906002": {"stats": [], "cooldown": 0.5, "on": "hit", "to": "target", "plays": [["bullet", 1503031121]], "when": [["damage", 1503608014, 1503608015]]},

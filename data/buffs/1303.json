@@ -33,7 +33,7 @@
   "1303904001": {"stats": [], "seconds": 1.5, "lostOnSwap": true, "cooldown": 0.5, "ends": [{"none": ["onField"]}], "on": "hit", "to": "target", "plays": [["bullet", 1303904003]], "when": [["not", "giver", "tag", 681176272]]},
   "1303904002": {"needs": [{"none": [{"tag": "角色.R2T1YuanwuMd10011.状态标识.充盈状态", "buffs": [1303900002, 1303900902]}]}], "gains": [["forte1", 5]]},
   "1303904003": {"stats": [], "seconds": 12},
-  "1303904004": {"stats": [], "unnamed": true},
+  "1303904004": {"stats": []},
   "1303904005": {"stats": [], "seconds": 1.2},
   "1303904007": {"stats": [], "seconds": 1.5, "cooldown": 0.5, "on": "hit", "to": "target", "plays": [["bullet", 1303904003]], "when": [["not", "giver", "tag", 681176272]], "unnamed": true},
   "2002100731": {"stats": [], "seconds": 0.5},

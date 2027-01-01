@@ -60,8 +60,6 @@ const ON_FIELD: &str = "行为状态.逻辑状态.前台";
 const ON_GROUND: &str = "行为状态.位置状态.地面";
 // A frame's time, as the game adds it to how long a button is down.
 const FRAME: f32 = 1.0 / 60.0;
-// The tags that put a resonator in her first and second other form (`CharacterMorphComponent.morphTagTypeMap`).
-const FORMS: [i64; 2] = [-1867735064, -1359976178];
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 enum What {
@@ -89,15 +87,6 @@ impl Answer {
             Known(yes) => Known(!yes),
             Asks(of) => Asks(Asked { stands: !of.stands, ..of }),
         }
-    }
-}
-// The form she is in (`morph`) as the tag that puts her there, where the data has one.
-pub fn formed(asked: &[Value], tags: &Value) -> Option<Vec<Value>> {
-    let nth = asked.get(1).filter(|_| asked[0] == "morph")?.as_u64()? as usize;
-    let mut known = FORMS.into_iter().filter(|id| !tags[id.to_string()].is_null());
-    match (known.next()?, known.next()) {
-        (id, None) if nth == 0 => Some(vec!["not".into(), "tag".into(), id.into()]),
-        _ => Some(vec!["tag".into(), (*FORMS.get(nth.checked_sub(1)?)?).into()]),
     }
 }
 fn asks(what: What) -> Answer {
@@ -631,9 +620,6 @@ impl<'a> Maker<'a> {
     // What of a condition no cast can tell: what has no state, or what the press itself changes on the way.
     fn no_word_at_cast(&self, before: &[&str], of: &Value) -> Option<String> {
         let all = of.as_array()?;
-        if let Some(form) = formed(all, self.of.tags) {
-            return self.no_word_at_cast(before, &Value::Array(form));
-        }
         match all[0].as_str()? {
             "any" => all[1..].iter().find_map(|of| self.no_word_at_cast(before, of)),
             "not" => self.no_word_at_cast(before, &Value::Array(all[1..].to_vec())),
@@ -1117,9 +1103,6 @@ impl<'a> Maker<'a> {
         }
     }
     fn ask(&self, asked: &[Value], at: Moment, gives: Option<i64>, event: &str) -> Answer {
-        if let Some(form) = formed(asked, self.of.tags) {
-            return self.ask(&form, at, gives, event);
-        }
         let word = asked[0].as_str().unwrap();
         let id = || asked[1].as_i64().unwrap();
         let sign = |nth: usize| asked[nth].as_str().unwrap();

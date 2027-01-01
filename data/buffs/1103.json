@@ -23,7 +23,7 @@
   "1103100018": {"stats": []},
   "1103100019": {"gains": [["concerto", 400, "of", "forte1"]]},
   "1103100020": {"gains": [["energy", 250, "of", "forte1"]]},
-  "1103100021": {"stats": [], "unnamed": true},
+  "1103100021": {"stats": []},
   "1103200000": {"needs": [{"none": [{"tag": "功能.逻辑状态标识.隐藏状态条"}]}], "plays": [["damage", 1103200000]]},
   "1103200001": {"team": true, "needs": [{"none": [{"tag": "角色.R2T1BaiLianMd10011.共鸣.共鸣4激活", "node": "S4", "buffs": [1103904001]}], "of": "giver"}], "plays": [["damage", 1103200001]]},
   "1103200002": {"team": true, "plays": [["damage", 1103200002]], "also": [1103200021]},

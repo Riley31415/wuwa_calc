@@ -94,7 +94,7 @@
   "1312900010": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [1312001001], "whileThere": true, "when": [["forte1", ">", 799], ["forte1", "<=", 800]]},
   "1312995002": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1SuomingMd10011.变形状态.默认状态", "buffs": [1312900001]}]}]},
   "1312995003": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1SuomingMd10011.变形状态.开伞状态1", "buffs": [1312900002]}]}, {"none": [{"tag": "角色.R2T1SuomingMd10011.技能.大招", "skills": [1312050]}]}]},
-  "1312995004": {"stats": [], "seconds": 12, "lostOnSwap": true, "ends": [{"any": ["leaving"], "of": "giver"}, {"any": ["offField"], "of": "giver"}], "runsOut": [1312995005], "cutShort": [1312995005]},
+  "1312995004": {"stats": [], "seconds": 12, "lostOnSwap": true, "ends": [{"any": ["leaving"], "of": "giver"}, {"any": ["offField"], "of": "giver"}], "runsOut": [1312995005], "cutShort": [1312995005], "unnamed": true},
   "1312995006": {"stats": [], "seconds": 0.17},
   "1312995011": {"stats": [], "ends": [{"none": [{"tag": "角色.R2T1SuomingMd10011.技能.终结技", "skills": [1312031]}]}]},
   "1312995012": {"stats": [], "ends": [{"none": [{"tag": "角色.R2T1SuomingMd10011.技能.终结技", "skills": [1312031]}]}]},

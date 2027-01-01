@@ -8,7 +8,7 @@
   "1404201011": {"stats": [], "seconds": 1, "ends": [{"none": [{"tag": "行为状态.位置状态.空中"}]}]},
   "1404300001": {"stats": [], "seconds": 10, "period": 0.1, "ticksAtOnce": true, "works": [{"none": [{"tag": "角色.R2T1JiyanMd10011.技能标识.教学用大招解除", "buffs": [1404910015]}, {"tag": "角色.R2T1JiyanMd10011.技能标识.特殊用无限大招", "buffs": [1404300013]}]}], "needs": [{"none": [{"tag": "角色.R2T1JiyanMd10011.技能标识.特殊用无限大招", "buffs": [1404300013]}]}], "ends": [{"any": [{"tag": "角色.R2T1JiyanMd10011.技能标识.教学用大招解除", "buffs": [1404910015]}, {"tag": "角色.R2T1JiyanMd10011.技能标识.特殊用无限大招", "buffs": [1404300013]}]}], "runsOut": [1404305001], "gains": [["forte1", -0.01, "of", "SpecialEnergy1Max", {"value": "base"}]], "on": "tick"},
   "1404300002": {"gains": [["forte2", -30]]},
-  "1404300003": {"converts": [{"to": ["DmgBonus", "Liberation"], "from": ["Forte2"], "per": 2, "fixed": true}], "seconds": 2.5},
+  "1404300003": {"converts": [{"to": ["DmgBonus", "Liberation"], "from": ["Forte2"], "per": 2, "fixed": true}], "seconds": 2.5, "unnamed": true},
   "1404300011": {"gains": [["forte1", 10000]]},
   "1404300012": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1JiyanMd10011.技能标识.教学用大招解除", "buffs": [1404910015]}]}], "needs": [{"all": [{"tag": "角色.R2T1JiyanMd10011.技能标识.特殊用无限大招", "buffs": [1404300013]}]}], "ends": [{"all": [{"tag": "角色.R2T1JiyanMd10011.技能标识.教学用大招解除", "buffs": [1404910015]}]}, {"none": [{"tag": "角色.R2T1JiyanMd10011.技能标识.特殊用无限大招", "buffs": [1404300013]}]}], "runsOut": [1404305001]},
   "1404300013": {"stats": []},

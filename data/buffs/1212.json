@@ -103,7 +103,7 @@
   "1212900703": {"stats": [], "seconds": 5, "shield": true},
   "1212900704": {"converts": [{"to": ["FlatAtk"], "from": ["BaseHp"], "per": 0.042, "most": 2100}]},
   "1212900705": {"converts": [{"to": ["BonusDef"], "from": ["BaseHp"], "per": -0.002}], "seconds": 15, "unnamed": true},
-  "1212900706": {"stats": [], "on": "cast", "gives": [1212900700, 1212900707, 1212900708, 1212900808, 1212900714], "when": [["skill", 12120801]]},
+  "1212900706": {"stats": [], "on": "cast", "gives": [1212900700, 1212900707, 1212900708, 1212900808, 1212900714], "when": [["skill", 12120801]], "server": "open"},
   "1212900707": {"converts": [{"to": ["FlatAtk"], "from": ["BaseHp"], "step": 1000, "per": 14, "most": 700}], "seconds": 15, "works": [{"all": [{"tag": "角色.R2T1JingranMd10011.共鸣链.共鸣3", "node": "S3", "buffs": [1212900301]}]}], "needs": [{"all": [{"tag": "角色.R2T1JingranMd10011.共鸣链.共鸣3", "node": "S3", "buffs": [1212900301]}]}]},
   "1212900708": {"stats": [], "seconds": 15, "stacks": 3, "starts": 3, "on": "cast", "gives": [1212900709, 1212900711], "when": [["skill", 12120601, 12120701]]},
   "1212900709": {"gains": [["forte1", 200]]},

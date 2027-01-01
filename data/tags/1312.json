@@ -46,7 +46,7 @@
   "1660849406": {"name": "角色.R2T1SuomingMd10011.Buff.dd0bc2ac", "buffs": [1312010033, 1312010093]},
   "1661457745": {"name": "角色.R2T1SuomingMd10011.动作状态.触发电钻蓄力", "plays": {"1312030 AM_Skill_01_SP": [[0, 152]]}},
   "1733479717": {"name": "角色.Common.技能通用标识.大招", "skills": [1312050]},
-  "1738514775": {"name": "角色.R2T1SuomingMd10011.能量状态.07acf968", "buffs": [1312001001], "acts": [{"ability": "GA_Suoming_Skill_01_SP", "skills": [1312030], "gives": 1312001006, "when": [["tag", -2122255074]]}], "born": [1312900010]},
+  "1738514775": {"name": "角色.R2T1SuomingMd10011.能量状态.07acf968", "buffs": [1312001001], "born": [1312900010]},
   "1748929007": {"name": "角色.Common.技能通用标识.闪避禁止", "buffs": [1101004005], "acts": [{"skills": [100003], "montage": "AM_Jump_Second_F", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}, {"skills": [100004], "montage": "AM_Jump_Second_B", "common": true, "gives": 1101004005, "when": [["not", "tag", 226628142]]}, {"skills": [100005], "castBy": [{"on": "perfect dodge"}], "montage": "", "common": true, "takes": 1101004005, "when": [["tag", 40422668]]}], "rows": {"1101004005": {"team": true, "triggerChance": 1, "needs": [{"none": [{"tag": "怪物.AI角色"}]}, {"none": [{"tag": "怪物.AI角色"}], "of": "giver"}], "ends": [{"all": [{"tag": "行为状态.位置状态.地面"}, "onField"]}]}}},
   "2014048239": {"name": "功能.功能制作.QTE.激活QTE.不消耗能量", "buffs": [1312003001], "added": {"1312050 AM_Burst01": [[0, 300]]}},
   "2052332941": {"name": "角色.R2T1SuomingMd10011.能量状态.ac7793a2", "buffs": [1312006011], "added": {"1312071": [[0, 480]]}},

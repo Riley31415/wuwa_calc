@@ -28,7 +28,8 @@ One line a play of the export:
 - `picks` is what leads to such a one: each way its skill's ability plays it, as `on`, `after` and `when` of `hands` below, and `at` the frame from the press that comes
   on, `midair` instead where it was pressed in the air and that differs. A way without `on` comes as the skill begins. `on` names the montage of an event that is not its own (`["end", "AM_.."]`), and
   `when` has `["at", event, ..]` for what held as an earlier event came, `["not", "at", event, ..]` for what did not, and `["down", "Basic", ">=", 0.1]` for how long a button is down.
-  `["unread", why]` is a condition that is not read, or why no way is known: a skill that a behaviour of its row picks for has no code that plays it.
+  `["unread", why]` is a condition that is not read, or why no way is known. `["never", why]`, without `at`: its skill's ability was read whole and never plays it, or the skill plays its
+  first montage alone.
   One without `starts` has its frames from its own start, which is then `at`. One that always hands on has `then`, and a play of the chain that it hands on to has
   `picks` for that way alone
 - `when` is what a play is played in, for one that a state picks: a list in the words `inputs/` has (`["tag", id]`, `["count", id, "==", n]`,
@@ -108,7 +109,7 @@ has is not ended.
 | `by` | the way there, in order: a buff's id, `["passive", id]`, `["bullet", id]`, `["tag", id]` one of the play's own tags, `"ability"` its code, `"answers"` the row's own `spends`. The last is what ends it |
 | `when` | what the way asks, in the words of a passive's `when`, and what is not known from the play: also the giver's tags that a row on the way needs. Without it, always |
 | `to` | `target`: the row is on the enemy |
-| `server` | a passive on the way is run by the server alone, and what gives it, as in `passives/` ([gear.md](gear.md)) |
+| `server` | a passive on the way is run by the server alone, and what gives it, as in `passives/`; or a buff on the way is one that nothing shows given, `open` ([gear.md](gear.md)) |
 
 Of a row that goes whole, the first time is the one written: a way that asks nothing stands for all others to it. One that loses `stacks`, and what waits for none to be left, is there for each
 moment and each way, as every one takes as many again. What ends a row by its time, or by a resonator's coming and going, is the row's own (`seconds`, `onField`, `ends` in
@@ -137,6 +138,8 @@ counts it once, and gives only those that a kit builds on.
 | `when` | what is asked there, as elsewhere. Of a step: the tags its bullet comes out with, or those a damage row goes on to another by |
 | `through` | the bullets and damage rows between that and the hit, first to last, each with how it leads on |
 | `unread` | in place of all: why nothing read sets it off |
+
+A bullet or damage row that the game still has and that nothing can set off has no play: how that shows is in the data export's `docs/calc/actions.md` # what sets off a hit without a press.
 
 A step of `through` is a `bullet` that fires the next (`after` seconds, `times`, `every`, as in `fires` of `bullets/`) or deals the hit, or a `damage` row that only goes on to another by what its
 attacker has. Where a bullet does not fire by the clock the step says what does: `atEnd` its time is over, `onHit` and `onObstacle` what it touches, `atLastHit` its hits are used up, `whileIn` a unit

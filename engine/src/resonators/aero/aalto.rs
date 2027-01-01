@@ -50,7 +50,7 @@ static HAZEY_BA3: Action = Action {
 };
 static HAZEY_BA4: Action = Action {
     name: named("Basic - Half Truths").stage(4).note("S3 Hazey Transition"),
-    plays: &[play(M1403, "damage 1403004012").apart()],
+    plays: &[play(M1403, "damage 1403004022").apart()],
     ..HAZEY_TRANSITION
 };
 static HAZEY_BA5: Action = Action {

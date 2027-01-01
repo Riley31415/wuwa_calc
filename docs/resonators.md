@@ -91,7 +91,7 @@ ranks those that have not.
   bar, `count(<tag>): Need::Least(Forte2, 1.0)`, where one of the tag is so much of it
 - `forte2: Forte1`: the bar the data calls Forte 2 is what the kit keeps in Forte 1
 - a state nothing here can bring about is a join as well: `aiming: never`, or `tag(..): never` for a Sequence whose hits the kit writes
-- the form she is in (`morph`) is the tag that puts her there (`CharacterMorphComponent.morphTagTypeMap`), so the effect with the `rows` of
+- the form she is in is asked as the tag that puts her there (`CharacterMorphComponent.morphTagTypeMap`), so the effect with the `rows` of
   its giver is found as for any tag
 - how high she must be, `above(1000): never`, holds only while no rotation takes her there: `python tools/heights.py` walks the best
   builds and says which stated height a rotation breaks, or comes near. run it after a change of a rotation that climbs

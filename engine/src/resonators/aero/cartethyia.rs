@@ -16,7 +16,7 @@ presses!(
     tag(328684835): MANIFEST,
     tag(-1450640201): S2,
     tag(48831218): S3,
-    morph(0): always,
+    tag(-1867735064): never,
     above(1500): never,
     skill(1409053): never,
     skill(1409054): never,

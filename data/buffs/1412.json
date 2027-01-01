@@ -7,7 +7,7 @@
   "1412000003": {"clears": [{"tag": "角色.R2T1XigelikaMd10011.状态标识.符文能量Max", "buffs": [1412000011]}, {"tag": "角色.R2T1XigelikaMd10011.状态标识.强化重击可使用", "buffs": [1412666001]}], "gains": [["forte1", -100]]},
   "1412000004": {"stats": []},
   "1412000005": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [1412000004, 1412666001, 1412000024], "whileThere": true, "when": [["forte1", "of its most", ">", 0.4999]]},
-  "1412000006": {"gains": [["forte2", 25]]},
+  "1412000006": {"gains": [["forte2", 25]], "unnamed": true},
   "1412000007": {"gains": [["forte2", 50]]},
   "1412000008": {"clears": [{"tag": "角色.R2T1XigelikaMd10011.状态标识.信心值Max", "buffs": [1412000009]}], "gains": [["forte2", -100]]},
   "1412000009": {"stats": []},

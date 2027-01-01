@@ -49,7 +49,7 @@
   "1407100010": {"stats": [], "period": 0.5, "ticksAtOnce": true, "to": "giver's allies", "within": 5000, "gives": [1407100014], "on": "tick"},
   "1407100011": {"takes": [[1407100010, 1]]},
   "1407100012": {"stats": [], "period": 0.5, "ticksAtOnce": true, "works": [{"none": [{"tag": "功能.逻辑状态标识.伴生物相关.夏空幻影强化标识", "buffs": [1407000012, 1407100020, 1407300604, 1407300605, 1407300606, 1407300607, 1407800050, 1407800052, 14076660106, 14076660107]}]}], "to": "giver's allies", "within": 5000, "gives": [1407100016, 1407100021], "on": "tick"},
-  "1407100013": {"stats": [], "unnamed": true},
+  "1407100013": {"stats": []},
   "1407100014": {"stats": [["DmgBonus", 24, "Aero"]], "seconds": 0.5, "team": true, "needs": [{"none": [{"tag": "角色.R2T1XiakongMd10011.逻辑.2a0cc05b", "buffs": [1407000017, 1407100013]}, {"tag": "怪物.common.怪物类型.召唤物.角色召唤物"}]}]},
   "1407100015": {"stats": [], "seconds": 35, "period": 0.5, "ticksAtOnce": true, "to": ["giver", "giver's allies"], "within": 5000, "gives": [1407100014], "on": "tick"},
   "1407100016": {"stats": [["DmgBonus", 12, "Aero"]], "seconds": 0.5, "team": true, "needs": [{"all": [{"tag": "功能.逻辑状态标识.伴生物相关.夏空幻影距离标签2", "buffs": [1407100009]}]}, {"none": [{"tag": "角色.R2T1XiakongMd10011.逻辑.2a0cc05b", "buffs": [1407000017, 1407100013]}, {"tag": "功能.逻辑状态标识.伴生物相关.f79517a6", "buffs": [1407000019, 1407000091, 1407100029]}]}], "ends": [{"none": [{"tag": "功能.逻辑状态标识.伴生物相关.夏空幻影距离标签2", "buffs": [1407100009]}]}]},
