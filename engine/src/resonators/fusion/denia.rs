@@ -255,7 +255,8 @@ static MODE_STRAIN: Effect = Effect {
     at_start: &[Change { gives: &[own(&DENIA_STRAIN_PAYOUT), team(&OFFTUNE_SURGE), enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     ..PIECE
 };
-static DENIA_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1211704010)]), ..STRAIN_PAYOUT };
+static DENIA_STRAIN_PAYOUT: Effect =
+    Effect { rows: rows(&[buff(1211704010)]), converts: &[B1211.strain(1211704010)], ..BUFF };
 static OFFTUNE_SURGE: Effect = Effect {
     name: "Resonance Mode - Tune Strain",
     rows: rows(&[passive(1211701105), buff(1211701106), passive(1211701115), buff(1211701116)]),
@@ -462,7 +463,11 @@ static S6: Effect = Effect {
     rows: rows(&[buff(1211702602), buff(1211702622), buff(1211702603), buff(1211702604)]),
     at_start: &[Change { gives: &[team(&S6_STRAIN)], ..CHANGE }],
     pays: &[
-        Pay { when: Trigger::Action(&[&EROSION_BURST]), stats: &[(MulMv, 200.0, ANY)], ..PAY },
+        Pay {
+            when: Trigger::Action(&[&EROSION_BURST]),
+            stats: &[(MulMv, B1211.status_now(1211702602, 1) - 100.0, ANY)],
+            ..PAY
+        },
         Pay {
             when: Trigger::Any(&[Trigger::Held(&ENTROPY_BREAKDOWN), Trigger::Held(&ENTROPY_STAGECRAFT)]),
             stats: &[B1211.line(1211702604), B1211.line(1211702603)],

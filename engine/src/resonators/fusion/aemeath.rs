@@ -333,14 +333,21 @@ static UNBOUND: Effect = Effect {
     lost_with_it: &[&INSTANT_RESPONSE],
     ..BUFF
 };
+const BURST_AT_RESONANCE: f64 = B1210.status_now(1210072023, 1) - B1210.status_now(1210072022, 1);
+const BURST_AT_RESONANCE_IN_S2: f64 = B1210.status_now(1210072025, 1) - B1210.status_now(1210072024, 1);
 static STARDUST_RESONANCE: Effect = Effect {
     name: "Aemeath: Stardust Resonance",
     rows: rows(&[buff(1210074001), buff(1210074003)]),
     max_stacks: 2,
     duration: B1210.lasts(1210074001),
     pays: &[
-        Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, 200.0, ANY)], ..PAY },
-        Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 200.0, ANY)], by: Some(&S2), ..PAY },
+        Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, BURST_AT_RESONANCE, ANY)], ..PAY },
+        Pay {
+            when: DUET_BURST_IN_S2,
+            stats: &[(MulMv, BURST_AT_RESONANCE_IN_S2 - BURST_AT_RESONANCE, ANY)],
+            by: Some(&S2),
+            ..PAY
+        },
     ],
     at_end: &[Change {
         when: Trigger::Action(&[&OVERTURE, &ENCORE]),
@@ -553,14 +560,21 @@ static BURST_CHECK: Effect = Effect {
     }),
     ..BUFF
 };
+const BURST_BY_TRAIL: f64 = B1210.status_now(1210072022, 2) - B1210.status_now(1210072022, 1);
+const BURST_BY_TRAIL_IN_S2: f64 = B1210.status_now(1210072024, 2) - B1210.status_now(1210072024, 1);
 static FUSION_TRAIL: Effect = Effect {
     name: "Aemeath: Fusion Trail",
     rows: rows(&[buff(1210072002), buff(1210072022), buff(1210072023), buff(1210072024), buff(1210072025)]),
     max_stacks: 30,
     duration: B1210.lasts(1210072002),
     pays: &[
-        Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, 10.0, ANY)], per_stack: true, ..PAY },
-        Pay { when: DUET_BURST_IN_S2, stats: &[(MulMv, 5.0, ANY)], per_stack: true, by: Some(&S2) },
+        Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, BURST_BY_TRAIL, ANY)], per_stack: true, ..PAY },
+        Pay {
+            when: DUET_BURST_IN_S2,
+            stats: &[(MulMv, BURST_BY_TRAIL_IN_S2 - BURST_BY_TRAIL, ANY)],
+            per_stack: true,
+            by: Some(&S2),
+        },
     ],
     on_after_hit: Some(|f| {
         if f.runs(&DUET_BURST) && f.stacks_of(&STARDUST_RESONANCE) != 2 {

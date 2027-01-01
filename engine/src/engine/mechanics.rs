@@ -554,17 +554,15 @@ pub fn lay_shifting(f: &mut Fight, shifting: E) {
 pub fn broke_into(f: &Fight, interfered: E) -> bool {
     f.runs(&TUNE_BREAK) && f.applied(interfered) > 0
 }
-// Everybody's payout while the enemy is in Tune Strain - Interfered.
+// The payout of who has one while the enemy is in Tune Strain - Interfered.
 pub const STRAIN_CONVERT: Convert = Convert {
     when: Trigger::Not(&Trigger::Type(&[BREAK_TYPE])),
     from: Stat::TBB,
-    per: 0.12,
     to: (Stat::AmpStrain, ANY),
     each: Some(&STRAIN_INTERFERED),
     late: true,
     ..CONVERT
 };
-pub const STRAIN_PAYOUT: Effect = Effect { converts: &[STRAIN_CONVERT], ..BUFF };
 pub static CONCORD_RESPONDER: Effect = BUFF;
 // Asked on every hit: the first to land in a marker's second spends a stack, and everybody responds to it.
 pub fn concord_response(f: &mut Fight, response: &'static Action) {

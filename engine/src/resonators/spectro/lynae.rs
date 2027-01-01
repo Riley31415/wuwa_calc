@@ -134,7 +134,8 @@ static MODE_RUPTURE: Effect = Effect {
     }),
     ..PIECE
 };
-static LYNAE_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1509002501)]), ..STRAIN_PAYOUT };
+static LYNAE_STRAIN_PAYOUT: Effect =
+    Effect { rows: rows(&[buff(1509002501)]), converts: &[B1509.strain(1509002501)], ..BUFF };
 static MODE_STRAIN: Effect = Effect {
     name: "Resonance Mode - Tune Strain",
     rows: rows(&[buff(1001009002)]),

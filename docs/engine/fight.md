@@ -510,8 +510,8 @@ value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, o
 - a kit lays a Shifting with `lay_shifting`, in place of any other. the break's last hit turns it into its Interfered,
   in place of any other: Rupture and Hack for 8s, Strain for 30s, Concord for 30s with 5 stacks (`shift`). one the
   break's own hits lay waits for the next break
-- `STRAIN_CONVERT` is what effects pay into while Tune Strain - Interfered stands: `AmpStrain`, 0.12% for each 1% of
-  Tune Break Boost and each stack
+- `STRAIN_CONVERT` is what effects pay into while Tune Strain - Interfered stands: `AmpStrain` for each 1% of Tune Break
+  Boost and each stack, at the rate of the kit's own row (`.strain(id)`)
 - `concord_response`, asked on every hit, spends a stack of Concord at most once a second and queues the response
 - `UNISON` is spent by its holder's Outro and paid out on the next Intro (`UNISON_INTRO`, `respond_to_unison`)
 - `grant_boon` and `take_boon` move `UNISON_BOON` for everybody who has `BOON_REACTOR`

@@ -275,7 +275,8 @@ static S4: Effect = pieces::S4;
 static S6: Effect =
     Effect { name: "Mornye S6: To the Far Shores of the Stars", when: PROTOCOL, ..B1209.buff(1209700066).worn() };
 
-static MORNYE_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1209800003)]), ..STRAIN_PAYOUT };
+static MORNYE_STRAIN_PAYOUT: Effect =
+    Effect { rows: rows(&[buff(1209800003)]), converts: &[B1209.strain(1209800003)], ..BUFF };
 pub static MORNYE_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Mornye",

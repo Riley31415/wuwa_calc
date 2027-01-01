@@ -126,7 +126,7 @@ fn weapon_type(v: &Value) -> WeaponType {
 }
 
 fn stats(v: &Value, rank: usize) -> Vec<StatLine> {
-    let tagged = |line: &Value| line.get(2).map_or(ANY, |t| tag(text(t)));
+    let tagged = |line: &Value| line.get(2).and_then(Value::as_str).map_or(ANY, tag);
     rows(v).map(|line| (stat(text(&line[0])), number(&line[1], rank), tagged(line))).collect()
 }
 fn piece(v: &Value, name: String, rank: usize) -> Effect {

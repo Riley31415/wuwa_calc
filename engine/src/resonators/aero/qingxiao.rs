@@ -375,11 +375,12 @@ static S6: Effect = Effect {
         &BILLOWS_BENEATH_HEAVEN,
         &JUQUE_PERDITION,
     ]),
-    converts: &[Convert { per: 0.2 * STRAIN_CONVERT.per, ..STRAIN_CONVERT }],
+    converts: &[B1413.strain(1413701602)],
     ..PIECE
 };
 
-static QINGXIAO_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1413700101)]), ..STRAIN_PAYOUT };
+static QINGXIAO_STRAIN_PAYOUT: Effect =
+    Effect { rows: rows(&[buff(1413700101)]), converts: &[B1413.strain(1413700101)], ..BUFF };
 pub static QINGXIAO_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Qingxiao",

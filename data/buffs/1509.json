@@ -60,7 +60,7 @@
   "1509002307": {"stats": [], "seconds": 2},
   "1509002401": {"stats": [["DmgBonus", 25, "Spectro"]], "seconds": 9, "needs": [{"all": [{"tag": "角色.LinnaiMd10011.固有技能2标记", "buffs": [1509001002]}]}]},
   "1509002402": {"stats": [], "on": "cast", "gives": [1509002401], "when": [["skill", 1509044]]},
-  "1509002501": {"unread": "effect 105:server-only", "effect": "105:server-only", "given": ["1001", "1#1200", "3170", "3"]},
+  "1509002501": {"strain": {"rates": [[1, 1200]], "status": 3170}},
   "1509002601": {"gains": [["forte2", 12]]},
   "1509002602": {"gains": [["forte2", 21]]},
   "1509002603": {"gains": [["forte2", 17]]},

@@ -39,7 +39,6 @@ multipliers the kit writes itself though they aren't fixed damage:
 
 | kit | hit | why |
 |---|---|---|
-| Hiyuki | Fine Snow, 10200 | a parameter of buff 1108501133, which the server runs: no damage row |
 | Lucy | Multi-threading (SQL) | written over a play's hits |
 | Lucy, Rebecca | Nightmare: Adam Smasher as they cast it | rows 28004101 and 28004102 are in no skill's list, so the import would give their level 1 |
 | Phrolova | how long Hecate's moves last off the field (`sent_off_field`), and her entrance | `GA_Fuluoluo_Burst` sends the next on the first tick that none of an attack's tags is left, whatever the priority: 大招普攻中 and 74cf031f for a basic (the second holds the second basic long past its hits), 大招技能中 for an enhanced one, each with the hits' own hitlag and a tick more. `look.py phrolova frames` on her moves has the tags. the entrance is 1608941 (`AM_Show`), cast as the Waltz blends out: nothing comes before 大招归位 goes. what was seen in the running game and what was not: # open |
@@ -116,7 +115,7 @@ taken as given about the fight or the player:
 | Aemeath | the Mech dodges (`Body.FemaleZ2`) end at 13 back and 12 forward, right out of a skill (12102801, 12102802). Outside one (12102815, 12102816) they run to 17 and 16: no rotation uses one |
 | Brant | S2's blast answers a hit of the game's skill genre 2, taken as every teammate's `Cast::Skill`: not checked teammate by teammate |
 | Ciaccona | Solo Concert's bonus (1407100014) is counted from the first tick of the aura on her Vision (1407100010), 2 frames after `AM_Attack04_*` puts it on, and stays: the game's goes 0.5s after the last tick. which of the three montages plays goes by the instrument she took up last (1407100101 to 1407100103). the microphone's was seen in the running game, the drum's and the strings' frames (78 and 69) are by the data alone |
-| Luuk | S6's 2 extra Interfered stacks are counted in his own Tune Strain payout alone: 1510010132 (effect 109) is a further effect of 1510010131, and the text has only his damage count them. the server runs it |
+| Luuk | S6's 2 extra Interfered stacks (1510010132) are counted in his own Tune Strain payout alone, as the text has only his damage count them |
 | Danjin | Chaoscleave's 20 Energy (row 1602310201, on the cast of 1602101) is left out: nothing in the client gives her that row, and her text has no such Energy |
 | Carlotta | Final Bow's 80% is from the text: 11070620020 and 11070610010 carry the state, but no buff row holds the 80%. her buff rows were searched, the damage formula was not |
 | Hiyuki | the Iai Stance is kept at 100 Frostheart or more: in the game it also ends when a stance dodge or an Iai runs out with nothing following. it only decides which press is valid |
@@ -134,7 +133,7 @@ taken as given about the fight or the player:
 | Suoming | Seal Master's 5 Concerto is paid at the cast, where the text says on hit. the text's "every 25s" (Inherent, S3) has no cooldown on their passives, and the kit has none |
 | Hsin | a Heartlock bullet (1311200105) lives 2.8s: the kit has no such time |
 | Lupa | Burning Matchpoint's +500% Wolflame: 12070000110 to 12070000112 give 25, 50 and 75 where 12070000100 to 12070000102 give 5, 10 and 25, so the third is x3, not x6. what gives either set was not found, and the kit keeps the text's |
-| Denia | S6's Fusion Burst from the Erosion Field runs on the server (effect 121 of 1211702602): the client holds its limits alone. the kit has it once until Final Act: Breakdown Form hits again, as the rows (1211702612, 1211702622) and the text both say; the reset's own 2s cooldown is not modelled |
+| Denia | S6's Fusion Burst from the Erosion Field (1211702602): the kit has it once until Final Act: Breakdown Form hits again, as the rows (1211702612, 1211702622) and the text both say; the reset's own 2s cooldown is not modelled |
 | Denia | Final Act changes her form at its cast, where `AM_Burst02` does at 142: nothing is pressed in between |
 | Qiuyuan | S5's DEF ignore is in two rows of the same size, 1411000005 (the node's own) and 1411930019 (hers from the start by rule, asleep without S5): no file read gives the second. the kit has the first alone, which is what the text says |
 | Qiuyuan | Inksplash of Mind running out by itself empties Swordster's Soliloquy (1411800002) and sets off S6's blast (passive 1411000002): the kit does neither, and every rotation spends it with To Sacrifice |
@@ -161,6 +160,7 @@ taken as given about the fight or the player:
 | Mornye | the game empties her bar however Wide Field goes (its tag going sets off skill 1209202, which gives 12090000203): the kit does on a swap out, not when its 30s run out or as Reactor Husk lands. no rotation reaches the first, and after the second she swaps out |
 | Mortefi | S2's Energy is also refused while he holds a tag whose source isn't found |
 | Roccia | Super Attractive Magic Box's 100 points of Havoc DMG are the text's: no damage row or buff of hers has them |
+| Brant (440%), Galbrena (0.875%), Iuno (32%, 1600%), Sigrika (2%), Phoebe (528.41%, 91%, 249%) | these amounts of their texts are in no row as they stand: not settled. each may be worked out from several rows |
 | Verina | her grounded Heavies (1503608, 1503609) leave out the dash that begins them when it hits (1503607, 1503105): the frame it lands on at 250 cm isn't read. no rotation plays them |
 | Lupa I1, Denia I1, Jingran I1, Iuno I1 and I2, Verina I2, Shorekeeper I1 | which rows are theirs is not in the client: no table names them, no tag says it, and their texts state no amount a row pays (a shield, a revive, a count, a bar set). what the kits have of them is by hand |
 | Aemeath I2, Danjin I1, Lucielle I2 | a row fits their text, and another part's as well: 1210075017 and 1210075117 (S3), 1602201011 (S2 and the Skill), 1513702002 (the Forte). not settled |
@@ -339,7 +339,8 @@ read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 | Collapsar Blade, Nebulous Cannon | their pairing isn't modelled, since it needs a second equipped echo: each looks for the other's tag (buffs 200116, 200117001-7), for the alternating casts, Collapsar's Spectro and Dyad Origins (+10% a stack to 6, 8s). Nebulous Cannon has the pair's 2 charges all the same. Dyad Origins (200117005) names Collapsar's lone bullets, not the ones it fires when paired |
 | Empyrean Anthem | takes a Coordinated crit: full uptime is assumed, so every Coordinated hit gives it. what else asks for a crit in the game's rows (requirement 6) is taken as always met too |
 | Thousand-Puppet Pavilion, and any bullet an ability makes after its own `Delay` or `WaitDelay` | whether the game's bullets have had their tick of that frame by then isn't read: the two are native timers. it only matters to a shot without a delay, of which the live data has one such (280004300 to 280004302), taken on its parent's frame: else its hit on 46 comes on 47. a log of the two bullets' hits in the running game settles it: the same frame, or the one after (the data export's `docs/game/framecount.md`) |
-| Dreamless | its +50% for 5s after a Liberation is by hand: row 280011002. it is given by the trigger 280011001, which nothing in the client gives |
+| Dreamless | its +50% after a Liberation is the game's row, but that Havoc Rover is born with what gives it (280011001) is in the text alone |
+| Twin Nova: Collapsar Blade, Midnight Veil, Tidebreaking Courage | an amount of each one's text was not traced to its damage row |
 | the rest | an echo with `"buffs": true` in `data/gear/` that no kit wears is not written, nor are some weapons: using one takes writing its buffs (`docs/engine/data.md` # gear). the data export's `calc_export/calcdata/bin/calcdata.exe gear --show <name>` says what it does |
 
 ## weapons
@@ -347,6 +348,8 @@ read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 |---|---|
 | Old Fang | the Lawless Zone clause is left out: region-locked |
 | Ocean's Gift | not a gap: its text says one stack a second, but its row (110018010) has no cooldown, where its sister weapons' have 1s. the row's is kept |
+| Dauntless Evernight, Commando of Conviction | the text and the rows differ at the second and fourth refinement. the rows are kept |
+| Novaburst | the text and the rows differ at every refinement. the rows are kept |
 
 # vigor
 What the Account page's best lineup spends (`web/src/state/lineup.ts`), from Endstate Matrix, in live 4.0.8:

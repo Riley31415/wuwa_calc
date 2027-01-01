@@ -18,6 +18,10 @@ those of a cast at the top of a jump. No kit reads any of these yet (`left` of `
 Every trigger and condition is read and none is written. An echo that does more than deal damage has `"buffs": true`, so
 the calculator refuses it until its Rust is written; every sonata and weapon does more, so they have no mark.
 
+`{"by": "text"}` at the end of a stat line, or `"by": "text"` in an entry: no row of the client has it, only the English text says it. So are
+a weapon's always-on stats, which the server adds, and `born` of an echo: the `rows` it gives its wearer, `only` to these resonators. The data export keeps each with
+the words it rests on, and its check fails when those change or a row of the game comes to have it.
+
 ## Times
 
 The calculator reads each time from here by its row (`docs/engine/data.md` # gear).
@@ -32,7 +36,7 @@ among them: the keys of a resonator's row (# resonators) less what it pays. A ro
   is named and is not in the export. The calculator has such a time by hand (`docs/kits.md` # weapons). The rows given past a buff's most stacks
   (`OverflowEffects`) and by a passive's script (`Customize`) are followed, the script itself still `unread`
 - An echo's rows are also those that the skill calling it gives, where that skill calls this echo alone (Mech Abomination)
-- What a row pays is not there, only in `--show`: an entry's `buffs`
+- What a row pays is not there but for the rows of `born`, which are whole as a resonator's are; else it is only in `--show`: an entry's `buffs`
 
 ## The Matrix
 
@@ -88,7 +92,8 @@ some buffs) and `recharges`. They stand beside `stats`.
   and `ModifierCalculator.CalculateValue` for a snapshot. `most` is the row's own number: the client holds all of a row's
   stacks to it together and leaves it out for the rate policy (9), where the texts have it for each stack and for that
   policy too
-- An effect the client has no class for (`server-only`) is `unread`, as is a chance
+- An effect the client has no class for (`server-only`) is `unread` unless what it does is known: then it is `strain`, `strainMore` or
+  `statusNow` (# what a row does). A chance is `unread` too
 
 - No `seconds` is for good, no `stacks` is one, no `expiresBy` beside `seconds` and `stacks` is all of them at once
 - `period` is the time between its ticks, with `ticksAtOnce` where the first comes as it is applied instead of a period
@@ -178,10 +183,15 @@ from the row's effect (`ExtraEffectID` and its parameters), its execution fields
 | `to` | whom it is done to where not its holder: `target`, `giver`, `attacker`, `team`, `next` (who comes on), `incoming`, `outgoing`. `within` is how near, in cm |
 | `summon` | what a summon of its holder gets |
 | `runsOut`, `cutShort`, `overflows` | rows given as it runs out, is taken early, or is given past its most |
+| `strain` | its holder's hits do more: the stacks of `status` on who is hit x its holder's Tune Break Boost x the rate of these stacks (`rates`: `[stacks, rate]`) |
+| `strainMore` | `strain` counts so many stacks of a buff more, where there is one, past the most it can have (`adds`: `[buff, stacks]`) |
+| `statusNow` | a status on the target (0 Fusion Burst, 1 Electro Flare, 2 Glacio Bite) deals the damage of `row` at once, at the rate of these stacks (`rates`) x a fixed `rate` x the stacks of the buff `times`. `takes` 1: its stacks go with it |
 | `effect`, `given`, `low`, `high`, `calls`, `signals` | an effect or a call there is no word for, as the game has it |
 | `nothing` | it does nothing a fight of the calculator's has, and what that is |
 | `unnamed` | nothing gives it: no asset of a kit, table, class or other row has its number, and no birth can bring it. Left behind by an older design |
 | `runBy` | of a passive: those that do its deeds with their own (`SubSkillAction`) |
+
+The client has no code for what `strain`, `strainMore` and `statusNow` do: what they mean was settled from the rows and the texts that go with them. Their rates are in 1/10000.
 
 **How it is held**: `team` (all of them), `one` (the team as one), `passes` (whoever is on the field in turn), `summoner`; `starts` and
 `adds` its stacks at first and each time after; `spends` what it loses as it answers; `ends` what takes it off, in the shape of `works`; `refuses` the

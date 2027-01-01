@@ -308,7 +308,7 @@ fn buff(name: &str, v: &Value) -> String {
     let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
         "({}, Row {{ stats: {stats}, once: {is_once}, raises: {}, lasts: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
-         ticks_at_once: {}, cooldown: {}, extends: {}, sleeps: {} }})",
+         ticks_at_once: {}, cooldown: {}, extends: {}, sleeps: {}, strain: {}, strain_more: {}, status_now: {} }})",
         row_id(name),
         list(v["raises"].as_array().into_iter().flatten().map(line)),
         or_none(exact(&v["seconds"])),
@@ -320,6 +320,12 @@ fn buff(name: &str, v: &Value) -> String {
         cooldown(v),
         or_none(exact(&v["extends"])),
         sleeps(v),
+        number(v["strain"]["rates"].pointer("/0/1")),
+        number(v["strainMore"]["adds"].pointer("/0/1")),
+        list(v["statusNow"]["rates"].as_array().into_iter().flatten().map(|of| {
+            let share = of[1].as_f64().unwrap() * v["statusNow"]["rate"].as_f64().unwrap_or(10000.0) / 1e6;
+            format!("({}, {share:?})", of[0])
+        })),
     )
 }
 fn passive(id: &str, v: &Value) -> String {

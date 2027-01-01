@@ -125,7 +125,7 @@ const WHEN_ENDS: &str = "\u{1}";
 // Behind what the data has and a piece neither says nor tells: `tests/rows.rs` lets none pass.
 const DROPPED: &str = "is dropped without a word";
 // What only a row that somebody holds has.
-const STAYS: [&str; 17] = [
+const STAYS: [&str; 19] = [
     "stats",
     "seconds",
     "once",
@@ -142,6 +142,8 @@ const STAYS: [&str; 17] = [
     "ends",
     "recharges",
     "effect",
+    "strain",
+    "strainMore",
     "on",
 ];
 // What a row does as it answers, and what it is while it is held.

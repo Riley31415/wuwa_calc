@@ -212,7 +212,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `.buff()` does not carry the row's own `when`: a kit writes it by hand. it wants the triggers `build/pieces.rs` makes of it, whose presses are
   statics of the kit's, so it can only be made where the kit's names are known: in `pieces/<id>.rs`, not in `buffs.rs`
 - launch frames a kit writes by hand, where a bullet is shot by code the frame export does not follow: those it does are `launches`
-- the one gear time still by hand is Dreamless's, whose trigger nothing in the client gives
 - the cooldown and charge changes the export writes (`recharges`, and `cuts` off a running one) are read by no engine code yet
 - a buff's works-while requirement the engine cannot tie to anything it knows: sequence and inherent unlocks, modes,
   air, combat and near-death states, tags a skill holds ([engine/fight.md](engine/fight.md))

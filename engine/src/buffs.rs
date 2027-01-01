@@ -17,6 +17,11 @@ pub struct Row {
     cooldown: Time,
     extends: Time,
     sleeps: Sleeps,
+    // Of Tune Break Boost, for a stack of Interfered, and the stacks more that are paid.
+    strain: f64,
+    strain_more: f64,
+    // How much of a status it deals at once, in percent, by its own stacks.
+    status_now: &'static [(i32, f64)],
 }
 
 impl Row {
@@ -123,6 +128,30 @@ impl Table {
         let by = self.at(id).1.extends;
         assert!(by.is_some(), "a buff that extends none");
         by
+    }
+    pub const fn strain(self, id: u64) -> Convert {
+        let rate = self.at(id).1.strain;
+        assert!(rate > 0.0, "a buff that pays nothing for Tune Strain - Interfered");
+        Convert { per: rate / 10000.0, ..STRAIN_CONVERT }
+    }
+    // The same for the stacks another buff adds, whatever there are.
+    pub const fn strain_more(self, id: u64, more: u64) -> Convert {
+        let (strain, stacks) = (self.strain(id), self.at(more).1.strain_more);
+        assert!(stacks > 0.0, "a buff that adds no stacks");
+        const WHEN: Trigger = Trigger::All(&[Trigger::Enemy(&STRAIN_INTERFERED), STRAIN_CONVERT.when]);
+        Convert { when: WHEN, per: stacks * strain.per, each: None, ..strain }
+    }
+    // What of a status it deals at once at so many stacks of its own, in percent.
+    pub const fn status_now(self, id: u64, stacks: i32) -> f64 {
+        let rates = self.at(id).1.status_now;
+        let mut i = 0;
+        while i < rates.len() {
+            if rates[i].0 == stacks {
+                return rates[i].1;
+            }
+            i += 1;
+        }
+        panic!("a buff that sets off no status at so many stacks")
     }
     // The first of them, where all of them last alike.
     pub const fn alike(self, ids: &[u64]) -> Effect {

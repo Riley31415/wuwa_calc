@@ -164,6 +164,8 @@ const SPENDS_HEART: Bullet = Bullet {
     at_hit: &[Change { takes: &[team(&HEART_OF_THUNDER)], ..CHANGE }],
     ..BULLET
 };
+const HEART_MV: f64 = B1311.status_now(1311400107, 1);
+const HEART_MV_IN_S1: f64 = B1311.status_now(1311400128, 1);
 fn heart_mv(f: &Fight, each: f64) -> f64 {
     each * f.team_stacks(&HEART_OF_THUNDER) as f64 - 100.0
 }
@@ -171,7 +173,7 @@ static ILLUMINING_THUNDER: Action = Action {
     name: named("Skill - Illumining Form: Heart of Thunder"),
     effect: Effect {
         apply: Some(|f, row| {
-            let each = if f.is_held(&S1) && f.is_held(&MODE_FLARE) { 42.0 } else { 35.0 };
+            let each = if f.is_held(&S1) && f.is_held(&MODE_FLARE) { HEART_MV_IN_S1 } else { HEART_MV };
             row.add(MulMv, heart_mv(f, each), ANY);
         }),
         ..BUFF
@@ -181,7 +183,7 @@ static ILLUMINING_THUNDER: Action = Action {
 };
 static ANSWERING_THUNDER: Action = Action {
     name: named("Skill - Answering Form: Heart of Thunder"),
-    effect: Effect { apply: Some(|f, row| row.add(MulMv, heart_mv(f, 35.0), ANY)), ..BUFF },
+    effect: Effect { apply: Some(|f, row| row.add(MulMv, heart_mv(f, HEART_MV), ANY)), ..BUFF },
     bullets: &[BULLET, Bullet { at: At::Frame(11), ..SPENDS_HEART }],
     ..FLARE_HIT
 };
@@ -321,7 +323,7 @@ static PILLARS_ACROSS_HEAVEN: Action = Action {
 };
 static PILLARS_FLARE: Action = Action {
     name: named("Liberation - Pillars Across Heaven: Electro Flare"),
-    effect: Effect { stats: &[(MulMv, 1400.0, ANY)], ..BUFF },
+    effect: Effect { stats: &[(MulMv, B1311.status_now(1311600315, 1) - 100.0, ANY)], ..BUFF },
     ..FLARE_HIT
 };
 static SOARING_PILLAR: Action = Action {

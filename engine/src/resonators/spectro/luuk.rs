@@ -227,12 +227,7 @@ static S6: Effect = Effect {
             f.apply(&DAWN_UNFURLING, 1);
         }
     }),
-    converts: &[Convert {
-        when: Trigger::All(&[Trigger::Enemy(&STRAIN_INTERFERED), STRAIN_CONVERT.when]),
-        per: 2.0 * STRAIN_CONVERT.per,
-        each: None,
-        ..STRAIN_CONVERT
-    }],
+    converts: &[B1510.strain_more(1510010131, 1510010132)],
     pays: &[
         Pay {
             when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 1),
@@ -261,7 +256,8 @@ static DAWN_UNFURLING: Effect = Effect {
     ..BUFF
 };
 
-static LUUK_STRAIN_PAYOUT: Effect = Effect { rows: rows(&[buff(1510010130)]), ..STRAIN_PAYOUT };
+static LUUK_STRAIN_PAYOUT: Effect =
+    Effect { rows: rows(&[buff(1510010130)]), converts: &[B1510.strain(1510010130)], ..BUFF };
 
 static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1510, "1510502 AM_Dodge")], ..AIR };
 pub static LUUK_RESONATOR: Resonator = Resonator {

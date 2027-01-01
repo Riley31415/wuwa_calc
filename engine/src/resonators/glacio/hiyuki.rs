@@ -206,13 +206,14 @@ static IAI_AIR_HOLD: Action = Action {
     ..on_input(&IAI_AIR_FLASH, Input::SkillHold)
 };
 
+const FINE_SNOW: f64 = B1108.status_now(1108501133, 1);
 static FINE_SNOW_BITE: Action = Action {
     name: named("Glacio Bite - Fine Snow"),
     element: GLACIO,
     kind: STATUS,
     subtype: GLACIO_CHAFE,
     scaling: Scaling::Dot,
-    bullets: &[Bullet { mv: Some(10200.0), ..BULLET }],
+    bullets: &[Bullet { mv: Some(100.0 * FINE_SNOW), ..BULLET }],
     field: true,
     ..ACTION
 };
@@ -284,7 +285,7 @@ static SNOW_RUST: Effect = Effect {
         },
         Pay {
             when: Trigger::All(&[Trigger::Held(&S3), Trigger::Action(&[&FINE_SNOW_BITE])]),
-            stats: &[(MulMv, 488.0, ANY)],
+            stats: &[(MulMv, 100.0 * (B1108.status_now(1108501511, 1) / FINE_SNOW - 1.0), ANY)],
             by: Some(&S3),
             ..PAY
         },
