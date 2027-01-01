@@ -496,18 +496,25 @@ impl Press {
         if self.input.held() { self.hold } else { 0 }
     }
     fn new(a: &'static Action) -> Press {
-        Press::of(a, a.plays.iter().map(|p| p.settled()).collect())
+        Press::of(a, Play::all_settled(a.plays, None))
     }
-    // The same where she touches the ground so many frames later than the data has it, with all that sets off.
-    pub fn touching(&'static self, by: i32) -> P {
+    // The same where she touches the ground on that frame and not on the data's, with all that sets off.
+    pub fn touching(&'static self, at: i32) -> P {
         static MADE: LazyLock<RwLock<HashMap<(usize, i32), P>>> = LazyLock::new(Default::default);
-        let key = (std::ptr::from_ref(self) as usize, by);
+        let key = (std::ptr::from_ref(self) as usize, at);
         if let Some(made) = MADE.read().unwrap().get(&key) {
             return made;
         }
         let a = self.action;
-        let make = || &*Box::leak(Box::new(Press::of(a, a.plays.iter().map(|p| p.settled().touching(by)).collect())));
+        let make = || &*Box::leak(Box::new(Press::of(a, Play::all_settled(a.plays, Some(at)))));
         MADE.write().unwrap().entry(key).or_insert_with(make)
+    }
+    pub fn goes_over(&self) -> bool {
+        self.action.plays.iter().any(Play::goes_over)
+    }
+    // The frame she touches the ground on, pressed there, where that is when she goes over to another play.
+    pub fn comes_down(&self) -> Option<i32> {
+        self.air.last().filter(|_| self.goes_over()).map(|&(_, to)| to.saturating_add(1))
     }
     fn of(a: &'static Action, all: Vec<Play>) -> Press {
         // What another body deals gives its hits alone.

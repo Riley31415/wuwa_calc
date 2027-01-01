@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{frames, pairs};
+use super::{frames, frames_in, pairs};
 
 // A bullet that deals nothing itself and is fired beside the presses, as a press: the hits it leads to by the clock, counted
 // from when it is made. Or one that a play destroys: those of all it fires by it, due or not.
@@ -125,11 +125,13 @@ fn starts(key: &str, steps: &[Value], bullets: &Value) -> Option<Vec<i64>> {
             starts.iter_mut().for_each(|at| *at += delay);
             continue;
         }
-        let (first, every) = (wait(&step["after"]) + 1, wait(&step["every"]));
+        // Each shot has its own time asked, so no fraction of a frame adds up.
+        let [after, every] = ["after", "every"].map(|of| step[of].as_f64().unwrap_or(0.0));
+        let due = |nth: i64| i64::from(frames_in(after + every * nth as f64)) + 1;
         let times = step["times"].as_i64().unwrap_or(1);
         // The shots are each held as long, or as the list says.
         let held = |nth: i64| step["hitlag"].get(nth as usize).unwrap_or(&step["hitlag"]).as_i64().unwrap_or(0);
-        starts = starts.iter().flat_map(|at| (0..times).map(move |nth| at + first + every * nth + held(nth))).collect();
+        starts = starts.iter().flat_map(|at| (0..times).map(move |nth| at + due(nth) + held(nth))).collect();
     }
     Some(starts)
 }

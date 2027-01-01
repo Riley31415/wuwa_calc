@@ -301,10 +301,6 @@ static RUNIC_SOLISKIN: Action =
     Action { name: named("Forte - Runic Soliskin"), plays: presses::BULLET_141220298.plays, ..RUNIC };
 const RUNICS: &[&Action] = &[&RUNIC_OUTBURST, &RUNIC_CHAIN_WHIP, &RUNIC_SOLISKIN];
 
-// The launchers age by her own time, which the press's hit slows to a hundredth. What they age in it is enough for the part of a
-// frame that Chain Whip's 0.467 s has over 28.
-const HITLAG: i32 = 7;
-const CHAIN_WHIP_HITLAG: i32 = 6;
 const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET };
 const fn schemata(of: Action) -> Action {
     Action {
@@ -329,7 +325,7 @@ static SCHEMATA_OUTBURST: Action = Action {
     bullets: &[
         SCHEMATA_HIT,
         Bullet {
-            at: At::Frame(F1412.after(1412202951, 141220294) + HITLAG),
+            at: At::Frame(F1412.after(1412202951, 141220294)),
             on_hit: Some(|f| spend_runes(f, &OUTBURST_READY, &RUNIC_OUTBURST)),
             ..MARK
         },
@@ -343,7 +339,7 @@ static SCHEMATA_SOLISKIN: Action = Action {
     bullets: &[
         SCHEMATA_HIT,
         Bullet {
-            at: At::Frame(F1412.after(1412202991, 141220298) + HITLAG),
+            at: At::Frame(F1412.after(1412202991, 141220298)),
             on_hit: Some(|f| spend_runes(f, &SOLISKIN_READY, &RUNIC_SOLISKIN)),
             ..MARK
         },
@@ -357,7 +353,7 @@ static SCHEMATA_CHAIN_WHIP: Action = Action {
     bullets: &[
         SCHEMATA_HIT,
         Bullet {
-            at: At::Frame(F1412.after(1412202971, 141220296) + CHAIN_WHIP_HITLAG),
+            at: At::Frame(F1412.after(1412202971, 141220296)),
             on_hit: Some(|f| spend_runes(f, &CHAIN_WHIP_READY, &RUNIC_CHAIN_WHIP)),
             ..MARK
         },

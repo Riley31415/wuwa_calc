@@ -143,6 +143,7 @@ before it lands leaves them in the air
   air and a called echo take the body's own (`Resonator::flight`). the speed carried in counts while gravity alone has
   them. what is in the air to the end of its skill falls from there
 - a play that brings them to a height of its own (`bound`) lands on the data's `lands`, whatever the height
+- a play that goes over to another on landing (`Play::on_landing`) is cut there by the other, whose own end and cancels count from the landing
 - a loop that waits for the ground (`touches`) ends when they get there: what its press lets out from then on comes as
   much sooner or later (`Press::touching`)
 - the next press and the cut are settled together (`next_standing()`): what is written next is looked up as they stand

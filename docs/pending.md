@@ -106,8 +106,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
     need on that in place of the join that says never. Electro Rover's 1310106, 1310111 and 1310112: over the height the montage for the air, under it the
     one for the ground, which ends sooner
   - when it comes, as no frame of the press says it:
-    - on landing (`ground` while it plays). it wants a play that begins as she lands: Carlotta's 1107052, Hiyuki's 1108107, Lupa's 1207601, Rebecca's 1308021 and
-      1308501, Lynae's 1509025, 1509026 and 1509045, Lucy's 1511316, Camellya's 1603005, and Electro Rover's landings out of 1310011, 1310111 and 1310112
+    - on landing (`ground` while it plays), what `Play::on_landing` has no part for. Electro Rover's landings out of 1310011, 1310111 and 1310112 ask how
+      high she was (`above`) and go by a chain of tag events, one of whose tags (-1384309247) no play gives. Chisa's 1508016 gives a state as she lands that
+      the play gives later, and the kit writes that press. Lucy's 1511316 wants a fall far longer than any press leaves her
     - on letting the button go, or pressing it again. it wants the frame from the rotation, as a hold's is: Galbrena's 1208008 and 1208028 (the releases
       are by hand), Chisa's 1508004
     - on a tag put on or taken off, or an event the ability waits for. it wants the giver of the tag and its frame, which `gives` and `ends` have for a play
@@ -217,8 +218,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- a kit has no way to take the frame of a launch with its hitlag: `F.after` leaves it out. until that is in, the mark on which Sigrika's heavy spends the Runes has
-  its hitlag by hand, Chain Whip's 6 with it ([kits.md](kits.md))
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand

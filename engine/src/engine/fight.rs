@@ -243,12 +243,12 @@ impl Member {
     }
     // The press as it goes from where she is, where touching the ground sets part of it off.
     pub(super) fn touching(&self, p: P) -> P {
-        let Some(touches) = p.flight.touches.filter(|_| self.position == Position::Midair) else { return p };
-        match self.moving(p, 0).lands - touches {
-            0 => p,
-            by if by > NEVER / 2 => p,
-            by => p.touching(by),
-        }
+        let Some(touches) = p.flight.touches else { return p };
+        let lands = match self.position {
+            Position::Midair => Some(self.moving(p, 0).lands).filter(|&at| at < NEVER || p.goes_over()),
+            _ => p.comes_down(),
+        };
+        lands.filter(|&at| at != touches).map_or(p, |at| p.touching(at))
     }
     // What the press would do with her from where she is.
     pub(super) fn moving(&self, p: P, cast_at: i32) -> Moving {

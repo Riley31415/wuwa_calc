@@ -86,8 +86,9 @@ pub struct Slice {
     by: i32,
     hits: usize,
     apart: bool,
+    landing: Option<(i32, i32)>,
 }
-pub const WHOLE: Slice = Slice { from: 0, to: i32::MAX, by: 0, hits: usize::MAX, apart: false };
+pub const WHOLE: Slice = Slice { from: 0, to: i32::MAX, by: 0, hits: usize::MAX, apart: false, landing: None };
 impl Play {
     // Starts so many frames after its press, without the skill's cast.
     pub const fn later(self, by: i32) -> Play {
@@ -96,6 +97,10 @@ impl Play {
     // Goes on from another so many frames after the press, with the gains of its own start there.
     pub const fn comes(self, at: i32) -> Play {
         Play { slice: Slice { by: at, ..self.slice }, ..self }
+    }
+    // She goes over to it as she touches the ground, where that is from one frame of the press to another, or stands on it at the first.
+    pub const fn on_landing(self, from: i32, to: i32) -> Play {
+        Play { on_cast: &[], slice: Slice { landing: Some((from, to)), ..self.slice }, ..self }
     }
     // A later part of a skill as a press of its own.
     pub const fn alone(self) -> Play {
@@ -124,7 +129,7 @@ impl Play {
         Play { slice: Slice { apart: true, ..self.slice }, ..self }
     }
     pub fn settled(self) -> Play {
-        let Slice { from, to, by, hits, apart } = self.slice;
+        let Slice { from, to, by, hits, apart, .. } = self.slice;
         let mut p = Play { slice: WHOLE, ..self };
         p.hits = &p.hits[..hits.min(p.hits.len())];
         if apart {
@@ -144,9 +149,40 @@ impl Play {
     pub fn begins(&self) -> i32 {
         if self.slice.to < i32::MAX { -self.slice.from } else { self.slice.by }
     }
-    // What touching the ground sets off, so much later.
-    pub fn touching(self, by: i32) -> Play {
-        if self.flight.touches.is_some() { self.moved(by) } else { self }
+    // What goes on from this one as she touches the ground on a frame of the press.
+    fn landed(self, next: Play, lands: i32) -> Option<Play> {
+        let (from, to) = next.slice.landing?;
+        let at = lands.max(from);
+        let p = Play { slice: WHOLE, ..next }.moved(at);
+        (at <= to).then_some(Play {
+            chain_frame: p.chain_frame.or(self.chain_frame),
+            clears_break: p.clears_break.or(self.clears_break),
+            lands: Some(lands),
+            flight: Flight { touches: Some(at), ..LEVEL },
+            ..p
+        })
+    }
+    fn lands_on(&self) -> Option<i32> {
+        let down = self.air.last().map(|&(_, to)| to).filter(|&to| to < self.end_skill);
+        self.lands.or(down.map(|to| to + 1))
+    }
+    // The plays of a press as they go where she touches the ground on a frame, or on the data's.
+    pub fn all_settled(plays: &[Play], lands: Option<i32>) -> Vec<Play> {
+        let mut out: Vec<Play> = Vec::new();
+        for play in plays {
+            if play.goes_over() {
+                let next = out.last().and_then(|before| before.landed(*play, lands.or(before.lands_on())?));
+                out.extend(next);
+                continue;
+            }
+            let p = play.settled();
+            let by = lands.zip(p.flight.touches).map_or(0, |(at, touches)| at - touches);
+            out.push(if by == 0 { p } else { p.moved(by) });
+        }
+        out
+    }
+    pub fn goes_over(&self) -> bool {
+        self.slice.landing.is_some()
     }
     pub fn is_apart(&self) -> bool {
         self.slice.apart

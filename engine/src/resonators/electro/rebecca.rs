@@ -57,14 +57,11 @@ static HUNTRESS_HA_OUT_OF_DODGE: Action = Action {
 
 static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action { shared_cooldown: Some(&SKILL_COOLDOWN), ..presses::ITS_BIG_BOOMIN_TIME };
-// The next press is let in before the loop it hands on to.
-const COME_N_GET_ME_LANDS: Play = play(M1308, "1308021 AM_Skill01_Start01");
 // What a Basic in the air comes to on the way down from drawing Huntress: Comin' in Hot!, not the Plunge.
 static DRAWS_HUNTRESS: Effect =
     Effect { rows: rows(&[tag(1369328943)]), duration: WHILE_IT_PLAYS, lost_at_cast: PLAYS_ANOTHER, ..BUFF };
 const DRAWS: &[Change] = &[Change { gives: &[own(&DRAWS_HUNTRESS)], ..CHANGE }];
 static COME_N_GET_ME: Action = Action {
-    plays: &[COME_N_GET_ME_LANDS],
     shared_cooldown: Some(&SKILL_COOLDOWN),
     effect: Effect { at_cast: DRAWS, ..BUFF },
     ..presses::COME_N_GET_ME
@@ -185,9 +182,7 @@ static HEY_COOLDOWN: Effect = Effect {
     name: "Rebecca: Hey, Leadhead, Come 'n' Get Me! (Hack cooldown)",
     ..hack_cooldown(rows(&[passive(1308700015)]))
 };
-const HEY_LANDS: Play = play(M1308, "1308501 AM_QTE_M_Start01");
 static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
-    plays: &[HEY_LANDS],
     effect: Effect { at_cast: DRAWS, on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..presses::HEY_LEADHEAD_COME_N_GET_ME
 };

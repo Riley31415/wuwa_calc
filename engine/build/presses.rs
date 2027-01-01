@@ -639,6 +639,45 @@ impl<'a> Maker<'a> {
             }
         }
     }
+    // What a chain goes over to as she touches the ground, where the ability picks that in every case but for a tag of the play she
+    // lands from: behind which of the chain, and from which of its frames to which the tag lets it.
+    fn landing(&self, chain: &[&str]) -> Option<(usize, &'a str, i64, i64)> {
+        let skill = chain.first()?.split(' ').next()?;
+        let all = self.skills.get(&skill.parse().ok()?)?;
+        (0..chain.len()).find_map(|nth| {
+            let from = self.play(chain[nth]);
+            let is_last = nth + 1 == chain.len();
+            all.iter().find_map(|&key| {
+                let to = self.play(key);
+                let goes_on = ["hits", "then", "starts"].iter().any(|of| !to[*of].is_null());
+                if goes_on || ![&Value::Null, &from["when"]].contains(&&to["when"]) || !self.gives_no_more(from, to) {
+                    return None;
+                }
+                let mut ways = to["picks"].as_array()?.iter();
+                let way = ways.find(|way| way["on"] == serde_json::json!([["plays", montage(chain[nth])]]))?;
+                let asked = way["when"].as_array().filter(|_| way["at"].is_null() && way["midair"].is_null())?;
+                let (mut first, mut last) = (0, from["endSkill"].as_i64()?);
+                for of in asked.iter().filter(|of| of[0] != "ground") {
+                    let plays = &self.of.tags[of[1].to_string()]["plays"];
+                    let held =
+                        plays[format!("{skill} {}", montage(chain[nth]))].as_array().filter(|_| of[0] == "tag")?;
+                    let held = held.last()?;
+                    first = first.max(held[0].as_i64()?);
+                    last = last.min(held[1].as_i64().filter(|&until| until >= 0).unwrap_or(last));
+                }
+                let lands = from["lands"].as_i64().filter(|_| !from["bound"].is_null());
+                let always = lands.is_some_and(|lands| first <= lands && lands <= last);
+                (asked.iter().any(|of| of[0] == "ground") && (is_last || always)).then_some((nth, key, first, last))
+            })
+        })
+    }
+    // Whether one play gives nothing that another doesn't as it begins.
+    fn gives_no_more(&self, than: &Value, play: &Value) -> bool {
+        let is_in = |field: &str, of: &Value| than["gives"][field].as_array().is_some_and(|all| all.contains(of));
+        pairs(&play["onCast"]).all(|(kind, n)| than["onCast"][kind] == *n)
+            && pairs(&play["gives"])
+                .all(|(field, of)| of.as_array().is_some_and(|all| all.iter().all(|of| is_in(field, of))))
+    }
     // Which of a chain is the first that a montage from this frame of the press on is played in place of: none of it, where it goes on
     // from the end of the last.
     fn begins_at(&self, chain: &[&str], at: i64) -> Option<usize> {
@@ -2079,19 +2118,27 @@ impl<'a> Maker<'a> {
         for &skill in
             self.skills.keys().filter(|skill| !self.is_never(**skill) && made.iter().any(|of| of.skill == **skill))
         {
-            for air in [false, true] {
-                for (state, _) in self.states(skill).into_iter().chain([("", &Value::Null)]) {
-                    for pick in self.picked((skill, state), air) {
-                        let (key, why) = match pick {
-                            Ok(pick) if self.plays_alike((skill, state), self.id_of(pick.key), air) => {
-                                (pick.key, "it plays as the plain one does".into())
-                            }
-                            Ok(pick) => (pick.key, "what it asks is never so as it is pressed".into()),
-                            Err(of) => of,
-                        };
-                        if !made.iter().any(|of| of.keys.iter().any(|of| of == key)) {
-                            out.entry(key).or_insert(why);
+            let stands = || {
+                let states = self.states(skill).into_iter().map(|(state, _)| state).chain([""]);
+                states.flat_map(|state| [false, true].map(|air| (state, air)))
+            };
+            let landings: Vec<&str> = stands()
+                .filter_map(|(state, air)| self.landing(&self.chain((skill, state), air).0))
+                .map(|(_, key, ..)| key)
+                .collect();
+            for (state, air) in stands() {
+                for pick in self.picked((skill, state), air) {
+                    let (key, why) = match pick {
+                        Ok(pick) if self.plays_alike((skill, state), self.id_of(pick.key), air) => {
+                            (pick.key, "it plays as the plain one does".into())
                         }
+                        Ok(pick) => (pick.key, "what it asks is never so as it is pressed".into()),
+                        Err(of) => of,
+                    };
+                    if !landings.contains(&key)
+                        && !made.iter().any(|of| of.keys.iter().any(|of| stood(of) == stood(key)))
+                    {
+                        out.entry(key).or_insert(why);
                     }
                 }
             }
@@ -2325,7 +2372,12 @@ impl<'a> Maker<'a> {
             let cut = cut.map_or(String::new(), |at| format!(".during(0, {at})"));
             format!("play(M{}, {key:?}){cut}{comes}", self.of.id)
         };
-        chain.iter().enumerate().map(play).collect()
+        let landing = self.landing(&chain);
+        let played = landing.map_or(chain.len(), |(nth, ..)| nth + 1);
+        let goes_over = landing.map(|(_, key, from, until)| {
+            format!("play(M{}, {key:?}).on_landing({}, {})", self.of.id, from + to, until + to)
+        });
+        chain.iter().enumerate().take(played).map(play).chain(goes_over).collect()
     }
     fn gains(&self, press: Press, air: bool) -> Vec<String> {
         self.chain(press, air).0.iter().flat_map(|key| self.between_hits(key)).collect()

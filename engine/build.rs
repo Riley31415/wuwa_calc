@@ -28,7 +28,10 @@ fn option(v: &Value) -> String {
 }
 // The frame a bullet's time acts on: the first at or past it.
 fn frames(v: &Value) -> Option<i32> {
-    v.as_f64().map(|seconds| (f64::from(seconds::units(seconds)) / 100.0).ceil() as i32)
+    v.as_f64().map(frames_in)
+}
+fn frames_in(seconds: f64) -> i32 {
+    (f64::from(seconds::units(seconds)) / 100.0).ceil() as i32
 }
 fn number(v: Option<&Value>) -> String {
     format!("{:?}", v.and_then(Value::as_f64).unwrap_or(0.0))
@@ -219,6 +222,25 @@ fn with_holds(mut plays: Tables) -> Tables {
     }
     plays
 }
+// Each shot of a bullet with how long the hitlag of the plays that launch it holds it, where that is one for all of them.
+fn with_hitlag(mut bullets: Tables, plays: &Tables) -> Tables {
+    for (id, bullets) in &mut bullets {
+        let plays = plays.iter().find(|(of, _)| of == id).map_or(&Value::Null, |(_, plays)| plays);
+        let by = pairs(plays).filter_map(|(_, play)| play["playedBy"].as_array()).flatten();
+        let steps: Vec<&Value> = by.filter_map(|by| by["through"].as_array()).flatten().collect();
+        for (launcher, bullet) in bullets.as_object_mut().unwrap() {
+            for shot in bullet.get_mut("fires").and_then(Value::as_array_mut).into_iter().flatten() {
+                let is_it = |step: &&&Value| step["bullet"].to_string() == *launcher && step["after"] == shot["after"];
+                let first = |held: &Value| held.get(0).unwrap_or(held).as_i64().unwrap_or(0);
+                let held: BTreeSet<i64> = steps.iter().filter(is_it).map(|step| first(&step["hitlag"])).collect();
+                if held.len() < 2 {
+                    shot["hitlag"] = held.first().copied().unwrap_or(0).into();
+                }
+            }
+        }
+    }
+    bullets
+}
 // Each play with what `data/names/` calls it, or its skill.
 fn with_names(mut plays: Tables) -> Tables {
     let names: std::collections::HashMap<String, Value> = resonators("names", &fields::NAME).into_iter().collect();
@@ -335,9 +357,10 @@ fn bullet(id: &str, v: &Value) -> String {
     let fires = list(v["fires"].as_array().into_iter().flatten().map(|of| {
         fields::FIRED.check(id, of);
         format!(
-            "Fired {{ bullet: {}, after: {}, every: {}, at_end: {} }}",
+            "Fired {{ bullet: {}, after: {}, hitlag: {:?}, every: {}, at_end: {} }}",
             of["bullet"],
             frames(&of["after"]).unwrap_or(0),
+            of["hitlag"].as_i64(),
             ticks(&of["every"]),
             of["atEnd"] == true,
         )
@@ -899,6 +922,7 @@ fn main() {
     let (buffs, gears) = (resonators("buffs", &fields::BUFF), gear("rows", &fields::BUFF));
     let (passives, others) = (resonators("passives", &fields::PASSIVE), gear("passives", &fields::PASSIVE));
     let bullets = resonators("bullets", &fields::BULLET);
+    let bullets = with_hitlag(bullets, &plays);
     for (id, parts) in resonators("nodes", &fields::NODE) {
         fields::NODES.check(&format!("nodes {id}"), &parts);
     }

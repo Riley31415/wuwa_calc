@@ -384,8 +384,8 @@ pub fn planned(of: &'static Kept, p: P) -> Plan {
             }
         }
     };
-    for (play, until) in sequence(p) {
-        take(play.key, play.begins(), until);
+    for (play, begins, until) in sequence(p) {
+        take(play.key, begins, until);
     }
     if p.action.plays.is_empty()
         && let Some(key) = stands_for(p)
@@ -397,12 +397,17 @@ pub fn planned(of: &'static Kept, p: P) -> Plan {
     Plan(by_frame, out)
 }
 // The montages of a press, each with the frame the next takes over on.
-fn sequence(p: P) -> impl Iterator<Item = (&'static Play, i32)> {
+fn sequence(p: P) -> impl Iterator<Item = (&'static Play, i32, i32)> {
     let plays = p.action.plays;
-    let starts = |play: &Play| play.anim_priority.first().map_or(0, |of| of.0) + play.begins();
-    plays.iter().enumerate().filter(|(_, play)| !play.is_apart()).map(move |(nth, play)| {
-        let next = plays[nth + 1..].iter().find(|next| !next.is_apart() && starts(next) > starts(play));
-        (play, next.map_or(NEVER, starts))
+    let begins = move |play: &Play| match play.goes_over() {
+        true => p.flight.touches.unwrap_or(NEVER),
+        false => play.begins(),
+    };
+    let starts = move |play: &Play| play.anim_priority.first().map_or(0, |of| of.0) + begins(play);
+    let is_played = move |play: &Play| !play.is_apart() && begins(play) < NEVER;
+    plays.iter().enumerate().filter(move |(_, play)| is_played(play)).map(move |(nth, play)| {
+        let next = plays[nth + 1..].iter().find(|next| is_played(next) && starts(next) > starts(play));
+        (play, begins(play), next.map_or(NEVER, starts))
     })
 }
 impl Buttons {
@@ -420,9 +425,9 @@ impl Buttons {
             let on = |frame: i32| if frame == i32::MAX { until } else { (frame + by).min(until) };
             out.extend(spans.iter().map(|&(from, to, bits)| (on(from), on(to), bits)));
         };
-        for (play, until) in sequence(p) {
+        for (play, begins, until) in sequence(p) {
             if let Some(spans) = of_key(self.plays, play.key) {
-                take(spans, play.begins(), until);
+                take(spans, begins, until);
             }
         }
         if p.action.plays.is_empty()

@@ -64,6 +64,8 @@ edited by hand. Two ways in:
   what only comes on the way is not made. one without a hit where nothing plain begins any more only runs on, and is none either: the rotation cuts it.
   nor is one that differs in nothing but its looks
 - where a pick goes on from a montage of the press, its gains come on the frame it begins (`Play::comes`)
+- one that waits for the ground while a play of the press runs (`ground`) is part of that press: `Play::on_landing` goes over to it on the frame she
+  lands, in the frames the tag it asks for is there. one that gives what the play before it doesn't, that hits or that goes on to more is not made
 - a pick at a frame where no plain one begins, a button held on into the play (`picked_apart`), is a press of its own and no way of the plain: a
   `const` under the handle of its montage, else the plain one's with `_PICKED`, that plays the plain montages up to that frame and then the
   picked one. its comment says what goes over to it: the kit says which input that is, and its `hold` (0 where the press itself is the tap's)
@@ -291,7 +293,7 @@ sword left on the ground (`docs/extract/actions.md` # Bullets). each reader fail
 | the same as a number, for a sum | `F1209.frames(120900508)` | `seconds` |
 | until it can hit | `F1403.delay(1403004003)` | `delay` |
 | between its hits on one target | `F1209.interval(120900503)` | `interval` |
-| from its launch to that of the first it fires of another, on the game's frame: a tick after the row's time, or its own life where that comes at its end | `F1301.after(1301600005, 1301600007)` | `after`, `atEnd` |
+| from its launch to that of the first it fires of another, on the game's frame: a tick after the row's time, or its own life where that comes at its end. with the hitlag that holds it where its attacker's time is its own: a launcher that its plays hold each another way fails the build | `F1301.after(1301600005, 1301600007)` | `after`, `atEnd`, and `hitlag` of `playedBy` in `actions/` |
 | between two of those | `F1203.every(1203601005, 1203601006)` | `every` |
 
 - `interval` and `every` refuse a time that is no whole number of frames

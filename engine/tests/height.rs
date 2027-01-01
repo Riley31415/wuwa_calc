@@ -1,4 +1,4 @@
-use phrololab::engine::frames::{M1608, play};
+use phrololab::engine::frames::{M1108, M1509, M1608, Play, play};
 use phrololab::engine::height::{Build, FALLING, Flight, Knot, LEVEL, STANDING, Stance};
 use phrololab::engine::prelude::*;
 
@@ -44,6 +44,18 @@ fn who_comes_in_beside_one_in_the_air_falls_from_below_them() {
     assert_eq!(aloft(400.0, 900.0).beside(tall, short), aloft(310.0, 0.0));
     assert_eq!(aloft(60.0, 0.0).beside(tall, short), aloft(22.85, 0.0));
     assert_eq!(STANDING.beside(tall, short), STANDING);
+}
+#[test]
+fn she_goes_over_to_another_play_as_she_lands_while_it_is_let() {
+    const LAND: Play = play(M1108, "1108107 AM_AttackBurst06Pro_Air_End");
+    const DOWN: Play = play(M1509, "1509045 AM_AttackL05_Start");
+    static EARLY: Action = Action { plays: &[DOWN, LAND.on_landing(0, NEVER)], ..ACTION };
+    static LATE: Action = Action { plays: &[DOWN, LAND.on_landing(140, 150)], ..ACTION };
+    let data = DOWN.lands.unwrap();
+    assert_eq!(EARLY.press().end_skill, data + LAND.end_skill);
+    assert_eq!(EARLY.press().touching(data - 9).end_skill, data - 9 + LAND.end_skill);
+    assert_eq!(LATE.press().end_skill, 140 + LAND.end_skill);
+    assert_eq!(LATE.press().touching(151).end_skill, DOWN.end_skill);
 }
 #[test]
 fn a_skill_tagged_so_grounds_who_comes_in_beside_it() {

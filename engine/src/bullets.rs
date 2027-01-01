@@ -14,6 +14,8 @@ pub struct Flight {
 pub struct Fired {
     bullet: u64,
     after: i32,
+    // None where the plays that launch it don't hold it alike.
+    hitlag: Option<i32>,
     every: f64,
     at_end: bool,
 }
@@ -71,7 +73,10 @@ impl Bullets {
     // From its launch to that of the first it fires of another. It asks its age as of the last tick, so a shot is a tick late.
     pub const fn after(self, id: u64, child: u64) -> i32 {
         let fired = self.fired(id, child);
-        if fired.at_end { self.frames(id) } else { fired.after + 1 }
+        if fired.at_end {
+            return self.frames(id);
+        }
+        fired.after + 1 + fired.hitlag.expect("the hitlag of its launch goes by the play")
     }
     pub const fn every(self, id: u64, child: u64) -> i32 {
         whole(self.fired(id, child).every)
