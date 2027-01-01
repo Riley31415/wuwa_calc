@@ -417,7 +417,7 @@ VERDANT_SUMMIT = weapon(Rarity::Limited, 21010016, VERDANT_SUMMIT_GEAR); // its 
   with its name: `echo_with` takes a function that edits the mainslot and its casts. it also corrects any other echo
 - **a buff names its row and reads its time from it, as a kit's does** (# buffs, # periods and cooldowns). the table is
   the entry's: `rows: rows(&[buff(110004211)]), duration: B21010016.lasts(110004211)`. its rows have times and no stats,
-  so `.buff`, `.line` and `buffs!` stop the build. only those an echo is `born` with are whole. `docs/echoes.md` # rows has how to find the row
+  so `.buff`, `.line` and `buffs!` stop the build. only an echo's row that is `by` the text, and what it gives, are whole. `docs/echoes.md` # rows has how to find the row
 - a weapon's row goes by the id it has at the first refinement, which is how the file writes it: an effect is written
   once for the five (`ranks!`), and none of its times differs by refinement
 - how much longer a row makes another: `f.extend(&SNOWFALL_CRIT, const { B30.extends(31000030013) })`

@@ -18,9 +18,10 @@ those of a cast at the top of a jump. No kit reads any of these yet (`left` of `
 Every trigger and condition is read and none is written. An echo that does more than deal damage has `"buffs": true`, so
 the calculator refuses it until its Rust is written; every sonata and weapon does more, so they have no mark.
 
-`{"by": "text"}` at the end of a stat line, or `"by": "text"` in an entry: no row of the client has it, only the English text says it. So are
-a weapon's always-on stats, which the server adds, and `born` of an echo: the `rows` it gives its wearer, `only` to these resonators. The data export keeps each with
-the words it rests on, and its check fails when those change or a row of the game comes to have it.
+`{"by": "text"}` at the end of a stat line, or `"by": "text"` in a row: no row of the client has it, only the English text says it. So are
+a weapon's always-on stats, which the server adds, and a column that a row lacks: that Dreamless gives its wearer a row at all, and the tags that row asks for
+(`works`: Rover, and Havoc). Such a column is written as the game writes it where it has one (Reminiscence: Fleurdelys' row for an Aero Rover), and read like any other.
+The data export keeps each with the words it rests on, and its check fails when those change or the game comes to have it.
 
 ## Times
 
@@ -36,7 +37,7 @@ among them: the keys of a resonator's row (# resonators) less what it pays. A ro
   is named and is not in the export. The calculator has such a time by hand (`docs/kits.md` # weapons). The rows given past a buff's most stacks
   (`OverflowEffects`) and by a passive's script (`Customize`) are followed, the script itself still `unread`
 - An echo's rows are also those that the skill calling it gives, where that skill calls this echo alone (Mech Abomination)
-- What a row pays is not there but for the rows of `born`, which are whole as a resonator's are; else it is only in `--show`: an entry's `buffs`
+- What a row pays is not there but for a row `by` the text and those it gives, which are whole as a resonator's are; else it is only in `--show`: an entry's `buffs`
 
 ## The Matrix
 
