@@ -119,6 +119,9 @@ one whose `when` holds is the one the game casts: `incoming` is she, `["value", 
 and `after` for how many seconds. It is from the skill's `SkillTriggers` and, for the older
 kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself, whatever is asked.
 
+**The hits without a press** are all there, whether a kit has use for them or not. The same hit can be there twice, as its bullet and as its damage row: `engine/build/sides.rs`
+counts it once, and gives only those that a kit builds on.
+
 **What sets off a hit without a press** is `playedBy` of a play under `bullet <id>` or `damage <id>`: a list, one entry for each way there, each from what begins it.
 
 | field | what it is |

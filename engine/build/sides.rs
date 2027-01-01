@@ -32,13 +32,20 @@ pub fn sides(id: &str, plays: &Value, bullets: &Value) -> Vec<Side> {
     let hits = |play: &Value| play["hits"].as_array().map_or(0, Vec::len);
     let mut all: BTreeMap<String, Shots> = BTreeMap::new();
     // The play of a bullet in a state has the hits that ask for it, which are here by themselves.
-    let plain = pairs(plays).filter(|(key, play)| hits(play) > 0 && key.split(' ').count() == 2);
+    let is_plain = |key: &str, play: &Value| hits(play) > 0 && key.split(' ').count() == 2;
+    let plain = pairs(plays).filter(|(key, play)| is_plain(key, play));
     for (key, play) in plain {
         // What is asked of the hit alone makes it a press of its own.
         let alone = key.split(' ').nth(1).filter(|_| !play["when"].is_null());
         let name = |of: String| alone.map_or(of.clone(), |hit| format!("{of}_{hit}"));
         for by in play["playedBy"].as_array().into_iter().flatten() {
             let steps = by["through"].as_array().map_or(&[][..], Vec::as_slice);
+            // A bullet that is written has its damage row's hit itself.
+            let dealt_by =
+                steps.last().filter(|_| key.starts_with("damage ")).map(|step| format!("bullet {}", step["bullet"]));
+            if dealt_by.is_some_and(|bullet| is_plain(&bullet, &plays[&bullet])) {
+                continue;
+            }
             let destroyed = by["destroys"].as_i64();
             // Each on the way leads to it too.
             for (nth, step) in steps.iter().enumerate() {

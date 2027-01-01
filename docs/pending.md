@@ -228,6 +228,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `picks` takes a counter no event has set yet at its class default, so it takes an ability to be made anew at each cast. That is inferred:
   Cartethyia's sword count is never cleared by her ability, and neither the assets nor the decompiled code name an instancing policy
 - the generator reads no `picks` yet (it is in `left` of `engine/build/fields.rs`)
+- a hit without a press that nothing read sets off is written all the same, with why in its `playedBy`. `calcdata actions --gaps [--build beta]` lists
+  them; which of them the game still uses was not looked into
 
 ## Engine
 - a summon is cast on the frame the press before it is cut into the press past it, and only that one is asked what the press before refuses. so
