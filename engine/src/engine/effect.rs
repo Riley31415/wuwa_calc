@@ -120,14 +120,22 @@ impl Stacks {
     pub const fn n(self, n: i32) -> Stacks {
         Stacks { n, ..self }
     }
-    // One for every stack of what its trigger asks was put up.
+    // One for every stack of what its trigger asks was put up, or else of what the change takes.
     pub const fn each(self) -> Stacks {
         self.n(EACH)
     }
-    pub(super) fn given(&self, when: &Trigger, f: &Fight) -> i32 {
+    pub(super) const fn is_each(&self) -> bool {
+        self.n == EACH
+    }
+    #[inline]
+    pub(super) fn given(&self, when: &Trigger, taken: i32, f: &Fight) -> i32 {
+        if self.is_each() { Self::counted(when, taken, f) } else { self.n.max(1) }
+    }
+    #[inline(never)]
+    fn counted(when: &Trigger, taken: i32, f: &Fight) -> i32 {
         match *when {
-            Trigger::Applied(effects) if self.n == EACH => effects.iter().map(|g| f.applied(g)).sum(),
-            _ => self.n.max(1),
+            Trigger::Applied(effects) => effects.iter().map(|g| f.applied(g)).sum(),
+            _ => taken,
         }
     }
 }

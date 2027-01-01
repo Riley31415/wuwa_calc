@@ -105,35 +105,39 @@ static SWORD_STANCE_SWITCH_FEATHER: Action = Action {
     ..presses::SWORD_STANCE_SWITCH_FEATHER
 };
 
-const FLOW: &[Bullet] = &[
-    Bullet {
+static FEATHER_RELEASE: Action = Action {
+    name: named("Inherent - Feather Release"),
+    end_skill: Some(0),
+    bullets: &[Bullet {
         at: At::Frame(3),
         commit: Some(0),
         element: NONE,
         kind: NONE,
         subtype: NONE,
-        at_hit: &[Change {
-            when: Trigger::Held(&ONE_WITH_THE_WIND),
-            takes: &[own(&ONE_WITH_THE_WIND)],
-            gives: &[enemy(&HAVOC_BANE).n(6)],
-            ..CHANGE
-        }],
+        at_hit: &[Change { gives: &[enemy(&HAVOC_BANE).n(6)], ..CHANGE }],
         ..BULLET
-    },
-    Bullet { at: At::Hit(1), on_hit: Some(|f| f.consume(&HAVOC_BANE, 1)), ..BULLET },
-];
+    }],
+    ..XUANLING_ACTION
+};
+const RELEASES_FEATHER: Change =
+    Change { when: Trigger::Held(&ONE_WITH_THE_WIND), plays: &[&FEATHER_RELEASE], ..CHANGE };
+const FLOW: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(|f| f.consume(&HAVOC_BANE, 1)), ..BULLET }];
 // Out of a Basic the generated ways leave the empty bar to the switch above them, which waits for its tag here.
 const BAR_EMPTY: &[Need] = &[Need::Most(Forte1, 0.0)];
 static SWORD_STANCE_FLOW_AZURE_OTHERWISE: Action =
     Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_AZURE_OTHERWISE };
 static SWORD_STANCE_FLOW_FEATHER_OTHERWISE: Action =
     Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_FEATHER_OTHERWISE };
-static SWORD_STANCE_FLOW_AZURE: Action =
-    Action { casts: &[(Forte2, 1.0)], bullets: FLOW, ..presses::SWORD_STANCE_FLOW_AZURE };
+static SWORD_STANCE_FLOW_AZURE: Action = Action {
+    casts: &[(Forte2, 1.0)],
+    bullets: FLOW,
+    effect: Effect { at_cast: &[RELEASES_FEATHER], ..BUFF },
+    ..presses::SWORD_STANCE_FLOW_AZURE
+};
 static SWORD_STANCE_FLOW_FEATHER: Action = Action {
     casts: &[(Forte2, 1.0)],
     bullets: FLOW,
-    effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
+    effect: Effect { at_cast: &[TO_FEATHER, RELEASES_FEATHER], ..BUFF },
     ..presses::SWORD_STANCE_FLOW_FEATHER
 };
 

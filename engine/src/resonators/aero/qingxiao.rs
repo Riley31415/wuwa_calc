@@ -302,33 +302,10 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-const SPENDS_SEALS: &[&Action] = &[
-    &BA1,
-    &BA2,
-    &BA3,
-    &BA4,
-    &BA1_14130111,
-    &MA2,
-    &MA3,
-    &MA3_14130114,
-    &EPHEMERAL_TRANSCENDENCE1,
-    &EPHEMERAL_TRANSCENDENCE2,
-    &EPHEMERAL_TRANSCENDENCE3,
-    &EPHEMERAL_TRANSCENDENCE4,
-];
 static S1: Effect = Effect {
     name: "Qingxiao S1: Like Clouds That Meet and Drift Apart",
-    rows: rows(&[buff(1413701102), buff(1413701605), buff(1413701606), buff(1413701607), buff(1413701610)]),
     at_start: &[Change { gives: &[own(&EXORCISING_SEAL).n(25)], ..CHANGE }],
-    on_after_hit: Some(|f| {
-        let seals = f.stacks_of(&EXORCISING_SEAL);
-        if seals > 0 && f.runs_any(SPENDS_SEALS) {
-            f.queue(&JUQUE_PERDITION);
-            f.remove(&EXORCISING_SEAL, seals);
-            f.apply(&SPENT_SEAL, seals);
-        }
-    }),
-    ..B1413.buff(1413701102).worn()
+    ..pieces::S1
 };
 static EXORCISING_SEAL: Effect =
     Effect { name: "Qingxiao S1: Exorcising Seal", rows: rows(&[buff(1413701604)]), max_stacks: 25, ..BUFF };

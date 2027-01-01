@@ -20,7 +20,7 @@ presses!(
     tag(1378206937): never,
     tag(1011466213): never,
     tag(894022880): S4,
-    tag(927578118): never,
+    tag(927578118): S6,
     count(682210009): Need::Least(Forte2, 1.0),
     tag(682210009): Need::Least(Forte2, 1.0),
 );
@@ -128,20 +128,6 @@ static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     ..BUFF
 };
 
-static NOWHERE_TO_RUN: Action = Action {
-    effect: Effect {
-        every_cast: Some(|f| {
-            f.revoke_on(f.team(), &WILD_HUNT);
-            if !f.is_held(&S6) {
-                f.revoke_on(f.team(), &PACK_HUNT);
-                f.revoke_on(f.team(), &GLORY);
-            }
-        }),
-        ..BUFF
-    },
-    ..presses::NOWHERE_TO_RUN
-};
-
 fn fusion_count(f: &Fight) -> i32 {
     f.members.iter().filter(|m| m.resonator.element() == FUSION).count() as i32
 }
@@ -157,7 +143,11 @@ static PACK_HUNT: Effect = Effect {
         Pay { when: Trigger::If(|f| f.stacks == 2), stats: &[B1207.line(12079000121)], ..PAY },
         Pay { when: Trigger::If(|f| f.stacks == 3), stats: &[B1207.line(12079000131)], ..PAY },
     ],
-    at_cast: &[Change { when: Trigger::If(|f| f.press.input == Input::Intro), gives: &[team(&PACK_HUNT)], ..CHANGE }],
+    at_every_cast: &[Change {
+        when: Trigger::If(|f| f.press.input == Input::Intro),
+        gives: &[team(&PACK_HUNT)],
+        ..CHANGE
+    }],
     lost_with_it: &[&PACK_HUNT_FUSION],
     ..BUFF
 };
@@ -178,22 +168,18 @@ static PACK_HUNT_FUSION: Effect = Effect {
     lost_with_it: &[&WILD_HUNT],
     ..BUFF
 };
-static GLORY: Effect = Effect {
-    name: "Lupa: Glory",
-    rows: rows(&[buff(12079000021), buff(12079000022), buff(12079000023), buff(12079000024)]),
-    shows: Shows::By(|_, fusion| format!("Lupa: Glory ({fusion} Fusion)")),
-    max_stacks: 3,
-    duration: B1207.lasts(12079000021),
-    apply: Some(|f, row| {
-        const BY_FUSION: [StatLine; 3] = [B1207.line(12079000021), B1207.line(12079000022), B1207.line(12079000024)];
-        if LUPA_HAS_S3.met(f) {
-            row.credit(&S3, |row| row.pay(const { &[B1207.line(12079000023)] }, 1.0));
-        } else if f.stacks > 0 {
-            row.pay(&BY_FUSION[f.stacks.min(3) as usize - 1..][..1], 1.0);
-        }
-    }),
-    ..BUFF
+static GLORY_1: Effect = Effect { name: "Lupa: Glory (1 Fusion)", ..B1207.buff(12079000021) };
+static GLORY_2: Effect = Effect { name: "Lupa: Glory (2 Fusion)", ..B1207.buff(12079000022) };
+static GLORY_3: Effect = Effect { name: "Lupa: Glory (3 Fusion)", ..B1207.buff(12079000023) };
+static GLORY_WITH_S3: Effect = Effect {
+    name: "Lupa: Glory (S3)",
+    stats: &[],
+    pays: &[Pay { stats: &[B1207.line(12079000024)], by: Some(&S3), ..PAY }],
+    ..B1207.buff(12079000024)
 };
+const fn glory(is_it: fn(&Fight) -> bool, gives: &'static [Stacks]) -> Change {
+    Change { when: Trigger::If(is_it), gives, ..CHANGE }
+}
 static WILDFIRE_BANNER: Effect = Effect {
     name: "Lupa: Wildfire Banner",
     rows: rows(&[buff(12071200102), buff(12071200103)]),
@@ -206,12 +192,12 @@ static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Applause of Victory",
     rows: rows(&[passive(12079000011), passive(12079000012), passive(12079000013), passive(12079000014)]),
-    on_cast: Some(|f| {
-        if f.runs(&FIRE_KISSED_GLORY) {
-            f.revoke_on(f.team(), &GLORY);
-            f.apply_on(f.team(), &GLORY, fusion_count(f));
-        }
-    }),
+    at_cast: &[
+        glory(|f| f.runs(&FIRE_KISSED_GLORY) && !f.is_held(&S3) && fusion_count(f) == 1, &[team(&GLORY_1)]),
+        glory(|f| f.runs(&FIRE_KISSED_GLORY) && !f.is_held(&S3) && fusion_count(f) == 2, &[team(&GLORY_2)]),
+        glory(|f| f.runs(&FIRE_KISSED_GLORY) && !f.is_held(&S3) && fusion_count(f) >= 3, &[team(&GLORY_3)]),
+        glory(|f| f.runs(&FIRE_KISSED_GLORY) && f.is_held(&S3), &[team(&GLORY_WITH_S3)]),
+    ],
     ..PIECE
 };
 

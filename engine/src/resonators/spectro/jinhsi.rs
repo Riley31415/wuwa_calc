@@ -70,10 +70,6 @@ static INCARNATION_DODGE: Action = Action {
     },
     ..ACTION
 };
-static INCARNATION_MA4: Action = Action {
-    effect: Effect { at_cast: &[Change { takes: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
-    ..presses::INCARNATION_MA4
-};
 static INCARNATION_STAGES: [&Action; 4] = [&INCARNATION_MA1, &INCARNATION_MA2, &INCARNATION_MA3, &INCARNATION_MA4];
 static INCARNATION_NEXT: [Effect; 3] = [
     Effect { rows: rows(&[buff(1304001008)]), ..BUFF },

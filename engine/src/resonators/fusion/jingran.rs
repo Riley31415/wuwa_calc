@@ -91,19 +91,6 @@ const CHIMEI_DEF: Action = Action {
 static CHIMEI_WANGLIANG: Action = CHIMEI_DEF;
 static PARADE_CHIMEI_WANGLIANG: Action = Action { field: true, ..CHIMEI_DEF };
 
-static QUESTION_THE_TOMBS: Action = Action {
-    effect: Effect {
-        on_cast: Some(|f| {
-            let shroud = f.team_stacks(&GHOST_SHROUD);
-            if shroud > 0 {
-                f.apply(&FORTUNE_IN_DISGUISE, shroud);
-            }
-        }),
-        ..BUFF
-    },
-    ..presses::QUESTION_THE_TOMBS
-};
-
 static RISING_FORTUNE_AND_EBBING_EVIL: Action = Action {
     empties: &[Forte2],
     effect: Effect {

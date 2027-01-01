@@ -246,7 +246,6 @@ presses and effects no kit has:
 | Chisa | Death Snip can be held longer: the kit steps up a level as soon as `GA_Sp_Dash_Hold` opens it, 26 frames in and then 16 |
 | Lily | Dreambind (bullet 151290012): 19.89% every 0.33s, up to 150 times over Slumberland's 50s, only while the player gives a direction and for 10s after. how much a fight gets is the player's |
 | Lucy | the time the player takes to pick in her Liberation's Quick Hack menu, up to 10s inside the time stop |
-| Lupa | S6's Climax without Burning Matchpoint |
 | Luuk | Ichor Blade: thrown by Breach, the Intro and mid-air dodges, 10 fixed damage every 0.15s for up to 5s, until his next damaging skill or he leaves the field |
 | Lynae | S3's Premixed Hue: +55% Spectro DMG a stack to Additive Color, up to 25 (1509001303), one a second at 120 Lumiflow or more in combat (1509001301), one lost every 0.5s below |
 | Sanhua | S5's burst of a Glacier 5s after it is laid (1102030011), and of a Thorn or Prism as its life ends (1102040011, 1102020004): no rotation leaves one so long |

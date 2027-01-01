@@ -273,7 +273,7 @@ an Outro has none: its tag lands once the character has left
   &[(Forte1, 30.0)], plays: &[&PING], ..CHANGE }`, done in that order. a list of
   them goes one after the other, each reading its `when` as its turn comes
   - `own(&X)` is the holder's: one stack to give, all of it to take, `.n(15)` fifteen, `.each()` one for every stack its
-    trigger asks about. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine/fight.md` # handoffs)
+    trigger asks was put up, or else one for every stack the change takes, and none where it takes none. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine/fight.md` # handoffs)
   - which side each runs on, and the function beside it, is `docs/engine/fight.md` # sides of a press
 - one form for each thing the game does:
 

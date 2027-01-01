@@ -89,6 +89,8 @@ const UNHEARD_OF: [&str; 5] = ["kill", "another dies", "dies", "struck", "damage
 const SAVES: &str = "39:server-only";
 const LOCKS: [&str; 3] = ["14:LockValue", "15:LockUpperBound", "16:LockLowerBound"];
 const LIFE: &str = "3";
+// The most stacks a row names where it means any number.
+const ANY_MANY: i64 = 99;
 // The rows every resonator's kit has alike, by their names in the engine: a status of the enemy's.
 const STATUSES: [(i64, &str); 11] = [
     (10011000, "CHAFE"),
@@ -426,6 +428,7 @@ impl Holder {
         }
     }
 }
+const EACH: &str = ".each()";
 // What is done at once where all of `asks` holds.
 #[derive(Default)]
 struct Act {
@@ -438,6 +441,15 @@ struct Act {
 impl Act {
     fn is_empty(&self) -> bool {
         [&self.takes, &self.gives, &self.gains, &self.plays].iter().all(|of| of.is_empty())
+    }
+    // Whether it gives as many as it takes.
+    fn is_turn(&self) -> bool {
+        self.gives.iter().any(|gift| gift.ends_with(EACH))
+    }
+    // Whether the two can be one change: what is turned is counted from all that the change takes.
+    fn goes_with(&self, other: &Act) -> bool {
+        self.asks == other.asks
+            && !(self.is_turn() && !other.takes.is_empty() || other.is_turn() && !self.takes.is_empty())
     }
     fn add(&mut self, other: Act) {
         self.takes.extend(other.takes);
@@ -673,7 +685,8 @@ impl<'a> Maker<'a> {
         let (mut out, mut told) = (BTreeMap::<String, Gifts>::new(), Vec::new());
         let kit = self.kit;
         for effect in kit.declared("Effect") {
-            let is_piece = |piece: &Piece| piece.code.contains(&format!("(&super::{effect})"));
+            let given = format!("(&super::{effect})");
+            let is_piece = |piece: &Piece| lists(&piece.code, "gives").any(|list| list.contains(&given));
             if is_node(effect) || self.out.iter().any(is_piece) {
                 continue;
             }
@@ -2095,7 +2108,11 @@ impl<'a> Maker<'a> {
             Some("team") => Holder::Team,
             Some("next" | "incoming") => Holder::Next,
             // Where its hits go.
-            Some("aimed at") if on == Holder::Qte => on,
+            Some("aimed at")
+                if on == Holder::Qte || ["takes", "gives", "gains"].iter().all(|of| row[*of].is_null()) =>
+            {
+                on
+            }
             _ => {
                 unsaid.push(format!("{id} `to` {}", row["to"]));
                 return;
@@ -2138,6 +2155,11 @@ impl<'a> Maker<'a> {
         }
         for (taken, n) in ids(&row["takes"]) {
             let deed = format!("{id} takes {taken}");
+            if let Some(status) = status(taken) {
+                own.takes.push(format!("enemy(&{status})"));
+                self.write(deed);
+                continue;
+            }
             if self.is_idle(taken) {
                 self.leave(deed, "nothing goes by it");
                 continue;
@@ -2169,7 +2191,7 @@ impl<'a> Maker<'a> {
             }
             if let Some(status) = status(given) {
                 let of = if on == Holder::Enemy { "enemy" } else { on.word(false) };
-                own.gives.push(format!("{of}(&{status}){}", if n > 1 { format!(".n({n})") } else { String::new() }));
+                own.gives.push(format!("{of}(&{status}){}", so_many(row, n)));
                 self.leave(given, "a status of the engine's");
                 self.write(deed);
                 continue;
@@ -2194,6 +2216,11 @@ impl<'a> Maker<'a> {
                 }
             };
             if !pairs(of).any(|(field, _)| STAYS.contains(&field.as_str())) {
+                let is_known = |field: &str| {
+                    let mut asked = of["when"].as_array().into_iter().flatten();
+                    is_turn(of)
+                        && (field == "asMany" || field == "when" && asked.all(|ask| asks_what_is_taken(of, ask)))
+                };
                 if deep == 0 || n > 1 {
                     unsaid.push(format!("{given} {n} times"));
                     continue;
@@ -2201,6 +2228,7 @@ impl<'a> Maker<'a> {
                 for (field, _) in pairs(of) {
                     if !["gives", "takes", "gains", "plays", "needs", "does", "to", "team", "also"]
                         .contains(&field.as_str())
+                        && !is_known(field)
                     {
                         unsaid.push(format!("{given} `{field}`"));
                     }
@@ -2230,11 +2258,7 @@ impl<'a> Maker<'a> {
                 unsaid.push(format!("{given} gives on the enemy"));
             }
             let named = self.given(&alike, node, unsaid);
-            let gift = format!(
-                "{}(&{named}){}",
-                on.word(of["team"] == true),
-                if n > 1 { format!(".n({n})") } else { String::new() }
-            );
+            let gift = format!("{}(&{named}){}", on.word(of["team"] == true), so_many(row, n));
             // What one before it asks not to be there yet comes behind that one.
             let is_awaited = others.iter().any(|act: &Act| act.asks_for(&gift));
             let to = if more == own.asks && !is_awaited {
@@ -2254,7 +2278,7 @@ impl<'a> Maker<'a> {
         for act in [own].into_iter().chain(others).filter(|act| !act.is_empty()) {
             let from =
                 acts.iter().rposition(|of| act.gives.iter().any(|gift| of.asks_for(gift))).map_or(0, |at| at + 1);
-            match acts[from..].iter_mut().find(|of| of.asks == act.asks) {
+            match acts[from..].iter_mut().find(|of| of.goes_with(&act)) {
                 Some(of) => of.add(act),
                 None => acts.push(act),
             }
@@ -2644,6 +2668,30 @@ impl<'a> Maker<'a> {
                 };
                 held(&[format!("buff({row})")], if is_target { "Enemy" } else { "Held" }, is)
             }
+            "stacks" if asked.len() == 4 && !is_target => {
+                let of_row = asked[1].as_i64().unwrap_or_default();
+                let (least, most) = asked[2].as_i64().zip(asked[3].as_i64()).ok_or_else(text)?;
+                let row = [format!("buff({of_row})")];
+                let (of, on, held) = match (status(of_row), self.standing(&row)) {
+                    (Some(of), _) => (of, "enemy_stacks", "Enemy"),
+                    (_, Some(of)) if self.kit.is_on_team(of.trim_start_matches("super::")) => {
+                        (of, "team_stacks", "Team")
+                    }
+                    (_, Some(of)) => (of, "stacks_of", "Held"),
+                    _ => return Err(text()),
+                };
+                let is_all = status(of_row).is_none()
+                    && most >= self.of.buffs[of_row.to_string()]["stacks"].as_i64().unwrap_or(1)
+                    || most >= ANY_MANY;
+                Ok(match (least, is_all) {
+                    (0, true) => "Trigger::Always".into(),
+                    (1, true) => format!("Trigger::{held}(&{of})"),
+                    (_, true) => format!("Trigger::If(|f| f.{on}(&{of}) >= {least})"),
+                    (0, false) if most == 0 => format!("Trigger::Not(&Trigger::{held}(&{of}))"),
+                    _ if least == most => format!("Trigger::If(|f| f.{on}(&{of}) == {least})"),
+                    _ => format!("Trigger::If(|f| ({least}..={most}).contains(&f.{on}(&{of})))"),
+                })
+            }
             "tag" if is_target && asked.len() == 3 => {
                 let id = asked[2].as_i64().unwrap_or_default();
                 let given = ids(&self.of.tags[id.to_string()]["buffs"]);
@@ -2841,6 +2889,31 @@ fn negated(ask: &Value) -> Value {
 }
 fn is_node(name: &str) -> bool {
     NODES.iter().any(|(_, node)| name.trim_start_matches("super::") == *node)
+}
+// Whether it turns what it takes into as many of another.
+fn is_turn(row: &Value) -> bool {
+    row["asMany"] == true && row["keeps"] != true
+}
+// What a code has in its lists of a field.
+fn lists<'a>(code: &'a str, field: &str) -> impl Iterator<Item = &'a str> {
+    let from = format!("{field}: &[");
+    code.match_indices(&from)
+        .filter_map(|(at, of)| code[at + of.len()..].split(']').next())
+        .collect::<Vec<_>>()
+        .into_iter()
+}
+fn so_many(row: &Value, n: i64) -> String {
+    match n {
+        _ if is_turn(row) => EACH.into(),
+        ..=1 => String::new(),
+        _ => format!(".n({n})"),
+    }
+}
+// Whether it asks that some of what a row takes is there: none is as good as no row.
+fn asks_what_is_taken(row: &Value, ask: &Value) -> bool {
+    let taken = ids(&row["takes"]);
+    let is_of_it = |ask: &Value| ask[0] == "stacks" && ask[2] == 1 && taken.iter().any(|(of, _)| ask[1] == *of);
+    ask[0] == "any" && ask.as_array().unwrap()[1..].iter().all(is_of_it) || taken.len() == 1 && is_of_it(ask)
 }
 fn status(id: i64) -> Option<String> {
     STATUSES.iter().find(|(of, _)| *of == id).map(|(_, name)| format!("crate::engine::mechanics::{name}"))

@@ -15,10 +15,13 @@ presses!(
     above(1000): never,
     moving: never,
     tag(-248361655): Need::Least(Forte1, 1.0),
+    tag(-328548082): TWILIGHT_TANGO,
     tag(-377514436): Need::Least(Forte3, 4.0),
     tag(-223706274): S2,
     tag(-156595798): S6,
     tag(-206928655): never,
+    tag(-1745219597): never,
+    tag(1896591872): never,
     tag(-173373417): never,
     tag(-730755823): own,
     skill(1107022): skill(1107021),
@@ -36,14 +39,9 @@ static CHROMATIC_SPLENDOR_READY: Effect = Effect {
 };
 static TWILIGHT_TANGO: Effect = Effect {
     name: "Carlotta: Twilight Tango",
-    rows: rows(&[buff(11070910004), buff(11070910003)]),
-    duration: B1107.lasts(11070910004),
+    rows: rows(&[buff(11070910001)]),
+    duration: B1107.lasts(11070910001),
     lost_with_it: &[&FINAL_BOW],
-    at_cast: &[Change {
-        when: Trigger::All(&[Trigger::Action(DEATH_KNELLS), Trigger::If(|f| f.forte(3) >= 4.0)]),
-        gives: &[own(&TWILIGHT_TANGO)],
-        ..CHANGE
-    }],
     ..BUFF
 };
 static DECONSTRUCTION: Effect = Effect {
@@ -120,18 +118,12 @@ static CHROMATIC_SPLENDOR: Action = Action {
     ..presses::CHROMATIC_SPLENDOR
 };
 
-static ERA_OF_NEW_WAVE: Action = Action {
-    empties: &[Forte3],
-    bullets: &[DECONSTRUCT],
-    effect: Effect { at_cast: &[Change { gives: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BUFF },
-    ..presses::ERA_OF_NEW_WAVE
-};
+static ERA_OF_NEW_WAVE: Action = Action { empties: &[Forte3], bullets: &[DECONSTRUCT], ..presses::ERA_OF_NEW_WAVE };
 const DEATH_KNELLS: &[&Action] = &[&DEATH_KNELL, &DEATH_KNELL_1107032, &DEATH_KNELL_1107033, &DEATH_KNELL_1107034];
 
 static FATAL_FINALE: Action = Action {
     casts: &[(Forte3, -4.0)],
     bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
-    effect: Effect { at_cast: &[Change { at: 144, takes: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BUFF },
     ..presses::FATAL_FINALE
 };
 

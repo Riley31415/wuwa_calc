@@ -95,19 +95,7 @@ static ECLIPSE_SPENT: Effect = Effect {
     duration: B1213.lasts(1213104001),
     ..BUFF
 };
-static ECLIPSE: Action = Action {
-    lacks: &[&ECLIPSE_SPENT],
-    effect: Effect {
-        on_cast: Some(|f| {
-            let n = f.stacks_of(&BLOODTHIRST);
-            if n > 0 {
-                f.apply(&ECLIPSE_FEAST, n);
-            }
-        }),
-        ..BUFF
-    },
-    ..presses::ECLIPSE
-};
+static ECLIPSE: Action = Action { lacks: &[&ECLIPSE_SPENT], ..presses::ECLIPSE };
 static EVERNIGHT: Action =
     Action { holds: &[&ECLIPSE_PHANTOM, &ECLIPSE_SPENT], needs: &[Need::Least(Forte2, 100.0)], ..presses::EVERNIGHT };
 static MOONLIT_KISS: Action = Action {

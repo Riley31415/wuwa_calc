@@ -102,9 +102,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   - `morph` for Cartethyia: what puts her in the form (1409001013, the tag `FORMS` in `engine/build/presses.rs` has) is not in `data/tags/`, as the export writes a
     tag only where something asks for it by name. until it counts a `["morph", n]` as asking for that tag, `morph(0): always` of her kit answers what
     asks it
-  - `above` of Electro Rover's 1310106, 1310111 and 1310112 is the target's height and not hers: `GA_ThunderNanzhu_Skill02_Ground` and `_FangYu_PaiSheng` trace 300 cm down
-    from `GetSkillTarget`'s location, and asks for her own ground only with no target. so the montage for the ground is played against any target that
-    stands, wherever she is. the export has one word for both, where a trace from the target wants its own
+  - Electro Rover's Overshock (1310106, 1310111, 1310112): the export needs a word of its own for a height traced from the target, as
+    `GA_ThunderNanzhu_Skill02_Ground` does. it says `above` for that too, so the kit joins `above(300): never` until then
   - when it comes, as no frame of the press says it:
     - on landing: Lucy's 1511316 wants a fall far longer than any press leaves her
     - on letting the button go, or pressing it again. it wants the frame from the rotation, as a hold's is: Galbrena's 1208008 and 1208028 (the releases
@@ -163,11 +162,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
   `does`, `binds`, `touched` and `runBy`
 - the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
-  - Lupa's Nowhere to Run: the kit's one Glory counts what are several rows, and her inherent gives it again
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
   - the `when` has no word: Luuk's by how often a skill was cast
-  - Xuanling's One with the Wind goes as the press is cast, and the Havoc Bane given 3 frames in asks for it
-  - Jinhsi's Incarnation, Carlotta's Twilight Tango and Waybreaker's Annihilation are two rows that go apart
+  - Aero Rover's Skyfall Severance: 1406's hits have the row that turns the statuses into Erosion (1406201001), 1408's, which the kit plays, have no
+    `gives` or `ends` in the export
 - the takes that `gives list` calls not found, by why:
   - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
     statuses that Cartethyia and Zani take

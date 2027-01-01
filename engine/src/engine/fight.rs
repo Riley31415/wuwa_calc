@@ -861,12 +861,21 @@ impl Fight {
     }
     #[inline(always)]
     fn make(&mut self, c: &Change) {
+        let mut taken = 0;
+        let is_counted = !c.takes.is_empty() && c.gives.iter().any(Stacks::is_each);
         for &Stacks { effect, n, on } in c.takes {
             let on = self.holder(on);
+            if is_counted {
+                let held = self.stacks_on(on, effect);
+                taken += if n == 0 { held } else { held.min(n) };
+            }
             if n == 0 { self.revoke_on(on, effect) } else { self.remove_on(on, effect, n) }
         }
         for given @ &Stacks { effect, on, .. } in c.gives {
-            let n = given.given(&c.when, self);
+            let n = given.given(&c.when, taken, self);
+            if n == 0 {
+                continue;
+            }
             match on {
                 Holder::Next | Holder::Qte | Holder::QteTeam => {
                     self.attribute(effect);

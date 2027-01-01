@@ -31,16 +31,11 @@ static BA4_UNLESS_FULL: Action = Action {
 };
 
 const CONVERTS_TO_EROSION: Bullet = Bullet {
-    on_hit: Some(|f| {
-        let mut removed = 0;
-        for status in [&FRAZZLE, &HAVOC_BANE, &BURST, &CHAFE, &FLARE] {
-            removed += f.enemy_stacks(status);
-            f.revoke_on(f.enemy(), status);
-        }
-        if removed > 0 {
-            f.apply_on(f.enemy(), &EROSION, removed);
-        }
-    }),
+    at_hit: &[Change {
+        takes: &[enemy(&CHAFE), enemy(&FLARE), enemy(&BURST), enemy(&FRAZZLE), enemy(&HAVOC_BANE)],
+        gives: &[enemy(&EROSION).each()],
+        ..CHANGE
+    }],
     ..BULLET
 };
 static SKYFALL_SEVERANCE: Action = Action {

@@ -3,7 +3,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde_json::Value;
 
 use super::super::pairs;
-use super::{Act, At, Gifts, Holder, Maker, NEVER_SO, Node, STAYS, Taken, WHEN_ENDS, is_node, mentions};
+use super::{
+    ANY_MANY, Act, At, Gifts, Holder, Maker, NEVER_SO, Node, Piece, STATUSES, STAYS, Taken, WHEN_ENDS,
+    asks_what_is_taken, ids, is_node, is_turn, lists, mentions, so_many, status,
+};
 
 const ALWAYS_SO: [&str; 2] = ["Trigger::Always", "Trigger::Not(&Trigger::Never)"];
 // What one press takes of a state by its plays: when, of whom and how many, and what that asks.
@@ -14,7 +17,11 @@ struct Take {
     n: Option<i64>,
     on_enemy: bool,
     asks: Vec<String>,
+    // What as many as it takes are turned into.
+    gives: Vec<String>,
 }
+// What a change of a press is: when, what it asks, and what it gives for each it takes.
+type Moment = (At, Vec<String>, Vec<String>);
 
 impl Maker<'_> {
     // What the presses of the data take of the kit's states, put with what they give. A take that the kit's press makes
@@ -26,9 +33,12 @@ impl Maker<'_> {
         told: &mut Vec<String>,
     ) {
         let kit = self.kit;
-        let mut all: BTreeMap<String, BTreeMap<(At, Vec<String>), Vec<String>>> = BTreeMap::new();
-        for effect in kit.declared("Effect").filter(|effect| !is_node(effect)) {
-            let rows = self.rows_it_is(effect);
+        let mut all: BTreeMap<String, BTreeMap<Moment, Vec<String>>> = BTreeMap::new();
+        let statuses: Vec<(String, i64)> = STATUSES.iter().map(|(row, name)| (name.to_string(), *row)).collect();
+        let its = kit.declared("Effect").filter(|effect| !is_node(effect)).map(|effect| (effect, None));
+        for (effect, status) in its.chain(statuses.iter().map(|(effect, row)| (effect, Some(*row)))) {
+            let rows = status.map_or_else(|| self.rows_it_is(effect), |row| vec![row]);
+            let named = status.and_then(super::status).unwrap_or_else(|| format!("super::{effect}"));
             let mut by_press: BTreeMap<&String, Result<BTreeSet<Take>, String>> = BTreeMap::new();
             for press in made.keys() {
                 let takes = self.takes_of(effect, &rows, press);
@@ -67,26 +77,25 @@ impl Maker<'_> {
                     theirs.iter().any(|press| made[*press].any(press, |press| kit.is_taken_on(press, effect)));
                 let is_team =
                     kit.is_on_team(effect) || rows.iter().any(|row| self.of.buffs[row.to_string()]["team"] == true);
-                let counted = format!("(&super::{effect}).n(");
-                let is_a_pieces = self.out.iter().any(|piece| {
-                    let mut lists = piece.code.split("takes: &[").skip(1).filter_map(|of| of.split(']').next());
-                    lists.any(|list| list.contains(&counted))
-                });
-                for Take { at, n, on_enemy, asks } in takes {
+                let counted = format!("(&{named}).n(");
+                let is_a_pieces =
+                    self.out.iter().any(|piece| lists(&piece.code, "takes").any(|list| list.contains(&counted)));
+                for Take { at, n, on_enemy, asks, gives } in takes {
                     if n.is_some() && is_a_pieces {
                         told.push(format!("not taken by the plays of {handle}, {effect}: by hand, {n:?} at once"));
                         continue;
                     }
                     let holder = if *on_enemy { Holder::Enemy } else { Holder::Own }.word(is_team);
                     let n = n.map_or(String::new(), |n| format!(".n({n})"));
-                    let take = format!("{holder}(&super::{effect}){n}");
+                    let take = format!("{holder}(&{named}){n}");
                     if by_hand {
-                        let act = Act { asks: asks.clone(), takes: vec![take], ..Act::default() };
+                        let (asks, gives) = (asks.clone(), gives.clone());
+                        let act = Act { asks, takes: vec![take], gives, ..Act::default() };
                         out.entry(handle.clone()).or_default().by_hand.push(written(at, &act).1);
                     } else {
                         all.entry(handle.clone())
                             .or_default()
-                            .entry((at.clone(), asks.clone()))
+                            .entry((at.clone(), asks.clone(), gives.clone()))
                             .or_default()
                             .push(take);
                     }
@@ -95,12 +104,12 @@ impl Maker<'_> {
         }
         for (handle, moments) in all {
             let to = out.entry(handle).or_default();
-            for ((at, asks), takes) in moments {
+            for ((at, asks, gives), takes) in moments {
                 let held: Vec<String> = takes
                     .iter()
                     .filter_map(|take| Some(take.split_once('(')?.1.split(')').next()?.to_string()))
                     .collect();
-                let act = Act { asks, takes, ..Act::default() };
+                let act = Act { asks, takes, gives, ..Act::default() };
                 let (at, code) = written(&at, &act);
                 let to = match at {
                     At::Hit(nth, _) => to.at_hit.entry(nth as usize).or_default(),
@@ -158,7 +167,7 @@ impl Maker<'_> {
         let node = Node { part: "", name: "", family: &[] };
         let (plays, buffs) = (self.of.plays, self.of.buffs);
         let of_row = |row: &str| buffs[row.split_once('(')?.1.trim_end_matches(')')]["stacks"].as_i64();
-        let most = self.kit.max_stacks(effect, &of_row);
+        let most = if status(row).is_some() { ANY_MANY } else { self.kit.max_stacks(effect, &of_row) };
         let theirs = self.there.iter().filter(|of| of.name == press).flat_map(|of| &of.plays);
         let keys: BTreeSet<&String> = theirs.collect();
         let mut out = BTreeSet::new();
@@ -200,7 +209,11 @@ impl Maker<'_> {
                 // The tag a row gives is there as long as there is some of it to take.
                 let is_its_own =
                     |ask: &Value| ask[0] == "tag" && mentions(&self.of.tags[ask[1].to_string()]["buffs"], &[row]);
-                let when = all(&end["when"]).into_iter().filter(|ask| !is_its_own(ask)).collect();
+                let by = end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).last();
+                let by = by.map_or(&Value::Null, |by| &buffs[by.to_string()]);
+                let is_turned = is_turn(by);
+                let is_told = |ask: &Value| is_its_own(ask) || is_turned && asks_what_is_taken(by, ask);
+                let when = all(&end["when"]).into_iter().filter(|ask| !is_told(ask)).collect();
                 let asks = self.when(&Value::Array(when), on, &[], &mut unsaid);
                 if let Some(of) = unsaid.first() {
                     return Err(why(format!("when {of}")));
@@ -209,7 +222,14 @@ impl Maker<'_> {
                     continue;
                 }
                 // What a node's row does is its piece's to say, but for one the kit has as a state of its own.
-                let is_its_piece = |by: &i64| self.is_a_nodes(*by) && self.standing(&[format!("buff({by})")]).is_none();
+                let is_its_piece = |by: &i64| {
+                    let row = format!("buff({by})");
+                    let given = format!("(&super::{effect})");
+                    let is_said = |piece: &Piece| {
+                        piece.code.contains(&row) && lists(&piece.code, "takes").any(|list| list.contains(&given))
+                    };
+                    (self.is_a_nodes(*by) || self.out.iter().any(is_said)) && self.standing(&[row.clone()]).is_none()
+                };
                 if let Some(by) =
                     end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(is_its_piece)
                 {
@@ -237,20 +257,20 @@ impl Maker<'_> {
                 if end["at"].as_i64().is_some_and(|at| is_handed_on(gives, &others, at)) {
                     continue;
                 }
-                let by = end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).last();
-                let by = by.map_or(&Value::Null, |by| &buffs[by.to_string()]);
                 // One that turns it into as many of another may read it and leave it.
                 if by["asMany"] == true && by["keeps"] == true {
                     continue;
                 }
                 let is_all = by["takes"].as_array().is_some_and(|takes| takes.contains(&row.into()));
                 let n = end["stacks"].as_i64().filter(|_| most > 1 && !is_all);
-                out.insert(Take {
-                    at,
-                    n,
-                    on_enemy: end["to"] == "target",
-                    asks: asks.into_iter().filter(is_open).collect(),
-                });
+                let on_enemy = end["to"] == "target";
+                let mut gives = Vec::new();
+                for (given, n) in ids(&by["gives"]).into_iter().filter(|_| is_turned) {
+                    let given = status(given).or_else(|| self.standing(&[format!("buff({given})")]));
+                    let holder = if on_enemy { Holder::Enemy } else { Holder::Own }.word(by["team"] == true);
+                    gives.extend(given.map(|given| format!("{holder}(&{given}){}", so_many(by, n))));
+                }
+                out.insert(Take { at, n, on_enemy, gives, asks: asks.into_iter().filter(is_open).collect() });
             }
         }
         // One that goes by this row or by that one goes either way.

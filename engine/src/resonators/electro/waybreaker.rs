@@ -21,11 +21,7 @@ presses!(
 pieces!(7101);
 
 static EXPLORATION: Effect = Effect { name: "Waybreaker: Exploration Mode", ..B7101.buff(71010047) };
-static ANNIHILATION: Effect = Effect {
-    name: "Waybreaker: Annihilation Mode",
-    rows: rows(&[buff(71010048), buff(7101003004)]),
-    ..B7101.buff(71010048)
-};
+static ANNIHILATION: Effect = Effect { name: "Waybreaker: Annihilation Mode", ..B7101.buff(71010048) };
 static IMPETUS_SURGE: Effect = Effect {
     name: "Waybreaker: Impetus Surge",
     lost_with_it: &[&HELIX_COUNT, &HEAVY_BOOM_READY],
@@ -92,11 +88,7 @@ static SMITE2_SWAP_IN: Action = Action {
 };
 static SMITE4: Action = Action { name: named("Resonance Smite").stage(4), ..presses::ALTERED_OVERDRIVE4 };
 static BLADE_QUAKE: Action = Action { name: named("Blade Quake"), cast: Cast::Skill, ..presses::BLADE_QUAKE };
-static KINETIC_RESET: Action = Action {
-    name: named("Kinetic Reset"),
-    effect: Effect { at_cast: &[Change { takes: &[own(&ANNIHILATION)], ..CHANGE }], ..BUFF },
-    ..presses::PREDATOR_MISSILE
-};
+static KINETIC_RESET: Action = Action { name: named("Kinetic Reset"), ..presses::PREDATOR_MISSILE };
 
 const HELIX: Play = play(M7101, "71012605 AM_WipeoutMode_Attack07_Loop_03");
 const HELIX_ACTION: Action = Action {

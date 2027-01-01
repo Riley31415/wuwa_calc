@@ -398,9 +398,9 @@ fn played_in(of: &[TokenTree], to: &mut HashSet<String>) {
     }
 }
 // The field of a change that does it, and the calls in a hook.
-struct Deed(&'static str, [&'static str; 4]);
-const GIVES: Deed = Deed("gives", ["apply", "apply_on", "hold", "hold_on"]);
-const TAKES: Deed = Deed("takes", ["remove", "remove_on", "revoke", "revoke_on"]);
+struct Deed(&'static str, &'static [&'static str]);
+const GIVES: Deed = Deed("gives", &["apply", "apply_on", "hold", "hold_on"]);
+const TAKES: Deed = Deed("takes", &["remove", "remove_on", "revoke", "revoke_on", "consume"]);
 fn done(deed: &Deed, of: &[TokenTree], to: &mut HashSet<String>) {
     for (at, tree) in of.iter().enumerate() {
         let is_doing = match tree {
