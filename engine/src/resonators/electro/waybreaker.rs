@@ -134,11 +134,7 @@ static HELIX_TURBINE: Action = Action {
     after: &[&HELIX_START, &HELIX_TURBINE],
     ..HELIX_ACTION
 };
-static HEAVY_BOOM: Action = Action {
-    name: named("Heavy Boom"),
-    effect: Effect { at_cast: &[Change { takes: &[own(&IMPETUS_SURGE)], ..CHANGE }], ..BUFF },
-    ..presses::HEAVY_BOOM
-};
+static HEAVY_BOOM: Action = Action { name: named("Heavy Boom"), ..presses::HEAVY_BOOM };
 static THRESHOLD_SPENT: Effect = Effect {
     name: "Waybreaker: Threshold Execution Cooldown",
     rows: rows(&[buff(7101360007)]),

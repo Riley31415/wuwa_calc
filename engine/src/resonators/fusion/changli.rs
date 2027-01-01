@@ -63,12 +63,8 @@ static INHERENT_2: Effect = Effect {
     when: Trigger::Action(&[&FLAMING_SACRIFICE, &RADIANCE_OF_FEALTY]),
     ..buffs!(B1205, 1205301002, 1205301003).worn()
 };
-static FIERY_FEATHER: Effect = Effect {
-    name: "Changli: Fiery Feather",
-    when: Trigger::Action(&[&FLAMING_SACRIFICE]),
-    lost_at_end: Trigger::Action(&[&FLAMING_SACRIFICE]),
-    ..B1205.buff(1205301001)
-};
+static FIERY_FEATHER: Effect =
+    Effect { name: "Changli: Fiery Feather", when: Trigger::Action(&[&FLAMING_SACRIFICE]), ..B1205.buff(1205301001) };
 
 static S1: Effect = Effect {
     name: "Changli S1: Hidden Thoughts",

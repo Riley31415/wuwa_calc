@@ -29,18 +29,8 @@ pieces!(1506);
 
 const PHOEBE_ACTION: Action = Action { renames: &[(Forte1, Kind::None)], ..ACTION };
 
-static ABSOLUTION: Effect = Effect {
-    name: "Phoebe: Absolution",
-    rows: rows(&[buff(1506200112)]),
-    lost_at_cast: Trigger::Action(&[&UTTER_CONFESSION]),
-    ..BUFF
-};
-static CONFESSION: Effect = Effect {
-    name: "Phoebe: Confession",
-    rows: rows(&[buff(1506200122)]),
-    lost_at_cast: Trigger::Action(&[&ABSOLUTION_LITANY]),
-    ..BUFF
-};
+static ABSOLUTION: Effect = Effect { name: "Phoebe: Absolution", rows: rows(&[buff(1506200112)]), ..BUFF };
+static CONFESSION: Effect = Effect { name: "Phoebe: Confession", rows: rows(&[buff(1506200122)]), ..BUFF };
 static RING_OF_MIRRORS: Effect = Effect {
     name: "Phoebe: Ring of Mirrors",
     rows: rows(&[buff(1506100224), buff(1506100223)]),

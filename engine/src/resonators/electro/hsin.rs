@@ -220,12 +220,10 @@ static PILLARS_ALIGNED4: Action =
     Action { bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }], ..presses::PILLARS_ALIGNED4 };
 static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
-const LEAVES_DOMINION: Effect = Effect { at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF };
 static BEHOLDING_ALL_HORIZONS: Action = Action {
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
-    effect: LEAVES_DOMINION,
     ..presses::BEHOLDING_ALL_HORIZONS
 };
 static STILLING_SPENT: Effect = Effect {
@@ -240,16 +238,12 @@ static STILLING_ALL_HORIZONS: Action = Action {
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&MECHANISM_DOMINION)], gives: &[own(&STILLING_SPENT)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&STILLING_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 
 const TO_ILLUMINING: Effect = Effect { at_cast: &[Change { takes: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
-const TO_ANSWERING: Effect =
-    Effect { at_cast: &[Change { takes: &[own(&ILLUMINING_FORM)], gives: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
+const TO_ANSWERING: Effect = Effect { at_cast: &[Change { gives: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
 static INVOKED_FORM_ILLUMINING: Action = Action {
     name: named("Invoked Form: Illumining"),
     effect: TO_ILLUMINING,
@@ -294,14 +288,9 @@ static FORMSHIFT: Action = Action {
     }],
     effect: Effect {
         at_cast: &[
+            Change { when: Trigger::Held(&FORMSHIFT_UNISON), gives: &[own(&UNISON)], ..CHANGE },
             Change {
-                when: Trigger::Held(&FORMSHIFT_UNISON),
-                takes: &[own(&FORMSHIFT_UNISON)],
-                gives: &[own(&UNISON)],
-                ..CHANGE
-            },
-            Change {
-                takes: &[own(&FORMSHIFT_UNLOCKED), own(&ANSWERING_FORM)],
+                takes: &[own(&ANSWERING_FORM)],
                 gives: &[own(&ILLUMINING_FORM), own(&HEART_MANIFEST), team(&EDICT).n(21)],
                 ..CHANGE
             },

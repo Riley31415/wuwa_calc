@@ -30,7 +30,6 @@ static CHROMATIC_SPLENDOR_READY: Effect = Effect {
     name: "Carlotta: Chromatic Splendor Ready",
     rows: rows(&[skill(1107051), buff(11070510001)]),
     duration: B1107.lasts(11070510001),
-    lost_at_cast: Trigger::Action(&[&CHROMATIC_SPLENDOR]),
     lost_on_swap: true,
     ..BUFF
 };

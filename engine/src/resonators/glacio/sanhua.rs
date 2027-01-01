@@ -32,7 +32,6 @@ static DETONATE: Action = Action {
         ..MARK
     }],
     effect: Effect {
-        at_cast: &[Change { takes: &[own(&CLARITY)], ..CHANGE }],
         on_cast: Some(|f| {
             if f.is_held(&S2) {
                 f.add_stamina(1000.0);

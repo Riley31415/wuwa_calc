@@ -31,13 +31,7 @@ static BUD: Effect = Effect { name: "Anna: Bud of Desire", rows: rows(&[buff(121
 static BLOODTHIRST: Effect =
     Effect { name: "Anna: Bloodthirst", rows: rows(&[buff(1213602000)]), max_stacks: 100, ..BUFF };
 
-static EFFLORESCENT: Action =
-    Action { effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF }, ..presses::EFFLORESCENT };
-static EFFLORESCENT_LIBERATION: Action = Action {
-    name: noted("Liberation"),
-    effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
-    ..presses::EFFLORESCENT_1213191
-};
+static EFFLORESCENT_LIBERATION: Action = Action { name: noted("Liberation"), ..presses::EFFLORESCENT_1213191 };
 
 // `n` is what a hit devours while Gluttony lasts; the data's own Blood Frenzy is what it gives without.
 fn devour(f: &mut Fight, n: f64, own: f64) {
@@ -96,10 +90,6 @@ static CRESCENT_MOON_WALTZ4: Action = Action {
     ..presses::CRESCENT_MOON_WALTZ4
 };
 
-static PYRE_OF_DESIRE: Action = Action {
-    effect: Effect { at_cast: &[Change { takes: &[own(&BUD)], ..CHANGE }], ..BUFF },
-    ..presses::PYRE_OF_DESIRE
-};
 static ECLIPSE_SPENT: Effect = Effect {
     name: "Anna: Eclipse Cooldown",
     rows: rows(&[buff(1213104001)]),
@@ -126,12 +116,8 @@ static MOONLIT_KISS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     ..presses::MOONLIT_KISS
 };
-static THORNROSE_BLOODRITE: Action = Action {
-    empties: &[Forte1],
-    casts: &[(Forte1, 70.0)],
-    effect: Effect { at_cast: &[Change { takes: &[own(&ECLIPSE_PHANTOM)], ..CHANGE }], ..BUFF },
-    ..presses::THORNROSE_BLOODRITE
-};
+static THORNROSE_BLOODRITE: Action =
+    Action { empties: &[Forte1], casts: &[(Forte1, 70.0)], ..presses::THORNROSE_BLOODRITE };
 static ANNA_BREAK: Action = Action { end_skill: Some(91), ..tune_break(90, 54, &[break_hit(76, 76, 160000.0)]) };
 
 const HANDS_A_STACK: &[Change] = &[

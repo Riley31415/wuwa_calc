@@ -66,7 +66,6 @@ static FURIOUS_READY: Effect = Effect {
     name: "Lingyang: Furious Punches Ready",
     rows: rows(&[buff(1104044001)]),
     duration: B1104.lasts(1104044001),
-    lost_at_cast: Trigger::Action(FURIOUS),
     ..BUFF
 };
 static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.buff(1104101050) };
@@ -94,13 +93,6 @@ static FURIOUS_PUNCHES_1104046: Action = furious(presses::FURIOUS_PUNCHES_110404
 static FURIOUS_PUNCHES_1104047: Action = furious(presses::FURIOUS_PUNCHES_1104047);
 static FURIOUS_PUNCHES_1104048: Action = furious(presses::FURIOUS_PUNCHES_1104048);
 static FURIOUS_PUNCHES_1104049: Action = furious(presses::FURIOUS_PUNCHES_1104049);
-const FURIOUS: &[&Action] = &[
-    &FURIOUS_PUNCHES,
-    &FURIOUS_PUNCHES_1104046,
-    &FURIOUS_PUNCHES_1104047,
-    &FURIOUS_PUNCHES_1104048,
-    &FURIOUS_PUNCHES_1104049,
-];
 static STRIVE: Action = Action {
     renames: NO_FORTE,
     effect: Effect {

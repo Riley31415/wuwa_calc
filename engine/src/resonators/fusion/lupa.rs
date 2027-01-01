@@ -39,7 +39,6 @@ static FOEBREAKER_READY: Effect = Effect {
     name: "Lupa: Foebreaker Ready",
     rows: rows(&[buff(12070100201)]),
     duration: B1207.lasts(12070100201),
-    lost_at_cast: Trigger::Action(&[&FOEBREAKER]),
     ..BUFF
 };
 static WILD_HUNT: Effect = Effect {
@@ -59,7 +58,6 @@ static BURNING_MATCHPOINT: Effect = Effect {
             f.gain(&[(Forte1, 5.0 * hit.gives[Forte1])]);
         }
     }),
-    lost_at_cast: Trigger::Action(&[&CLIMAX]),
     ..BUFF
 };
 

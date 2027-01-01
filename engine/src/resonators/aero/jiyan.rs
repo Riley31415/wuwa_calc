@@ -149,7 +149,6 @@ static MOMENTUM: Effect = Effect {
     stats: &[(MulMv, 120.0, ANY)],
     per_stack: true,
     when: Trigger::Action(&[&FINALE]),
-    lost_at_end: Trigger::Action(&[&FINALE]),
     ..BUFF
 };
 

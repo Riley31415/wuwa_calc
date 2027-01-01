@@ -27,7 +27,6 @@ static YANG_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yang)",
     rows: rows(&[buff(1212000005), buff(1212000009)]),
     duration: B1212.lasts(1212000005),
-    lost_at_cast: Trigger::Action(&[&AFTERLIFES_GUIDE]),
     lost_on_swap: true,
     ..BUFF
 };
@@ -35,7 +34,6 @@ static YIN_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yin)",
     rows: rows(&[buff(1212000006), buff(1212000010)]),
     duration: B1212.lasts(1212000006),
-    lost_at_cast: Trigger::Action(&[&NETHERWORLD_TRAVERSE]),
     lost_on_swap: true,
     ..BUFF
 };

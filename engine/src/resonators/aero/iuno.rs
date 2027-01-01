@@ -31,12 +31,7 @@ static LUNAR_CYCLE: Effect = Effect {
     lost_with_it: &[&NEW_MOON],
     ..BUFF
 };
-static NEW_MOON: Effect = Effect {
-    name: "Iuno: New Moon",
-    rows: rows(&[buff(1410100004)]),
-    lost_at_cast: Trigger::Action(&[&FLUX_MOONRING]),
-    ..BUFF
-};
+static NEW_MOON: Effect = Effect { name: "Iuno: New Moon", rows: rows(&[buff(1410100004)]), ..BUFF };
 static CLOSING_REFRAIN_READY: Effect = Effect {
     name: "Iuno: Closing Refrain Ready",
     rows: rows(&[buff(1410100001)]),
@@ -46,7 +41,7 @@ static CLOSING_REFRAIN_READY: Effect = Effect {
 const OUT_OF_CYCLE: Trigger = Trigger::Not(&Trigger::Held(&LUNAR_CYCLE));
 const READIES_REFRAIN: Effect =
     Effect { at_cast: &[Change { when: OUT_OF_CYCLE, gives: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF };
-const STARTS_CYCLE: Change = Change { takes: &[own(&CLOSING_REFRAIN_READY)], gives: &[own(&LUNAR_CYCLE)], ..CHANGE };
+const STARTS_CYCLE: Change = Change { gives: &[own(&LUNAR_CYCLE)], ..CHANGE };
 
 const fn sentience<const HIT: i32, const N: i32>() -> Bullet {
     Bullet {
@@ -95,10 +90,6 @@ static ARC_BEYOND_THE_EDGE_WITH_NEW_MOON: Action =
     Action { casts: &[(Concerto, 1800.0)], ..moonbow(presses::ARC_BEYOND_THE_EDGE_WITH_NEW_MOON) };
 
 static PULSE_OF_ORIGINS: Action = Action { effect: READIES_REFRAIN, ..presses::PULSE_OF_ORIGINS };
-static CLOSING_REFRAIN: Action = Action {
-    effect: Effect { at_cast: &[Change { takes: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF },
-    ..presses::CLOSING_REFRAIN
-};
 static BENEATH_LUNAR_TIDES: Action =
     Action { effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF }, ..presses::BENEATH_LUNAR_TIDES };
 static ILLUMINATED_MANIFESTATION: Action = Action { effect: READIES_REFRAIN, ..presses::ILLUMINATED_MANIFESTATION };

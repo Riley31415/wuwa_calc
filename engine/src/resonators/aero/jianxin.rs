@@ -35,7 +35,6 @@ static SPECIAL_CHI_COUNTER_READY: Effect = Effect {
     name: "Jianxin S6: Special Chi Counter Ready",
     rows: rows(&[buff(1405060002)]),
     duration: B1405.lasts(1405060002),
-    lost_at_cast: Trigger::Action(&[&SPECIAL_CHI_COUNTER]),
     ..BUFF
 };
 

@@ -169,8 +169,8 @@ static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
     effect: Effect {
         at_cast: &[
-            Change { takes: &[own(&ENTROPY_STAGECRAFT)], gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
-            Change { at: 251, takes: &[own(&STAGECRAFT_FORM)], gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
+            Change { gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
+            Change { at: 251, gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
         ],
         ..BUFF
     },
@@ -232,14 +232,7 @@ static ITS_BEEN_A_WHILE: Action = Action {
 static KNOCK_KNOCK: Action = Action {
     renames: TO_BARS,
     bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))],
-    effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&ENTROPY_STAGECRAFT)],
-            gives: &[own(&ENTROPY_BREAKDOWN), own(&DARK_CORE)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&ENTROPY_BREAKDOWN), own(&DARK_CORE)], ..CHANGE }], ..BUFF },
     ..presses::KNOCK_KNOCK
 };
 static UNFINISHED_LIES: Action = Action {
@@ -445,7 +438,7 @@ const SPENDS_FULL_CORE: Trigger = Trigger::All(&[
 ]);
 static S3: Effect = Effect {
     name: "Denia S3: Through Dark and Wind, the Erlking Follows",
-    rows: rows(&[sequence(3), buff(1211702303), buff(1211702305), buff(1211702306)]),
+    rows: rows(&[sequence(3), buff(1211702301), buff(1211702303), buff(1211702305), buff(1211702306)]),
     on_start: Some(|f| f.set_forte(1, 100.0)),
     at_start: &[Change { gives: &[own(&DARK_CORE).n(5)], ..CHANGE }],
     retypes: Some((SPENDS_FULL_CORE, LIBERATION)),

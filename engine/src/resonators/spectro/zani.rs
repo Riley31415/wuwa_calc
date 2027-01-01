@@ -33,7 +33,6 @@ static INFERNO_MODE: Effect = Effect {
     name: "Zani: Inferno Mode",
     rows: rows(&[buff(1507501005)]),
     duration: B1507.lasts(1507501005),
-    lost_at_end: Trigger::Action(&[&THE_LAST_STAND]),
     lost_with_it: &[&CLOCK_OUT_REFILL],
     ..BUFF
 };

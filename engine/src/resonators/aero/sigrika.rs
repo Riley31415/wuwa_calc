@@ -25,7 +25,6 @@ static DECIPHER: Effect = Effect {
     rows: rows(&[buff(1412003999), buff(1412003998)]),
     duration: B1412.lasts(1412003999),
     lost_on_swap: true,
-    lost_at_cast: Trigger::Action(RUNE_PRESSES),
     ..BUFF
 };
 static CONVERGENT: Effect =
@@ -240,20 +239,6 @@ static SOLISKIN_TO_THE_AID_DIVERGENT: Action = Action {
     bullets: ANSWER_DIVERGENT,
     ..spends_runes(presses::SOLISKIN_TO_THE_AID)
 };
-const RUNE_PRESSES: &[&Action] = &[
-    &ELUCIDATED,
-    &DECIPHER_COUNTER,
-    &BIG_BOOMY_BOOM,
-    &SOLISKIN_TO_THE_AID,
-    &ELUCIDATED_CONVERGENT,
-    &DECIPHER_COUNTER_CONVERGENT,
-    &BIG_BOOMY_BOOM_CONVERGENT,
-    &SOLISKIN_TO_THE_AID_CONVERGENT,
-    &ELUCIDATED_DIVERGENT,
-    &DECIPHER_COUNTER_DIVERGENT,
-    &BIG_BOOMY_BOOM_DIVERGENT,
-    &SOLISKIN_TO_THE_AID_DIVERGENT,
-];
 
 fn rune_form(f: &Fight, [plain, convergent, divergent]: [&'static Action; 3]) -> Option<&'static Action> {
     Some(if f.forte(2) >= 100.0 {

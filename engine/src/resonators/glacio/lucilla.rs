@@ -255,7 +255,11 @@ static SLUMBERING_CHAFE: Effect = Effect {
     stats: &[B1109.line(1109600206)],
     ..BUFF
 };
-static SLUMBERING_ECHO: Effect = Effect { name: "Lucilla S2: Slumbering Moonlight (echo)", ..B1109.buff(1109600208) };
+static SLUMBERING_ECHO: Effect = Effect {
+    name: "Lucilla S2: Slumbering Moonlight (echo)",
+    rows: rows(&[buff(1109600205), buff(1109600208)]),
+    ..B1109.buff(1109600208)
+};
 static S4: Effect = Effect {
     name: "Lucilla S4: The Past Fades Into Silence",
     rows: rows(&[buff(1109600401)]),

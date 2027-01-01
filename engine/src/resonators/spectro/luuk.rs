@@ -33,24 +33,11 @@ static GLARE_NEXT: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&GLARE]),
     ..UNTIL_SWAP
 };
-static RING_READY: Effect = Effect {
-    name: "Luuk: Aureole Ring Ready",
-    rows: rows(&[buff(1510001016)]),
-    lost_at_cast: Trigger::Action(&[&RING]),
-    ..UNTIL_SWAP
-};
-static BREACH_READY: Effect = Effect {
-    name: "Luuk: Aureole Breach Ready",
-    rows: rows(&[buff(1510001015)]),
-    lost_at_cast: Trigger::Action(&[&BREACH]),
-    ..UNTIL_SWAP
-};
-static GLARE_READY: Effect = Effect {
-    name: "Luuk: Aureole Glare Ready",
-    rows: rows(&[buff(1510001116)]),
-    lost_at_cast: Trigger::Action(&[&GLARE]),
-    ..UNTIL_SWAP
-};
+static RING_READY: Effect = Effect { name: "Luuk: Aureole Ring Ready", rows: rows(&[buff(1510001016)]), ..UNTIL_SWAP };
+static BREACH_READY: Effect =
+    Effect { name: "Luuk: Aureole Breach Ready", rows: rows(&[buff(1510001015)]), ..UNTIL_SWAP };
+static GLARE_READY: Effect =
+    Effect { name: "Luuk: Aureole Glare Ready", rows: rows(&[buff(1510001116)]), ..UNTIL_SWAP };
 static IMPALE_READY: Effect = Effect {
     name: "Luuk: Golden Impale Ready",
     rows: rows(&[buff(1510001102)]),

@@ -1,0 +1,266 @@
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use serde_json::Value;
+
+use super::super::pairs;
+use super::{Act, At, Gifts, Holder, Maker, NEVER_SO, Node, STAYS, Taken, WHEN_ENDS, is_node, mentions};
+
+const ALWAYS_SO: [&str; 2] = ["Trigger::Always", "Trigger::Not(&Trigger::Never)"];
+// What one press takes of a state by its plays: when, of whom and how many, and what that asks.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Take {
+    at: At,
+    // All of them without.
+    n: Option<i64>,
+    on_enemy: bool,
+    asks: Vec<String>,
+}
+
+impl Maker<'_> {
+    // What the presses of the data take of the kit's states, put with what they give. A take that the kit's press makes
+    // itself stays the kit's, and so does one that hangs on what has no word here.
+    pub(super) fn takes(
+        &mut self,
+        made: &HashMap<String, Taken>,
+        out: &mut BTreeMap<String, Gifts>,
+        told: &mut Vec<String>,
+    ) {
+        let kit = self.kit;
+        let mut all: BTreeMap<String, BTreeMap<(At, Vec<String>), Vec<String>>> = BTreeMap::new();
+        for effect in kit.declared("Effect").filter(|effect| !is_node(effect)) {
+            let rows = self.rows_it_is(effect);
+            let mut by_press: BTreeMap<&String, Result<BTreeSet<Take>, String>> = BTreeMap::new();
+            for press in made.keys() {
+                let takes = self.takes_of(effect, &rows, press);
+                by_press.insert(press, takes);
+            }
+            let handles: BTreeSet<&String> =
+                made.values().filter(|of| of.root.is_none()).map(|of| &of.handle).collect();
+            for handle in handles {
+                // A form has what its root has.
+                let is_its = |(press, of): &(&String, &Taken)| {
+                    let root = of.root.as_ref().map(|root| made.get(root).map_or(root, |of| &of.handle));
+                    !of.is_replaced
+                        && (of.handle == *handle && of.root.is_none() || root == Some(handle))
+                        && !by_press[press].as_ref().is_ok_and(BTreeSet::is_empty)
+                        || of.handle == *handle && of.root.is_none() && !of.is_replaced
+                };
+                let theirs: BTreeSet<&String> = made.iter().filter(is_its).map(|(press, _)| press).collect();
+                if theirs.iter().all(|press| by_press[press].as_ref().is_ok_and(BTreeSet::is_empty)) {
+                    continue;
+                }
+                let why = theirs.iter().find_map(|press| by_press[press].as_ref().err().cloned());
+                let differs = || theirs.iter().any(|press| by_press[press] != by_press[theirs.first().unwrap()]);
+                let elsewhere = || kit.takes(effect).then(|| "other effects of the kit take it by hand".into());
+                let gives = || theirs.iter().find(|press| kit.is_given_on(press, effect));
+                let why = why
+                    .or_else(|| differs().then(|| "not in all its forms".into()))
+                    .or_else(elsewhere)
+                    .or_else(|| gives().map(|press| format!("{press} gives it by hand")));
+                if let Some(why) = why {
+                    told.push(format!("not taken by the plays of {handle}, {effect}: {why}"));
+                    continue;
+                }
+                let takes = by_press[theirs.first().unwrap()].as_ref().unwrap();
+                let by_hand = theirs.iter().any(|press| kit.is_taken_on(press, effect));
+                let is_team = rows.iter().any(|row| self.of.buffs[row.to_string()]["team"] == true);
+                for Take { at, n, on_enemy, asks } in takes {
+                    if n.is_some()
+                        && self.out.iter().any(|piece| piece.code.contains(&format!("(&super::{effect}).n(")))
+                    {
+                        told.push(format!("not taken by the plays of {handle}, {effect}: by hand, {n:?} at once"));
+                        continue;
+                    }
+                    let holder = if *on_enemy { Holder::Enemy } else { Holder::Own }.word(is_team);
+                    let n = n.map_or(String::new(), |n| format!(".n({n})"));
+                    let take = format!("{holder}(&super::{effect}){n}");
+                    if by_hand {
+                        let act = Act { asks: asks.clone(), takes: vec![take], ..Act::default() };
+                        out.entry(handle.clone()).or_default().by_hand.push(written(at, &act).1);
+                    } else {
+                        all.entry(handle.clone())
+                            .or_default()
+                            .entry((at.clone(), asks.clone()))
+                            .or_default()
+                            .push(take);
+                    }
+                }
+            }
+        }
+        for (handle, moments) in all {
+            let to = out.entry(handle).or_default();
+            for ((at, asks), takes) in moments {
+                let held: Vec<String> = takes
+                    .iter()
+                    .filter_map(|take| Some(take.split_once('(')?.1.split(')').next()?.to_string()))
+                    .collect();
+                let act = Act { asks, takes, ..Act::default() };
+                let (at, code) = written(&at, &act);
+                let to = match at {
+                    At::Hit(nth, _) => to.at_hit.entry(nth as usize).or_default(),
+                    At::End => &mut to.at_end,
+                    _ => &mut to.at_cast,
+                };
+                // What is given at that moment is given behind it, but where that asks for what goes.
+                let asks_for = |gift: &String| {
+                    held.iter().any(|of| {
+                        gift.replace(&format!("Not(&Trigger::Held({of}))"), "").contains(&format!("Held({of})"))
+                    })
+                };
+                let place = to.iter().rposition(asks_for).map_or(0, |nth| nth + 1);
+                to.insert(place, code);
+            }
+        }
+    }
+    // The buffs an effect stands for alone.
+    fn rows_it_is(&self, effect: &str) -> Vec<i64> {
+        let rows = self.kit.rows_of(effect).into_iter();
+        let its = rows.filter(|row| self.kit.stands_for(std::slice::from_ref(row)) == Some(effect));
+        its.filter_map(|row| row.strip_prefix("buff(")?.trim_end_matches(')').parse().ok()).collect()
+    }
+    fn takes_of(&mut self, effect: &str, rows: &[i64], press: &str) -> Result<BTreeSet<Take>, String> {
+        let (mut out, mut asleep, mut stays): (Option<BTreeSet<Take>>, _, _) = (None, None, None);
+        for row in rows {
+            let sleeps = asleep;
+            let takes = self.takes_of_row(effect, rows, *row, press, &mut asleep)?;
+            if takes.is_empty() {
+                let of = &self.of.buffs[row.to_string()];
+                let is_held = pairs(of).any(|(field, _)| STAYS.contains(&field.as_str()));
+                stays = stays.or((is_held && asleep == sleeps).then_some(row));
+                continue;
+            }
+            if out.as_ref().is_some_and(|known| *known != takes) {
+                return Err("its rows go at different times".into());
+            }
+            out = Some(takes);
+        }
+        // A row that only sleeps comes back by itself, which the kit's has to say. Where another goes all of it does.
+        match (out, asleep, stays) {
+            (None, Some(row), _) => Err(format!("{row} sleeps")),
+            (Some(_), _, Some(row)) => Err(format!("{row} stays")),
+            (out, ..) => Ok(out.unwrap_or_default()),
+        }
+    }
+    fn takes_of_row(
+        &mut self,
+        effect: &str,
+        rows: &[i64],
+        row: i64,
+        press: &str,
+        asleep: &mut Option<i64>,
+    ) -> Result<BTreeSet<Take>, String> {
+        let node = Node { part: "", name: "", family: &[] };
+        let (plays, buffs) = (self.of.plays, self.of.buffs);
+        let of_row = |row: &str| buffs[row.split_once('(')?.1.trim_end_matches(')')]["stacks"].as_i64();
+        let most = self.kit.max_stacks(effect, &of_row);
+        let theirs = self.there.iter().filter(|of| of.name == press).flat_map(|of| &of.plays);
+        let keys: BTreeSet<&String> = theirs.collect();
+        let mut out = BTreeSet::new();
+        for key in keys {
+            let (play, gives) = (&plays[key], &plays[key]["gives"]);
+            let all = |of: &Value| of.as_array().cloned().unwrap_or_default();
+            let mut ends: Vec<Value> = all(&play["ends"]).into_iter().filter(|of| of["row"] == row).collect();
+            for (field, at) in [("startRemoves", 0.into()), ("endRemoves", Value::from("end"))] {
+                let its = all(&gives[field]).into_iter().filter(|of| *of == row);
+                ends.extend(its.map(|_| serde_json::json!({ "at": at })));
+            }
+            let removes = all(&gives["removes"]).into_iter().filter(|of| of[1] == row);
+            ends.extend(removes.map(|of| serde_json::json!({ "at": of[0], "when": of[2] })));
+            'ends: for end in ends {
+                let why = |what: String| format!("{row} {what}");
+                if end["asleep"] == true {
+                    let is_told = self.kit.sleeps(effect) && self.sleeps(&self.of.buffs[row.to_string()]);
+                    *asleep = asleep.or((!is_told).then_some(row));
+                    continue;
+                }
+                let mut unsaid = Vec::new();
+                let (at, on) = match end["at"].as_i64() {
+                    Some(0) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
+                    // The press may be left on its last frame, ahead of what that frame does.
+                    Some(frame) if frame > 0 && self.is_from_press(key) && play["endSkill"] == frame => {
+                        (At::End, "end")
+                    }
+                    Some(frame) if frame > 0 && self.is_from_press(key) => (At::Later(frame, false), "cast"),
+                    None if end["at"] == "end" => (At::End, "end"),
+                    None if end["at"][0] == "hit" => match self.hit_on(press, &end["at"][1]) {
+                        Some(nth) => (At::Hit(nth, false), "hit"),
+                        None => return Err(why(format!("at {}", end["at"]))),
+                    },
+                    _ => return Err(why(format!("at {}", end["at"]))),
+                };
+                let asks = self.when(&end["when"], on, &[], &mut unsaid);
+                if let Some(of) = unsaid.first() {
+                    return Err(why(format!("when {of}")));
+                }
+                if asks.iter().any(|ask| ask == NEVER_SO) {
+                    continue;
+                }
+                if let Some(by) =
+                    end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(|by| self.is_a_nodes(*by))
+                {
+                    return Err(why(format!("by {by}, its node's")));
+                }
+                // What ends with a tag of the play is there as long as anything else has that tag.
+                let ends_with = end["by"].as_array().and_then(|by| by.last()).filter(|by| by[0] == "tag");
+                if ends_with.is_some() && at == At::End {
+                    return Err(why("as a tag goes that others may have".into()));
+                }
+                let mut asks = asks;
+                for by in end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64) {
+                    let Some(of) = self.needs(by, Holder::Own, &node, &mut unsaid) else { continue 'ends };
+                    asks.extend(of);
+                }
+                if let Some(of) = unsaid.first() {
+                    return Err(why(format!("when {of}")));
+                }
+                asks.sort();
+                asks.dedup();
+                // That it is there is no matter.
+                let held = format!("Trigger::Held(&super::{effect})");
+                let is_open = |ask: &String| *ask != held && !ALWAYS_SO.contains(&ask.as_str());
+                let others: Vec<i64> = rows.iter().copied().filter(|other| *other != row).collect();
+                if end["at"].as_i64().is_some_and(|at| is_handed_on(gives, &others, at)) {
+                    continue;
+                }
+                let n = end["stacks"].as_i64().filter(|_| most > 1);
+                out.insert(Take {
+                    at,
+                    n,
+                    on_enemy: end["to"] == "target",
+                    asks: asks.into_iter().filter(is_open).collect(),
+                });
+            }
+        }
+        // Behind one that takes all of it there is nothing left to take.
+        let is_whole = |take: &Take| take.n.is_none() && take.asks.is_empty();
+        let is_given = pairs(plays).any(|(key, play)| {
+            self.there.iter().any(|of| of.name == press && of.plays.contains(key))
+                && (mentions(&play["gives"], &[row]) && !mentions(&play["gives"]["removes"], &[row])
+                    || mentions(&play["hits"], &[row]))
+        });
+        if is_given && !out.is_empty() && self.kit.gives(effect) {
+            return Err(format!("{row} is given by the same play, which the kit does by hand"));
+        }
+        if let Some(first) = out.iter().find(|take| is_whole(take)).cloned().filter(|_| !is_given) {
+            out.retain(|take| take.at < first.at || *take == first);
+        }
+        Ok(out)
+    }
+    // Which hit of a press lands on a frame, from 1.
+    fn hit_on(&self, press: &str, frame: &Value) -> Option<i64> {
+        let plays = self.there.iter().find(|of| of.name == press).map_or(&[][..], |of| &of.plays);
+        let mut hits = plays.iter().flat_map(|key| self.of.plays[key]["hits"].as_array().into_iter().flatten());
+        hits.position(|hit| hit["hitFrame"] == *frame).map(|nth| nth as i64 + 1)
+    }
+}
+fn written(at: &At, act: &Act) -> (At, String) {
+    let from = if let At::Later(frame, _) = at { format!(", at: {frame}, ") } else { ", ".into() };
+    (at.clone(), act.code(&[]).replacen(WHEN_ENDS, &from, 1))
+}
+// Whether a play has one of some rows there as another goes.
+fn is_handed_on(gives: &Value, rows: &[i64], at: i64) -> bool {
+    let all = |field: &str| gives[field].as_array().into_iter().flatten();
+    let is_at = |frame: &Value, is: fn(&i64, &i64) -> bool| frame.as_i64().is_some_and(|frame| is(&frame, &at));
+    all("held").any(|of| is_at(&of[0], i64::le) && is_at(&of[1], i64::ge) && mentions(&of[2], rows))
+        || all("at").any(|of| is_at(&of[0], i64::eq) && mentions(&of[1], rows))
+}

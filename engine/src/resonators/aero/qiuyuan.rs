@@ -42,11 +42,7 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     lacks: &[&INKSPLASH_OF_MIND, &STRAW_CAPE_SPENT],
     effect: Effect {
         on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())),
-        at_cast: &[Change {
-            takes: &[own(&QUIETUDE_WITHIN)],
-            gives: &[own(&STRAW_CAPE), own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)],
-            ..CHANGE
-        }],
+        at_cast: &[Change { gives: &[own(&STRAW_CAPE), own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)], ..CHANGE }],
         ..BUFF
     },
     ..presses::THROUGH_THE_GROVES_1411280

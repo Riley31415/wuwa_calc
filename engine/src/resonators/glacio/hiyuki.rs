@@ -63,12 +63,7 @@ static FORECLAIMED_SELF1: Action = Action {
     input_priority: 5,
     bullets: &[Bullet {
         at: At::Hit(1),
-        at_hit: &[Change {
-            when: Trigger::Held(&SPRINGLESS_1),
-            takes: &[own(&SPRINGLESS_1)],
-            gives: &[enemy(&CHAFE)],
-            ..CHANGE
-        }],
+        at_hit: &[Change { when: Trigger::Held(&SPRINGLESS_1), gives: &[enemy(&CHAFE)], ..CHANGE }],
         ..BULLET
     }],
     ..presses::FORECLAIMED_SELF1
@@ -78,12 +73,7 @@ static FORECLAIMED_SELF2: Action = Action {
     holds: &[&FORECLAIMED_SELF],
     bullets: &[Bullet {
         at: At::Hit(1),
-        at_hit: &[Change {
-            when: Trigger::Held(&SPRINGLESS_2),
-            takes: &[own(&SPRINGLESS_2)],
-            gives: &[enemy(&CHAFE)],
-            ..CHANGE
-        }],
+        at_hit: &[Change { when: Trigger::Held(&SPRINGLESS_2), gives: &[enemy(&CHAFE)], ..CHANGE }],
         ..BULLET
     }],
     ..presses::FORECLAIMED_SELF2

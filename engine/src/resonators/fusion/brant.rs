@@ -173,7 +173,6 @@ static AFLAME: Effect = Effect {
             f.gain(&[(Forte1, hit.gives[Forte1])]);
         }
     }),
-    lost_at_end: Trigger::Action(&[&RETURNED_FROM_ASHES]),
     lost_with_it: &[&MY_MOMENT],
     ..BUFF
 };

@@ -25,12 +25,7 @@ presses!(
 );
 pieces!(1608);
 
-static REINCARNATE: Effect = Effect {
-    name: "Phrolova: Reincarnate",
-    rows: rows(&[buff(1608001010)]),
-    lost_at_cast: Trigger::Action(&[&MOVEMENT_OF_FATE_AND_FINALITY, &MURMURS_IN_A_HAUNTING_DREAM]),
-    ..BUFF
-};
+static REINCARNATE: Effect = Effect { name: "Phrolova: Reincarnate", rows: rows(&[buff(1608001010)]), ..BUFF };
 static RESOLVING_CHORD: Effect = Effect {
     name: "Phrolova: Resolving Chord",
     rows: rows(&[buff(1608006001)]),

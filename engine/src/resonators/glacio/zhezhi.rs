@@ -96,15 +96,14 @@ static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT: Action = Action {
     form_of: Some(&STROKE_OF_GENIUS),
     ..presses::STROKE_OF_GENIUS_1105121
 };
-const SPENDS_DELIGHT: Effect =
-    Effect { at_cast: &[Change { takes: &[own(&PAINTERS_DELIGHT)], gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF };
+const CALLS_HERALD: Effect = Effect { at_cast: &[Change { gives: &[own(&IVORY_HERALD)], ..CHANGE }], ..BUFF };
 // Behind a stroke, which is where its two stacks come from, it waits for that one's window.
 static CREATIONS_ZENITH: Action =
-    Action { ways: &[&CREATIONS_ZENITH_WITH_S6], effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH };
+    Action { ways: &[&CREATIONS_ZENITH_WITH_S6], effect: CALLS_HERALD, in_window: true, ..presses::CREATIONS_ZENITH };
 static CREATIONS_ZENITH_MID_AIR: Action = Action {
     name: noted("Mid-Air"),
     ways: &[&CREATIONS_ZENITH_MID_AIR_WITH_S6],
-    effect: SPENDS_DELIGHT,
+    effect: CALLS_HERALD,
     in_window: true,
     form_of: Some(&CREATIONS_ZENITH),
     ..presses::CREATIONS_ZENITH_1105122
@@ -114,9 +113,9 @@ static STROKE_OF_GENIUS_PAINTERS_DELIGHT_WITH_S6: Action = presses::STROKE_OF_GE
 static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT_WITH_S6: Action =
     presses::STROKE_OF_GENIUS_1105121_WITH_PAINTERS_DELIGHT;
 static CREATIONS_ZENITH_WITH_S6: Action =
-    Action { effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH_WITH_2_PAINTERS_DELIGHT };
+    Action { effect: CALLS_HERALD, in_window: true, ..presses::CREATIONS_ZENITH_WITH_2_PAINTERS_DELIGHT };
 static CREATIONS_ZENITH_MID_AIR_WITH_S6: Action =
-    Action { effect: SPENDS_DELIGHT, in_window: true, ..presses::CREATIONS_ZENITH_1105122_WITH_2_PAINTERS_DELIGHT };
+    Action { effect: CALLS_HERALD, in_window: true, ..presses::CREATIONS_ZENITH_1105122_WITH_2_PAINTERS_DELIGHT };
 static CONJURATION: Action =
     Action { bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)], ..presses::CONJURATION };
 static CONJURATION_MID_AIR: Action = Action {

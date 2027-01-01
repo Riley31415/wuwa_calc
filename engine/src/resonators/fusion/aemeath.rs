@@ -37,7 +37,6 @@ static SERAPHIC_DUO: Effect = Effect {
     name: "Aemeath: Seraphic Duo",
     rows: rows(&[buff(1210024001), passive(1210024003), buff(1210024009)]),
     duration: B1210.lasts(1210024001),
-    lost_at_cast: Trigger::Action(&[&OVERTURE, &ENCORE, &FINALE]),
     ..BUFF
 };
 const GIVES_DUO: Effect = Effect { at_cast: &[Change { gives: &[own(&SERAPHIC_DUO)], ..CHANGE }], ..BUFF };
@@ -331,7 +330,6 @@ static UNBOUND: Effect = Effect {
     name: "Aemeath: Heavenfall Edict - Unbound",
     rows: rows(&[buff(1210022001)]),
     duration: B1210.lasts(1210022001),
-    lost_at_end: Trigger::Action(&[&FINALE]),
     lost_with_it: &[&INSTANT_RESPONSE],
     ..BUFF
 };
@@ -360,7 +358,6 @@ static INSTANT_RESPONSE: Effect = Effect {
         gains: &[(Forte2, 20000.0)],
         ..CHANGE
     }],
-    lost_at_cast: Trigger::Action(&[&FINALE]),
     lost_at_end: SECOND_CHARGES,
     ..BUFF
 };
@@ -382,7 +379,6 @@ static STARLUME: Effect = Effect {
     rows: rows(&[buff(1210021015), buff(1210021016)]),
     duration: B1210.lasts(1210021015),
     at_cast: &[Change { when: Trigger::Action(&[&OVERDRIVE]), gains: &[(Forte3, 1.0)], ..CHANGE }],
-    lost_at_end: Trigger::Action(&[&OVERDRIVE]),
     ..BUFF
 };
 static SILENT_PROTECTION: Action = Action {
@@ -582,7 +578,6 @@ static BRILLIANCE: Effect = Effect {
         gains: &[(Forte2, 10000.0)],
         ..CHANGE
     }],
-    lost_at_cast: Trigger::Action(&[&FINALE]),
     lost_at_end: SECOND_CHARGES,
     ..BUFF
 };

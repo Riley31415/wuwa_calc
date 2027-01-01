@@ -25,7 +25,6 @@ static RADIANCE_WINDOW: Effect = Effect {
     rows: rows(&[buff(1304001001)]),
     duration: B1304.lasts(1304001001),
     sleeps: B1304.sleeps(1304001001),
-    lost_at_cast: Trigger::Action(&[&OVERFLOWING_RADIANCE]),
     ..BUFF
 };
 static INCARNATION: Effect = Effect {
@@ -39,7 +38,6 @@ static ORDINATION_GLOW: Effect = Effect {
     name: "Jinhsi: Ordination Glow",
     rows: rows(&[buff(1304001004)]),
     duration: B1304.lasts(1304001004),
-    lost_at_cast: EPIPHANY,
     ..BUFF
 };
 
@@ -73,10 +71,7 @@ static INCARNATION_DODGE: Action = Action {
     ..ACTION
 };
 static INCARNATION_MA4: Action = Action {
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&INCARNATION)], gives: &[own(&ORDINATION_GLOW)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { takes: &[own(&INCARNATION)], ..CHANGE }], ..BUFF },
     ..presses::INCARNATION_MA4
 };
 static INCARNATION_STAGES: [&Action; 4] = [&INCARNATION_MA1, &INCARNATION_MA2, &INCARNATION_MA3, &INCARNATION_MA4];

@@ -30,7 +30,6 @@ static HARK_THE_WIND: Effect = Effect {
     name: "Xuanling: Hark the Wind",
     rows: rows(&[buff(1610004020)]),
     duration: B1610.lasts(1610004020),
-    lost_at_cast: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
     lost_with_it: &[&BLOOMS],
     ..BUFF
 };
@@ -97,7 +96,7 @@ static FEATHER_SWORD_STANCE4: Action =
     Action { bullets: &[LAST_STAGE_BANE, to_azure(60)], ..presses::FEATHER_SWORD_STANCE4 };
 static FEATHER_SWORD_STANCE_DC: Action = Action { bullets: &[to_azure(39)], ..presses::FEATHER_SWORD_STANCE_DC };
 
-const TO_AZURE: Change = Change { takes: &[own(&FEATHER_STANCE)], gives: &[own(&AZURE_STANCE)], ..CHANGE };
+const TO_AZURE: Change = Change { gives: &[own(&AZURE_STANCE)], ..CHANGE };
 const TO_FEATHER: Change = Change { takes: &[own(&AZURE_STANCE)], gives: &[own(&FEATHER_STANCE)], ..CHANGE };
 static SWORD_STANCE_SWITCH_AZURE: Action = Action {
     holds: &[&TO_AZURE_OPEN],
@@ -169,11 +168,7 @@ static FEATHER_SWORD_STANCE_HA: Action = Action {
     effect: Effect { on_cast: Some(|f| f.apply(&FEATHER_RISE, 1)), ..BUFF },
     ..presses::FEATHER_SWORD_STANCE_HA
 };
-static FEATHER_FALL: Action = Action {
-    casts: &[(Forte2, -2.0)],
-    effect: Effect { at_cast: &[Change { takes: &[own(&BLOOMS)], ..CHANGE }], ..BUFF },
-    ..presses::FEATHER_FALL
-};
+static FEATHER_FALL: Action = Action { casts: &[(Forte2, -2.0)], ..presses::FEATHER_FALL };
 static HAVOC_IN_BLOOM_DC1: Action = Action { form_of: Some(&HAVOC_IN_BLOOM1), ..presses::HAVOC_IN_BLOOM_DC1 };
 static HAVOC_IN_BLOOM_DC2: Action = Action { form_of: Some(&HAVOC_IN_BLOOM2), ..presses::HAVOC_IN_BLOOM_DC2 };
 static HAVOC_IN_BLOOM_DC3: Action = Action { form_of: Some(&HAVOC_IN_BLOOM3), ..presses::HAVOC_IN_BLOOM_DC3 };
@@ -233,12 +228,8 @@ static FEATHERED_OATH: Effect =
 static BATED_BREATH_CD: Effect = Effect { rows: rows(&[buff(1610006025)]), duration: B1610.lasts(1610006025), ..BUFF };
 static STREAMING_STORM_CD: Effect =
     Effect { rows: rows(&[buff(1610006026)]), duration: B1610.lasts(1610006026), ..BUFF };
-static BATED_BREATH: Effect = Effect {
-    name: "Xuanling: Bated Breath",
-    when: Trigger::Action(&[&HA]),
-    lost_at_end: Trigger::Action(&[&HA]),
-    ..B1610.buff(1610006021)
-};
+static BATED_BREATH: Effect =
+    Effect { name: "Xuanling: Bated Breath", when: Trigger::Action(&[&HA]), ..B1610.buff(1610006021) };
 static STREAMING_STORM: Effect = Effect {
     name: "Xuanling: Streaming Storm",
     when: Trigger::Action(&[
@@ -248,7 +239,6 @@ static STREAMING_STORM: Effect = Effect {
         &HAVOC_IN_BLOOM2,
         &HAVOC_IN_BLOOM3,
     ]),
-    lost_at_end: Trigger::Action(&[&HAVOC_IN_BLOOM3]),
     ..B1610.buff(1610006023)
 };
 

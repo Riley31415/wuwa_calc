@@ -34,6 +34,8 @@ pub struct Kit {
     written: Vec<String>,
     // What it gives otherwise than on a press of its own: in a `gives`, or by `apply` and `hold` in a hook.
     given: HashSet<String>,
+    // What it takes so: in a `takes`, or by `remove` and `revoke` in a hook.
+    taken: HashSet<String>,
     // What its changes and hooks play, by every word there.
     played_by_hand: HashSet<String>,
     pub joins: HashMap<String, Join>,
@@ -107,7 +109,8 @@ impl Kit {
                 _ => (),
             }
         }
-        kit.given = kit.given_beside_presses(&trees);
+        kit.given = kit.done_beside_presses(&GIVES, &trees);
+        kit.taken = kit.done_beside_presses(&TAKES, &trees);
         played_in(&trees, &mut kit.played_by_hand);
         joins.iter().filter(|join| !join.is_empty()).for_each(|join| kit.join(join));
         kit
@@ -166,21 +169,22 @@ impl Kit {
     fn item(&self, name: &str) -> Option<&Item> {
         self.items.iter().find(|item| item.name == name)
     }
-    fn given_beside_presses(&self, trees: &[TokenTree]) -> HashSet<String> {
-        let mut out = self.given_by(self.items.iter().filter(|item| item.is_static && item.kind != "Action").collect());
+    fn done_beside_presses(&self, deed: &Deed, trees: &[TokenTree]) -> HashSet<String> {
+        let mut out =
+            self.done_by(deed, self.items.iter().filter(|item| item.is_static && item.kind != "Action").collect());
         // Its functions: what stands outside its items.
         let word = |at: usize| trees.get(at).map(ToString::to_string).unwrap_or_default();
         for at in (0..trees.len()).filter(|at| word(*at) == "fn") {
             let body = trees[at..].iter().position(|tree| group(Some(tree), Delimiter::Brace).is_some());
-            body.into_iter().for_each(|end| given(&trees[at..=at + end], &mut out));
+            body.into_iter().for_each(|end| done(deed, &trees[at..=at + end], &mut out));
         }
         out
     }
-    // What some items give, with the consts they name and the presses they queue.
-    fn given_by<'a>(&'a self, mut asked: Vec<&'a Item>) -> HashSet<String> {
+    // What some items give or take, with the consts they name and the presses they queue.
+    fn done_by<'a>(&'a self, deed: &Deed, mut asked: Vec<&'a Item>) -> HashSet<String> {
         let (mut out, mut next) = (HashSet::new(), 0);
         while let Some(item) = asked.get(next).copied() {
-            given(&item.value, &mut out);
+            done(deed, &item.value, &mut out);
             let (mut named, mut queued) = (HashSet::new(), HashSet::new());
             words(&item.value, &mut named);
             queues(&item.value, &mut queued);
@@ -198,10 +202,24 @@ impl Kit {
     }
     // Whether a press of the kit's own gives it.
     pub fn is_given_on(&self, press: &str, effect: &str) -> bool {
-        self.item(press).is_some_and(|item| self.given_by(vec![item]).contains(effect))
+        self.item(press).is_some_and(|item| self.done_by(&GIVES, vec![item]).contains(effect))
+    }
+    pub fn is_taken_on(&self, press: &str, effect: &str) -> bool {
+        self.item(press).is_some_and(|item| self.done_by(&TAKES, vec![item]).contains(effect))
     }
     pub fn gives(&self, effect: &str) -> bool {
         self.given.contains(effect)
+    }
+    pub fn takes(&self, effect: &str) -> bool {
+        self.taken.contains(effect)
+    }
+    // Whether it falls asleep as its row does.
+    pub fn sleeps(&self, effect: &str) -> bool {
+        let Some(item) = self.item(effect) else { return false };
+        self.field(item, "sleeps").is_some() || {
+            let base = item.base().unwrap_or_default();
+            base.contains(".buff(") || self.sleeps(&base)
+        }
     }
     // Whether it writes plays that are not a part of those of this press of the data's.
     pub fn plays_another(&self, name: &str, handle: &str) -> bool {
@@ -368,24 +386,28 @@ fn played_in(of: &[TokenTree], to: &mut HashSet<String>) {
         }
     }
 }
-fn given(of: &[TokenTree], to: &mut HashSet<String>) {
+// The field of a change that does it, and the calls in a hook.
+struct Deed(&'static str, [&'static str; 4]);
+const GIVES: Deed = Deed("gives", ["apply", "apply_on", "hold", "hold_on"]);
+const TAKES: Deed = Deed("takes", ["remove", "remove_on", "revoke", "revoke_on"]);
+fn done(deed: &Deed, of: &[TokenTree], to: &mut HashSet<String>) {
     for (at, tree) in of.iter().enumerate() {
-        let is_giving = match tree {
-            TokenTree::Ident(word) if word == "gives" => of.get(at + 1).is_some_and(|tree| is(tree, ':')),
-            TokenTree::Ident(word) if ["apply", "apply_on", "hold", "hold_on"].iter().any(|said| word == said) => true,
-            // A function of the kit's called in a hook may give what it is told of.
+        let is_doing = match tree {
+            TokenTree::Ident(word) if word == deed.0 => of.get(at + 1).is_some_and(|tree| is(tree, ':')),
+            TokenTree::Ident(word) if deed.1.iter().any(|said| word == said) => true,
+            // A function of the kit's called in a hook may do it with what it is told of.
             TokenTree::Ident(_) if at == 0 || !is(&of[at - 1], '.') => {
                 let args = group(of.get(at + 1), Delimiter::Parenthesis);
                 args.is_some_and(|args| args.first().is_some_and(|first| first.to_string() == "f"))
             }
             _ => false,
         };
-        if is_giving {
+        if is_doing {
             let next = of[at + 1..].iter().find(|tree| matches!(tree, TokenTree::Group(_)));
             next.into_iter().for_each(|group| words(std::slice::from_ref(group), to));
         }
         if let TokenTree::Group(group) = tree {
-            given(&group.stream().into_iter().collect::<Vec<_>>(), to);
+            done(deed, &group.stream().into_iter().collect::<Vec<_>>(), to);
         }
     }
 }

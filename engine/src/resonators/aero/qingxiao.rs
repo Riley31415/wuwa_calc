@@ -258,7 +258,6 @@ static RESONANT_CHIME: Effect = Effect {
         gains: &[(Forte1, 3000.0)],
         ..CHANGE
     }],
-    lost_at_cast: Trigger::Action(&[&JUDGEMENT]),
     ..BUFF
 };
 static HEAVENS_CLARITY: Effect = Effect {

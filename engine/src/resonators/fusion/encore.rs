@@ -11,13 +11,8 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 presses!(1203, tag(961166749): never);
 pieces!(1203);
 
-static COSMOS_RAVE: Effect = Effect {
-    name: "Encore: Cosmos Rave",
-    rows: rows(&[buff(1203001001)]),
-    duration: B1203.lasts(1203001001),
-    lost_at_end: Trigger::Action(&[&COSMOS_RUPTURE]),
-    ..BUFF
-};
+static COSMOS_RAVE: Effect =
+    Effect { name: "Encore: Cosmos Rave", rows: rows(&[buff(1203001001)]), duration: B1203.lasts(1203001001), ..BUFF };
 static WOOLY_STRIKE: Action = Action { name: named("Wooly Strike"), ..presses::WOOLIES };
 static COSMOS_RAVE_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&COSMOS_RAVE)], ..CHANGE }], ..BUFF },

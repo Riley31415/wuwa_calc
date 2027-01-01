@@ -138,8 +138,14 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - it also lists the rows without end that ask for a node's tag and that only a birth could give. no kit pays one for the tag alone
 - of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
   `does`, `binds`, `touched` and `runBy`
-- `ends` ([extract/actions.md](extract/actions.md) # what a play gives) is read by no kit yet: the takes that kits write by hand go as each kit moves. `python tools/generated.py gives list`
-  says which the data has and where its moment is another than the kit's. A take is matched by its row alone, so the `when` and `to` are still to be compared
+- the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
+  - asleep and not gone: Hiyuki's Present Self, Jingran's Yang Font, Rebecca's Huntress and Guts, Hsin's Answering Form, Xuanling's Azure Stance. A kit's state can't sleep and
+    come back by itself, so it is taken and given again
+  - a hook reads the count as it takes: Camellya's Ephemeral, Anna's Bloodthirst, Hsin's Pillar Charges, Lupa's Nowhere to Run
+  - the kit's press plays other plays than the data's: Denia's Final Act in Breakdown Form, Lily's Nightmare Blend, Lucy's Old Net Deep Dive
+  - the `when` has no word: Hsin's rows by her morph, Luuk's by how often a skill was cast
+  - Xuanling's One with the Wind goes as the press is cast, and the Havoc Bane given 3 frames in asks for it
+  - Jinhsi's Incarnation, Carlotta's Twilight Tango and Waybreaker's Annihilation are two rows that go apart
 - the takes that `gives list` calls not found, by why:
   - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hiyuki's Iai, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
     statuses that Cartethyia and Zani take

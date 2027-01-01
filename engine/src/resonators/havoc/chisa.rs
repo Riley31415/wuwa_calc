@@ -22,21 +22,12 @@ presses!(
     ..CHISA_ACTION
 );
 
-static CHAINSAW_MODE: Effect = Effect {
-    name: "Chisa: Chainsaw Mode",
-    rows: rows(&[buff(1508100000)]),
-    lost_at_cast: Trigger::Action(&[&ERADICATION]),
-    lost_with_it: &[&RINGS_SPENT],
-    ..BUFF
-};
+static CHAINSAW_MODE: Effect =
+    Effect { name: "Chisa: Chainsaw Mode", rows: rows(&[buff(1508100000)]), lost_with_it: &[&RINGS_SPENT], ..BUFF };
 static RINGS_SPENT: Effect =
     Effect { name: "Chisa: Sawring Eradication Ready", rows: rows(&[buff(1508404000)]), ..BUFF };
-static RENDING_LUNGE_READY: Effect = Effect {
-    name: "Chisa: Rending Lunge Ready",
-    rows: rows(&[buff(1508007001)]),
-    lost_at_cast: Trigger::Action(&[&RENDING_LUNGE]),
-    ..BUFF
-};
+static RENDING_LUNGE_READY: Effect =
+    Effect { name: "Chisa: Rending Lunge Ready", rows: rows(&[buff(1508007001)]), ..BUFF };
 const MARK_SNARE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&UNSEEN_SNARE)], ..CHANGE }], ..BUFF };
 const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 
@@ -225,7 +216,6 @@ static WOVEN_MYRIAD_CONVERGENCE: Effect = Effect {
     duration: B1508.lasts(1508970001),
     stats: &[(MulMv, 120.0, ANY)],
     when: BLITZ_CHAIN,
-    lost_at_end: Trigger::Action(&[&ERADICATION]),
     ..BUFF
 };
 static RING_CONSUMED: Effect = Effect {

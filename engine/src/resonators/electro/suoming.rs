@@ -129,11 +129,7 @@ static ENGRAVED_HEART_HOLD: Action = Action {
     input: Input::SkillHold,
     also: &[Input::Skill, Input::BasicHold, Input::Basic],
     input_priority: 2,
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&DEEP_MIND)], ..CHANGE }],
-        at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_end: &[Change { gives: &[own(&AWAKENED_MIND)], ..CHANGE }], ..BUFF },
     ..presses::ENGRAVED_HEART_HOLD
 };
 
@@ -193,7 +189,6 @@ static SEAL_MASTER: Effect = Effect {
         }
     }),
     pays: &[Pay { when: SEAL_MASTER_STAGES, stats: &[(MulMv, 100.0, ANY), (OfftuneMult, 40.0, ANY)], ..PAY }],
-    lost_at_cast: Trigger::Action(&[&MIASMA_LOCK]),
     ..B1312.buff(1312010033)
 };
 

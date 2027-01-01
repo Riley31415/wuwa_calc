@@ -38,12 +38,7 @@ static ALGORITHM_COMPACTION: Effect = Effect {
     ..BUFF
 };
 static COMPACTION_SPECTRO: Effect = Effect { name: "Lucy: Algorithm Compaction", ..B1511.buff(1511200008) };
-static PULSE_READY: Effect = Effect {
-    name: "Lucy: Pulse Interference Ready",
-    rows: rows(&[buff(1511100300)]),
-    lost_at_cast: Trigger::Action(&[&PULSE_INTERFERENCE]),
-    ..BUFF
-};
+static PULSE_READY: Effect = Effect { name: "Lucy: Pulse Interference Ready", rows: rows(&[buff(1511100300)]), ..BUFF };
 static MULTI_THREADING_READY: Effect = Effect {
     name: "Lucy: Multi-threading Ready",
     rows: rows(&[skill(1511305)]),
@@ -178,7 +173,6 @@ static DEADLOCK: Action = Action {
     effect: Effect {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&ALGORITHM_COMPACTION)),
-            takes: &[own(&PULSE_READY)],
             gives: &[own(&ALGORITHM_COMPACTION), own(&COMPACTION_SPECTRO), own(&SQL)],
             ..CHANGE
         }],

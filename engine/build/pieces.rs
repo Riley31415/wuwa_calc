@@ -7,6 +7,9 @@ use super::kit::{Join, Kit};
 use super::pairs;
 use super::sides::{self, Fired, Side};
 
+#[path = "takes.rs"]
+mod takes;
+
 // What the data has of a resonator's sequences and inherents, by the files of `data/`.
 #[derive(Clone, Copy)]
 pub struct Data<'a> {
@@ -72,6 +75,8 @@ const ALWAYS: [&str; 1] = ["行为状态.逻辑状态.进入战斗"];
 // What an Intro has as it takes over from the Outro before it.
 const TAKES_OVER: &str = "功能.功能制作.QTE.连携技能触发效果";
 const NEVER: [&str; 3] = ["行为状态.逻辑状态.濒死", "行为状态.位置状态.水中", "功能.逻辑状态标识.无敌"];
+// Words in the tags that only another mode of the game gives: its roguelikes, its tower and one boss fight.
+const OTHER_MODES: [&str; 3] = [".肉鸽", "RoleTower.", "Boss战."];
 
 // What nothing here is ever short of: what she takes and withstands.
 const HERS_TO_TAKE: [&str; 2] = ["ToughReduce", "DamageReduce"];
@@ -703,6 +708,7 @@ impl<'a> Maker<'a> {
                 }
             }
         }
+        self.takes(made, &mut out, &mut told);
         (out, told)
     }
     // The side presses of the kit's, on the frame that a play of hers fires each.
@@ -2504,6 +2510,9 @@ impl<'a> Maker<'a> {
         let tag = tag_of(one);
         if ALWAYS.contains(&tag) || NEVER.contains(&tag) {
             return Some(ALWAYS.contains(&tag));
+        }
+        if OTHER_MODES.iter().any(|mode| tag.contains(mode)) {
+            return Some(false);
         }
         let of = one["buffs"].as_array().map_or(std::slice::from_ref(one), Vec::as_slice);
         of.iter().any(|row| row.as_i64().is_some_and(|row| family.contains(&row))).then_some(true)

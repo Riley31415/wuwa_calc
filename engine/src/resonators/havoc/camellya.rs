@@ -41,7 +41,6 @@ static PERENNIAL_WINDOW: Effect = Effect {
     name: "Camellya S6: Perennial Window",
     rows: rows(&[buff(1603809004), buff(1603809006)]),
     duration: B1603.lasts(1603809004),
-    lost_at_cast: Trigger::Action(&[&PERENNIAL]),
     ..BUFF
 };
 
@@ -126,11 +125,7 @@ static PERENNIAL: Action = Action {
     name: named("Perennial"),
     casts: &[(Concerto, -5000.0), (Forte1, 5000.0)],
     effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&SWEET_DREAM), own(&CRIMSON_BUD)],
-            gives: &[own(&SWEET_DREAM).n(11)],
-            ..CHANGE
-        }],
+        at_cast: &[Change { takes: &[own(&SWEET_DREAM)], gives: &[own(&SWEET_DREAM).n(11)], ..CHANGE }],
         ..BUFF
     },
     cast: Cast::Skill,
