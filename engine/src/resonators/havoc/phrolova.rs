@@ -17,7 +17,7 @@ presses!(
     tag(-691676532): never,
     skill(1608103): skill(1608104),
     tag(-259874930): never,
-    tag(1775723543): never,
+    tag(1775723543): S6,
     tag(-237423837): S2,
     tag(369979002): never,
     forte2: Forte1,
@@ -321,9 +321,6 @@ const BASIC_MOVES: &[&Action] = &[&HECATE_1, &HECATE_2];
 const ENTRANCE: &[&Action] = &[&HECATE_ENTERS];
 const COMMANDED_BASICS: &[&Action] = &[&HBA1, &HBA2];
 pub fn is_hecate(p: P) -> bool {
-    is_move(p) || p.is(&APPARITION)
-}
-fn is_move(p: P) -> bool {
     [ENTRANCE, BASIC_MOVES, COMMANDED_BASICS, NOTE_ATTACKS].iter().any(|moves| is_any(p, moves))
 }
 fn is_any(p: P, of: &[&'static Action]) -> bool {
@@ -493,22 +490,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-const APPARITION_HIT: Hit = play(M1608, "damage 1608004020").hits[0];
-static APPARITION: Action = Action {
-    name: named("Hecate - Apparition of Beyond"),
-    element: HAVOC,
-    scaling: Scaling::Atk,
-    kind: ECHO,
-    bullets: &[Bullet {
-        at: At::Frame(70),
-        commit: Some(0),
-        mv: Some(APPARITION_HIT.mv),
-        at_hit: &[Change { gives: &[own(&AFTERSOUND).n(8)], ..CHANGE }],
-        ..BULLET
-    }],
-    ..ACTION
-};
-
+const APPARITION: Trigger = Trigger::Deals(&[1608004020, 1608112008]);
 const REINCARNATED_ATTACKS: Trigger = Trigger::Action(&[&MOVEMENT_OF_FATE_AND_FINALITY, &MURMURS_IN_A_HAUNTING_DREAM]);
 static S1: Effect = Effect {
     name: "Phrolova S1: A Key to Netherworld's Secrets",
@@ -519,7 +501,7 @@ static S1: Effect = Effect {
         f.set_forte(1, 2.0);
     }),
     stats: &[(MulMv, 80.0, ANY)],
-    when: REINCARNATED_ATTACKS,
+    when: Trigger::All(&[REINCARNATED_ATTACKS, Trigger::Not(&APPARITION)]),
     ..PIECE
 };
 static S2: Effect = Effect {
@@ -547,7 +529,7 @@ static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Phrolova S6: A Night to Depart From Eternal Rest",
     rows: rows(&[sequence(6), buff(1608360001), buff(1608360002), buff(1608360003)]),
-    at_cast: &[Change { when: REINCARNATED_ATTACKS, plays: &[&APPARITION], ..CHANGE }],
+    at_hit: &[Change { when: APPARITION, gives: &[own(&AFTERSOUND).n(8)], ..CHANGE }],
     pays: &[
         Pay { when: Trigger::Action(NOTE_ATTACKS), stats: &[(MulMv, 24.0, ANY)], ..PAY },
         Pay {

@@ -188,6 +188,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - for the data export: `bullet <id>` of a launcher has a child it fires without an `after` on 0, where the game has it a tick later (1203601005, 1604009009): the sides have it on 1
 - for the data export: a child that lists a `denyTag` has none of it in its `when` (1404009014)
 - for the data export: what spaces the shots of Rebecca's volley (1308201002, 1308202002, 1308203002) is in no step of `playedBy`: her kit times them
+- for the data export: `playedBy` does not say when a launcher follows its attacker's hitlag (`TimeScaleWithAttacker`, `followAttacker` in
+  `look.py bullet`), so what it fires comes later than `after` by the hitlag of the press's hits before it: Sigrika's marks stay by hand
+  ([kits.md](kits.md))
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand

@@ -17,9 +17,10 @@ static GLACIAL_GAZE: Action = Action {
     ..presses::GLACIAL_GAZE
 };
 
+const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 static DETONATE: Action = Action {
     bullets: &[Bullet {
-        at: At::Hit(1),
+        at: At::Frame(31),
         on_hit: Some(|f| {
             for (ice, burst) in [(&THORN, &BURST_THORN), (&PRISM, &BURST_PRISM), (&GLACIER, &BURST_GLACIER)] {
                 for _ in 0..f.stacks_of(ice) {
@@ -28,7 +29,7 @@ static DETONATE: Action = Action {
                 f.revoke(ice);
             }
         }),
-        ..BULLET
+        ..MARK
     }],
     effect: Effect {
         at_cast: &[Change { takes: &[own(&CLARITY)], ..CHANGE }],
@@ -42,42 +43,24 @@ static DETONATE: Action = Action {
     ..presses::DETONATE
 };
 const ICE_BURST: Action = Action { node: Node::Normal, ..ACTION };
-const THORN_HIT: Hit = play(M1102, "bullet 1102040010").hits[0];
-const PRISM_HIT: Hit = play(M1102, "bullet 1102020003").hits[0];
-const GLACIER_HIT: Hit = play(M1102, "bullet 1102030010").hits[0];
-const BURST_CONCERTO: (Kind, f64) = (Concerto, 1500.0);
+// From the destruction's skill, cast by the tag of her detonation, to the destruction itself.
+const SHATTERS: i32 = 46;
+const SHATTERED: Bullet = Bullet { at: At::Hit(1), gives: &[(Concerto, 1500.0)], ..BULLET };
 static BURST_THORN: Action = Action {
     name: named("Forte - Ice Burst").note("Thorn"),
-    element: GLACIO,
-    kind: SKILL,
-    scaling: Scaling::Atk,
-    bullets: &[Bullet { at: At::Frame(75), mv: Some(THORN_HIT.mv), gives: THORN_HIT.gives, ..BULLET }],
+    plays: &[play(M1102, "bullet 1102040010").apart().later(SHATTERS)],
     ..ICE_BURST
 };
 static BURST_PRISM: Action = Action {
     name: named("Forte - Ice Burst").note("Prism"),
-    element: GLACIO,
-    kind: SKILL,
-    scaling: Scaling::Atk,
-    bullets: &[Bullet {
-        at: At::Frame(62),
-        mv: Some(PRISM_HIT.mv),
-        gives: &[PRISM_HIT.gives[0], BURST_CONCERTO],
-        ..BULLET
-    }],
+    plays: &[play(M1102, "bullet 1102020003").apart().later(SHATTERS)],
+    bullets: &[SHATTERED],
     ..ICE_BURST
 };
 static BURST_GLACIER: Action = Action {
     name: named("Forte - Ice Burst").note("Glacier"),
-    element: GLACIO,
-    kind: SKILL,
-    scaling: Scaling::Atk,
-    bullets: &[Bullet {
-        at: At::Frame(75),
-        mv: Some(GLACIER_HIT.mv),
-        gives: &[GLACIER_HIT.gives[0], BURST_CONCERTO],
-        ..BULLET
-    }],
+    plays: &[play(M1102, "bullet 1102030010").apart().later(SHATTERS)],
+    bullets: &[SHATTERED],
     ..ICE_BURST
 };
 const BURSTS: Trigger = Trigger::Action(&[&BURST_THORN, &BURST_PRISM, &BURST_GLACIER]);
