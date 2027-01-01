@@ -124,7 +124,7 @@ impl Play {
         let mut p = Play { slice: WHOLE, ..self };
         p.hits = &p.hits[..hits.min(p.hits.len())];
         if apart {
-            p.hits = leak(p.hits.iter().map(|h| Hit { commit: 0, ..*h }));
+            p.hits = leak(p.hits.iter().map(|h| Hit { at: h.at + by, commit: 0, ..*h }));
             return Play { hits: p.hits, holds: p.holds, slice: self.slice, ..NO_PLAY };
         }
         if to < i32::MAX {

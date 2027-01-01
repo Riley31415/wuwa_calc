@@ -1,5 +1,4 @@
 use crate::buffs::B1307;
-use crate::bullets::F1307;
 use crate::cooldowns::P1307;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::mainstats::Main;
@@ -111,7 +110,7 @@ static HARMONY: Action = Action {
             ..BULLET
         },
         Bullet {
-            at: At::Frame(ARRAY_LAUNCH),
+            at: At::Frame(235),
             commit: Some(0),
             element: NONE,
             kind: NONE,
@@ -125,7 +124,6 @@ static HARMONY: Action = Action {
         at_cast: &[Change {
             takes: &[team(&PRIMORDIAL_QI), team(&YIN_AND_YANG), team(&HEAVEN_EARTH_MIND), own(&YIN_YANG_BALANCE)],
             gives: &[team(&PRIMORDIAL_QI)],
-            plays: &[&ARRAY_PULLS],
             ..CHANGE
         }],
         ..BUFF
@@ -138,37 +136,12 @@ static LIB: Action = Action {
     ..ACTION
 };
 
-const ARRAY_PULL: Hit = play(M1307, "damage 1307019002").hits[0];
-const ARRAY_LAUNCH: i32 = 235;
-const FIRST_PULL: i32 =
-    ARRAY_LAUNCH + F1307.after(1307019002, 1307019006) + F1307.after(1307019006, 1307019011) + F1307.delay(1307019011);
-const PULLS_APART: i32 = F1307.every(1307019006, 1307019011);
-const PULLS_FLARE: &[Change] = &[Change { gives: &[enemy(&FLARE).n(2)], ..CHANGE }];
-const fn pull(nth: i32) -> Bullet {
-    Bullet { at: At::Frame(FIRST_PULL + PULLS_APART * nth), mv: Some(ARRAY_PULL.mv), at_hit: PULLS_FLARE, ..BULLET }
-}
 static ARRAY_PULLS: Action = Action {
     name: named("Liberation - Five Thunders Spell Array"),
-    element: ELECTRO,
-    scaling: Scaling::Atk,
     node: Node::Forte,
-    kind: LIBERATION,
     field: true,
-    bullets: &[
-        pull(0),
-        pull(1),
-        pull(2),
-        pull(3),
-        pull(4),
-        pull(5),
-        pull(6),
-        pull(7),
-        pull(8),
-        pull(9),
-        pull(10),
-        pull(11),
-    ],
-    ..ACTION
+    effect: Effect { at_hit: &[Change { gives: &[enemy(&FLARE).n(2)], ..CHANGE }], ..BUFF },
+    ..presses::BULLET_1307019002
 };
 static FIVE_THUNDERS_SPELL_ARRAY: Effect = Effect {
     name: "Buling: Five Thunders Spell Array",

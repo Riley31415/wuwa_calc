@@ -1,5 +1,4 @@
 use crate::buffs::B1604;
-use crate::bullets::F1604;
 use crate::echoes::jinzhou::{HAVOC_ECLIPSE, NM_CROWNLESS, NM_CROWNLESS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -34,31 +33,6 @@ static UMBRA5_S5: Action = Action { form_of: Some(&UMBRA5), ..presses::UMBRA5_S5
 static DEVASTATION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
     ..presses::DEVASTATION
-};
-
-const FIELD_HIT: Hit = play(M1604, "bullet 1604009010").hits[0];
-const FIELD_TICK: Bullet = Bullet { commit: Some(0), mv: Some(FIELD_HIT.mv), ..BULLET };
-const FIRST_FIELD_TICK: i32 = F1604.after(1604009009, 1604009010);
-const FIELD_TICKS_APART: i32 = F1604.every(1604009009, 1604009010);
-static SOUNDWEAVER: Action = Action {
-    name: named("Soundweaver"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&SOUNDWEAVER_HITS], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-static SOUNDWEAVER_HITS: Action = Action {
-    name: named("Soundweaver"),
-    element: HAVOC,
-    scaling: Scaling::Atk,
-    kind: OUTRO,
-    bullets: &[
-        Bullet { at: At::Frame(FIRST_FIELD_TICK), ..FIELD_TICK },
-        Bullet { at: At::Frame(FIRST_FIELD_TICK + FIELD_TICKS_APART), ..FIELD_TICK },
-        Bullet { at: At::Frame(FIRST_FIELD_TICK + 2 * FIELD_TICKS_APART), ..FIELD_TICK },
-        Bullet { at: At::Frame(FIRST_FIELD_TICK + 3 * FIELD_TICKS_APART), ..FIELD_TICK },
-    ],
-    ..ACTION
 };
 
 static INHERENT_1: Effect =

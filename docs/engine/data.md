@@ -110,7 +110,16 @@ edited by hand. Two ways in:
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)
 - those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
-- not made: Tune Breaks, dodges, and a field's hits
+- a bullet that is fired beside the presses and deals nothing itself is a press too, a side (`build/sides.rs`, from `playedBy`):
+  `presses::BULLET_<id>` has every hit the clock leads to from its launch, `BULLET_<id>_<hit>` one that is asked for by itself, and
+  `DESTROYED_<id>` what a bullet fires as a play destroys it with its children: all of them by the clock, due or not. a kit's press
+  built on a side adds its name, node and effect, and needs no time
+- the press whose play launches a side fires the kit's press of it (`Maker::fires`, in `Action.gifts`) on the launch's frame, under what
+  is asked on the way. a destroyed bullet has to stand for an effect of the kit (`rows: rows(&[bullet(<id>)])`), which is asked for and
+  taken. where it can't be said the generated file has `not fired`, with why
+- no side has what a bullet fires as it ends or hits (`atEnd`, `onHit`): how long it flies is not in the data
+- a play under a tag of hers has the hits of it already: join the tag in `presses!`, and fire no side beside it
+- not made: Tune Breaks, dodges, and a field's hits that hang on more than the clock
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
 
@@ -262,7 +271,7 @@ sword left on the ground (`docs/extract/actions.md` # Bullets). each reader fail
 | between two of those | `F1203.every(1203601005, 1203601006)` | `every` |
 
 - `interval` and `every` refuse a time that is no whole number of frames
-- what launches it, on which frame, is the kit's: the file has none of it
+- what launches it, on which frame, is in `playedBy` of the hits it leads to: a side has it (# presses)
 - `tests/rows.rs` refuses a life or an interval written by hand by an effect that names the `bullet(..)`
 
 # periods and cooldowns

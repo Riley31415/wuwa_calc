@@ -600,9 +600,9 @@ used with `.apart()`:
 | `"damage <row>"` | a damage row no play or bullet deals, one hit on frame 0 |
 
 - the last two are published only when a kit names them: write the key in the kit, then run `calcdata.exe actions`
-- when the hit is fired, its conditions and its subtype stay in the kit
-- a wait before the hit is the kit's, listed in `docs/kits.md` # by hand, with a reason. `.apart()` ignores `.later()`:
-  add the wait to the hit's own frame (`SPIRIT_S5_HIT` in `zhezhi.rs`), or use `.later(n)` without `.apart()` where the
-  action has no other play (`CHIMEI_DEF` in `jingran.rs`)
+- when it is fired by the clock, build the press on `presses::BULLET_<id>` and write no time
+  ([engine/data.md](engine/data.md) # presses). otherwise when, under what and its subtype stay in the kit
+- a wait before the hit is the kit's, listed in `docs/kits.md` # by hand, with a reason:
+  `.apart().later(n)`
 - a key that ends in a test, `forte2=1` or `<tag>=2`, is what the play does while a gauge or a tag's count has that
   value

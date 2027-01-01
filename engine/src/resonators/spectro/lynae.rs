@@ -106,7 +106,7 @@ static SPECTRAL_ANALYSIS: Action = Action {
     node: Node::Forte,
     scaling: Scaling::Tune,
     end_skill: Some(0),
-    plays: &[play(M1509, "bullet 1509056001").apart()],
+    plays: &[play(M1509, "damage 1509056001").apart()],
     ..LYNAE_ACTION
 };
 

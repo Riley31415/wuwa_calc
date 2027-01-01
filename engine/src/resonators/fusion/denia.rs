@@ -1,5 +1,4 @@
 use crate::buffs::B1211;
-use crate::bullets::F1211;
 use crate::cooldowns::P1211;
 use crate::echoes::lahairoi::*;
 use crate::echoes::mainstats::{Main, main_options};
@@ -20,7 +19,6 @@ presses!(1211, tag(-1988384381): DARK_CORE, tag(903484898): Need::Least(Forte2, 
 pieces!(1211);
 
 const TO_BARS: &[(Kind, Kind)] = &[(Forte2, Kind::None), (Forte3, Forte2)];
-const DENIA_ACTION: Action = Action { renames: TO_BARS, ..ACTION };
 
 static STAGECRAFT_FORM: Effect = Effect { name: "Denia: Stagecraft Form", rows: rows(&[buff(1211100001)]), ..BUFF };
 static BREAKDOWN_FORM: Effect = Effect {
@@ -197,37 +195,24 @@ static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     empties: &[Forte1, Forte2],
     effect: Effect {
         on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])),
-        at_cast: &[
-            Change { takes: &[own(&BREAKDOWN_FORM)], gives: &[own(&STAGECRAFT_FORM)], ..CHANGE },
-            Change { when: Trigger::Held(&S4), plays: &[&EROSION_FIELD_S4], ..CHANGE },
-            Change { when: Trigger::Not(&Trigger::Held(&S4)), plays: &[&EROSION_FIELD], ..CHANGE },
-        ],
+        at_cast: &[Change { takes: &[own(&BREAKDOWN_FORM)], gives: &[own(&STAGECRAFT_FORM)], ..CHANGE }],
         ..BUFF
     },
     ..presses::FINAL_ACT_BREAKDOWN_FORM
 };
-const EROSION_PULL: Hit = play(M1211, "damage 1211990011").hits[0];
-const fn erosion_pulls<const BULLETS: usize>(field: u64) -> [Bullet; BULLETS] {
-    let mut out = [laid(LAY_EROSION_FIELD); BULLETS];
-    let (first, every) = (145 + F1211.after(field, 1211990011), F1211.every(field, 1211990011));
-    let mut i = 0;
-    while i < BULLETS - 1 {
-        out[i] = Bullet { at: At::Frame(first + every * i as i32), mv: Some(EROSION_PULL.mv), ..BULLET };
-        i += 1;
-    }
-    out
-}
-const EROSION_FIELD_DEF: Action = Action {
+static EROSION_FIELD: Action = Action {
     name: named("Forte - Erosion Field"),
-    element: FUSION,
-    scaling: Scaling::Atk,
     node: Node::Forte,
-    kind: LIBERATION,
-    ..DENIA_ACTION
+    bullets: &[laid(LAY_EROSION_FIELD)],
+    ..presses::BULLET_1211990001
 };
-static EROSION_FIELD: Action = Action { bullets: &erosion_pulls::<9>(1211990001), ..EROSION_FIELD_DEF };
-static EROSION_FIELD_S4: Action =
-    Action { bullets: &erosion_pulls::<11>(1211990002), form_of: Some(&EROSION_FIELD), ..EROSION_FIELD_DEF };
+static EROSION_FIELD_S4: Action = Action {
+    name: named("Forte - Erosion Field"),
+    node: Node::Forte,
+    bullets: &[laid(LAY_EROSION_FIELD)],
+    form_of: Some(&EROSION_FIELD),
+    ..presses::BULLET_1211990002
+};
 static EROSION_BURST: Action = Action {
     name: named("Forte - Erosion Field: Fusion Burst"),
     element: FUSION,

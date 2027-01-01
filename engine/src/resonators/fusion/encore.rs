@@ -1,5 +1,4 @@
 use crate::buffs::B1203;
-use crate::bullets::F1203;
 use crate::echoes::jinzhou::{MOLTEN_RIFT, NM_INFERNO_RIDER_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -23,31 +22,6 @@ static WOOLY_STRIKE: Action = Action { name: named("Wooly Strike"), ..presses::W
 static COSMOS_RAVE_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&COSMOS_RAVE)], ..CHANGE }], ..BUFF },
     ..presses::COSMOS_RAVE
-};
-
-const FIELD_TICK: Bullet = Bullet { mv: Some(play(M1203, "bullet 1203601006").hits[0].mv), ..BULLET };
-const FIRST_FIELD_TICK: i32 = F1203.after(1203601005, 1203601006);
-const FIELD_TICKS_APART: i32 = F1203.every(1203601005, 1203601006);
-static THERMAL_FIELD: Action = Action {
-    name: named("Thermal Field"),
-    input: Input::SwapOut,
-    cast: Cast::Outro,
-    end_skill: Some(0),
-    effect: Effect { at_cast: &[Change { at: HANDOFF, plays: &[&THERMAL_FIELD_HITS], ..CHANGE }], ..BUFF },
-    ..ACTION
-};
-static THERMAL_FIELD_HITS: Action = Action {
-    name: named("Thermal Field"),
-    element: FUSION,
-    scaling: Scaling::Atk,
-    kind: OUTRO,
-    bullets: &[
-        Bullet { at: At::Frame(FIRST_FIELD_TICK), ..FIELD_TICK },
-        Bullet { at: At::Frame(FIRST_FIELD_TICK + FIELD_TICKS_APART), ..FIELD_TICK },
-        Bullet { at: At::Frame(FIRST_FIELD_TICK + 2 * FIELD_TICKS_APART), ..FIELD_TICK },
-        Bullet { at: At::Frame(FIRST_FIELD_TICK + 3 * FIELD_TICKS_APART), ..FIELD_TICK },
-    ],
-    ..ACTION
 };
 
 static INHERENT_1: Effect = Effect {
@@ -118,7 +92,7 @@ pub static ENCORE: Loadout = Loadout {
             FROLICKING4,
             RAMPAGE,
             COSMOS_RUPTURE.insta(),
-            THERMAL_FIELD,
+            presses::THERMAL_FIELD,
         ]]
     },
     ..LOADOUT

@@ -11,7 +11,6 @@ section lists what a kit writes itself. The hand times came from wuwalab or iris
 | kit | what | why |
 |---|---|---|
 | Aalto | the 50 frames of the charge; Mist Bullet's first launch and its 12-frame step; Mistcloak Dash's length | the charge: # open. the mist drains one bullet a step |
-| Buling, Denia | the frames their fields are launched on, 235 and 145: the pulls count from there | the montages' notifies. the rest is read from `bullets/`. a play's simulation stops 20s after its montage, so the import has 7 of Denia's 8 pulls, 9 of 10 with S4 |
 | Ciaccona | the frames of the song's ticks | the numbers are the import's (`bullet 1407200010`), whose frames count from its own launch |
 | Jingran | Chimei Wangliang lands 33 frames after the heavy's first hit | the median flight of a ghost launched at random within 600 cm of the target (`DA_GhostMove`, 0.9s at most), worked out against the Matrix Mimic: 10% of them land by 6, 90% by about 40 |
 | Lily | Into the Dream Cradle's length and priority | the kit holds Slumberland as one press, which Wake Up cuts short |

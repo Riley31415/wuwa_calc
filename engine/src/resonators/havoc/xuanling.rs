@@ -326,12 +326,7 @@ static INHERENT_2: Effect = Effect {
     ..PIECE
 };
 
-static S1: Effect = Effect {
-    name: "Xuanling S1: At the Wind's Breath, the Blossoms Wake",
-    rows: rows(&[buff(1610007107)]),
-    at_cast: &[Change { when: FLOWS, plays: &[&SHADOW_UNFALTERING], ..CHANGE }],
-    ..PIECE
-};
+static S1: Effect = pieces::S1;
 static STRUNG_NOTES: Effect = Effect {
     name: "Xuanling S2: Strung Notes",
     rows: rows(&[buff(1610007205)]),

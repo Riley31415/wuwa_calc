@@ -34,6 +34,8 @@ pub struct Kit {
     written: Vec<String>,
     // What it gives otherwise than on a press of its own: in a `gives`, or by `apply` and `hold` in a hook.
     given: HashSet<String>,
+    // What its changes and hooks play, by every word there.
+    played_by_hand: HashSet<String>,
     pub joins: HashMap<String, Join>,
     // What each press of the data is built on, in place of `ACTION`.
     pub base: Option<String>,
@@ -106,6 +108,7 @@ impl Kit {
             }
         }
         kit.given = kit.given_beside_presses(&trees);
+        played_in(&trees, &mut kit.played_by_hand);
         joins.iter().filter(|join| !join.is_empty()).for_each(|join| kit.join(join));
         kit
     }
@@ -199,6 +202,15 @@ impl Kit {
     }
     pub fn gives(&self, effect: &str) -> bool {
         self.given.contains(effect)
+    }
+    // Whether it writes plays that are not a part of those of this press of the data's.
+    pub fn plays_another(&self, name: &str, handle: &str) -> bool {
+        let plays = self.item(name).and_then(|item| self.field(item, "plays"));
+        plays.is_some_and(|plays| !text(&plays).contains(&format!("presses::{handle}.plays")))
+    }
+    // Whether a change or a hook of its own plays the press.
+    pub fn plays_by_hand(&self, press: &str) -> bool {
+        self.played_by_hand.contains(press)
     }
     pub fn writes(&self, name: &str, field: &str) -> bool {
         self.item(name).is_some_and(|item| self.field(item, field).is_some())
@@ -338,6 +350,20 @@ fn queues(of: &[TokenTree], to: &mut HashSet<String>) {
                 words(&group(of.get(at + 1), Delimiter::Parenthesis).unwrap_or_default(), to)
             }
             TokenTree::Group(group) => queues(&group.stream().into_iter().collect::<Vec<_>>(), to),
+            _ => (),
+        }
+    }
+}
+// What is queued, or played by a change.
+fn played_in(of: &[TokenTree], to: &mut HashSet<String>) {
+    queues(of, to);
+    for (at, tree) in of.iter().enumerate() {
+        match tree {
+            TokenTree::Ident(word) if word == "plays" && of.get(at + 1).is_some_and(|tree| is(tree, ':')) => {
+                let value: Vec<TokenTree> = of[at + 2..].iter().take_while(|tree| !is(tree, ',')).cloned().collect();
+                words(&value, to);
+            }
+            TokenTree::Group(group) => played_in(&group.stream().into_iter().collect::<Vec<_>>(), to),
             _ => (),
         }
     }

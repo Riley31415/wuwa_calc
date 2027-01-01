@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use super::kit::{Join, Kit};
 use super::pairs;
+use super::sides::{self, Fired, Side};
 
 // What the data has of a resonator's sequences and inherents, by the files of `data/`.
 #[derive(Clone, Copy)]
@@ -305,6 +306,7 @@ pub struct Maker<'a> {
     takers: Vec<(i64, i64)>,
     // The bullets of the Outro, by the presses that are their hits.
     shots: Vec<(String, String)>,
+    sides: Vec<Side>,
 }
 // By the table and the row of each, the rows it is held by and those it gives.
 type Answers = BTreeMap<(&'static str, i64), (Vec<i64>, Vec<i64>)>;
@@ -458,6 +460,7 @@ impl<'a> Maker<'a> {
             awaited: BTreeMap::new(),
             takers: Vec::new(),
             shots: Vec::new(),
+            sides: sides::sides(of.id, of.plays, of.bullets),
         }
     }
     // The Outro that is made for a kit which has none of its own, or builds on it.
@@ -480,7 +483,7 @@ impl<'a> Maker<'a> {
             let row = &of.buffs[rows[at].to_string()];
             for played in row["plays"].as_array().into_iter().flatten() {
                 let key = play_key(played);
-                if is_hit(&key) && hits.iter().all(|(of, _)| *of != key) {
+                if (is_hit(&key) || self.side(&key).is_some()) && hits.iter().all(|(of, _)| *of != key) {
                     let nth = if hits.is_empty() { String::new() } else { format!("_{}", hits.len() + 1) };
                     hits.push((key, format!("{handle}_HITS{nth}")));
                 }
@@ -508,8 +511,14 @@ impl<'a> Maker<'a> {
             }
         }
         let left = outro.map(|outro| self.outro(outro)).unwrap_or_default();
-        let (gifts, told) = if self.alone { Default::default() } else { self.gifts(presses) };
+        let (mut gifts, mut told) = if self.alone { Default::default() } else { self.gifts(presses) };
+        self.fires(presses, &mut gifts, &mut told);
         (self.out, left, gifts, told)
+    }
+    // What a bullet leads to by the clock, by its key.
+    fn side(&self, key: &str) -> Option<&Side> {
+        let handle = sides::handle(key.strip_prefix("bullet ")?.parse().ok()?);
+        self.sides.iter().find(|side| side.handle == handle)
     }
     // The press of the Outro, with what it gives as the next Intro takes over and the hits it leaves behind.
     fn outro(&mut self, of: Outro) -> Vec<Press> {
@@ -608,7 +617,9 @@ impl<'a> Maker<'a> {
             write!(code, "effect: Effect {{ at_cast: &[{}], ..BUFF }}, ", changes.join(", ")).unwrap();
         }
         let hits = std::mem::take(&mut self.shots).into_iter().map(|(key, handle)| {
-            let code = format!("name: named({name:?}), plays: &[play(M{}, {key:?}).apart()], {base}", self.of.id);
+            let itself = || format!("play(M{}, {key:?}).apart()", self.of.id);
+            let plays = self.side(&key).map_or_else(itself, |side| side.plays.clone());
+            let code = format!("name: named({name:?}), plays: &[{plays}], {base}");
             Press { handle, code, unsaid: Vec::new() }
         });
         [Press { handle, code: code + &base, unsaid }].into_iter().chain(hits).collect()
@@ -693,6 +704,83 @@ impl<'a> Maker<'a> {
             }
         }
         (out, told)
+    }
+    // The side presses of the kit's, on the frame that a play of hers fires each.
+    fn fires(&self, made: &HashMap<String, Taken>, out: &mut BTreeMap<String, Gifts>, told: &mut Vec<String>) {
+        let side_of = |handle: &str| self.sides.iter().find(|side| side.handle == handle);
+        let mut pressed: Vec<_> =
+            self.kit.built_on().into_iter().filter_map(|(of, press)| Some((side_of(&of)?, press))).collect();
+        // Of the hits of one destroyed bullet, those that ask for no more are the last, and take it.
+        pressed.sort_by_key(|(side, _)| (side.destroyed, std::cmp::Reverse(side.handle.len())));
+        for (nth, &(itself, side_press)) in pressed.iter().enumerate() {
+            let is_last = pressed.get(nth + 1).is_none_or(|(next, _)| next.destroyed != itself.destroyed);
+            let destroyed =
+                itself.destroyed.map(|bullet| (bullet, self.kit.stands_for(&[format!("bullet({bullet})")])));
+            let by_hand = self.kit.plays_by_hand(side_press);
+            let same = self.sides.iter().filter(|side| side.plays == itself.plays);
+            let mut done = BTreeSet::new();
+            for Fired { by, at, asks } in same.flat_map(|side| &side.fired) {
+                let is_by = |key: &String| {
+                    key.strip_prefix(by.as_str()).is_some_and(|rest| matches!(rest.chars().next(), None | Some(' ')))
+                };
+                let fires =
+                    self.there.iter().filter_map(|there| Some((there, there.plays.iter().find(|key| is_by(key))?)));
+                for (there, key) in fires {
+                    let Some(press) = made.get(&there.name) else { continue };
+                    let is_root_given = press
+                        .root
+                        .as_ref()
+                        .is_some_and(|root| self.there.iter().any(|of| of.name == *root && of.plays.iter().any(is_by)));
+                    let known = self.of.plays[key]["when"].as_array().map_or(&[][..], Vec::as_slice);
+                    let is_against =
+                        |ask: &Value| known.iter().any(|known| negated(known) == *ask || negated(ask) == *known);
+                    // A tag of the skill that plays it, or of others alone.
+                    let has_skill = |ask: &Value| {
+                        let tag = (ask[0] == "tag").then(|| &self.of.tags[ask[1].to_string()])?;
+                        let is_its = ids(&tag["skills"]).iter().any(|(skill, _)| *skill == there.skill);
+                        (is_its || pairs(tag).all(|(field, _)| field == "name" || field == "skills")).then_some(is_its)
+                    };
+                    if is_root_given || asks.iter().any(|ask| is_against(ask) || has_skill(ask) == Some(false)) {
+                        continue;
+                    }
+                    let why = if by_hand {
+                        Some("by hand, though its play fires it".to_string())
+                    } else if press.is_replaced {
+                        Some("has gifts of its own".into())
+                    } else if press.root.is_some() {
+                        Some("is a form of another".into())
+                    } else {
+                        (!self.is_from_press(key)).then(|| "does not begin with it".into())
+                    };
+                    let mut unsaid = Vec::new();
+                    let asks: Vec<Value> =
+                        asks.iter().filter(|ask| !known.contains(ask) && has_skill(ask).is_none()).cloned().collect();
+                    let mut when = self.when(&Value::Array(asks), "cast", &[], &mut unsaid);
+                    if unsaid.is_empty() && when.iter().any(|of| of == NEVER_SO) {
+                        unsaid.push("the kit says never".into());
+                    }
+                    let mut takes = Vec::new();
+                    match destroyed {
+                        Some((_, Some(effect))) => {
+                            when.push(format!("Trigger::Held(&super::{effect})"));
+                            takes.extend(is_last.then(|| format!("own(&super::{effect})")));
+                        }
+                        Some((bullet, None)) => unsaid.push(format!("no state stands for bullet {bullet}")),
+                        None => {}
+                    }
+                    if let Some(why) = why.or_else(|| (!unsaid.is_empty()).then(|| unsaid.join(", "))) {
+                        told.push(format!("not fired, {side_press} at {at} of {}: {why}", there.name));
+                        continue;
+                    }
+                    if done.insert((press.handle.clone(), at, when.clone())) {
+                        let act =
+                            Act { asks: when, takes, plays: vec![format!("&super::{side_press}")], ..Act::default() };
+                        let code = act.code(&[]).replacen(WHEN_ENDS, &format!(", at: {at}, "), 1);
+                        out.entry(press.handle.clone()).or_default().at_cast.push(code);
+                    }
+                }
+            }
+        }
     }
     // When each press gives a state of the kit's. A hit's `At` has its place among those of the press.
     fn gifts_of(&mut self, effect: &str, why: &mut Vec<String>, others: &mut Vec<String>) -> Vec<Gift> {
@@ -1974,8 +2062,11 @@ impl<'a> Maker<'a> {
                 continue;
             }
             let mut presses = self.kit.plays().into_iter().chain(self.kit.plays_apart());
-            match presses.find(|(of, _)| *of == key) {
-                Some((_, press)) => {
+            let itself = presses.find(|(of, _)| *of == key).map(|(_, press)| press);
+            let side = self.side(&key).map(|side| side.handle.as_str());
+            let mut built = self.kit.built_on().filter(|(of, _)| Some(of.as_str()) == side).map(|(_, press)| press);
+            match itself.or_else(|| built.next()) {
+                Some(press) => {
                     own.plays.push(format!("&super::{press}"));
                     self.write(format!("{id} plays"));
                 }
@@ -2674,6 +2765,10 @@ fn play_key(played: &Value) -> String {
 // What a gift gives, less who gets it and how many.
 fn held_by(gift: &str) -> &str {
     gift.split_once("(&").and_then(|(_, of)| of.split_once(')')).map_or(gift, |(of, _)| of)
+}
+fn negated(ask: &Value) -> Value {
+    let all = ask.as_array().map_or(&[][..], Vec::as_slice);
+    if ask[0] == "not" { all[1..].into() } else { [&["not".into()], all].concat().into() }
 }
 fn is_node(name: &str) -> bool {
     NODES.iter().any(|(_, node)| name.trim_start_matches("super::") == *node)

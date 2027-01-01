@@ -20,6 +20,8 @@ mod pieces;
 mod presses;
 #[path = "src/gear/seconds.rs"]
 mod seconds;
+#[path = "build/sides.rs"]
+mod sides;
 
 fn option(v: &Value) -> String {
     v.as_i64().map_or("None".into(), |n| format!("Some({n})"))
@@ -668,6 +670,10 @@ fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
     for (skill, why) in maker.left_out(&all) {
         writeln!(out, "// left out, {skill}: {why}").unwrap();
     }
+    let base = kit.base.as_ref().map_or("..ACTION".into(), |base| format!("..super::{base}"));
+    for side in sides::sides(id, &plays, &of("bullets")) {
+        writeln!(out, "pub const {}: Action = Action {{ plays: &[{}], {base} }};", side.handle, side.plays).unwrap();
+    }
     to.head = out;
     for made in all {
         let (is_built, mut told, mut known) = (maker.is_built(&made.handle), String::new(), Vec::new());
@@ -678,7 +684,7 @@ fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
                 made.code.split("play(M").skip(1).filter_map(|of| Some(of.split('"').nth(1)?.into())).collect();
             known = names.collect();
             to.there.extend(known.iter().cloned().map(|name| {
-                let plays = if kit.writes(&name, "plays") { Vec::new() } else { own.clone() };
+                let plays = if kit.plays_another(&name, &made.handle) { Vec::new() } else { own.clone() };
                 There { skill: made.skill, name, plays }
             }));
         }

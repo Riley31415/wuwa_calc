@@ -175,8 +175,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   Jianxin's rings, Roccia's bounces
 - Chisa's 1508016 is not made: its tag (-1866785102, buff 1508004000) is joined as never held. the data gives it in the air (1508000) and ends it on
   the ground (1508004001), so an effect could stand for it: not tried
-- not generated yet: Tune Breaks and a field's hits. The data has them now (`castBy`)
-- what sets off a hit that no press plays is in the data (`playedBy`, [extract/actions.md](extract/actions.md)) and read by no generator yet. `calcdata actions --gaps` counts the ways and lists
+- not generated yet: Tune Breaks, which the data has (`castBy`)
+- what sets off a hit that no press plays is in the data (`playedBy`, [extract/actions.md](extract/actions.md)) and what the clock alone leads to is made ([engine/data.md](engine/data.md) # presses). `calcdata actions --gaps` counts the ways and lists
   what nothing read sets off, and the hits of a row that nothing read gives:
   - Ciaccona's Burst beats, 1407200010: `SpecialSkillXiaKong.OnResult` (C#) calls `判定结果` of her ability, and only what an ability's own graph starts is read
   - Waybreaker's: functions of `GA_7101_*` with arguments, or with another shooter
@@ -184,9 +184,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   - Baizhi's 1103000010 to 1103000012: nothing in use names them
   - rows given to somebody else: Shorekeeper's 1505009001 and 1505009003 (from rows on the adjacent roles), 1505999511 (to what `GA_summonShouAnRen` summons)
   - rows that no asset, row or ability read gives: of Aalto, Baizhi, Lucielle, Lucy (two of whose hits her kit has), Lynae, Spectro Rover and Taoqi
-- Lynae's kit has 1509056001 as `bullet 1509056001`, where the game plays the damage row of that number (row 1509002305): its key is to be `damage 1509056001`
-- Outros still by hand: Jiyan's, Xiangli Yao's, Encore's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's, Camellya's and Havoc Rover's. Encore's and
-  Havoc Rover's can be made now: `actions/` has as many hits as `bullets/` of a bullet that fires in a row (1203601005, 1604009009)
+- Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
+- for the data export: `bullet <id>` of a launcher has a child it fires without an `after` on 0, where the game has it a tick later (1203601005, 1604009009): the sides have it on 1
+- for the data export: a child that lists a `denyTag` has none of it in its `when` (1404009014)
+- for the data export: what spaces the shots of Rebecca's volley (1308201002, 1308202002, 1308203002) is in no step of `playedBy`: her kit times them
+- Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
+- a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
+- Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand
 - Hsin's two Outro rows (2002205301 and 2002205306) both run out into her hits, and the node does not say which is given when: the kit has them once
 - an Intro that goes on into another skill is whole by its first one alone (Verina's Verdant Growth), and Hsin's four ask a mode no row of hers
   gives (`QteType`, the tags of `双模式`): both are the kit's

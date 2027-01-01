@@ -1,5 +1,4 @@
 use crate::buffs::B1503;
-use crate::bullets::F1503;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE};
 use crate::echoes::mainstats::Main;
@@ -102,37 +101,18 @@ static PHOTOSYNTHESIS_MARK: Effect = Effect {
     }),
     ..BUFF
 };
-const MARK_HIT: Hit = play(M1503, "bullet 1503031112").hits[0];
 static PHOTOSYNTHESIS_TICK: Action = Action {
     name: named("Liberation - Photosynthesis Mark"),
-    element: SPECTRO,
-    scaling: Scaling::Atk,
     node: Node::Liberation,
-    kind: LIBERATION,
-    subtype: COORDINATED,
-    bullets: &[Bullet {
-        at: At::Frame(F1503.after(1503031111, 1503031112)),
-        mv: Some(MARK_HIT.mv),
-        at_hit: HEALS_SELF,
-        ..BULLET
-    }],
     field: true,
-    ..ACTION
+    effect: Effect { at_hit: HEALS_SELF, ..BUFF },
+    ..presses::BULLET_1503031111
 };
 static PHOTOSYNTHESIS_TICK_S6: Action = Action {
     name: named("Liberation - Photosynthesis Mark").note("S6"),
-    element: SPECTRO,
-    scaling: Scaling::Atk,
     node: Node::Liberation,
-    kind: LIBERATION,
-    subtype: COORDINATED,
-    bullets: &[Bullet {
-        at: At::Frame(F1503.after(1503031121, 1503031122)),
-        commit: Some(0),
-        mv: Some(MARK_HIT.mv),
-        at_hit: HEALS_SELF,
-        ..BULLET
-    }],
+    effect: Effect { at_hit: HEALS_SELF, ..BUFF },
+    plays: &[play(M1503, "bullet 1503031121").apart()],
     ..ACTION
 };
 

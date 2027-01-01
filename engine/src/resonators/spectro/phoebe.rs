@@ -209,8 +209,7 @@ const DAWN_HIT: Bullet = Bullet {
     }),
     ..BULLET
 };
-const DAWN_ABSOLUTION_S1_HIT: Hit = play(M1506, "bullet 1506202005").hits[0];
-const DAWN_CONFESSION_S1_HIT: Hit = play(M1506, "bullet 1506202006").hits[0];
+const DAWN_ABSOLUTION_S1_HIT: Hit = play(M1506, "1506200 AM_Burst 65bec1d9 共鸣1").hits[0];
 static DAWN_OF_ENLIGHTENMENT: Action = Action { bullets: &[DAWN_HIT], ..presses::DAWN_OF_ENLIGHTENMENT };
 static DAWN_OF_ENLIGHTENMENT_ABSOLUTION: Action = Action {
     name: noted("Absolution"),
@@ -235,14 +234,8 @@ static DAWN_OF_ENLIGHTENMENT_CONFESSION: Action = Action {
     bullets: &[DAWN_HIT],
     ..presses::DAWN_OF_ENLIGHTENMENT
 };
-static DAWN_CONFESSION_S1: Action = Action {
-    name: noted("Confession S1"),
-    form_of: Some(&DAWN_OF_ENLIGHTENMENT),
-    input_priority: 1,
-    holds: &[&CONFESSION, &S1],
-    bullets: &[Bullet { mv: Some(DAWN_CONFESSION_S1_HIT.mv), gives: DAWN_CONFESSION_S1_HIT.gives, ..DAWN_HIT }],
-    ..presses::DAWN_OF_ENLIGHTENMENT
-};
+static DAWN_OF_ENLIGHTENMENT_WITH_CONFESSION: Action =
+    Action { name: noted("Confession S1"), bullets: &[DAWN_HIT], ..presses::DAWN_OF_ENLIGHTENMENT_WITH_CONFESSION };
 static DAWN_RESOLVER: Action = Action {
     name: named("Liberation Resolver"),
     input: Input::Liberation,
@@ -255,7 +248,7 @@ static DAWN_RESOLVER: Action = Action {
         } else if !f.is_held(&CONFESSION) {
             &DAWN_OF_ENLIGHTENMENT
         } else if s1 {
-            &DAWN_CONFESSION_S1
+            &DAWN_OF_ENLIGHTENMENT_WITH_CONFESSION
         } else {
             &DAWN_OF_ENLIGHTENMENT_CONFESSION
         })

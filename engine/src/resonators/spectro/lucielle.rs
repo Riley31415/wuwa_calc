@@ -1,5 +1,4 @@
 use crate::buffs::B1513;
-use crate::bullets::F1513;
 use crate::echoes::jinzhou::{FALLACY, FALLACY_MAINSLOT, REJUVENATING_GLOW};
 use crate::echoes::lahairoi::{
     SPACETREK_EXPLORER, SPACETREK_EXPLORER_MAINSLOT, STARRY_RADIANCE, VOW_FOR_TOMORROW, VOW_FOR_TOMORROW_ECHO,
@@ -192,7 +191,7 @@ static MOBY_AID_SHOT: Action = Action {
     name: named("Outro - Moby Jr.'s Aid"),
     field: true,
     end_skill: Some(0),
-    plays: &[play(M1513, "bullet 1513901002").later(F1513.after(1513901001, 1513901002))],
+    plays: presses::BULLET_1513901001.plays,
     effect: Effect {
         at_cast: &[Change {
             when: Trigger::Held(&WATCH),

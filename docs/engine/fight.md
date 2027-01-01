@@ -143,7 +143,7 @@ What a kit can make of a `Play`:
 
 | on a `Play` | what it makes of it |
 | --- | --- |
-| `.later(n)` | all of it n frames later, without the skill's cast |
+| `.later(n)` | all of it n frames later, without the skill's cast. after `.apart()` too: still nothing cuts it |
 | `.alone()` | a later part of a skill as a press of its own, from frame 0 |
 | `.during(a, b)`, `.from(a)` | its frames from a up to b, or to its end. past frame 0 without the cast, short of its end without its window |
 | `.first_hits(n)` | let go after its first n hits |

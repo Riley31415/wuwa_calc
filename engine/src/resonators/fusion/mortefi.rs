@@ -132,18 +132,7 @@ static S1: Effect = Effect {
 };
 static S2: Effect = pieces::S2;
 static S4: Effect = pieces::S4;
-static S5: Effect = Effect {
-    name: "Mortefi S5: Funerary Quartet",
-    rows: rows(&[buff(1204050001), buff(1204050002)]),
-    at_hit: &[Change {
-        when: Trigger::Action(&[&PASSIONATE_VARIATION, &FURY_FUGUE]),
-        plays: &[&FUNERARY_MARCATO],
-        ..CHANGE
-    }],
-    stats: &[B1204.line(1204050002)],
-    when: Trigger::Action(&[&FUNERARY_MARCATO]),
-    ..PIECE
-};
+static S5: Effect = pieces::S5;
 
 pub static MORTEFI_RESONATOR: Resonator =
     Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1204, "Mortefi") };

@@ -48,13 +48,13 @@ static MECHANISM_DOMINION: Effect = Effect {
     on_hit: Some(|f| {
         let gated = f.runs_any(&[
             &ILLUMINING_FORM1,
-            &ILLUMINING_FORM2,
+            &ILLUMINING_FORM2_HEARTLOCK,
             &ILLUMINING_FORM3,
             &HEARTLOCK_COLLAPSE,
-            &ILLUMINING_FORM_HA,
+            &presses::ILLUMINING_FORM_HA,
             &UPWARD_CUT_ILLUMINING_FORM_13112012,
             &ILLUMINING_FORM_PLUNGE_13112011,
-            &ILLUMINING_FORM_DC,
+            &presses::ILLUMINING_FORM_DC,
             &ILLUMINING_FORM_SKILL,
         ]);
         if gated && let Some(hit) = f.hit() {
@@ -118,30 +118,10 @@ static REALM_PROTECTOR: Action = Action {
     ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM
 };
 
-const COLLAPSE_HEARTLOCK: &[Change] =
-    &[Change { when: Trigger::Held(&HEARTLOCK), takes: &[own(&HEARTLOCK)], plays: &[&HEARTLOCK_COLLAPSE], ..CHANGE }];
-const COLLAPSES: Bullet = Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..BULLET };
-const IBA2_BULLET: Play = play(M1311, "bullet 1311200205").later(18);
-const IBA2: Play = play(M1311, "13112002 AM_Attack02");
-const IBA2_HIT: Bullet = Bullet { gives: &[(Forte2, 1583.0)], ..BULLET };
-static ILLUMINING_FORM2: Action = Action {
-    cast: Cast::Basic,
-    input: Input::Basic,
-    plays: &[IBA2_BULLET, IBA2],
-    cast_priority: 2,
-    bullets: &[
-        Bullet { at: At::Hit(1), at_hit: COLLAPSE_HEARTLOCK, ..IBA2_HIT },
-        Bullet { at: At::Hit(2), ..IBA2_HIT },
-    ],
-    ..presses::ILLUMINING_FORM2
-};
-static ILLUMINING_FORM_HA: Action = Action { bullets: &[COLLAPSES], ..presses::ILLUMINING_FORM_HA };
-static ILLUMINING_FORM_DC: Action = Action { bullets: &[COLLAPSES], ..presses::ILLUMINING_FORM_DC };
+static ILLUMINING_FORM2: Action =
+    Action { cast: Cast::Basic, input: Input::Basic, cast_priority: 2, ..presses::ILLUMINING_FORM2 };
 static ILLUMINING_FORM_SKILL: Action = Action {
-    bullets: &[
-        COLLAPSES,
-        Bullet { at: At::Hit(5), on_hit: Some(|f| detonate_heart(f, &ILLUMINING_THUNDER)), ..BULLET },
-    ],
+    bullets: &[Bullet { at: At::Hit(5), on_hit: Some(|f| detonate_heart(f, &ILLUMINING_THUNDER)), ..BULLET }],
     ..presses::ILLUMINING_FORM_SKILL
 };
 const HEARTLOCK_HIT: Bullet = Bullet { gives: &[(Forte2, 952.0)], ..BULLET };
@@ -149,9 +129,16 @@ static HEARTLOCK_COLLAPSE: Action = Action {
     name: named("Basic - Illumining Form: Modular Heartlock"),
     end_skill: Some(8),
     node: Node::Normal,
-    plays: &[play(M1311, "bullet 1311200104").apart()],
     bullets: &[Bullet { at: At::Hit(1), ..HEARTLOCK_HIT }, Bullet { at: At::Hit(2), ..HEARTLOCK_HIT }],
-    ..ACTION
+    ..presses::DESTROYED_1311200105
+};
+const IBA2_HIT: Bullet = Bullet { gives: &[(Forte2, 1583.0)], ..BULLET };
+static ILLUMINING_FORM2_HEARTLOCK: Action = Action {
+    name: named("Basic - Illumining Form 2"),
+    end_skill: Some(8),
+    node: Node::Normal,
+    bullets: &[Bullet { at: At::Hit(1), ..IBA2_HIT }, Bullet { at: At::Hit(2), ..IBA2_HIT }],
+    ..presses::DESTROYED_1311200105_1311200205
 };
 static HEARTLOCK: Effect = Effect { name: "Hsin: Modular Heartlock", rows: rows(&[bullet(1311200105)]), ..BUFF };
 static HEARTLOCK_PRIMED: Effect = Effect {
