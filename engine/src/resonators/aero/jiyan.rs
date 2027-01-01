@@ -80,8 +80,8 @@ static DISCIPLINE: Action = Action {
 };
 const COORDINATED_LANCE: Action =
     Action { name: named("Outro - Discipline").note("Coordinated Lance"), field: true, ..JIYAN_ACTION };
-static DISCIPLINE_LANCE: Action = Action { plays: &[play(M1404, "bullet 1404009014").apart()], ..COORDINATED_LANCE };
-static DISCIPLINE_LANCE_S5: Action = Action { plays: &[play(M1404, "bullet 1404009015").apart()], ..COORDINATED_LANCE };
+static DISCIPLINE_LANCE: Action = Action { plays: presses::BULLET_1404009013.plays, ..COORDINATED_LANCE };
+static DISCIPLINE_LANCE_S5: Action = Action { plays: presses::BULLET_1404009013_1404009015.plays, ..COORDINATED_LANCE };
 static LANCE_GAP: Effect = Effect { rows: rows(&[buff(2002201211)]), duration: B1404.cooldown(2002201211), ..BUFF };
 static JIYAN_OUTRO: Effect = Effect {
     name: "Jiyan: Outro",

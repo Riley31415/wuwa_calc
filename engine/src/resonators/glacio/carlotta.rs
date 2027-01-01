@@ -181,7 +181,7 @@ static CLOSING_REMARK_HITS: Action = Action {
 static KALEIDOSCOPE_SPARKS: Action = Action {
     name: named("Outro - Kaleidoscope Sparks"),
     end_skill: Some(0),
-    plays: &[play(M1107, "bullet 110708502").apart()],
+    plays: presses::BULLET_110708501_110708502.plays,
     ..CARLOTTA_ACTION
 };
 

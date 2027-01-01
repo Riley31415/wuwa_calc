@@ -54,8 +54,8 @@ static CHAIN_RULE: Action = Action {
     ..ACTION
 };
 const LASER: Action = Action { name: named("Outro - Chain Rule").note("Laser"), field: true, ..ACTION };
-static CHAIN_RULE_LASER: Action = Action { plays: &[play(M1305, "bullet 1305090002").apart()], ..LASER };
-static CHAIN_RULE_LASER_S5: Action = Action { plays: &[play(M1305, "bullet 1305090012").apart()], ..LASER };
+static CHAIN_RULE_LASER: Action = Action { plays: presses::BULLET_1305090001.plays, ..LASER };
+static CHAIN_RULE_LASER_S5: Action = Action { plays: presses::BULLET_1305090001_1305090012.plays, ..LASER };
 static LASER_GAP: Effect = Effect { rows: rows(&[buff(2002202211)]), duration: B1305.cooldown(2002202211), ..BUFF };
 static XLY_OUTRO: Effect = Effect {
     name: "Xiangli Yao: Outro",

@@ -1,4 +1,5 @@
 use crate::buffs::B1302;
+use crate::bullets::F1302;
 use crate::cooldowns::K1302;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, NM_TEMPEST_MEPHIS, NM_TEMPEST_MEPHIS_MAINSLOT};
 use crate::echoes::mainstats::{Main, main_options};
@@ -58,7 +59,7 @@ static JUDGMENT_STRIKE: Action = Action {
 static FURIOUS_THUNDER: Action = Action {
     name: named("Skill - Furious Thunder").note("S6"),
     node: Node::Skill,
-    plays: &[play(M1302, "bullet 1302020032").apart()],
+    plays: &[play(M1302, "bullet 1302020032").apart().later(F1302.delay(1302020021))],
     bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 500.0)], ..BULLET }],
     ..ACTION
 };
