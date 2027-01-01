@@ -35,8 +35,9 @@ pub fn sides(id: &str, plays: &Value, bullets: &Value) -> Vec<Side> {
     let is_plain = |key: &str, play: &Value| hits(play) > 0 && key.split(' ').count() == 2;
     let plain = pairs(plays).filter(|(key, play)| is_plain(key, play));
     for (key, play) in plain {
-        // What is asked of the hit alone makes it a press of its own.
-        let alone = key.split(' ').nth(1).filter(|_| !play["when"].is_null());
+        // What the hit alone has to have makes it a press of its own.
+        let has = |ask: &Value| ask[0] != "not";
+        let alone = key.split(' ').nth(1).filter(|_| play["when"].as_array().into_iter().flatten().any(has));
         let name = |of: String| alone.map_or(of.clone(), |hit| format!("{of}_{hit}"));
         for by in play["playedBy"].as_array().into_iter().flatten() {
             let steps = by["through"].as_array().map_or(&[][..], Vec::as_slice);
@@ -112,8 +113,9 @@ fn wait(seconds: &Value) -> i64 {
 fn starts(key: &str, steps: &[Value], bullets: &Value) -> Option<Vec<i64>> {
     let mut starts = vec![0];
     for (nth, step) in steps.iter().enumerate() {
-        let is_known =
-            |(field, _): (&String, &Value)| matches!(field.as_str(), "bullet" | "after" | "times" | "every" | "when");
+        let is_known = |(field, _): (&String, &Value)| {
+            matches!(field.as_str(), "bullet" | "after" | "times" | "every" | "when" | "hitlag")
+        };
         if !pairs(step).all(is_known) {
             return None;
         }
@@ -125,7 +127,9 @@ fn starts(key: &str, steps: &[Value], bullets: &Value) -> Option<Vec<i64>> {
         }
         let (first, every) = (wait(&step["after"]) + 1, wait(&step["every"]));
         let times = step["times"].as_i64().unwrap_or(1);
-        starts = starts.iter().flat_map(|at| (0..times).map(move |nth| at + first + every * nth)).collect();
+        // The shots are each held as long, or as the list says.
+        let held = |nth: i64| step["hitlag"].get(nth as usize).unwrap_or(&step["hitlag"]).as_i64().unwrap_or(0);
+        starts = starts.iter().flat_map(|at| (0..times).map(move |nth| at + first + every * nth + held(nth))).collect();
     }
     Some(starts)
 }

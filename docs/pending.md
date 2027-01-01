@@ -140,10 +140,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
   `does`, `binds`, `touched` and `runBy`
 - the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
-  - Hsin's Pillar Charges: a strike's bullet takes one, and `ends` has that for the last strike's play alone
+  - Hsin's Pillar Charges: `ends` has the one each strike takes, by 1311400022. That by passive 1311400025 asks that she is out of her normal form
   - Lupa's Nowhere to Run: the kit's one Glory counts what are several rows, and her inherent gives it again
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
-  - Denia's Breakdown Form of Entropy Shift: with S3 1211400004 clears it in place of 1211400001, and `ends` names only the second
+  - Denia's Breakdown Form of Entropy Shift: with S3 1211400004 clears it in place of 1211400001. `ends` has both, each with the S3 tag or without it
   - the `when` has no word: Luuk's by how often a skill was cast
   - Xuanling's One with the Wind goes as the press is cast, and the Havoc Bane given 3 frames in asks for it
   - Jinhsi's Incarnation, Carlotta's Twilight Tango and Waybreaker's Annihilation are two rows that go apart
@@ -194,12 +194,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   - rows given to somebody else: Shorekeeper's 1505009001 and 1505009003 (from rows on the adjacent roles), 1505999511 (to what `GA_summonShouAnRen` summons)
   - rows that no asset, row or ability read gives: of Aalto, Baizhi, Lucielle, Lucy (two of whose hits her kit has), Lynae, Spectro Rover and Taoqi
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
-- for the data export: `bullet <id>` of a launcher has a child it fires without an `after` on 0, where the game has it a tick later (1203601005, 1604009009): the sides have it on 1
-- for the data export: a child that lists a `denyTag` has none of it in its `when` (1404009014)
-- for the data export: what spaces the shots of Rebecca's volley (1308201002, 1308202002, 1308203002) is in no step of `playedBy`: her kit times them
-- for the data export: `playedBy` does not say when a launcher follows its attacker's hitlag (`TimeScaleWithAttacker`, `followAttacker` in
-  `look.py bullet`), so what it fires comes later than `after` by the hitlag of the press's hits before it: Sigrika's marks stay by hand
-  ([kits.md](kits.md))
+- Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
+  ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
+- Sigrika's marks can be made from `playedBy` now that it has the `hitlag` of their launchers: her kit still has them by hand ([kits.md](kits.md))
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand

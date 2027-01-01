@@ -90,7 +90,7 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `gives.at`, `gives.held`, `gives.removes` | `[frame, id]`, `[from, to, id]` and `[frame, id]`, with a last entry `when` where it asks for something, also what an ability asks before it gives, the stacks it counts too. Of several counts each is taken alone, with the others at none; `["unread", "count", id]` is one it gives by in turns, as the two landings of an air shot |
 | `gives.incoming`, `gives.target`, `gives.summon`, `gives.summoner` | `[frame, id]` as `at` has it, of what an ability gives another: the role coming on, its target, an entity it keeps, and of a summon's ability its summoner. `incomingRemoves` and so on take away. Which entity a `summon` is is not told: the buff's own row says what it is for. What an Outro gives the role coming on is under `outro` of `nodes/` |
 | a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
-| `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/` |
+| `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/`, with a last entry `when` where only a state lets it out |
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
 | `ends` | what else the play ends of the buffs somebody may have as it comes, below |
 | a hit's `bullet` | the bullet that lands it, only where a condition of `buffs/` or `passives/` goes by it: another bullet deals the same `damage` row and is not asked for |
@@ -106,7 +106,7 @@ has is not ended.
 | `asleep` | it stays and stops working until its `works` holds again (a buff's `works`) |
 | `at` | a frame, `"end"`, `["hit", frame]` as that hit lands, or a list of what the ability waits for, each as in `on` of `hands` |
 | `by` | the way there, in order: a buff's id, `["passive", id]`, `["bullet", id]`, `["tag", id]` one of the play's own tags, `"ability"` its code, `"answers"` the row's own `spends`. The last is what ends it |
-| `when` | what the way asks, in the words of a passive's `when`, and what is not known from the play. Without it, always |
+| `when` | what the way asks, in the words of a passive's `when`, and what is not known from the play: also the giver's tags that a row on the way needs. Without it, always |
 | `to` | `target`: the row is on the enemy |
 
 A way that asks nothing stands for all others to the same row. What ends a row by its time, or by a resonator's coming and going, is the row's own (`seconds`, `onField`, `ends` in
@@ -129,6 +129,7 @@ counts it once, and gives only those that a kit builds on.
 | `buff`, `passive` | the row that plays it. Its event, its period, its cooldown and what it asks are its own, in `buffs/` and `passives/` (`on`, `period`, `cooldown`, `when`, `needs`), and what gives the row is where it is given. `gone`: as the buff comes off |
 | `skill`, `montage`, `at` | the play that does, and its frame (`end`: as the skill does) |
 | `on` | in place of `at`: the event that the skill's ability waits for, as `on` of `hands` |
+| `sent` | where `on` is one event: the looping animations that send it, each with the frames it does (`at`) and its `length` in frames. How often it loops is the ability's |
 | `castBy` | what casts that skill, where no press does |
 | `destroys` | the bullet that is destroyed there, which fires its own by it, due or not |
 | `when` | what is asked there, as elsewhere. Of a step: the tags its bullet comes out with, or those a damage row goes on to another by |
@@ -137,7 +138,8 @@ counts it once, and gives only those that a kit builds on.
 
 A step of `through` is a `bullet` that fires the next (`after` seconds, `times`, `every`, as in `fires` of `bullets/`) or deals the hit, or a `damage` row that only goes on to another by what its
 attacker has. Where a bullet does not fire by the clock the step says what does: `atEnd` its time is over, `onHit` and `onObstacle` what it touches, `atLastHit` its hits are used up, `whileIn` a unit
-stands in it, `destroys` a bullet of its ability's or its turn's goes, `most` how many in all (none: no limit). With `onHit` and `whileIn` how often it can is there too: `seconds` it lasts, `delay`, `interval` and `hits`.
+stands in it, `destroys` a bullet of its ability's or its turn's goes, `most` how many in all (none: no limit). `hitlag` are the frames that come on top of `after` where the bullet lives by
+its attacker's time (`TimeScaleWithAttacker`) and the hitlag of that play holds it: one number, or one for each shot. With `onHit` and `whileIn` how often it can is there too: `seconds` it lasts, `delay`, `interval` and `hits`.
 
 **What a play goes on to by itself** is `hands`, from the code of its ability: a list of `skill`, `on`, `when` (as elsewhere) and `after`, seconds waited from there.
 `on` is every event that has to have come, in any order:

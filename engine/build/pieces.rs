@@ -891,7 +891,8 @@ impl<'a> Maker<'a> {
     fn launching(&self, bullet: i64) -> Giving {
         let mut out = Giving::default();
         for (key, play) in pairs(self.of.plays) {
-            let launches = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == bullet);
+            let launches =
+                play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == bullet && of[2].is_null());
             for frame in launches.filter_map(|of| of[0].as_i64()) {
                 let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
                 let presses: BTreeSet<String> = presses.collect();
@@ -1399,7 +1400,8 @@ impl<'a> Maker<'a> {
             && !is_shot_by_more;
         let mut is_launched = is_shot_by_more;
         for (key, play) in pairs(self.of.plays) {
-            let launches = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == number);
+            let launches =
+                play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == number && of[2].is_null());
             for frame in launches.filter_map(|of| of[0].as_i64()) {
                 is_launched = true;
                 let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
