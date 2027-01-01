@@ -15,6 +15,7 @@ unify server sided buffs as a library shared with wuwa_server?
 check if we can import real time to the same engine
 use to search for fast rotations
 check if we can disable features of teams to improve time
+check sigrika end timing
 
 # llm
 see "Phrololab LLM accessibility" old chat log
