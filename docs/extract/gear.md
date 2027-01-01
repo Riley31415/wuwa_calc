@@ -186,6 +186,8 @@ from the row's effect (`ExtraEffectID` and its parameters), its execution fields
 | `strain` | its holder's hits do more: the stacks of `status` on who is hit x its holder's Tune Break Boost x the rate of these stacks (`rates`: `[stacks, rate]`) |
 | `strainMore` | `strain` counts so many stacks of a buff more, where there is one, past the most it can have (`adds`: `[buff, stacks]`) |
 | `statusNow` | a status on the target (0 Fusion Burst, 1 Electro Flare, 2 Glacio Bite) deals the damage of `row` at once, at the rate of these stacks (`rates`) x a fixed `rate` x the stacks of the buff `times`. `takes` 1: its stacks go with it |
+| `staminaRate` | the team's stamina goes by so much a second while it is on, in place of its regen; 0 is none (the tag 功能.功能制作.禁止体力恢复, which keeps nobody from spending) |
+| `note` | of Phrolova: the note put last in her bar, 1 to 3, 0 the oldest taken out (effect 84, `ModifyFuLuoLuoSpecialEnergy`) |
 | `effect`, `given`, `low`, `high`, `calls`, `signals` | an effect or a call there is no word for, as the game has it |
 | `nothing` | it does nothing a fight of the calculator's has, and what that is |
 | `unnamed` | nothing gives it: no asset of a kit, table, class or other row has its number, and no birth can bring it. Left behind by an older design |

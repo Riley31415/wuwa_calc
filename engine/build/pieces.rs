@@ -131,7 +131,7 @@ const WHEN_ENDS: &str = "\u{1}";
 // Behind what the data has and a piece neither says nor tells: `tests/rows.rs` lets none pass.
 const DROPPED: &str = "is dropped without a word";
 // What only a row that somebody holds has.
-const STAYS: [&str; 19] = [
+const STAYS: [&str; 20] = [
     "stats",
     "seconds",
     "once",
@@ -148,6 +148,7 @@ const STAYS: [&str; 19] = [
     "ends",
     "recharges",
     "effect",
+    "staminaRate",
     "strain",
     "strainMore",
     "on",

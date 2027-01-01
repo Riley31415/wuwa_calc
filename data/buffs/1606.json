@@ -9,7 +9,7 @@
   "1606001004": {"gains": [["forte1", 90]], "unnamed": true},
   "1606001005": {"gains": [["forte1", 100]]},
   "1606001006": {"stats": [], "period": 0.2, "ticksAtOnce": true, "works": [{"all": [{"tag": "角色.R2T1LuokekeMd10011.事件.蓄力中", "skills": [1606005]}]}], "ends": [{"none": [{"tag": "角色.R2T1LuokekeMd10011.事件.蓄力中", "skills": [1606005]}]}], "gains": [["forte1", 19]], "on": "tick"},
-  "1606001007": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1LuokekeMd10011.事件.蓄力中", "skills": [1606005]}]}], "ends": [{"none": [{"tag": "角色.R2T1LuokekeMd10011.事件.蓄力中", "skills": [1606005]}]}], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -1500},
+  "1606001007": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1LuokekeMd10011.事件.蓄力中", "skills": [1606005]}]}], "ends": [{"none": [{"tag": "角色.R2T1LuokekeMd10011.事件.蓄力中", "skills": [1606005]}]}], "staminaRate": -1500},
   "1606007001": {"gains": [["forte1", -100]]},
   "1606007002": {"stats": []},
   "1606007003": {"gains": [["concerto", 1000]]},

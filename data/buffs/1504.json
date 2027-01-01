@@ -37,7 +37,7 @@
   "15040079": {"stats": [], "passives": [1504007901]},
   "15040080": {"stats": [], "seconds": 10, "lostOnSwap": true, "ends": [{"all": [{"tag": "角色.BaseRole.状态通用标识.动作.滑坡", "buffs": []}]}, {"none": ["onField"]}, {"any": [{"tag": "行为状态.逻辑状态.溺水"}]}]},
   "15040081": {"stats": [], "seconds": 0.5},
-  "15040082": {"stats": [], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -2400},
+  "15040082": {"stats": [], "staminaRate": -2400},
   "15040084": {"stats": [], "on": "bar", "about": ["forte2"], "gives": [15040086], "whileThere": true, "when": [["forte2", ">", 99], ["forte2", "<=", 101]]},
   "15040085": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [15040087], "whileThere": true, "when": [["forte1", ">", 99], ["forte1", "<=", 101]]},
   "15040086": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1DengDengMd10011.状态标识.黄灯", "buffs": [15040003, 93121504001]}, {"tag": "行为状态.位置状态.攀爬"}, {"tag": "行为状态.位置状态.水中"}, {"tag": "行为状态.逻辑状态.控物", "skills": [210002]}]}]},

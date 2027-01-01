@@ -17,7 +17,7 @@
   "1208001031": {"stats": [], "seconds": 50, "needs": [{"all": [{"tag": "角色.R2T1CalbrenaMd10011.共鸣链.共鸣6", "node": "S6", "buffs": [1208003460]}], "of": "giver"}], "runsOut": [1208001002], "cutShort": [1208001002], "clears": [{"tag": "角色.R2T1CalbrenaMd10011.按钮.变身E", "buffs": [1208001007]}, {"tag": "角色.R2T1CalbrenaMd10011.状态标识.派生E可用", "buffs": [1208001008]}], "on": "bar", "about": ["forte3"], "gives": [1208001002]},
   "1208001032": {"needs": [{"none": [{"tag": "功能.系统状态标识.出招教学"}]}], "clears": [{"tag": "角色.R2T1CalbrenaMd10011.状态标识.强化状态", "buffs": [633140010, 1208001001, 1208001031, 1208009902]}]},
   "1208001091": {"stats": [], "seconds": 14},
-  "1208001092": {"stats": [], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -2000},
+  "1208001092": {"stats": [], "staminaRate": -2000},
   "1208002001": {"stats": [], "seconds": 0.1, "runsOut": [1208002011], "cutShort": [1208002011]},
   "1208002002": {"stats": [], "seconds": 0.1, "runsOut": [1208002012], "cutShort": [1208002012]},
   "1208002003": {"stats": [], "seconds": 0.1, "runsOut": [1208002013], "cutShort": [1208002013]},

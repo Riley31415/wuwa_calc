@@ -75,7 +75,7 @@
   "1505900003": {"stats": [], "period": 1, "ticksAtOnce": true, "gains": [["forte3", 1]], "on": "tick"},
   "1505900004": {"gains": [["forte3", -10]]},
   "1505900006": {"gains": [["forte1", 1, "of", "forte3"]]},
-  "1505900010": {"stats": [], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -1500},
+  "1505900010": {"stats": [], "staminaRate": -1500},
   "1505900011": {"stats": []},
   "1505900012": {"stats": [], "seconds": 0.4},
   "1505900022": {"stats": [], "ends": [{"all": [{"tag": "角色.R2T1ShouanrenMd10011.动作标识.领域消亡", "buffs": [1505402006]}]}]},

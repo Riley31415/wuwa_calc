@@ -16,7 +16,7 @@
   "1103100010": {"stats": [], "period": 0.2, "needs": [{"none": [{"tag": "角色.R2T1BaiLianMd10011.BUFF标识.初次攻击", "buffs": [1103100003]}]}, {"none": [{"tag": "角色.R2T1BaiLianMd10011.魂兽.状态标识.自动控制"}], "of": "giver"}], "ends": [{"all": [{"tag": "角色.R2T1BaiLianMd10011.BUFF标识.初次攻击", "buffs": [1103100003]}]}], "gives": [1103100003, 1103100005], "on": "tick", "unnamed": true},
   "1103100011": {"stats": [], "on": "hit", "gives": [1103200005], "when": [["not", "target", "tag", 694627211]], "unnamed": true},
   "1103100013": {"stats": [], "period": 0.2, "needs": [{"all": [{"tag": "角色.R2T1BaiLianMd10011.魂兽.状态标识.自动控制"}], "of": "giver"}], "ends": [{"all": [{"tag": "角色.R2T1BaiLianMd10011.BUFF标识.大招可回复", "buffs": [1103100006]}]}], "gives": [1103100003, 1103100006], "spends": 1, "on": "tick", "unnamed": true},
-  "1103100014": {"stats": [], "period": 0.2, "ticksAtOnce": true, "gains": [["stamina", -250]], "on": "tick"},
+  "1103100014": {"stats": [], "period": 0.2, "ticksAtOnce": true, "staminaRate": 0, "gains": [["stamina", -250]], "on": "tick"},
   "1103100015": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1BaiLianMd10011.状态标识.魂兽变身中", "plays": [1103001001]}]}]},
   "1103100016": {"stats": [], "ends": [{"all": [{"tag": "行为状态.位置状态.地面"}]}]},
   "1103100017": {"stats": []},

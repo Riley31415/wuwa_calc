@@ -151,7 +151,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence, Chisa
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
-  Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). not proven a fault: `docs/kits.md` has what was tried
+  Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and no reader of the engine asks it yet. not proven a fault: `docs/kits.md` has what was tried
 - a Liberation whose bar is spent by a notify or refilled by a row says so there and not at the cast: Mortefi's Energy leaves by his montage,
   Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle

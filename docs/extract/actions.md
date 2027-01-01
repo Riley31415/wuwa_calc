@@ -58,7 +58,10 @@ One line a play of the export:
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
   Liberation's Energy is the whole bar. A spend of a gauge's whole maximum or more is written `all`. A healer and their
-  team heal by two buffs up to a frame apart, written as one
+  team heal by two buffs up to a frame apart, written as one. A row that only the ability's code gives is in `gives` alone
+- `gainsIf` has each of those gains that is not sure: its `gain`, `at`, `amount` and `row`; `when`, what the row asks that the play does not tell of;
+  `supposed`, the trigger row behind it that nothing in the client names and only the rule of births gives her (`server` of [gear.md](gear.md));
+  and `counted` where `onCast` or `effects` has it all the same. One without `counted` is in neither. What only another mode's tag lets through is in none
 - `cooldownSeconds` is the skill's cooldown, the game's own number, with `charges`
   (above one), `cooldownDelay`, the time until it starts, and `cooldownGroup`, which the skills that share one cooldown have in
   common. The later stages of a skill of several have `cooldownSeconds` 0: the game gives them none, whatever their row
@@ -93,6 +96,7 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `gives.incoming`, `gives.target`, `gives.summon`, `gives.summoner` | `[frame, id]` as `at` has it, of what an ability gives another: the role coming on, its target, an entity it keeps, and of a summon's ability its summoner. `incomingRemoves` and so on take away. Which entity a `summon` is is not told: the buff's own row says what it is for. What an Outro gives the role coming on is under `outro` of `nodes/` |
 | a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
 | `gives.called` | `[on, id, when]`: what the ability gives as a class of the game calls a function of it, `on` as `["called", "<class>.<method>"]` |
+| `gives.on` | `[on, id, when]`: what the ability gives once the events of `on` have come, which no frame says, where the row is in no other of the play's `gives`. `["unread", "too many ways"]` stands for too many sets of conditions to write, as of Sigrika's beans |
 | `programs` | what her hacking device can be made to do once the play has opened it (Lucy): each `program` with the `ram` of the device, its `cost` and `uses`, what it gives `self` and the `target`, `at` and `when` the device opens. Which are run is the player's choice |
 | `sent` | `[frame, event]`: the events that the montage's notifies send. A branch or an ability that waits for one goes on from there |
 | `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/`, with a last entry `when` where only a state lets it out |

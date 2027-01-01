@@ -58,7 +58,7 @@
   "1510001153": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1LuhesiMd10011.肉鸽.词条3", "buffs": [1510009301]}]}], "needs": [{"none": [{"tag": "角色.R2T1LuhesiMd10011.肉鸽.词条3", "buffs": [1510009301]}]}]},
   "1510001401": {"stats": [], "seconds": 0.5, "needs": [{"none": [{"tag": "怪物.AI角色"}]}, {"none": [{"tag": "怪物.AI角色"}], "of": "giver"}], "overflows": [1510001402], "emptiedBySpill": true},
   "1510001402": {"stats": [], "seconds": 1, "needs": [{"none": [{"tag": "怪物.AI角色"}]}, {"none": [{"tag": "怪物.AI角色"}], "of": "giver"}]},
-  "1510001403": {"stats": [], "works": [{"all": [{"tag": "行为状态.位置状态.空中"}, "onField"]}], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -500},
+  "1510001403": {"stats": [], "works": [{"all": [{"tag": "行为状态.位置状态.空中"}, "onField"]}], "staminaRate": -500},
   "1510001501": {"gains": [["forte1", 200]], "unnamed": true},
   "1510001502": {"gains": [["forte1", 200]], "unnamed": true},
   "1510001503": {"gains": [["forte1", 200]], "unnamed": true},

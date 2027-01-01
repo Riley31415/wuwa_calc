@@ -148,7 +148,7 @@
   "15090000164": {"stats": [], "period": 0.2, "ticksAtOnce": true, "works": [{"all": [{"tag": "角色.LinnaiMd10011.轮滑状态", "buffs": [15090000111]}, {"tag": "角色.LinnaiMd10011.共鸣.共鸣6", "node": "S6", "buffs": [1509001106]}]}, {"none": ["onField"]}], "gains": [["forte1", -1440]], "on": "tick"},
   "15090000165": {"stats": [], "passives": [1509001308, 1509001309, 1509001310]},
   "15090000166": {"stats": [], "works": [{"none": [{"tag": "角色.LinnaiMd10011.轮滑状态", "buffs": [15090000111]}]}], "on": "bar", "about": ["forte3"], "gives": [15090000107, 15090000110], "whileThere": true, "when": [["forte3", "<=", 3]]},
-  "15090000167": {"stats": [], "works": [{"all": [{"tag": "角色.LinnaiMd10011.轮滑状态", "buffs": [15090000111]}, {"tag": "行为状态.动作状态.冲刺", "plays": [100003], "skills": [100017]}, {"tag": "角色.LinnaiMd10011.冲刺标记", "buffs": [15090000124]}]}], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -1000},
+  "15090000167": {"stats": [], "works": [{"all": [{"tag": "角色.LinnaiMd10011.轮滑状态", "buffs": [15090000111]}, {"tag": "行为状态.动作状态.冲刺", "plays": [100003], "skills": [100017]}, {"tag": "角色.LinnaiMd10011.冲刺标记", "buffs": [15090000124]}]}], "staminaRate": -1000},
   "15090000168": {"stats": [], "seconds": 25, "needs": [{"all": [{"tag": "角色.Common.双模式.模式1", "buffs": [], "elsewhere": [1001009001]}], "of": "giver"}], "ends": [{"none": [{"tag": "功能.逻辑状态标识.弱点机制.状态标识.染色.爆破染色"}]}]},
   "15090000169": {"stats": [], "seconds": 25, "needs": [{"all": [{"tag": "角色.Common.双模式.模式2", "buffs": [], "elsewhere": [1001009002]}], "of": "giver"}], "ends": [{"none": [{"tag": "功能.逻辑状态标识.弱点机制.状态标识.染色.诅咒染色"}]}]},
   "15090000170": {"stats": [], "seconds": 0.5},

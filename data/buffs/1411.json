@@ -28,7 +28,7 @@
   "1411200004": {"stats": [], "attributes": [{"attribute": "DamageReduce", "add": 2000}]},
   "1411200005": {"stats": [], "seconds": 0.3},
   "1411200006": {"stats": [], "seconds": 1, "lostOnSwap": true, "ends": [{"any": ["offField", "leaving"], "of": "giver"}], "nothing": "time scale", "unnamed": true},
-  "1411200007": {"stats": [], "effect": "31:SetFormationAttributeRate", "given": ["1"], "low": -4500},
+  "1411200007": {"stats": [], "staminaRate": -4500},
   "1411200008": {"stats": []},
   "1411200009": {"stats": [], "attributes": [{"attribute": "DamageReduce", "add": 6000}], "seconds": 2, "unnamed": true},
   "1411300000": {"stats": [], "seconds": 0.3},

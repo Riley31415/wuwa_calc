@@ -24,7 +24,7 @@
   "1610004015": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1XuanlingMd10011.状态.满特殊能量2", "buffs": [1610003999]}, {"tag": "角色.R2T1XuanlingMd10011.逻辑.主武器", "buffs": [1610005001]}]}, {"none": [{"tag": "角色.R2T1XuanlingMd10011.数值.硬剑buff冷却", "buffs": [1610006025]}]}]},
   "1610004016": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1XuanlingMd10011.状态.满特殊能量2", "buffs": [1610003999]}, {"tag": "角色.R2T1XuanlingMd10011.逻辑.副武器", "buffs": [1610005002]}]}, {"none": [{"tag": "角色.R2T1XuanlingMd10011.数值.软剑buff冷却", "buffs": [1610006026]}]}]},
   "1610004020": {"stats": [], "seconds": 12, "works": [{"none": [{"tag": "角色.R2T1XuanlingMd10011.逻辑.主武器", "buffs": [1610005001]}]}]},
-  "1610004021": {"stats": [], "works": [{"all": [{"tag": "行为状态.位置状态.空中"}]}]},
+  "1610004021": {"stats": [], "works": [{"all": [{"tag": "行为状态.位置状态.空中"}]}], "staminaRate": 0},
   "1610004030": {"stats": [], "on": "before hit", "gives": [1610004031]},
   "1610004031": {"stats": [], "seconds": 0.4},
   "1610004032": {"stats": [], "works": [{"all": [{"tag": "角色.Common.技能通用标识.极限闪避反击", "buffs": [], "skills": [1610041, 1610141, 1610142, 1610143, 1610144]}]}]},
