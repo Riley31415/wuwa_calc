@@ -577,6 +577,15 @@ impl<'a> Maker<'a> {
             unsaid(format!("tag({id})"))
         }
     }
+    // Whether only plays put the tag on, and none of those before.
+    fn is_played_out(&self, id: i64, at: Moment) -> bool {
+        let by = &self.of.tags[id.to_string()];
+        let others = ["buffs", "skills", "added", "cooldowns", "abilities", "blueprints", "code"];
+        let is_play = |key: &&str| !by["plays"][*key].is_null();
+        !by["plays"].is_null()
+            && others.iter().all(|kind| by[*kind].is_null())
+            && !at.after.is_some_and(|after| self.run(after, at.air).iter().any(is_play))
+    }
     // How many of a tag's buffs a skill leaves up as the next press comes on.
     fn adds(&self, after: After, by: &Value) -> usize {
         let Some(opens) = self.opens(after).or_else(|| Some(self.last(after, false)?.1)) else {
@@ -713,6 +722,7 @@ impl<'a> Maker<'a> {
             _ => unsaid(format!("{has}({})", asked[1])),
         };
         match word {
+            "not" if asked[1] == "tag" => self.tag(asked[2].as_i64().unwrap(), at, gives).turned(),
             "not" => self.ask(&asked[1..], at, gives, event).turned(),
             "any" => {
                 let mut left = Vec::new();
@@ -734,7 +744,12 @@ impl<'a> Maker<'a> {
             "window" => Known(at.window),
             "ended" => Known(at.after.is_none()),
             "held" => Known(is_met(at.held as f64, sign(1), (count(2) * 1000.0).round())),
-            "tag" => self.tag(id(), at, gives),
+            "tag" => match self.tag(id(), at, gives) {
+                Asks(Asked { what: What::Held(..), .. }) if gives.is_some() && self.is_played_out(id(), at) => {
+                    Known(false)
+                }
+                of => of,
+            },
             "count" => match self.counted(id(), at) {
                 Some(n) if self.is_exact(id(), at) => Known(is_met(n as f64, sign(2), count(3))),
                 _ => one(self.tag(id(), at, gives), "count", 2),
@@ -756,7 +771,7 @@ impl<'a> Maker<'a> {
                 }
             }
             // What a cast costs is asked by the fight.
-            "stamina" => Known(sign(1).starts_with('>')),
+            "stamina" => Known(!is_met(0.0, sign(1), count(2))),
             "every" => self.join(&self.every(id()).unwrap()[count(2) as usize]).unwrap(),
             "energy" if event.starts_with("Liberation") => Known(sign(asked.len() - 2).starts_with('>')),
             forte if forte.starts_with("forte") => self.bar(forte, &asked[1..]),
@@ -1654,19 +1669,46 @@ impl<'a> Maker<'a> {
         spans.iter().find(|span| span[1].is_null() || span[1].as_i64() >= end).and_then(|span| span[0].as_i64())
     }
     // The skills a branch gives that become no press, unless the kit rules them out, with why.
-    pub fn left_out(&self, made: &[Made]) -> Vec<(i64, &'static str)> {
+    pub fn left_out(&self, made: &[Made]) -> Vec<(i64, String)> {
         let lists = pairs(self.of.inputs).filter(|(name, _)| *name != "tags").flat_map(|(_, events)| pairs(events));
         let ways = lists.filter_map(|(_, ways)| ways.as_array()).flatten();
         let skills: BTreeSet<i64> = ways.filter_map(|way| way["skill"].as_i64()).collect();
         let is_dodge = |skill: &i64| (100001..=100005).contains(skill);
         let is_left =
             |skill: &i64| !is_dodge(skill) && !self.is_never(*skill) && !made.iter().any(|of| of.skill == *skill);
-        let why = |skill: i64| match (self.skills.contains_key(&skill), self.handle(skill)) {
-            (false, _) => "no play in the data",
-            (_, None) => "no name in the data",
-            _ => "never the first whose conditions the kit can meet",
+        let why = |skill: i64| match self.skills.contains_key(&skill) {
+            false => "no play in the data".into(),
+            true => match self.never_met(skill) {
+                whys if whys.iter().any(String::is_empty) => "under what gives something else".into(),
+                whys => format!("never {}", whys.join(", nor ")),
+            },
         };
         skills.into_iter().filter(is_left).map(|skill| (skill, why(skill))).collect()
+    }
+    // What each branch that gives a skill asks and the moment of the kit's that is the nearest to it has not, by the branch.
+    fn never_met(&self, skill: i64) -> Vec<String> {
+        let moments: Vec<Moment> = [false, true]
+            .into_iter()
+            .flat_map(|air| {
+                let after = self.contexts(air).into_iter().map(Some).chain([None]);
+                after.map(move |after| Moment { after, window: after.is_some(), air, held: i64::MAX })
+            })
+            .collect();
+        let events = pairs(self.of.inputs).filter(|(name, _)| *name != "tags").flat_map(|(_, events)| pairs(events));
+        let ways = events.flat_map(|(event, ways)| ways.as_array().into_iter().flatten().map(move |way| (event, way)));
+        let of_skill = ways.filter(|(_, way)| way["skill"] == skill);
+        let mut out: Vec<String> = Vec::new();
+        for (event, way) in of_skill {
+            let not_met = |at: &Moment<'a>| {
+                let asked = way["when"].as_array().into_iter().flatten();
+                let is_not =
+                    |of: &&Value| matches!(self.ask(of.as_array().unwrap(), *at, Some(skill), event), Known(false));
+                asked.filter(is_not).map(|of| of.to_string().replace('"', "")).collect::<Vec<_>>()
+            };
+            let nearest = moments.iter().map(not_met).min_by_key(Vec::len).unwrap().join(" ");
+            out.extend((!out.contains(&nearest)).then_some(nearest));
+        }
+        out
     }
     // What tells a way to a press from its first, or a state's press from the plain one.
     fn apart(&self, of: &Pressed, first: Option<&Pressed>) -> String {

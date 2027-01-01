@@ -63,7 +63,7 @@ const ONE_STANDS: &[Change] = &[Change {
 
 presses!(
     1105,
-    tag(-872281383): never,
+    tag(-872281383): own,
     tag(-953726462): S6,
     skill(1105113): never,
     companion("FlyTargetHe"): PHANTASMIC_IMPRINT,
@@ -71,17 +71,6 @@ presses!(
 pieces!(1105);
 
 static BA2_1105007: Action = Action { name: named("Dimming Brush"), ..presses::BA2_1105007 };
-static PLUNGE: Action = Action {
-    plays: &[
-        play(M1105, "1105004 AM_Airattack_Start midair"),
-        play(M1105, "1105004 AM_Airattack_Loop midair"),
-        play(M1105, "1105004 AM_Airattack_End midair"),
-    ],
-    input_priority: 1,
-    after: &[&BA2_1105007],
-    cast_position: Midair,
-    ..ACTION
-};
 static HA_1105012: Action = presses::HA_1105012;
 
 static MANIFESTATION: Action =

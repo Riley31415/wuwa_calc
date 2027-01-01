@@ -11,7 +11,7 @@ use crate::weapons::sword::FROSTBURN;
 presses!(
     1108,
     tag(-1148449449): Need::Least(Forte3, 3.0),
-    tag(-813881558): never,
+    tag(-813881558): own,
     tag(332850079): never,
     tag(-169524846): own,
     tag(1657033942): own,
@@ -106,24 +106,10 @@ static FORECLAIMED_SELF5: Action = Action {
     bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
     ..presses::FORECLAIMED_SELF5
 };
-static FORECLAIMED_SELF_MA2: Action = Action {
-    plays: &[play(M1108, "1108142 AM_AirAttack_Burst02")],
-    after: &[&FORECLAIMED_SELF_MA1],
-    cast_position: Midair,
-    holds: &[&FORECLAIMED_SELF],
-    input_priority: 5,
-    bullets: &[Bullet { at: At::Hit(4), ..LAYS_CHAFE }],
-    ..ACTION
-};
+static FORECLAIMED_SELF_MA2: Action =
+    Action { bullets: &[Bullet { at: At::Hit(4), ..LAYS_CHAFE }], ..presses::FORECLAIMED_SELF_MA2 };
 static FORECLAIMED_SELF_PLUNGE: Action =
     Action { bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }], ..presses::FORECLAIMED_SELF_PLUNGE };
-static FORECLAIMED_SELF_PLUNGE_TAP: Action = Action {
-    after: &[&FORECLAIMED_SELF_MA2],
-    cast_position: Midair,
-    holds: &[&FORECLAIMED_SELF],
-    input_priority: 5,
-    ..form_on(&FORECLAIMED_SELF_PLUNGE, Input::Basic)
-};
 static BITTERFROST: Action = Action {
     casts: &[(Forte3, -3.0)],
     bullets: &[Bullet { at: At::Hit(9), ..LAYS_CHAFE }],

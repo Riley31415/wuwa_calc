@@ -23,8 +23,6 @@ presses!(
     tag(434985288): [Need::Least(Forte2, 100.0), !ECLIPSE_SPENT],
     tag(-1319061446): [Need::Least(Forte2, 100.0), ECLIPSE_SPENT],
     tag(-1003964011): Need::Least(Forte1, 100.0),
-    tag(526680885): own,
-    tag(-1922072519): own,
 );
 pieces!(1213);
 
@@ -74,21 +72,7 @@ static CRESCENT_MOON_WALTZ2: Action = Action {
     ..presses::CRESCENT_MOON_WALTZ2
 };
 
-// A tap that comes in time after Waltz 2 and 3 gives Overture and Finale: a hold stands for any other.
-const IN_TIME: Action = Action { input_priority: 6, ..ACTION };
-static OVERTURE: Action = Action {
-    plays: &[play(M1213, "1213103 AM_AttackAlter03")],
-    after: &[&CRESCENT_MOON_WALTZ2, &ECLIPSE_PHANTOM_DC],
-    holds: &[&ECLIPSE_PHANTOM, &OVERTURE_OPEN],
-    ..IN_TIME
-};
-static FINALE: Action = Action {
-    plays: &[play(M1213, "1213106 AM_AttackAlter05_EX")],
-    after: &[&CRESCENT_MOON_WALTZ3],
-    holds: &[&ECLIPSE_PHANTOM, &FINALE_OPEN],
-    bullets: &[devours::<14>(1), devours::<14>(2), devours::<16>(3)],
-    ..IN_TIME
-};
+static FINALE: Action = Action { bullets: &[devours::<14>(1), devours::<14>(2), devours::<16>(3)], ..presses::FINALE };
 static CRESCENT_MOON_WALTZ3: Action = Action {
     input: Input::BasicHold,
     bullets: &[devours::<2>(1), devours::<2>(2), devours::<2>(3), devours::<2>(4), devours::<12>(5), OPENS_FINALE],

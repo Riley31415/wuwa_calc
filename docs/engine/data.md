@@ -61,10 +61,13 @@ edited by hand. Two ways in:
   where the kit adds to such a montage itself it takes nothing: the kit writes all of it, and its place in the `ways` of its press
 - where two sequences each pick a montage, the later one's comes first: who has it has the other too
 - an Intro's montages of a state are ways of it as well: a visit that opens on the Intro opens on them
-- a skill an input list gives that becomes no press is a comment in the generated file, `// left out, <skill>: <why>`
+- a skill an input list gives that becomes no press is a comment in the generated file, `// left out, <skill>: <why>`: what the moment nearest to
+  giving it still misses
 - a skill with a play and no name in the data goes by `SKILL_<id>`, and its name is the kit's to say
 - what neither a button nor the frames of another press begins (an event, a passive, a hand that waits on one) and that hits is made too
   (`triggered`), as a `const` whose comment says what begins it: who casts it, and when, is the kit's
+- a tag that only plays put on is gone where none of those plays came before the press, so a kit needs no `own` join for it. asked only
+  where a press itself needs the tag; a press that is refused by it keeps the plain answer
 - an exact count (`==`, `!=`) is read as its two bounds, against the most the kit's effect, or the row it is built on, can stack to: a
   bound past it says nothing, and one past it that a press needs is the kit's to say. where every branch of a skill asks one count,
   what comes behind that skill finds that count
