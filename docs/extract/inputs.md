@@ -49,7 +49,11 @@ id that `sent`, `hands` and `picks` of `actions/` have it under.
 | `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below, from where the function measures (`TraceGround`, a line trace, `GetHeightAboveGround`) |
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |
 | `["stick", sign, degrees]` | the stick's angle, right of ahead: from her facing (`GetWorldMoveDirectionCache` less her rotation), and in Lynae's blueprint the bare input's (`GetMoveVector`) |
-| `["distance", sign, cm]`, `["distance", "flat", sign, cm]` | she is so far from the skill's target, or from its socket; `flat` leaves out the height. `"from", "Summoner"` or `"Master"` before the sign: a summon is so far from her who made it |
+| `["distance", sign, cm]`, `["distance", "flat", sign, cm]` | she is so far from the skill's target, or from its socket; `flat` leaves out the height, `height` is the height alone, `rise` how far `to` is above `from`. `"from", body` and `"to", body` before the sign, where it is not from her to the target |
+| `["trace", {meets, as, from, to}]` | the line from the one place to the other meets something (below) |
+| `["floor", "entity"]`, `["floor", "destructible"]`, `["floor", "is", field]` | what she stands on is an entity, can be broken, or is what a variable of the blueprint holds |
+| `["hits", "enemy"]` | the trace before it met an enemy |
+| `["clock", field, sign, seconds]` | a timer the ability runs in that variable from its start |
 | `["targetAbove", cm]` | no ground is within so far below the target |
 | `["item", id, sign, n]` | the player owns so many of an item |
 | `["buffs", [id, times], .., sign, n]` | the stacks of several buffs, each times its number, come to so much |
@@ -62,10 +66,21 @@ id that `sent`, `hands` and `picks` of `actions/` have it under.
 | `["never", why]` | never |
 | `["companion", which]` | the actor she made is there (`GetEntityEnable`): `which` is its place among her custom entities, or the blackboard key that holds its id |
 | `["field", name]`, `["field", name, sign, n]` | a variable of the blueprint an earlier press left set: what sets it is in the blueprint's `fields` |
-| `["unread", text]` | the tool has no words for it: a distance from another than her, a trace of the world, a tag of another actor, what the player's own settings or device say |
+| `["unread", text]` | the tool has no words for it: a tag of another actor, a place it cannot follow, what the player's own settings or device say |
 
 The list is the function's whole decision made short again, so its order and its `when` are not the blueprint's own nodes: a branch
 is only reached where those above it are not met, and does not repeat that.
+
+A `trace` says what is traced and leaves to the reader what is there. `meets` is the kinds of object it asks for (`WorldStatic`, `Pawn`, ..), or the
+one channel it goes along (`Visible`, `Camera`, `Water`, `IkGround`); `as` what is swept, `["sphere", radius]` or `["box", x, y, z]` in half sizes, and no `as` is a
+line. `from` and `to` are places: `of` a body, `top` where it is from half its capsule higher, and `up`, `ahead` and `right` in cm by how it is turned, or
+by `facing`, `[from, to]`: along the line from the one body to the other. A body is `self`, `target`, `Summoner`, `Master`, `["companion", which]` or `["field", name]`, a place
+an earlier step kept. A line straight down from her or the target that can meet the ground is `above` and `targetAbove` instead, as its turn: nothing is there.
+
+What the fight here makes of them is one function, `world` in `engine/build/presses.rs`: open, flat ground with no water, and a target that stands
+on it ahead of her. It answers what follows from that alone, and a kit's own join goes before it. What it leaves open is left to the kit: where she is in the air, how
+far she or the target is, and a sweep for bodies that goes ahead of her. The channels `Visible` and `Camera` pass through characters (`AkiCharacter` in the game's
+`DefaultEngine.ini`). A kit joins a distance by all of its words, `distance(to, companion, 1, <, 600): RING_OF_MIRRORS`.
 
 `["above", cm]` is measured from the middle of her body, so her feet are half her capsule lower. How high each play has her on each
 frame is no part of `data/`: the frame exporter dumps it with `frames.exe live all --heights <folder>`, and `tools/heights.py` holds

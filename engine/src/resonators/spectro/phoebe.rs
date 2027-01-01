@@ -22,7 +22,7 @@ presses!(
     tag(37344055): never,
     tag(-248004880): never,
     unread("GetDynamicEntity(GetCustomEntityId(EntityId,1)):tag行为状态.逻辑状态.隐身.不被子弹命中"): never,
-    unread("VSize(Conv_VectorDoubleToVector(D_Subtract_VectorVector(D_K2_GetActorLocation(),D_K2_GetActorLocation())))<600"): RING_OF_MIRRORS,
+    distance(to, companion, 1, <, 600): RING_OF_MIRRORS,
     above(100): always,
 );
 pieces!(1506);

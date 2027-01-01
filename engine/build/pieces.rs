@@ -1324,6 +1324,24 @@ impl<'a> Maker<'a> {
         };
         of.iter().all(is_ours).then_some(true)
     }
+    // What a gift asks beside the tags that the skill of its play has all along, or `None` where those rule it out.
+    fn asked_beside(&self, when: &Value, key: &str) -> Option<Vec<Value>> {
+        let skill = key.split(' ').next().and_then(|skill| skill.parse::<i64>().ok());
+        let mut left = Vec::new();
+        for asked in when.as_array().into_iter().flatten() {
+            let is_not = asked[0] == "not";
+            let tag = &self.of.tags[asked[if is_not { 2 } else { 1 }].to_string()];
+            let is_tag = asked[usize::from(is_not)] == "tag";
+            let is_its = tag["skills"].as_array().is_some_and(|all| all.iter().any(|of| of.as_i64() == skill));
+            let is_a_skills = pairs(tag).all(|(field, _)| ["name", "skills"].contains(&field.as_str()));
+            match is_tag && (is_its || is_a_skills && !tag["skills"].is_null()) {
+                true if is_its == is_not => return None,
+                true => (),
+                false => left.push(asked.clone()),
+            }
+        }
+        Some(left)
+    }
     // The frame of the press that a play's own first is, where that is one in all that have it: its frames count from the
     // play the skill begins with, unless it comes at one by itself.
     fn comes_at(&self, key: &String) -> Option<i64> {
@@ -1531,7 +1549,8 @@ impl<'a> Maker<'a> {
                 add(is_whole.then_some(At::Along), format!("from {} to {}", of[0], of[1]));
             }
             for of in gives["at"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
-                let is_plain = of.get(2).is_none() || self.is_met(&of[2], family) == Some(true);
+                let Some(asked) = self.asked_beside(&of[2], key) else { continue };
+                let is_plain = asked.is_empty() || self.is_met(&Value::Array(asked), family) == Some(true);
                 // The press has it with its own.
                 if let Some(frame) = of[0].as_i64().filter(|frame| *frame > 0) {
                     match self.is_paid(id, key, frame) {

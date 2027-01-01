@@ -54,7 +54,7 @@
     "holdAfter": {"Basic": 0.2, "Skill": 0.2},
     "Swap in": [
       {"skill": 1506043, "when": [["air"]]},
-      {"skill": 1506042, "when": [["not", "unread", "GetDynamicEntity(GetCustomEntityId(EntityId, 1)): tag 行为状态.逻辑状态.隐身.不被子弹命中"], ["unread", "VSize(Conv_VectorDoubleToVector(D_Subtract_VectorVector(D_K2_GetActorLocation(), D_K2_GetActorLocation()))) < 600"]]},
+      {"skill": 1506042, "when": [["not", "unread", "GetDynamicEntity(GetCustomEntityId(EntityId, 1)): tag 行为状态.逻辑状态.隐身.不被子弹命中"], ["distance", "to", ["companion", 1], "<", 600]]},
       {"skill": 1506041}
     ]
   },

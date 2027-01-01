@@ -229,7 +229,7 @@ def differences(kit, gen, added_by=None):
     return out
 ASKS = ("states asked", "bars asked", "what it comes after", "where it is pressed", "unsaid: comes in more ways than one", "unsaid: its place among the others of its input")
 PLAYED = ("hits", "what a hit deals", "bars given", "frames by hand", "stamina by hand", "cooldown", "where it ends", "cast", "node", "unsaid: which of its montages it plays")
-UNREAD = ("tag", "count", "buff", "skill", "forteN", "form", "unread", "one of several states", "aiming", "moving", "above", "gauge")
+UNREAD = ("tag", "count", "buff", "skill", "forteN", "form", "unread", "one of several states", "aiming", "moving", "above", "distance", "trace", "gauge")
 def rooted(causes):
     """Without what only follows from another cause: a state that is not joined leaves its press short of it, another montage has other hits."""
     out = []

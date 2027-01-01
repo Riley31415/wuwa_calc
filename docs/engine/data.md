@@ -121,7 +121,8 @@ edited by hand. Two ways in:
   `presses::<handle>`, and its own `<handle>_HITS` is the one that is played. a kit that writes an Outro of its own under another name gets none
 - what a row takes from who comes in is told, as no change can say it, and so is a montage of hers that a state picks
 - a press gives the states its plays give (`Maker::gifts` in `build/pieces.rs`): for each effect of the kit, by its `rows`, on the play's own
-  frame or with the hit that brings it, under what the row asks for where that has a word. the kit writes no such give of its own
+  frame or with the hit that brings it, under what the row asks for where that has a word. a tag that the play's own skill holds all along asks
+  nothing. the kit writes no such give of its own
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
   effect: `by hand`), where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)

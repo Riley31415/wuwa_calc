@@ -106,6 +106,80 @@ fn is_met(has: f64, sign: &str, n: f64) -> bool {
     }
 }
 
+// What a kit says a condition by: its word and what it is of, or all of a distance, which is from and to whom, and how far.
+fn worded(asked: &[Value]) -> String {
+    fn plain(of: &Value) -> String {
+        match of {
+            Value::Array(all) => all.iter().map(plain).collect::<Vec<_>>().join(","),
+            of => of.as_str().map_or(of.to_string(), String::from),
+        }
+    }
+    let word = asked[0].as_str().unwrap();
+    match asked.get(1) {
+        None => word.into(),
+        Some(_) if word == "distance" => {
+            format!("{word}({})", asked[1..].iter().map(plain).collect::<Vec<_>>().join(","))
+        }
+        Some(of) => format!("{word}({of})").replace(' ', ""),
+    }
+}
+// More than half the height of any resonator.
+const HALF: f64 = 150.0;
+// What a condition on the world comes to in every fight here: open, flat ground with no water, and a target standing on it. None where
+// it depends on more, as how near the target is.
+fn world(asked: &[Value], is_grounded: Option<bool>) -> Option<bool> {
+    match asked[0].as_str()? {
+        "targetAbove" => Some(false),
+        "above" => (is_grounded == Some(true)).then_some(false),
+        "trace" => traced(&asked[1], is_grounded),
+        // What she stands on is the world's own.
+        "floor" => Some(false),
+        "hits" => Some(asked[1] == "enemy"),
+        // Runs from the ability's start.
+        "clock" => (asked[3].as_f64()? >= 60.0).then(|| asked[2].as_str().unwrap().starts_with('<')),
+        _ => None,
+    }
+}
+// Whether a trace meets anything: the ground where it goes under the feet of who stands on it, or a body on its way.
+fn traced(of: &Value, is_grounded: Option<bool>) -> Option<bool> {
+    let meets: Vec<&str> = match &of["meets"] {
+        Value::Array(all) => all.iter().filter_map(Value::as_str).collect(),
+        one => one.as_str().into_iter().collect(),
+    };
+    let wide = |nth: usize| of["as"][if of["as"][0] == "box" { nth } else { 1 }].as_f64().unwrap_or(0.0);
+    let ends = [&of["from"], &of["to"]];
+    let far = |way: &str| ends.map(|end| end[way].as_f64().unwrap_or(0.0));
+    let is_any = |kinds: &[&str]| meets.iter().any(|kind| kinds.contains(kind));
+    let is_self = ends.iter().all(|end| end["of"] == "self");
+
+    let is_ground = if is_any(&["WorldStatic", "WorldStaticIgnoreBullet", "IkGround", "Visible", "Camera"]) {
+        let lowest = far("up").into_iter().fold(f64::MAX, f64::min) - wide(3);
+        let is_standing = |end: &Value| match &end["of"] {
+            Value::String(body) => body == "self" && is_grounded == Some(true),
+            body => body[0] == "companion",
+        };
+        match lowest {
+            _ if lowest >= 0.0 => Some(false),
+            _ if lowest < -HALF && ends.into_iter().all(is_standing) => Some(true),
+            _ => None,
+        }
+    } else {
+        Some(false)
+    };
+    let is_body = if is_any(&["Pawn", "PawnMonster"]) {
+        // The target is ahead of her.
+        let is_behind = is_self && far("ahead").into_iter().fold(f64::MIN, f64::max) + wide(1) < 0.0;
+        is_behind.then_some(false)
+    } else {
+        Some(false)
+    };
+    match (is_ground, is_body) {
+        (Some(true), _) | (_, Some(true)) => Some(true),
+        (Some(false), Some(false)) => Some(false),
+        _ => None,
+    }
+}
+
 // A montage the ability picks in place of one the press would go on with, by where she is pressed.
 struct Pick<'a> {
     key: &'a str,
@@ -642,10 +716,7 @@ impl<'a> Maker<'a> {
                 };
                 before.iter().any(changes).then(|| format!("{bar}, which it changes on the way"))
             }
-            word => {
-                let said = all.get(1).map_or(word.to_string(), |of| format!("{word}({of})"));
-                self.said(&said).is_none().then(|| word.to_string())
-            }
+            word => (self.said(&worded(all)).is_none() && world(all, None).is_none()).then(|| word.to_string()),
         }
     }
     // What a chain goes over to as she touches the ground, where the ability picks that in every case but for a tag of the play she
@@ -1219,9 +1290,9 @@ impl<'a> Maker<'a> {
             "every" => self.join(&self.every(id()).unwrap()[count(2) as usize]).unwrap(),
             "energy" if event.starts_with("Liberation") => Known(sign(asked.len() - 2).starts_with('>')),
             forte if forte.starts_with("forte") => self.bar(forte, &asked[1..]),
-            word => {
-                let said = asked.get(1).map_or(word.to_string(), |of| format!("{word}({of})").replace(' ', ""));
-                self.said(&said).unwrap_or_else(|| unsaid(said))
+            _ => {
+                let said = worded(asked);
+                self.said(&said).or_else(|| world(asked, Some(!at.air)).map(Known)).unwrap_or_else(|| unsaid(said))
             }
         }
     }

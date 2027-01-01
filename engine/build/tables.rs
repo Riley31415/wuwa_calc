@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::super::kit::Join;
 use super::super::pairs;
 use super::Answer::{Asks, Known};
-use super::{Answer, Asked, Maker, What, last_stage, millis, montage, unsaid};
+use super::{Answer, Asked, Maker, What, last_stage, millis, montage, unsaid, worded, world};
 
 #[path = "holders.rs"]
 mod holders;
@@ -268,9 +268,10 @@ impl<'a> Maker<'a> {
                 let name = asked.iter().map(|of| of.to_string().replace('"', "")).collect::<Vec<_>>().join(" ");
                 Said::Asks(Asking { bit: Bit::Up(name), givers: vec![Giver::Player] }, true)
             }
-            word => {
-                let said = asked.get(1).map_or(word.to_string(), |of| format!("{word}({of})").replace(' ', ""));
-                self.said_by(self.said(&said).unwrap_or_else(|| unsaid(&*said)), "")
+            _ => {
+                let said = worded(asked);
+                let of = self.said(&said).or_else(|| world(asked, None).map(Known));
+                self.said_by(of.unwrap_or_else(|| unsaid(&*said)), "")
             }
         }
     }

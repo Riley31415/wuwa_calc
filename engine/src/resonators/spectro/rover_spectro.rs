@@ -13,7 +13,7 @@ presses!(
     tag(213287230): always,
     tag(-1221493771): own,
 );
-pieces!(1501);
+pieces!(1502);
 
 static AFTERTUNE_READY: Effect = Effect {
     name: "Spectro Rover: Heavy Attack Aftertune Ready",
@@ -22,12 +22,7 @@ static AFTERTUNE_READY: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&AFTERTUNE]),
     ..BUFF
 };
-const READIES_AFTERTUNE: &[Bullet] =
-    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&AFTERTUNE_READY)], ..CHANGE }], ..BULLET }];
-
-static DC: Action = Action { bullets: READIES_AFTERTUNE, ..presses::DC };
-static RESONANCE: Action =
-    Action { after: &[&BA3, &HA], input_priority: 2, bullets: READIES_AFTERTUNE, ..presses::RESONANCE };
+static RESONANCE: Action = Action { after: &[&BA3, &HA], input_priority: 2, ..presses::RESONANCE };
 
 static RESONATING_SPIN: Action = Action {
     bullets: &[Bullet {
@@ -47,21 +42,7 @@ static ECHOING_ORCHESTRA: Action = Action {
     ..presses::ECHOING_ORCHESTRA
 };
 
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Reticence",
-    when: Trigger::Action(&[&RESONATING_ECHOES]),
-    ..B1502.buff(1502801001).worn()
-};
-static SILENT_LISTENER: Effect = Effect { name: "Inherent: Silent Listener", ..B1502.buff(1502802002) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Silent Listener",
-    rows: rows(&[buff(1502802001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&RESONANCE]), gives: &[own(&SILENT_LISTENER)], ..CHANGE }],
-    ..PIECE
-};
-
 static S4: Effect = Effect { name: "Spectro Rover S4: Resonating Lamella", ..PIECE };
-static S6: Effect = pieces::S6;
 
 static ROVER_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static ROVER_SPECTRO_RESONATOR: Resonator =

@@ -233,8 +233,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
 - what picks an `otherwise` play is not whole in every `picks`: `calcdata actions --gaps [--build beta]` lists each open one with its reason. They are
   abilities with too many ways for the reader (Baizhi `1103802`, Phrolova `1608001` and `1608301`, the mech `71013403`), skills of the mech that C# runs
-  (`SkillMode` Code), and questions it has no word for: line and box traces and what they hit (Lingyang, Brant, Phoebe, the mech), and a distance or a
-  tag that is a summon's (Baizhi, Yinlin, Phrolova's Hecate)
+  (`SkillMode` Code), and questions it has no word for: what Lingyang's floor is a part of, a place turned by the slope a trace met
+  (Phoebe), and a tag that is a summon's (Baizhi, Yinlin, Phrolova's Hecate)
 - `picks` takes a counter no event has set yet at its class default, so it takes an ability to be made anew at each cast. That is inferred:
   Cartethyia's sword count is never cleared by her ability, and neither the assets nor the decompiled code name an instancing policy
 - a hit without a press that nothing can set off is not written. one that something names, and how is not read, is, with why in its `playedBy`:
