@@ -24,6 +24,7 @@ static RADIANCE_WINDOW: Effect = Effect {
     name: "Jinhsi: Overflowing Radiance",
     rows: rows(&[buff(1304001001)]),
     duration: B1304.lasts(1304001001),
+    sleeps: B1304.sleeps(1304001001),
     lost_at_cast: Trigger::Action(&[&OVERFLOWING_RADIANCE]),
     ..BUFF
 };
@@ -105,17 +106,6 @@ static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
 };
 const EPIPHANY: Trigger = Trigger::Action(&[&ILLUMINOUS_EPIPHANY, &ILLUMINOUS_EPIPHANY_UNISON]);
 
-static LOONGS_HALO: Action = Action {
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::Not(&Trigger::Held(&INCARNATION)),
-            gives: &[own(&RADIANCE_WINDOW)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
-    ..presses::LOONGS_HALO
-};
 const OUTRO_DEF: Action = Action {
     name: named("Temporal Bender"),
     input: Input::SwapOut,

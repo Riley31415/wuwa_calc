@@ -208,9 +208,9 @@ the kit does what the code does, but where a row says it follows the text: these
 | Phoebe | Refracted Holy Light comes from Basic 1 to 3 and the normal Dodge Counter alone (their 对法阵 bullets), and not in a ring's first 1.2s (1506100224) |
 | Taoqi | Timed Counters and Fortified Defense scale with DEF, as their damage rows say (`look.py taoqi damage`), where the text names DEF for Unmovable alone |
 | Suoming | a Thunder Crest a second, six at most: damage on field holds a 3s buff that calls one each second (1312006013), and the Outro's 8s hold six charges (1312006011). Its damage row (1312071002) is not marked Coordinated, where the text calls it one |
-| Waybreaker | Resonance Overrun's 80% Amplification comes with every Barrage: an unconditional start buff of the skill, where the full zh-Hans, EN, JA and KO texts ask for a full Overclock Charge. it and Impetus Surge (710130001, 7101360001) stand still off the field, where the text ends them on a swap |
+| Waybreaker | Resonance Overrun's 80% Amplification comes with every Barrage: an unconditional start buff of the skill, where the full zh-Hans, EN, JA and KO texts ask for a full Overclock Charge. it and Impetus Surge (710130001, 7101360002) stand still off the field, where the text ends them on a swap |
 | Waybreaker | Harmonic Response has a 25s cooldown from its end (7101010003) |
-| Waybreaker | Impetus Surge is 10s, then 15s from the first Helix Turbine (7101360001, 7101360002), where the text has 8s |
+| Waybreaker | Impetus Surge is 15s from the second hit of Resonance Smite 4, and no Helix Turbine renews it (7101360002, which `AM_WipeoutMode_Attack04` gives), where the text has 8s |
 | Waybreaker | Helix Turbine costs 15 STA (7101360010), where the text has 20. its first hit (7101260107) is worth two of the three after it (7101260100), and its montage drops to priority 3 as it starts, under its own 8: the next one comes out as soon as the input does |
 | Waybreaker | Kinetic Fusion 2 fires twice (its montage sends the fire event on 14 and 24, `GA_7101_Explore_NormalAttack_01` shoots on each), where the text has one shot |
 | Waybreaker | Heavy Boom's follow-up hits four times (7101260104: 4 hits 0.1s apart in a 0.3s life), where the text has three |

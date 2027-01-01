@@ -65,7 +65,7 @@ static WIDE_FIELD_OBSERVATION_MODE_DC: Action =
 static GEOPOTENTIAL_SHIFT: Action = Action {
     name: named("Geopotential Shift"),
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
-    bullets: &[Bullet { at: At::Frame(58), gives: &[(Forte1, -10000.0)], ..RAISES_FIELD }],
+    bullets: &[Bullet { at: At::Frame(57), gives: &[(Forte1, -10000.0)], ..RAISES_FIELD }],
     effect: Effect { at_cast: &[Change { at: 57, gives: &[own(&WIDE_FIELD)], ..CHANGE }], ..BUFF },
     ..presses::SYNTONY_FIELD
 };
@@ -75,8 +75,17 @@ static INVERSION: Action = Action {
     ..presses::INVERSION
 };
 
-const FIELD_BLAST: Bullet = Bullet { commit: Some(0), mv: Some(SHIFT_PLAY.hits[1].mv), ..BULLET };
+// How long after the field its first blast lands.
+const FIRST_BLAST: i32 = 2;
+const FIELD_BLAST: Bullet =
+    Bullet { at: At::Frame(FIRST_BLAST), commit: Some(0), mv: Some(SHIFT_PLAY.hits[1].mv), ..BULLET };
 const BLASTS_APART: i32 = F1209.interval(120900503);
+fn starts_heals(f: &mut Fight) {
+    let team = f.team();
+    heal(f);
+    f.revoke_on(team, &SYNTONY_HEALS);
+    f.apply_on(team, &SYNTONY_HEALS, HEALS_IN_FIELD);
+}
 static SYNTONY_FIELD_HIT: Action = Action {
     name: named("Forte - Syntony Field"),
     element: FUSION,
@@ -85,19 +94,17 @@ static SYNTONY_FIELD_HIT: Action = Action {
     node: Node::Forte,
     kind: LIBERATION,
     bullets: &[
+        Bullet { at: At::Frame(1), commit: Some(0), on_hit: Some(starts_heals), ..EVENT },
         FIELD_BLAST,
-        Bullet { at: At::Frame(BLASTS_APART), ..FIELD_BLAST },
-        Bullet { at: At::Frame(2 * BLASTS_APART), ..FIELD_BLAST },
-        Bullet { at: At::Frame(3 * BLASTS_APART), ..FIELD_BLAST },
-        Bullet { at: At::Frame(4 * BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(FIRST_BLAST + BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(FIRST_BLAST + 2 * BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(FIRST_BLAST + 3 * BLASTS_APART), ..FIELD_BLAST },
+        Bullet { at: At::Frame(FIRST_BLAST + 4 * BLASTS_APART), ..FIELD_BLAST },
     ],
     effect: Effect {
         on_cast: Some(|f| {
             let (team, high) = (f.team(), f.team_stacks(&HIGH_SYNTONY_FIELD) > 0);
             f.apply_on(team, if high { &HIGH_SYNTONY_FIELD } else { &SYNTONY_FIELD }, 1);
-            heal(f);
-            f.revoke_on(team, &SYNTONY_HEALS);
-            f.apply_on(team, &SYNTONY_HEALS, HEALS_IN_FIELD);
         }),
         ..BUFF
     },
@@ -153,7 +160,7 @@ static CRITICAL_PROTOCOL: Action = Action {
 };
 static CONVERGENCE: Action = Action {
     plays: &[ARRIVAL.first_hits(1)],
-    bullets: &[Bullet { at: At::Frame(70), commit: Some(38), ..RAISES_FIELD }],
+    bullets: &[Bullet { at: At::Frame(69), ..RAISES_FIELD }],
     empties: &[Forte1],
     ..presses::CONVERGENCE
 };

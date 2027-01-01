@@ -30,14 +30,8 @@ static ANNIHILATION: Effect = Effect {
 };
 static IMPETUS_SURGE: Effect = Effect {
     name: "Waybreaker: Impetus Surge",
-    rows: rows(&[buff(7101360001), buff(7101360002)]),
-    max_stacks: 2,
-    duration: Duration::By(|_, stacks| {
-        if stacks > 1 { const { B7101.time(7101360002) } } else { const { B7101.time(7101360001) } }
-    }),
-    sleeps: B7101.sleeps(7101360001),
     lost_with_it: &[&HELIX_COUNT, &HEAVY_BOOM_READY],
-    ..BUFF
+    ..B7101.buff(7101360002)
 };
 static HELIX_COUNT: Effect = Effect { name: "Waybreaker: Helix Turbine", ..B7101.buff(7101360008) };
 static HEAVY_BOOM_READY: Effect = Effect {
@@ -118,20 +112,7 @@ static SMITE2_SWAP_IN: Action = Action {
     form_of: Some(&SMITE2),
     ..ACTION
 };
-static SMITE4: Action = Action {
-    name: named("Resonance Smite").stage(4),
-    bullets: &[Bullet {
-        at: At::Hit(2),
-        at_hit: &[Change {
-            when: Trigger::If(|f| f.stacks_of(&IMPETUS_SURGE) <= 1),
-            takes: &[own(&IMPETUS_SURGE)],
-            gives: &[own(&IMPETUS_SURGE)],
-            ..CHANGE
-        }],
-        ..BULLET
-    }],
-    ..presses::ALTERED_OVERDRIVE4
-};
+static SMITE4: Action = Action { name: named("Resonance Smite").stage(4), ..presses::ALTERED_OVERDRIVE4 };
 static BLADE_QUAKE: Action = Action { name: named("Blade Quake"), cast: Cast::Skill, ..presses::BLADE_QUAKE };
 static KINETIC_RESET: Action = Action {
     name: named("Kinetic Reset"),
@@ -145,7 +126,6 @@ const HELIX_ACTION: Action = Action {
     holds: &[&IMPETUS_SURGE],
     effect: Effect {
         at_cast: &[
-            Change { when: Trigger::If(|f| f.stacks_of(&IMPETUS_SURGE) < 2), gives: &[own(&IMPETUS_SURGE)], ..CHANGE },
             Change { gives: &[own(&HELIX_COUNT)], ..CHANGE },
             Change {
                 when: Trigger::If(|f| f.stacks_of(&HELIX_COUNT) >= 4),

@@ -137,8 +137,8 @@ static BA4: Action = Action {
             ..BULLET
         },
         Bullet {
-            at: At::Frame(47),
-            commit: Some(11),
+            at: At::Frame(48),
+            commit: Some(12),
             at_hit: &[Change { gives: &[own(&SWORD_OF_DIVINITY)], ..CHANGE }],
             ..MARK
         },
@@ -174,7 +174,7 @@ static SWORD_TO_BEAR_THEIR_NAMES: Action = Action {
             ..BULLET
         },
         Bullet {
-            at: At::Frame(45),
+            at: At::Frame(46),
             commit: Some(4),
             at_hit: &[Change { gives: &[own(&SWORD_OF_VIRTUE)], ..CHANGE }],
             ..MARK
@@ -187,10 +187,12 @@ static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
     ways: &[&SWORD_TO_MARK_TIDES_TRACE_WITH_S2],
     lacks: &[&MANIFEST],
     bullets: &[
-        Bullet { at: At::Hit(4), at_hit: &[Change { gives: &[enemy(&EROSION).n(2)], ..CHANGE }], ..BULLET },
-        Bullet { at: At::Frame(6), at_hit: LEAVES_DISCORD, ..MARK },
         Bullet { at: At::Frame(60), commit: Some(35), at_hit: TAKES_DISCORD, ..MARK },
-        Bullet { at: At::Frame(67), commit: Some(35), at_hit: LEAVES_DISCORD, ..MARK },
+        Bullet {
+            at: At::Hit(4),
+            at_hit: &[Change { gives: &[enemy(&EROSION).n(2), own(&SWORD_OF_DISCORD)], ..CHANGE }],
+            ..BULLET
+        },
     ],
     ..ACTION
 };
