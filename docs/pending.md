@@ -49,7 +49,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a montage that asks a tag of its own skill, or of the one before, is parted into ways that are not there (k4 7)
 - an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill, unless the tag is joined as `own` (k4 8)
 - a start, a loop and an end are one whole play (k4 10)
-- a press another begins is left to the kit where it comes about in too many ways (Phrolova's Hecate and Curtain Call), on a hit or a tag alone
+- a press another begins is left to the kit where it comes about on a hit or a tag alone
   (Verina's 1503608 and 1503609, Roccia's 1606013 and 1606014): made as a `const` whose start is the kit's to say. nothing begins Electro Rover's 1310101
 - several tags for thresholds of one bar part a press into ways, one of which can never come out (k4 11)
 - the montage without the hit is taken for a skill that has both, and a stronger form comes without `form_of` (k4 12)
@@ -212,14 +212,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- Aemeath's Basic 2 out of Overdrive by Resonance Skill (`BA2_FORM_SWITCH`) goes through skill 12101012 (`GA_Aimisi_Switch_A2`), which the export has no
-  row of, so it stays by hand. her other form switches are made
+- Aemeath's Basic 2 out of Overdrive by Resonance Skill (`BA2_FORM_SWITCH`) goes through skill 12101012, which has its row now: her kit still writes the press by hand
 - a skill that only hands on and adds nothing (Ciaccona's 1407100) is left out of the press it leads to, and with it a cast priority lower than that one's own
 - a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
-- Phrolova's commands in her Liberation are `castBy` an event, and nothing says yet which button sends it: `BP_Input_Fuluoluo` sends 指挥事件.普攻 to her, and
-  `GA_Fuluoluo_Burst` waits for it and sends it on to Hecate. 指挥事件.技能 comes by a tag instead
-- Verina's Intro begins 1503402 by itself (`hands`), and her kit has the two as one press. as two, teams move a little either way and
-  `a_time_stop_stands_as_long_as_the_play_that_put_it_up` of `tests/rated.rs` fails: not looked into
+- Phrolova's commands are made from `hands` of 1608301. off the field Hecate's are sent by ticks of the ability, which no press stands for: by hand (`HECATE_1`, `STRINGS`).
+  her commanded Enhanced Attacks still come `after` `HBA2` in the kit, where the game asks that Hecate's second basic is still up (`HECATE_2_HOLDS`), and take the note they play
+- Anna's `BA2_SWAP_IN` is pressed with Eclipse Phantom up, where the game's Basic gives Crescent Moon Waltz: the rotations of hers that do so don't play
+- Aemeath's S3 gives Tune Rupture - Shifting by the data's launches on her charges, beside `LAYS_IN_S3` of her kit, which lays it again at the release
 - Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet

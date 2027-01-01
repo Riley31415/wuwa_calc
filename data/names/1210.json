@@ -9,6 +9,7 @@
   "12101008 AM_SkillQTE_New": {"group": "Songs Across the Universe", "handle": "SONGS_ACROSS_THE_UNIVERSE"},
   "12101009": {"group": "Aemeath Charged I", "handle": "AEMEATH_CHARGED_I", "talent": "Normal"},
   "12101011": {"group": "Aemeath Charged II", "handle": "AEMEATH_CHARGED_II", "talent": "Normal"},
+  "12101012": {"group": "Shared Voyage", "note": "After Heavenfall Edict: Overdrive", "handle": "SHARED_VOYAGE_AFTER_HEAVENFALL_EDICT_OVERDRIVE"},
   "12101101": {"group": "Shared Voyage", "handle": "SHARED_VOYAGE_12101101"},
   "12101102": {"group": "Sync Strike: Armament Merge", "handle": "ARMAMENT_MERGE", "talent": "Skill"},
   "12101103": {"group": "Seraphic Duet: Overture", "handle": "OVERTURE", "talent": "Forte"},

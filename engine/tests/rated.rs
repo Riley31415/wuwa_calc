@@ -479,6 +479,18 @@ static FILLS: Weapons = LazyLock::new(|| {
 });
 static FULL: [&Weapons; 1] = [&FILLS];
 // Cut by its owner's next press, left behind by a swap, and held there by the motion stop of who came in.
+fn motion_stop_end(rows: &[Played], n: usize) -> i32 {
+    let row = &rows[n];
+    let until = row.at + row.press.motion_stop.0 + row.press.motion_stop.1;
+    let is_ready = |next: &Played| next.at >= row.at + row.press.field_frames;
+    let is_pressed = |next: &Played| next.press.input != Input::None && next.press.pace == Pace::Pressed;
+    let ends_it = |next: &&Played| {
+        let is_over = if next.press.swap_out { is_ready(next) } else { !next.triggered && is_pressed(next) };
+        next.who == row.who && is_over
+    };
+    rows[n + 1..].iter().find(ends_it).map_or(until, |next| next.at.min(until))
+}
+
 #[test]
 fn a_time_stop_stands_as_long_as_the_play_that_put_it_up() {
     let mut dice = Dice(0x3c79ac492ba7b653);
@@ -523,12 +535,13 @@ fn a_time_stop_stands_as_long_as_the_play_that_put_it_up() {
             let swap = behind().find(leaves).filter(|swap| next.is_none_or(|next| swap.at < next.at));
             if let Some(swap) = swap {
                 let is_ready = swap.at >= row.at + row.press.field_frames;
-                let others =
-                    fight.rows[n + 1..].iter().filter(|other| other.who != row.who && other.press.motion_stop.1 > 0);
+                let others = (n + 1..fight.rows.len())
+                    .filter(|&k| fight.rows[k].who != row.who && fight.rows[k].press.motion_stop.1 > 0);
                 let mut end = if is_ready { swap.at } else { until };
                 for other in others.filter(|_| !is_ready) {
-                    if other.at + other.press.motion_stop.0 < end {
-                        end += other.press.motion_stop.1;
+                    let from = fight.rows[other].at + fight.rows[other].press.motion_stop.0;
+                    if from < end {
+                        end += motion_stop_end(&fight.rows, other) - from;
                         held += 1;
                     }
                 }
@@ -562,13 +575,7 @@ fn a_motion_stop_holds_the_others_bullets_until_its_play_is_cut() {
         };
         for (n, row) in stops() {
             let Range { start: from, end: until } = stands(row);
-            let is_ready = |next: &Played| next.at >= row.at + row.press.field_frames;
-            let is_pressed = |next: &Played| next.press.input != Input::None && next.press.pace == Pace::Pressed;
-            let ends_it = |next: &&Played| {
-                let is_over = if next.press.swap_out { is_ready(next) } else { !next.triggered && is_pressed(next) };
-                next.who == row.who && is_over
-            };
-            let end = fight.rows[n + 1..].iter().find(ends_it).map_or(until, |next| next.at.min(until));
+            let end = motion_stop_end(&fight.rows, n);
             let is_out = |of: &Played| of.at < from && (of.triggered || of.at < row.at);
             for hit in &fight.trace.as_ref().unwrap().moments {
                 let of = &fight.rows[hit.row];

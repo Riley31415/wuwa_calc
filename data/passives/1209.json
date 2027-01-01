@@ -1,9 +1,9 @@
 {
   "1209007001": {"cooldown": 16, "on": "cast", "when": [["skill", 1209021, 1209023]], "gives": [12090000401, 1209700031, 1209700032, 1209700033, 12090000403], "unnamed": true},
-  "1209300007": {"on": "damage", "by": "team", "when": [["value", "DamageValue", ">=", 1], ["type", 11], ["target", "tag", -108427107]], "to": "target", "gives": [1209300002, 1209300004, 1209300008]},
+  "1209300007": {"on": "damage", "by": "team", "when": [["value", "DamageValue", ">=", 1], ["type", 11], ["target", "tag", -1537971241]], "to": "target", "gives": [1209300002, 1209300004, 1209300008]},
   "1209400000": {"on": "bar", "about": ["EnergyEfficiency"], "gives": [1209400001], "unnamed": true},
-  "1209700012": {"on": "kill", "by": "team", "when": [["any", ["target", "tag", 129043746], ["target", "tag", -108427107]]], "gives": [1209700013, 1209700015]},
-  "1209700014": {"on": "damage", "by": "team", "when": [["value", "DamageValue", ">=", 1], ["tag", 1623197506], ["not", "target", "tag", 1038645275]], "to": "target", "gives": [1209300001]},
+  "1209700012": {"on": "kill", "by": "team", "when": [["any", ["target", "tag", -383837948], ["target", "tag", -1537971241]]], "gives": [1209700013, 1209700015]},
+  "1209700014": {"on": "damage", "by": "team", "when": [["value", "DamageValue", ">=", 1], ["tag", 537418825], ["not", "target", "tag", -728765771]], "to": "target", "gives": [1209300001]},
   "1209700034": {"cooldown": 25, "on": "cast", "when": [["skill", 1209023, 12090231]], "gives": [1209700031, 1209700032]},
   "1209800001": {"on": "inflicts", "by": "team", "about": [3169], "when": [["target", "buff", 1209800002, "==", 0]], "signals": [[1, 1, 1]], "to": "target", "gives": [1209800002, 1209800004, 1209800005]},
   "1209800002": {"when": [["never"]], "to": "target", "gives": [1209800002], "unnamed": true},

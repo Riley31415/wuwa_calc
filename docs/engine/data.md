@@ -122,6 +122,9 @@ edited by hand. Two ways in:
 - a skill with no montage that a button casts to hand on to another (`hands` at its start; [actions.md](../extract/actions.md)) is the first play of the press
   it leads to, which has its button, cast, priority, cooldown and gains, and the other's cast as its `subcast`: `<the other's handle>_BY_<button>`, a form of
   the other's press, one for each it hands on to. one that adds none of these is passed over, and its button gives the other's own press
+- a skill that goes on running and waits for a button (`hands` on `["ability ends"]` or to a summoned body's skill, with a `button` in `on`) makes a press of that
+  button for what it begins: what stands while the skill runs is asked as a state, each skill whose play holds a tag it asks for is an `after` of its own, and what it refuses
+  is judged once the play before has let go of its tags
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens

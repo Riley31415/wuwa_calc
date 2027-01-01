@@ -47,7 +47,7 @@ static STARFLOWER_BLOOMS_HA: Action = Action {
     ..ACTION
 };
 static STARFLOWER_BLOOMS_HA_TAP: Action = Action {
-    after: &[&VERDANT_GROWTH, &HA_1503608, &STARFLOWER_BLOOMS_HA],
+    after: &[&VERDANT_GROWTH, &VERDANT_GROWTH_1503402, &HA_1503608, &STARFLOWER_BLOOMS_HA],
     cast_position: Grounded,
     needs: A_FORTE,
     input_priority: 1,
@@ -107,14 +107,7 @@ static PHOTOSYNTHESIS_TICK_S6: Action = Action {
     ..ACTION
 };
 
-static VERDANT_GROWTH: Action = Action {
-    plays: &[play(M1503, "1503401 AM_SkillQte"), play(M1503, "1503402 AM_Skill03_End")],
-    input: Input::Any,
-    after: &[],
-    input_priority: 0,
-    begun: Begun::No,
-    ..presses::VERDANT_GROWTH_1503402
-};
+static VERDANT_GROWTH: Action = presses::VERDANT_GROWTH;
 static BLOSSOM: Action = Action {
     effect: Effect {
         at_cast: &[

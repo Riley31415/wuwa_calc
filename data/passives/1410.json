@@ -2,9 +2,9 @@
   "1410010030": {"on": "bar", "about": ["forte1"], "when": [["forte1", ">", 0]], "gives": [1410010031]},
   "1410010032": {"on": "bar", "about": ["forte1"], "when": [["forte1", "<=", 0]], "takes": [1410010031]},
   "1410010100": {"on": "shield", "by": "team", "when": [["value", "UpdateType", "==", 0]], "to": "target", "gives": [1410010111, 1410010109]},
-  "1410010313": {"on": "tag", "about": [-1916389238], "gives": [1410010314]},
+  "1410010313": {"on": "tag", "about": [-1062255823], "gives": [1410010314]},
   "1410010320": {"on": "reaches", "by": "team", "about": [[1410010101, 10]], "to": "target", "gives": [1410010321]},
-  "1410095401": {"on": "tag", "about": [-1916389238], "gives": [1410095402, 1410095404], "unnamed": true},
+  "1410095401": {"on": "tag", "about": [-1062255823], "gives": [1410095402, 1410095404], "unnamed": true},
   "1410100902": {"cooldown": 1, "on": "damage", "when": [["value", "DamageValue", ">=", 1], ["not", "type", "Echo", 6]], "gives": [1410010105], "unnamed": true},
-  "1410291002": {"on": "untag", "about": [-1094518896], "gives": [1410291001]}
+  "1410291002": {"on": "untag", "about": [796931774], "gives": [1410291001]}
 }

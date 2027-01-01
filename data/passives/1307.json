@@ -1,8 +1,8 @@
 {
   "1307071": {"on": "intro", "by": "team", "gives": [1307600004]},
   "1307072": {"on": "intro", "by": "team", "gives": [1307600005]},
-  "1307073": {"cooldown": 24, "on": "tag", "about": [1937908483], "gives": [13078000502]},
+  "1307073": {"cooldown": 24, "on": "tag", "about": [-359492818], "gives": [13078000502]},
   "1307074": {"cooldown": 24, "on": "bar", "by": "team", "about": ["hp"], "when": [["value", "NewValue/GetAttributeByID(Target,2)", "<", 0.5]], "to": "target", "gives": [13079000203]},
-  "1307076": {"on": "tag", "about": [-1022931294], "gives": [13078000502], "unnamed": true},
+  "1307076": {"on": "tag", "about": [-1533237711], "gives": [13078000502], "unnamed": true},
   "1307077": {"on": "intro", "by": "team", "gives": [1307600009]}
 }

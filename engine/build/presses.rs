@@ -1358,6 +1358,10 @@ impl<'a> Maker<'a> {
             "every" => self.join(&self.every(id()).unwrap()[count(2) as usize]).unwrap(),
             "energy" if event.starts_with("Liberation") => Known(sign(asked.len() - 2).starts_with('>')),
             forte if forte.starts_with("forte") => self.bar(forte, &asked[1..]),
+            // The kit says what stands for a number that is up: asked as one that 0 is too, it is not to be.
+            "board" if asked[3].as_f64().is_some_and(|n| is_met(0.0, sign(2), n)) => {
+                self.said(&worded(asked)).map_or_else(|| unsaid(worded(asked)), Answer::turned)
+            }
             _ => {
                 let said = worded(asked);
                 self.said(&said).or_else(|| world(asked, Some(!at.air)).map(Known)).unwrap_or_else(|| unsaid(said))
@@ -2303,7 +2307,18 @@ impl<'a> Maker<'a> {
     fn begun(&self) -> Vec<Pressed<'a>> {
         let mut out: Vec<Pressed> = Vec::new();
         let stances = self.stances();
-        for (skill, key, hand) in self.hands() {
+        // Her own body can't play another skill and wait for a press beside it: another's can, and so can one that ends.
+        let is_anothers =
+            |skill: i64| self.skills.get(&skill).is_some_and(|keys| !self.play(keys[0])["actor"].is_null());
+        let hands = self.hands().into_iter().flat_map(|(skill, key, hand)| {
+            let pressed = pressed_for(&hand).filter(|_| {
+                let ends = hand["on"].as_array().into_iter().flatten().any(|of| of[0] == "ability ends");
+                ends || is_anothers(hand["skill"].as_i64().unwrap())
+            });
+            let afters = if pressed.is_some() { self.pressed_after(&hand) } else { vec![Some((skill, ""))] };
+            afters.into_iter().map(move |after| (skill, key, hand.clone(), pressed, after))
+        });
+        for (skill, key, hand, pressed, after) in hands {
             let (hand, target) = (&hand, hand["skill"].as_i64().unwrap());
             let is_idle = |skill: i64| {
                 let keys = &self.skills[&skill];
@@ -2312,7 +2327,8 @@ impl<'a> Maker<'a> {
             if !self.skills.contains_key(&target) || is_idle(target) || self.is_never(target) {
                 continue;
             }
-            let Some(on) = self.begun_on(key, hand) else { continue };
+            let begins = if pressed.is_some() { Some(Comes::At(0)) } else { self.begun_on(key, hand) };
+            let Some(on) = begins else { continue };
             // A tag its own montage has on from some frame on is that frame.
             let from =
                 |of: &Value| of[0].as_str().filter(|word| *word == "tag").and_then(|_| self.span_from(&of[1], key));
@@ -2332,9 +2348,24 @@ impl<'a> Maker<'a> {
             let (level, begun) = on.said();
             let is_left = |of: &&Value| from(of).is_none() && until(of).is_none() && !is_down(of);
             let asked: Vec<&Vec<Value>> = asked.into_iter().filter(is_left).filter_map(Value::as_array).collect();
+            let begun = pressed.is_none().then_some(begun);
+            // The tag an ability has as it runs is a state to one the player presses for, which comes under any play.
+            let runs = |of: &[Value]| {
+                let skills = (pressed.is_some() && of[0] == "tag").then(|| &self.of.tags[of[1].to_string()]["skills"]);
+                skills.and_then(Value::as_array).is_some_and(|all| all.iter().any(|of| *of == skill))
+            };
+            let ask = |of: &[Value], at: Moment| {
+                // It waits for what the play before still has up to be gone.
+                let at = Moment { after: at.after.filter(|_| pressed.is_none() || of[0] != "not"), ..at };
+                let said = runs(of).then(|| worded(of));
+                said.map_or_else(
+                    || self.ask(of, at, Some(target), ""),
+                    |of| self.said(&of).unwrap_or_else(|| unsaid(of)),
+                )
+            };
             let asks = |air: bool| {
-                let at = Moment { after: Some((skill, "")), window: true, air, held: 0 };
-                met(All::new(), asked.iter().map(|of| self.ask(of, at, Some(target), "")))
+                let at = Moment { after, window: after.is_some(), air, held: 0 };
+                met(All::new(), asked.iter().map(|of| ask(of, at)))
             };
             let (ground, air) = (asks(false), asks(true));
             let ways = if ground != air {
@@ -2353,7 +2384,7 @@ impl<'a> Maker<'a> {
             // Each as the montages of it that are picked there, up to one that nothing more is asked for: one that asks what
             // the kit can't say is left to the plain one.
             let ways = ways.flat_map(|(air, asks)| {
-                let at = Moment { after: Some((skill, "")), window: true, air: air == Some(true), held: 0 };
+                let at = Moment { after, window: after.is_some(), air: air == Some(true), held: 0 };
                 let mut all: Vec<(Option<bool>, &str, All)> = Vec::new();
                 for of in self.parts(target, at.air).iter() {
                     let own = of
@@ -2376,13 +2407,17 @@ impl<'a> Maker<'a> {
             });
             for (air, id, asks) in ways.collect::<Vec<_>>() {
                 let press = (target, id);
-                let is_same =
-                    |of: &&mut Pressed| of.press == press && of.begun.as_ref() == Some(&begun) && of.way.air == air;
+                let input = pressed.unwrap_or("Auto");
+                let is_same = |of: &&mut Pressed| {
+                    of.press == press && of.input == input && of.begun == begun && of.way.air == air
+                };
                 if let Some(of) = out.iter_mut().filter(is_same).find(|of| of.way.asks == asks) {
-                    of.way.after.insert((skill, ""));
+                    of.way.after.extend(after);
                     continue;
                 }
-                let is_said = |of: &Pressed| of.way.after.contains(&(skill, "")) && of.way.asks.is_subset(&asks);
+                let is_said = |of: &Pressed| {
+                    after.is_none_or(|of_it| of.way.after.contains(&of_it)) && of.way.asks.is_subset(&asks)
+                };
                 if out.iter_mut().filter(is_same).any(|of| is_said(of)) {
                     continue;
                 }
@@ -2392,12 +2427,19 @@ impl<'a> Maker<'a> {
                 });
                 let unsaid = unsaid.collect();
                 let level = level + asks.len() as i32;
-                let way = Way { air, after: BTreeSet::from([(skill, "")]), asks, held: 0 };
-                let begun = Some(begun.clone());
-                out.push(Pressed { input: "Auto", press, way, level, in_window: false, unsaid, hold: None, begun });
+                let way = Way { air, after: after.into_iter().collect(), asks, held: 0 };
+                let begun = begun.clone();
+                out.push(Pressed { input, press, way, level, in_window: false, unsaid, hold: None, begun });
             }
         }
         out
+    }
+    // What one that the player presses for may come after: anything, or what has up a tag it asks.
+    fn pressed_after(&self, hand: &Value) -> Vec<Option<After<'a>>> {
+        let asked = hand["when"].as_array().into_iter().flatten().filter(|of| of[0] == "tag");
+        let plays = asked.flat_map(|of| pairs(&self.of.tags[of[1].to_string()]["plays"]));
+        let skills: BTreeSet<i64> = plays.filter_map(|(key, _)| key.split(' ').next()?.parse().ok()).collect();
+        [None].into_iter().chain(skills.into_iter().map(|skill| Some((skill, "")))).collect()
     }
     // When a play begins another: none for what no press of hers says.
     fn begun_on(&self, key: &str, hand: &Value) -> Option<Comes> {
@@ -3129,6 +3171,12 @@ fn charges(of: &Data) -> HashMap<i64, i64> {
         }
     }
     out
+}
+// The input a running ability waits for to begin another skill.
+fn pressed_for(hand: &Value) -> Option<&'static str> {
+    let mut on = hand["on"].as_array()?.iter();
+    let button = on.find(|of| of[0] == "button")?[1].as_str()?;
+    BUTTONS.iter().find(|(_, events)| events.contains(&button)).map(|(input, _)| *input)
 }
 // An exact number as what a press can ask: no more and no less, or either where it is another.
 fn bounds(of: &Value) -> Vec<Vec<Vec<Value>>> {

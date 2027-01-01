@@ -102,12 +102,6 @@ static IN_SHADOW_THUNDER_STIRS: Action = Action {
 
 static HARMONY: Action = Action {
     plays: &[play(M1307, "1307052 AM_Burst01 c01fa921").first_hits(1)],
-    bullets: &[Bullet {
-        element: NONE,
-        kind: NONE,
-        at_hit: &[Change { when: Trigger::Held(&S5), gives: &[enemy(&FLARE).n(6)], ..CHANGE }],
-        ..BULLET
-    }],
     effect: Effect {
         on_cast: Some(|f| f.cancel(&[&ARRAY_PULLS])),
         at_cast: &[Change {

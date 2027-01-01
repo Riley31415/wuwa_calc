@@ -20,6 +20,14 @@ presses!(
     tag(1775723543): S6,
     tag(-237423837): S2,
     tag(369979002): never,
+    tag(1361455570): MAESTRO,
+    tag(-1342227772): NOTE_LEFT[0],
+    tag(1697388345): NOTE_LEFT[1],
+    tag(-1405028337): NOTE_LEFT[2],
+    before("event"): CURTAIN_CALL_READY,
+    field("普攻指挥保底CD中"): never,
+    field("技能指挥保底CD中"): never,
+    board("大招普攻层数"): HECATE_2_HOLDS,
     forte2: Forte1,
     ..KIT_ACTION
 );
@@ -230,25 +238,11 @@ static STRINGS: Action = sent_off_field(STRINGS_DEF, 91);
 static WINDS: Action = sent_off_field(WINDS_DEF, 71);
 static CADENZA: Action = sent_off_field(CADENZA_DEF, 71);
 
-static HBA1: Action = Action {
-    name: named("Hecate").stage(1),
-    cast: Cast::Basic,
-    input: Input::Basic,
-    input_priority: 14,
-    holds: &[&MAESTRO],
-    lacks: &[&HECATE_2_HOLDS],
-    effect: BUFF,
-    ..HECATE_1_DEF
-};
+static HBA1: Action = Action { name: named("Hecate").stage(1), ..presses::HECATE1 };
 static HBA2: Action = Action {
     name: named("Hecate").stage(2),
-    cast: Cast::Basic,
-    input: Input::Basic,
-    input_priority: 15,
-    after: &[&HBA1],
-    holds: &[&MAESTRO],
     effect: Effect { at_cast: &[Change { gives: &[own(&HECATE_2_HOLDS)], ..CHANGE }], ..BUFF },
-    ..HECATE_2_DEF
+    ..presses::HECATE2
 };
 const COMMAND: Action = Action {
     input_priority: 15,

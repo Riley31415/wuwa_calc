@@ -161,6 +161,7 @@ stands in it, `destroys` a bullet of its ability's or its turn's goes, `most` ho
 its attacker's time (`TimeScaleWithAttacker`) and the hitlag of that play holds it: one number, or one for each shot. With `onHit` and `whileIn` how often it can is there too: `seconds` it lasts, `delay`, `interval` and `hits`.
 
 **What a play goes on to by itself** is `hands`, from the code of its ability: a list of `skill`, `on`, `when` (as elsewhere) and `after`, seconds waited from there.
+A skill its ability has a summoned body play (`GA_Fuluoluo_Burst` sends Hecate the event her own ability waits for) is a hand of it too, with what both ask.
 `on` is every event that has to have come, in any order:
 
 | `on` | |

@@ -1,4 +1,4 @@
 {
-  "1506100200": {"on": "struck", "when": [["attacker", "tag", -1204172777], ["not", "target", "tag", -2137487096]], "to": "attacker", "casts": [1506600]},
-  "1506666900": {"cooldown": 2, "on": "tag", "about": [-1031111688], "when": [["tag", -2138288186]], "plays": [["bullet", 1506888200]], "unnamed": true}
+  "1506100200": {"on": "struck", "when": [["attacker", "tag", 662082465], ["not", "target", "tag", 286654908]], "to": "attacker", "casts": [1506600]},
+  "1506666900": {"cooldown": 2, "on": "tag", "about": [-1559184988], "when": [["tag", -985582264]], "plays": [["bullet", 1506888200]], "unnamed": true}
 }
