@@ -665,7 +665,7 @@ impl Press {
             last_hit: shots.iter().map(|s| s.at).fold(0, i32::max),
             shots,
             picked: None,
-            chain_frame: a.chain_frame.or(last.and_then(|p| p.chain_frame)).unwrap_or(NEVER),
+            chain_frame: a.chain_frame.or(Self::window(&plays)).unwrap_or(NEVER),
             break_point: plays.iter().find_map(|p| p.break_point).unwrap_or(NEVER),
             end_skill,
             field_frames: a.field_frames.or(last.and_then(|p| p.field_frames)).unwrap_or(end_skill),
@@ -743,6 +743,12 @@ impl Press {
         let forte = if a.node == Node::Forte && !kind.is_empty() { "Forte " } else { "" };
         let dash = if kind.is_empty() || title == UNNAMED { "" } else { " - " };
         format!("{forte}{kind}{dash}")
+    }
+    // The first window to open before its play goes on into the next.
+    fn window(plays: &[Play]) -> Option<i32> {
+        let goes_on =
+            |n: usize| plays.get(n + 1).and_then(|next| next.anim_priority.first()).map_or(NEVER, |&(at, _)| at);
+        plays.iter().enumerate().find_map(|(n, p)| p.chain_frame.filter(|&at| at < goes_on(n)))
     }
     // A later part's levels stand over the earlier ones' from its first frame on.
     fn levels(plays: &[Play]) -> Vec<(i32, i32)> {

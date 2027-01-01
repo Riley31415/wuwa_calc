@@ -1839,7 +1839,14 @@ impl<'a> Maker<'a> {
                     out.later.insert(format!("{id} {what} of {key}"));
                 }
             };
-            for of in gives["start"].as_array().into_iter().flatten().filter(|of| **of == id) {
+            // A montage that the skill picks on the way does not start it again.
+            let is_begun = |of: &There| {
+                let first = of.plays.first().filter(|first| *first != key);
+                first.is_some_and(|first| mentions(&self.of.plays[first]["gives"]["start"], &[id]))
+            };
+            let is_start = !self.there.iter().filter(|of| of.plays.contains(key)).all(is_begun);
+            let at_start = gives["start"].as_array().into_iter().flatten().filter(|of| is_start && **of == id);
+            for of in at_start {
                 add(at_cast.clone(), format!("with {of}"));
             }
             for _ in gives["end"].as_array().into_iter().flatten().filter(|of| **of == id) {

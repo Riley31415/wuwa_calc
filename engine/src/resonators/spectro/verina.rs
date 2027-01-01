@@ -15,14 +15,12 @@ use crate::weapons::standard::VARIATION;
 
 presses!(
     1503,
-    skill(1503106): never,
     tag(1408565378): Need::Least(Forte1, 1.0),
     tag(1391787759): Need::Least(Forte1, 1.0),
     tag(1375010140): Need::Least(Forte1, 1.0),
     skill(1503406): never
 );
 pieces!(1503);
-const A_FORTE: &[Need] = &[Need::Least(Forte1, 1.0)];
 const SPEND_FORTE: &[(Kind, f64)] = &[(Forte1, -1.0)];
 
 // How many mid-air Basics since she left the ground, three at most.
@@ -36,23 +34,6 @@ static MIDAIR_BASICS: Effect = Effect {
 static HA_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::HA };
 
 const STARFLOWER_CONCERTO: &[Change] = &[Change { gains: &[(Concerto, 1200.0)], ..CHANGE }];
-static STARFLOWER_BLOOMS_HA: Action = Action {
-    input: Input::BasicHold,
-    node: Node::Forte,
-    plays: &[play(M1503, "1503609 AM_Skill03_End_Special")],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: STARFLOWER_CONCERTO, ..BULLET }],
-    casts: SPEND_FORTE,
-    cast_position: Grounded,
-    needs: A_FORTE,
-    ..ACTION
-};
-static STARFLOWER_BLOOMS_HA_TAP: Action = Action {
-    after: &[&VERDANT_GROWTH, &VERDANT_GROWTH_1503402, &HA_1503608, &STARFLOWER_BLOOMS_HA],
-    cast_position: Grounded,
-    needs: A_FORTE,
-    input_priority: 1,
-    ..on_input(&STARFLOWER_BLOOMS_HA, Input::Basic)
-};
 static STARFLOWER_BLOOMS_MA1: Action = Action {
     casts: SPEND_FORTE,
     effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
@@ -75,7 +56,7 @@ static STARFLOWER_BLOOMS3: Action = Action {
     ..presses::MA3_WITH_2_MIDAIR_BASICS
 };
 const STARFLOWERS: Trigger =
-    Trigger::Action(&[&STARFLOWER_BLOOMS_HA, &STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]);
+    Trigger::Action(&[&STARFLOWER_BLOOMS_HA_1503609, &STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]);
 const BLOSSOMS: Trigger = Trigger::Any(&[STARFLOWERS, Trigger::Action(&[&ARBOREAL_FLOURISH, &BLOSSOM])]);
 
 const HEALS_SELF: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
@@ -153,7 +134,7 @@ static S6: Effect = Effect {
     rows: rows(&[buff(1503906001), buff(1503906002), buff(1503906004), buff(1503906008)]),
     at_hit: &[Change {
         when: Trigger::Any(&[
-            Trigger::Bullet(&STARFLOWER_BLOOMS_HA, 0),
+            Trigger::Bullet(&STARFLOWER_BLOOMS_HA_1503609, 0),
             Trigger::Bullet(&STARFLOWER_BLOOMS_MA1, 0),
             Trigger::Bullet(&STARFLOWER_BLOOMS2, 0),
             Trigger::Bullet(&STARFLOWER_BLOOMS3, 0),
@@ -162,7 +143,7 @@ static S6: Effect = Effect {
         ..CHANGE
     }],
     pays: &[
-        Pay { when: Trigger::Action(&[&STARFLOWER_BLOOMS_HA]), stats: &[B1503.line(1503906004)], ..PAY },
+        Pay { when: Trigger::Action(&[&STARFLOWER_BLOOMS_HA_1503609]), stats: &[B1503.line(1503906004)], ..PAY },
         Pay {
             when: Trigger::Action(&[&STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]),
             stats: &[B1503.line(1503906008)],

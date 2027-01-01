@@ -70,7 +70,10 @@ edited by hand. Two ways in:
 - one that a button goes over to (`down` of a pick, `goes_over`) is a press behind the plain one, begun by it: `LetGo` from the frame the montage it is
   asked in begins, or `At` the end of one where it is asked whether the button is still down. it has the gains of its hits and none at the cast, which
   were the plain one's, and is made where the plain one hits, as the fight puts a press in by itself behind one that does not
-- a press that another begins has the montages its ability picks as ways too, by the ground or a state
+- a press that another begins has the montages its ability picks as ways too, by the ground or a state. what begins at a moment of its own,
+  and not by what it meets, is one the next press comes after like any other (Verina's tap after her Heavy)
+- a picked montage that only goes on past the skill's end is a way too, and gives what the skill's start gives no second time. the plain
+  montage of a skill with one for both stands is the one played in the air (Lucy's Liberation)
 - any other pick at a frame where no plain one begins (`picked_apart`) is a press of its own and no way of the plain: a
   `const` under the handle of its montage, else the plain one's with `_PICKED`, that plays the plain montages up to that frame and then the
   picked one. its comment says what goes over to it: the kit says which input that is, and its `hold` (0 where the press itself is the tap's)
@@ -111,7 +114,7 @@ edited by hand. Two ways in:
 - `air`, `lands`, `rise`, `fall`, `bound`, `touches` and `groundsArriver` go on the play as the data has them, and the fight asks them at the frame of the cut
   ([transitions.md](transitions.md) # where a press leaves them). an `end_position` in the kit goes over them
 - a gain between hits is a bullet of the press, and a dated `all` takes the gauge's most. a loss that goes on behind the skill's end is
-  the tick of a state the kit has
+  the tick of a state the kit has. so is a hit of a state the play itself gives, where the kit ticks that state: the press has it no more
 - a gain the data gives by a row goes with what that row asks: the gifts of the press have the gain under the row's `needs`, and where it stands
   in place of the play's own amount, `Gifts.instead` leaves that one out. what `ends` a row is asked not to hold, as the game refuses a row
   that would end at once (**C#** `BaseBuffComponent`, `CheckRemove` and `RemoveTagExistAll`). a row with a `period` is no gain, and one that asks

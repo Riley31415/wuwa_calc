@@ -638,7 +638,7 @@ impl<'a> Maker<'a> {
     }
     // What the ability picks on the way of a press, or why such a montage is no way of it.
     fn picked(&self, press: Press, air: bool) -> Vec<Result<Pick<'a>, (&'a str, String)>> {
-        let (skill, state) = press;
+        let (skill, _) = press;
         let (chain, _) = self.replaced(press, air);
         let all = self.skills.get(&skill).map(Vec::as_slice).unwrap_or_default();
         let when = self.when_of(press);
@@ -691,7 +691,7 @@ impl<'a> Maker<'a> {
         }
         let pick = found.ok_or_else(|| whys.join(", "))?;
         if play["starts"].is_null() && pick.at > 0 {
-            if !play["then"].is_null() {
+            if self.next_at(play).is_some() {
                 return Err("its frames count from its own start, and it goes on".into());
             }
             self.gains_at_cast(chain, key)?;
@@ -860,6 +860,10 @@ impl<'a> Maker<'a> {
         let is_last = self.begins_at(chain, at).is_none_or(|nth| nth == chain.len());
         is_last && self.play(key)["hits"].is_null()
     }
+    // When a play goes on to the next of its press, where the skill is not over by then.
+    fn next_at(&self, play: &Value) -> Option<i64> {
+        play["then"].as_i64().filter(|&then| play["endSkill"].as_i64().is_none_or(|end| then <= end))
+    }
     // What a picked montage goes by from either stand.
     fn id_of(&self, key: &'a str) -> &'a str {
         let of = stood(key);
@@ -909,10 +913,7 @@ impl<'a> Maker<'a> {
         chain.push(key);
         loop {
             let last = *chain.last().unwrap();
-            let Some(then) = self.play(last)["then"].as_i64() else { break };
-            if self.play(last)["endSkill"].as_i64().is_some_and(|end| then > end) {
-                break;
-            }
+            let Some(then) = self.next_at(self.play(last)) else { break };
             let behind = format!("after {}", montage(key));
             let goes_on = |key: &&&str| {
                 let play = self.play(key);
@@ -948,7 +949,8 @@ impl<'a> Maker<'a> {
         }
         let all = self.skills.get(&skill).map(Vec::as_slice).unwrap_or_default();
         let midair = |key: &str| tail(key).split(' ').next() == Some("midair");
-        let is_midair = air && all.iter().any(|key| tail(key) == "midair");
+        let is_plain_midair = |key: &&str| tail(key) == "midair" && self.play(key)["otherwise"] != true;
+        let is_midair = air && all.iter().any(is_plain_midair);
         // The data has a montage once where it plays the same from both stands: then a chain in the air begins with that one.
         let begins = |key: &str| self.play(key)["starts"].is_null() && self.play(key)["when"].is_null();
         let is_shared = is_midair && !all.iter().any(|key| tail(key) == "midair" && begins(key));
@@ -1647,6 +1649,9 @@ impl<'a> Maker<'a> {
         let stances = self.stances();
         let intros = || self.skills.keys().copied().filter(|skill| self.is_intro(*skill));
         let mut all: BTreeSet<i64> = stances.keys().chain(self.own.keys()).copied().chain(intros()).collect();
+        // What a play begins by itself at a moment of its own, not by what it meets.
+        let begun = self.hands().into_iter().filter(|(_, _, hand)| hand["on"] != json!([["plays"]]));
+        all.extend(begun.filter_map(|(_, _, hand)| hand["skill"].as_i64()));
         all.retain(|skill| {
             self.skills.contains_key(skill) && !self.items(*skill).is_empty() && !self.is_charge(*skill)
         });
@@ -2967,10 +2972,36 @@ impl<'a> Maker<'a> {
         let is_hit = |frame: &Value| play["hits"].as_array().into_iter().flatten().any(|hit| hit["hitFrame"] == *frame);
         let bars = pairs(&play["effects"]).filter_map(|(gauge, rows)| Some((kind(gauge)?, rows.as_array()?)));
         let is_counted = |bar: &str| bar != "Heal" && self.kit.bar(bar) != "None";
-        let bars = bars.map(|(bar, rows)| (bar, less_ticks(play, rows)));
+        let bars = bars.map(|(bar, rows)| (bar, less_ticks(play, rows, self.ticked_from(play, bar))));
         let bars = bars.filter(|(bar, rows)| is_counted(bar) && !rows.iter().all(|row| is_hit(&row[0])));
         bars.flat_map(|(bar, rows)| vec![format!("Bullet {{ at: At::Effect(Kind::{bar}), ..BULLET }}"); rows.len()])
             .collect()
+    }
+    // From when a state that the play gives changes the bar by itself, where the kit has that state tick.
+    fn ticked_from(&self, play: &Value, bar: &str) -> Option<i64> {
+        let ids = |of: &Value| -> Vec<i64> {
+            let all = of.as_array().into_iter().flatten();
+            all.filter_map(|row| row.as_i64().or_else(|| row[0].as_i64())).collect()
+        };
+        let changes = |row: &Value| {
+            let gains = row["gains"].as_array().into_iter().flatten();
+            gains.filter_map(|of| kind(of[0].as_str()?)).any(|of| of == bar)
+        };
+        let is_ticking = |id: i64| {
+            let row = &self.of.buffs[id.to_string()];
+            let left = ["gives", "runsOut", "cutShort"].into_iter().flat_map(|then| ids(&row[then]));
+            let mut with_left = left.map(|id| &self.of.buffs[id.to_string()]).chain([row]);
+            let effect = self.effect(&[format!("buff({id})")]);
+            effect.is_some_and(|name| self.kit.writes(&name, "tick")) && with_left.any(changes)
+        };
+        let at_start = ids(&play["gives"]["start"]).into_iter().map(|id| (0, id));
+        let later = play["gives"]["at"].as_array().into_iter().flatten();
+        let given = at_start.chain(later.filter_map(|of| Some((of[0].as_i64()?, of[1].as_i64()?))));
+        let with_those_it_gives = given.flat_map(|(at, id)| {
+            let gives = ids(&self.of.buffs[id.to_string()]["gives"]);
+            gives.into_iter().chain([id]).map(move |id| (at, id))
+        });
+        with_those_it_gives.filter(|(_, id)| is_ticking(*id)).map(|(at, _)| at).min()
     }
     // The bar that picks a play and that its own hits change.
     fn by_its_hits(&self, key: &str) -> Option<&[Value]> {
@@ -3087,11 +3118,13 @@ impl<'a> Maker<'a> {
     }
 }
 
-// The changes of a bar by a play itself: a loss that goes on behind the skill's end is a tick of a state it gives.
-fn less_ticks<'a>(play: &Value, rows: &'a [Value]) -> &'a [Value] {
+// The changes of a bar by a play itself: a loss that goes on behind the skill's end is a tick of a state it gives, as is all
+// that comes once a state ticks.
+fn less_ticks<'a>(play: &Value, rows: &'a [Value], ticked_from: Option<i64>) -> &'a [Value] {
     let end = play["endSkill"].as_i64();
     let is_after = |row: &Value| row[1].as_f64() < Some(0.0) && end.is_some_and(|end| row[0].as_i64() > Some(end));
-    let is_tick = |row: &Value| rows.iter().any(|of| is_after(of) && of[1] == row[1]);
+    let is_ticked = |row: &Value| ticked_from.is_some_and(|from| row[0].as_i64() > Some(from));
+    let is_tick = |row: &Value| is_ticked(row) || rows.iter().any(|of| is_after(of) && of[1] == row[1]);
     &rows[..rows.iter().rposition(|row| !is_tick(row)).map_or(0, |last| last + 1)]
 }
 // When a press comes that another begins by itself.

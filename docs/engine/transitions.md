@@ -45,7 +45,9 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
 ## the window and the end
 - `chain_frame`, the chaining window: the frame the game's next-attack window (`S:NextAtt`) opens. from it on a press of
   equal priority comes out: a Basic (2) out of a Basic (2), but not out of a Skill still at 4. a press with none has no
-  such window: only a priority drop or the end lets the next one out. the window's close is not modelled: it shuts more
+  such window: only a priority drop or the end lets the next one out. a press of several plays has the first window
+  that opens before its play goes on into the next. between that play's end and the next one's own window the game has
+  none, and the engine keeps it open. the window's close is not modelled: it shuts more
   than a frame before the end on 110 of 1,579 animations
 - `end_skill`, the end of the skill (`EndSkill`, else the animation's own length): anything comes out. it also sets how
   long the press holds stamina, how long a member swapped out stays (# dodges and swaps) and where a wait begins

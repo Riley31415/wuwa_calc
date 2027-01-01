@@ -12,45 +12,52 @@ use crate::weapons::battlepass::SOLAR_FLAME;
 use crate::weapons::pistol::SPECTRAL_TRIGGER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 
+const FULL_BAR: f64 = 10000.0;
+const LUCY_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
+
 presses!(
     1511,
     tag(482561010): Need::Least(Forte1, FULL_BAR),
     tag(-1616920373): never,
-    tag(-649994902): Need::Least(Forte2, FULL_BAR),
+    tag(-649994902): Need::Least(Forte1, FULL_BAR),
     tag(-1197573474): own,
     tag(-138649852): own,
     above(1000): never,
+    ..LUCY_ACTION
 );
 pieces!(1511);
 
-const FULL_BAR: f64 = 10000.0;
-const LUCY_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
-// In Algorithm Compaction the first bar's gains go to the second.
-const TO_ROOT_ACCESS: &[(Kind, Kind)] = &[(Forte1, Forte2), (Forte2, Kind::None)];
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
-static ALGORITHM_COMPACTION: Effect = Effect {
-    rows: rows(&[buff(1511200100)]),
-    duration: Duration::Frames(60 * 8),
-    lost_with_it: &[&OLD_NET_READY],
-    ..BUFF
-};
+static ALGORITHM_COMPACTION: Effect =
+    Effect { rows: rows(&[buff(1511200100)]), lost_with_it: &[&OLD_NET_READY], ..BUFF };
 static COMPACTION_SPECTRO: Effect = Effect { name: "Lucy: Algorithm Compaction", ..B1511.buff(1511200008) };
 static PULSE_READY: Effect = Effect { name: "Lucy: Pulse Interference Ready", rows: rows(&[buff(1511100300)]), ..BUFF };
-static MULTI_THREADING_READY: Effect = Effect {
-    name: "Lucy: Multi-threading Ready",
-    rows: rows(&[skill(1511305)]),
-    lost_at_cast: MULTI_THREADINGS,
+static OLD_NET_READY: Effect = Effect {
+    name: "Lucy: Old Net Deep Dive Ready",
+    rows: rows(&[buff(1511200302), buff(1511400000)]),
+    duration: B1511.lasts(1511400000),
+    lost_with_it: &[&ALGORITHM_COMPACTION],
+    at_cast: &[Change {
+        when: Trigger::Action(&[
+            &THREAD_SHREDDING1,
+            &THREAD_SHREDDING2,
+            &THREAD_SHREDDING3,
+            &THREAD_SHREDDING4,
+            &ALGORITHM_COMPACTION_DC,
+            &ALGORITHM_COMPACTION_PLUNGE,
+            &ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING,
+            &SINGLE_THREADING,
+            &DUAL_THREADING,
+            &DEADLOCK,
+            &OUTDATED_HALLUCINATION,
+        ]),
+        gives: &[own(&OLD_NET_READY)],
+        ..CHANGE
+    }],
     ..BUFF
 };
-static OLD_NET_READY: Effect =
-    Effect { name: "Lucy: Old Net Deep Dive Ready", rows: rows(&[buff(1511200302)]), ..BUFF };
-static SQL: Effect = Effect {
-    name: "Lucy: SQL",
-    rows: rows(&[buff(1511200009)]),
-    lost_at_end: Trigger::Action(&[&MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]),
-    ..BUFF
-};
+static SQL: Effect = Effect { name: "Lucy: SQL", rows: rows(&[buff(1511200009)]), ..BUFF };
 
 // A tap: the spin lets go as soon as it may.
 static BA1: Action = Action {
@@ -60,90 +67,17 @@ static BA1: Action = Action {
 static HA2: Action =
     Action { after: &[&HA1, &BA3, &DC, &PAYLOAD], after_casts: &[], input_priority: 5, ..presses::HA2 };
 
-static THREAD_SHREDDING1: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING1 };
-static THREAD_SHREDDING2: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING2 };
-static THREAD_SHREDDING3: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING3 };
-static THREAD_SHREDDING4: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING4 };
-static ALGORITHM_COMPACTION_PLUNGE: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_PLUNGE };
 static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
-    renames: TO_ROOT_ACCESS,
     form_of: Some(&ALGORITHM_COMPACTION_PLUNGE),
     ..presses::ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING
 };
-static ALGORITHM_COMPACTION_DC: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_DC };
-static SINGLE_THREADING: Action =
-    Action { plays: &[play(M1511, "1511315 AM_Sp_H_Attack01")], renames: TO_ROOT_ACCESS, ..presses::SINGLE_THREADING };
-static DUAL_THREADING: Action = Action {
-    plays: &[play(M1511, "1511305 AM_Sp_H_Attack01_Ult")],
-    renames: TO_ROOT_ACCESS,
-
-    effect: Effect { at_cast: &[Change { gives: &[own(&MULTI_THREADING_READY)], ..CHANGE }], ..BUFF },
-    ..presses::DUAL_THREADING
-};
-const MULTI_THREADING_DEF: Action = Action {
-    input: Input::BasicHold,
-    plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2")],
-    also: &[Input::Basic],
-    input_priority: 12,
-    after: &[&DUAL_THREADING],
-    holds: &[&MULTI_THREADING_READY],
-    bullets: &[
-        Bullet { at: At::Hit(1), ..HACKS },
-        Bullet { at: At::Hit(2), ..HACKS },
-        Bullet { at: At::Hit(3), ..HACKS },
-        Bullet { at: At::Hit(4), ..HACKS },
-    ],
-    effect: Effect {
-        at_cast: &[Change { when: Trigger::Held(&ALGORITHM_COMPACTION), gives: &[own(&OLD_NET_READY)], ..CHANGE }],
-        ..BUFF
-    },
-    ..LUCY_ACTION
-};
-static MULTI_THREADING: Action = MULTI_THREADING_DEF;
-const WITH_SQL: Action = Action {
-    element: SPECTRO,
-    scaling: Scaling::Atk,
-    kind: HEAVY,
-    plays: &[play(M1511, "1511306 AM_Sp_H_Attack02_End_2").first_hits(0)],
-    casts: &[(Stamina, -2000.0)],
-    input_priority: 13,
-    ..MULTI_THREADING_DEF
-};
-const fn sql_hits(mv: f64) -> [Bullet; 4] {
-    let hit = Bullet { mv: Some(mv), gives: &[(Energy, 250.0), (Offtune, 16920.0)], ..HACKS };
-    [
-        Bullet { at: At::Frame(38), ..hit },
-        Bullet { at: At::Frame(43), ..hit },
-        Bullet { at: At::Frame(49), ..hit },
-        Bullet { at: At::Frame(55), ..hit },
-    ]
-}
-static MULTI_THREADING_SQL: Action = Action {
-    name: noted("SQL"),
-    holds: &[&MULTI_THREADING_READY, &SQL],
-    lacks: &[&S2],
-    bullets: &sql_hits(22068.0),
-    ..WITH_SQL
-};
-static MULTI_THREADING_SQL_S2: Action = Action {
-    name: noted("SQL S2"),
-    holds: &[&MULTI_THREADING_READY, &SQL, &S2],
-    bullets: &sql_hits(39365.0),
-    ..WITH_SQL
-};
-const MULTI_THREADINGS: Trigger = Trigger::Action(&[&MULTI_THREADING, &MULTI_THREADING_SQL, &MULTI_THREADING_SQL_S2]);
-static MULTI_THREADING_RESOLVER: Action = Action {
-    name: named("Multi-threading Resolver"),
-    resolve: Some(|f, _| {
-        Some(match (f.is_held(&SQL), f.is_held(&S2)) {
-            (false, _) => &MULTI_THREADING,
-            (true, false) => &MULTI_THREADING_SQL,
-            (true, true) => &MULTI_THREADING_SQL_S2,
-        })
-    }),
-    ..ACTION
-};
-
+const HACKS_ON_HITS: &[Bullet] = &[
+    Bullet { at: At::Hit(1), ..HACKS },
+    Bullet { at: At::Hit(2), ..HACKS },
+    Bullet { at: At::Hit(3), ..HACKS },
+    Bullet { at: At::Hit(4), ..HACKS },
+];
+static MULTI_THREADING: Action = Action { bullets: HACKS_ON_HITS, ..presses::MULTI_THREADING };
 static PAYLOAD: Action =
     Action { bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }], ..presses::PAYLOAD };
 static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
@@ -157,7 +91,6 @@ static TOO_EARLY_FOR_OLD_NET: Effect = Effect {
     )),
     ..BUFF
 };
-static PULSE_INTERFERENCE: Action = Action { bullets: &[], ..presses::PULSE_INTERFERENCE };
 const DEADLOCK_START: i32 = play(M1511, "1511200 AM_Skill4_Start").end_skill;
 static DEADLOCK: Action = Action {
     plays: &[play(M1511, "1511200 AM_Skill4_Start"), play(M1511, "1511200 AM_Skill05").later(DEADLOCK_START)],
@@ -290,14 +223,12 @@ static DATA_CRASH: Action = Action {
 
 static S1: Effect = pieces::S1;
 static S2: Effect = Effect {
-    name: "Lucy S2: The Blackwall, the Past, the Escape",
-    rows: rows(&[buff(1511900002)]),
     at_hit: &[Change {
         when: Trigger::Deals(&[151103601]),
         gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)],
         ..CHANGE
     }],
-    ..PIECE
+    ..pieces::S2
 };
 static S3: Effect = pieces::S3;
 static S5: Effect = pieces::S5;
@@ -396,7 +327,7 @@ pub static LUCY: Loadout = Loadout {
             THREAD_SHREDDING3,
             THREAD_SHREDDING4,
             DUAL_THREADING,
-            MULTI_THREADING_RESOLVER,
+            MULTI_THREADING,
             ADAM_SMASHER_LUCY,
             OLD_NET_DEEP_DIVE_OVERRIDE,
             HA1,

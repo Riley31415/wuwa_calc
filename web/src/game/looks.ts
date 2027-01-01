@@ -17,7 +17,7 @@ export const FULL_NAME = new Map<number, string>([
 // The Forte bars counted in hundredths.
 export const HUNDREDTHS = new Map<number, readonly number[]>([
   [1105, [0]], [1206, [0]], [1207, [0]], [1209, [0, 1]], [1210, [1]], [1212, [1]], [1302, [0]], [1308, [0]],
-  [1309, [0, 1]], [1311, [0, 1]], [1413, [0, 1]], [1509, [1]], [1510, [0]], [1511, [0, 1]], [1603, [0]], [1610, [0]],
+  [1309, [0, 1]], [1311, [0, 1]], [1413, [0, 1]], [1509, [1]], [1510, [0]], [1511, [0]], [1603, [0]], [1610, [0]],
   [7101, [0, 1, 2]],
 ]);
 // The loadouts shown by the resonator's other icon.

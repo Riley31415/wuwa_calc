@@ -106,7 +106,7 @@ def remove(task: str) -> bool:
 
 
 def listed() -> None:
-    for copy in sorted(COPIES.iterdir()) if COPIES.is_dir() else ():
+    for copy in sorted(git.parent for git in COPIES.glob("*/.git")):
         changed = len(git(copy, "status", "--porcelain").splitlines())
         print(f"{copy}  {(time.time() - copy.stat().st_ctime) / 3600:.1f} h, at {git(copy, 'rev-parse', '--short', 'HEAD').strip()}, {changed} files changed")
 

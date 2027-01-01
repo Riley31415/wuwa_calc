@@ -38,7 +38,6 @@ multipliers the kit writes itself though they aren't fixed damage:
 
 | kit | hit | why |
 |---|---|---|
-| Lucy | Multi-threading (SQL) | written over a play's hits |
 | Lucy, Rebecca | Nightmare: Adam Smasher as they cast it | rows 28004101 and 28004102 are in no skill's list, so the import would give their level 1 |
 | Phrolova | how long Hecate's moves last off the field (`sent_off_field`), and her entrance | `GA_Fuluoluo_Burst` sends the next on the first tick that none of an attack's tags is left, whatever the priority: 大招普攻中 and 74cf031f for a basic (the second holds the second basic long past its hits), 大招技能中 for an enhanced one, each with the hits' own hitlag and a tick more. `look.py phrolova frames` on her moves has the tags. the entrance is 1608941 (`AM_Show`), cast as the Waltz blends out: nothing comes before 大招归位 goes. what was seen in the running game and what was not: # open |
 | Roccia | Super Attractive Magic Box, 10000 | only in the text: # open |
@@ -147,7 +146,6 @@ taken as given about the fight or the player:
 | Camellya | the 10 Pistil steps are counted from a full bar. in the game what is over carries through an Intro (SpecialEnergy3, reset by Ephemeral and Perennial alone) |
 | Camellya | S3's ATK and the -100% Energy stay 0.1s after Sweet Dream is emptied (1603000005): not modelled |
 | Lucielle | her Dodge Counter plays one of two montages at random (`GA_Luxier_QTE`, 50 in 101): the kit has `AM_LinitAttack`, 32 Forge Energy; `AM_LimitAttack_2` gives 15. no rotation uses it |
-| Lucy | Algorithm Compaction lasts 8s from Deadlock. in the game the state (1511200100) has no time of its own, and Multi-threading starts an 8s drain of Root Access that ends it (1511400000): only its Spectro bonus is 8s |
 | Lily | she starts on Woven Fairytale by the text (`Skill_1006302`). its state (1512100000) is given by Reverie Blend alone in the client, and no row she is born with holds it: the kit gives it at the start |
 | Lily | Woven left on a swap ends at once in the game (`GA_Lili_ChargeAttack01`, tag 前台不受控制). here it plays on to its end. no rotation does it |
 | Vow for Tomorrow | the team's DMG Bonus is 0.01% for every 0.1% of the wearer's Energy Regen, 25% at most (31000040006-31000040011): the kit pays the full 25%, which takes 250% |

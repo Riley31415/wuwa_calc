@@ -51,7 +51,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - an effect whose `rows` hold a tag that is also a skill's own is read as a state behind that skill, unless the tag is joined as `own` (k4 8)
 - a start, a loop and an end are one whole play (k4 10)
 - a press another begins is left to the kit where it comes about on a hit or a tag alone
-  (Verina's 1503608 and 1503609, Roccia's 1606013 and 1606014): made as a `const` whose start is the kit's to say. nothing begins Electro Rover's 1310101
+  (Roccia's 1606013 and 1606014): made as a `const` whose start is the kit's to say. nothing begins Electro Rover's 1310101
 - several tags for thresholds of one bar part a press into ways, one of which can never come out (k4 11)
 - the montage without the hit is taken for a skill that has both, and a stronger form comes without `form_of` (k4 12)
 - a branch whose skill has no play or no handle is only named in a comment, and does not bar what stands below it. making
@@ -91,7 +91,12 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   the last frame that 1206006002, a buff of 1206030, still shuts it; Anna's 1213112, which the tables give where the kit's `lacks` refuses it (1213104
   and 1213003 likewise), and her 1213101, asked after Waltz 2's window opens and before Overture's tag is on; Hiyuki's 1108121, which the tables give
   again after itself where the engine gives a plain dodge
-- a play that goes on into another after its own `chainFrame` gets the other's (Rebecca's 1308021 and 1308501; k6 l)
+- a skill that hands on to another on a check of the player's (`["check", "passed" | "failed" | "called off", ..]` in `hands`) is made as the first alone:
+  Lucilla's 1109003 and 1109201 write both outcomes by hand. Baizhi's 1103002, which hands on as Basic is let go, is the same
+- what a field the press lays does while the press still runs is made as hits of the press, where the kit has the field as a state of its own:
+  Mornye's Geopotential Shift and Convergence, Buling's Harmony, Luuk Herssen's Glare
+- a `_FR` and a `_FL` montage of one skill: the generator takes the left one and the kits the right (Aalto's 1403062, Mortefi's 1204050). nothing was found that
+  says which a fight with no stick plays
 - a tag that only a buff nothing gives has is left to say, and `own` answers it (Qingxiao's 14130052 to 14130054; k6 m)
 - the next stage behind a skill is found by the `rows` of an effect alone, not by a `skill(..)` join (Carlotta's Chromatic Splendor; k7 a)
 - a skill's `own` tags count as gone at its end, but `TsAnimNotifyEndSkill` sets `ReadyEnd` alone and they last as long as the montage:
