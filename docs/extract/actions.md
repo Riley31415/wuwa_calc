@@ -108,8 +108,10 @@ has is not ended.
 | `by` | the way there, in order: a buff's id, `["passive", id]`, `["bullet", id]`, `["tag", id]` one of the play's own tags, `"ability"` its code, `"answers"` the row's own `spends`. The last is what ends it |
 | `when` | what the way asks, in the words of a passive's `when`, and what is not known from the play: also the giver's tags that a row on the way needs. Without it, always |
 | `to` | `target`: the row is on the enemy |
+| `server` | a passive on the way is run by the server alone, and what gives it, as in `passives/` ([gear.md](gear.md)) |
 
-A way that asks nothing stands for all others to the same row. What ends a row by its time, or by a resonator's coming and going, is the row's own (`seconds`, `onField`, `ends` in
+Of a row that goes whole, the first time is the one written: a way that asks nothing stands for all others to it. One that loses `stacks`, and what waits for none to be left, is there for each
+moment and each way, as every one takes as many again. What ends a row by its time, or by a resonator's coming and going, is the row's own (`seconds`, `onField`, `ends` in
 `buffs/`). `python tools/generated.py gives count` says how many of the kits' takes it has, and `gives list` at which moment.
 
 **What casts a skill without a press** is `castBy` on its plays: a list, one entry for each trigger, with `on` (`intro`, `outro`, `tune break`,

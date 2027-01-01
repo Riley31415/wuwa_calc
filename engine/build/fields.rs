@@ -218,6 +218,7 @@ pub const PASSIVE: Fields = Fields {
         "mostPerEcho",
         "plays",
         "runBy",
+        "server",
         "signals",
         "unread",
     ],

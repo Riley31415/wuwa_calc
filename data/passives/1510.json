@@ -11,7 +11,7 @@
   "1510010058": {"on": "damage", "by": "team", "when": [["type", 11], ["apart", "attacker", "self", "<", 5000]], "gives": [1510010057]},
   "1510010059": {"on": "inflicts", "by": "team", "about": [3160], "when": [["apart", "target", "self", "<", 5000]], "gives": [1510010057]},
   "1510010082": {"on": "damage", "by": "team", "when": [["type", 11]], "gives": [1510010081]},
-  "1510010125": {"on": "damage", "by": "team", "when": [["type", 11], ["apart", "attacker", "self", "<", 5000]], "to": "target", "gives": [1510010121]},
+  "1510010125": {"on": "damage", "by": "team", "when": [["type", 11], ["apart", "attacker", "self", "<", 5000]], "to": "target", "gives": [1510010121], "server": "given"},
   "1510020007": {"on": "intro", "when": [["outgoing", "buff", 1510020002, ">", 0]], "to": "incoming", "giver": "incoming", "gives": [1510020004, 1510020005, 1510020003, 1510020008]},
   "1510101020": {"on": "kill", "by": "team", "when": [["target", "buff", 3170, ">", "GetBuffStack(Owner,1510101000)"], ["target", "buff", 3170, "==", 1], ["not", "tag", 1008164187]], "takes": [1510101000], "does": [{"gives": [1510101000]}]},
   "1510101021": {"gives": [1510101000], "runBy": [1510101020]},

@@ -172,6 +172,10 @@ impl Maker<'_> {
             let from = self.begins(press, key);
             'ends: for end in ends {
                 let why = |what: String| format!("{row} {what}");
+                // By a passive that only the server runs, and that nothing found gives.
+                if end["server"] == "open" {
+                    continue;
+                }
                 if end["asleep"] == true {
                     asleep.insert(row);
                     continue;

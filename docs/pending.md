@@ -164,7 +164,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - of a row that `pieces!` has no giver for, all but those are in the data where it does not look: the rows of another part of `nodes/`, `branches`, `acts`,
   `does`, `binds`, `touched` and `runBy`
 - the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
-  - Hsin's Pillar Charges: `ends` has one too many on each strike and lacks one (# exporter gaps)
+  - Hsin's Pillar Charges: one a strike, two on the fourth, once the kit's joins have `tag(-526292850)` as her Flare mode
   - Lupa's Nowhere to Run: the kit's one Glory counts what are several rows, and her inherent gives it again
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
   - the `when` has no word: Luuk's by how often a skill was cast
@@ -250,9 +250,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   Cartethyia's sword count is never cleared by her ability, and neither the assets nor the decompiled code name an instancing policy
 - a hit without a press that nothing read sets off is written all the same, with why in its `playedBy`. `calcdata actions --gaps [--build beta]` lists
   them; which of them the game still uses was not looked into
-- `ends` has a Pillar Charge taken by passive 1311400025 on Hsin's Pillars Aligned, though nothing found gives her that passive and the client does not run it
-  ([kits.md](kits.md) # open): the generator must not take it, so no join for its `when` (tag -815292612) until that is settled
-- Pillars Aligned 4's last hit (`13112204 AM_Skill_Attack04`, frame 68, bullet 1311220403) gives 1311400022 and has no entry in `ends`, where it had one
+- what `ends` has by a passive that only the server runs and nothing found gives (`server` is `open`) the generator leaves out: so far Hsin's 1311400025 alone ([kits.md](kits.md) # open). Her other
+  `open` passives are the kit's by its text, so a take by one of them would be left out too
 
 ## Engine
 - a summon is cast on the frame the press before it is cut into the press past it, and only that one is asked what the press before refuses. so
