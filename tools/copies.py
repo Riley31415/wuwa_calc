@@ -9,8 +9,8 @@
 
 A copy is a git clone that borrows this repo's objects, in %TEMP%/phrololab_copies: `git diff` there is the patch to bring
 back, `git show HEAD:<path>` works, and it has no remote to push to. It has no build of its own to wait for: from inside it,
-`tools/measure.py run` and `test` build in the one folder that all copies share. A `cargo` by hand compiles
-all of it anew."""
+`tools/measure.py run` and `test` build in one of the few warm folders that all copies share, so several measure at once.
+A `cargo` by hand compiles all of it anew."""
 import argparse
 import os
 import shutil

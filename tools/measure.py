@@ -12,19 +12,22 @@ tests and the count of instructions. For what follows up on it, its answers are 
     python tools/measure.py run --features fade     # the work side with a rule of the game on; --no-default-features too
     python tools/measure.py run --states all        # the states to solve, named as solves.py's are
     python tools/measure.py run --cores 4-15        # on those processors alone, with all it starts
+    python tools/measure.py run --slots 2           # of so many build folders, where PHROLOLAB_SLOTS or the 3 is not right
     python tools/measure.py test rows,rated [name]  # the tree's tests alone, or those of them that have the name in theirs
     python tools/measure.py wait [seconds]          # until the run ends (at most 170 s), then its report; else what it is at
     python tools/measure.py stop [--all]            # ends this copy's run, or every copy's, with all it started
     python tools/measure.py go [--all]              # lets runs start again: after a `stop` none does
-    python tools/measure.py clean [--shared]        # deletes this copy's answers and counts, or the shared build and programs
+    python tools/measure.py clean [--shared]        # deletes this copy's answers and counts, or the shared builds and programs
 
 It runs in the foreground, and whatever way it ends all it started ends with it. A shell that puts a long command in the
 background goes on with it: `wait` is the call to make then, in place of a loop over a file.
 
 It measures the repo it is in. All it makes is in %TEMP%/phrololab_measure: a folder for each copy of the repo, with
-report.txt and the full solves_<step>.txt and count_<step>.txt, and what the copies share, which are one build folder
-and the last programs made there. So one build runs at a time over all of them, only what differs from the last tree
-compiles again, and a tree that was built once, as the commit that many start from, is not built again.
+report.txt and the full solves_<step>.txt and count_<step>.txt, and what the copies share, which are a few build folders
+(slot_<n>) and the last programs made in them. So as many builds run at once as there are slots, and the next waits. A build
+takes the free slot whose last tree is nearest to its own, so only what differs compiles again, and a slot used for the
+first time has the crates the engine depends on from another. A tree that was built once in any of them, as the commit that
+many start from, is not built again: two that want the same one make it once.
 The tests have the `solve` build, not `checked`'s debug checks (docs/engine/overview.md # commands). It needs Windows."""
 import argparse
 import contextlib
@@ -39,6 +42,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import count
@@ -47,8 +51,10 @@ from solves import ROOT, TREE, Both
 
 SCRATCH = count.SCRATCH.parent.parent / "phrololab_measure"
 OWN = SCRATCH / solves.SCRATCH.name
-BUILD = count.Side("tree", SCRATCH / "tree", SCRATCH / "target")
-PROGRAMS, PROGRAMS_KEPT = SCRATCH / "programs", 8
+PROGRAMS, PROGRAMS_KEPT = SCRATCH / "programs", 16
+# a byte for each slot, one for the old programs' removal, then one for each program that may be made
+LOCKS, REMOVAL, MAKING = SCRATCH / "locks", 1000, 1001
+slots = int(os.environ.get("PHROLOLAB_SLOTS", 3))
 REPORT, NOW, RUNNING = OWN / "report.txt", OWN / "now.json", OWN / "running"
 STOPS = (OWN / "stop", SCRATCH / "stop")
 WAIT = 170
@@ -67,14 +73,14 @@ def tied() -> None:
 
 
 @contextlib.contextmanager
-def held(path: Path, seconds: float, meanwhile: str = ""):
-    """Whether it got the lock, which the system lets go of when its holder ends."""
+def held(path: Path, seconds: float, meanwhile: str = "", at: int = 0):
+    """Whether it got the lock on that byte, which the system lets go of when its holder ends."""
     path.parent.mkdir(parents=True, exist_ok=True)
     until, got = time.time() + seconds, False
     with open(path, "a+b") as file:
         while not got:
             try:
-                file.seek(0)
+                file.seek(at)
                 msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
                 got = True
             except OSError:
@@ -88,7 +94,7 @@ def held(path: Path, seconds: float, meanwhile: str = ""):
             yield got
         finally:
             if got:
-                file.seek(0)
+                file.seek(at)
                 msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
 
 
@@ -116,49 +122,99 @@ def hashed(tree: Path, features: list[str]) -> str:
     return of.hexdigest()[:16]
 
 
-def placed(tree: Path) -> None:
+def slot(at: int) -> count.Side:
+    return count.Side("tree", SCRATCH / f"slot_{at}" / "tree", SCRATCH / f"slot_{at}" / "target")
+
+
+def far(build: count.Side, sums: dict) -> tuple:
+    """How much of the tree with these sums a slot would compile again: one never built in is the last to take."""
+    path = build.tree.parent / "last.json"
+    try:
+        last = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return True, 0, True
+    return False, len(last["sums"].items() ^ sums.items()), last["copy"] != OWN.name
+
+
+def seeded(build: count.Side) -> None:
+    """The crates the engine depends on, from a slot that has them. The engine's own are worth nothing at another path."""
+    warm = next((path.parent for path in SCRATCH.glob(f"slot_*/target/solve/{solves.EXE}")), None)
+    if build.target.is_dir() or not warm:
+        return
+    others = {path.name.rsplit("-", 1)[1] for path in (warm / ".fingerprint").iterdir() if not path.name.startswith("phrololab-")}
+    with count.whole(build.target) as made:
+        # what says that a crate is done goes before the crate, as that slot may be building
+        for folder in (".fingerprint", "build", "deps"):
+            (made / "solve" / folder).mkdir(parents=True)
+            for path in (warm / folder).iterdir():
+                if path.name.rsplit("-", 1)[-1].split(".")[0] in others:
+                    (shutil.copytree if path.is_dir() else shutil.copy2)(path, made / "solve" / folder / path.name)
+
+
+@contextlib.contextmanager
+def building(tree: Path, features: list[str]):
+    """A slot that no other build has, with this tree in it. Where one has the very same already, that is the one to wait for."""
     files = {path.relative_to(tree).as_posix(): path.read_bytes() for folder in ("engine", "data") for path in (tree / folder).rglob("*") if path.is_file()}
-    count.put(BUILD.tree, files)
+    sums, waits = {name: zlib.crc32(text) for name, text in files.items()} | {"with": " ".join(features)}, False
+    while True:
+        nearest = sorted((*far(slot(at), sums), at) for at in range(slots))
+        for *_, at in nearest[:1] if nearest[0][:2] == (False, 0) else nearest:
+            with held(LOCKS, 0, at=at) as got:
+                if got:
+                    build = slot(at)
+                    with contextlib.suppress(OSError):
+                        seeded(build)
+                    count.put(build.tree, files)
+                    (build.tree.parent / "last.json").write_text(json.dumps({"copy": OWN.name, "sums": sums}))
+                    yield build
+                    return
+        if not waits:
+            now("waiting for a build folder")
+            waits = True
+        time.sleep(0.5)
 
 
-def cargo(*args: str) -> bytes:
-    done = subprocess.run(["cargo", *args, "--offline", "--locked", "--profile", "solve", "--manifest-path", str(BUILD.tree / "engine" / "Cargo.toml"),
-                           "--target-dir", str(BUILD.target)], env=count.BUILT_WITH, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def cargo(build: count.Side, *args: str) -> bytes:
+    done = subprocess.run(["cargo", *args, "--offline", "--locked", "--profile", "solve", "--manifest-path", str(build.tree / "engine" / "Cargo.toml"),
+                           "--target-dir", str(build.target)], env=count.BUILT_WITH, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode:
         said = done.stderr.decode("utf-8", "replace").splitlines()
         sys.exit("\n".join(line for line in said if "Compiling" not in line)[-6000:])
     return done.stdout
 
 
-def building():
-    return held(SCRATCH / "building", float("inf"), "waiting for another copy's build")
+def removed() -> None:
+    with held(LOCKS, 0, at=REMOVAL) as got:
+        for old in sorted(os.scandir(PROGRAMS), key=lambda entry: entry.stat().st_mtime)[:-PROGRAMS_KEPT] if got else ():
+            # moved first, which fails for one that runs: never half a program where another looks for it
+            with contextlib.suppress(OSError):
+                shutil.rmtree(Path(old.path).rename(f"{old.path}~"), ignore_errors=True)
 
 
 def program(which: str, features: list[str]) -> count.Side:
     """The programs of a side, laid out as where they were built: `count` reads its lines and what was generated there."""
     of = hashed(TREE[which], features)
-    kept = count.Side(BUILD.slot, PROGRAMS / of, PROGRAMS / of / "target")
+    kept = count.Side("tree", PROGRAMS / of, PROGRAMS / of / "target")
     made_in = Path("target", "solve")
     if not kept.tree.is_dir():
-        with building():
+        with held(LOCKS, float("inf"), "waiting for the same program from another copy", MAKING + int(of[:7], 16)):
             if not kept.tree.is_dir():
-                now(f"building {which}")
-                start = time.time()
-                placed(TREE[which])
-                cargo("build", "--bin", "phrololab", *features)
-                counter = count.built(BUILD, *features)
-                generated = max((BUILD.target / "solve" / "build").glob("phrololab-*/out"), key=os.path.getmtime)
-                with count.whole(kept.tree) as made:
-                    (made / made_in / "examples").mkdir(parents=True)
-                    shutil.copyfile(BUILD.target / "solve" / solves.EXE, made / made_in / solves.EXE)
-                    for file in (counter, counter.with_suffix(".pdb")):
-                        shutil.copyfile(file, made / made_in / "examples" / file.name)
-                    shutil.copytree(generated, made / made_in / "build" / generated.parent.name / "out")
-                    for folder in ("engine", "data"):
-                        shutil.copytree(TREE[which] / folder, made / folder)
-                print(f"{which}: built in {time.time() - start:.0f} s", flush=True)
-                for old in sorted(PROGRAMS.iterdir(), key=os.path.getmtime)[:-PROGRAMS_KEPT]:
-                    shutil.rmtree(old, ignore_errors=True)
+                with building(TREE[which], features) as build:
+                    now(f"building {which}")
+                    start = time.time()
+                    cargo(build, "build", "--bin", "phrololab", *features)
+                    counter = count.built(build, *features)
+                    generated = max((build.target / "solve" / "build").glob("phrololab-*/out"), key=os.path.getmtime)
+                    with count.whole(kept.tree) as made:
+                        (made / made_in / "examples").mkdir(parents=True)
+                        shutil.copyfile(build.target / "solve" / solves.EXE, made / made_in / solves.EXE)
+                        for file in (counter, counter.with_suffix(".pdb")):
+                            shutil.copyfile(file, made / made_in / "examples" / file.name)
+                        shutil.copytree(generated, made / made_in / "build" / generated.parent.name / "out")
+                        for folder in ("engine", "data"):
+                            shutil.copytree(TREE[which] / folder, made / folder)
+                    print(f"{which}: built in {time.time() - start:.0f} s in {build.tree.parent.name}", flush=True)
+                    removed()
     os.utime(kept.tree)
     return kept
 
@@ -191,10 +247,9 @@ def patched(patch: Path) -> None:
 
 def tests(names: list[str], only: str, features: list[str]) -> bool:
     folder, exes = OWN / "tests", []
-    with building():
+    with building(TREE["work"], features) as build:
         now("building the tests")
-        placed(TREE["work"])
-        said = cargo("test", "--no-run", "--message-format=json", *(arg for name in names for arg in ("--test", name)), *features)
+        said = cargo(build, "test", "--no-run", "--message-format=json", *(arg for name in names for arg in ("--test", name)), *features)
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
         for line in map(json.loads, said.splitlines()):
@@ -332,16 +387,19 @@ def stop(every: bool) -> None:
 
 
 def clean(shared: bool) -> None:
-    with held(SCRATCH / "building" if shared else RUNNING, 0) as got:
-        if not got:
-            sys.exit("a build or a run is using it: python tools/measure.py stop")
-        gone = [BUILD.tree, BUILD.target, PROGRAMS] if shared else [OWN, solves.SCRATCH, count.SCRATCH]
+    builds = sorted(SCRATCH.glob("slot_*")) if shared else []
+    with contextlib.ExitStack() as locks:
+        for lock, at in [(LOCKS, int(build.name.removeprefix("slot_"))) for build in builds] if shared else [(RUNNING, 0)]:
+            if not locks.enter_context(held(lock, 0, at=at)):
+                sys.exit("a build or a run is using it: python tools/measure.py stop")
+        gone = [*builds, PROGRAMS] if shared else [OWN, solves.SCRATCH, count.SCRATCH]
     for folder in gone:
         shutil.rmtree(folder, ignore_errors=True)
         print(f"{'deleted' if not folder.exists() else 'not all deleted:'} {folder}")
 
 
 def main() -> None:
+    global slots
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("run", "test", "wait", "stop", "go", "clean"))
@@ -356,9 +414,13 @@ def main() -> None:
     parser.add_argument("--features")
     parser.add_argument("--no-default-features", action="store_true")
     parser.add_argument("--cores", default="")
+    parser.add_argument("--slots", type=int, default=slots)
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--shared", action="store_true")
     args = parser.parse_intermixed_args()
+    if not 0 < args.slots <= REMOVAL:
+        parser.error("--slots: 1 or more")
+    slots = args.slots
     args.with_features = ["--no-default-features"] * args.no_default_features + (["--features", args.features] if args.features else [])
     if args.command == "run":
         running(args)

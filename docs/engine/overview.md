@@ -115,12 +115,16 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks
 - what a change moves in every team's solves: `python tools/solves.py`, whose top says how. `python tools/measure.py run` does
   both sides of it in one call, with the tests and the count of instructions where asked
-- every copy of the repo is built in one folder by `measure.py`, as the path decides what is compiled again: rustc's
-  incremental files are worth nothing to the same tree in another folder, copied or linked. there only the crates it
-  depends on are saved, a fifth of the processor time, so neither a warm `target` made for a copy nor sccache, which
-  leaves incremental crates out, is worth having. a `target` shared through `CARGO_TARGET_DIR` takes one copy's
-  program for another's, as cargo tells them apart by the times of the sources. non-incremental builds write half as much and
-  take half as long again after a small change
+- `measure.py` builds every copy of the repo in a small pool of warm folders, its slots, as the path decides what is compiled
+  again: rustc's incremental files are worth nothing to the same tree in another folder, copied or linked. a build takes the
+  free slot whose last tree differs in the fewest files, so copies that measure at once each come back to their own
+  - a slot's first build compiles the whole engine whatever it is given. only the crates it depends on are copied from
+    another slot, which takes no time and little room and saves a fifth of that build. a copy of a whole slot is no faster
+    than a cold build
+  - not one folder for all: cargo locks it for the length of a build. not a `target` for each copy, nor sccache, which leaves
+    incremental crates out: both save those crates alone, and the first fills the disk. a slot grows to a few GB with its tests
+  - a `target` shared through `CARGO_TARGET_DIR` takes one copy's program for another's, as cargo tells them apart by the
+    times of the sources. non-incremental builds write half as much and take half as long again after a small change
 
 # tests
 all in `tests/`, as one inside `src/` is not run (`test = false` in `Cargo.toml`: it would compile the crate a second
