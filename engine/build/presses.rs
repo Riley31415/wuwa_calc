@@ -1554,22 +1554,28 @@ impl<'a> Maker<'a> {
         let mut spans = run.into_iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
         spans.any(|span| span[0].as_i64() <= at && at <= span[1].as_i64())
     }
-    // Whether she stands there on a frame the next press can come on, from the window's opening to the skill's end.
+    // Whether she stands there on a frame the next press can come on, from a window's opening to the end of its play.
     fn stands(&self, after: After, from: bool, air: bool) -> bool {
-        let Some((last, next)) = self.last(after, from) else { return from == air };
-        let end = last["endSkill"].as_i64().unwrap_or(next).max(next);
-        if from {
-            return if air {
-                self.ends_in_air(after, true)
-            } else {
-                last["lands"].as_i64().is_some_and(|at| at <= end)
-            };
-        }
-        let mut spans = self.run(after, from).into_iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
-        if air {
-            return spans.any(|span| span[0].as_i64() <= Some(end) && Some(next) <= span[1].as_i64());
-        }
-        !spans.any(|span| span[0].as_i64() <= Some(next) && Some(end) <= span[1].as_i64())
+        let Some((_, next)) = self.last(after, from) else { return from == air };
+        let run = self.run(after, from);
+        let windows = run.iter().enumerate().filter_map(|(nth, key)| {
+            let play = self.play(key);
+            let opens = play["chainFrame"].as_i64().or((nth + 1 == run.len()).then_some(next))?;
+            Some((play, opens, play["endSkill"].as_i64().unwrap_or(opens).max(opens)))
+        });
+        let stands = |(play, opens, ends): (&Value, i64, i64)| {
+            if from {
+                let lands = play["lands"].as_i64();
+                return if air { lands.is_none_or(|at| at > opens) } else { lands.is_some_and(|at| at <= ends) };
+            }
+            let spans =
+                || play["air"].as_array().into_iter().flatten().filter_map(|of| of[0].as_i64().zip(of[1].as_i64()));
+            match air {
+                true => spans().any(|(up, down)| up <= ends && opens <= down),
+                false => !spans().any(|(up, down)| up <= opens && ends <= down),
+            }
+        };
+        windows.into_iter().any(stands)
     }
     fn opens(&self, after: After) -> Option<i64> {
         if DODGES.iter().any(|(dodge, _)| *dodge == after.0) {

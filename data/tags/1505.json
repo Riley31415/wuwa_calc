@@ -27,6 +27,7 @@
   "442404095": {"name": "角色.BaseRole.状态通用标识.电梯禁用能力中", "elsewhere": [640003011, 640003037]},
   "443489183": {"name": "战斗状态.技能限制.禁止蓄力攻击", "buffs": [80017011, 80045001], "acts": [{"skills": [100022], "common": true, "gives": 80017011}], "rows": {"80017011": {"triggerChance": 1}, "80045001": {"triggerChance": 1}}},
   "480284552": {"name": "角色.R2T1ShouanrenMd10011.动作标识.重击.蝴蝶状态", "buffs": [1505900010], "acts": [{"ability": "GA_ButterFly_skill", "skills": [1505201], "on": ["end", null], "takes": 1505900010, "when": [["tag", 480284552]]}, {"ability": "GA_ButterFly_skill", "skills": [1505201], "on": ["event", 1431365395], "takes": 1505900010, "when": [["not", "unread", "Is"]]}, {"ability": "GA_ButterFly_skill", "skills": [1505201], "on": ["tag", 123096699], "takes": 1505900010, "when": [["not", "unread", "Is"]]}]},
+  "485336017": {"name": "行为状态.位置状态.载具", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"]},
   "581080458": {"name": "战斗状态.输入限制.禁止闪避", "buffs": [1505009007], "code": ["LevelGamePlayUtils", "PanelQteController", "TsAnimNotifyStateHideBattleUi"], "acts": [{"ability": "GA_summonShouAnRen", "skills": [100023], "common": true, "gives": 1505009007}, {"ability": "GA_summonShouAnRen", "skills": [100023], "common": true, "takes": 1505009007, "after": 0.2}]},
   "628610997": {"name": "角色.R2T1ShouanrenMd10011.动作标识.技能.普通技能", "skills": [1505301, 1505302]},
   "758896913": {"name": "角色.R2T1ShouanrenMd10011.动作标识.在领域中", "buffs": [640010052, 1505402110], "nobody": [640010052]},

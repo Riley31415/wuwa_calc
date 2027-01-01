@@ -30,6 +30,7 @@
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
   "455193536": {"name": "角色.R2T1ChunMd10011.技能标识.椿空中抓取", "acts": [{"ability": "GA_Chun_RoleQuest_QTE_Attack", "skills": [1603002], "on": ["tag", 455193536], "takes": ["tag", 455193536], "when": [["begins", 1603660]]}]},
+  "485336017": {"name": "行为状态.位置状态.载具", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"]},
   "640992978": {"name": "角色.R2T1ChunMd10011.状态标识.二形态闪避禁止", "buffs": [1603110002]},
   "718450589": {"name": "角色.R2T1ChunMd10011.技能标识.E技能", "skills": [1603010]},
   "747812584": {"name": "角色.R2T1ChunMd10011.状态标识.空中普攻1已释放", "plays": {"1603005 AM_Attack05_End": [[0, 271], [47, 318]], "1603005 AM_Attack05_Loop": [[0, 40], [43, 83]], "1603005 AM_Attack05_Start": [[0, 43]], "1603011 AM_Skill02": [[0, 64]], "1603011 AM_Skill02_Loop": [[64, 104]], "1603012 AM_Attack05_Ex_Long": [[0, 67]], "1603014 AM_Skill03": [[0, 85]], "1603015 AM_Skill03": [[0, 85]], "1603100 AM_AirAttack_Loop": [[30, 70]]}},

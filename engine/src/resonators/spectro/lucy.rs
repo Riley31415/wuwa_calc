@@ -27,7 +27,6 @@ const FULL_BAR: f64 = 10000.0;
 const LUCY_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 // In Algorithm Compaction the first bar's gains go to the second.
 const TO_ROOT_ACCESS: &[(Kind, Kind)] = &[(Forte1, Forte2), (Forte2, Kind::None)];
-const IN_COMPACTION: Action = Action { renames: TO_ROOT_ACCESS, holds: &[&ALGORITHM_COMPACTION], ..LUCY_ACTION };
 const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
 
 static ALGORITHM_COMPACTION: Effect = Effect {
@@ -67,16 +66,9 @@ static THREAD_SHREDDING3: Action = Action { renames: TO_ROOT_ACCESS, ..presses::
 static THREAD_SHREDDING4: Action = Action { renames: TO_ROOT_ACCESS, ..presses::THREAD_SHREDDING4 };
 static ALGORITHM_COMPACTION_PLUNGE: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_PLUNGE };
 static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
-    plays: &[
-        play(M1511, "1511326 AM_Sp_AirAttack_StandStart midair"),
-        play(M1511, "1511326 AM_Sp_AirAttack_Loop midair"),
-        play(M1511, "1511326 AM_Sp_AirAttack_End midair"),
-    ],
-    input_priority: 11,
-    after: &[&SINGLE_THREADING],
-    cast_position: Midair,
+    renames: TO_ROOT_ACCESS,
     form_of: Some(&ALGORITHM_COMPACTION_PLUNGE),
-    ..IN_COMPACTION
+    ..presses::ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING
 };
 static ALGORITHM_COMPACTION_DC: Action = Action { renames: TO_ROOT_ACCESS, ..presses::ALGORITHM_COMPACTION_DC };
 static SINGLE_THREADING: Action =

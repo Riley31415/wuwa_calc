@@ -213,8 +213,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
 - Calcharo's Extermination Order 2 can come from data: `casts` of his 1301620 has its own phantom (1301912)
-- given by what no reader follows, so `nobody` or without an act in `tags/`: Jinhsi's 1304710001 (`GA_ExitSkill_Jinxi_Passive` gives it to its event's target), Rebecca's 1308405002 (an ability
-  of her turret, under `Character/Monster/Summon`), Aemeath's 1210998001 (a behavior of a montage)
+- Aemeath's presses out of a form switch (`BA1_FORM_SWITCH` and the like) are in the data: the switch plays nothing and casts them, as `castBy` says with `through` and a button. the
+  generator passes over a skill without a play. going on to what it casts finds four of her seven, which then lack the switch's cooldown, and Xuanling's 1610203 is
+  such a switch too: her Basics would get a Skill press that lacks what 1610203 itself gives
+- Phrolova's commands in her Liberation are `castBy` an event, and nothing says yet which button sends it: `BP_Input_Fuluoluo` sends 指挥事件.普攻 to her, and
+  `GA_Fuluoluo_Burst` waits for it and sends it on to Hecate. 指挥事件.技能 comes by a tag instead
+- Verina's Intro begins 1503402 by itself (`hands`), and her kit has the two as one press. as two, teams move a little either way and
+  `a_time_stop_stands_as_long_as_the_play_that_put_it_up` of `tests/rated.rs` fails: not looked into
 - Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet

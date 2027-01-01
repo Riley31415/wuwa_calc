@@ -25,6 +25,7 @@
   "61216151": {"name": "角色.R2T1ZhezhiMd10011.状态.核心被动触发", "buffs": [1105040012], "nobody": [921105000510]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},
+  "485336017": {"name": "行为状态.位置状态.载具", "code": ["BaseUnifiedStateComponent", "CharacterUnifiedStateComponent"]},
   "661753427": {"name": "角色.R2T1ZhezhiMd10011.技能.小技能1", "plays": {"1105101 AM_Skill01": [[0, 91]]}},
   "678531046": {"name": "角色.R2T1ZhezhiMd10011.技能.小技能2", "skills": [1105103], "plays": {"1105101 AM_Skill02": [[0, 183]]}},
   "917667812": {"name": "关卡.子弹跑.生效中", "elsewhere": [640003018, 690000108]},

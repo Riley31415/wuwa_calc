@@ -102,7 +102,7 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `gives.called` | `[on, id, when]`: what the ability gives as a class of the game calls a function of it, `on` as `["called", "<class>.<method>"]` |
 | `gives.on` | `[on, id, when]`: what the ability gives once the events of `on` have come, which no frame says, where the row is in no other of the play's `gives`. `["unread", "too many ways"]` stands for too many sets of conditions to write, as of Sigrika's beans |
 | `programs` | what her hacking device can be made to do once the play has opened it (Lucy): each `program` with the `ram` of the device, its `cost` and `uses`, what it gives `self` and the `target`, `at` and `when` the device opens. Which are run is the player's choice |
-| `sent` | `[frame, event]`: the events that the montage's notifies send. A branch or an ability that waits for one goes on from there |
+| `sent` | `[frame, event]`: the events that the montage's notifies send, and those its bullets send her as they appear, hit or end. A branch or an ability that waits for one goes on from there |
 | `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/`, with a last entry `when` where only a state lets it out: a bullet that needs several tags to be born needs all of them (**C#** `BulletModel.InitBullet`, `BornRequireTagIds`) |
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
 | `ends` | what else the play ends of the buffs somebody may have as it comes, below |
@@ -167,7 +167,7 @@ its attacker's time (`TimeScaleWithAttacker`) and the hitlag of that play holds 
 | --- | --- |
 | `["start"]`, `["end"]`, `["cut"]` | as it begins; at its `endSkill`, played out; as another press cuts it |
 | `["end", n]` | the same end, for one that goes on as the montage starts to blend out, on frame `n` |
-| `["frame", n]` | the frame a notify of the play sends its ability the event |
+| `["frame", n]` | the frame a notify or a bullet of the play sends its ability the event |
 | `["plays"]` | on any frame of it, as soon as `when` holds |
 | `["button", "Basic release"]` | that button's function sends the event. What the function asks is in `when` |
 | `["ability ends"]` | however it ends, played out or cut |
