@@ -182,15 +182,7 @@ static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     plays: &[presses::FINAL_ACT_BREAKDOWN_FORM.plays[0].first_hits(4)],
     bullets: &[
         laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2)),
-        Bullet {
-            at_hit: &[Change {
-                when: NOT_CUT,
-                takes: &[own(&ENTROPY_BREAKDOWN)],
-                gives: &[own(&ENTROPY_STAGECRAFT)],
-                ..CHANGE
-            }],
-            ..notify(150)
-        },
+        Bullet { at_hit: &[Change { when: NOT_CUT, gives: &[own(&ENTROPY_STAGECRAFT)], ..CHANGE }], ..notify(150) },
     ],
     empties: &[Forte1, Forte2],
     effect: Effect {

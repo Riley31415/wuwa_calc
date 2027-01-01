@@ -119,7 +119,8 @@ edited by hand. Two ways in:
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
 - a press takes the states its plays end the same way and in the same field (`build/takes.rs`, from the play's `ends` and what it removes itself): all of a
   state, or as many as the row that takes it says, before what is given at that moment, off the team where the kit has the team hold it. a row that ends it is asked
-  its own `needs` too
+  its own `needs` too. what a node's row ends is its piece's to say, but for a row the kit has as a state of its own. two that differ in one ask turned
+  round are one
 - a take stays the kit's, and the file says why, where another effect or hook of the kit takes the state or the press itself does; where the forms of a
   press or the rows of the effect differ in when it goes (`not in all its forms`, `its rows go at different times`); where only one row goes (`<row> stays`)
   or sleeps (`<row> sleeps`) and the kit's state has no `sleeps`; where the play gives it too and the kit does that by hand;

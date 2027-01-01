@@ -195,8 +195,10 @@ impl Maker<'_> {
                 if asks.iter().any(|ask| ask == NEVER_SO) {
                     continue;
                 }
+                // What a node's row does is its piece's to say, but for one the kit has as a state of its own.
+                let is_its_piece = |by: &i64| self.is_a_nodes(*by) && self.standing(&[format!("buff({by})")]).is_none();
                 if let Some(by) =
-                    end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(|by| self.is_a_nodes(*by))
+                    end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(is_its_piece)
                 {
                     return Err(why(format!("by {by}, its node's")));
                 }
@@ -238,6 +240,12 @@ impl Maker<'_> {
                 });
             }
         }
+        // One that goes by this row or by that one goes either way.
+        while let Some((one, other, ask)) = out.iter().find_map(|one| either_way(one, &out)) {
+            out.remove(&other);
+            out.remove(&one);
+            out.insert(Take { asks: one.asks.iter().filter(|of| **of != ask).cloned().collect(), ..one });
+        }
         // Behind one that takes all of it there is nothing left to take.
         let is_whole = |take: &Take| take.n.is_none() && take.asks.is_empty();
         let is_given = pairs(plays).any(|(key, play)| {
@@ -265,6 +273,16 @@ impl Maker<'_> {
         let mut hits = plays.iter().flat_map(|key| self.of.plays[key]["hits"].as_array().into_iter().flatten());
         hits.position(|hit| hit["hitFrame"] == *frame).map(|nth| nth as i64 + 1)
     }
+}
+// Another that asks the same as one but for an ask turned round, and that ask.
+fn either_way(one: &Take, all: &BTreeSet<Take>) -> Option<(Take, Take, String)> {
+    one.asks.iter().find_map(|ask| {
+        let turned = format!("Trigger::Not(&{ask})");
+        let mut asks: Vec<String> = one.asks.iter().map(|of| if of == ask { &turned } else { of }).cloned().collect();
+        asks.sort();
+        let other = Take { asks, ..one.clone() };
+        all.contains(&other).then(|| (one.clone(), other, ask.clone()))
+    })
 }
 fn written(at: &At, act: &Act) -> (At, String) {
     let from = if let At::Later(frame, _) = at { format!(", at: {frame}, ") } else { ", ".into() };

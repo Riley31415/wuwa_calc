@@ -143,7 +143,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   - Hsin's Pillar Charges: `ends` has the one each strike takes, by 1311400022. That by passive 1311400025 asks that she is out of her normal form
   - Lupa's Nowhere to Run: the kit's one Glory counts what are several rows, and her inherent gives it again
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
-  - Denia's Breakdown Form of Entropy Shift: with S3 1211400004 clears it in place of 1211400001. `ends` has both, each with the S3 tag or without it
   - the `when` has no word: Luuk's by how often a skill was cast
   - Xuanling's One with the Wind goes as the press is cast, and the Havoc Bane given 3 frames in asks for it
   - Jinhsi's Incarnation, Carlotta's Twilight Tango and Waybreaker's Annihilation are two rows that go apart
