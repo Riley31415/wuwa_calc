@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 
 // Something a kit declares at its top level.
 pub struct Item {
@@ -34,10 +34,11 @@ pub struct Kit {
     code: String,
     // Every string of the file.
     written: Vec<String>,
-    // What it gives otherwise than on a press of its own: in a `gives`, or by `apply` and `hold` in a hook.
-    given: HashSet<String>,
+    // What it gives otherwise than on a press of its own or as the fight starts, in a `gives` or by `apply` and `hold` in a
+    // hook: each with the items that do, and no name for a function.
+    given: HashMap<String, BTreeSet<String>>,
     // What it takes so: in a `takes`, or by `remove` and `revoke` in a hook.
-    taken: HashSet<String>,
+    taken: HashMap<String, BTreeSet<String>>,
     // What its changes and hooks play, by every word there.
     played_by_hand: HashSet<String>,
     pub joins: HashMap<String, Join>,
@@ -172,14 +173,21 @@ impl Kit {
     fn item(&self, name: &str) -> Option<&Item> {
         self.items.iter().find(|item| item.name == name)
     }
-    fn done_beside_presses(&self, deed: &Deed, trees: &[TokenTree]) -> HashSet<String> {
-        let mut out =
-            self.done_by(deed, self.items.iter().filter(|item| item.is_static && item.kind != "Action").collect());
+    fn done_beside_presses(&self, deed: &Deed, trees: &[TokenTree]) -> HashMap<String, BTreeSet<String>> {
+        let mut out = HashMap::<String, BTreeSet<String>>::new();
+        let mut add = |by: &str, all: HashSet<String>| {
+            all.into_iter().for_each(|of| _ = out.entry(of).or_default().insert(by.to_string()));
+        };
+        for item in self.items.iter().filter(|item| item.is_static && item.kind != "Action") {
+            add(&item.name, self.done_by(deed, vec![item]));
+        }
         // Its functions: what stands outside its items.
         let word = |at: usize| trees.get(at).map(ToString::to_string).unwrap_or_default();
         for at in (0..trees.len()).filter(|at| word(*at) == "fn") {
             let body = trees[at..].iter().position(|tree| group(Some(tree), Delimiter::Brace).is_some());
-            body.into_iter().for_each(|end| done(deed, &trees[at..=at + end], &mut out));
+            let mut all = HashSet::new();
+            body.into_iter().for_each(|end| done(deed, &trees[at..=at + end], &mut all));
+            add("", all);
         }
         out
     }
@@ -187,10 +195,11 @@ impl Kit {
     fn done_by<'a>(&'a self, deed: &Deed, mut asked: Vec<&'a Item>) -> HashSet<String> {
         let (mut out, mut next) = (HashSet::new(), 0);
         while let Some(item) = asked.get(next).copied() {
-            done(deed, &item.value, &mut out);
+            let value = past_start(&item.value);
+            done(deed, &value, &mut out);
             let (mut named, mut queued) = (HashSet::new(), HashSet::new());
-            words(&item.value, &mut named);
-            queues(&item.value, &mut queued);
+            words(&value, &mut named);
+            queues(&value, &mut queued);
             let is_led_to = |of: &&Item| if of.is_static { &queued } else { &named }.contains(&of.name);
             let new: Vec<&Item> = self
                 .items
@@ -210,11 +219,11 @@ impl Kit {
     pub fn is_taken_on(&self, press: &str, effect: &str) -> bool {
         self.item(press).is_some_and(|item| self.done_by(&TAKES, vec![item]).contains(effect))
     }
-    pub fn gives(&self, effect: &str) -> bool {
-        self.given.contains(effect)
+    pub fn givers(&self, effect: &str) -> impl Iterator<Item = &String> {
+        self.given.get(effect).into_iter().flatten()
     }
     pub fn takes(&self, effect: &str) -> bool {
-        self.taken.contains(effect)
+        self.taken.contains_key(effect)
     }
     // Whether the kit has the team hold it, whoever holds its row.
     pub fn is_on_team(&self, effect: &str) -> bool {
@@ -396,6 +405,24 @@ fn played_in(of: &[TokenTree], to: &mut HashSet<String>) {
             _ => (),
         }
     }
+}
+// An item less what it does as the fight starts, where no press is made yet.
+fn past_start(of: &[TokenTree]) -> Vec<TokenTree> {
+    let mut out: Vec<TokenTree> = Vec::new();
+    for field in of.split_inclusive(|tree| is(tree, ',')) {
+        let is_start = ["at_start", "on_start"].iter().any(|start| field[0].to_string() == *start);
+        if is_start && field.get(1).is_some_and(|tree| is(tree, ':')) {
+            continue;
+        }
+        out.extend(field.iter().map(|tree| match tree {
+            TokenTree::Group(group) => {
+                let inner = past_start(&group.stream().into_iter().collect::<Vec<_>>());
+                TokenTree::Group(Group::new(group.delimiter(), inner.into_iter().collect()))
+            }
+            tree => tree.clone(),
+        }));
+    }
+    out
 }
 // The field of a change that does it, and the calls in a hook.
 struct Deed(&'static str, &'static [&'static str]);

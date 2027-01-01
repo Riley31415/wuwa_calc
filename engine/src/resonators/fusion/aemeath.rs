@@ -16,12 +16,13 @@ presses!(
     form(BP_Input_AimisiGD_2): MECH_FORM,
     tag(225676701): MECH_FORM,
     tag(-1267021124): never,
-    tag(-544204870): never,
+    tag(-544204870): STARDUST_RESONANCE,
     tag(247622984): never,
     tag(1510217976): INSTANT_RESPONSE,
     tag(1140274167): MODE_RUPTURE,
     tag(-526292850): MODE_BURST,
     tag(-111262644): KEEPS_TRAILS,
+    tag(553309287): S2,
     tag(443489183): never,
     tag(64083188): never,
     above(1000): never,
@@ -270,7 +271,7 @@ static DUET_BURST: Action = Action {
     kind: STATUS,
     subtype: FUSION_BURST,
     scaling: Scaling::Dot,
-    bullets: &[BULLET],
+    bullets: &[Bullet { at_hit: &[Change { takes: &[enemy(&RELEASED_FUSION_TRAIL)], ..CHANGE }], ..BULLET }],
     ..ACTION
 };
 static STARBURST: Action = Action {
@@ -549,9 +550,15 @@ const BURST_BY_TRAIL: f64 = B1210.status_now(1210072022, 2) - B1210.status_now(1
 const BURST_BY_TRAIL_IN_S2: f64 = B1210.status_now(1210072024, 2) - B1210.status_now(1210072024, 1);
 static FUSION_TRAIL: Effect = Effect {
     name: "Aemeath: Fusion Trail",
-    rows: rows(&[buff(1210072002), buff(1210072022), buff(1210072023), buff(1210072024), buff(1210072025)]),
+    rows: rows(&[buff(1210072002)]),
     max_stacks: 30,
     duration: B1210.lasts(1210072002),
+    ..BUFF
+};
+static RELEASED_FUSION_TRAIL: Effect = Effect {
+    name: "Aemeath: Fusion Trail (released)",
+    rows: rows(&[buff(1210072022), buff(1210072023), buff(1210072024), buff(1210072025)]),
+    max_stacks: 60,
     pays: &[
         Pay { when: Trigger::Action(&[&DUET_BURST]), stats: &[(MulMv, BURST_BY_TRAIL, ANY)], per_stack: true, ..PAY },
         Pay {
@@ -561,11 +568,6 @@ static FUSION_TRAIL: Effect = Effect {
             by: Some(&S2),
         },
     ],
-    on_after_hit: Some(|f| {
-        if f.runs(&DUET_BURST) && !f.is_held(&KEEPS_TRAILS) {
-            f.revoke_on(f.enemy(), &FUSION_TRAIL);
-        }
-    }),
     ..BUFF
 };
 
@@ -609,25 +611,9 @@ static S2: Effect = Effect {
 };
 static S3: Effect = pieces::S3;
 static S5: Effect = pieces::S5;
-const S6_TRAIL: Change = Change {
-    when: Trigger::Action(&[&OVERTURE]),
-    at: 160,
-    then: Trigger::Held(&MODE_RUPTURE),
-    gives: &[enemy(&RUPTUROUS_TRAIL).n(10)],
-    ..CHANGE
-};
-const S6_TRAIL_IN_BURST: Change =
-    Change { then: Trigger::Held(&MODE_BURST), gives: &[enemy(&FUSION_TRAIL).n(10)], ..S6_TRAIL };
-const ENCORES: Trigger = Trigger::Action(&[&ENCORE]);
 static S6: Effect = Effect {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",
     rows: rows(&[buff(1210066002), buff(1210066004), buff(1210066005), buff(1210066008)]),
-    at_every_cast: &[
-        S6_TRAIL,
-        S6_TRAIL_IN_BURST,
-        Change { when: ENCORES, at: 134, ..S6_TRAIL },
-        Change { when: ENCORES, at: 134, ..S6_TRAIL_IN_BURST },
-    ],
     every_cast: Some(|f| f.raise_max(if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 30)),
     stats: &[B1210.line(1210066008)],
     pays: &[Pay { when: Trigger::Action(&[&DUET_RUPTURE, &STARBURST]), stats: B1210.stats(1210066002), ..PAY }],

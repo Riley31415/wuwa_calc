@@ -90,7 +90,12 @@ fn restore_heartforge(f: &mut Fight, costs_hp: bool) {
     }
 }
 
-static DC: Action = Action { plays: &[play(M1513, "1513012 AM_LinitAttack")], lacks: &[&WAVE_FORM], ..LUCIELLE_ACTION };
+static DC: Action = Action {
+    plays: &[play(M1513, "1513012 AM_LinitAttack")],
+    lacks: &[&WAVE_FORM],
+    effect: Effect { at_cast: &[Change { gives: &[own(&FORGE_HOLD)], ..CHANGE }], ..BUFF },
+    ..LUCIELLE_ACTION
+};
 static BA3: Action = Action { effect: Effect { at_cast: HEAL, ..BUFF }, ..presses::BA3 };
 
 static FLASH: Action =
@@ -247,11 +252,6 @@ static FORGE_CLOCK: Effect = Effect {
         }),
         ..B1513.ticks(1513111005)
     }),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&BA1, &BA2, &BA3, &DC, &ROD_TECHNIQUE_SKILL, &HIGH_NOON]),
-        gives: &[own(&FORGE_HOLD)],
-        ..CHANGE
-    }],
     on_cast: Some(forge),
     on_hit: Some(forge),
     ..BUFF

@@ -3202,13 +3202,23 @@ fn short(mut of: Vec<Entry>) -> Vec<Entry> {
                 let of_its_skill = |at: usize| below.iter().copied().filter(|of| skill(*of) == skill(at)).collect();
                 let alone = below.iter().map(|&at| vec![at]);
                 let lifted: Vec<Vec<usize>> = alone.chain(below.iter().map(|&at| of_its_skill(at))).collect();
-                for those in lifted {
+                // The same given on something else in its place, as "not" of two things at once is.
+                let twin = (nth + 1..of.len()).find_map(|at| {
+                    let mut own = of[at].asks.difference(&less[nth].asks);
+                    let is_twin = of[at].gives == of[nth].gives && less[nth].asks.is_subset(&of[at].asks);
+                    own.next().cloned().filter(|_| is_twin && own.next().is_none()).map(|own| (at, own))
+                });
+                let alone = lifted.iter().map(|those| (those, None));
+                let with_twin = lifted.iter().filter_map(|those| Some((those, Some(twin.as_ref()?))));
+                for (those, twin) in alone.chain(with_twin) {
                     let mut above: Vec<Entry> = those.iter().map(|&at| of[at].clone()).collect();
                     above.iter_mut().for_each(|of| {
                         of.asks.insert(turned(&asked));
+                        of.asks.extend(twin.map(|(_, own)| turned(own)));
                     });
                     let rest = |from: usize, to: usize| {
-                        let left = (from..to).filter(|at| !those.contains(at));
+                        let is_twin = |at: usize| twin.is_some_and(|(twin, _)| *twin == at);
+                        let left = (from..to).filter(|at| !those.contains(at) && !is_twin(*at));
                         left.map(|at| less[at].clone()).collect::<Vec<Entry>>()
                     };
                     let lifted = [rest(0, nth), above, rest(nth, less.len())].concat();

@@ -58,7 +58,7 @@ impl Fight {
             return Verdict::Met;
         }
         let a = p.action;
-        let free = view.opening || a.after.is_empty() && p.after_casts.is_empty();
+        let free = view.opening || !p.chained;
         let chained = free || Self::follows(view.after, p);
         if !chained || a.cast_position != Position::Any && a.cast_position != view.position {
             return Verdict::Missed;
@@ -102,7 +102,9 @@ impl Fight {
         let above = self.members[who].moves.on(p.input).iter().take_while(|r| r.input_priority > p.input_priority);
         let mut over = above.filter(|r| !std::ptr::eq(r.action.root(), p.action.root()));
         match over.find(|r| self.conditions(r, who, view) == Verdict::Met) {
-            Some(by) if by.chain_bound => Verdict::Missed,
+            Some(by) if by.chained || ![Position::Any, p.action.cast_position].contains(&by.action.cast_position) => {
+                Verdict::Missed
+            }
             Some(_) => Verdict::Unmet,
             None => Verdict::Met,
         }

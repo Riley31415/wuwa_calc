@@ -13,7 +13,7 @@ presses!(
     tag(696718150): never,
     tag(-1325929750): never,
     tag(2134494786): never,
-    tag(1726713505): Need::Least(Forte1, 10000.0),
+    tag(1726713505): [Need::Least(Forte1, 10000.0), !THRESHOLD_SPENT],
     tag(868948779): THRESHOLD_SPENT,
     above(400): never,
     skill(71012605): never,
@@ -127,8 +127,7 @@ static THRESHOLD_SPENT: Effect = Effect {
     duration: B7101.lasts(7101360007),
     ..BUFF
 };
-static THRESHOLD_EXECUTION: Action =
-    Action { name: named("Threshold Execution"), lacks: &[&THRESHOLD_SPENT], ..presses::THRESHOLD_EXECUTION };
+static THRESHOLD_EXECUTION: Action = Action { name: named("Threshold Execution"), ..presses::THRESHOLD_EXECUTION };
 
 static RESONANCE_OVERRUN: Effect = Effect { name: "Waybreaker: Resonance Overrun", ..B7101.buff(710130001) };
 static RESONANCE_BARRAGE: Action = Action {

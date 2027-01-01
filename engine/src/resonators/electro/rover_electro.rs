@@ -68,14 +68,12 @@ static RAGE_DRAIN: Effect = Effect {
 };
 static OVERSHOCK_ATK: Effect = Effect { name: "Electro Rover: Overshock ATK", ..B1310.buff(1309800005) };
 
-const OVERSHOCK_HIT: Bullet =
-    Bullet { at: At::Hit(9), at_hit: &[Change { gives: &[enemy(&FLARE).n(10)], ..CHANGE }], ..BULLET };
 const SPENDS_FORTE: Bullet = Bullet { at: At::Effect(Forte1), ..BULLET };
-static OVERSHOCK: Action = Action { bullets: &[OVERSHOCK_HIT, SPENDS_FORTE], ..presses::OVERSHOCK };
+static OVERSHOCK: Action = Action { bullets: &[SPENDS_FORTE], ..presses::OVERSHOCK };
 static OVERSHOCK_HOLD: Action = Action {
     name: noted("Hold"),
     needs: &[Need::Least(Concerto, 6000.0), Need::Least(Forte1, 12000.0)],
-    bullets: &[OVERSHOCK_HIT, SPENDS_FORTE, Bullet { at: At::Effect(Forte2), ..BULLET }],
+    bullets: &[SPENDS_FORTE, Bullet { at: At::Effect(Forte2), ..BULLET }],
     ..presses::OVERSHOCK_1310112
 };
 

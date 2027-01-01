@@ -108,7 +108,6 @@ static REALM_PROTECTOR: Action = Action {
     lacks: &[&ILLUMINING_FORM, &PROTECTOR_SPENT],
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     casts: &[(Forte1, -10000.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&PROTECTOR_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM
 };
 
@@ -205,7 +204,6 @@ static PILLARS_ALIGNED_SKILL: Action = Action {
     lacks: &[&MECHANISM_DOMINION],
     casts: &[(Concerto, 2000.0)],
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_5, ..BULLET }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&MECHANISM_DOMINION)], ..CHANGE }], ..BUFF },
     ..presses::PILLARS_ALIGNED_SKILL
 };
 static PILLARS_ALIGNED1: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED1 };
@@ -233,7 +231,6 @@ static STILLING_ALL_HORIZONS: Action = Action {
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
     casts: &[(Concerto, 2000.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&STILLING_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 

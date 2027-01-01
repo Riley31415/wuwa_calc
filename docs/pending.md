@@ -67,16 +67,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a `play(..)` a kit's static writes makes the whole skill the kit's, a slice of it or the end of a let-go too, so its forms are neither
   made nor missed by `tests/rows.rs`. behind a `const` the play is hidden, and then `pieces!` no longer finds the press by its hits either
   (Lucilla's S3 names Letting It Go for that; k6 c, k7 h)
-- a branch on "not X", with X joined as two things at once, loses the whole condition and its priority: Waybreaker's Basic gives Threshold Execution
-  only past "not full" (1726713505), which buff 7101240103 doesn't give while the cooldown 7101360007 is held, so the join is
-  `[Need::Least(Forte1, 10000.0), !THRESHOLD_SPENT]`. until "not" of that is worded (the bar short or the state held) the kit has the bar
-  alone and the `lacks` by hand
-- a state a join refuses is not written as `lacks` where a press above holds it: right for what comes out, but a break ahead of a written wait
-  then reads the press as a broken chain (# Engine), so Anna's Eclipse says it by hand
-- a row given only with a sequence is that sequence's piece to give, also where it is the press's own cooldown: Qiuyuan's 1411932014 (S3),
-  whose piece is not whole, so the kit gives `STRAW_CAPE_SPENT`
-- a trigger that asks a damage row that only runs others finds no press: Electro Rover's 1309800007 asks 1309111031, the hits have
-  13091110310. `data/actions/` has the first as `damage 1309111031`. it would make Overshock's 10 Electro Flare
 - a press given only on a button's release is not made: Chisa's Hanging Finality 1508003, Zani's Breakthrough (k6 d)
 - a form with `inherits` loses the note the kit names it by (Chisa's held Blitzes; k6 e)
 - Iuno's Fullness Beyond Wax and Wane 1410205 is asked by its Concerto
@@ -222,15 +212,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- the `when` of a launch now joins all the tags its bullet needs, and `casts` of Calcharo's 1301620 has its own phantom (1301912): the generator can read a launch with a condition, and
-  his Extermination Order 2 can come from data. neither is done
+- Calcharo's Extermination Order 2 can come from data: `casts` of his 1301620 has its own phantom (1301912)
 - given by what no reader follows, so `nobody` or without an act in `tags/`: Jinhsi's 1304710001 (`GA_ExitSkill_Jinxi_Passive` gives it to its event's target), Rebecca's 1308405002 (an ability
   of her turret, under `Character/Monster/Summon`), Aemeath's 1210998001 (a behavior of a montage)
-- Aemeath's Duets release the Rupturous Trail from data. still by hand: the trails S6 adds first (1210066006, 1210066007), as her kit gives trails
-  otherwise too and the generator then leaves every give of them to it, and the Fusion side (1210072012, 1210072013 and their like), as her kit has the trail
-  and what it turns into as one state
-- Lily's Reverie Blend gives Fairytale Mode by hand as the data does (1512100000, with its hit): her kit also starts the fight in it, and the generator leaves every
-  give of such a state to the kit
+- Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand
@@ -279,9 +264,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - whether the input gives another press that would come out (`Fight::misfires`) is asked as a quiet stretch begins and taken for all of it, though
   the press before lets that one out from some frame on (`Press::opens_to`). asked for each frame a buffered or a held press might come out
   on another one. what that moves was not measured
-- `verdict_of` answers `Missed` wherever the press above is `chain_bound`, which a stand alone (`cast_position`) makes it: a press below it that
-  only waits for a state to end is then no press a Tune Break may come ahead of (`break_ready`), and the break waits for that state and 10
-  frames more. seen with Anna's Eclipse under Evernight, without her `lacks`: 6 teams, to -0.53%
 
 ## Housekeeping
 - the tests agents run again and again: have them streamlined

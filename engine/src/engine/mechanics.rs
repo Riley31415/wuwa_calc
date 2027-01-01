@@ -595,6 +595,11 @@ pub static UNISON: Effect = Effect {
 pub static UNISON_INTRO: Effect = UNTIL_INTRO;
 pub static UNISON_RESPONSE: Effect = UNTIL_INTRO;
 const UNTIL_INTRO: Effect = Effect {
+    on_hit: Some(|f| {
+        if f.casting(Cast::Intro) && f.last_hit() && f.hit().is_some_and(|hit| hit.mv == 0.0) {
+            f.revoke(f.effect);
+        }
+    }),
     on_after_hit: Some(|f| {
         if f.casting(Cast::Intro) && f.last_hit() {
             f.revoke(f.effect);

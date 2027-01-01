@@ -30,11 +30,7 @@ static NIGHTMARE_BLEND: Action = Action {
     shared_cooldown: Some(&BLEND_CD),
     ..presses::REVERIE_BLEND_WITH_FAIRYTALE_MODE
 };
-static REVERIE_BLEND: Action = Action {
-    shared_cooldown: Some(&BLEND_CD),
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&FAIRYTALE_MODE)], ..CHANGE }], ..BULLET }],
-    ..presses::REVERIE_BLEND
-};
+static REVERIE_BLEND: Action = Action { shared_cooldown: Some(&BLEND_CD), ..presses::REVERIE_BLEND };
 
 const HEALING: Bullet =
     Bullet { at: At::Effect(Heal), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET };

@@ -169,13 +169,8 @@ static MOMENTARY_UNION: Action = Action {
     ..presses::MOMENTARY_UNION
 };
 
-static OVERFLOWING_FROST: Action = Action {
-    effect: Effect {
-        at_cast: &[HEALS_SELF[0], Change { when: Trigger::Held(&S3), gives: &[own(&S3_VERITAS)], ..CHANGE }],
-        ..BUFF
-    },
-    ..presses::OVERFLOWING_FROST
-};
+static OVERFLOWING_FROST: Action =
+    Action { effect: Effect { at_cast: HEALS_SELF, ..BUFF }, ..presses::OVERFLOWING_FROST };
 static REJUVINATING_FLOW: Action = Action {
     effect: Effect {
         at_cast: &[Change {

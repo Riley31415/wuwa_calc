@@ -89,11 +89,7 @@ static HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE: Action = Action {
     ..presses::HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE
 };
 
-static BILLOWS_BENEATH_HEAVEN: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&HEAVENS_CLARITY)], ..CHANGE }], ..BUFF },
-    end_position: Grounded,
-    ..presses::BILLOWS_BENEATH_HEAVEN
-};
+static BILLOWS_BENEATH_HEAVEN: Action = Action { end_position: Grounded, ..presses::BILLOWS_BENEATH_HEAVEN };
 static TONALITY_SHIFT: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&RESONANT_CHIME), own(&SWORD_FLIGHT)], ..CHANGE }], ..BUFF },
     ..presses::TONALITY_SHIFT

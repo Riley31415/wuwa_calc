@@ -417,6 +417,33 @@ fn checked(of: Tables, from: &str, fields: &Fields) -> Tables {
 const AMPLIFIES: [u64; 9] = [2, 3, 6, 7, 8, 9, 1002, 1311, 3203];
 // The subtypes no tag of the data's has a name for, by the engine's.
 const SUBTYPES: [(u64, &str); 1] = [(1007, "GlacioChafe")];
+// The damage rows that deal nothing themselves, each with those it runs, which are what a hit has.
+fn rows_run(plays: &Value) -> HashMap<i64, Vec<i64>> {
+    let of = |play: &Value| -> Vec<i64> {
+        play["hits"].as_array().into_iter().flatten().filter_map(|hit| hit["damage"].as_i64()).collect()
+    };
+    let dealt: HashSet<i64> = pairs(plays).flat_map(|(_, play)| of(play)).collect();
+    let rows = pairs(plays).filter_map(|(key, play)| Some((key.strip_prefix("damage ")?.parse().ok()?, of(play))));
+    rows.filter(|(row, _)| !dealt.contains(row)).collect()
+}
+// A table whose triggers ask for those in place of what runs them.
+fn asked_of_those_run(mut of: Value, run: &HashMap<i64, Vec<i64>>) -> Value {
+    match &mut of {
+        Value::Array(asked) if asked.first().is_some_and(|word| word == "damage") => {
+            let rows = asked[1..].iter().flat_map(|row| match row.as_i64().and_then(|row| run.get(&row)) {
+                Some(run) => run.iter().map(|row| Value::from(*row)).collect(),
+                None => vec![row.clone()],
+            });
+            [Value::from("damage")].into_iter().chain(rows).collect()
+        }
+        Value::Array(all) => all.iter_mut().map(|one| asked_of_those_run(one.take(), run)).collect(),
+        Value::Object(fields) => {
+            fields.iter_mut().for_each(|(_, field)| *field = asked_of_those_run(field.take(), run));
+            of
+        }
+        _ => of,
+    }
+}
 // An amplify by a key is a stat like any other. One that crits is the Crit of hits that have none: its chance is the rate,
 // 100 and its share the Crit DMG.
 fn amplified(mut rows: Value) -> Value {
@@ -820,8 +847,10 @@ fn pieces(
         let file = format!("{folder}/{id}.json");
         if Path::new("../data").join(&file).exists() { data(file) } else { Value::Null }
     };
-    let (nodes, buffs, passives) = (of("nodes"), amplified(of("buffs")), of("passives"));
     let (plays, bullets, tags, inputs) = (of("actions"), of("bullets"), of("tags"), of("inputs"));
+    let run = rows_run(&plays);
+    let (nodes, buffs, passives) =
+        (of("nodes"), asked_of_those_run(amplified(of("buffs")), &run), asked_of_those_run(of("passives"), &run));
     let of = pieces::Data {
         id,
         name,

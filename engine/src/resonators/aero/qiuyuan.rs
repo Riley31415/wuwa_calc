@@ -38,17 +38,10 @@ static STRAW_CAPE_SPENT: Effect = Effect {
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     name: named("Straw Cape in Drizzly Rain"),
     casts: &[(Forte1, 400.0)],
-    effect: Effect {
-        on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())),
-        at_cast: &[Change { gives: &[own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())), ..BUFF },
     ..presses::THROUGH_THE_GROVES_1411280
 };
-static SUNDERING_STRIKE_CAST: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
-    ..presses::SUNDERING_STRIKE
-};
+static SUNDERING_STRIKE_CAST: Action = Action { ..presses::SUNDERING_STRIKE };
 // A held Basic gives no second one while it plays.
 static HEAVY_PLAYS: Effect = Effect {
     rows: rows(&[tag(2014703263)]),

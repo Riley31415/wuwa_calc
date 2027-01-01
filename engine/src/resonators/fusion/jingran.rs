@@ -71,10 +71,7 @@ static SHADOW_STEP: Action = Action {
     ..ACTION
 };
 
-static AFTERLIFES_GUIDE: Action = Action {
-    effect: Effect { at_cast: &[Change { takes: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..presses::AFTERLIFES_GUIDE
-};
+static AFTERLIFES_GUIDE: Action = Action { ..presses::AFTERLIFES_GUIDE };
 
 static BURIAL_OF_THOUSAND_SOULS: Action = Action { end_position: Grounded, ..presses::BURIAL_OF_THOUSAND_SOULS };
 const CHIMEI_DEF: Action = Action {

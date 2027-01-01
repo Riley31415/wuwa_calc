@@ -193,6 +193,7 @@ impl Maker<'_> {
         let theirs = self.there.iter().filter(|of| of.name == press).flat_map(|of| &of.plays);
         let keys: BTreeSet<&String> = theirs.collect();
         let mut out = BTreeSet::new();
+        let mut by_pieces = BTreeMap::new();
         for key in keys {
             let (play, gives) = (&plays[key], &plays[key]["gives"]);
             let all = |of: &Value| of.as_array().cloned().unwrap_or_default();
@@ -257,13 +258,10 @@ impl Maker<'_> {
                     let is_said = |piece: &Piece| {
                         piece.code.contains(&row) && lists(&piece.code, "takes").any(|list| list.contains(&given))
                     };
-                    (self.is_a_nodes(*by) || self.out.iter().any(is_said)) && self.standing(&[row.clone()]).is_none()
+                    let is_said = self.out.iter().any(is_said);
+                    (self.is_a_nodes(*by) || is_said) && self.standing(&[row.clone()]).is_none()
                 };
-                if let Some(by) =
-                    end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(is_its_piece)
-                {
-                    return Err(why(format!("by {by}, its node's")));
-                }
+                let by_piece = end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).find(is_its_piece);
                 // What ends with a tag of the play is there as long as anything else has that tag.
                 let ends_with = end["by"].as_array().and_then(|by| by.last()).filter(|by| by[0] == "tag");
                 if ends_with.is_some() && at == At::End {
@@ -299,14 +297,24 @@ impl Maker<'_> {
                     let holder = if on_enemy { Holder::Enemy } else { Holder::Own }.word(by["team"] == true);
                     gives.extend(given.map(|given| format!("{holder}(&{given}){}", so_many(by, n))));
                 }
-                out.insert(Take { at, n, on_enemy, gives, asks: asks.into_iter().filter(is_open).collect() });
+                let take = Take { at, n, on_enemy, gives, asks: asks.into_iter().filter(is_open).collect() };
+                if let Some(by) = by_piece {
+                    by_pieces.insert(take.clone(), why(format!("by {by}, its node's")));
+                }
+                out.insert(take);
             }
         }
         // One that goes by this row or by that one goes either way.
         while let Some((one, other, ask)) = out.iter().find_map(|one| either_way(one, &out)) {
             out.remove(&other);
             out.remove(&one);
-            out.insert(Take { asks: one.asks.iter().filter(|of| **of != ask).cloned().collect(), ..one });
+            let of_both = by_pieces.get(&one).filter(|_| by_pieces.contains_key(&other)).cloned();
+            let take = Take { asks: one.asks.iter().filter(|of| **of != ask).cloned().collect(), ..one };
+            by_pieces.extend(of_both.map(|why| (take.clone(), why)));
+            out.insert(take);
+        }
+        if let Some(why) = out.iter().find_map(|take| by_pieces.get(take)) {
+            return Err(why.clone());
         }
         // Behind one that takes all of it there is nothing left to take, but of the enemy's statuses: others lay those meanwhile.
         let is_whole = |take: &Take| take.n.is_none() && take.asks.is_empty();
@@ -315,7 +323,7 @@ impl Maker<'_> {
                 && (pairs(&play["gives"]).any(|(field, of)| !field.ends_with("emoves") && gives_it(of, row))
                     || mentions(&play["hits"], &[row]))
         });
-        if is_given && !out.is_empty() && self.kit.gives(effect) {
+        if is_given && !out.is_empty() && self.is_by_hand(effect) {
             return Err(format!("{row} is given by the same play, which the kit does by hand"));
         }
         if let Some(first) =

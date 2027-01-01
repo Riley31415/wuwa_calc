@@ -126,16 +126,8 @@ static TO_WHERE_LIGHT_SHINES_TELEPORT: Action =
 
 const FRAZZLES: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }];
-static ABSOLUTION_LITANY: Action = Action {
-    bullets: FRAZZLES,
-    effect: Effect { at_cast: &[Change { gives: &[own(&ABSOLUTION)], ..CHANGE }], ..BUFF },
-    ..presses::ABSOLUTION_LITANY
-};
-static UTTER_CONFESSION: Action = Action {
-    bullets: FRAZZLES,
-    effect: Effect { at_cast: &[Change { gives: &[own(&CONFESSION)], ..CHANGE }], ..BUFF },
-    ..presses::UTTER_CONFESSION
-};
+static ABSOLUTION_LITANY: Action = Action { bullets: FRAZZLES, ..presses::ABSOLUTION_LITANY };
+static UTTER_CONFESSION: Action = Action { bullets: FRAZZLES, ..presses::UTTER_CONFESSION };
 
 const AGAINST_FRAZZLE: Effect = Effect { stats: &[B1506.line(1506200116)], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
 static STARFLASH: Action = Action { name: noted("Absolution"), effect: AGAINST_FRAZZLE, ..presses::STARFLASH };

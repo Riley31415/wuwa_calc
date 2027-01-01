@@ -176,8 +176,9 @@ whether it opens a visit.
   alone (`InputFunctionCommon.CreateSkillCommand`), hands it over, and only then is the skill refused
   (`BaseSkillComponent.CheckSkillCanBegin`). no lower branch is tried
 - as a visit opens (`View::opening`) neither the chain nor the presses above count
-- `Verdict::Missed` is where only the chain or the stand is wrong, so another press before it could have met it: the
-  Tune Break goes by that (`docs/engine/transitions.md` # the Tune Break)
+- `Verdict::Missed` is where only the chain or the stand is wrong, so another press before it could have met it. a press
+  above is in the way like that where its chain lets it in, or a stand this one does not ask; else a state holds this one
+  back, and it is `Unmet`. the Tune Break goes by that (`docs/engine/transitions.md` # the Tune Break)
 - the frame it comes out of the press playing is not part of it: priority, blocks and `in_window` decide that
   (`docs/engine/transitions.md` # priority)
 - a cooldown is not part of it: `Fight::pick` takes the first valid press with a charge ready, else the first valid one,

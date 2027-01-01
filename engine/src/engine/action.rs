@@ -473,7 +473,7 @@ pub struct Press {
     pub hold: i32,
     pub after_casts: &'static [Cast],
     pub conditions: bool,
-    pub chain_bound: bool,
+    pub chained: bool,
     pub in_window: bool,
     // Where its kit says it ends, whenever it is cut. Else `Moving::stance` says it by the frame.
     pub end_position: Position,
@@ -580,7 +580,7 @@ impl Press {
         } else {
             a.after_casts
         };
-        let chain_bound = !a.after.is_empty() || !after_casts.is_empty() || a.cast_position != Position::Any;
+        let chained = !a.after.is_empty() || !after_casts.is_empty();
         let swap_out = cast == Cast::Outro || input == Input::SwapOut;
         let recharge = a.cooldown.or(first.and_then(|p| p.cooldown)).filter(|of| of.is_some()).map(|time| Recharge {
             key: a.root() as *const Action as usize,
@@ -648,7 +648,8 @@ impl Press {
             cooldown: shared.or(recharge),
             input,
             input_priority: if after_dodge && a.input_priority == 0 { 10 } else { a.input_priority },
-            conditions: chain_bound
+            conditions: chained
+                || a.cast_position != Position::Any
                 || !needs.is_empty()
                 || !a.holds.is_empty()
                 || !a.lacks.is_empty()
@@ -656,7 +657,7 @@ impl Press {
             needs,
             hold: if a.hold == OWN_HOLD { Self::own_hold(input, &all) } else { a.hold },
             after_casts,
-            chain_bound,
+            chained,
             in_window: a.in_window,
             end_position: a.end_position,
             air: Self::air(&plays),

@@ -95,7 +95,6 @@ static ECLIPSE_SPENT: Effect = Effect {
     duration: B1213.lasts(1213104001),
     ..BUFF
 };
-static ECLIPSE: Action = Action { lacks: &[&ECLIPSE_SPENT], ..presses::ECLIPSE };
 static MOONLIT_KISS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     ..presses::MOONLIT_KISS
@@ -292,7 +291,6 @@ static INHERENT_1: Effect = Effect {
     name: "Inherent: Abloom",
     rows: rows(&[buff(1213001003), passive(1213603000)]),
     at_cast: &[
-        Change { when: Trigger::All(&[CASTS_LIBERATION, IN_PHANTOM]), gives: BLOOM, ..CHANGE },
         Change {
             when: Trigger::All(&[CASTS_LIBERATION, Trigger::Not(&IN_PHANTOM)]),
             gives: &[own(&ABLOOM_WINDOW)],

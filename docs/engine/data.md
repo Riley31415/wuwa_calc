@@ -135,7 +135,8 @@ edited by hand. Two ways in:
   (`gifts_through`). a gain under a condition
   (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
-  effect: `by hand`), where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
+  effect: `by hand`) and not by rows of its own, which the play's give stands beside,
+  where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)
 - those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
@@ -146,8 +147,10 @@ edited by hand. Two ways in:
   state, or as many as the row that takes it says, before what is given at that moment, off the team where the kit has the team hold it. a row that ends it is asked
   its own `needs` too, and a tag that the taken row gives itself asks nothing. one that gives as many as it takes (`asMany`) is the same change's `.each()`, of the
   enemy's statuses too, and that there is some of it to take asks nothing. one that leaves what it counts (`keeps`) is a gift with `Change.keeps`. behind a take of all of it there is no other, but of the enemy's statuses, which others lay meanwhile: every hit takes those.
-  the gifts are made from the file `pieces!` names, so a second Rover body that has the presses needs its own id there. what a node's row ends, or one in a piece that takes the state, is that piece's to say, but for a row the kit has as a state of its own. two that differ in one ask turned
-  round are one
+  the gifts are made from the file `pieces!` names, so a second Rover body that has the presses needs its own id there.
+  what a node's row ends, or one in a piece that takes the state, is that piece's to say,
+  but for a row the kit has as a state of its own, or one that is
+  the same take as another but for an ask turned round: those two are one
 - a take stays the kit's, and the file says why, where another effect or hook of the kit takes the state or the press itself does; where the forms of a
   press or the rows of the effect differ in when it goes (`not in all its forms`, `its rows go at different times`); where only one row goes (`<row> stays`)
   or all of them only sleep (`<row> sleeps`) and the kit's state has no `sleeps`; where the play gives it too and the kit does that by hand;
@@ -221,7 +224,8 @@ stand beside the presses' own fields, and the shadow check holds the two against
 - a piece is the rows its node names, the rates of its sequence (`"S3"`), and the rows that work, or that a play gives, only with one of its
   own (`works` or `needs`, `node`). such a row is said where the resonator is born with it, where a skill gives it as it starts, or where every skill
   it pays on holds it from its first frame to its last, which is as good as always. one given at a later frame has no word
-- a row's stats are its pay, `when` a `Trigger` and `on` the side it is asked on: `cast` is `at_cast`, `hit` `after_hit`, `end` `at_end`. a
+- a row's stats are its pay, `when` a `Trigger` and `on` the side it is asked on: `cast` is `at_cast`, `hit` `after_hit`, `end` `at_end`.
+  a hit that puts up a status does it `at_hit`: what goes by a status inflicted asks as the hit lands, and sees none put up after it. a
   `cooldown` is a buff of its own that the change gives and asks not to be held. what it gives is the kit's effect of that row, else one
   made here, `S6_<row>`. rows given together that differ in what they pay alone are one buff (`buffs!`), and two that the kit has as one
   effect are given once
@@ -231,7 +235,8 @@ stand beside the presses' own fields, and the shadow check holds the two against
 - a row that is only given with one of its own (`needs`), and that an effect of the kit names, is the kit's to give: said by both it would be
   given twice. a piece names in `rows` what it is made of and wears, never a buff it gives, or the presses would take that as always held
 - a state asked for that has no word counts as one she is not in: what wants it does nothing, what wants it gone is as if it did not ask
-- `when` by damage rows is `Trigger::Deals`. by bullet it is that of the rows they deal in the presses where only they do. a press where another bullet
+- `when` by damage rows is `Trigger::Deals`, and by one that only runs others (`damage` in `actions/`), those it runs.
+  by bullet it is that of the rows they deal in the presses where only they do. a press where another bullet
   deals the same row beside them has no word: the engine's hit knows its row and not its bullet
 - what a passive does asks that the buff which teaches it works, where the node does not settle it. a teammate's cast or hit (`by`) is `at_every_cast` or `at_every_hit`, a `tick` is `Fire::Change`
 - what the last fight's end sets off (`fight ends`) is `at_start`, less what has run out or ends in combat. rows that tick only out of combat

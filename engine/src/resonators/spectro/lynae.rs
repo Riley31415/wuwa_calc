@@ -89,16 +89,10 @@ static IMPACT_SPENT: Effect = Effect {
     ..BUFF
 };
 static VISUAL_IMPACT: Action = Action {
-    effect: Effect {
-        at_cast: &[Change { gives: &[team(&SPECTRAL_ANALYSIS_TBB), own(&IMPACT_SPENT)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&IMPACT_SPENT)], ..CHANGE }], ..BUFF },
     ..presses::VISUAL_IMPACT
 };
-static PRISMATIC_OVERBLAST_CAST: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[team(&PRISMATIC_OVERBLAST)], ..CHANGE }], ..BUFF },
-    ..presses::PRISMATIC_OVERBLAST
-};
+static PRISMATIC_OVERBLAST_CAST: Action = Action { ..presses::PRISMATIC_OVERBLAST };
 static SPECTRAL_ANALYSIS: Action = Action {
     name: named("Spectral Analysis"),
     input: Input::None,

@@ -8,7 +8,6 @@ use crate::engine::prelude::*;
 use crate::gear::Weapons;
 use crate::resonators::aero::qingxiao::QINGXIAO_RESONATOR;
 use crate::resonators::fusion::aemeath::AEMEATH_RESONATOR;
-use crate::resonators::shared::{NOT_CUT, notify};
 use crate::resonators::spectro::luuk::LUUK_RESONATOR;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
@@ -180,16 +179,9 @@ static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     renames: TO_BARS,
     ways: &[&FINAL_ACT_BREAKDOWN_FORM_WITHOUT_STAGECRAFT_FORM],
     plays: &[presses::FINAL_ACT_BREAKDOWN_FORM.plays[0].first_hits(4)],
-    bullets: &[
-        laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2)),
-        Bullet { at_hit: &[Change { when: NOT_CUT, gives: &[own(&ENTROPY_STAGECRAFT)], ..CHANGE }], ..notify(150) },
-    ],
+    bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
     empties: &[Forte1, Forte2],
-    effect: Effect {
-        on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])),
-        at_cast: &[Change { at: 142, gives: &[own(&STAGECRAFT_FORM)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])), ..BUFF },
     ..presses::FINAL_ACT_BREAKDOWN_FORM
 };
 static EROSION_FIELD: Action = Action {
