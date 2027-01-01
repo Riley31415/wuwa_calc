@@ -87,8 +87,7 @@ impl<'a> Effects<'a> {
         match *of {
             Trigger::Bullet(action, n) => {
                 let p = action.press();
-                let nth = if n < 0 { p.shots.len() as i32 + n } else { n };
-                json!({ "hit": [item(p, self.r).unwrap_or(&p.name), nth] })
+                json!({ "hit": [item(p, self.r).unwrap_or(&p.name), p.nth_hit(n)] })
             }
             Trigger::Deals(rows) => {
                 let nth =

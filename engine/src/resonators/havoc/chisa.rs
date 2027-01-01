@@ -264,6 +264,7 @@ static RESONANT_THREAD_OF_CLOSURE: Effect = Effect {
     name: "Chisa: Outro",
     rows: rows(&[buff(2002203612), buff(2002203613), buff(2002203614)]),
     duration: B1508.lasts(2002203612),
+    asks_given: true,
     every_hit: Some(|f| {
         for member in 0..f.team() {
             if NEGATIVE_STATUSES.iter().any(|status| f.applied_by(status, member) > 0) {

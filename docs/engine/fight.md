@@ -131,7 +131,8 @@ A `Press` is what a fight plays. `Press::new` makes it of the game's rows (`play
 - of several plays, its length, window and blocks are the last one's, its cast, input, cooldown and priority the first
   one's. a later part's `anim_priority` stands over the earlier ones' from its first frame on (`Press::levels`)
 - a `Bullet` writes on one of the rows' hits (`At::Hit`), or adds one of its own (`At::Frame`), one behind each other
-  (`At::BehindEach`), or an effect in the rows that deals nothing (`At::Effect`). a hit's tags are the bullet's, else
+  (`At::BehindEach`), or a bar that a frame of the rows moves (`At::Effect`), which is no hit: nothing that hears
+  hits is asked, `f.hit()` is none, no count of the hits has it, and only the `at_hit` and `on_hit` written on that bullet run. a hit's tags are the bullet's, else
   the action's, else the row's
 - worked out where neither has it: an Outro costs a full Concerto and needs what it costs, a press that costs stamina
   needs 2, a dodge counter follows a perfect dodge at `input_priority` 10, an Intro ends on the ground
@@ -214,9 +215,12 @@ held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one
 | hit | `at_hit` | `on_hit` | the press's own and the bullet's, then what those three hold |
 | hit, everybody's effects | `at_every_hit` | `every_hit` | after those |
 | hit, once it has put up all it does | `grants` that ask what was inflicted | | after those |
+| a cast, or a `Change` on a frame (`at`), once it has put up all it does | the same, and of `at_hit` and `at_every_hit` what asks it | `on_hit` and `every_hit` of an effect with `asks_given` | last of the cast, or as it is given |
 | past the damage | `after_hit` | `on_after_hit` | on a hit that has a motion value |
 | end | `at_end`, then `lost_at_end` | `on_end` | where the press stops |
 
+- whoever gives a status is seen however it is given, as the game's `BuffInstigatorTrigger` sees it. there is no hit then (`f.hit()` is none, and no press where
+  it comes on a frame), so an `asks_given` hook keeps what it does on any hit behind `f.hit()`. what a tick or a hook of the clock gives is not asked about
 - `grants` that ask nothing inflicted run right after `at_cast`: kits no longer write them, weapons and echoes still do
 - cast: stance switches, spends on cast, Outro handoffs (# handoffs), `respond_to_unison`. a cast has no type: never ask
   `is_type()` or `Trigger::Type` there. a press with no bullets is a cast alone: none of the hit's hooks run for it, so
@@ -290,7 +294,7 @@ fight (`Fight::offtune`). everything given to a bar is a list of `(Kind, amount)
 alike.
 - a bar fills past its cap, but a spend starts from the cap, and a gain on a bar below 0 starts from 0: a shortfall is
   never paid off (`bank`). a cap of 0 is none
-- a part banks all at once (`bank_part`): `empties` first, then what the cast, the bullet and the hooks gave
+- a part banks all at once (`bank_part`): what it empties (`empties` of the cast, an `all` on a later frame of the data) is taken down to 0 first, then what the cast, the bullet and the hooks gave
 - a bullet's Energy is multiplied by 1 + `HitEnergyMult` and by ER. every teammate gets half of it, by their own ER
 - the off-tune a hit builds is multiplied by `OfftuneBuildup` and by 1 + `OfftuneMult`
 - what a cast gives by itself, whatever the kit, is `pay_cast`: `docs/resonators.md` # concerto
@@ -425,6 +429,7 @@ and its row says which:
   - a mark attacks once for each answer, whoever hits the target, on field or off. Yinlin's (`GlobalDamageTrigger`
     1302101064) answers any damage, Verina's (`AddBulletTrigger`, buff 1503031001) all but a status's: what a buff deals
     fires no `ForAfterDamageAsVictim` (`BaseDamageComponent.ExecPostDamageExtraEffect`)
+- `replaces` takes others off the enemy as it is laid: each Tune Shifting the other three, from data and from a hook alike
 - `barred_by` keeps a debuff off the enemy while another stands: nothing lands and nothing counts as applied (Glacio
   Chafe on a target it froze)
 - off-field time: a press's motion stop holds only what animates off field (every inactive

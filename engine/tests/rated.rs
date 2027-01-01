@@ -874,6 +874,38 @@ fn a_bar_picks_each_hit_as_it_is_let_go() {
     assert!(own > 20 && other > 20, "{own} of the press, {other} others");
 }
 
+thread_local!(static BARS_EMPTIED: Cell<usize> = const { Cell::new(0) });
+fn emptied(p: &'static Press) -> impl Iterator<Item = (i32, Kind)> {
+    let bars = p.shots.iter().filter(|shot| shot.is_bar);
+    bars.flat_map(|shot| shot.empties.iter().map(|of| (shot.at, of.0)))
+}
+static EMPTIED: Weapons = LazyLock::new(|| {
+    const SEES: Effect = Effect {
+        on_cast: Some(|f| emptied(f.press).for_each(|(_, bar)| f.set_bar(bar, 1.0))),
+        on_hit: Some(|f| assert!(!f.hit().unwrap().is_bar, "{}: a bar hits", f.press.name)),
+        on_end: Some(|f| {
+            for (_, bar) in emptied(f.press).filter(|(at, _)| f.clock.real - f.cast_at > *at) {
+                let Some(nth) = [Forte1, Forte2, Forte3].iter().position(|&of| of == bar) else { continue };
+                let left = f.forte(nth + 1);
+                assert!(left >= 0.0, "{}: {left} left of {bar:?}", f.press.name);
+                BARS_EMPTIED.set(BARS_EMPTIED.get() + 1);
+            }
+        }),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [SEES; 5])
+});
+static EMPTIERS: [&Weapons; 1] = [&EMPTIED];
+#[test]
+fn a_frame_that_empties_a_bar_leaves_nothing_owed_and_is_no_hit() {
+    let mut dice = Dice(0xa0761d6478bd642f);
+    for _ in 0..200 {
+        let team: Vec<Build> = any_listed(&mut dice).iter().flat_map(|&one| armed(&[one], &EMPTIERS, 0, 0)).collect();
+        let _ = run_team(&team, false);
+    }
+    assert!(BARS_EMPTIED.get() > 20, "{} bars", BARS_EMPTIED.get());
+}
+
 thread_local!(static ON_COOLDOWN: Cell<[usize; 2]> = const { Cell::new([0; 2]) });
 static COOLED: Weapons = LazyLock::new(|| {
     const ASKS: Effect = Effect {

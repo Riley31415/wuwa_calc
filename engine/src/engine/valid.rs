@@ -72,11 +72,9 @@ impl Fight {
         if met { Verdict::Met } else { Verdict::Unmet }
     }
     pub(super) fn stacks_meet(&self, who: usize, asked: StackNeed) -> bool {
-        let awake = |on, of| self.held(on, of).filter(|h| h.works(who)).map_or(0, |h| h.stacks);
-        let on = [who, self.team(), self.enemy()];
         match asked {
-            StackNeed::Least(of, n) => on.into_iter().any(|on| awake(on, of) >= n),
-            StackNeed::Most(of, n) => on.into_iter().all(|on| awake(on, of) <= n),
+            StackNeed::Least(of, n) => self.any_works(who, of, |stacks| stacks >= n),
+            StackNeed::Most(of, n) => !self.any_works(who, of, |stacks| stacks > n),
         }
     }
     pub fn verdict(&self, p: P, who: usize, view: View) -> Verdict {

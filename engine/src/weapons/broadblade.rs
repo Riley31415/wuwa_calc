@@ -149,6 +149,7 @@ const KUMOKIRI_GEAR: [Effect; 5] = ranks!(R => {
         duration: B21010056.lasts(110036104),
         stats: &[(DmgBonus, [8.0, 10.0, 12.0, 14.0, 16.0][R], LIBERATION)],
         per_stack: true,
+        asks_given: true,
         every_hit: Some(|f| {
             if f.stacks >= 3 {
                 for who in 0..f.team() {
@@ -162,6 +163,7 @@ const KUMOKIRI_GEAR: [Effect; 5] = ranks!(R => {
     };
     Effect {
         grants: &[Change { when: Trigger::Cast(&[Cast::Intro]), gives: &[own(&THREAD_OF_FATE)], ..CHANGE }],
+        asks_given: true,
         every_hit: Some(|f| {
             if inflicted_by(f, f.who) {
                 f.apply(&THREAD_OF_FATE, 1);

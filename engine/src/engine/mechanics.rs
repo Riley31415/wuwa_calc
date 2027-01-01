@@ -90,6 +90,7 @@ pub static CHAFE: Effect = Effect {
     max_stacks: 10,
     duration: Duration::Frames(60 * 15),
     barred_by: Some(&FROZEN),
+    asks_given: true,
     every_hit: Some(|f| {
         let held = f.enemy_stacks(&CHAFE);
         let applier = f.source_of(&CHAFE).unwrap_or(f.who);
@@ -526,9 +527,9 @@ pub static STRAIN_SHIFTING: Effect = shifting("Tune Strain - Shifting", |f| shif
 pub static HACK_SHIFTING: Effect = shifting("Tune Hack - Shifting", |f| shift(f, &HACK_INTERFERED, 1));
 pub static CONCORD_SHIFTING: Effect =
     shifting("Tune Concord - Shifting", |f| shift(f, &CONCORD_INTERFERED, f.enemy_max(&CONCORD_INTERFERED)));
-const SHIFTINGS: [E; 4] = [&RUPTURE_SHIFTING, &STRAIN_SHIFTING, &HACK_SHIFTING, &CONCORD_SHIFTING];
+static SHIFTINGS: [E; 4] = [&RUPTURE_SHIFTING, &STRAIN_SHIFTING, &HACK_SHIFTING, &CONCORD_SHIFTING];
 const fn shifting(name: &'static str, on_hit: Hook) -> Effect {
-    Effect { name, duration: Duration::Frames(60 * 25), on_hit: Some(on_hit), ..BUFF }
+    Effect { name, duration: Duration::Frames(60 * 25), on_hit: Some(on_hit), replaces: &SHIFTINGS, ..BUFF }
 }
 // On the break's last hit alone: a Shifting its own hits lay waits for the next break.
 fn shift(f: &mut Fight, interfered: E, stacks: i32) {
@@ -542,12 +543,15 @@ fn shift(f: &mut Fight, interfered: E, stacks: i32) {
     // The break's time stop holds the game timer, so an older marker would outlast it.
     f.revoke_on(enemy, &CONCORD_MARKER);
 }
-// Lays one of the Shiftings in place of any other.
 pub fn lay_shifting(f: &mut Fight, shifting: E) {
-    let enemy = f.enemy();
-    SHIFTINGS.iter().filter(|g| !std::ptr::eq(**g, shifting)).for_each(|g| f.revoke_on(enemy, g));
-    f.apply_on(enemy, shifting, 1);
-    f.placed.shifted |= std::ptr::eq(shifting, &RUPTURE_SHIFTING) || std::ptr::eq(shifting, &STRAIN_SHIFTING);
+    f.apply_on(f.enemy(), shifting, 1);
+}
+impl Fight {
+    pub(super) fn replace_with(&mut self, effect: E) {
+        let others = effect.replaces.iter().filter(|other| !std::ptr::eq(**other, effect));
+        others.for_each(|other| self.revoke_on(self.enemy(), other));
+        self.placed.shifted |= std::ptr::eq(effect, &RUPTURE_SHIFTING) || std::ptr::eq(effect, &STRAIN_SHIFTING);
+    }
 }
 
 // Asked on every hit: whether a break just laid this Interfered.
@@ -606,7 +610,7 @@ const UNTIL_INTRO: Effect = Effect {
         }
     }),
     on_end: Some(|f| {
-        if f.casting(Cast::Intro) && f.press.shots.is_empty() {
+        if f.casting(Cast::Intro) && f.press.nth_hit(0).is_none() {
             f.revoke(f.effect);
         }
     }),

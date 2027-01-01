@@ -533,7 +533,7 @@ its frames, never edited by hand:
 - a gain after the cast (`effects`) that lands with a hit goes on that hit's bullet. one with no hit is a bullet of its
   own: `at: At::Effect(Forte2)` lands on the next of the play's Forte 2 effects, brings its amount and needs no
   `mv` or `kind`. a heal (`At::Effect(Heal)`) has no amount and takes the hook that applies it. one bullet for each the
-  play has: once a kind is named, those with no bullet are left out, and one that is neither named nor on a hit is too
+  play has, and what the kit writes on it is all that runs there (it is no hit): once a kind is named, those with no bullet are left out, and one that is neither named nor on a hit is too
 - `forte1` to `forte5` in the file are the game's own gauge numbers. a kit that counts them otherwise says so once, in
   the default its presses share: `renames: &[(Forte1, Forte2), (Forte2, Forte1)]` (the game's, then the kit's), with
   `Kind::None` for a gauge it doesn't model or keeps by itself because its gain depends on a state (Lucielle's Forge

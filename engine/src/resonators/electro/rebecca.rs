@@ -396,6 +396,7 @@ const FORTE_HEAVIES: Trigger = Trigger::Action(&[&RAT_TAT_TAT_HUNTRESS, &BANG_BA
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Tag, You're It!",
     rows: rows(&[buff(1308800001), buff(1308800004), passive(1308800010)]),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied(&HACK_SHIFTING) > 0 {
             f.apply_on(f.active, &TAG_YOURE_IT_TBB, 1);
@@ -430,6 +431,7 @@ static S1: Effect = Effect {
 static S2: Effect = Effect {
     name: "Rebecca S2: Oh, Hey Choom!",
     rows: rows(&[buff(1308902001), buff(1308902008)]),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied(&HACK_SHIFTING) > 0 {
             f.apply_on(f.active, &OH_HEY_CHOOM_HACK, 1);

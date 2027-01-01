@@ -1,10 +1,11 @@
-use super::action::{Press, split_stop};
+use super::action::{Press, Shot, split_stop};
 use super::effect::{BUFF, Convert, Duration, Effect, Held, NOTHING, phase};
 use super::facts::Facts;
 use super::fight::{Due, Fight, Member, Part, Wait};
 use super::frames::Kind;
 use super::gauges::{Bars, bank};
 use super::layers::{FIGHT, Payer};
+use super::rotation::WAIT;
 use super::rules;
 use super::stats::*;
 use std::ops::Range;
@@ -110,7 +111,11 @@ impl Fight {
         if self.press.phases & at != 0 {
             own.run(self, at);
         }
-        let Some(shot) = self.hit() else { return };
+        if let Some(shot) = self.hit() {
+            self.run_shot(shot, at);
+        }
+    }
+    fn run_shot(&mut self, shot: &'static Shot, at: u32) {
         let (hook, changes) = match at {
             phase::HIT => (shot.on_hit, shot.at_hit),
             phase::EVERY_HIT => (shot.every_hit, &[][..]),
@@ -147,6 +152,37 @@ impl Fight {
         self.run_everywhere(phase::EVERY_CAST);
         self.pay_cast();
         self.run_phase(phase::CAST);
+        if !self.hits_as_cast() {
+            self.see_given();
+        }
+    }
+    fn see_given(&mut self) {
+        if self.has_counts() {
+            self.run_everywhere(phase::GIVEN);
+            self.run_phase(phase::INFLICT);
+        }
+    }
+    // What gives something with no hit or cast of its own there: a moment as theirs, of no press.
+    pub(super) fn give_apart(&mut self, who: usize, give: impl FnOnce(&mut Fight)) {
+        self.next_moment();
+        give(self);
+        if !self.has_counts() {
+            return;
+        }
+        let was = (self.press, self.bullet, self.active, self.cast_at);
+        (self.press, self.bullet, self.cast_at) = (WAIT.press(), None, self.clock.real);
+        (self.who, self.active) = (who, who);
+        self.see_given();
+        (self.press, self.bullet, self.active, self.cast_at) = was;
+    }
+    // A frame that moves a bar runs what the kit has written on it alone.
+    fn bar_side(&mut self, shot: &'static Shot) {
+        self.in_hit = true;
+        (self.effect, self.stacks) = (self.press.effect, 1);
+        self.run_shot(shot, phase::HIT);
+        self.run_shot(shot, phase::EVERY_HIT);
+        self.see_given();
+        self.in_hit = false;
     }
     fn hit_side(&mut self) {
         self.in_hit = true;
@@ -290,6 +326,9 @@ impl Fight {
         if casts {
             press.empties.iter().for_each(|&bar| self.set_bar(bar, 0.0));
         }
+        for &(bar, most) in shot.iter().flat_map(|&n| &press.shots[n].empties) {
+            self.set_bar(bar, most);
+        }
         let m = &self.members[who];
         let concerto = m.bars[Kind::Concerto];
         let flat = own[Kind::Energy] + self.gained[Kind::Energy];
@@ -385,8 +424,8 @@ impl Fight {
         if casts && !self.triggered && !busy {
             self.wait_until = 0;
         }
-        self.bullet = shot;
-        self.word = shot.map_or(0, |n| press.shots[n].word);
+        self.bullet = shot.filter(|&n| !press.shots[n].is_bar);
+        self.word = self.hit().map_or(0, |hit| hit.word);
         self.waited = wait.map_or(0, |w| w.frames);
         self.begin(part);
         self.trace_open(part);
@@ -398,8 +437,8 @@ impl Fight {
         }
         self.layers.start_paying();
         let mut row = Row::new(self.word);
-        let mv = shot.map_or(0.0, |n| press.shots[n].mv);
-        if shot.is_some() {
+        let mv = self.hit().map_or(0.0, |hit| hit.mv);
+        if self.bullet.is_some() {
             if mv > 0.0 {
                 self.retype();
             }
@@ -407,9 +446,11 @@ impl Fight {
         }
         let beside = self.layers.land();
         self.trace_held();
-        if shot.is_some() {
+        if self.bullet.is_some() {
             // What its own hooks change comes too late for it.
             self.hit_side();
+        } else if let Some(n) = shot {
+            self.bar_side(&press.shots[n]);
         }
         self.gaining = false;
         let was = self.trace.is_some().then(|| (0..self.team()).map(|who| self.bars(who)).collect::<Vec<_>>());

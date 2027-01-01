@@ -194,6 +194,7 @@ static VESTIGE_COOLDOWN: Effect =
 static VESTIGE: Effect = Effect {
     rows: rows(&[buff(1212900820), buff(1212900821)]),
     on_cast: Some(leave_vestige),
+    asks_given: true,
     every_hit: Some(leave_vestige),
     ..BUFF
 };
@@ -260,6 +261,7 @@ static WHERE_REALITY_MEETS: Effect = Effect {
 static S4: Effect = Effect {
     name: "Jingran S4: Where Reality Meets Illusion, Where Living Meet Dead",
     rows: rows(&[buff(1212900402)]),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied(&SHIELD) > 0 {
             f.apply_on(f.team(), &WHERE_REALITY_MEETS, 1);

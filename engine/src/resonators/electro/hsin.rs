@@ -513,6 +513,7 @@ static INHERENT_1: Effect = Effect {
             f.apply_on(f.active, &THUNDEROUS_BOND, 1);
         }
     }),
+    asks_given: true,
     every_hit: Some(|f| {
         let slot = 1 << f.active;
         if f.is_held(&MODE_FLARE) && f.applied_by(&FLARE, f.active) > 0 && f.stacks_of(&TIDES_OF_SUCCESSION) & slot == 0
@@ -532,9 +533,10 @@ static INHERENT_2: Effect = Effect {
         buff(1311500229),
         buff(1311500234),
     ]),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.is_held(&MODE_UNISON) {
-            if f.holds(f.active, &UNISON_RESPONSE) {
+            if f.hit().is_some() && f.holds(f.active, &UNISON_RESPONSE) {
                 grant_boon(f, &BOON_GLEANING);
             }
             return;
@@ -547,6 +549,9 @@ static INHERENT_2: Effect = Effect {
             if inflicted > 0 && !f.holds(f.active, &HSIN_RESONATOR.effect) {
                 f.apply_on(f.team(), &THUNDERGLOW, inflicted);
             }
+            return;
+        }
+        if f.hit().is_none() {
             return;
         }
         if f.enemy_stacks(&FLARE) == 0 {
@@ -605,9 +610,11 @@ static S3: Effect = Effect {
 static S4: Effect = Effect {
     name: "Hsin S4: A River of Lanterns, a River of Wishes",
     rows: rows(&[buff(1311600410), buff(1311600420)]),
+    asks_given: true,
     every_hit: Some(|f| {
         let flared = [&FLARE, &RAGE].iter().any(|g| f.applied_by(g, f.active) > 0);
-        if flared || [&UNISON, &UNISON_RESPONSE].iter().any(|g| f.holds(f.active, g)) {
+        let in_unison = |f: &Fight| [&UNISON, &UNISON_RESPONSE].iter().any(|g| f.holds(f.active, g));
+        if flared || f.hit().is_some() && in_unison(f) {
             f.apply_on(f.team(), &RIVER_OF_LANTERNS, 1);
         }
     }),

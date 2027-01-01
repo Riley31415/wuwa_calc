@@ -67,7 +67,7 @@ pub struct Play {
     pub hits: &'static [Hit],
     // No amount: the cast empties the bar.
     pub on_cast: &'static [(Kind, Option<f64>)],
-    pub effects: &'static [(Kind, &'static [(i32, f64)])],
+    pub effects: &'static [(Kind, &'static [Moved])],
     pub stamina: &'static [(i32, f64)],
     pub stamina_rate: &'static [Rate],
     // How long the resonator's Basic, Skill and Liberation are down before their hold comes out.
@@ -79,6 +79,14 @@ pub struct Play {
     pub grounds_arriver: bool,
     pub flight: Flight,
     pub slice: Slice,
+}
+// What a frame of a play does to a bar.
+#[derive(Clone, Copy)]
+pub struct Moved {
+    pub at: i32,
+    pub amount: f64,
+    // It takes what there is, of no more than that.
+    pub empties: bool,
 }
 // What a kit makes of a montage: which of its frames it plays, how much later, and how many of its hits land.
 #[derive(Clone, Copy)]
@@ -162,7 +170,10 @@ impl Play {
             return p.windowed(from, to);
         }
         if by > 0 && !p.on_cast.is_empty() {
-            let gains = p.on_cast.iter().filter_map(|&(kind, n)| Some((kind, leak([(0, n?)].into_iter()))));
+            let gains = p
+                .on_cast
+                .iter()
+                .filter_map(|&(kind, n)| Some((kind, leak([Moved { at: 0, amount: n?, empties: false }].into_iter()))));
             p.effects = leak(gains.chain(p.effects.iter().copied()));
         }
         if by == 0 { p } else { p.moved(by) }
@@ -238,7 +249,9 @@ impl Play {
                 ..*h
             })),
             effects: leak(
-                self.effects.iter().map(|&(kind, rows)| (kind, leak(rows.iter().map(|&(f, n)| (f + by, n))))),
+                self.effects
+                    .iter()
+                    .map(|&(kind, rows)| (kind, leak(rows.iter().map(|m| Moved { at: m.at + by, ..*m })))),
             ),
             stamina: leak(self.stamina.iter().map(|&(frame, n)| (frame + by, n))),
             stamina_rate: leak(self.stamina_rate.iter().map(|r| Rate {
@@ -268,7 +281,9 @@ impl Play {
             lands: p.lands.filter(|&lands| lands < len),
             anim_priority: leak(opens.into_iter().chain(later)),
             hits: leak(p.hits.iter().copied().filter(|h| within(h.at))),
-            effects: leak(p.effects.iter().map(|&(kind, of)| (kind, rows(of)))),
+            effects: leak(
+                p.effects.iter().map(|&(kind, of)| (kind, leak(of.iter().copied().filter(|m| within(m.at))))),
+            ),
             stamina: rows(p.stamina),
             stamina_rate: leak(rates.map(|r| Rate { from: r.from.max(0), to: r.to.min(len), ..*r })),
             flight: if last { p.flight } else { p.flight.until(len) },

@@ -187,6 +187,7 @@ static DENIA_STRAIN_PAYOUT: Effect =
 static OFFTUNE_SURGE: Effect = Effect {
     name: "Resonance Mode - Tune Strain",
     rows: rows(&[passive(1211701105), buff(1211701106), passive(1211701115), buff(1211701116)]),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied(&STRAIN_SHIFTING) == 0 {
             return;
@@ -332,6 +333,7 @@ static S1: Effect = Effect {
 static S2: Effect = Effect {
     name: "Denia S2: Tossed in the Tides of Reality",
     rows: rows(&[sequence(2), passive(1211702202), passive(1211702203), passive(1211702206)]),
+    asks_given: true,
     every_hit: Some(|f| {
         let acting = f.active;
         let burst = f.is_held(&MODE_BURST);

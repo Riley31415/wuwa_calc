@@ -160,6 +160,7 @@ static COLLAPSE: Action = Action {
 
 // Not a grant: those run on the wearer's own presses alone, and Chisa's Unseen Snare inflicts Bane off field too.
 const THREAD_OF_SEVERED_FATE_THREE: Effect = Effect {
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied_by(&HAVOC_BANE, f.who) > 0 {
             f.apply(&THREAD_OF_SEVERED_FATE_BUFF, 1);

@@ -25,11 +25,6 @@ static TRUE_SIGHT: Effect =
 static CONQUEST_DC: Action = Action { form_of: Some(&CONQUEST), ..presses::CONQUEST_DC };
 static CHARGE_DC: Action = Action { form_of: Some(&CHARGE), ..presses::CHARGE_DC };
 
-static FLAMING_SACRIFICE: Action = Action {
-    bullets: &[Bullet { at: At::Effect(Forte1), gives: &[(Forte1, -4.0)], ..BULLET }],
-    ..presses::FLAMING_SACRIFICE
-};
-
 const TRUE_SIGHT_ATTACKS: Trigger = Trigger::Action(&[&CONQUEST, &CHARGE]);
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Secret Strategist",

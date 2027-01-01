@@ -179,8 +179,9 @@ static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = Effect {
     name: "Inherent: Uncaused Diagnosis",
     rows: rows(&[buff(1510010056), buff(1510010050), buff(1510010055)]),
+    asks_given: true,
     every_hit: Some(|f| {
-        if f.applied(&STRAIN_SHIFTING) > 0 || f.runs(&TUNE_BREAK) {
+        if f.applied(&STRAIN_SHIFTING) > 0 || f.hit().is_some() && f.runs(&TUNE_BREAK) {
             f.apply(&UNCAUSED_DIAGNOSIS, 1);
         }
     }),

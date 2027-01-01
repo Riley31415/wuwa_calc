@@ -1,6 +1,6 @@
 use super::effect::{BUFF, Change, E, Effect, Hook};
 use super::fight::{Fight, Wait};
-use super::frames::{Hit, Kind, Play};
+use super::frames::{Hit, Kind, Moved, Play};
 use super::gauges::Bars;
 use super::height::{Flight, lands};
 use super::picks::Near;
@@ -403,11 +403,25 @@ pub struct Shot {
     // The game's row its damage is by; 0 for one the kit made.
     pub damage: u64,
     pub gives: Bars,
+    // Of those, what it takes of a bar down to empty.
+    pub empties: Vec<(Kind, f64)>,
+    // What a frame of its play does to the bars, and no hit.
+    pub is_bar: bool,
     pub word: u32,
     pub scaling: Scaling,
     pub at_hit: &'static [Change],
     pub on_hit: Option<Hook>,
     pub every_hit: Option<Hook>,
+}
+
+impl Shot {
+    fn moves(&mut self, a: &Action, kind: Kind, by: Moved) {
+        let (bar, amount) = (a.renamed(kind), a.gifts.left(by.at, kind, by.amount));
+        self.gives[bar] += amount;
+        if by.empties {
+            self.empties.push((bar, -amount));
+        }
+    }
 }
 
 impl PartialEq for Action {
@@ -777,9 +791,9 @@ impl Press {
         let placed = |kind: Kind| a.bullets.iter().any(|b| matches!(b.at, At::Effect(k) if k == kind));
         let effects = || plays.iter().flat_map(|p| p.effects);
         for &(kind, rows) in effects().filter(|(kind, _)| !placed(*kind)) {
-            for &(frame, amount) in rows {
-                if let Some(s) = shots.iter_mut().find(|s| s.at == frame) {
-                    s.gives[a.renamed(kind)] += a.gifts.left(frame, kind, amount);
+            for &of in rows {
+                if let Some(s) = shots.iter_mut().find(|s| s.at == of.at) {
+                    s.moves(a, kind, of);
                 }
             }
         }
@@ -802,9 +816,10 @@ impl Press {
                     let nth = used.iter().filter(|&&k| k == kind).count();
                     used.push(kind);
                     let rows = effects().filter(|(k, _)| *k == kind).flat_map(|(_, rows)| rows.iter());
-                    let &(frame, amount) = rows.clone().nth(nth).expect("the data has no such effect left");
-                    let amount = a.gifts.left(frame, kind, amount);
-                    shots.push(shot(frame, frame, 0.0, Bars::of(&[(a.renamed(kind), amount)]), 0));
+                    let &of = rows.clone().nth(nth).expect("the data has no such effect left");
+                    let mut made = Shot { is_bar: true, ..shot(of.at, of.at, 0.0, Bars::NONE, 0) };
+                    made.moves(a, kind, of);
+                    shots.push(made);
                     shots.last_mut().unwrap()
                 }
             };
@@ -812,6 +827,7 @@ impl Press {
             own.mv = b.mv.unwrap_or(own.mv);
             for &(kind, n) in b.gives {
                 own.gives[kind] = n;
+                own.empties.retain(|of| of.0 != kind);
             }
             (own.at_hit, own.on_hit, own.every_hit) = (b.at_hit, b.on_hit, b.every_hit);
         }
@@ -958,6 +974,11 @@ impl Press {
         };
         let at = if n > 0 { n - 1 } else { frames.len() as i32 - 1 + n };
         frames.get(at as usize).copied().unwrap_or(self.cut_frame)
+    }
+    // Its nth hit, or from the last one back.
+    pub fn nth_hit(&self, n: i32) -> Option<usize> {
+        let mut hits = self.shots.iter().enumerate().filter(|(_, s)| !s.is_bar).map(|(nth, _)| nth);
+        if n < 0 { hits.rev().nth((-1 - n) as usize) } else { hits.nth(n as usize) }
     }
     pub fn splits(&self) -> bool {
         let takes_time = self.action.waits.is_some() || self.pace != Pace::Background && self.free_length() > 0;

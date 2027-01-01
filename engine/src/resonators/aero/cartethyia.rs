@@ -358,6 +358,7 @@ static STORMS_WAKE: Effect = Effect {
     name: "Cartethyia S6: Freedom Found in Storm's Wake",
     rows: rows(&[buff(1409406011), buff(1409406013)]),
     duration: B1409.lasts(1409406011),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied_by(&EROSION, f.active) > 0 && f.enemy_stacks(&EROSION) >= f.enemy_max(&EROSION) {
             queue_erosion(f);

@@ -177,6 +177,7 @@ static CEASELESS_LANDSCAPE: Effect = Effect {
     name: "Suisui: Ceaseless Landscape",
     rows: rows(&[bullet(1110010111), passive(1110100650)]),
     duration: F1110.lasts(1110010111),
+    asks_given: true,
     every_hit: Some(void_tide),
     ..BUFF
 };
@@ -247,6 +248,7 @@ static UNDULATING_MIST: Effect = Effect {
     name: "Suisui: Undulating Mist",
     rows: rows(&[buff(1110100744)]),
     duration: B1110.lasts(1110100744),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.active == f.who && mist_earned(f) {
             f.apply(&MIST_CONSUMED, 1);
@@ -278,6 +280,7 @@ static S1: Effect = Effect {
 static CLOUDS_POUR: Effect = Effect { name: "Suisui S2: Clouds Pour Like Molten Gold", ..B1110.buff(1110100901) };
 static CLOUDS_POUR_WATCH: Effect = Effect {
     rows: rows(&[buff(1110100900)]),
+    asks_given: true,
     every_hit: Some(|f| {
         let inflicts = |cap: &RaisedCap| f.applied_by(cap.status, f.active) > 0 || f.is_type(cap.tag);
         let earned = LANDSCAPE_CAPS.iter().any(inflicts) || f.consumed_by(&HAVOC_BANE, f.active) > 0;
@@ -311,6 +314,7 @@ static SUISUI_RESONATOR: Resonator = Resonator {
                 f.chain_as(last);
             }
         }),
+        asks_given: true,
         every_hit: Some(landscape_caps),
         ..PIECE
     },

@@ -230,6 +230,7 @@ pub static ZANI_RESONATOR: Resonator = Resonator {
                 }
             }
         }),
+        asks_given: true,
         every_hit: Some(|f| {
             if f.applied(&FRAZZLE) == 0 {
                 return;

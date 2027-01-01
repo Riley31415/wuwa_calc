@@ -296,6 +296,7 @@ static INHERENT_1: Effect = Effect {
 static INHERENT_2: Effect = Effect {
     name: "Inherent: One Life, One Blade",
     rows: rows(&[buff(1610006101), passive(1610006101)]),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.is_held(&WINDBOUND_ICD) || f.applied(&HAVOC_BANE) == 0 || f.is_held(&ONE_WITH_THE_WIND) {
             return;
@@ -376,6 +377,7 @@ pub static XUANLING_RESONATOR: Resonator = Resonator {
             ..PAY
         }],
         on_cast: Some(count_stages),
+        asks_given: true,
         every_hit: Some(|f| {
             if !f.is_held(&OATH_ICD) && f.applied(&HAVOC_BANE) > 0 {
                 f.apply(&OATH_ICD, 1);

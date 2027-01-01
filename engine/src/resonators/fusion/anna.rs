@@ -202,7 +202,7 @@ static BLOODBATHED: Effect = Effect {
     rows: rows(&[buff(1213602017), buff(1213602011), buff(1213602012)]),
     lost_with_it: &[&BLOODBATHED_SHIFTED],
     at_hit: &[Change {
-        when: Trigger::If(|f| {
+        when: Trigger::Inflicting(|f| {
             let concord = anna_stacks(f, &MODE_CONCORD) > 0;
             let shifting = if concord { &CONCORD_SHIFTING } else { &RUPTURE_SHIFTING };
             !f.is_held(&BLOODBATHED_SHIFTED) && f.applied_by(shifting, f.who) > 0

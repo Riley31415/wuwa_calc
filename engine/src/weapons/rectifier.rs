@@ -173,6 +173,7 @@ const FORGED_DWARF_STAR_GEAR: [Effect; 5] = ranks!(R => {
         rows: rows(&[buff(110049102)]),
         duration: B21050076.lasts(110049102),
         stats: &[(DmgBonus, [36.0, 45.0, 54.0, 63.0, 72.0][R], LIBERATION)],
+        asks_given: true,
         every_hit: Some(|f| {
             for who in 0..f.team() {
                 if f.applied_by(&BURST, who) > 0 || f.applied_by(&STRAIN_SHIFTING, who) > 0 {

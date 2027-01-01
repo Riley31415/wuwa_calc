@@ -430,6 +430,8 @@ pub struct Effect {
     pub on_end: Option<Hook>,
     pub every_cast: Option<Hook>,
     pub every_hit: Option<Hook>,
+    // Its `on_hit` and `every_hit` ask what was put up: they run where anything is between hits too.
+    pub asks_given: bool,
     pub apply: Option<StatHook>,
     pub converts: &'static [Convert],
     pub lost_at_cast: Trigger,
@@ -437,6 +439,8 @@ pub struct Effect {
     pub lost_on_swap: bool,
     pub lost_with_it: &'static [E],
     pub barred_by: Option<E>,
+    // What the enemy has of these is gone as it is given.
+    pub replaces: &'static [E],
     // What is given past its most is put there, where it is up already.
     pub spills: Option<E>,
     pub sleeps: Sleeps,
@@ -486,6 +490,7 @@ pub const BUFF: Effect = Effect {
     on_end: None,
     every_cast: None,
     every_hit: None,
+    asks_given: false,
     apply: None,
     converts: &[],
     lost_at_cast: Trigger::Never,
@@ -493,6 +498,7 @@ pub const BUFF: Effect = Effect {
     lost_on_swap: false,
     lost_with_it: &[],
     barred_by: None,
+    replaces: &[],
     spills: None,
     sleeps: SLEEPLESS,
     tick: None,
@@ -530,10 +536,12 @@ pub mod phase {
     pub const UNEVEN: u32 = 1 << 13;
     pub const PAUSES: u32 = 1 << 14;
     pub const SLEEPS: u32 = 1 << 15;
+    // What is put up outside a hit, asked of by what asks on a hit.
+    pub const GIVEN: u32 = 1 << 16;
     // Of what is held, not of its effect: asleep; the team's, a bit for each it works for; `BY_WHO`, not for all.
-    pub const ASLEEP: u32 = 1 << 16;
-    pub const BY_WHO: u32 = 1 << 17;
-    pub const FOR_FIRST: u32 = 1 << 18;
+    pub const ASLEEP: u32 = 1 << 17;
+    pub const BY_WHO: u32 = 1 << 18;
+    pub const FOR_FIRST: u32 = 1 << 19;
 }
 
 // A dense number given on first use, for O(1) lookups; 0 is one nobody ever held. Phases sit in its high bits.
@@ -544,7 +552,7 @@ impl Clone for Id {
     }
 }
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
-const ID_BITS: u32 = 16;
+const ID_BITS: u32 = 15;
 
 impl Effect {
     // For good, whatever its row lasts where a play holds it.
@@ -587,7 +595,7 @@ impl Effect {
                     || !matches!(self.lost_at_cast, Trigger::Never)
                     || self.lost_on_swap
                     || !self.at_cast.is_empty()
-                    || !self.grants.is_empty(),
+                    || self.grants.iter().any(|g| !g.when.inflicts()),
             ),
             (phase::HIT, self.on_hit.is_some() || !self.at_hit.is_empty()),
             (phase::EVERY_HIT, self.every_hit.is_some() || !self.at_every_hit.is_empty()),
@@ -606,6 +614,7 @@ impl Effect {
             (phase::TYPE, self.retypes.is_some()),
             (phase::PAUSES, self.pauses),
             (phase::SLEEPS, !self.sleeps.needs.is_empty()),
+            (phase::GIVEN, self.asks_given || [self.at_hit, self.at_every_hit].iter().any(|all| asks_given(all))),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
     }
@@ -649,14 +658,21 @@ impl Effect {
                 self.end(f, at);
                 act(f, self.on_cast, self.at_cast);
                 self.grant(f, false);
-                if !f.hits_as_cast() {
-                    self.grant(f, true);
-                }
             }
             phase::HIT => act(f, self.on_hit, self.at_hit),
             phase::EVERY_HIT => act(f, self.every_hit, self.at_every_hit),
             phase::DEALT => act(f, self.on_after_hit, self.after_hit),
             phase::INFLICT => self.grant(f, true),
+            phase::GIVEN => {
+                let asks = |hook: Option<Hook>| hook.filter(|_| self.asks_given);
+                // Only whoever gives it asks as on a hit of their own.
+                if f.who == f.active {
+                    asks(self.on_hit).into_iter().for_each(|hook| hook(f));
+                    f.change_given(self.at_hit);
+                }
+                asks(self.every_hit).into_iter().for_each(|hook| hook(f));
+                f.change_given(self.at_every_hit);
+            }
             phase::END => {
                 act(f, self.on_end, self.at_end);
                 self.end(f, at);
@@ -682,6 +698,10 @@ impl Effect {
             }
         }
     }
+}
+
+fn asks_given(changes: &[Change]) -> bool {
+    changes.iter().any(|c| c.when.inflicts())
 }
 
 #[derive(Clone, Copy)]

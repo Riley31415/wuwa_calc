@@ -450,8 +450,7 @@ impl Fight {
         actions.iter().any(|a| self.runs(a))
     }
     pub fn on_bullet(&self, n: i32) -> bool {
-        let count = self.press.shots.len() as i32;
-        self.bullet.is_some_and(|at| at as i32 == if n < 0 { count + n } else { n })
+        self.bullet.is_some() && self.bullet == self.press.nth_hit(n)
     }
     pub fn is_type(&self, tag: Tag) -> bool {
         self.bullet.is_some() && tag.tags(self.word)
@@ -463,7 +462,10 @@ impl Fight {
         self.hit().map_or(Scaling::None, |s| s.scaling)
     }
     pub fn last_hit(&self) -> bool {
-        self.bullet.is_some() && (self.part == Part::Whole || self.rows[self.row].pending <= 1)
+        let is_left =
+            |t: &Timed| t.row == Some(self.row) && matches!(t.does, Due::Play(p, Part::Hit(n)) if !p.shots[n].is_bar);
+        self.bullet.is_some()
+            && (self.part == Part::Whole || self.rows[self.row].pending <= 1 || !self.timed.iter().any(is_left))
     }
     // The frames the running part holds the clock when nothing cuts it: its own, and those past its end.
     pub(super) fn cast_cost(&self) -> (i32, i32) {
@@ -552,6 +554,10 @@ impl Fight {
         if self.is_asking {
             self.looks_for(effect);
         }
+        self.on(on, effect)
+    }
+    #[inline]
+    fn on(&self, on: usize, effect: E) -> Option<&Held> {
         let (own, is_beside) = self.pools[on].own(effect);
         if is_beside { self.seen_beside(on, effect) } else { own }
     }
@@ -584,7 +590,16 @@ impl Fight {
 
     // On them, the team or the enemy.
     pub fn holds(&self, who: usize, effect: E) -> bool {
-        [who, self.team(), self.enemy()].iter().any(|&on| self.seen(on, effect).is_some_and(|h| h.works(who)))
+        self.any_works(who, effect, |stacks| stacks > 0)
+    }
+    // Whether the stacks of it that work for them are so anywhere they can be held.
+    #[inline]
+    pub(super) fn any_works(&self, who: usize, effect: E, is: impl Fn(i32) -> bool) -> bool {
+        if self.is_asking {
+            self.looks_for(effect);
+        }
+        let is_on = |on| is(self.on(on, effect).filter(|h| h.works(who)).map_or(0, |h| h.stacks));
+        is_on(who) || is_on(self.team()) || is_on(self.enemy())
     }
     pub fn held(&self, on: usize, effect: E) -> Option<Held> {
         self.seen(on, effect).copied()
@@ -639,6 +654,9 @@ impl Fight {
     }
     pub fn consumed_by(&self, effect: E, who: usize) -> i32 {
         -self.counted(|c| c.n < 0 && c.by == who && std::ptr::eq(c.effect, effect))
+    }
+    pub(super) fn has_counts(&self) -> bool {
+        !self.counts.is_empty()
     }
     pub(super) fn next_moment(&mut self) {
         self.counts.clear();
@@ -746,8 +764,13 @@ impl Fight {
         self.note_expiry(expires.unwrap_or(Time::NEVER), self.layer);
     }
     pub fn apply_on(&mut self, on: usize, effect: E, n: i32) {
-        if on == self.enemy() && effect.barred_by.is_some_and(|by| self.stacks_on(on, by) > 0) {
-            return;
+        if on == self.enemy() {
+            if effect.barred_by.is_some_and(|by| self.stacks_on(on, by) > 0) {
+                return;
+            }
+            if !effect.replaces.is_empty() {
+                self.replace_with(effect);
+            }
         }
         self.attribute(effect);
         self.put(on, effect, n);
@@ -843,6 +866,11 @@ impl Fight {
     fn change_each(&mut self, changes: &'static [Change]) {
         for c in changes {
             self.change_where(&c.when, |f| f.change_by(c));
+        }
+    }
+    pub(super) fn change_given(&mut self, changes: &'static [Change]) {
+        for c in changes.iter().filter(|c| c.when.inflicts()) {
+            self.change(std::slice::from_ref(c));
         }
     }
     #[inline(always)]
@@ -1107,7 +1135,7 @@ impl Fight {
         self.next_moment();
         self.apply(effect, 1);
         let by = self.effect;
-        let from = self.collect(&[self.who], phase::CAST);
+        let from = self.collect(&[self.who], phase::CAST | phase::INFLICT);
         for h in self.hooks.split_off(from) {
             self.layer = h.layer;
             if self.is_held(h.effect) {

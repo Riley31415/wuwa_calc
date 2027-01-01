@@ -261,6 +261,7 @@ static SNOW_RUST: Effect = Effect {
     rows: rows(&[buff(1108501104), buff(1108501131), buff(1108501820), buff(1108501122), buff(1108501142)]),
     shows: Shows::Bits(3),
     max_stacks: 0b1111,
+    asks_given: true,
     every_hit: Some(|f| {
         if f.active != f.who || snow_rust(f.stacks) < 2 {
             return;
@@ -305,6 +306,7 @@ static HIYUKI_OUTRO: Effect = Effect {
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Fine Snow",
     rows: rows(&[buff(1108501101), buff(1108501103), buff(1108501811)]),
+    asks_given: true,
     every_hit: Some(|f| {
         for i in 0..f.team() {
             let paid = f.applied_by(&CHAFE, i) > 0 || f.applied_by(&HAVOC_BANE, i) > 0;
@@ -410,6 +412,7 @@ pub static HIYUKI_RESONATOR: Resonator = Resonator {
                 f.chain_as(last);
             }
         }),
+        asks_given: true,
         every_hit: Some(|f| {
             let laid = f.applied(&CHAFE);
             if laid == 0 {

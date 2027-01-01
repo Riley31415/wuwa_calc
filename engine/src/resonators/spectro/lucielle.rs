@@ -383,6 +383,7 @@ static MIND_AND_HEART_CAP: Effect = Effect {
             f.drop_max(&CONCORD_INTERFERED);
         }
     }),
+    asks_given: true,
     every_hit: Some(|f| {
         if f.applied(&CONCORD_SHIFTING) > 0 {
             f.apply_on(f.enemy(), &MIND_AND_HEART, 1);
@@ -436,6 +437,7 @@ pub static LUCIELLE_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Lucielle",
         at_start: &[Change { gives: &[own(&CONCORD_RESPONDER), own(&FORGE_CLOCK), own(&HEARTFORGE_CLOCK)], ..CHANGE }],
+        asks_given: true,
         every_hit: Some(|f| {
             if broke_into(f, &RUPTURE_INTERFERED) {
                 f.queue(&CHAMBERED_RUPTURE);

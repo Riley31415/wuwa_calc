@@ -143,7 +143,7 @@ impl Fight {
         match (t.does, t.row) {
             (Due::Do(hook), _) => hook(self),
             (Due::Qte, _) => self.hand_over(true),
-            (Due::Change(c, layer), _) => self.make_laid(c, layer, t.by),
+            (Due::Change(c, layer), _) => self.give_apart(t.who, |f| f.make_laid(c, layer, t.by)),
             (Due::Pick(p, nth), row) => self.pick_hits(p, nth, row.expect("a press's own")),
             (Due::Play(p, part), row) => {
                 self.active = t.who;

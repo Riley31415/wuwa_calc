@@ -275,12 +275,17 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   - one walk stands for every press of a step, and the frame that turns an answer is noted as it is asked, not looked for afterwards
   - bits for the skills a branch names and for the buffs behind a tag, in place of lists
   - presses in a row that stand on the same thing (`holds`, first) are passed over together while it is not held (-0.11% on the slice, -0.5% on a team of Phrolova's)
+  - what a branch or a press asks to be held is noted once for the member, the team and the enemy, then looked for in each (-0.26%; Phrolova's teams
+    0.3 to 0.6%)
 
-  tried and left out, each worth 0.1% or less, or a loss: the frames an input next turns on kept by themselves, a list of the presses each
+  tried and left out, each worth 0.1% or less, or a loss: the same pass over presses in a row for an input that
+  no button is read for (+0.02%), the frames an input next turns on kept by themselves, a list of the presses each
   input can give, and looking ahead through a tag's coming turns for the first that changes its number. what is left has no line above
   0.1%; the teams of Galbrena stay furthest behind, as her Basics ask for four tags of many buffs each at every press. one standing
   for all tags whose buffs hang together (nine of hers in two, `buttons::Kept`) took 4.8% off her teams, just under 0.5% off the slice and next to
-  nothing off the others. most of the rest is the walk of her branches
+  nothing off the others. most of the rest is the walk of her branches. a bit kept for each held tag was thought of and not built: a walk asks for a tag
+  once, so it saves no more than that one look, and every layer would have to keep it
+- a frame that moves a bar is no hit, so no effect is run for it, and what asks after a status runs only where one was given (-1.0%)
 
 # where to read what was done
 | doc | its # speed has |

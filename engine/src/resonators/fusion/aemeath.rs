@@ -376,6 +376,7 @@ static INHERENT_2: Effect = Effect {
         passive(1210075020),
         passive(1210075111),
     ]),
+    asks_given: true,
     every_hit: Some(|f| {
         let (stars, met) = if f.is_held(&MODE_BURST) {
             (&BETWEEN_THE_STARS_BURST, f.applied_by(&BURST, f.active) > 0)
@@ -465,8 +466,9 @@ static MODE_BURST: Effect = Effect {
         Change { gives: &[own(&BURST_CHECK)], ..CHANGE },
         Change { when: Trigger::Held(&S6), gives: &[team(&S6_CRIT)], ..CHANGE },
     ],
+    asks_given: true,
     every_hit: Some(|f| {
-        if f.enemy_stacks(&BURST) == 0 {
+        if f.hit().is_some() && f.enemy_stacks(&BURST) == 0 {
             f.apply_on(f.enemy(), &BURST, 1);
         }
         let landed = f.applied(&BURST);
@@ -550,26 +552,14 @@ static S2: Effect = Effect {
     ],
     ..PIECE
 };
-static LAYS_IN_S3: Action = Action {
-    name: named("Fervor Sightly Burns Bright as New"),
-    bullets: &[Bullet { on_hit: Some(lays), ..EVENT }],
-    ..ACTION
-};
-const S3_RUPTURE: Change = Change {
-    then: Trigger::All(&[Trigger::Held(&INSTANT_RESPONSE), Trigger::Held(&MODE_RUPTURE)]),
-    plays: &[&LAYS_IN_S3],
-    ..CHANGE
-};
+// By buff 1210063003, which the piece leaves out.
+const S3_BURST: Trigger = Trigger::All(&[SECOND_CHARGES, Trigger::Held(&INSTANT_RESPONSE), Trigger::Held(&MODE_BURST)]);
 static S3: Effect = Effect {
-    at_cast: &[
-        Change { when: Trigger::Action(&[&CHARGE]), at: 28, ..S3_RUPTURE },
-        Change { when: Trigger::Action(&[&MECH_CHARGE]), at: 10, ..S3_RUPTURE },
-        Change {
-            when: Trigger::All(&[SECOND_CHARGES, Trigger::Held(&INSTANT_RESPONSE), Trigger::Held(&MODE_BURST)]),
-            plays: &[&LAYS_IN_S3],
-            ..CHANGE
-        },
-    ],
+    on_cast: Some(|f| {
+        if S3_BURST.met(f) {
+            f.apply_on(f.enemy(), &BURST, 1);
+        }
+    }),
     ..pieces::S3
 };
 static S5: Effect = pieces::S5;

@@ -185,17 +185,10 @@ const OVERRIDE_EFFECT: Effect = Effect {
     }],
     ..BUFF
 };
-static NETRUNNER_OVERRIDE: Action = Action {
-    empties: &[Forte1, Forte2],
-    bullets: &[],
-    shared_cooldown: Some(&OVERRIDE_COOLDOWN),
-    effect: OVERRIDE_EFFECT,
-    ..presses::NETRUNNER_OVERRIDE
-};
+static NETRUNNER_OVERRIDE: Action =
+    Action { shared_cooldown: Some(&OVERRIDE_COOLDOWN), effect: OVERRIDE_EFFECT, ..presses::NETRUNNER_OVERRIDE };
 static OLD_NET_DEEP_DIVE_OVERRIDE: Action = Action {
     form_of: None,
-    empties: &[Forte1, Forte2],
-    bullets: &[],
     shared_cooldown: Some(&OVERRIDE_COOLDOWN),
     effect: OVERRIDE_EFFECT,
     ..presses::NETRUNNER_OVERRIDE_WITH_OLD_NET_READY

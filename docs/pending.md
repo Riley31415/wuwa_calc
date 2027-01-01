@@ -154,8 +154,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and the pieces ask it. not proven a fault: `docs/kits.md` has what was tried
-- a bar that a frame of the play empties (`effects`) is a shot of its own there, which the engine takes for a hit: an `at_hit` of the press goes off on it
-  too, and `all` takes the bar's most with no floor at empty. so Lucy's Overrides empty their bars at the cast by hand, where the game does at 239
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
   is on the other montage (k5 i)
 - of `nodes/`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`
@@ -222,8 +220,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `actions/` has no frame a damaging hit is let go on where that is not its commit (Denia's 1211008 and 1211028: both at 0). with it the kit's `.asked_at(0)` would go
 - a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
 - Phrolova's commands are made from `hands` of 1608301. off the field Hecate's are sent by ticks of the ability, which no press stands for: by hand (`HECATE_1`, `STRINGS`).
-- a status given between hits, by a `Change` with `at` or a play's launch, is not seen by what asks who inflicts it (`grants`, `Trigger::Inflicts`, `applied_by`), which is asked on a cast
-  or a hit alone. in the game it is (`BuffInstigatorTrigger`, Aemeath's passive 1210075012). so her S3 is not the piece's: the kit plays it (`LAYS_IN_S3`), on the data's frames
+- what a tick gives (`Fire::Change`, `Fire::Now`) is not seen by what asks who inflicts it. none of today's gives a status that anything asks of but Aemeath's own
+  (`BURST_CHECK`), which adds its trail itself
 - Aemeath's S3 in Fusion Burst mode (buff 1210063003 by bullets 1210100508 and 1210200605) is left to the kit by `pieces::S3`, which has the Tune Rupture half alone
 - Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play

@@ -186,6 +186,7 @@ static FILM_ROLL: Effect = Effect {
     rows: rows(&[buff(1109502026), buff(1109502032), passive(1109502028)]),
     max_stacks: 10,
     duration: B1109.lasts(1109502026),
+    asks_given: true,
     on_hit: Some(|f| {
         if f.is_active() && f.active != f.member_of(&LUCILLA_RESONATOR) && f.applied(&CHAFE) > 0 && f.stacks > 0 {
             f.remove_on(f.team(), &FILM_ROLL, 1);

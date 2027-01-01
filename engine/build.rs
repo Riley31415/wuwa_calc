@@ -104,7 +104,10 @@ fn play(name: &str, m: &Value) -> String {
     }));
     let effects = list(pairs(&m["effects"]).map(|(name, rows)| {
         let kind = kind(name).unwrap_or_else(|| panic!("effect {name}"));
-        let rows = list(rows.as_array().unwrap().iter().map(|r| format!("({}, {})", r[0], number(r.get(1)))));
+        let rows = list(rows.as_array().unwrap().iter().map(|r| {
+            let empties = r.get(2).is_some();
+            format!("Moved {{ at: {}, amount: {}, empties: {empties} }}", r[0], number(r.get(1)))
+        }));
         format!("(Kind::{kind}, {rows})")
     }));
     let mut anim: Vec<(i64, &Value)> =
@@ -199,18 +202,18 @@ fn with_late_gains(mut plays: Value) -> Value {
     }
     plays
 }
-// Each `all` a play takes later than its cast as what the gauge can hold: a bar goes no lower than empty.
+// Each `all` a play takes later than its cast as what the gauge can hold, and a word that it is all there is.
 fn with_amounts(mut plays: Tables) -> Tables {
     let caps = data("resonators.json");
     for (id, plays) in &mut plays {
         for (key, play) in plays.as_object_mut().unwrap() {
             for (gauge, rows) in play.get_mut("effects").and_then(Value::as_object_mut).into_iter().flatten() {
-                for amount in
-                    rows.as_array_mut().unwrap().iter_mut().filter_map(|row| row.get_mut(1)).filter(|n| *n == "all")
-                {
+                let rows = rows.as_array_mut().unwrap().iter_mut().filter_map(Value::as_array_mut);
+                for row in rows.filter(|row| row.get(1).is_some_and(|n| n == "all")) {
                     let nth = gauge.strip_prefix("forte").and_then(|nth| nth.parse::<usize>().ok());
                     let cap = nth.and_then(|nth| caps[&*id]["forte"][nth - 1].as_f64()).filter(|cap| *cap > 0.0);
-                    *amount = (-cap.unwrap_or_else(|| panic!("{id} {key}: all of {gauge}, which has no most"))).into();
+                    row[1] = (-cap.unwrap_or_else(|| panic!("{id} {key}: all of {gauge}, which has no most"))).into();
+                    row.push(true.into());
                 }
             }
         }

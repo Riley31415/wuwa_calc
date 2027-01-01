@@ -63,6 +63,7 @@ static BLADES_OF_THOUSAND_MEMORIES: Effect = Effect {
     rows: rows(&[buff(280043001)]),
     duration: B6000218.lasts(280043001),
     sleeps: B6000218.sleeps(280043001),
+    asks_given: true,
     every_hit: Some(|f| {
         if !f.is_held(&BLADE_GAP) && f.applied(&HAVOC_BANE) > 0 {
             f.remove(&BLADES_OF_THOUSAND_MEMORIES, 1);
