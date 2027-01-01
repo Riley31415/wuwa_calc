@@ -31,7 +31,6 @@
   "1102906001": {"stats": []},
   "1102906002": {"stats": [["BonusAtk", 10]], "seconds": 20, "stacks": 2, "expiresBy": 1, "team": true, "needs": [{"all": [{"tag": "角色.R2T1SanhuaMd10011.共鸣.共鸣6前置", "node": "S6", "buffs": [1102906001]}], "of": "giver"}]},
   "1102912032": {"cuts": {"genres": [2], "share": 1}},
-  "1102912034": {"stats": [], "seconds": 0.5, "clears": [{"tag": "系统.肉鸽.角色BD.散华.二段E", "buffs": [1102912033, 1102912092]}]},
   "1102912048": {"stats": [["CritDmg", 15]], "seconds": 10, "stacks": 3, "expiresBy": 1},
   "1102912054": {"stats": [["BonusAtk", 10]], "seconds": 10, "stacks": 6, "expiresBy": 1},
   "1102951001": {"stats": [], "on": "cast", "gives": [1102951002], "when": [["skill", 1102040]]},

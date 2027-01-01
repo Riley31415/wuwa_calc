@@ -150,7 +150,6 @@ What a kit can make of a `Play`:
 | `.first_hits(n)` | let go after its first n hits |
 | `.apart()` | hits of another body: no cut stops them, and nothing else of the row counts |
 | `.or_hits(hits, need)` | each of its hits is the one of `hits` in the same place where the bar meets `need` as it is let go |
-| `.asked_at(n)` | its hits are all let go on that frame: for a launch the data has no frame of |
 
 ## a press's hits that a bar picks
 The bar is asked once for all hits let go on one frame (`Hit.asked`, the commit frame unless the kit says otherwise), ahead of what lands on it,

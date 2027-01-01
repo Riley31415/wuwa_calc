@@ -16,7 +16,7 @@
   "1403030025": {"seconds": 5, "fires": [{"bullet": 1403030030, "atEnd": true}]},
   "1403030030": {"seconds": 3},
   "1403030111": {"seconds": 3},
-  "1403040004": {"seconds": 0.1, "gives": {"target": [1403020002], "hits": "allies"}},
+  "1403040004": {"seconds": 0.1, "gives": {"target": [1403020002], "hits": "allies", "when": [["target", "tag", -1179260256]]}},
   "1403040005": {"seconds": 10},
   "1403040011": {"seconds": 0.2},
   "1403040012": {"seconds": 0.6},

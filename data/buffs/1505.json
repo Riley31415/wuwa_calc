@@ -28,7 +28,7 @@
   "1505200003": {"gains": [["concerto", 600]]},
   "1505200004": {"gains": [["concerto", 1000]]},
   "1505301001": {"stats": [], "seconds": 12},
-  "1505301002": {"stats": [], "seconds": 0.05},
+  "1505301002": {"stats": [], "seconds": 0.05, "unnamed": true},
   "1505401001": {"stats": [], "seconds": 40, "ends": [{"all": [{"tag": "角色.R2T1ShouanrenMd10011.动作标识.领域消亡", "buffs": [1505402006]}]}], "runsOut": [1505402003], "cutShort": [1505402003]},
   "1505401002": {"stats": [], "seconds": 40, "ends": [{"all": [{"tag": "角色.R2T1ShouanrenMd10011.动作标识.领域消亡", "buffs": [1505402006]}]}]},
   "1505401003": {"stats": [], "seconds": 40, "ends": [{"all": [{"tag": "角色.R2T1ShouanrenMd10011.动作标识.领域消亡", "buffs": [1505402006]}]}]},

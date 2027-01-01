@@ -42,6 +42,7 @@
   "1008164187": {"name": "行为状态.逻辑状态.濒死", "code": ["AnimalDeathSyncComponent", "CharacterHitComponent", "CharacterSlideComponent", "CreatureController", "FishingBoatDeathComponent", "MonsterDeathComponent", "RoleDeathComponent"], "fight": false},
   "1097264495": {"name": "角色.R2T1TaidaonvMd10011.技能标识.共鸣解放蓄力", "skills": [1108132, 1108133]},
   "1110335489": {"name": "角色.R2T1TaidaonvMd10011.特殊机制.可接居合", "plays": {"1108121 AM_AttackSp01": [[0, 300]], "1108122 AM_AttackSp02": [[0, 122]], "1108122 AM_AttackSp03": [[0, 122]], "1108123 AM_AirAttackSp01": [[0, 300]], "1108124 AM_AirAttackSp02": [[0, 71]], "1108124 AM_AirAttackSp03": [[0, 71]]}, "buffs": [1108101901], "nobody": [1108101901]},
+  "1124064628": {"name": "功能.逻辑状态标识.可被弹反", "code": ["CharacterHitComponent"]},
   "1161402200": {"name": "功能.逻辑状态标识.弱点机制.特殊破弱.联机道馆A", "elsewhere": [286138001]},
   "1295787782": {"name": "角色.R2T1TaidaonvMd10011.技能标识.普攻2", "skills": [1108002, 1108007]},
   "1306919914": {"name": "角色.R2T1TaidaonvMd10011.技能标识.神刀普攻3", "skills": [1108103]},

@@ -12,8 +12,6 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   kits still write are taken out as each kit moves, as a measured step of its own
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit, and `why` the first cause of each press
-- the export lacks what a bullet asks of its target: Yinlin's 1302013 launches three, 1302013001 to 1302013003, each for a target marked
-  another way, so the generator gives Punishment Mark (1302101060) always and the kit keeps it
 - the export says too little for these, which stay by hand: a stamina rate that asks for what no press says (a move through the air, as
   Mornye's 120900010 and Iuno's 1410100026 ask), another body's hit that is the caster's own on the same frame (Calcharo's Hounds Roar 5, where both hit, and Baizhi's Dodge
   Counter, plunge and Intro with her pet, where the kit has one: nothing says which do), a row an ability's code or an event gives that empties a bar (1301900111, 1603903002, 1608101005), and a row in `onCast`
@@ -132,7 +130,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
     bullet that a cut does not stop, and a state given has no `commit`
   - Brant's flips give what readies the next mid-air Basic (1206008001 at 14 of `AM_SwAttack01_F`, 1206009001): the game asks for that state and for
     being in the air alone. the kit has it so behind his Intro, and by `after` and `chain_as` behind the flips
-  - Jiyan's Qingloong Mode (1404300001) asks for none of a tag of 1404300013 that `data/tags/1404.json` has not, so no join says `never`
+  - Jiyan's Qingloong Mode (1404300001) asks for none of a tag that only 1404300013 has. nothing found gives that row,
+    but it has no end, so only the server's list at birth could say, and the export leaves it unsettled: no join says `never`. were she born with it, her Liberation could never be cast.
+    that alone settles no such row: Hsin's 1311001423 refuses one of her own rows the same way and may well be there
   - Cartethyia's swords are bullets a play launches: a state given has no `commit`, so a cut would lose them
   - Hsin's gains that ask for none of two tags of their giver (1311200101 and on) stay in Mechanism Dominion's `on_hit`
   - Iuno's New Moon (1410100004) on Absolute Fullness, which her S6 gives: a take of Lunar Cycle made behind what the kit gives by hand takes it along
@@ -171,7 +171,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence (the bar is the data's), Chisa
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
-  Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and the pieces ask it. not proven a fault: `docs/kits.md` has what was tried
+  Blade had two, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and the pieces ask it. the kit's text settles most by the amount it states;
+  `python export/combat/read/births.py <build> --open` of the export lists the rest
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
   is on the other montage (k5 i)
 - of `nodes/`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`

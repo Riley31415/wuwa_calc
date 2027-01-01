@@ -26,7 +26,7 @@
   "1403032004": {"gains": [["forte1", -100]]},
   "1403060001": {"stats": [], "stacks": 999, "ends": [{"none": [{"tag": "行为状态.位置状态.空中"}]}]},
   "1403080001": {"stats": [["BonusAtk", 10]], "seconds": 10, "team": true, "pauses": true, "when": [["bullet tag", 890921852]]},
-  "1403080002": {"stats": [], "seconds": 1},
+  "1403080002": {"stats": [], "seconds": 1, "unnamed": true},
   "1403080003": {"stats": [], "attributes": [{"attribute": "SpeedRatio", "add": -9000}], "seconds": 10, "unnamed": true},
   "1403081001": {"stats": [], "seconds": 10, "runsOut": [1403081011]},
   "1403081002": {"clears": [{"tag": "角色.R2T1QiushuiMd10011.状态.眼镜显示状态", "buffs": [1403081001]}]},

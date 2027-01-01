@@ -236,7 +236,7 @@ pub const ASKED: Fields = Fields {
     left: &["code", "tag"],
 };
 pub const BULLET: Fields =
-    Fields { read: &["delay", "fires", "interval", "seconds"], left: &["gives", "hits", "turns"] };
+    Fields { read: &["delay", "fires", "gives", "interval", "seconds"], left: &["hits", "turns"] };
 pub const FIRED: Fields = Fields { read: &["after", "atEnd", "bullet", "every", "hitlag"], left: &["times"] };
 pub const WAY: Fields =
     Fields { read: &["command", "nextStageOf", "plusCount", "skill", "upTo", "when"], left: &["event", "unread"] };

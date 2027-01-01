@@ -4,7 +4,7 @@
   "1506002024": {"seconds": 0.5},
   "1506003014": {"seconds": 1.2, "interval": 0.2},
   "1506003015": {"seconds": 1.2, "interval": 0.1, "hits": 8},
-  "1506005030": {"seconds": 2, "delay": 0.2, "fires": [{"bullet": 1506005040, "atEnd": true}], "gives": {"inside": [1506100402]}},
+  "1506005030": {"seconds": 2, "delay": 0.2, "fires": [{"bullet": 1506005040, "atEnd": true}], "gives": {"inside": [1506100402], "when": [["target", "tag", -1503953470]]}},
   "1506005040": {"seconds": 2},
   "1506012013": {"seconds": 1, "gives": {"target": [1506200123]}},
   "1506012019": {"seconds": 1, "fires": [{"bullet": 1506012020, "after": 0.7}]},

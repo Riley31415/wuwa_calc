@@ -76,6 +76,7 @@
   "962119473": {"name": "角色.机甲通用.技能.探索模式技能.普攻1", "skills": [71013101]},
   "989377465": {"name": "功能.逻辑状态标识.战斗逻辑.多人联机", "elsewhere": [1101013022]},
   "1008164187": {"name": "行为状态.逻辑状态.濒死", "code": ["AnimalDeathSyncComponent", "CharacterHitComponent", "CharacterSlideComponent", "CreatureController", "FishingBoatDeathComponent", "MonsterDeathComponent", "RoleDeathComponent"], "fight": false},
+  "1124064628": {"name": "功能.逻辑状态标识.可被弹反", "code": ["CharacterHitComponent"]},
   "1127784478": {"name": "角色.机甲通用.特技.俯冲特技.阶段二", "abilities": {"GA_Common_Stunt_Dive_01": [71014301]}, "acts": [{"ability": "GA_Common_Stunt_Dive_01", "skills": [71014301], "on": ["end", null], "takes": ["tag", 1127784478]}, {"ability": "GA_Common_Stunt_Dive_01", "skills": [71014301], "on": ["montage", "plays"], "gives": ["tag", 1127784478], "when": [["not", "unread", "GetWorldDeltaSeconds() + FirstDownSpeedTime < 1"], ["not", "tag", 1127784478], ["not", "unread", "HasEnd"]]}, {"ability": "GA_Common_Stunt_Dive_01", "skills": [71014301], "on": ["montage", "over"], "takes": ["tag", 1127784478]}, {"ability": "GA_Common_Stunt_Dive_01", "skills": [71014301], "on": ["montage", "cut"], "takes": ["tag", 1127784478], "when": [["not", "tag", -1503953470]]}, {"ability": "GA_Common_Stunt_Dive_01", "skills": [71014301], "on": ["montage", "cut"], "takes": ["tag", 1127784478]}]},
   "1161402200": {"name": "功能.逻辑状态标识.弱点机制.特殊破弱.联机道馆A", "elsewhere": [286138001]},
   "1341674081": {"name": "角色.机甲通用.技能.辅助瞄准常开"},

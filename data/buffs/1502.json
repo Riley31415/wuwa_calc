@@ -9,7 +9,7 @@
   "1502000802": {"stats": [], "seconds": 1, "unnamed": true},
   "1502000803": {"stats": [], "seconds": 1, "unnamed": true},
   "1502006001": {"stats": [], "seconds": 3},
-  "1502006002": {"needs": [{"all": [{"tag": "角色.R2T1PlayerFemaleMd10011.技能标识.Debuff", "buffs": [1502006001]}]}], "plays": [["bullet", 1502007002]]},
+  "1502006002": {"needs": [{"all": [{"tag": "角色.R2T1PlayerFemaleMd10011.技能标识.Debuff", "buffs": [1502006001]}]}], "plays": [["bullet", 1502007002]], "unnamed": true},
   "1502006003": {"stats": [], "seconds": 1},
   "1502007001": {"gains": [["forte1", 0]]},
   "1502007002": {"gains": [["forte1", -0.5, "of", "SpecialEnergy1Max"]]},

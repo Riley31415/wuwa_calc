@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::super::pairs;
 use super::{
     ANY_MANY, Act, At, Gifts, Holder, Maker, NEVER_SO, Node, Piece, STATUSES, STAYS, Taken, WHEN_ENDS,
-    asks_what_is_taken, ids, is_handed_over, is_node, is_turn, lists, mentions, so_many, status,
+    asks_what_is_taken, by_formula, ids, is_handed_over, is_node, is_turn, lists, mentions, so_many, status,
 };
 
 pub(super) const ALWAYS_SO: [&str; 2] = ["Trigger::Always", "Trigger::Not(&Trigger::Never)"];
@@ -294,6 +294,9 @@ impl Maker<'_> {
                 let on_enemy = end["to"] == "target";
                 let mut gives = Vec::new();
                 for (given, n) in ids(&by["gives"]).into_iter().filter(|_| is_turned) {
+                    if let Some(many) = by_formula(&by["gives"], given) {
+                        return Err(why(format!("gives {given} as many as {many}")));
+                    }
                     let given = status(given).or_else(|| self.standing(&[format!("buff({given})")]));
                     let holder = if on_enemy { Holder::Enemy } else { Holder::Own }.word(by["team"] == true);
                     gives.extend(given.map(|given| format!("{holder}(&{given}){}", so_many(by, n))));

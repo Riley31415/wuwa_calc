@@ -5,7 +5,7 @@
   "120900505": {"seconds": 5},
   "120900506": {"seconds": 0.5, "fires": [{"bullet": 120900507, "after": 0.39}]},
   "120900507": {"seconds": 0.1},
-  "120900508": {"seconds": 25, "interval": 3, "gives": {"target": [1209200004], "hits": "team"}},
+  "120900508": {"seconds": 25, "interval": 3, "gives": {"target": [1209200004], "hits": "team", "when": [["not", "target", "tag", 1243526558]]}},
   "120900601": {"seconds": 0.5},
   "120900604": {"seconds": 5},
   "120900605": {"seconds": 5},

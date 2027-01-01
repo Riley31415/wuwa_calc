@@ -98,10 +98,9 @@ pub struct Slice {
     apart: bool,
     landing: Option<(i32, i32)>,
     or_hits: Option<(&'static [Hit], Need)>,
-    asked: Option<i32>,
 }
 pub const WHOLE: Slice =
-    Slice { from: 0, to: i32::MAX, by: 0, hits: usize::MAX, apart: false, landing: None, or_hits: None, asked: None };
+    Slice { from: 0, to: i32::MAX, by: 0, hits: usize::MAX, apart: false, landing: None, or_hits: None };
 impl Play {
     // Starts so many frames after its press, without the skill's cast.
     pub const fn later(self, by: i32) -> Play {
@@ -145,10 +144,6 @@ impl Play {
     pub const fn or_hits(self, hits: &'static [Hit], need: Need) -> Play {
         Play { slice: Slice { or_hits: Some((hits, need)), ..self.slice }, ..self }
     }
-    // One question on that frame picks all of its hits.
-    pub const fn asked_at(self, frame: i32) -> Play {
-        Play { slice: Slice { asked: Some(frame), ..self.slice }, ..self }
-    }
     pub fn picked_by(&self) -> Option<Need> {
         self.slice.or_hits.map(|(_, need)| need)
     }
@@ -156,12 +151,9 @@ impl Play {
         self.slice.or_hits.map_or(self, |(hits, _)| Play { hits, ..self })
     }
     pub fn settled(self) -> Play {
-        let Slice { from, to, by, hits, apart, asked, .. } = self.slice;
+        let Slice { from, to, by, hits, apart, .. } = self.slice;
         let mut p = Play { slice: WHOLE, ..self };
         p.hits = &p.hits[..hits.min(p.hits.len())];
-        if let Some(asked) = asked {
-            p.hits = leak(p.hits.iter().map(|h| Hit { asked, ..*h }));
-        }
         if apart {
             p.hits = leak(p.hits.iter().map(|h| Hit { at: h.at + by, commit: 0, asked: h.asked + by, ..*h }));
             return Play { hits: p.hits, holds: p.holds, slice: self.slice, ..NO_PLAY };

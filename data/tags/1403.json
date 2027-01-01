@@ -6,6 +6,7 @@
   "-1432345234": {"name": "角色.R2T1QiushuiMd10011.技能.普攻4段", "skills": [1403004, 1403009]},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007]},
   "-1215173599": {"name": "角色.R2T1LucyMd10011.专属识别", "elsewhere": [1511201000, 1511902000]},
+  "-1179260256": {"name": "角色.R2T1QiushuiMd10011.状态.分身标记", "buffs": [1403020080], "onOthers": [1403020080]},
   "-1167409290": {"name": "功能.功能制作.瞄准模式.射击通知", "buffs": [1001003101], "acts": [{"ability": "GA_CommonMaleXL_AimMode", "skills": [1403040], "on": ["end", null], "takes": ["tag", -1167409290], "when": [["unread", "too many ways"]]}, {"ability": "GA_CommonMaleXL_AimMode", "skills": [1403040], "on": ["event", 822250815], "gives": 1001003101, "when": [["unread", "too many ways"]]}, {"ability": "GA_CommonMaleXL_AimMode", "skills": [1403040], "on": ["untag", -1167409290], "takes": ["tag", -1167409290]}, {"ability": "GA_CommonMaleXL_AimMode_Loop", "skills": [1403042], "on": ["end", null], "takes": ["tag", -1167409290], "when": [["unread", "too many ways"]]}, {"ability": "GA_CommonMaleXL_AimMode_Loop", "skills": [1403042], "on": ["event", 822250815], "gives": 1001003101, "when": [["unread", "too many ways"]]}, {"ability": "GA_CommonMaleXL_AimMode_Loop", "skills": [1403042], "on": ["event", -440230940], "takes": ["tag", -1167409290], "when": [["unread", "too many ways"]]}], "rows": {"1001003101": {"triggerChance": 1}}},
   "-1078338119": {"name": "角色.Common.技能通用标识.古英雄铠.被动变身相关.被动变身触发"},
   "-1036349300": {"name": "角色.Common.BUFF通用标识.禁止瞄准模式"},

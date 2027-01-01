@@ -10,7 +10,7 @@
   "7101210310": {"seconds": 1.6},
   "7101240101": {"seconds": 5},
   "7101240302": {"seconds": 0.33},
-  "7101240303": {"seconds": 0.33, "gives": {"self": [7101240112]}},
+  "7101240303": {"seconds": 0.33, "gives": {"self": [7101240112], "when": [["target", "tag", 1124064628]]}},
   "7101240304": {"seconds": 0.2, "gives": {"target": [7101240113]}},
   "7101260105": {"seconds": 0.4, "interval": 0.2, "hits": 3},
   "7101260106": {"seconds": 0.5, "interval": 0.2, "hits": 3, "fires": [{"bullet": 7101260105, "atEnd": true}]},

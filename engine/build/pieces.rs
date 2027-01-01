@@ -172,6 +172,10 @@ fn ids(of: &Value) -> Vec<(i64, i64)> {
     }
     out
 }
+// What gives a row by a count that is worked out as it is given.
+pub fn by_formula(gives: &Value, id: i64) -> Option<&str> {
+    gives.as_array().into_iter().flatten().filter(|one| one[0] == id).find_map(|one| one[1].as_str())
+}
 // The numbers behind the word of one thing asked.
 fn ids_in(asked: &Value) -> impl Iterator<Item = i64> {
     asked.as_array().into_iter().flatten().skip(1).filter_map(Value::as_i64)
@@ -1142,6 +1146,10 @@ impl<'a> Maker<'a> {
                 asks.extend(all);
                 let holds = |of: i64| on.word(buffs[of.to_string()]["team"] == true);
                 let (given, n) = ids(&row["gives"]).into_iter().find(|(given, _)| rows.contains(given)).unwrap();
+                if let Some(many) = by_formula(&row["gives"], given) {
+                    why.push(format!("{id} gives {given} as many as {many}"));
+                    continue;
+                }
                 let Some(mut all) = self.needs(given, on, &node, why) else { continue };
                 all.extend(unless_held(&buffs[given.to_string()], on, effect));
                 asks.extend(all.into_iter().filter(|ask| !asks.contains(ask)).collect::<Vec<_>>());
@@ -1752,6 +1760,7 @@ impl<'a> Maker<'a> {
         let is_shot_by_more = pairs(self.of.bullets).any(|(_, of)| is_shot(of, "fires"))
             || pairs(self.of.buffs).any(|(_, row)| is_shot(row, "plays"));
         let to_target = mentions(&of["gives"]["target"], &[id]);
+        let of_its_target = of["gives"]["when"].as_array().cloned().unwrap_or_default();
         let is_own = ["once", "self"].iter().any(|whom| mentions(&of["gives"][*whom], &[id]));
         // Each hit of a longer one gives again.
         let is_plain = is_own != to_target
@@ -1764,7 +1773,8 @@ impl<'a> Maker<'a> {
             let launches = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == number);
             for (frame, when) in launches.filter_map(|of| Some((of[0].as_i64()?, &of[2]))) {
                 is_launched = true;
-                let Some(asks) = self.asks_beside(when, key, &frame.into(), family) else { continue };
+                let when = when.as_array().into_iter().flatten().chain(&of_its_target).cloned().collect();
+                let Some(asks) = self.asks_beside(&when, key, &frame.into(), family) else { continue };
                 let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
                 let presses: BTreeSet<String> = presses.collect();
                 if presses.is_empty() {
@@ -1885,6 +1895,18 @@ impl<'a> Maker<'a> {
                     format!("on {}", short(&of[0])),
                 ));
             }
+            let hits: Vec<&Value> = play["hits"].as_array().into_iter().flatten().collect();
+            for hit in hits.iter().filter(|hit| mentions(&hit["gives"], &[id])) {
+                let Some(asks) = self.asks_beside(&hit["gives"]["when"], key, &hit["hitFrame"], family) else {
+                    continue;
+                };
+                // Told by its damage row, where no hit beside it has the same and gives none.
+                let is_alone = hits.iter().all(|of| of["damage"] != hit["damage"] || mentions(&of["gives"], &[id]));
+                let is_plain = pairs(&hit["gives"]).all(|(whom, of)| whom != "inside" || !mentions(of, &[id]));
+                let to_target = mentions(&hit["gives"]["target"], &[id]);
+                let at = At::Hit(hit["damage"].as_i64().unwrap_or(0), to_target);
+                given.push(((is_alone && is_plain).then_some(at), asks, "on a hit".into()));
+            }
             for (at, asks, what) in given {
                 match (at, asks) {
                     (at, Some(asks)) if asks.is_empty() => add(at, what),
@@ -1900,15 +1922,6 @@ impl<'a> Maker<'a> {
                     let n = out.asked.entry(asked.clone()).or_default().entry(press.to_string()).or_default();
                     *n = times.max(*n);
                 }
-            }
-            let hits: Vec<&Value> = play["hits"].as_array().into_iter().flatten().collect();
-            for hit in hits.iter().filter(|hit| mentions(&hit["gives"], &[id])) {
-                // Told by its damage row, where no hit beside it has the same and gives none.
-                let is_alone = hits.iter().all(|of| of["damage"] != hit["damage"] || mentions(&of["gives"], &[id]));
-                let is_plain = pairs(&hit["gives"]).all(|(whom, of)| whom != "inside" || !mentions(of, &[id]));
-                let to_target = mentions(&hit["gives"]["target"], &[id]);
-                let at = At::Hit(hit["damage"].as_i64().unwrap_or(0), to_target);
-                add((is_alone && is_plain).then_some(at), "on a hit".into());
             }
         }
         out
@@ -2551,6 +2564,10 @@ impl<'a> Maker<'a> {
             let of = &self.of.buffs[given.to_string()];
             self.seen.insert(given);
             let deed = format!("{id} gives {given}");
+            if let Some(many) = by_formula(&row["gives"], given) {
+                unsaid.push(format!("{deed} as many as {many}"));
+                continue;
+            }
             let is_state = self.has_tag(given) || !of["seconds"].is_null() || !of["stacks"].is_null();
             if self.is_mute(given) && is_state {
                 self.unread.insert(given);
