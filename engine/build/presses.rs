@@ -2719,6 +2719,10 @@ impl<'a> Maker<'a> {
         if goes_on {
             code += "cast: Cast::None, ";
         }
+        let shells = chain.iter().flat_map(|key| self.play(key)["casts"].as_array().into_iter().flatten());
+        if let Some(cast) = shells.filter_map(|of| of[2].as_str()).find(|cast| first["cast"] != *cast) {
+            code += &format!("subcast: Cast::{cast}, ");
+        }
         if let Some(talent) = talent.or(usual.filter(|_| goes_on)).filter(|_| goes_on || talent != usual) {
             code += &format!("node: Node::{talent}, ");
         }

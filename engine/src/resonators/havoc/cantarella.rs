@@ -26,11 +26,9 @@ presses!(
     tag(-1828437537): S1,
     tag(-1824897694): S3,
     tag(2096962869): never,
-    ..KIT_ACTION
+    ..ACTION
 );
 pieces!(1607);
-
-const KIT_ACTION: Action = Action { renames: &[(Forte2, Kind::None)], ..ACTION };
 
 static MIRAGE: Effect = Effect {
     name: "Cantarella: Mirage",
@@ -75,38 +73,20 @@ static PHANTOM_STING_MA1: Action = Action { bullets: &[SPENDS_TRANCE], ..presses
 static PHANTOM_STING_MA2: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA2 };
 static PHANTOM_STING_MA3: Action = Action { bullets: &[SPENDS_TRANCE], ..presses::PHANTOM_STING_MA3 };
 
-static GRACEFUL_STEP: Action = Action { casts: &[(Concerto, 1000.0)], ..presses::GRACEFUL_STEP };
 const LEAVES_DREAM: &[Change] =
     &[Change { when: Trigger::If(|f| f.on_bullet(-1)), gives: &[enemy(&HAZY_DREAM)], ..CHANGE }];
-static FLICKERING_REVERIE: Action = Action {
-    subcast: Cast::Echo,
-    casts: &[(Concerto, 1000.0)],
-    effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
-    ..presses::FLICKERING_REVERIE
-};
-static FLICKERING_REVERIE_MID_AIR: Action = Action {
-    subcast: Cast::Echo,
-    casts: &[(Concerto, 1000.0)],
-    effect: Effect { after_hit: LEAVES_DREAM, ..BUFF },
-    ..presses::FLICKERING_REVERIE_MID_AIR
-};
-static PERCEPTION_DRAIN: Action = Action {
-    cast: Cast::Skill,
-    subcast: Cast::Echo,
-    casts: &[(Concerto, 1200.0), (Forte2, -3.0)],
-    effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
-    ..presses::PERCEPTION_DRAIN
-};
+static FLICKERING_REVERIE: Action =
+    Action { effect: Effect { after_hit: LEAVES_DREAM, ..BUFF }, ..presses::FLICKERING_REVERIE };
+static FLICKERING_REVERIE_MID_AIR: Action =
+    Action { effect: Effect { after_hit: LEAVES_DREAM, ..BUFF }, ..presses::FLICKERING_REVERIE_MID_AIR };
+static PERCEPTION_DRAIN: Action =
+    Action { effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF }, ..presses::PERCEPTION_DRAIN };
 static PERCEPTION_DRAIN_MID_AIR: Action = Action {
-    cast: Cast::Skill,
-    subcast: Cast::Echo,
-    casts: &[(Concerto, 1200.0), (Forte2, -3.0)],
     effect: Effect { at_cast: HEALS_SELF, after_hit: LEAVES_DREAM, ..BUFF },
     ..presses::PERCEPTION_DRAIN_MID_AIR
 };
 
 static FLOWING_SUFFOCATION: Action = Action {
-    subcast: Cast::Echo,
     effect: Effect {
         on_cast: Some(|f| {
             let ticks = if f.is_held(&S5) { 26 } else { 21 };
@@ -159,7 +139,7 @@ static TIDAL_SURGE: Action = Action {
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(3), subtype: COORDINATED, ..BULLET },
     ],
-    ..KIT_ACTION
+    ..ACTION
 };
 
 static JOLT: Action = Action {

@@ -94,7 +94,7 @@ pub const HIT: Fields = Fields {
         "subtype",
         "type",
     ],
-    left: &["gives", "heals", "mvPer"],
+    left: &["gives", "heals", "mvPer", "or"],
 };
 pub const BLOCKS: Fields = Fields { read: &["casts", "dodge", "echo", "input", "jump", "swap"], left: &[] };
 pub const BUFF: Fields = Fields {

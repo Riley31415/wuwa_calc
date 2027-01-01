@@ -374,7 +374,6 @@ static ANY_SCHEMATA: Action = Action {
 };
 
 static LEARN_MY_TRUE_NAME: Action = Action {
-    cast: Cast::Skill,
     casts: &[(Forte2, -100.0)],
     effect: Effect {
         on_cast: Some(|f| {

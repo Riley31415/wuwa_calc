@@ -49,13 +49,8 @@ static SUNDERING_STRIKE_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
     ..presses::SUNDERING_STRIKE
 };
-static TO_TEACH: Action = Action { subcast: Cast::Echo, ..presses::TO_TEACH };
-static TO_SAVE: Action = Action { subcast: Cast::Echo, ..presses::TO_SAVE };
-static TO_SACRIFICE: Action = Action {
-    subcast: Cast::Echo,
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }],
-    ..presses::TO_SACRIFICE
-};
+static TO_SACRIFICE: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }], ..presses::TO_SACRIFICE };
 // A held Basic gives no second one while it plays.
 static HEAVY_PLAYS: Effect = Effect {
     rows: rows(&[tag(2014703263)]),

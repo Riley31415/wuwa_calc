@@ -78,16 +78,10 @@ const RESONANCE_DEPLOY_PLAYS: &[Play] = &[
 
 static DC: Action = Action { input_priority: 11, ..presses::DC };
 static SMITE2: Action = Action { name: named("Resonance Smite").stage(2), ..presses::ALTERED_OVERDRIVE2 };
-static SMITE2_SWAP_IN: Action = Action {
-    name: named("Resonance Smite").stage(2),
-    cast: Cast::Basic,
-    input: Input::SwapIn,
-    plays: &[play(M7101, "71011116 AM_WipeoutMode_Attack02")],
-    form_of: Some(&SMITE2),
-    ..ACTION
-};
+static SMITE2_SWAP_IN: Action =
+    Action { name: named("Resonance Smite").stage(2), form_of: Some(&SMITE2), ..presses::RESONANCE_SMITE2 };
 static SMITE4: Action = Action { name: named("Resonance Smite").stage(4), ..presses::ALTERED_OVERDRIVE4 };
-static BLADE_QUAKE: Action = Action { name: named("Blade Quake"), cast: Cast::Skill, ..presses::BLADE_QUAKE };
+static BLADE_QUAKE: Action = Action { name: named("Blade Quake"), ..presses::BLADE_QUAKE };
 static KINETIC_RESET: Action = Action { name: named("Kinetic Reset"), ..presses::PREDATOR_MISSILE };
 
 const HELIX: Play = play(M7101, "71012605 AM_WipeoutMode_Attack07_Loop_03");

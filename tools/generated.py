@@ -78,7 +78,7 @@ def make(to):
         code += part.split_once("*/").map_or(part, |(_, after)| after);
     }
     let text = code.as_str();
-    let mut kit = Kit::read(text);
+    let mut kit = read(text);
     if kit.base.is_none() {
         kit.base = kit.renaming();
     }

@@ -57,7 +57,6 @@ static STANDARD_DEFENSE_PROTOCOL: Action = Action {
     ..presses::STANDARD_DEFENSE_PROTOCOL
 };
 static TARGETED_ACTION: Action = Action {
-    cast: Cast::Skill,
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EMBER)], ..CHANGE }], ..BULLET }],
     effect: Effect {
         at_cast: &[Change { gives: &[own(&SUNBURST)], ..CHANGE }],

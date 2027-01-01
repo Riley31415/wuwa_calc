@@ -9,13 +9,14 @@ game's, in the code reference's `docs/game/`: `framecount.md`, `dodges.md`, `ech
 
 One line a play of the export:
 
-- `cast` is its skill's genre (`ESkillGenreName`; none for a passive), `input` the first one the role's input blueprint
+- `cast` is its skill's genre (`ESkillGenreName`; `None` for one of no genre, 无类别, which nothing that asks a genre hears; no `cast`
+  for a passive), `input` the first one the role's input blueprint
   starts the skill on, a tap before a hold (the code reference's `docs/game/skills.md`). An Intro, an Outro and a Tune Break
   are the swap's and the break's own. A skill nothing of these starts has no input
 - A hit's `element`, `type`, `subtype` and `scaling` are its damage row's; the element without a name is written
   `Physical`, as the row has it. It carries the row's MV, Energy, Concerto (`ElementPower`), off-tune (`WeaknessLvl`)
   and Forte (`SpecialEnergy1` to `3`), after the row's `branches` are settled by the tags the play holds, without any
-  Resonance Chain. One that deals no damage is left out
+  Resonance Chain. A branch that asks a gauge is taken with room left in it, and the hit's `or` is what it deals otherwise. One that deals no damage is left out
 - A hit's `damage` is the damage row it is dealt by, after the branches: what the kit's text names a value by
 - A skill can play several montages in one press. `then` is the frame a play hands on to the next and `starts` the frame a play begins
   on, both from the press and as the export has them, so that the chain is the play without `starts`, then the one whose `starts`
@@ -58,7 +59,9 @@ One line a play of the export:
   row is in no skill's list
 - `onCast` has the gains of the cast's own frame, with the skill's stamina cost. Gains on one frame are summed, and a
   Liberation's Energy is the whole bar. A spend of a gauge's whole maximum or more is written `all`. A healer and their
-  team heal by two buffs up to a frame apart, written as one. A row that only the ability's code gives is in `gives` alone
+  team heal by two buffs up to a frame apart, written as one. A row that only the ability's code gives is in `gives` alone.
+  What a passive that hears nothing but this skill or its genre gains her at the cast is in it too, as if the skill gave it; one with a cooldown,
+  a need or any other question is not
 - `gainsIf` has each of those gains that is not sure: its `gain`, `at`, `amount` and `row`; `when`, what the row asks that the play does not tell of;
   `supposed`, the trigger row behind it that nothing in the client names and only the rule of births gives her (`server` of [gear.md](gear.md));
   and `counted` where `onCast` or `effects` has it all the same. One without `counted` is in neither. What only another mode's tag lets through is in none
@@ -104,6 +107,7 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `ends` | what else the play ends of the buffs somebody may have as it comes, below |
 | a hit's `bullet` | the bullet that lands it, only where a condition of `buffs/` or `passives/` goes by it: another bullet deals the same `damage` row and is not asked for |
 | a hit's `heals` | the row is a cure |
+| a hit's `or` | what it deals where a gauge is otherwise than its own row asks: `when`, as in [inputs.md](inputs.md), and that row's `mv` and `damage` (Qingxiao's Ephemeral Transcendence at a full Forte) |
 | a hit's `mvPer` | what its rate grows by for each point of an attribute of the attacker's: `[attribute, share]`, the share in `mv`'s unit at the same level, the attribute `forteN` or by the game's own name (Phrolova's Aftersound, Zani's Blaze). `["unread", ..]`: a formula not read |
 
 **What a play ends** beside what it takes itself (`startRemoves`, `removes`, `endRemoves` above) is `ends`, a list. A play that has a row in it does not say that the row is there: what nobody
@@ -128,7 +132,8 @@ moment and each way, as every one takes as many again. What ends a row by its ti
 one whose `when` holds is the one the game casts: `incoming` is she, `["value", "QteType", ..]` is 1 where the two are of one system and the swap spends no Concerto (`RoleQteComponent.GetRoleQteType`), else 0.
 `through` is the skill that has the trigger, or the button, and does nothing but go on to this one, `waits` what it waits for first (each as in `on` of `hands`)
 and `after` for how many seconds. It is from the skill's `SkillTriggers` and, for the older
-kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself, whatever is asked.
+kits, `AbilityTriggers` in the defaults of its ability. `casts` is `[frame, skill]`: what a play starts itself, whatever is asked. One that plays nothing is cast for its genre alone, and has that as a third:
+the press is then of both (`subcast`).
 
 **The hits without a press** are all there, whether a kit has use for them or not. The same hit can be there twice, as its bullet and as its damage row: `engine/build/sides.rs`
 counts it once, and gives only those that a kit builds on.

@@ -211,14 +211,9 @@ const FLASH: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&IAI_STANCE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
-static IAI_FLASH: Action = Action {
-    plays: &[play(M1108, "1108121 AM_AttackSp01")],
-    cast: Cast::GroundDodge,
-    cast_position: Grounded,
-    ..FLASH
-};
+static IAI_FLASH: Action = Action { plays: &[play(M1108, "1108121 AM_AttackSp01")], cast_position: Grounded, ..FLASH };
 static IAI_AIR_FLASH: Action =
-    Action { plays: &[play(M1108, "1108123 AM_AirAttackSp01")], cast: Cast::AirDodge, cast_position: Midair, ..FLASH };
+    Action { plays: &[play(M1108, "1108123 AM_AirAttackSp01")], cast_position: Midair, ..FLASH };
 static IAI_HOLD: Action = Action {
     cast_position: Grounded,
     after: &[&JADE_CLEAVE, &PETALFALL],

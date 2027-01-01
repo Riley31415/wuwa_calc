@@ -75,82 +75,13 @@ static HA: Action = Action {
 
 static BA4: Action = Action { after: &[&BA3, &DC, &JUDGEMENT], ..presses::BA4 };
 
-const fn ephemeral(of: Action, bullets: &'static [Bullet]) -> Action {
-    Action {
-        element: AERO,
-        kind: BASIC,
-        scaling: Scaling::Atk,
-        node: Node::Forte,
-        effect: BEFORE_RECKONING,
-        bullets,
-        ..of
-    }
-}
-const BEFORE_RECKONING: Effect =
-    Effect { stats: &[(MulMv, 100.0, ANY)], when: Trigger::If(|f| f.forte(1) < 10000.0), ..BUFF };
-macro_rules! hits {
-    ($(($at:literal, $mv:literal, $energy:literal, $concerto:literal, $offtune:literal, $forte1:literal)),* $(,)?) => {
-        &[$(Bullet {
-            at: At::Frame($at),
-            mv: Some($mv),
-            gives: &[
-                (Energy, $energy),
-                (Concerto, $concerto),
-                (Offtune, $offtune),
-                (Forte1, $forte1),
-            ],
-            ..BULLET
-        }),*]
-    };
-}
-static EPHEMERAL_TRANSCENDENCE1: Action = ephemeral(
-    presses::EPHEMERAL_TRANSCENDENCE1,
-    hits![
-        (12, 4489.0, 81.0, 162.0, 2580.0, 1022.0),
-        (16, 2245.0, 41.0, 81.0, 1290.0, 511.0),
-        (19, 2245.0, 41.0, 81.0, 1290.0, 511.0),
-    ],
-);
-static EPHEMERAL_TRANSCENDENCE2: Action = ephemeral(
-    presses::EPHEMERAL_TRANSCENDENCE2,
-    hits![
-        (14, 2311.0, 42.0, 83.0, 1328.0, 527.0),
-        (17, 2311.0, 42.0, 83.0, 1328.0, 527.0),
-        (20, 2311.0, 42.0, 83.0, 1328.0, 527.0),
-        (26, 2311.0, 42.0, 83.0, 1328.0, 527.0),
-        (29, 2311.0, 42.0, 83.0, 1328.0, 527.0),
-    ],
-);
-static EPHEMERAL_TRANSCENDENCE3: Action = ephemeral(
-    presses::EPHEMERAL_TRANSCENDENCE3,
-    hits![
-        (10, 2088.0, 38.0, 75.0, 1200.0, 476.0),
-        (20, 3132.0, 57.0, 113.0, 1800.0, 714.0),
-        (30, 2088.0, 38.0, 75.0, 1200.0, 476.0),
-        (40, 3132.0, 57.0, 113.0, 1800.0, 714.0),
-        (50, 2088.0, 38.0, 75.0, 1200.0, 476.0),
-    ],
-);
-static EPHEMERAL_TRANSCENDENCE4: Action = ephemeral(
-    presses::EPHEMERAL_TRANSCENDENCE4,
-    hits![
-        (10, 1810.0, 33.0, 65.0, 1040.0, 412.0),
-        (23, 1810.0, 33.0, 65.0, 1040.0, 412.0),
-        (32, 1810.0, 33.0, 65.0, 1040.0, 412.0),
-        (43, 1810.0, 33.0, 65.0, 1040.0, 412.0),
-        (61, 10856.0, 195.0, 390.0, 6240.0, 2472.0),
-    ],
-);
-static EPHEMERAL_TRANSCENDENCE_DC: Action = ephemeral(
-    presses::EPHEMERAL_TRANSCENDENCE_DC,
-    hits![
-        (10, 2645.0, 48.0, 95.0, 1520.0, 603.0),
-        (23, 2645.0, 48.0, 95.0, 1520.0, 603.0),
-        (32, 2645.0, 48.0, 95.0, 1520.0, 603.0),
-        (43, 2645.0, 48.0, 95.0, 1520.0, 603.0),
-        (61, 15866.0, 285.0, 570.0, 9120.0, 3614.0),
-    ],
-);
+// Where the data's hits have an `or`: a full Forte1.
+const AT_FULL: Effect = Effect { stats: &[(MulMv, -50.0, ANY)], when: Trigger::If(|f| f.forte(1) >= 10000.0), ..BUFF };
+static EPHEMERAL_TRANSCENDENCE1: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE1 };
+static EPHEMERAL_TRANSCENDENCE2: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE2 };
+static EPHEMERAL_TRANSCENDENCE3: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE3 };
+static EPHEMERAL_TRANSCENDENCE4: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE4 };
+static EPHEMERAL_TRANSCENDENCE_DC: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE_DC };
 static HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE: Action = Action {
     casts: &[(Forte1, -10000.0)],
     empties: &[Forte2],

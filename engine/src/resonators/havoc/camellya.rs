@@ -117,7 +117,6 @@ static EPHEMERAL: Action = Action {
         }),
         ..BUFF
     },
-    cast: Cast::Skill,
     ..presses::EPHEMERAL
 };
 static PERENNIAL: Action = Action {
@@ -127,7 +126,6 @@ static PERENNIAL: Action = Action {
         at_cast: &[Change { takes: &[own(&SWEET_DREAM)], gives: &[own(&SWEET_DREAM).n(11)], ..CHANGE }],
         ..BUFF
     },
-    cast: Cast::Skill,
     needs: CONCERTO_FILLED,
     ..presses::PERENNIAL
 };
