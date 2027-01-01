@@ -96,8 +96,6 @@ static ECLIPSE_SPENT: Effect = Effect {
     ..BUFF
 };
 static ECLIPSE: Action = Action { lacks: &[&ECLIPSE_SPENT], ..presses::ECLIPSE };
-static EVERNIGHT: Action =
-    Action { holds: &[&ECLIPSE_PHANTOM, &ECLIPSE_SPENT], needs: &[Need::Least(Forte2, 100.0)], ..presses::EVERNIGHT };
 static MOONLIT_KISS: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&BLOODTHIRST).n(40)], ..CHANGE }], ..BUFF },
     ..presses::MOONLIT_KISS

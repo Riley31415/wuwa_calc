@@ -18,7 +18,7 @@ use crate::weapons::standard::{ABYSS_SURGES, MARCATO, PULSATION_BRACER};
 presses!(
     1410,
     tag(471629370): Need::Least(Forte1, 1.0),
-    tag(19058783): Need::Least(Concerto, 10000.0),
+    tag(19058783): [Need::Least(Concerto, 10000.0), !FULLNESS_SPENT],
     tag(603138836): never,
     tag(324586812): never,
 );
@@ -99,7 +99,6 @@ static FULLNESS_SPENT: Effect = Effect {
     ..BUFF
 };
 static ABSOLUTE_FULLNESS: Action = Action {
-    lacks: &[&FULLNESS_SPENT],
     effect: Effect {
         at_cast: &[
             Change { takes: &[team(&FULL_MOON_DOMAIN)], gives: &[team(&FULL_MOON_DOMAIN)], ..CHANGE },

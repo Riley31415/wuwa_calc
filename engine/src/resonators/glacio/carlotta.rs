@@ -94,8 +94,6 @@ static OBLIVION_SPENT: Effect = Effect {
     ..BUFF
 };
 static IMMINENT_OBLIVION: Action = Action {
-    input_priority: 2,
-    lacks: &[&OBLIVION_SPENT],
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
     effect: SHORTEN_ART_OF_VIOLENCE,
     ..presses::IMMINENT_OBLIVION

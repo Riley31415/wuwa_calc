@@ -77,25 +77,25 @@ static INCARNATION_NEXT: [Effect; 3] = [
     Effect { rows: rows(&[buff(1304001010)]), ..BUFF },
 ];
 
-static ILLUMINOUS_EPIPHANY: Action =
-    Action { effect: Effect { on_cast: Some(release_incandescence), ..BUFF }, ..presses::STELLA_GLAMOR };
 static UNISON_SPENT: Effect = Effect {
     name: "Jinhsi: Unison Cooldown",
     rows: rows(&[buff(1304310001)]),
     duration: B1304.cooldown(1304310001),
     ..BUFF
 };
-static ILLUMINOUS_EPIPHANY_UNISON: Action = Action {
-    input_priority: 4,
-    lacks: &[&UNISON_SPENT],
+static ILLUMINOUS_EPIPHANY: Action = Action {
     effect: Effect {
         on_cast: Some(release_incandescence),
-        at_cast: &[Change { gives: &[own(&UNISON), own(&UNISON_SPENT)], ..CHANGE }],
+        at_cast: &[Change {
+            when: Trigger::Not(&Trigger::Held(&UNISON_SPENT)),
+            gives: &[own(&UNISON), own(&UNISON_SPENT)],
+            ..CHANGE
+        }],
         ..BUFF
     },
     ..presses::STELLA_GLAMOR
 };
-const EPIPHANY: Trigger = Trigger::Action(&[&ILLUMINOUS_EPIPHANY, &ILLUMINOUS_EPIPHANY_UNISON]);
+const EPIPHANY: Trigger = Trigger::Action(&[&ILLUMINOUS_EPIPHANY]);
 
 const OUTRO_DEF: Action = Action {
     name: named("Temporal Bender"),
@@ -216,7 +216,7 @@ static RELEASED_INCANDESCENCE: Effect = Effect {
     max_stacks: 50,
     stats: &[(AddMv, 4454.0, ANY)],
     per_stack: true,
-    when: Trigger::Any(&[Trigger::Bullet(&ILLUMINOUS_EPIPHANY, -1), Trigger::Bullet(&ILLUMINOUS_EPIPHANY_UNISON, -1)]),
+    when: Trigger::Bullet(&ILLUMINOUS_EPIPHANY, -1),
     lost_at_end: EPIPHANY,
     ..BUFF
 };
@@ -311,7 +311,7 @@ fn swap_in_opening() -> Vec<Word> {
         INCARNATION_MA3.insta(),
         JUMP,
         INCARNATION_MA4,
-        ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
+        ILLUMINOUS_EPIPHANY.wait_for(gone(&UNISON_SPENT)),
         TEMPORAL_BENDER_UNISON,
     ]
 }
@@ -337,7 +337,7 @@ pub static JINHSI: Loadout = Loadout {
             rotation![
                 JUE,
                 SUHSIN,
-                ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
+                ILLUMINOUS_EPIPHANY.wait_for(gone(&UNISON_SPENT)),
                 PURGE_OF_LIGHT.every_other(),
                 TEMPORAL_BENDER_UNISON,
                 LOONGS_HALO,
@@ -352,7 +352,7 @@ pub static JINHSI: Loadout = Loadout {
             rotation![LOONGS_HALO, OVERFLOWING_RADIANCE.insta(), DODGE, JUE, SUHSIN],
             incarnation(),
             rotation![
-                ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
+                ILLUMINOUS_EPIPHANY.wait_for(gone(&UNISON_SPENT)),
                 PURGE_OF_LIGHT.every_other(),
                 TEMPORAL_BENDER_UNISON
             ],
@@ -378,7 +378,7 @@ pub static JINHSI_FULL: Loadout = Loadout {
             rotation![
                 JUE,
                 SUHSIN,
-                ILLUMINOUS_EPIPHANY_UNISON.wait_for(gone(&UNISON_SPENT)),
+                ILLUMINOUS_EPIPHANY.wait_for(gone(&UNISON_SPENT)),
                 TEMPORAL_BENDER_UNISON,
                 LOONGS_HALO,
                 OVERFLOWING_RADIANCE,

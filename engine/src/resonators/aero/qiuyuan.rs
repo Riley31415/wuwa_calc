@@ -19,7 +19,7 @@ presses!(
     tag(-55429165): Need::Least(Forte1, 200.0),
     tag(2129430272): never,
     tag(-664874578): never,
-    tag(453721696): Need::Least(Concerto, 10000.0),
+    tag(453721696): [Need::Least(Concerto, 10000.0), S3, !INKSPLASH_OF_MIND, !STRAW_CAPE_SPENT],
     tag(1421603257): never,
     tag(-1341940254): never,
     tag(1090818054): never,
@@ -38,8 +38,6 @@ static STRAW_CAPE_SPENT: Effect = Effect {
 static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     name: named("Straw Cape in Drizzly Rain"),
     casts: &[(Forte1, 400.0)],
-    holds: &[&S3],
-    lacks: &[&INKSPLASH_OF_MIND, &STRAW_CAPE_SPENT],
     effect: Effect {
         on_cast: Some(|f| f.chain_as(THUS_SPOKE_THE_BLADE_INKWASH2.press())),
         at_cast: &[Change { gives: &[own(&SHEATH_READY), own(&STRAW_CAPE_SPENT)], ..CHANGE }],
