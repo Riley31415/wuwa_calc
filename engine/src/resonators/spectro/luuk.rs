@@ -214,38 +214,13 @@ static S3: Effect = Effect {
 static S5: Effect = pieces::S5;
 static S6: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",
-    rows: rows(&[
-        buff(1510010120),
-        buff(1510010122),
-        buff(1510010123),
-        buff(1510010124),
-        buff(1510010131),
-        buff(1510010132),
-    ]),
     every_hit: Some(|f| {
         if f.runs(&TUNE_BREAK) {
             f.apply(&DAWN_UNFURLING, 1);
         }
     }),
     converts: &[B1510.strain_more(1510010131, 1510010132)],
-    pays: &[
-        Pay {
-            when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 1),
-            stats: &[B1510.line(1510010122)],
-            ..PAY
-        },
-        Pay {
-            when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 2),
-            stats: &[B1510.line(1510010123)],
-            ..PAY
-        },
-        Pay {
-            when: Trigger::If(|f| f.runs(&REWRITTEN_IN_WINTERS_MARGINS) && f.stacks_of(&ENDNOTES) == 3),
-            stats: &[B1510.line(1510010124)],
-            ..PAY
-        },
-    ],
-    ..PIECE
+    ..pieces::S6
 };
 static DAWN_UNFURLING: Effect = Effect {
     name: "Luuk S6: Dawn Unfurling over Frostlands",

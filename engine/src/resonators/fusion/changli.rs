@@ -105,7 +105,6 @@ pub static CHANGLI_RESONATOR: Resonator = Resonator {
                 f.chain_as(stage.press());
             }
         }),
-        at_cast: &[Change { when: Trigger::Action(&[&CONQUEST, &CHARGE]), takes: &[own(&TRUE_SIGHT)], ..CHANGE }],
         ..PIECE
     },
     matrix: Some(&MATRIX),

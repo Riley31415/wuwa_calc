@@ -270,12 +270,8 @@ static S5: Effect = Effect {
     when: OBLIVIONS,
     ..PIECE
 };
-static S6: Effect = Effect {
-    name: "Lucilla S6: Gazing In the Mist of Time",
-    rows: rows(&[buff(1109600601)]),
-    at_cast: &[Change { when: OBLIVIONS, gives: &[own(&REMEMBRANCE)], ..CHANGE }],
-    ..PIECE
-};
+static S6: Effect =
+    Effect { at_cast: &[Change { when: OBLIVIONS, gives: &[own(&REMEMBRANCE)], ..CHANGE }], ..pieces::S6 };
 static REMEMBRANCE: Effect = Effect {
     name: "Lucilla S6: Remembrance",
     when: Trigger::Action(&[&LETTING_IT_GO]),

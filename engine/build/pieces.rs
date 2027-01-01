@@ -2372,9 +2372,15 @@ impl<'a> Maker<'a> {
                 self.given(&own, node, unsaid)
             }
             None if of.len() == 1 => self.awaited(of[0], node, unsaid)?,
-            None => return None,
+            None => return self.joined(one).filter(|_| word == "Held"),
         };
         Some(format!("Trigger::{word}(&{named})"))
+    }
+    // What the kit joins a tag to that a clause has by its name.
+    fn joined(&self, one: &Value) -> Option<String> {
+        let name = one.get("tag")?;
+        let mut named = pairs(self.of.tags).filter(|(_, of)| of["name"] == *name);
+        named.find_map(|(id, _)| self.join(self.kit.joins.get(&format!("tag({id})"))?))
     }
     // The kit's effect that carries a row, by its path from the pieces.
     fn standing(&self, rows: &[String]) -> Option<String> {

@@ -311,11 +311,7 @@ static PILLARS_ACROSS_HEAVEN: Action = Action {
         ..BULLET
     }],
     effect: Effect {
-        at_cast: &[Change {
-            takes: &[own(&PILLARS_UNLOCKED), own(&PILLAR_CHARGES)],
-            gives: &[own(&NIGHTGLOW)],
-            ..CHANGE
-        }],
+        at_cast: &[Change { takes: &[own(&PILLAR_CHARGES)], gives: &[own(&NIGHTGLOW)], ..CHANGE }],
         ..BUFF
     },
     ..presses::PILLARS_ACROSS_HEAVEN

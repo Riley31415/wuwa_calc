@@ -122,9 +122,9 @@ static SET_THE_ARENA_ABLAZE_READY: Effect = Effect {
     every_cast: Some(|f| {
         if f.casting(Cast::Liberation) {
             f.queue(&SET_THE_ARENA_ABLAZE);
-            f.revoke(&SET_THE_ARENA_ABLAZE_READY);
         }
     }),
+    lost_at_cast: Trigger::Action(&[&SET_THE_ARENA_ABLAZE]),
     ..BUFF
 };
 

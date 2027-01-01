@@ -143,20 +143,17 @@ static REBIRTH_SPENT: Effect = Effect {
     duration: B1607.lasts(1607510004),
     ..BUFF
 };
-const GIVES_REBIRTH: Effect = Effect {
-    at_cast: &[Change {
-        when: Trigger::Not(&Trigger::Held(&REBIRTH_SPENT)),
-        gives: &[own(&ABYSSAL_REBIRTH).n(6), own(&REBIRTH_SPENT)],
-        ..CHANGE
-    }],
-    ..BUFF
+const REBIRTH: Change = Change {
+    when: Trigger::Not(&Trigger::Held(&REBIRTH_SPENT)),
+    gives: &[own(&ABYSSAL_REBIRTH).n(6), own(&REBIRTH_SPENT)],
+    ..CHANGE
 };
-static RIPPLE: Action = Action { lacks: &[&MIRAGE], effect: GIVES_REBIRTH, ..presses::RIPPLE };
+static RIPPLE: Action = Action { lacks: &[&MIRAGE], effect: Effect { at_cast: &[REBIRTH], ..BUFF }, ..presses::RIPPLE };
 static TIDAL_SURGE: Action = Action {
     plays: &[TIDAL_SURGE_PLAY],
     holds: &[&MIRAGE],
     form_of: Some(&RIPPLE),
-    effect: GIVES_REBIRTH,
+    effect: Effect { at_cast: &[REBIRTH, Change { takes: &[own(&STING2_NEXT), own(&STING3_NEXT)], ..CHANGE }], ..BUFF },
     bullets: &[
         Bullet { at: At::Hit(1), subtype: COORDINATED, ..BULLET },
         Bullet { at: At::Hit(2), subtype: COORDINATED, ..BULLET },
@@ -290,34 +287,8 @@ static MATRIX: Effect = Effect {
     stats: matrix_stats!(B1607.line(9102000101).1),
     ..PIECE
 };
-static CANTARELLA_RESONATOR: Resonator = Resonator {
-    effect: Effect {
-        name: "Cantarella",
-        at_cast: &[
-            Change {
-                when: Trigger::Action(&[&PHANTOM_STING1, &PHANTOM_STING_MA1]),
-                takes: &[own(&STING3_NEXT)],
-                gives: &[own(&STING2_NEXT)],
-                ..CHANGE
-            },
-            Change {
-                when: Trigger::Action(&[&PHANTOM_STING2, &PHANTOM_STING_MA2]),
-                takes: &[own(&STING2_NEXT)],
-                gives: &[own(&STING3_NEXT)],
-                ..CHANGE
-            },
-            Change {
-                when: Trigger::Action(&[&PHANTOM_STING3, &PHANTOM_STING_MA3, &TIDAL_SURGE]),
-                takes: &[own(&STING2_NEXT), own(&STING3_NEXT)],
-                ..CHANGE
-            },
-        ],
-        ..PIECE
-    },
-    matrix: Some(&MATRIX),
-    by_table: true,
-    ..resonator!(1607, "Cantarella")
-};
+static CANTARELLA_RESONATOR: Resonator =
+    Resonator { matrix: Some(&MATRIX), by_table: true, ..resonator!(1607, "Cantarella") };
 
 pub static CANTARELLA: Loadout = Loadout {
     id: 16071,

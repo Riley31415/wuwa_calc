@@ -276,6 +276,7 @@ pub static CIACCONA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Ciaccona",
         at_cast: &[TAKES_MICROPHONE, TAKES_DRUM, TAKES_STRINGS],
+        at_end: &[Change { when: Trigger::Action(&[&BA4]), takes: &[own(&MICROPHONE), own(&DRUM)], ..CHANGE }],
         on_cast: Some(|f| {
             let pressed = f.press.input != Input::None && !f.press.swap_out && !f.triggered;
             if pressed && !f.runs_any(CADENZAS) {

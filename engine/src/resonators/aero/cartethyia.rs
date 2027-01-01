@@ -72,18 +72,7 @@ fn queue_erosion(f: &mut Fight) {
         f.queue(rung);
     }
 }
-const EROSION_BURST: Bullet = Bullet {
-    on_hit: Some(|f| {
-        queue_erosion(f);
-        f.consume(&EROSION, 1);
-    }),
-    ..BULLET
-};
-const FLEURDELYS_EROSION: Bullet = Bullet {
-    at: At::Hit(1),
-    at_hit: &[Change { when: Trigger::Held(&S3), gives: &[enemy(&EROSION).n(2)], ..CHANGE }],
-    ..BULLET
-};
+const EROSION_BURST: Bullet = Bullet { on_hit: Some(queue_erosion), ..BULLET };
 
 const MOVES_DISCORD: &[Bullet] = &[
     Bullet { at: At::Hit(1), at_hit: TAKES_DISCORD, ..BULLET },
@@ -154,21 +143,16 @@ static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
 };
 static SWORD_TO_CALL_FOR_FREEDOM: Action = Action { inherits: false, ..presses::SWORD_TO_CALL_FOR_FREEDOM };
 
-static TEMPEST_MA2: Action =
-    Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(3), ..EROSION_BURST }], ..presses::TEMPEST_MA2 };
-static TEMPEST_HA_ENHANCED: Action =
-    Action { name: noted("Enhanced"), bullets: &[FLEURDELYS_EROSION], ..presses::TEMPEST_HA_1409212 };
+static TEMPEST_MA2: Action = Action { bullets: &[Bullet { at: At::Hit(3), ..EROSION_BURST }], ..presses::TEMPEST_MA2 };
+static TEMPEST_HA_ENHANCED: Action = Action { name: noted("Enhanced"), ..presses::TEMPEST_HA_1409212 };
 
 static SWORD_TO_ANSWER_WAVES_CALL: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&MAY_TEMPEST_READY)], ..CHANGE }], ..BUFF },
     ..presses::SWORD_TO_ANSWER_WAVES_CALL
 };
-static MAY_TEMPEST_BREAK_THE_TIDES: Action = Action {
-    bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(5), ..EROSION_BURST }],
-    ..presses::MAY_TEMPEST_BREAK_THE_TIDES
-};
-static TEMPEST5: Action =
-    Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(2), ..EROSION_BURST }], ..presses::TEMPEST5 };
+static MAY_TEMPEST_BREAK_THE_TIDES: Action =
+    Action { bullets: &[Bullet { at: At::Hit(5), ..EROSION_BURST }], ..presses::MAY_TEMPEST_BREAK_THE_TIDES };
+static TEMPEST5: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..EROSION_BURST }], ..presses::TEMPEST5 };
 
 const MANIFESTS: &[Bullet] = &[
     Bullet { at: At::Frame(198), at_hit: &[Change { gives: &[own(&MANIFEST)], ..CHANGE }], ..MARK },
@@ -342,9 +326,19 @@ static BROKEN_BLADE: Effect = Effect {
     ..BUFF
 };
 static S3: Effect = Effect {
-    name: "Cartethyia S3: Prisoner Hanged in the Tower",
     rows: rows(&[sequence(3), buff(1409303012)]),
-    ..PIECE
+    // With the hit that sets her Erosion off, behind the stack that takes.
+    at_hit: &[Change {
+        when: Trigger::Any(&[
+            Trigger::Bullet(&TEMPEST5, -1),
+            Trigger::Bullet(&TEMPEST_HA_ENHANCED, -1),
+            Trigger::Bullet(&TEMPEST_MA2, -1),
+            Trigger::Bullet(&MAY_TEMPEST_BREAK_THE_TIDES, -1),
+        ]),
+        gives: &[enemy(&EROSION).n(2)],
+        ..CHANGE
+    }],
+    ..pieces::S3
 };
 static S6: Effect = Effect {
     name: "Cartethyia S6: Freedom Found in Storm's Wake",

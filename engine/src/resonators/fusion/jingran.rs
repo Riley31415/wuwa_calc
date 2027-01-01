@@ -26,14 +26,14 @@ static YIN_VESSEL: Effect = Effect {
 };
 static YANG_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yang)",
-    rows: rows(&[buff(1212000005), buff(1212000009)]),
+    rows: rows(&[buff(1212000005)]),
     duration: B1212.lasts(1212000005),
     lost_on_swap: true,
     ..BUFF
 };
 static YIN_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yin)",
-    rows: rows(&[buff(1212000006), buff(1212000010)]),
+    rows: rows(&[buff(1212000006)]),
     duration: B1212.lasts(1212000006),
     lost_on_swap: true,
     ..BUFF
@@ -71,13 +71,9 @@ static SHADOW_STEP: Action = Action {
     ..ACTION
 };
 
-static SCORCHING_YANG: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..presses::SCORCHING_YANG
-};
-static ENCROACHING_YIN: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&YIN_CLEANSE)], ..CHANGE }], ..BUFF },
-    ..presses::ENCROACHING_YIN
+static AFTERLIFES_GUIDE: Action = Action {
+    effect: Effect { at_cast: &[Change { takes: &[own(&YANG_CLEANSE)], ..CHANGE }], ..BUFF },
+    ..presses::AFTERLIFES_GUIDE
 };
 
 static BURIAL_OF_THOUSAND_SOULS: Action = Action { end_position: Grounded, ..presses::BURIAL_OF_THOUSAND_SOULS };

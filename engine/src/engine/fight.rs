@@ -7,7 +7,7 @@ use super::frames::Kind;
 use super::gauges::{Bars, Regen};
 use super::height::{Moving, Stance};
 use super::layers::{FIGHT, Layers};
-use super::mechanics::Placed;
+use super::mechanics::{NEGATIVE_STATUSES, Placed};
 use super::picks::LeftBehind;
 use super::resonator::{Moves, Resonator};
 use super::room::{Room, emptied, keeps_room};
@@ -869,7 +869,14 @@ impl Fight {
                 let held = self.stacks_on(on, effect);
                 taken += if n == 0 { held } else { held.min(n) };
             }
-            if n == 0 { self.revoke_on(on, effect) } else { self.remove_on(on, effect, n) }
+            // What is turned into another is no consumption: the game names nobody for it.
+            if on == self.enemy() && !is_counted && NEGATIVE_STATUSES.iter().any(|&of| std::ptr::eq(of, effect)) {
+                self.consume(effect, if n == 0 { i32::MAX } else { n });
+            } else if n == 0 {
+                self.revoke_on(on, effect)
+            } else {
+                self.remove_on(on, effect, n)
+            }
         }
         for given @ &Stacks { effect, on, .. } in c.gives {
             let n = given.given(&c.when, taken, self);

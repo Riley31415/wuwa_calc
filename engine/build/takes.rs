@@ -193,17 +193,19 @@ impl Maker<'_> {
                     continue;
                 }
                 let mut unsaid = Vec::new();
-                let (at, on) = match end["at"].as_i64().map(|frame| (frame, from.unwrap_or(i64::MAX))) {
-                    Some((0, 0..)) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
-                    Some((frame, from)) if frame == from => (At::Cast, "cast"),
+                // What a bullet takes as it lands with a hit of the press is that hit's.
+                let is_shot = end["to"] == "target" && end["by"][0][0] == "bullet";
+                let lands = is_shot.then(|| self.hit_on(press, key, &end["at"])).flatten();
+                let nth = lands.or_else(|| self.hit_on(press, key, &end["at"][1]));
+                let frame = end["at"].as_i64().filter(|_| nth.is_none());
+                let (at, on) = match (frame.map(|frame| (frame, from.unwrap_or(i64::MAX))), nth) {
+                    (Some((0, 0..)), _) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
+                    (Some((frame, from)), _) if frame == from => (At::Cast, "cast"),
                     // The press may be left on its last frame, ahead of what that frame does.
-                    Some((frame, from)) if frame > from && play["endSkill"] == frame => (At::End, "end"),
-                    Some((frame, from)) if frame > from => (At::Later(frame - from, false), "cast"),
-                    None if end["at"] == "end" => (At::End, "end"),
-                    None if end["at"][0] == "hit" => match self.hit_on(press, key, &end["at"][1]) {
-                        Some(nth) => (At::Hit(nth, false), "hit"),
-                        None => return Err(why(format!("at {}", end["at"]))),
-                    },
+                    (Some((frame, from)), _) if frame > from && play["endSkill"] == frame => (At::End, "end"),
+                    (Some((frame, from)), _) if frame > from => (At::Later(frame - from, false), "cast"),
+                    (None, None) if end["at"] == "end" => (At::End, "end"),
+                    (_, Some(nth)) => (At::Hit(nth, false), "hit"),
                     _ => return Err(why(format!("at {}", end["at"]))),
                 };
                 // The tag a row gives is there as long as there is some of it to take.
@@ -311,7 +313,7 @@ impl Maker<'_> {
         plays
             .iter()
             .flat_map(hits)
-            .position(|(key, hit)| key == of && hit["hitFrame"] == *frame)
+            .position(|(key, hit)| key == of && frame.is_i64() && hit["hitFrame"] == *frame)
             .map(|nth| nth as i64 + 1)
     }
 }

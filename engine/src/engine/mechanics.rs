@@ -576,7 +576,7 @@ pub fn concord_response(f: &mut Fight, response: &'static Action) {
             return;
         }
         f.apply_on(enemy, &CONCORD_MARKER, 1);
-        f.consume(&CONCORD_INTERFERED, 1);
+        f.remove_on(enemy, &CONCORD_INTERFERED, 1);
     }
     f.queue(response);
 }

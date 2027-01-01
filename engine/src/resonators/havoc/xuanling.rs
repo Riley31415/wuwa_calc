@@ -121,7 +121,6 @@ static FEATHER_RELEASE: Action = Action {
 };
 const RELEASES_FEATHER: Change =
     Change { when: Trigger::Held(&ONE_WITH_THE_WIND), plays: &[&FEATHER_RELEASE], ..CHANGE };
-const FLOW: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(|f| f.consume(&HAVOC_BANE, 1)), ..BULLET }];
 // Out of a Basic the generated ways leave the empty bar to the switch above them, which waits for its tag here.
 const BAR_EMPTY: &[Need] = &[Need::Most(Forte1, 0.0)];
 static SWORD_STANCE_FLOW_AZURE_OTHERWISE: Action =
@@ -130,13 +129,11 @@ static SWORD_STANCE_FLOW_FEATHER_OTHERWISE: Action =
     Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_FEATHER_OTHERWISE };
 static SWORD_STANCE_FLOW_AZURE: Action = Action {
     casts: &[(Forte2, 1.0)],
-    bullets: FLOW,
     effect: Effect { at_cast: &[RELEASES_FEATHER], ..BUFF },
     ..presses::SWORD_STANCE_FLOW_AZURE
 };
 static SWORD_STANCE_FLOW_FEATHER: Action = Action {
     casts: &[(Forte2, 1.0)],
-    bullets: FLOW,
     effect: Effect { at_cast: &[TO_FEATHER, RELEASES_FEATHER], ..BUFF },
     ..presses::SWORD_STANCE_FLOW_FEATHER
 };
