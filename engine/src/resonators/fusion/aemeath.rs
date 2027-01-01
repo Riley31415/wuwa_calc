@@ -645,7 +645,6 @@ fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
         if sequence < 1 { vec![] } else { rotation![START, BA1.insta(), CHARGE, AEMEATH_CHARGED_II.insta(), SWAP] };
     let body = rotation![
         SONGS_ACROSS_THE_UNIVERSE,
-        SIGILLUM,
         BA3,
         BA4,
         OVERDRIVE,
@@ -658,6 +657,7 @@ fn visit(sequence: usize, after_finale: Vec<Word>) -> Vec<Vec<Word>> {
         BA4,
         SERAPHIC_DUET,
         MECH_CHARGE,
+        SIGILLUM,
         FINALE,
     ];
     vec![[start, body, after_finale, rotation![SILENT_PROTECTION]].concat()]
