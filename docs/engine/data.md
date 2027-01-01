@@ -67,7 +67,11 @@ edited by hand. Two ways in:
 - one that waits for the ground while a play of the press runs (`ground`) is part of that press: `Play::on_landing` goes over to it on the frame she
   lands, in the frames the tag it asks for is there. an ability that waits for that tag first and then for the ground is the same with one frame more to
   it: landed before the tag, she goes over as the tag comes. one that gives what the play before it doesn't, that hits or that goes on to more is not made
-- a pick at a frame where no plain one begins, a button held on into the play (`picked_apart`), is a press of its own and no way of the plain: a
+- one that a button goes over to (`down` of a pick, `goes_over`) is a press behind the plain one, begun by it: `LetGo` from the frame the montage it is
+  asked in begins, or `At` the end of one where it is asked whether the button is still down. it has the gains of its hits and none at the cast, which
+  were the plain one's, and is made where the plain one hits, as the fight puts a press in by itself behind one that does not
+- a press that another begins has the montages its ability picks as ways too, by the ground or a state
+- any other pick at a frame where no plain one begins (`picked_apart`) is a press of its own and no way of the plain: a
   `const` under the handle of its montage, else the plain one's with `_PICKED`, that plays the plain montages up to that frame and then the
   picked one. its comment says what goes over to it: the kit says which input that is, and its `hold` (0 where the press itself is the tap's)
 - what is not made says so, `// not picked, <montage>: <why>`. a kit that builds on a press and leaves such a way out writes its own `ways`

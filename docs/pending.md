@@ -101,14 +101,16 @@ what the movers' reports list and is not fixed. in brackets the report and its n
     stick differs from the plain one in nothing a fight has. a side a rotation is to go to wants a word of the rotation's
   - when it comes, as no frame of the press says it:
     - on landing: Lucy's 1511316 wants a fall far longer than any press leaves her
-    - on letting the button go, or pressing it again. it wants the frame from the rotation, as a hold's is: Galbrena's 1208008 and 1208028 (the releases
-      are by hand), Chisa's 1508004
-    - on a tag put on or taken off, or an event the ability waits for. it wants the giver of the tag and its frame, which `gives` and `ends` have for a play
-      of hers; an event's sender is not read: Zhezhi's 1105101, Suoming's 1312005, Jianxin's 1405007, Qiuyuan's 1411200, Lucy's 1511400,
-      Phrolova's 1608301
-    - on the end of one that itself has no frame: Qiuyuan's 1411210
-  - `down`: Jiyan's 1404100 goes over to its second half at a frame where a plain one begins, by whether Basic is still down. a button held on into the
-    play has no word as a way, only as a press of its own
+    - on an event whose sender is not in the data. Zhezhi's 1105101 AM_Skill02 comes as Skill is held on into AM_Skill01: her button table has that branch
+      as a `command` `event`, without which (`BP_Input_Zhezhi` 技能1长按). Chisa's 1508004 goes on at the second press, but not before a notify of the montage
+      she is in (`SendGamePlayEvent` 剪刀重击派生). the export has to write the event's id on the branch, and the events a montage's notifies send with their frames
+      on the play. each is then a press of its own, as what a button goes over to is ([rotations.md](rotations.md) # writing a rotation)
+    - on a tag that only an attack of the enemy's gives, and a fight has none: Suoming's 1312005 (the bullet 1312005002 hits only what has the tag 可被弹反)
+      and Qiuyuan's 1411200 (the shield of `GB_Qiuyuan_GP`)
+    - on a tag nothing of hers gives while the skill runs: Jianxin's 1405007 (切人不隐藏)
+    - on what the player does in a menu: Lucy's 1511400 waits for what `OpenQuickHack` sends
+    - with nothing to play, no hit and nothing that it goes on to: Phrolova's 1608301 AM_Burst_End01, Qiuyuan's 1411210 AM_EX_Skill03 (a run to a far target),
+      Lily's 15128001 AM_Burst01_Stand1 to 4
   - Jianxin's 1405011 AM_Skill01_R comes on the frames of her first montage, and the plain chain has left that one by then
 - what a pick that asks nothing plays is the press's own, always (Lucy's Deadlock 1511200, AM_Skill4_Start and then AM_Skill05: `GA_Lucy_E4` has no branch
   between them), but is not made where its gains at the cast are in part the press's: the kit writes both montages, and the gives and takes of the

@@ -93,6 +93,16 @@ impl Flight {
             touches: self.touches.map(|at| at + by).filter(|&at| at > 0),
         }
     }
+    // Cut short, its end goes on level: what comes behind takes the height from there.
+    pub fn until(self, end: i32) -> Flight {
+        if self.fall.last().is_none_or(|knot| knot.at < end) {
+            return self;
+        }
+        let height = at(self.fall, 0.0, end).0;
+        let held = [end, end + 1].map(|at| Knot { at, height, speed: None, flies: true });
+        let kept = self.fall.iter().copied().take_while(|knot| knot.at < end);
+        Flight { fall: Vec::leak(kept.chain(held).collect()), ..self }
+    }
     // The parts of a press, each going on from where the one before it is as it begins.
     pub fn joined(parts: impl Iterator<Item = (Flight, bool)>) -> Flight {
         let (mut rise, mut fall): (Vec<Knot>, Vec<Knot>) = Default::default();

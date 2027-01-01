@@ -28,11 +28,7 @@ presses!(
 );
 pieces!(1404);
 
-static HA: Action = Action { plays: &[play(M1404, "1404100 AM_attack6")], in_window: true, ..presses::HA };
-static ABYSSAL_SLASH: Action =
-    Action { plays: &[play(M1404, "1404100 AM_attack6_1").alone()], input: Input::Auto, after: &[&HA], ..JIYAN_ACTION };
-static WINDBORNE_STRIKE: Action =
-    Action { plays: &[play(M1404, "1404100 AM_attack6_2").alone()], input_priority: 1, after: &[&HA], ..JIYAN_ACTION };
+static HA: Action = Action { in_window: true, ..presses::HA };
 static FOLLOW_UP: Action = Action { name: named("Lone Lance Plunge").note("Follow-Up"), ..presses::FOLLOW_UP };
 
 static QINGLOONG_MODE: Effect = Effect { rows: rows(&[buff(1404300001)]), duration: B1404.lasts(1404300001), ..BUFF };

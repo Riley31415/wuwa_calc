@@ -1,5 +1,5 @@
 use phrololab::engine::frames::{M1108, M1509, M1608, Play, play};
-use phrololab::engine::height::{Build, FALLING, Flight, Knot, LEVEL, STANDING, Stance};
+use phrololab::engine::height::{Build, FALLING, Flight, Knot, LEVEL, STANDING, Stance, at};
 use phrololab::engine::prelude::*;
 
 const NEVER: i32 = i32::MAX / 4;
@@ -31,6 +31,15 @@ fn who_flies_into_the_ground_does_not_land() {
         [Knot { flies: true, ..knot(0, 0.0) }, Knot { flies: true, ..knot(10, -200.0) }, knot(20, 0.0)];
     const FLIES: Flight = Flight { fall: &DIPS, ..LEVEL };
     assert_eq!(FLIES.lands(aloft(100.0, 0.0), NEVER), NEVER);
+}
+#[test]
+fn a_play_cut_short_leaves_her_as_high_as_it_had_her() {
+    const CLIMBS: [Knot; 3] = [knot(0, 0.0), knot(20, 100.0), Knot { speed: Some(-3000.0), ..knot(30, 90.0) }];
+    const LEAPS: Flight = Flight { fall: &CLIMBS, ..LEVEL };
+    let cut = LEAPS.until(25);
+    assert!(LEAPS.lands(aloft(100.0, 0.0), NEVER) < 40);
+    assert_eq!(cut.lands(aloft(100.0, 0.0), NEVER), NEVER);
+    assert_eq!(at(cut.fall, 0.0, 200), (95.0, 0.0));
 }
 #[test]
 fn a_height_of_its_own_lands_as_the_data_has_it() {

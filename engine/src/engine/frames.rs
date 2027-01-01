@@ -244,6 +244,7 @@ impl Play {
             effects: leak(p.effects.iter().map(|&(kind, of)| (kind, rows(of)))),
             stamina: rows(p.stamina),
             stamina_rate: leak(rates.map(|r| Rate { from: r.from.max(0), to: r.to.min(len), ..*r })),
+            flight: if last { p.flight } else { p.flight.until(len) },
             ..p
         }
     }

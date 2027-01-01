@@ -145,7 +145,7 @@ What a kit can make of a `Play`:
 | --- | --- |
 | `.later(n)` | all of it n frames later, without the skill's cast. after `.apart()` too: still nothing cuts it |
 | `.alone()` | a later part of a skill as a press of its own, from frame 0 |
-| `.during(a, b)`, `.from(a)` | its frames from a up to b, or to its end. past frame 0 without the cast, short of its end without its window |
+| `.during(a, b)`, `.from(a)` | its frames from a up to b, or to its end. past frame 0 without the cast, short of its end without its window, and what follows begins as high as she was there |
 | `.first_hits(n)` | let go after its first n hits |
 | `.apart()` | hits of another body: no cut stops them, and nothing else of the row counts |
 

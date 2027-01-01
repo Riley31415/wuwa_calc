@@ -91,7 +91,10 @@ neither check nor count
   the press before it is. its timing is when the button is let go, and with none it is a tap. to hold a charge to its end, or to give the
   press begun a timing of its own, write that press behind it: `CHARGE, AEMEATH_CHARGED_II.insta()`
 - a press that hits while its button is held goes on to what is written: the press it begins as the button is let go
-  (`WOVEN_FAIRYTALE.hit(1), FAIRYTALES_FINALE`), or another, pressed with the button still down (Suisui's Heavy into a Skill)
+  (`WOVEN_FAIRYTALE.hit(1), FAIRYTALES_FINALE`), or another, pressed with the button still down (Suisui's Heavy into a Skill). what
+  the same skill goes over to is written alike: `<press>_LET_GO` as the button is let go, so its frame is the timing of the press before
+  it (`ASHFALL_BARRAGE_SUSTAINED_FIRE.hit(3), ASHFALL_BARRAGE_LET_GO`), and `<press>_HELD`, or the montage's own name, on the frame the
+  game asks whether the button is still down (`HA, WINDBORNE_STRIKE`). without it behind, the button is let go by then
 - an effect setting up the next press ("the next mid-air Basic Attack starts at stage 2", a string carried
   through a dodge) stands a press in for the one being cast, which the chain then never sees: `f.chain_as(MA1.press())`, or
   the last press (`f.me().last_press`) on the dodge's cast, never a later stage listing the dodge in its `after`. a

@@ -11,7 +11,6 @@ use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
 pieces!(1208);
 
 const GALBRENA_ACTION: Action = Action { renames: &[(Forte3, Forte2)], ..ACTION };
-const IN_DEMON: Action = Action { node: Node::Forte, holds: &[&DEMON_HYPOSTASIS], ..GALBRENA_ACTION };
 presses!(
     1208,
     above(1000): never,
@@ -45,19 +44,6 @@ static ASHFALL_BARRAGE_SUSTAINED_FIRE: Action = Action {
     hold: 0,
     lacks: &[&DEMON_HYPOSTASIS],
     ..presses::ASHFALL_BARRAGE_PICKED
-};
-const LET_GO: &[Play] = &[
-    play(M1208, "1208008 AM_AirAttack_Start_Child midair"),
-    play(M1208, "1208008 AM_AirAttack_Loop after AM_AirAttack_Start_Child"),
-    play(M1208, "1208008 AM_AirAttack_End after AM_AirAttack_Start_Child"),
-];
-static ASHFALL_BARRAGE_PLUNGE_RELEASE: Action = Action {
-    plays: LET_GO,
-    input_priority: 1,
-    after: &[&ASHFALL_BARRAGE_SUSTAINED_FIRE],
-    casts: &[(Stamina, 0.0)],
-    form_of: Some(&ASHFALL_BARRAGE),
-    ..GALBRENA_ACTION
 };
 
 const DRIVE: Effect = Effect { at_cast: &[Change { gives: &[own(&BURNING_DRIVE)], ..CHANGE }], ..BUFF };
@@ -97,16 +83,6 @@ static SERAPHIC_EXECUTION2: Action = Action {
 static SERAPHIC_EXECUTION4: Action = Action { effect: DRIVE, ..presses::SERAPHIC_EXECUTION4_1208014 };
 static HELLSENT_BARRAGE_SUSTAINED_FIRE: Action =
     Action { name: noted("Sustained Fire"), input: Input::BasicHold, hold: 0, ..presses::HELLSENT_BARRAGE_1208028 };
-const LET_GO_IN_DEMON: &[Play] =
-    &[LET_GO[0], LET_GO[1], play(M1208, "1208008 AM_AirAttack_End after AM_AirAttack_Start_Child 0c77b016")];
-static HELLSENT_RELEASE: Action = Action {
-    plays: LET_GO_IN_DEMON,
-    input_priority: 3,
-    after: &[&HELLSENT_BARRAGE_SUSTAINED_FIRE],
-    casts: &[(Stamina, 0.0)],
-    form_of: Some(&ASHFALL_BARRAGE_1208028),
-    ..IN_DEMON
-};
 
 static HELLFIRE_ABSOLUTION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&HELLFIRE_WINDOW)], ..CHANGE }], ..BUFF },
@@ -164,7 +140,7 @@ static FATED_END_GAPS: [(&[&Action], Effect); 11] = [
         &[
             &ASHFALL_BARRAGE,
             &ASHFALL_BARRAGE_SUSTAINED_FIRE,
-            &ASHFALL_BARRAGE_PLUNGE_RELEASE,
+            &ASHFALL_BARRAGE_LET_GO,
             &ASHFALL_BARRAGE_1208028,
             &HELLSENT_BARRAGE_SUSTAINED_FIRE,
         ],

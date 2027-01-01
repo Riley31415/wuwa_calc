@@ -125,12 +125,8 @@ static BLADE_LIBERATION_HOLD: Action = Action {
     shared_cooldown: Some(&presses::COOLDOWN_1108131),
     ..ACTION
 };
-static BLADE_LIBERATION_1108131: Action = Action {
-    plays: &[play(M1108, "1108131 AM_Burst02 2fca1ea3=0")],
-    empties: &[Forte3],
-    shared_cooldown: None,
-    ..presses::BLADE_LIBERATION_1108131
-};
+static BLADE_LIBERATION_1108131: Action =
+    Action { empties: &[Forte3], shared_cooldown: None, ..presses::BLADE_LIBERATION_1108131 };
 
 const FROSTEDGE_HIT: Bullet = Bullet { at: At::Hit(1), ..LAYS_CHAFE };
 const SPENDS_BLESSING: Effect = Effect { at_cast: &[Change { takes: &[team(&HIYUKI_OUTRO)], ..CHANGE }], ..BUFF };
