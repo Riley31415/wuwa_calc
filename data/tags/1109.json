@@ -1,4 +1,5 @@
 {
+  "-2119497189": {"name": "角色.R2T1LuoselaMd10011.机制.2060614f", "buffs": [640034028, 1109101006], "nobody": [640034028, 640034029, 1109101006]},
   "-1791250236": {"name": "角色.Common.处决.处决中"},
   "-1758979692": {"name": "角色.R2T1LuoselaMd10011.事件.蓄力中.蓄力1", "blueprints": ["BP_Input_Luosela"], "acts": [{"ability": "BP_Input_Luosela", "on": ["press", "攻击按下"], "gives": ["tag", -1758979692], "when": [["ground"], ["tag", 293749884], ["not", "tag", -1221493771], ["tag", -1026414170], ["not", "tag", -1758979692]]}, {"ability": "BP_Input_Luosela", "on": ["press", "攻击长按"], "gives": ["tag", -1758979692], "when": [["ground"], ["tag", 293749884], ["not", "tag", -1221493771], ["tag", -1026414170], ["not", "tag", -1758979692]]}, {"ability": "GA_Luosela_Sp_A03", "skills": [1109103], "on": ["end", null], "takes": ["tag", -1758979692]}, {"ability": "GA_Luosela_Sp_A03", "skills": [1109103], "on": ["montage", "over"], "takes": ["tag", -1758979692], "when": [["unread", "too many ways"]]}]},
   "-1744196662": {"name": "角色.R2T1LuoselaMd10011.技能ID.QTE入场技能", "skills": [1109601]},

@@ -57,6 +57,7 @@ pub const PLAY: Fields = Fields {
         "gives",
         "launches",
         "montageEnd",
+        "picks",
         "playedBy",
         "touched",
     ],

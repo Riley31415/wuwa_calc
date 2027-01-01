@@ -221,6 +221,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - some tags the input branches ask for have no giver found: tags picked from a list at run time and tags given to
   another actor were not read. `calcdata inputs --gaps` lists them by resonator
 - a branch that only its window opens is refused past the skill's end in the game, and not in the engine
+- what picks an `otherwise` play is not whole in every `picks`: `calcdata actions --gaps [--build beta]` lists each open one with its reason. They are
+  plays no ability code makes (behaviours pick them), abilities with too many ways for the reader (Baizhi `1103802`, Phrolova `1608001` and
+  `1608301`, the mech `71013403`), and questions it has no word for: distance to the target, line and box traces, `GetIntValueByEntity` (Hiyuki,
+  Phrolova), the current skill's id or group (Phrolova, Qiuyuan), an item's count, the stick, chance, and Brant's `正在动画` fields
+- `picks` takes a counter no event has set yet at its class default, so it takes an ability to be made anew at each cast. That is inferred:
+  Cartethyia's sword count is never cleared by her ability, and neither the assets nor the decompiled code name an instancing policy
+- the generator reads no `picks` yet (it is in `left` of `engine/build/fields.rs`)
 
 ## Engine
 - a summon is cast on the frame the press before it is cut into the press past it, and only that one is asked what the press before refuses. so

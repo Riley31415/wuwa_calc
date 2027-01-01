@@ -6,11 +6,13 @@
   "-1521033040": {"name": "角色.R2T1FuluoluoMd10011.状态标识.强化重击CD", "buffs": [1608006004], "added": {"1608006 AM_Attack04Pro": [[0, 1500], [0, 1500]]}},
   "-1503953470": {"name": "行为状态.动作状态.受击", "code": ["CharacterSlideComponent"], "fight": false},
   "-1418069573": {"name": "角色.R2T1FuluoluoMd10011.指挥事件.归位"},
+  "-1384309247": {"name": "行为状态.逻辑状态.前台", "code": ["RoleTeamComponent"]},
   "-1361342395": {"name": "角色.R2T1FuluoluoMd10011.技能标识.重击", "skills": [1608005]},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007, 1608951]},
   "-1215173599": {"name": "角色.R2T1LucyMd10011.专属识别", "elsewhere": [1511201000, 1511902000]},
   "-992852028": {"name": "角色.R2T1FuluoluoMd10011.赫卡忒技能标识.大招普攻3", "plays": {"1608933 AM_BurstAttack03": [[0, 31]]}},
   "-976074409": {"name": "角色.R2T1FuluoluoMd10011.赫卡忒技能标识.大招普攻2", "plays": {"1608932 AM_BurstAttack02": [[0, 93]]}},
+  "-968551115": {"name": "角色.R2T1FuluoluoMd10011.状态标识.大招状态", "buffs": [1608301004], "acts": [{"ability": "GA_Fuluoluo_Burst", "skills": [1608301], "on": ["end", null], "takes": 1608301004, "when": [["unread", "too many ways"]]}, {"ability": "GA_Fuluoluo_Burst", "skills": [1608301], "on": ["event", 839782844], "takes": 1608301004}]},
   "-959296790": {"name": "角色.R2T1FuluoluoMd10011.赫卡忒技能标识.大招普攻1", "plays": {"1608931 AM_BurstAttack01": [[0, 121]]}},
   "-925267562": {"name": "角色.Common.禁止开伞", "elsewhere": [1212, 10131, 80035016, 80035077]},
   "-857663190": {"name": "关卡.无法地带.状态.切人QTE状态", "elsewhere": [640041008]},
@@ -60,5 +62,6 @@
   "1931361986": {"name": "角色.R2T1FuluoluoMd10011.赫卡忒状态标识.大招技能中", "plays": {"1608934 AM_BurstSkill03": [[0, 90]], "1608934 AM_BurstSkill04": [[0, 90]], "1608936 AM_BurstSkill01": [[0, 70]], "1608936 AM_BurstSkill02": [[0, 70]], "1608937 AM_BurstSkill05": [[0, 70]], "1608937 AM_BurstSkill06": [[0, 70]]}},
   "1941554225": {"name": "角色.R2T1FuluoluoMd10011.指挥标识"},
   "1996802261": {"name": "行为状态.逻辑状态.进入战斗", "code": ["CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"], "fight": true},
-  "2006873354": {"name": "角色.R2T1FuluoluoMd10011.指挥事件.普攻", "buffs": [1608931002], "nobody": [1608931002]}
+  "2006873354": {"name": "角色.R2T1FuluoluoMd10011.指挥事件.普攻", "buffs": [1608931002], "nobody": [1608931002]},
+  "2083625474": {"name": "角色.R2T1FuluoluoMd10011.技能标识.强化普攻", "skills": [1608004, 1608103, 1608104]}
 }

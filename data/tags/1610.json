@@ -15,6 +15,7 @@
   "-109890451": {"name": "角色.R2T1XuanlingMd10011.技能.普攻2", "skills": [1610002, 1610041, 1610102, 1610141]},
   "-69562997": {"name": "功能.功能制作.保持持续奔跑", "code": ["InputContinuously"], "player": true},
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
+  "24802177": {"name": "角色.Common.技能通用标识.闪避.前闪", "skills": [100001]},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
   "43033631": {"name": "角色.R2T1XuanlingMd10011.逻辑.副武器", "buffs": [1610005002], "nobody": [633150011, 633150013, 633150018]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},

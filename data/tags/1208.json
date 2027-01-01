@@ -25,6 +25,7 @@
   "34164642": {"name": "角色.R2T1CalbrenaMd10011.重击组.枪2", "skills": [1208017]},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
   "82110557": {"name": "角色.R2T1CalbrenaMd10011.攻击段数记录.普攻二段", "buffs": [1208002012]},
+  "123096699": {"name": "功能.功能制作.禁止体力恢复.空体力惩罚", "elsewhere": [3023]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "271038535": {"name": "角色.R2T1CalbrenaMd10011.重击组.强化枪2", "skills": [1208021]},
   "275057742": {"name": "功能.功能制作.QTE.触发技能"},

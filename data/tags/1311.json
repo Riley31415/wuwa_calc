@@ -2,6 +2,7 @@
   "-2100129479": {"name": "角色.BaseRole.技能通用标识.幻象变身中"},
   "-2084261306": {"name": "战斗状态.异常状态.基础元素异常.电磁效应", "buffs": [10031000, 10035000], "nobody": [10035000, 1311400405, 1311400410, 1311400413, 1311400416, 1311400420]},
   "-1896082501": {"name": "角色.R2T1XinMd10011.技能ID.一阶段.普攻3", "skills": [13111003]},
+  "-1867735064": {"name": "角色.Common.角色形态.变装变身形态1", "buffs": [1311001402], "added": {"13111402 AM_JumpAttack_bianshen": [[0, null]], "13111403 AM_AirAttack_Start_bianshen": [[0, null]]}, "acts": [{"ability": "GA_Xinyuehu_AirAttack", "skills": [13111005, 13111008, 13111403, 13111812, 13112011, 13112403], "takes": 1311001402, "when": [["playing", 13112403]]}, {"ability": "GA_Execution_TYHX", "skills": [13111902], "gives": 1311001402}, {"ability": "GA_XinyuehuShen_Burst", "skills": [13112401], "takes": 1311001402, "when": [["morph", 1]]}, {"ability": "GA_Xinyuehu_Burst", "skills": [13111401], "gives": 1311001400, "when": [["any", ["morph", 0], ["morph", 1]]]}], "nobody": [646830010]},
   "-1656597578": {"name": "角色.R2T1XinMd10011.技能ID.一阶段.空中重击", "skills": [13111007], "buffs": [1311220107], "nobody": [1311220107]},
   "-1640903491": {"name": "角色.R2T1XinMd10011.状态标记.魔方可回能"},
   "-1384309247": {"name": "行为状态.逻辑状态.前台", "code": ["RoleTeamComponent"]},

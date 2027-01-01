@@ -24,6 +24,7 @@
   "-69562997": {"name": "功能.功能制作.保持持续奔跑", "code": ["InputContinuously"], "player": true},
   "-63529668": {"name": "角色.Common.技能通用标识.触发极限闪避"},
   "40422668": {"name": "行为状态.位置状态.空中", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent", "FilterCameraComponent", "PhotographController"]},
+  "56619715": {"name": "角色.R2T1SuomingMd10011.动作状态.格挡成功", "buffs": [1312002003]},
   "210368078": {"name": "角色.R2T1SuomingMd10011.技能.常态普攻3", "skills": [1312003]},
   "226628142": {"name": "角色.R2T1JinxiMd10011.状态标识.大招状态", "elsewhere": [1304001002]},
   "333280700": {"name": "角色.R2T1SuomingMd10011.技能.开伞普攻4", "skills": [1312014]},

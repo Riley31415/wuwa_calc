@@ -25,6 +25,12 @@ One line a play of the export:
   first montage, or the one its row's begin actions pick, and goes on to another where a notify of the montage says so
   (`SkillBehaviorAction.PlaySkillMontage`). `then`, `starts`, `when` and `otherwise` are of those jumps: a montage only a tag leads to has the
   tag as its `when`, and one that needs a height the plain way never has is `otherwise`
+- `picks` is what leads to such a one: each way its skill's ability plays it, as `on`, `after` and `when` of `hands` below, and `at` the frame from the press that comes
+  on, `midair` instead where it was pressed in the air and that differs. A way without `on` comes as the skill begins. `on` names the montage of an event that is not its own (`["end", "AM_.."]`), and
+  `when` has `["at", event, ..]` for what held as an earlier event came, `["not", "at", event, ..]` for what did not, and `["down", "Basic", ">=", 0.1]` for how long a button is down.
+  `["unread", why]` is a condition that is not read, or why no way is known: a skill that a behaviour of its row picks for has no code that plays it.
+  One without `starts` has its frames from its own start, which is then `at`. One that always hands on has `then`, and a play of the chain that it hands on to has
+  `picks` for that way alone
 - `when` is what a play is played in, for one that a state picks: a list in the words `inputs/` has (`["tag", id]`, `["count", id, "==", n]`,
   `["forte1", ">", 0]`). A key that ends in a state and has no `when` is another mode's, or its text could not be read
 - A play only two states together reach has both in its key and its `when`. An ability that picks its shots by a buff's stacks has a play for

@@ -1,4 +1,6 @@
 {
+  "-1898186757": {"name": "行为状态.位置状态.地面", "code": ["BaseUnifiedStateComponent", "CharacterFloatingComponent", "CharacterUnifiedStateComponent"]},
+  "-1819582782": {"name": "角色.R2T1ThunderNanzhuMd10011.逻辑.854250cc.可落地", "plays": {"1310011 AM_Attack11_2": [[62, 116]]}},
   "-1757715983": {"name": "角色.R2T1ThunderNanzhuMd10011.技能.普攻4.短派生", "skills": [1310005]},
   "-1409641641": {"name": "角色.R2T1ThunderNanzhuMd10011.技能.强化E.空中.长按", "skills": [1310113]},
   "-1405881453": {"name": "角色.R2T1ThunderNanzhuMd10011.技能.强化E.空中.点按", "skills": [1310114, 1310115, 1310122, 1310123, 1310124]},
@@ -42,6 +44,7 @@
   "1017727320": {"name": "功能.逻辑状态标识.弱点机制.特殊破弱.联机道馆A", "elsewhere": [286138001]},
   "1052429230": {"name": "角色.Common.地区运动状态.御剑飞行", "elsewhere": [640038018]},
   "1063212518": {"name": "角色.Common.技能通用标识.御剑剑意.瞄准数量"},
+  "1070139909": {"name": "角色.R2T1ThunderNanzhuMd10011.逻辑.强化E.可落地", "plays": {"1310111 AM_Skill02_Air": [[121, 184]], "1310112 AM_Skill02_Air": [[121, 184]]}},
   "1159133259": {"name": "角色.R2T1ThunderNanzhuMd10011.技能.强化E.空中.点按.技能5", "skills": [1310124]},
   "1268957984": {"name": "角色.R2T1ThunderNanzhuMd10011.逻辑.防反长按抬起", "blueprints": ["BP_Input_ThunderNvzhu"], "acts": [{"ability": "BP_Input_ThunderNvzhu", "on": ["press", "攻击抬起"], "gives": ["tag", 1268957984], "when": [["ground"], ["held", ">=", 0.2], ["any", ["tag", 1483832908], ["tag", 827249386], ["tag", -1292761218]]]}, {"ability": "GA_ThunderZhu_Stealth1", "skills": [800081], "common": true, "on": ["end", null], "takes": ["tag", 1268957984]}, {"ability": "GA_ThunderNvzhu_Skill01_S", "skills": [1310100], "on": ["end", null], "takes": ["tag", 1268957984]}, {"ability": "GA_ThunderNvzhu_Skill01_Shan", "skills": [1310103, 1310105], "on": ["end", null], "takes": ["tag", 1268957984]}]},
   "1291553868": {"name": "角色.R2T1ThunderNanzhuMd10011.逻辑.变招点", "plays": {"1310101 AM_Skill01_E": [[26, 330]]}},
