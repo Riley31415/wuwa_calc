@@ -17,12 +17,8 @@ pieces!(1212);
 
 static YANG_FONT: Effect =
     Effect { name: "Jingran: Yang Font", rows: rows(&[buff(1212000001)]), lost_with_it: &[&YANG_CLEANSE], ..BUFF };
-static YIN_VESSEL: Effect = Effect {
-    name: "Jingran: Yin Vessel",
-    rows: rows(&[buff(1212000002), buff(1212000003)]),
-    lost_with_it: &[&YIN_CLEANSE],
-    ..BUFF
-};
+static YIN_VESSEL: Effect =
+    Effect { name: "Jingran: Yin Vessel", rows: rows(&[buff(1212000002)]), lost_with_it: &[&YIN_CLEANSE], ..BUFF };
 static YANG_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yang)",
     rows: rows(&[buff(1212000005), buff(1212000009)]),
@@ -129,7 +125,7 @@ const LAUNCHES: &[Bullet] = &[Bullet { at: At::Hit(1), at_hit: LAUNCHES_CHIMEI, 
 static STARDOME_MEANDER: Action = Action {
     effect: Effect {
         on_cast: Some(burn_life),
-        at_end: &[Change { takes: &[own(&YANG_FONT)], gives: &[own(&YIN_VESSEL)], ..CHANGE }],
+        at_cast: &[Change { at: 81, takes: &[own(&YANG_FONT)], ..CHANGE }],
         ..BUFF
     },
     casts: FORTE_GIVES,
@@ -139,7 +135,7 @@ static STARDOME_MEANDER: Action = Action {
 static SOUL_RAID: Action = Action {
     effect: Effect {
         on_cast: Some(burn_life),
-        at_end: &[Change { takes: &[own(&YIN_VESSEL)], gives: &[own(&YANG_FONT)], ..CHANGE }],
+        at_cast: &[Change { at: 80, gives: &[own(&YANG_FONT)], ..CHANGE }],
         ..BUFF
     },
     casts: FORTE_GIVES,

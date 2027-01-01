@@ -23,12 +23,8 @@ presses!(
 );
 pieces!(1413);
 
-static EPHEMERAL_TRANSCENDENCE: Effect = Effect {
-    name: "Qingxiao: Ephemeral Transcendence",
-    rows: rows(&[buff(14130010)]),
-    lost_at_end: RUNS_RECKONING,
-    ..BUFF
-};
+static EPHEMERAL_TRANSCENDENCE: Effect =
+    Effect { name: "Qingxiao: Ephemeral Transcendence", rows: rows(&[buff(14130010)]), ..BUFF };
 static ASCENDANT_READY: Effect = Effect {
     name: "Qingxiao: Severing Note: Ascendant Ready",
     rows: rows(&[tag(1325097422)]),
@@ -366,7 +362,6 @@ static WORLD_IN_CHORUS: Effect = Effect {
             row.add(AddMv, 0.03 * hit.mv * f.stacks as f64, ANY);
         }
     }),
-    lost_at_end: RUNS_RECKONING,
     ..BUFF
 };
 static S5: Effect = pieces::S5;

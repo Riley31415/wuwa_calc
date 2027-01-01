@@ -55,11 +55,6 @@ static DILIGENT_WINDOW: Effect = Effect {
     name: "Inherent: Diligent Practice (window)",
     rows: rows(&[buff(1104011002)]),
     duration: B1104.lasts(1104011002),
-    lost_at_cast: Trigger::Action(&[
-        &MOUNTAIN_ROAMER,
-        &MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE,
-        &MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034,
-    ]),
     ..BUFF
 };
 static FURIOUS_READY: Effect = Effect {
@@ -131,18 +126,7 @@ static POLE_HOP: Action = Action {
 // A direction held hops him to the next pole, whatever the priority, unless a press cut the move before.
 const HOP: Bullet = Bullet { element: NONE, kind: NONE, at_hit: &[Change { plays: &[&POLE_HOP], ..CHANGE }], ..BULLET };
 
-const ENTERS_POLES: &[Bullet] = &[
-    Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change {
-            takes: &[own(&FURIOUS_READY)],
-            gives: &[own(&LIONS_SPIRIT_CONCERTO), own(&LIONS_SPIRIT_DRAIN)],
-            ..CHANGE
-        }],
-        ..BULLET
-    },
-    Bullet { at: At::Frame(57), ..HOP },
-];
+const ENTERS_POLES: &[Bullet] = &[Bullet { at: At::Frame(57), ..HOP }];
 const STRIDES: Effect = Effect { at_cast: &[Change { gives: &[own(&STRIDING_LION)], ..CHANGE }], ..BUFF };
 // Opens no Diligent Practice window: wuwalab says it does, and is wrong.
 const fn pole_entry(of: Action) -> Action {

@@ -195,7 +195,7 @@ static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     empties: &[Forte1, Forte2],
     effect: Effect {
         on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])),
-        at_cast: &[Change { takes: &[own(&BREAKDOWN_FORM)], gives: &[own(&STAGECRAFT_FORM)], ..CHANGE }],
+        at_cast: &[Change { at: 142, takes: &[own(&BREAKDOWN_FORM)], gives: &[own(&STAGECRAFT_FORM)], ..CHANGE }],
         ..BUFF
     },
     ..presses::FINAL_ACT_BREAKDOWN_FORM

@@ -122,8 +122,7 @@ static INWARD_VISION: Action = Action {
     },
     ..presses::INWARD_VISION
 };
-const SHEATHES: Effect =
-    Effect { at_cast: &[Change { takes: &[own(&FORECLAIMED_SELF)], gives: &[own(&PRESENT_SELF)], ..CHANGE }], ..BUFF };
+const SHEATHES: Effect = Effect { at_end: &[Change { gives: &[own(&PRESENT_SELF)], ..CHANGE }], ..BUFF };
 static BLADE_LIBERATION: Action =
     Action { also: &[], empties: &[Forte3], effect: SHEATHES, ..presses::BLADE_LIBERATION };
 static BLADE_LIBERATION_HOLD: Action = Action {

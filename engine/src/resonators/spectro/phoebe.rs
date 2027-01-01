@@ -40,12 +40,8 @@ static RING_OF_MIRRORS: Effect = Effect {
 static RING_RISING: Effect = Effect { rows: rows(&[buff(1506100224)]), duration: B1506.lasts(1506100224), ..BUFF };
 static REFRACTION_COOLDOWN: Effect =
     Effect { rows: rows(&[buff(1506100210)]), duration: B1506.lasts(1506100210), ..BUFF };
-static STARFLASH_READY: Effect = Effect {
-    name: "Phoebe: Starflash Ready",
-    rows: rows(&[buff(1506200113), buff(1506200115)]),
-    lost_at_cast: Trigger::Action(&[&STARFLASH, &STARFLASH_S3, &STARFLASH_CONFESSION, &STARFLASH_CONFESSION_S3]),
-    ..BUFF
-};
+static STARFLASH_READY: Effect =
+    Effect { name: "Phoebe: Starflash Ready", rows: rows(&[buff(1506200113), buff(1506200115)]), ..BUFF };
 const READIES_STARFLASH: Effect = Effect {
     at_cast: &[Change { when: Trigger::If(|f| f.forte(2) > 0.0), gives: &[own(&STARFLASH_READY)], ..CHANGE }],
     ..BUFF

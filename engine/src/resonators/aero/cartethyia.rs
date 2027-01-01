@@ -224,7 +224,7 @@ static TEMPEST5: Action =
 
 const MANIFESTS: &[Bullet] = &[
     Bullet {
-        at: At::Frame(154),
+        at: At::Frame(198),
         at_hit: &[
             Change { gives: &[own(&MANIFEST)], ..CHANGE },
             Change { when: Trigger::Held(&MANDATE_OF_DIVINITY), gives: &[enemy(&EROSION_HASTE)], ..CHANGE },
@@ -243,11 +243,7 @@ static BLADE_OF_HOWLING_SQUALL: Action = Action {
     casts: &[(Forte2, -120.0)],
     bullets: &[
         Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK },
-        Bullet {
-            at: At::Frame(200),
-            at_hit: &[Change { takes: &[own(&MANIFEST), enemy(&EROSION_HASTE)], ..CHANGE }],
-            ..MARK
-        },
+        Bullet { at: At::Frame(200), at_hit: &[Change { takes: &[enemy(&EROSION_HASTE)], ..CHANGE }], ..MARK },
         Bullet {
             at: At::Frame(316),
             commit: Some(253),

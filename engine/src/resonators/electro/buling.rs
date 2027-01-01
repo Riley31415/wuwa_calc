@@ -122,7 +122,7 @@ static HARMONY: Action = Action {
     effect: Effect {
         on_cast: Some(|f| f.cancel(&[&ARRAY_PULLS])),
         at_cast: &[Change {
-            takes: &[team(&PRIMORDIAL_QI), team(&YIN_AND_YANG), team(&HEAVEN_EARTH_MIND), own(&YIN_YANG_BALANCE)],
+            takes: &[team(&PRIMORDIAL_QI), team(&YIN_AND_YANG), team(&HEAVEN_EARTH_MIND)],
             gives: &[team(&PRIMORDIAL_QI)],
             ..CHANGE
         }],

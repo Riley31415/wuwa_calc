@@ -42,11 +42,16 @@ static ELECTROMAGNETIC_BLAST: Action = Action {
 
 const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
 static CHAMELEON_CIPHER: Action = Action {
-    bullets: &[Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change { when: MARKED, takes: &[enemy(&SINNERS_MARK)], gives: &[enemy(&PUNISHMENT_MARK)], ..CHANGE }],
-        ..BULLET
-    }],
+    effect: Effect {
+        at_cast: &[Change {
+            when: MARKED,
+            at: 31,
+            takes: &[enemy(&SINNERS_MARK)],
+            gives: &[enemy(&PUNISHMENT_MARK)],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
     ..presses::CHAMELEON_CIPHER
 };
 static JUDGMENT_STRIKE: Action = Action {

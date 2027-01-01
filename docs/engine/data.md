@@ -116,7 +116,7 @@ edited by hand. Two ways in:
   press or the rows of the effect differ in when it goes (`not in all its forms`, `its rows go at different times`); where only one row goes (`<row> stays`)
   or sleeps (`<row> sleeps`: it comes back by itself, which the kit's has to be given again); where the play gives it too and the kit does that by hand;
   where it goes with a tag another may have; and where the `when` has no word here. so a row that only removes another does not belong in an effect's `rows`
-- a take at a frame is lost where the press is cut before it, so one on the play's last frame goes with the press's end. one by a bullet that lands behind the press's end (Cartethyia's Crown) is the kit's to keep
+- a take at a frame is lost where the press is cut before it, so one on the play's last frame goes with the press's end, and a give there comes with it. one by a bullet that lands behind the press's end (Cartethyia's Crown) is the kit's to keep
 - a bullet that is fired beside the presses and deals nothing itself is a press too, a side (`build/sides.rs`, from `playedBy`):
   `presses::BULLET_<id>` has every hit the clock leads to from its launch, `BULLET_<id>_<hit>` one that is asked for by itself, and
   `DESTROYED_<id>` what a bullet fires as a play destroys it with its children: all of them by the clock, due or not. a kit's press

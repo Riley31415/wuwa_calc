@@ -45,7 +45,7 @@ static GUTS: Effect = Effect {
     when: Trigger::Not(&Trigger::Held(&A_GIRL)),
     ..BUFF
 };
-const TO_HUNTRESS: &[Change] = &[Change { takes: &[own(&GUTS)], gives: &[own(&HUNTRESS)], ..CHANGE }];
+const TO_HUNTRESS: &[Change] = &[Change { gives: &[own(&HUNTRESS)], ..CHANGE }];
 const fn changes_gun(frame: i32, to: &'static [Change]) -> Bullet {
     Bullet { at: At::Frame(frame), element: NONE, kind: NONE, subtype: NONE, at_hit: to, ..BULLET }
 }
@@ -72,7 +72,7 @@ const DRAWS: &[Change] = &[Change { gives: &[own(&DRAWS_HUNTRESS)], ..CHANGE }];
 static COME_N_GET_ME: Action = Action {
     plays: &[COME_N_GET_ME_LANDS],
     shared_cooldown: Some(&SKILL_COOLDOWN),
-    bullets: &[changes_gun(40, TO_HUNTRESS)],
+    bullets: &[changes_gun(41, TO_HUNTRESS)],
     effect: Effect { at_cast: DRAWS, ..BUFF },
     ..presses::COME_N_GET_ME
 };
@@ -199,7 +199,7 @@ static HEY_COOLDOWN: Effect = Effect {
 const HEY_LANDS: Play = play(M1308, "1308501 AM_QTE_M_Start01");
 static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
     plays: &[HEY_LANDS],
-    bullets: &[changes_gun(32, TO_HUNTRESS)],
+    bullets: &[changes_gun(33, TO_HUNTRESS)],
     effect: Effect { at_cast: DRAWS, on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..presses::HEY_LEADHEAD_COME_N_GET_ME
 };

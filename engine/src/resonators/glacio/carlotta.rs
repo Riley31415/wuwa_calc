@@ -131,11 +131,12 @@ static ERA_OF_NEW_WAVE: Action = Action {
 };
 const DEATH_KNELLS: &[&Action] = &[&DEATH_KNELL, &DEATH_KNELL_1107032, &DEATH_KNELL_1107033, &DEATH_KNELL_1107034];
 
-const LEAVES_TANGO: &[Bullet] = &[
-    Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BULLET },
-    Bullet { at: At::Effect(Forte1), ..BULLET },
-];
-static FATAL_FINALE: Action = Action { casts: &[(Forte3, -4.0)], bullets: LEAVES_TANGO, ..presses::FATAL_FINALE };
+static FATAL_FINALE: Action = Action {
+    casts: &[(Forte3, -4.0)],
+    bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }],
+    effect: Effect { at_cast: &[Change { at: 144, takes: &[own(&TWILIGHT_TANGO)], ..CHANGE }], ..BUFF },
+    ..presses::FATAL_FINALE
+};
 
 static WINTERTIME_ARIA: Action = Action {
     bullets: &[

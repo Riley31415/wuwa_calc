@@ -1481,6 +1481,8 @@ impl<'a> Maker<'a> {
                 }
                 let at = match of[0].as_i64() {
                     Some(0) if starts == 0 => Some(At::Cast),
+                    // The press may be left on its last frame, ahead of what that frame does.
+                    Some(frame) if frame > 0 && is_from_press && play["endSkill"] == frame => Some(At::End),
                     Some(frame) if frame > 0 && is_from_press => Some(At::Later(frame, false)),
                     _ => None,
                 };

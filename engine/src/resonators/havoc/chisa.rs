@@ -39,15 +39,13 @@ static SEVERED_FACET: Action =
 
 static EYE_OF_UNRAVELING: Action = Action { effect: MARK_SNARE, ..presses::EYE_OF_UNRAVELING };
 static EYE_OF_UNRAVELING_MID_AIR: Action = Action { effect: MARK_SNARE, ..presses::EYE_OF_UNRAVELING_MID_AIR };
-const ENTERS_CHAINSAW: Effect =
-    Effect { at_cast: &[Change { takes: &[own(&RENDING_LUNGE_READY)], ..CHANGE }], ..MARK_SNARE };
 static SERRATED_LOOP: Action = Action {
     plays: &[play(M1508, "1508300 AM_Skill02").first_hits(8)],
     casts: &[(Forte1, -100.0)],
     bullets: &[Bullet { at: At::Hit(8), gives: &[(Forte1, 100.0)], ..BULLET }],
     needs: &[Need::Least(Forte1, 100.0)],
     lacks: &[&CHAINSAW_MODE],
-    effect: ENTERS_CHAINSAW,
+    effect: MARK_SNARE,
     ..presses::SERRATED_LOOP
 };
 static SERRATED_LOOP_HOLD: Action = Action {
@@ -57,7 +55,7 @@ static SERRATED_LOOP_HOLD: Action = Action {
     cast_position: Grounded,
     needs: &[Need::Least(Forte1, 100.0)],
     lacks: &[&CHAINSAW_MODE],
-    effect: ENTERS_CHAINSAW,
+    effect: MARK_SNARE,
     gifts: presses::SERRATED_LOOP.gifts,
     ..CHISA_ACTION
 };
