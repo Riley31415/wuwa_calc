@@ -161,8 +161,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
   - the `when` has no word: Luuk's by how often a skill was cast
-  - Aero Rover's Skyfall Severance: 1406's hits have the row that turns the statuses into Erosion (1406201001), 1408's, which the kit plays, have no
-    `gives` or `ends` in the export
 - the takes that `gives list` calls not found, by why:
   - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
     statuses that Cartethyia and Zani take

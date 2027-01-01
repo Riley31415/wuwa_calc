@@ -14,5 +14,6 @@
   "intro": {"name": "Thunderous Fury"},
   "outro": {"name": "Rumbling Thunders", "rows": [2002204801]},
   "tuneBreak": {"name": "Tune Break - Sword"},
-  "forte": {"name": "Myriad Omens' Mandate"}
+  "forte": {"name": "Myriad Omens' Mandate"},
+  "born": {"rows": [1309000000, 1309000001, 1309200004, 1309200005, 1309700003, 1309700004, 1309700005, 1309700010, 1309700013, 1309800007]}
 }

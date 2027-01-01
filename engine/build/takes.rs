@@ -281,7 +281,7 @@ impl Maker<'_> {
             out.remove(&one);
             out.insert(Take { asks: one.asks.iter().filter(|of| **of != ask).cloned().collect(), ..one });
         }
-        // Behind one that takes all of it there is nothing left to take.
+        // Behind one that takes all of it there is nothing left to take, but of the enemy's statuses: others lay those meanwhile.
         let is_whole = |take: &Take| take.n.is_none() && take.asks.is_empty();
         let is_given = pairs(plays).any(|(key, play)| {
             self.there.iter().any(|of| of.name == press && of.plays.contains(key))
@@ -291,7 +291,9 @@ impl Maker<'_> {
         if is_given && !out.is_empty() && self.kit.gives(effect) {
             return Err(format!("{row} is given by the same play, which the kit does by hand"));
         }
-        if let Some(first) = out.iter().find(|take| is_whole(take)).cloned().filter(|_| !is_given) {
+        if let Some(first) =
+            out.iter().find(|take| is_whole(take)).cloned().filter(|_| !is_given && status(row).is_none())
+        {
             out.retain(|take| take.at < first.at || *take == first);
         }
         Ok(out)

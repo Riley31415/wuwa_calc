@@ -14,5 +14,6 @@
   "intro": {"name": "Instant of Annihilation"},
   "outro": {"name": "Soundweaver", "rows": [2002100731, 2002201820]},
   "tuneBreak": {"name": "Tune Break: Sword"},
-  "forte": {"name": "Umbra Eclipse"}
+  "forte": {"name": "Umbra Eclipse"},
+  "born": {"rows": [1604001000, 1604001001, 1604001017, 1604001019, 1604001021]}
 }

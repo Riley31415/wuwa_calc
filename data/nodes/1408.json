@@ -14,5 +14,6 @@
   "intro": {"name": "Relentless Squall"},
   "outro": {"name": "Storm's Echo", "rows": [2002203012]},
   "tuneBreak": {"name": "Tune Break: Sword"},
-  "forte": {"name": "Cycle of Wind"}
+  "forte": {"name": "Cycle of Wind"},
+  "born": {"rows": [1406999001, 1406999002]}
 }

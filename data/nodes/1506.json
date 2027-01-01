@@ -5,7 +5,7 @@
   "S3": {"name": "Daisy Wreaths and Dreams", "rows": [1506000050], "acts": [{"montage": "AM_Attack_HoldEx1", "at": 28, "bullet": 1506013014, "when": [["tag", 2071524603]]}, {"montage": "AM_Attack_HoldEx1", "at": 28, "bullet": 1506013012, "when": [["not", "tag", 2071524603]]}, {"montage": "AM_Attack_HoldEx2", "at": 28, "bullet": 1506012017, "when": [["tag", 2071524603]]}, {"montage": "AM_Attack_HoldEx2", "at": 28, "bullet": 1506012012, "when": [["not", "tag", 2071524603]]}]},
   "S4": {"name": "Ringing Bells on Wings Aloft", "rows": [1506000060]},
   "S5": {"name": "Prayer to the Distant Light", "rows": [1506000070]},
-  "S6": {"name": "Whispering Chirps in Silence", "rows": [1506000080], "acts": [{"ability": "GA_Feibi_Magic", "skills": [1506101], "unread": "K2_ActivateAbility: over 600 runs"}], "bullets": {"with": [1506501005], "without": [1506501003]}},
+  "S6": {"name": "Whispering Chirps in Silence", "rows": [1506000080], "acts": [{"ability": "GA_Feibi_Magic", "skills": [1506101], "unread": "K2_ActivateAbility: over 200000 steps"}], "bullets": {"with": [1506501005], "without": [1506501003]}},
   "I1": {"name": "Presence", "rows": [1506000010]},
   "I2": {"name": "Revelation", "rows": [1506000020]},
   "normal": {"name": "O Come Divine Light"},

@@ -40,7 +40,8 @@ One line a play of the export:
   was pressed in the air to stay on it, each only before `endSkill` (but `lands` where the play has a `bound`): the game's own tag for it, from its movement mode (the code reference's
   `docs/game/framecount.md` "Falls and the air"). So a press that starts on the ground ends in the
   air where an `air` span has the frame the next one comes on, and one that starts in the air ends on the ground from its `lands` on. A
-  play with `otherwise` or a tag at the end of its key has no `lands` where the plain route never plays it, as nothing says how high it begins
+  play with `otherwise` or a tag at the end of its key has no `lands` where the plain route never plays it, as nothing says how high it begins.
+  One whose `picks` all have her at one height as it begins has `air`, `rise` and `fall` from there, its `fall` over the ground (`bound` 0). Without any, she stands, or the height is not known
 - `lands` counts from one named height, `jumpHeight`: the top of the body's own standing jump. The real one is a rotation's choice, so a
   press made lower lands sooner, one made above it later: `fall` says when
 - `rise` is how high the play has her over the ground, pressed there, and `fall` how far over where it was pressed in the air, in cm.
@@ -91,6 +92,9 @@ row does). An id written twice is two stacks, one that is in no file does nothin
 | `gives.at`, `gives.held`, `gives.removes` | `[frame, id]`, `[from, to, id]` and `[frame, id]`, with a last entry `when` where it asks for something, also what an ability asks before it gives, the stacks it counts too. Of several counts each is taken alone, with the others at none; `["unread", "count", id]` is one it gives by in turns, as the two landings of an air shot |
 | `gives.incoming`, `gives.target`, `gives.summon`, `gives.summoner` | `[frame, id]` as `at` has it, of what an ability gives another: the role coming on, its target, an entity it keeps, and of a summon's ability its summoner. `incomingRemoves` and so on take away. Which entity a `summon` is is not told: the buff's own row says what it is for. What an Outro gives the role coming on is under `outro` of `nodes/` |
 | a hit's `gives`, a bullet's | `target`, `self` and `onField`, for each hit; `once` for one moment however many are hit; `inside`, whoever stands in it. `hits` is whom it is for where that is not the enemy |
+| `gives.called` | `[on, id, when]`: what the ability gives as a class of the game calls a function of it, `on` as `["called", "<class>.<method>"]` |
+| `programs` | what her hacking device can be made to do once the play has opened it (Lucy): each `program` with the `ram` of the device, its `cost` and `uses`, what it gives `self` and the `target`, `at` and `when` the device opens. Which are run is the player's choice |
+| `sent` | `[frame, event]`: the events that the montage's notifies send. A branch or an ability that waits for one goes on from there |
 | `launches` | `[frame, bullet]`: the bullets that deal no damage, whose times are in `bullets/`, with a last entry `when` where only a state lets it out |
 | `touched` | what a hit without damage gives by its bullet: its `hitFrame`, the `bullet`, `gives` as a hit has it, and `when` where only a state of the play has it |
 | `ends` | what else the play ends of the buffs somebody may have as it comes, below |
@@ -105,7 +109,7 @@ has is not ended.
 | --- | --- |
 | `row` | the buff that goes, all its stacks, or `stacks` of them |
 | `asleep` | it stays and stops working until its `works` holds again (a buff's `works`) |
-| `at` | a frame, `"end"`, `["hit", frame]` as that hit lands, or a list of what the ability waits for, each as in `on` of `hands` |
+| `at` | a frame, `"end"`, `["hit", frame]` as that hit lands, `["program", n]` as that one of `programs` is run, or a list of what the ability waits for, each as in `on` of `hands` |
 | `by` | the way there, in order: a buff's id, `["passive", id]`, `["bullet", id]`, `["tag", id]` one of the play's own tags, `"ability"` its code, `"answers"` the row's own `spends`. The last is what ends it |
 | `when` | what the way asks, in the words of a passive's `when`, and what is not known from the play: also the giver's tags that a row on the way needs. Without it, always |
 | `to` | `target`: the row is on the enemy |
@@ -159,6 +163,7 @@ its attacker's time (`TimeScaleWithAttacker`) and the hitlag of that play holds 
 | `["ability ends"]` | however it ends, played out or cut |
 | `["tag", id]`, `["untag", id]`, `["event", id]` | as the tag comes or goes, or something else sends the event: a hit, another skill, a buff |
 | `["bar", ..]` | as a bar changes |
+| `["called", "<class>.<method>"]` | as that class calls a function of the ability; `when` can ask what it hands over, `["argument", name]` or `["argument", name, sign, n]` |
 | `["check", how, from, to]` | as a timed check of those frames is `passed`, `failed`, has `ran out` or is `called off` |
 | `["through", how]` | as `through` itself ends, is cut, plays or its ability ends |
 

@@ -59,6 +59,8 @@ pub const PLAY: Fields = Fields {
         "launches",
         "montageEnd",
         "playedBy",
+        "programs",
+        "sent",
         "touched",
     ],
 };
@@ -233,7 +235,7 @@ pub const BULLET: Fields =
     Fields { read: &["delay", "fires", "interval", "seconds"], left: &["gives", "hits", "turns"] };
 pub const FIRED: Fields = Fields { read: &["after", "atEnd", "bullet", "every", "hitlag"], left: &["times"] };
 pub const WAY: Fields =
-    Fields { read: &["command", "nextStageOf", "plusCount", "skill", "upTo", "when"], left: &["unread"] };
+    Fields { read: &["command", "nextStageOf", "plusCount", "skill", "upTo", "when"], left: &["event", "unread"] };
 pub const TAG: Fields = Fields {
     read: &[
         "abilities",

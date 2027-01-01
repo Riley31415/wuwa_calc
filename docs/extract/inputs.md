@@ -35,7 +35,8 @@ hold is asked, `holdRepeats`, there where a hold goes on asking after it gave a 
 Beside them too, where a branch asks a `field`: `fields`, by its name a list of what sets it, `{ability, on, when, to}`.
 
 A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiSkillData.GetNextMultiSkillId`), a `skill` with
-`plusCount` (that many further on as the tag is counted, `upTo` a last one), or a `command` that is no skill.
+`plusCount` (that many further on as the tag is counted, `upTo` a last one), or a `command` that is no skill. The command `event` has the `event` it sends, by the
+id that `sent`, `hands` and `picks` of `actions/` have it under.
 
 | condition | met when |
 | --- | --- |
@@ -48,11 +49,15 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 | `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below, from where the function measures (`TraceGround`, a line trace, `GetHeightAboveGround`) |
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |
 | `["stick", sign, degrees]` | the stick's angle, right of ahead: from her facing (`GetWorldMoveDirectionCache` less her rotation), and in Lynae's blueprint the bare input's (`GetMoveVector`) |
-| `["distance", sign, cm]`, `["distance", "flat", sign, cm]` | she is so far from the skill's target, or from its socket; `flat` leaves out the height |
+| `["distance", sign, cm]`, `["distance", "flat", sign, cm]` | she is so far from the skill's target, or from its socket; `flat` leaves out the height. `"from", "Summoner"` or `"Master"` before the sign: a summon is so far from her who made it |
 | `["targetAbove", cm]` | no ground is within so far below the target |
 | `["item", id, sign, n]` | the player owns so many of an item |
 | `["buffs", [id, times], .., sign, n]` | the stacks of several buffs, each times its number, come to so much |
 | `["board", name, sign, n]` | a number on the entity's blackboard (`GetIntValueByEntity`), which abilities keep from one cast to the next |
+| `["many", [..], sign, n]` | so many of the conditions in the list are met; `n` can be a `["many", [..]]` too |
+| `["note", place, "==", kind]` | the note in that place, from 0, is of that kind (Phrolova's) |
+| `["turn", n, sign, k]` | it is the k-th start, from 0, of a round of `n` that the ability counts by itself, since its count was last put to 0 |
+| `["begins", skill]` | that skill, begun there and then, comes out |
 | `["random", from, to, sign, n]` | a whole number drawn anew each time |
 | `["never", why]` | never |
 | `["companion", which]` | the actor she made is there (`GetEntityEnable`): `which` is its place among her custom entities, or the blackboard key that holds its id |

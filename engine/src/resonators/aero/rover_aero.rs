@@ -1,4 +1,4 @@
-use crate::buffs::B1406;
+use crate::buffs::B1408;
 use crate::echoes::jinzhou::{
     BELL_BORNE_GEOCHELONE, BELL_BORNE_GEOCHELONE_MAINSLOT, FALLACY, FALLACY_MAINSLOT, HERON, HERON_MAINSLOT,
     MOONLIT_CLOUDS, REJUVENATING_GLOW,
@@ -17,7 +17,7 @@ presses!(
     tag(-1061662636): S5,
     tag(933428714): S6,
 );
-pieces!(1406);
+pieces!(1408);
 
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 const HEAL_MARK: Bullet = Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK };
@@ -28,24 +28,6 @@ static BA4_UNLESS_FULL: Action = Action {
     name: named("Wind Cutter 4 Resolver"),
     resolve: Some(|f, _| (f.forte(1) < 120.0).then_some(&BA4)),
     ..ACTION
-};
-
-const CONVERTS_TO_EROSION: Bullet = Bullet {
-    at_hit: &[Change {
-        takes: &[enemy(&CHAFE), enemy(&FLARE), enemy(&BURST), enemy(&FRAZZLE), enemy(&HAVOC_BANE)],
-        gives: &[enemy(&EROSION).each()],
-        ..CHANGE
-    }],
-    ..BULLET
-};
-static SKYFALL_SEVERANCE: Action = Action {
-    bullets: &[
-        Bullet { at: At::Hit(1), ..CONVERTS_TO_EROSION },
-        Bullet { at: At::Hit(2), ..CONVERTS_TO_EROSION },
-        Bullet { at: At::Hit(3), ..CONVERTS_TO_EROSION },
-        Bullet { at: At::Hit(4), ..CONVERTS_TO_EROSION },
-    ],
-    ..presses::SKYFALL_SEVERANCE
 };
 
 const OFF_FIELD_WITHOUT_S6: Trigger = Trigger::Not(&Trigger::Any(&[Trigger::Active, Trigger::Held(&S6)]));
@@ -75,14 +57,14 @@ static INHERENT_2: Effect = pieces::INHERENT_2;
 static AEOLIAN_REALM: Effect = Effect {
     name: "Aero Rover: Aeolian Realm",
     rows: rows(&[buff(2002203011), buff(2002203010)]),
-    duration: B1406.lasts(2002203011),
+    duration: B1408.lasts(2002203011),
     on_after_hit: Some(|f| f.raise_max(&EROSION, 3)),
     ..BUFF
 };
 
 static S2_HEALS: Effect = Effect {
     rows: rows(&[buff(1406102002)]),
-    sleeps: B1406.sleeps(1406102002),
+    sleeps: B1408.sleeps(1406102002),
     ..coordinated(
         "Aero Rover S2: Glimmers Fade into the Dark (heals)",
         10,
@@ -149,7 +131,7 @@ pub static ROVER_AERO: Loadout = Loadout {
             RELENTLESS_SQUALL,
             CLOUDBURST_DANCE1,
             CLOUDBURST_DANCE2,
-            SKYFALL_SEVERANCE,
+            presses::SKYFALL_SEVERANCE,
             PLUNGE,
             BA4,
             FALLACY,
