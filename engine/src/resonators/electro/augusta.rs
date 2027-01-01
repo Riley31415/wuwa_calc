@@ -37,7 +37,8 @@ static PLUNGE_WINDOW: Effect = Effect {
     ..BUFF
 };
 
-const OPENS_SPINSLASH: Effect = Effect { at_cast: &[Change { gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF };
+const OPENS_SPINSLASH: Effect =
+    Effect { at_cast: &[Change { at: 16, gives: &[own(&SPINSLASH_WINDOW)], ..CHANGE }], ..BUFF };
 static BACKSTEP_HA: Action = Action { effect: OPENS_SPINSLASH, ..presses::BACKSTEP_HA };
 static BACKSTEP_DC: Action = Action { effect: OPENS_SPINSLASH, ..presses::BACKSTEP_DC };
 const SPINSLASH_S6_PLAY: Play = presses::SPINSLASH_WITH_S6.plays[0];
@@ -53,7 +54,7 @@ const UPPERCUT_S6_PLAY: Play = play(M1306, "1306311 AM_RiseKick_Zero 47a2fb5d");
 static UPPERCUT_WITH_S6: Action = Action { plays: &[UPPERCUT_S6_PLAY.first_hits(2)], ..presses::UPPERCUT_WITH_S6 };
 
 static WARRIORS_BLADE: Action = Action { casts: &[(Forte2, 500.0)], ..presses::WARRIORS_BLADE };
-const OPENS_LEAP: Effect = Effect { at_cast: &[Change { gives: &[own(&LEAP_WINDOW)], ..CHANGE }], ..BUFF };
+const OPENS_LEAP: Effect = Effect { at_cast: &[Change { at: 48, gives: &[own(&LEAP_WINDOW)], ..CHANGE }], ..BUFF };
 static STRIKE_SKILL: Action = Action { effect: OPENS_LEAP, ..presses::STRIKE_SKILL };
 static STRIKE_DC: Action = Action { effect: OPENS_LEAP, ..presses::STRIKE_DC };
 static LEAP: Action = Action {

@@ -111,13 +111,6 @@ static BUBBLES_AND_BAITS: Action =
 
 static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
-    effect: Effect {
-        at_cast: &[
-            Change { gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
-            Change { at: 251, gives: &[own(&ENTROPY_BREAKDOWN)], ..CHANGE },
-        ],
-        ..BUFF
-    },
     ..presses::FINAL_ACT_STAGECRAFT_FORM
 };
 static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
@@ -158,7 +151,7 @@ static ITS_BEEN_A_WHILE: Action = Action {
 };
 static KNOCK_KNOCK: Action = Action {
     bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))],
-    effect: Effect { at_cast: &[Change { gives: &[own(&ENTROPY_BREAKDOWN), own(&DARK_CORE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { gives: &[own(&DARK_CORE)], ..CHANGE }], ..BUFF },
     ..presses::KNOCK_KNOCK
 };
 static UNFINISHED_LIES: Action = presses::UNFINISHED_LIES;

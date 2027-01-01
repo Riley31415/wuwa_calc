@@ -99,7 +99,7 @@ static FORECLAIMED_SELF_PLUNGE: Action =
 static BITTERFROST: Action = Action {
     casts: &[(Forte3, -3.0)],
     bullets: &[Bullet { at: At::Hit(9), ..LAYS_CHAFE }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { at: 150, gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }], ..BUFF },
     ..presses::BITTERFROST_FORECLAIMED_SELF
 };
 

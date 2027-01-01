@@ -107,10 +107,6 @@ static OUT_OF_DEATHBLADE_RESOLVER: Action = Action {
     ..ACTION
 };
 
-static PHANTOM_ETCHING_LIBERATION: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR)], ..CHANGE }], ..BUFF },
-    ..presses::PHANTOM_ETCHING_LIBERATION
-};
 const GAINS_INTENT: &[Bullet] = &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }];
 static HOUNDS_ROAR1: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR1 };
 static HOUNDS_ROAR2: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR2 };

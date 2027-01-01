@@ -30,10 +30,6 @@ static DARK_SURGE: Effect = Effect {
 static BA1: Action = Action { lacks: &[&DARK_SURGE], ..presses::BA1 };
 static UMBRA1: Action = Action { input_priority: -1, ..presses::UMBRA1 };
 static UMBRA5_S5: Action = Action { form_of: Some(&UMBRA5), ..presses::UMBRA5_S5 };
-static DEVASTATION: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&DARK_SURGE)], ..CHANGE }], ..BUFF },
-    ..presses::DEVASTATION
-};
 
 static INHERENT_1: Effect =
     Effect { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..B1604.buff(1604002001).worn() };

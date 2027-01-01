@@ -13,7 +13,7 @@ presses!(1102, tag(-693023716): never, tag(-632499539): never, tag(1605467167): 
 pieces!(1102);
 
 static GLACIAL_GAZE: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { at: 90, gives: &[own(&GLACIER)], ..CHANGE }], ..BUFF },
     ..presses::GLACIAL_GAZE
 };
 
@@ -111,7 +111,7 @@ static S4_WINDOW: Effect = Effect {
 static S5: Effect = Effect {
     name: "Sanhua S5: Unraveling Fate",
     when: BURSTS,
-    at_cast: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), gives: &[own(&GLACIER)], ..CHANGE }],
+    at_cast: &[Change { when: Trigger::Action(&[&GLACIAL_GAZE]), at: 90, gives: &[own(&GLACIER)], ..CHANGE }],
     ..B1102.buff(1102905001).worn()
 };
 static S6: Effect = Effect {

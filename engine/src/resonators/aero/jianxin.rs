@@ -148,12 +148,7 @@ static YIELDING_PULL: Action = Action {
 
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
-static S1: Effect = Effect {
-    name: "Jianxin S1: Verdant Branchlet",
-    rows: rows(&[buff(1405010001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&ESSENCE_OF_TAO]), gives: &[own(&S1_BRANCHLET)], ..CHANGE }],
-    ..PIECE
-};
+static S1: Effect = pieces::S1;
 static S1_BRANCHLET: Effect = Effect {
     name: "Jianxin S1: Verdant Branchlet",
     rows: rows(&[

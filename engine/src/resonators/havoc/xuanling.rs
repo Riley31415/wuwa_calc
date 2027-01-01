@@ -39,19 +39,6 @@ static BLOOMS: Effect = Effect { rows: rows(&[buff(1610001011)]), max_stacks: 4,
 // The last Basic's stage of either stance, which a stance switch hands to the other's.
 static STRING_STAGE: Effect = Effect { rows: rows(&[buff(1610001001)]), max_stacks: 4, ..BUFF };
 
-fn count_stages(f: &mut Fight) {
-    let azure = [&BA1, &BA2, &BA3, &BA4];
-    let feather = [&FEATHER_SWORD_STANCE1, &FEATHER_SWORD_STANCE2, &FEATHER_SWORD_STANCE3, &FEATHER_SWORD_STANCE4];
-    let counted = (0..4).find(|&n| f.runs_any(&[azure[n], feather[n]]));
-    if let Some(n) = counted.or_else(|| f.runs_any(&[&DC, &FEATHER_SWORD_STANCE_DC]).then_some(1)) {
-        f.revoke(&STRING_STAGE);
-        f.apply(&STRING_STAGE, n as i32 + 1);
-    }
-    if f.runs_any(&[&HAVOC_IN_BLOOM1, &HAVOC_IN_BLOOM2]) {
-        f.apply(&BLOOMS, 1);
-    }
-}
-
 const LAST_STAGE_BANE: Bullet = Bullet {
     at: At::Hit(3),
     at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&S3)), gives: &[enemy(&HAVOC_BANE)], ..CHANGE }],
@@ -376,7 +363,6 @@ pub static XUANLING_RESONATOR: Resonator = Resonator {
             stats: &[B1610.line(1610006031)],
             ..PAY
         }],
-        on_cast: Some(count_stages),
         asks_given: true,
         every_hit: Some(|f| {
             if !f.is_held(&OATH_ICD) && f.applied(&HAVOC_BANE) > 0 {

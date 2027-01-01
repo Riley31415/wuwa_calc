@@ -177,18 +177,11 @@ static COLOR_OF_SOUL: Effect = Effect {
 static S6: Effect = Effect {
     name: "Lynae S6: Painted in My True Color",
     rows: rows(&[buff(1509001606), buff(1509001610)]),
-    at_cast: &[
-        Change {
-            when: Trigger::Action(&[&KALEIDOSCOPIC_PARADE_HA, &KALEIDOSCOPIC_PARADE_HA_MID_AIR]),
-            gives: &[own(&COLOR_OF_SOUL)],
-            ..CHANGE
-        },
-        Change {
-            when: Trigger::All(&[Trigger::Action(&[&TIME_TO_SHOW_SOME_COLORS]), Trigger::Held(&KALEIDOSCOPIC_PARADE)]),
-            gains: &[(Forte2, 12000.0)],
-            ..CHANGE
-        },
-    ],
+    at_cast: &[Change {
+        when: Trigger::All(&[Trigger::Action(&[&TIME_TO_SHOW_SOME_COLORS]), Trigger::Held(&KALEIDOSCOPIC_PARADE)]),
+        gains: &[(Forte2, 12000.0)],
+        ..CHANGE
+    }],
     ..PIECE
 };
 

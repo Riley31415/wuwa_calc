@@ -18,6 +18,8 @@ presses!(
     skill(1208009): skill(1208014),
     ..GALBRENA_ACTION
 );
+use self::ENCROACH_1208027 as RAVAGE;
+use self::SERAPHIC_EXECUTION4_1208014 as SERAPHIC_EXECUTION4;
 
 static DEMON_HYPOSTASIS: Effect = Effect {
     name: "Galbrena: Demon Hypostasis",
@@ -45,7 +47,6 @@ static ASHFALL_BARRAGE_SUSTAINED_FIRE: Action = Action {
     ..presses::ASHFALL_BARRAGE_PICKED
 };
 
-const DRIVE: Effect = Effect { at_cast: &[Change { gives: &[own(&BURNING_DRIVE)], ..CHANGE }], ..BUFF };
 static HELLSTRIDE: Action = Action {
     name: named("Hellstride"),
     element: FUSION,
@@ -56,39 +57,22 @@ static HELLSTRIDE: Action = Action {
     cast_position: Grounded,
     lacks: GROUND.lacks,
     keeps_chain: true,
-    effect: Effect { at_cast: DRIVE.at_cast, ..GROUND.effect },
+    effect: Effect { at_cast: &[Change { gives: &[own(&BURNING_DRIVE)], ..CHANGE }], ..GROUND.effect },
     ..GALBRENA_ACTION
 };
-static ENCROACH: Action = Action { effect: DRIVE, ..presses::ENCROACH };
-static ASCENT_OF_MALICE: Action = Action {
-    casts: &[(Forte2, 100.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&BURNING_DRIVE), own(&DEMON_HYPOSTASIS)], ..CHANGE }], ..BUFF },
-    ..presses::ASCENT_OF_MALICE
-};
-static RAVAGE: Action = Action {
-    plays: &[play(M1208, "1208007 AM_Attack_Jump_start 0c77b016"), play(M1208, "1208007 AM_Attack_Jump_next 0c77b016")],
-    effect: DRIVE,
-    ..presses::ENCROACH_1208027
-};
+static ASCENT_OF_MALICE: Action = Action { casts: &[(Forte2, 100.0)], ..presses::ASCENT_OF_MALICE };
 
 static SERAPHIC_EXECUTION2: Action = Action {
     after: &[&SERAPHIC_EXECUTION1, &FLAMEWING_VERDICT1, &ASCENT_OF_MALICE, &HELLFLARE_OVERLOAD, &HELLFIRE_ABSOLUTION],
     ..presses::SERAPHIC_EXECUTION2
 };
-static SERAPHIC_EXECUTION4: Action = Action { effect: DRIVE, ..presses::SERAPHIC_EXECUTION4_1208014 };
 static HELLSENT_BARRAGE_SUSTAINED_FIRE: Action =
     Action { name: noted("Sustained Fire"), input: Input::BasicHold, hold: 0, ..presses::HELLSENT_BARRAGE_1208028 };
 
-static HELLFIRE_ABSOLUTION: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&HELLFIRE_WINDOW)], ..CHANGE }], ..BUFF },
-    ..presses::HELLFIRE_ABSOLUTION
-};
-static HELLFLARE_OVERLOAD: Action =
-    Action { lacks: &[&DEMON_HYPOSTASIS], effect: DRIVE, ..presses::HELLFLARE_OVERLOAD };
+static HELLFLARE_OVERLOAD: Action = Action { lacks: &[&DEMON_HYPOSTASIS], ..presses::HELLFLARE_OVERLOAD };
 static DEMON_INTRO: Action = Action {
     name: noted("Demon Hypostasis"),
     holds: &[&DEMON_HYPOSTASIS],
-    effect: DRIVE,
     form_of: Some(&HELLFLARE_OVERLOAD),
     ..presses::HELLFLARE_OVERLOAD
 };
@@ -232,16 +216,19 @@ static HELLFIRE_WINDOW: Effect = Effect {
 static S1: Effect = pieces::S1;
 static S2: Effect = pieces::S2;
 static S3: Effect = pieces::S3;
-// It multiplies over Hellfire Absolution's x1.85, but MulMv adds up, hence 60 * 1.85.
+// It multiplies over Hellfire Absolution's x1.85, but MulMv adds up, hence 0.85 of it more.
+const S6_LINE: StatLine = B1208.line(sequence(6));
 static S6: Effect = Effect {
     name: "Galbrena S6: I Remain Who I am, Eternal My Flame",
     rows: rows(&[sequence(6)]),
-    apply: Some(|f, row| {
-        if f.runs_any(DEMON_FORM) {
-            let (stat, value, tag) = B1208.line(sequence(6));
-            row.add(stat, if f.is_held(&HELLFIRE_WINDOW) { value * 1.85 } else { value }, tag);
-        }
-    }),
+    pays: &[
+        Pay { when: Trigger::Action(DEMON_FORM), stats: &[S6_LINE], ..PAY },
+        Pay {
+            when: Trigger::All(&[Trigger::Action(DEMON_FORM), Trigger::Held(&HELLFIRE_WINDOW)]),
+            stats: &[(S6_LINE.0, S6_LINE.1 * 0.85, S6_LINE.2)],
+            ..PAY
+        },
+    ],
     ..PIECE
 };
 

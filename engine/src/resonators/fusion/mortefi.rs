@@ -34,10 +34,6 @@ static PASSIONATE_VARIATION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&PASSIONATE_TAIL)], ..CHANGE }], ..BUFF },
     ..presses::PASSIONATE_VARIATION
 };
-static VIOLENT_FINALE: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
-    ..presses::VIOLENT_FINALE
-};
 
 const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, ..ACTION };
 const GIVES_VIBRATO: &[Change] =

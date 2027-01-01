@@ -58,12 +58,13 @@ static WINDQUELLER: Action =
 static WINDQUELLER_MID_AIR: Action =
     Action { shared_cooldown: Some(&WINDQUELLER_CD), effect: SPENDS_RESOLVE, ..presses::WINDQUELLER_MID_AIR };
 
-const ENTERS_QINGLOONG_MODE: Effect =
-    Effect { at_cast: &[Change { gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF };
-static PRELUDE: Action = Action { effect: ENTERS_QINGLOONG_MODE, ..presses::PRELUDE };
+static PRELUDE: Action = Action {
+    effect: Effect { at_cast: &[Change { at: 110, gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
+    ..presses::PRELUDE
+};
 static FINALE: Action = Action {
     bullets: &[Bullet { at: At::Effect(Forte2), ..BULLET }],
-    effect: ENTERS_QINGLOONG_MODE,
+    effect: Effect { at_cast: &[Change { at: 150, gives: &[own(&QINGLOONG_MODE)], ..CHANGE }], ..BUFF },
     ..presses::FINALE
 };
 

@@ -69,7 +69,7 @@ static HA: Action = Action {
         }),
         ..BULLET
     }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }], ..BUFF },
+    effect: Effect { at_cast: &[Change { at: 68, gives: &[own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }], ..BUFF },
     ..ACTION
 };
 

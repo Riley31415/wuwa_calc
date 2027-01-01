@@ -12,6 +12,8 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   kits still write are taken out as each kit moves, as a measured step of its own
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit, and `why` the first cause of each press
+- the export lacks what a bullet asks of its target: Yinlin's 1302013 launches three, 1302013001 to 1302013003, each for a target marked
+  another way, so the generator gives Punishment Mark (1302101060) always and the kit keeps it
 - the export says too little for these, which stay by hand: a stamina rate that asks for what no press says (a move through the air, as
   Mornye's 120900010 and Iuno's 1410100026 ask), another body's hit that is the caster's own on the same frame (Calcharo's Hounds Roar 5, where both hit, and Baizhi's Dodge
   Counter, plunge and Intro with her pet, where the kit has one: nothing says which do), a row an ability's code or an event gives that empties a bar (1301900111, 1603903002, 1608101005), and a row in `onCast`
@@ -75,7 +77,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
 - Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is by hand, in the button tables (`holders.rs` has no word for a play that gives it by how
-  many she has, `["buff", id, "<", 2]`) and in the kit, where the third readies what Basic 4 does. the data can't be taken as it is:
+  many she has, `["buff", id, "<", 2]`) and in the kit, where the third readies what Basic 4 does. the data has all of it now, but the generator can't be taken as it is:
+  - it writes the count's own give of the third ahead of the gives that ask for exactly two, where `gives.at` has it behind them. changes are made one
+    after another, so the third finds three and readies nothing: with a state of 1510001018 in the kit, all his teams stop at Ring
   - the third's own gives (1510103, and 1510111 and 1510112) go by how often the Enhanced Skill was used (`GA_Weapon01_Attack03`, `GA_Weapon02_Attack`)
   - the ability asks the count as it is activated, before its montage's frame 0 gives the next one: `gives.at` lists them in that order, on the same frame
   - 1510009104, which takes it at three, is of another game mode. in this one a Forte Skill alone ends it (effect 43, `BuffController.AddBuffRef` adds its tags to
@@ -124,6 +128,22 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - what a pick that asks nothing plays is the press's own, always (Lucy's Deadlock 1511200, AM_Skill4_Start and then AM_Skill05: `GA_Lucy_E4` has no branch
   between them), but is not made where its gains at the cast are in part the press's: the kit writes both montages, and the gives and takes of the
   second come at its own start there
+
+- gifts that are not made, found by moving the kits' own gives onto the data. most leave no note:
+  - a span, `gives.held`: Augusta's two stance windows (1306006100, 1306006310), Ciaccona's Microphone (1407100010) and Lupa's raised
+    banner (12071200103, on six presses; the banner itself is given as it ends, or is cut). so Lupa's Wildfire Banner stays by hand at frame 0
+  - `gives.at` of Brant's Intro (1206008001, frame 60 of AM_SkillQTE). the kit gives it at the cast: its chain into mid-air Basic 2 is
+    readied as the Intro is cast, so on the game's frame no rotation plays that one behind the Intro
+  - what only an inherent's holder is given, where the kit's static takes its `rows` from `..pieces::INHERENT_2`: they are not seen,
+    and naming them in the kit again is what makes the gift (Qiuyuan)
+  - Jiyan's Qingloong Mode (1404300001) asks for none of a tag of 1404300013 that `data/tags/1404.json` has not, so no join says `never`
+  - Cartethyia's swords are bullets a play launches: a state given has no `commit`, so a cut would lose them
+  - Hsin's gains that ask for none of two tags of their giver (1311200101 and on) stay in Mechanism Dominion's `on_hit`
+  - Iuno's New Moon (1410100004): her S6 re-enters it, so the piece of S6 has all that gives it, Flux Moonbow's own give too, which needs no
+    S6. the press is left without one, and a take of Lunar Cycle made behind what the kit gives by hand takes New Moon along
+  - an effect that only asks for another in its `apply` hook is counted as giving it by hand
+- a tag joined `always` drops the condition of a row that other presses need: Lucielle's 1513807001 (tag -2033635676)
+- Denia's 1211300011 (a Dark Core's +1, from skills 1211061 and 1211062) is not tied to her Dark Core
 
 ## Button tables
 - the two rules still off: `refusing-branches`, measured, which waits for the rotations it stops (`docs/engine/rules.md` # refusing branches), and a

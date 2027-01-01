@@ -78,7 +78,7 @@ static CLEAR_AS_DAY: Action = Action {
     casts: &[(Forte1, -150.0)],
     effect: Effect {
         at_cast: &[
-            Change { gives: &[own(&CLEAR_AS_DAY_BUFF), own(&REMINISCENCE)], ..CHANGE },
+            Change { gives: &[own(&CLEAR_AS_DAY_BUFF)], ..CHANGE },
             Change { when: IN_CHAFE, gives: &[team(&FILM_ROLL).n(4)], ..CHANGE },
             Change { when: Trigger::Not(&IN_CHAFE), gives: &[team(&ZOOM)], ..CHANGE },
         ],

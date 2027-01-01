@@ -11,21 +11,17 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 presses!(1203, tag(961166749): never);
 pieces!(1203);
 
-static COSMOS_RAVE: Effect =
+static RAVING: Effect =
     Effect { name: "Encore: Cosmos Rave", rows: rows(&[buff(1203001001)]), duration: B1203.lasts(1203001001), ..BUFF };
 static WOOLY_STRIKE: Action = Action { name: named("Wooly Strike"), ..presses::WOOLIES };
-static COSMOS_RAVE_CAST: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&COSMOS_RAVE)], ..CHANGE }], ..BUFF },
-    ..presses::COSMOS_RAVE
-};
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Angry Cosmos",
     rows: rows(&[buff(1203802001), buff(1203802002), buff(1203802003)]),
     pays: &[
-        Pay { when: Trigger::Held(&COSMOS_RAVE), stats: &[B1203.line(1203802003)], ..PAY },
+        Pay { when: Trigger::Held(&RAVING), stats: &[B1203.line(1203802003)], ..PAY },
         Pay {
-            when: Trigger::All(&[Trigger::Not(&Trigger::Held(&COSMOS_RAVE)), Trigger::Action(&[&COSMOS_RUPTURE])]),
+            when: Trigger::All(&[Trigger::Not(&Trigger::Held(&RAVING)), Trigger::Action(&[&COSMOS_RUPTURE])]),
             stats: &[B1203.line(1203802002)],
             ..PAY
         },
@@ -38,7 +34,7 @@ static S4_TEAM: Effect = Effect { name: "Encore S4: Adventure? Let's go!", ..B12
 static S6: Effect = Effect {
     name: "Encore S6",
     rows: rows(&[buff(1203906001)]),
-    after_hit: &[Change { when: Trigger::Held(&COSMOS_RAVE), gives: &[own(&LOST_LAMB)], ..CHANGE }],
+    after_hit: &[Change { when: Trigger::Held(&RAVING), gives: &[own(&LOST_LAMB)], ..CHANGE }],
     ..PIECE
 };
 static LOST_LAMB: Effect = Effect { name: "Encore S6: Lost Lamb", ..B1203.buff(1203906002) };
@@ -70,7 +66,7 @@ pub static ENCORE: Loadout = Loadout {
             WOOLIES_HELPERS,
             FLAMING_WOOLIES,
             ENERGETIC_WELCOME,
-            COSMOS_RAVE_CAST,
+            COSMOS_RAVE,
             FROLICKING1,
             FROLICKING2,
             FROLICKING3,

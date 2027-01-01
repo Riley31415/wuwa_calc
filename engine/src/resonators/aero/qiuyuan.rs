@@ -26,9 +26,6 @@ presses!(
 );
 pieces!(1411);
 
-static BA3: Action = Action { bullets: ON_FORTE, ..presses::BA3 };
-static DC: Action = Action { bullets: ON_FORTE, ..presses::DC };
-static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action { bullets: ON_FORTE, ..presses::THUS_SPOKE_THE_BLADE_INKWASH3 };
 static STRAW_CAPE_SPENT: Effect = Effect {
     name: "Qiuyuan S3: Straw Cape Cooldown",
     rows: rows(&[buff(1411932014)]),
@@ -63,8 +60,6 @@ static INKSPLASH_OF_MIND: Effect = Effect {
     lost_at_cast: Trigger::Action(&[&TO_SACRIFICE]),
     ..BUFF
 };
-
-const ON_FORTE: &[Bullet] = &[Bullet { at: At::Effect(Forte1), ..BULLET }];
 
 static STRIKE_BEFORE_READY: Action = presses::STRIKE_BEFORE_READY;
 static SHEATH_FALLEN_NEW_SHOOTS_REVEALED_S3: Action = Action {

@@ -40,11 +40,9 @@ static BA1_AFTER_EROSION_OR_PULSE: Action = Action {
     ..ACTION
 };
 
-const IGNITES: &[Bullet] =
-    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&INCINERATING_WILL)], ..CHANGE }], ..BULLET }];
-static CRIMSON_EROSION2: Action = Action { bullets: IGNITES, ..presses::CRIMSON_EROSION2_1602203 };
+use self::CRIMSON_EROSION2_1602203 as CRIMSON_EROSION2;
 static CRIMSON_EROSION2_AFTER_DODGE_COUNTER: Action =
-    Action { name: noted("After Dodge Counter"), bullets: IGNITES, ..presses::CRIMSON_EROSION2 };
+    Action { name: noted("After Dodge Counter"), ..presses::CRIMSON_EROSION2 };
 
 const HEALS_SELF: &[Bullet] =
     &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..BULLET }];

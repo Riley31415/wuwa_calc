@@ -419,12 +419,7 @@ static INHERENT_2: Effect = Effect {
     converts: &[Convert { over: 125.0, step: 1.0, per: 2.0, most: 50.0, to: (DmgBonus, ECHO), ..CONVERT }],
     ..PIECE
 };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: True Names Invoked",
-    rows: rows(&[buff(1412401003)]),
-    at_cast: &[Change { when: Trigger::Action(&[&SOLSWORN_ETYMOLOGY]), gives: &[own(&CONVERGENT)], ..CHANGE }],
-    ..PIECE
-};
+static INHERENT_1: Effect = Effect { name: "Inherent: True Names Invoked", rows: rows(&[buff(1412401003)]), ..PIECE };
 
 const PAYS_GIFT: Trigger = Trigger::Action(&[&RUNIC_CHAIN_WHIP, &RUNIC_OUTBURST, &RUNIC_SOLISKIN, &LEARN_MY_TRUE_NAME]);
 static INNATE_GIFT: Effect = Effect { name: "Sigrika: Innate Gift?", when: PAYS_GIFT, ..B1412.buff(1412999993) };
