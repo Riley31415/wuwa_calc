@@ -339,12 +339,12 @@ struct Giving {
     paid: BTreeSet<String>,
     unplayed: BTreeSet<String>,
 }
-// A press of the data's as the kit has it: its handle there, what it is a form of, and what stops it from giving by its plays and
-// by its hits.
+// A press of the data's as the kit has it: its handle there, what it is a form of, and whether the kit
+// writes anew what it gives.
 pub struct Taken {
     pub handle: String,
     pub root: Option<String>,
-    pub stops: [Option<String>; 2],
+    pub is_replaced: bool,
 }
 // What a press of the data's gives by its own plays: the changes for its `at_cast`, its `at_end` and each of its hits.
 #[derive(Default)]
@@ -629,15 +629,12 @@ impl<'a> Maker<'a> {
             let of_press = |press: &str| -> Vec<(&At, &String)> {
                 gifts.iter().filter(|of| of.press == press).map(|of| (&of.at, &of.code)).collect()
             };
-            for (press, of) in made.iter().filter(|(press, _)| presses.contains(press.as_str())) {
-                let by_hit = of_press(press).iter().any(|(at, _)| matches!(at, At::Hit(..)));
-                others.extend(of.stops[usize::from(by_hit)].clone().filter(|_| !kit.names(press, effect)));
-            }
+            let replaced = made.iter().filter(|(press, of)| of.is_replaced && presses.contains(press.as_str()));
+            others.extend(replaced.map(|(press, _)| format!("{press} has gifts of its own")));
             // A form has what its root has.
             for (form, Taken { root, .. }) in made {
                 let Some(root) = root.as_ref().filter(|root| of_press(form) != of_press(root)) else { continue };
-                let is_given =
-                    made.get(root).is_some_and(|of| of.stops[0].is_none()) && presses.contains(root.as_str());
+                let is_given = made.get(root).is_some_and(|of| !of.is_replaced) && presses.contains(root.as_str());
                 let to = if is_given { &mut why } else { &mut others };
                 to.push(format!("{form} is a form of {root}"));
             }

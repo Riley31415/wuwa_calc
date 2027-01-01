@@ -101,8 +101,9 @@ edited by hand. Two ways in:
   frame or with the hit that brings it, under what the row asks for where that has a word. the kit writes no such give of its own
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
   effect: `by hand`), where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
-  press writes an `effect` or `bullets` of its own: that list is taken whole, so what the plays give is told as `<handle> gives by hand what its
-  plays do`. a kit that adds a hook alone ends its effect in `..presses::<handle>.effect`, which keeps the data's
+  press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)
+- those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
+  `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
 - not made: Tune Breaks, dodges, and what no input gives (a field's hits)
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)

@@ -105,7 +105,7 @@ impl Fight {
         self.run_from(from, at);
     }
     fn run_own(&mut self, at: u32) {
-        let own = &self.press.action.effect;
+        let own = self.press.effect;
         (self.effect, self.stacks) = (own, 1);
         if self.press.phases & at != 0 {
             own.run(self, at);
@@ -130,7 +130,7 @@ impl Fight {
             _ => return,
         };
         if !self.is_held(paid) {
-            self.effect = &self.press.action.effect;
+            self.effect = self.press.effect;
             self.gain(&[(Kind::Concerto, concerto)]);
             self.effect = &NOTHING;
             self.apply(paid, 1);
@@ -182,7 +182,7 @@ impl Fight {
         self.trace_worn_lines(row);
         let from = self.hooks.len();
         let own = phase::APPLY | self.press.phases & phase::CONVERT;
-        self.hooks.push(Held { phases: own, ..Held::new(&self.press.action.effect, 1) });
+        self.hooks.push(Held { phases: own, ..Held::new(self.press.effect, 1) });
         self.collect(&self.reached(), pays | phase::CONVERT);
         let mut found = 0;
         for i in from..self.hooks.len() {

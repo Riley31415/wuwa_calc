@@ -103,7 +103,7 @@ static IMMINENT_OBLIVION: Action = Action {
     input_priority: 2,
     lacks: &[&OBLIVION_SPENT],
     bullets: &[Bullet { at: At::Hit(6), ..DECONSTRUCT }],
-    effect: Effect { on_cast: SHORTEN_ART_OF_VIOLENCE.on_cast, ..presses::IMMINENT_OBLIVION.effect },
+    effect: SHORTEN_ART_OF_VIOLENCE,
     ..presses::IMMINENT_OBLIVION
 };
 

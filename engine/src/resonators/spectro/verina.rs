@@ -65,18 +65,18 @@ static STARFLOWER_BLOOMS_HA_TAP: Action = Action {
 };
 static STARFLOWER_BLOOMS_MA1: Action = Action {
     casts: SPEND_FORTE,
-    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..presses::MA1_WITHOUT_3_MIDAIR_BASICS.effect },
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
     ..presses::MA1_WITHOUT_3_MIDAIR_BASICS
 };
 static STARFLOWER_BLOOMS_MA1_SWAP_IN: Action = Action {
     casts: SPEND_FORTE,
-    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..presses::BA1_SWAP_IN_WITH_FORTE1.effect },
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
     form_of: Some(&STARFLOWER_BLOOMS_MA1),
     ..presses::BA1_SWAP_IN_WITH_FORTE1
 };
 static STARFLOWER_BLOOMS2: Action = Action {
     casts: SPEND_FORTE,
-    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..presses::MA2_WITH_MIDAIR_BASICS.effect },
+    effect: Effect { at_hit: STARFLOWER_CONCERTO, ..BUFF },
     ..presses::MA2_WITH_MIDAIR_BASICS
 };
 static STARFLOWER_BLOOMS3: Action = Action {

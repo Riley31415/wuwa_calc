@@ -138,7 +138,7 @@ static ECLIPSE: Action = Action {
                 f.apply(&ECLIPSE_FEAST, n);
             }
         }),
-        ..presses::ECLIPSE.effect
+        ..BUFF
     },
     ..presses::ECLIPSE
 };

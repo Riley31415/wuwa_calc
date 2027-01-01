@@ -284,7 +284,7 @@ impl<'a> Report<'a> {
                 fields[known].rows.extend(&line.rows);
             }
             // A press lays what its own effect plays.
-            put_up.extend(line.rows.iter().map(|&row| (&self.f.rows[row].press.action.effect, at)));
+            put_up.extend(line.rows.iter().map(|&row| (self.f.rows[row].press.effect, at)));
             let moments = line.rows.iter().flat_map(|&row| self.of(row));
             // One that stands for good is nobody's to lay again.
             let passing = |effect: &&E| effect.tick.is_some() || !matches!(effect.duration, Duration::Frames(0));

@@ -117,11 +117,7 @@ static BREACH: Action = Action {
     ..presses::BREACH
 };
 const GLARE_THROWN: Play = play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1);
-static GLARE: Action = Action {
-    plays: &[GLARE_THROWN],
-    effect: Effect { on_hit: STRAIN.on_hit, ..presses::GLARE.effect },
-    ..presses::GLARE
-};
+static GLARE: Action = Action { plays: &[GLARE_THROWN], effect: STRAIN, ..presses::GLARE };
 static GAVEL_OF_EARTHSHAKER: Action = Action {
     effect: Effect {
         on_cast: Some(|f| f.add_stamina(STAMINA_MAX)),

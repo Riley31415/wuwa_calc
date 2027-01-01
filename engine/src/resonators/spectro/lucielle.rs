@@ -139,7 +139,7 @@ static WAVE_CHASER2: Action = Action {
     after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge],
     holds: &[&WAVE_FORM],
     bullets: &[RESTORES_FOR_HP],
-    effect: presses::WAVE_CHASER1.effect,
+    gifts: presses::WAVE_CHASER1.gifts,
     ..NEXT_WAVE
 };
 static WAVE_CHASER3: Action = Action {

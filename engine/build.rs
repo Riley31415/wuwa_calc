@@ -704,12 +704,8 @@ fn taken(kit: &Kit, lines: &[Line]) -> HashMap<String, Taken> {
     let all = lines.iter().filter(|line| line.word.is_some());
     let named = all.flat_map(|line| line.names.iter().map(move |name| (name, line)));
     let taken = named.map(|(name, Line { handle, root, .. })| {
-        let has = |field: &str| kit.names(name, &format!("presses::{handle}.{field}"));
-        let stops = ["effect", "bullets"].map(|field| {
-            let is_own = kit.has(name) && kit.writes(name, field) && !has(field);
-            is_own.then(|| format!("{name} has {field} of its own"))
-        });
-        (name.clone(), Taken { handle: handle.clone(), root: root.clone(), stops })
+        let is_replaced = kit.has(name) && kit.writes(name, "gifts");
+        (name.clone(), Taken { handle: handle.clone(), root: root.clone(), is_replaced })
     });
     taken.collect()
 }
@@ -722,19 +718,13 @@ fn written(Line { told, word, handle, code, .. }: &Line, gifts: Option<&Gifts>) 
             writeln!(told, "// {handle} gives by hand what its plays do: {given}").unwrap();
         }
         let base = code.rfind("..").unwrap();
-        let hits = at_hit
-            .iter()
-            .map(|(nth, all)| format!("Bullet {{ at: At::Hit({nth}), at_hit: &[{}], ..BULLET }}, ", all.join(", ")));
-        let hits: String = hits.collect();
+        let hits = at_hit.iter().map(|(nth, all)| format!("({nth}, &[{}])", all.join(", ")));
+        let hits = hits.collect::<Vec<_>>().join(", ");
         let changes = [("at_cast", at_cast), ("at_end", at_end)].into_iter().filter(|(_, of)| !of.is_empty());
         let changes: String = changes.map(|(field, of)| format!("{field}: &[{}], ", of.join(", "))).collect();
-        if !changes.is_empty() {
-            code.insert_str(base, &format!("effect: Effect {{ {changes}..BUFF }}, "));
-        }
-        match code.find("bullets: &[") {
-            _ if hits.is_empty() => (),
-            Some(at) => code.insert_str(at + "bullets: &[".len(), &hits),
-            None => code.insert_str(base, &format!("bullets: &[{hits}], ")),
+        let hits = if hits.is_empty() { hits } else { format!("at_hit: &[{hits}], ") };
+        if !(changes.is_empty() && hits.is_empty()) {
+            code.insert_str(base, &format!("gifts: Gifts {{ {changes}{hits}..GIFTS }}, "));
         }
     }
     match word {

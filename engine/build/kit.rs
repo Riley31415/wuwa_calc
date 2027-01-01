@@ -173,15 +173,21 @@ impl Kit {
         }
         out
     }
-    // What some items give, with the consts they name.
+    // What some items give, with the consts they name and the presses they queue.
     fn given_by<'a>(&'a self, mut asked: Vec<&'a Item>) -> HashSet<String> {
         let (mut out, mut next) = (HashSet::new(), 0);
         while let Some(item) = asked.get(next).copied() {
             given(&item.value, &mut out);
-            let mut named = HashSet::new();
+            let (mut named, mut queued) = (HashSet::new(), HashSet::new());
             words(&item.value, &mut named);
-            let consts = self.items.iter().filter(|of| !of.is_static && named.contains(&of.name));
-            let new: Vec<&Item> = consts.filter(|of| asked.iter().all(|known| known.name != of.name)).collect();
+            queues(&item.value, &mut queued);
+            let is_led_to = |of: &&Item| if of.is_static { &queued } else { &named }.contains(&of.name);
+            let new: Vec<&Item> = self
+                .items
+                .iter()
+                .filter(is_led_to)
+                .filter(|of| asked.iter().all(|known| known.name != of.name))
+                .collect();
             asked.extend(new);
             next += 1;
         }
@@ -193,10 +199,6 @@ impl Kit {
     }
     pub fn gives(&self, effect: &str) -> bool {
         self.given.contains(effect)
-    }
-    // Whether an item's code has these words in it.
-    pub fn names(&self, name: &str, words: &str) -> bool {
-        self.item(name).is_some_and(|item| text(&item.value).contains(words))
     }
     pub fn writes(&self, name: &str, field: &str) -> bool {
         self.item(name).is_some_and(|item| self.field(item, field).is_some())
@@ -325,6 +327,17 @@ fn words(of: &[TokenTree], to: &mut HashSet<String>) {
         match tree {
             TokenTree::Group(group) => words(&group.stream().into_iter().collect::<Vec<_>>(), to),
             TokenTree::Ident(word) => _ = to.insert(word.to_string()),
+            _ => (),
+        }
+    }
+}
+fn queues(of: &[TokenTree], to: &mut HashSet<String>) {
+    for (at, tree) in of.iter().enumerate() {
+        match tree {
+            TokenTree::Ident(word) if word.to_string().starts_with("queue") => {
+                words(&group(of.get(at + 1), Delimiter::Parenthesis).unwrap_or_default(), to)
+            }
+            TokenTree::Group(group) => queues(&group.stream().into_iter().collect::<Vec<_>>(), to),
             _ => (),
         }
     }

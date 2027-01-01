@@ -180,7 +180,7 @@ fn made(p: P, all: &[P]) -> Value {
     let a = p.action;
     let rate = |r: &Rate| json!([r.from, known(r.to), number(r.per_second), r.midair]);
     let mut hooks = set(&[("resolve", a.resolve.is_some()), ("waits", a.waits.is_some())]);
-    hooks.extend(slots(&a.effect));
+    hooks.extend(slots(p.effect));
     let mut out = json!({
         "subcast": format!("{:?}", a.subcast),
         "node": format!("{:?}", a.node()),
@@ -210,7 +210,7 @@ fn made(p: P, all: &[P]) -> Value {
         "cooldown": p.cooldown.as_ref().map(|of| recharge(of, p, all)),
         "pace": format!("{:?}", p.pace),
         "mainslot": a.mainslot.map(|echo| echo.name),
-        "effect": a.effect.name,
+        "effect": p.effect.name,
         "is": set(&[("field", a.field), ("keeps_chain", a.keeps_chain)]),
         "hooks": hooks,
     });
@@ -320,7 +320,7 @@ fn effects(r: &'static Resonator, all: &[P]) -> Value {
             .filter(|(_, shot)| !shot.at_hit.is_empty())
             .map(|(nth, shot)| (nth.to_string(), of.changes(shot.at_hit)))
             .collect();
-        let effect = of.fields(&p.action.effect);
+        let effect = of.fields(p.effect);
         let of_it = json!({ "effect": effect, "hits": hits });
         if effect != json!({}) || !hits.is_empty() {
             presses.insert(name, of_it);

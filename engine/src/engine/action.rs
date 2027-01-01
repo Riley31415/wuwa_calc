@@ -232,6 +232,7 @@ pub struct Action {
     // Holds the clock this long, asked as it is cast.
     pub waits: Option<fn(&Fight) -> Wait>,
     pub effect: Effect,
+    pub gifts: Gifts,
     pub press: Made<Press>,
 }
 pub const ACTION: Action = Action {
@@ -285,8 +286,21 @@ pub const ACTION: Action = Action {
     begun: Begun::No,
     waits: None,
     effect: BUFF,
+    gifts: GIFTS,
     press: Made::new(),
 };
+// What its plays give in the game's data, beside what its `effect` and `bullets` do.
+#[derive(Clone, Copy)]
+pub struct Gifts {
+    pub at_cast: &'static [Change],
+    pub at_end: &'static [Change],
+    // By the hit, from 1.
+    pub at_hit: &'static [(usize, &'static [Change])],
+}
+pub const GIFTS: Gifts = Gifts { at_cast: &[], at_end: &[], at_hit: &[] };
+fn beside(own: &'static [Change], given: &'static [Change]) -> &'static [Change] {
+    if given.is_empty() { own } else { [own, given].concat().leak() }
+}
 // The same press on another input, its conditions written anew.
 pub const fn on_input(of: &'static Action, input: Input) -> Action {
     Action { input_priority: of.input_priority, ..form_on(of, input) }
@@ -398,6 +412,8 @@ impl PartialEq for Press {
 pub struct Press {
     pub near: Near,
     pub action: &'static Action,
+    // The action's own, with what its plays give.
+    pub effect: E,
     // Its title after its cast.
     pub name: String,
     pub title: Title,
@@ -563,10 +579,21 @@ impl Press {
         let background = swap_out && cast == Cast::None
             || cast == Cast::Outro
             || input == Input::None && (cast != Cast::None || !shots.is_empty());
+        let Gifts { at_cast, at_end, .. } = a.gifts;
+        let effect = if at_cast.is_empty() && at_end.is_empty() {
+            &a.effect
+        } else {
+            Box::leak(Box::new(Effect {
+                at_cast: beside(a.effect.at_cast, at_cast),
+                at_end: beside(a.effect.at_end, at_end),
+                ..a.effect.clone()
+            }))
+        };
         Press {
             near: Near::default(),
             action: a,
-            phases: a.effect.phases_used(),
+            effect,
+            phases: effect.phases_used(),
             name: format!("{prefix}{title}"),
             title,
             prefix,
@@ -728,6 +755,9 @@ impl Press {
                 own.gives[kind] = n;
             }
             (own.at_hit, own.on_hit, own.every_hit) = (b.at_hit, b.on_hit, b.every_hit);
+        }
+        for &(nth, given) in a.gifts.at_hit.iter().filter(|(nth, _)| *nth <= data) {
+            shots[nth - 1].at_hit = beside(shots[nth - 1].at_hit, given);
         }
         shots.sort_by_key(|s| s.at);
         assert!(

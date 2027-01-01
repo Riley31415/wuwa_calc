@@ -172,7 +172,7 @@ impl Fight {
     // The effect running, or the press where it is one of its own hooks.
     fn source(&self) -> Source {
         let pressed = self.trace.as_ref().and_then(|t| t.last_press_with.get(self.effect).copied());
-        let runs = || std::ptr::eq(&self.press.action.effect, self.effect).then_some(&*self.press.name);
+        let runs = || std::ptr::eq(self.press.effect, self.effect).then_some(&*self.press.name);
         let name = pressed.or_else(runs).map_or_else(|| self.called(self.effect, self.stacks), Name::Plain);
         Source { name, owner: self.owner(self.effect), rows: self.effect.rows }
     }
@@ -198,7 +198,7 @@ impl Fight {
     }
     pub(super) fn trace_press(&mut self, wait: Option<Wait>, by: Option<E>, opens: bool) {
         let Some(trace) = &mut self.trace else { return };
-        trace.last_press_with.insert(&self.press.action.effect, &self.press.name);
+        trace.last_press_with.insert(self.press.effect, &self.press.name);
         let triggered = self.triggered || by.is_some();
         let by = by.filter(|effect| !effect.name.is_empty() || trace.last_press_with.contains_key(effect));
         let by = by.map(|effect| {

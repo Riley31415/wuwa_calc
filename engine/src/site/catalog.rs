@@ -33,7 +33,7 @@ impl Given {
     fn by(effect: &'static Effect, actions: &[&'static Action]) -> BTreeSet<&'static str> {
         let mut all = Given::default();
         all.walk(effect);
-        actions.iter().for_each(|a| all.walk(&a.effect));
+        actions.iter().for_each(|a| all.walk(a.press().effect));
         all.names
     }
     fn walk(&mut self, effect: &'static Effect) {
@@ -61,7 +61,7 @@ impl Given {
                 self.names.insert(given.effect.name);
                 self.walk(given.effect);
             }
-            change.plays.iter().for_each(|a| self.walk(&a.effect));
+            change.plays.iter().for_each(|a| self.walk(a.press().effect));
         }
     }
 }

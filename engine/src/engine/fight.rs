@@ -629,7 +629,7 @@ impl Fight {
     }
 
     fn raiser(&self) -> &'static str {
-        let own = std::ptr::eq(self.effect, &self.press.action.effect);
+        let own = std::ptr::eq(self.effect, self.press.effect);
         if own { &self.press.name } else { self.effect.name }
     }
     // Each effect once, by its name.

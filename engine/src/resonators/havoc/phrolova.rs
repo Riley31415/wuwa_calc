@@ -141,7 +141,7 @@ const CURTAIN: Play = play(M1608, "1608302 AM_Burst_NomalEnd");
 static WALTZ_OF_FORSAKEN_DEPTHS: Action = Action {
     plays: &[WALTZ],
     empties: &[Forte1],
-    effect: Effect { on_end: Some(start_maestro), ..presses::WALTZ_OF_FORSAKEN_DEPTHS.effect },
+    effect: Effect { on_end: Some(start_maestro), ..BUFF },
     ..presses::WALTZ_OF_FORSAKEN_DEPTHS
 };
 static CURTAIN_CALL: Action = Action {
