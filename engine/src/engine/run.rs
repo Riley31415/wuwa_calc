@@ -1042,7 +1042,7 @@ impl Fight {
     pub(super) fn settle_watch(&mut self, ticks: i32) {
         let Some(mut w) = self.watch.take() else { return };
         let now = self.clock.real - w.start;
-        let holds = w.looked_at.is_told() && !self.changed.meets(w.looked_at | Facts::ALWAYS);
+        let holds = w.looked_at.is_told() && !self.changed.facts.meets(w.looked_at | Facts::ALWAYS);
         #[cfg(debug_assertions)]
         if holds && now < w.turns {
             self.ask_again(&w, now);
@@ -1173,7 +1173,7 @@ impl Fight {
     }
     // What the next press is there, and what lets it out as things stand, which they do until `quiet_until`.
     fn ask(&mut self, w: &mut Watch, now: i32, ticks: i32) {
-        (self.asker, self.changed) = (w.owner, Facts::NONE);
+        (self.asker, self.changed.facts) = (w.owner, Facts::NONE);
         self.left.turns_at.set(i32::MAX);
         let ((coming, tune_break), looked_at) = self.looking(|f| {
             let quiet = OnceCell::new();

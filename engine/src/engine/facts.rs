@@ -2,6 +2,7 @@ use super::effect::E;
 use super::frames::Kind;
 use super::gauges::Bars;
 use super::room::Room;
+use std::cell::{Cell, RefCell};
 use std::ops::{BitOr, BitOrAssign, Deref};
 
 // The bars a question may look at, each a fact of its own.
@@ -42,15 +43,6 @@ impl Facts {
         let told = |all, bar| if by[bar] != 0.0 { all | Facts::bar(bar) } else { all };
         TOLD_BARS.into_iter().fold(Facts::NONE, told)
     }
-    #[inline]
-    pub fn effect(of: E) -> Facts {
-        Facts { things: 0, effects: 1 << (of.index() % 64) }
-    }
-    // One nobody held until now had no index when it was looked for, which is the same as index 0.
-    #[inline]
-    pub fn changed(of: E) -> Facts {
-        Facts { things: 0, effects: Facts::effect(of).effects | 1 }
-    }
     pub fn is_told(self) -> bool {
         !self.meets(Facts::UNTOLD)
     }
@@ -75,6 +67,54 @@ impl BitOrAssign for Facts {
     }
 }
 
+// What has changed since the watch last asked. An effect gets its bit as a question of this fight first reads it: few share
+// one, whatever else the process played.
+#[derive(Clone, Default)]
+pub struct Changes {
+    pub facts: Facts,
+    // By the effect's index; 0, which no question goes by, for one that none has read.
+    bits: RefCell<Vec<u8>>,
+    numbered: Cell<u32>,
+}
+impl Room for Changes {
+    fn empty(&mut self) {
+        self.bits.get_mut().clear();
+        (self.facts, self.numbered) = (Facts::NONE, Cell::new(0));
+    }
+}
+impl Changes {
+    #[inline]
+    fn bit_of(bits: &[u8], effect: E) -> u8 {
+        bits.get(effect.index()).copied().unwrap_or_default()
+    }
+    #[inline]
+    pub(super) fn fact_of(&self, effect: E) -> Facts {
+        let bit = Changes::bit_of(&self.bits.borrow(), effect);
+        Facts { things: 0, effects: 1 << (if bit != 0 { bit } else { self.number(effect) } & 63) }
+    }
+    #[inline]
+    pub(super) fn tell(&mut self, effect: E) {
+        self.facts.effects |= 1 << (Changes::bit_of(self.bits.get_mut(), effect) & 63);
+    }
+    #[inline(never)]
+    fn number(&self, effect: E) -> u8 {
+        effect.register();
+        let (k, mut bits) = (effect.index(), self.bits.borrow_mut());
+        if k >= bits.len() {
+            bits.resize(k + 128, 0);
+        }
+        bits[k] = (self.numbered.get() % 63) as u8 + 1;
+        self.numbered.set(self.numbered.get() + 1);
+        bits[k]
+    }
+}
+impl BitOrAssign<Facts> for Changes {
+    #[inline]
+    fn bitor_assign(&mut self, by: Facts) {
+        self.facts |= by;
+    }
+}
+
 // A part of the fight that questions look at: read as it is, and written only along with what is told of it.
 #[derive(Clone, Default)]
 pub struct Told<T>(T);
@@ -83,7 +123,7 @@ impl<T> Told<T> {
         Told(of)
     }
     #[inline]
-    pub(super) fn change(&mut self, changed: &mut Facts, what: Facts) -> &mut T {
+    pub(super) fn change(&mut self, changed: &mut Changes, what: Facts) -> &mut T {
         *changed |= what;
         &mut self.0
     }

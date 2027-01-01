@@ -220,8 +220,9 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
 - an answer is kept while what it looked at stands (`Fight::settle_watch`), and only then is nothing asked where the clock stops
   (`Fight::goes_on`):
   - a question notes what it reads (`Fight::looks_at`): a bit for each bar of its owner, for their charges, for what is handed to
-    the next, and one of 64 for an effect. what writes one of those notes the same bit in `Fight::changed`. what every answer goes
-    by has a bit that all of them have, `Facts::ALWAYS`: where they stand, a time stop, the enemy's bar filling, a step put in ahead
+    the next, and one of 64 for an effect, given as a question of that fight first reads it. what writes one of those notes the
+    same bit in `Fight::changed`. what every answer goes by has a bit that all of them have, `Facts::ALWAYS`: where they stand, a
+    time stop, the enemy's bar filling, a step put in ahead
   - what turns by itself has a frame: the next buff of the fight's own to run out, the next charge back, the edge of a time stop for a
     Tune Break, the next frame anybody leaves the ground or lands (`Fight::holds_until`)
   - what no change is told of (`Facts::UNTOLD`) is asked again at every stop, as all was before: another member's bar, Energy, how long

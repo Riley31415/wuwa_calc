@@ -86,6 +86,15 @@ fights hardly shows in it.
   edit of `precompute.rs`, as was done before the tool, moved 68M (0.4%, valgrind) of commit 624852b, 184M of it on the one line of
   `library/core/src/slice/cmp.rs` that calls `memcmp`. so a difference under some 0.5% is only the change's where the lines it
   touches show it
+- until January 2027 an effect's bit among the watch's facts was its index, given on first use in the whole process, modulo 64. one
+  effect more moved the index of all after it, so other pairs shared a bit and the watch asked again for nothing: a split of one
+  state of Hiyuki's counted +44.3M (+0.264%) in one process and -7.0M with `--teams`. now each fight gives the bits, and only to
+  what a question of the watch reads (`Changes`): -30.3M (-0.181%) in one process and -194.5M (-1.044%) with `--teams`, and the same
+  split is -6.8M in both. older figures of changes that add or take away effects may be off by as much
+  - in the slice a fight puts up 97 effects on average (at most 135) and the watch reads 15 (at most 23). of those 12 shared a bit
+    with another of the fight, and none does now, so a wider mask has nothing to win
+  - the bit is looked up only while the watch asks (`Fight::is_asking`). looked up at every read, it cost more than the asks
+    it saved (+63.1M), and kept in the pools' `Place` more still (+236.1M). the read has to stay inlined (+74.7M where it was not)
 - the slice is every 25th team, which leaves 8 of the 74 loadouts out, and 7 teams more that have those (9% more to count). a
   slice of 40 teams would have every loadout too, for two thirds of the work, but it leans to the odd teams
 - a split slice makes the team list, the gear and the kits' tables again in each process: 8 processes add 270M (1.3%) to a side,
@@ -245,6 +254,10 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
 - buffs that are held but asleep (`docs/engine/fight.md` # asleep), kits and gear with them, against the tree before.
   whole precomputes in turns, medians, 6 runs each, other work on the machine. the last row on 8 cores and below normal
   priority, both sides:
+- what sleeps, looked after for less: -97.0M (-0.580%), and the kits' next states that sleep cost +16.2M, not +36.6M. a pool
+  keeps marks of the rows each effect has, and looks only at those whose marks meet, which is most of it (teams with Buling:
+  4 to 7%). who is on the field is asked only where a sleeper goes by it, and a state of the team's that works for all of them
+  runs as one that can't sleep
 
   | | `release`: cycles before, after | `solve`: cycles before, after |
   | --- | --- | --- |

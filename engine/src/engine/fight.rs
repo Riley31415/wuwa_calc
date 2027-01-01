@@ -2,7 +2,7 @@ use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
 use super::effect::{Change, Duration, E, HANDOFF, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
 use super::eval::{AsOf, Steady};
-use super::facts::{Facts, TOLD_BARS, Told};
+use super::facts::{Changes, Facts, TOLD_BARS, Told};
 use super::frames::Kind;
 use super::gauges::{Bars, Regen};
 use super::height::{Moving, Stance};
@@ -318,7 +318,9 @@ pub struct Fight {
     // Whose watch asked last, what that question has looked at, and what has changed since.
     pub(super) asker: usize,
     looked_at: Cell<Facts>,
-    pub(super) changed: Facts,
+    // Whether the watch asks: only then does it matter which effects are read.
+    is_asking: bool,
+    pub(super) changed: Changes,
     pub wait_cut: Option<Wait>,
     pub awaited: Option<Awaited>,
     pub neutral: bool,
@@ -368,15 +370,16 @@ pub struct Fight {
     raises: Vec<(E, &'static str, i32)>,
     // The echoes each record a holder has counts as cast.
     echoes: Vec<(usize, E, &'static Action, usize)>,
-    // Whether anything held can sleep, whose the field was as all that was last seen to, and every row it asks after.
-    pub(super) has_sleepers: bool,
+    // Whether anything held sleeps by who is on the field, whose that was as it was last seen to, and the rows asked after.
+    pub(super) asks_of_field: bool,
     pub(super) settled_for: Option<Option<usize>>,
     pub(super) asked_after: Vec<u64>,
+    pub(super) asked_marks: u64,
 }
 const NOBODY: u8 = u8::MAX;
 keeps_room!(
     Fight: clock, timed, rows, hits, alike, converts, handed, at_handoff, behind, layers, queued, hooks, gone, ticked, landing, counts, raises,
-    echoes, asked_after; each of pools
+    echoes, asked_after, changed; each of pools
 );
 
 impl Fight {
@@ -503,7 +506,9 @@ impl Fight {
     // What this looks at, and nothing asked before it.
     pub(super) fn looking<T>(&mut self, ask: impl FnOnce(&mut Fight) -> T) -> (T, Facts) {
         self.looked_at.set(Facts::NONE);
+        self.is_asking = true;
         let answer = ask(self);
+        self.is_asking = false;
         (answer, self.looked_at.get())
     }
     // To write a bar of theirs: only whoever asks is told of, as a question that looks at another's is `UNTOLD`.
@@ -534,8 +539,15 @@ impl Fight {
         self.looks_at(Facts::UNTOLD);
         &self.pools[on]
     }
+    #[inline(never)]
+    fn looks_for(&self, effect: E) {
+        self.looks_at(self.changed.fact_of(effect));
+    }
+    #[inline]
     fn seen(&self, on: usize, effect: E) -> Option<&Held> {
-        self.looks_at(Facts::effect(effect));
+        if self.is_asking {
+            self.looks_for(effect);
+        }
         let (own, is_beside) = self.pools[on].own(effect);
         if is_beside { self.seen_beside(on, effect) } else { own }
     }

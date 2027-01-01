@@ -1,10 +1,11 @@
 use super::action::Action;
-use super::facts::Facts;
+use super::facts::Changes;
 use super::fight::Fight;
 use super::frames::Kind;
 use super::layers::{FIGHT, Layers};
 use super::resonator::Resonator;
 use super::room::keeps_room;
+use super::sleep::marks;
 use super::stats::*;
 use super::time::Time;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -516,7 +517,7 @@ pub mod phase {
     pub const UNEVEN: u32 = 1 << 13;
     pub const PAUSES: u32 = 1 << 14;
     pub const SLEEPS: u32 = 1 << 15;
-    // Of what is held, not of its effect: asleep; and the team's, awake for those whose bit is set from `FOR_FIRST` on.
+    // Of what is held, not of its effect: asleep; the team's, a bit for each it works for; `BY_WHO`, not for all.
     pub const ASLEEP: u32 = 1 << 16;
     pub const BY_WHO: u32 = 1 << 17;
     pub const FOR_FIRST: u32 = 1 << 18;
@@ -727,6 +728,8 @@ struct Place {
 #[derive(Clone, Default)]
 pub struct Pool {
     held: Vec<Held>,
+    // Of the rows of each that is held.
+    marks: Vec<u64>,
     // By the effect's index.
     places: Vec<Place>,
     // Every phase something held runs in.
@@ -738,7 +741,7 @@ pub struct Pool {
     // When the first of all it holds runs out, and of what the fight itself does; none where that has to be looked up.
     first_out: Option<[Time; 2]>,
 }
-keeps_room!(Pool: held, places);
+keeps_room!(Pool: held, marks, places);
 impl Pool {
     pub(super) fn constant_as_of(&self) -> u32 {
         self.constant_changes
@@ -800,11 +803,11 @@ impl Pool {
     fn no_longer_out(&mut self, at: Time) {
         self.first_out = self.first_out.filter(|first| at == Time::NEVER || !first.contains(&at));
     }
-    fn set_expires(&mut self, at: usize, expires: Time, changed: &mut Facts) {
+    fn set_expires(&mut self, at: usize, expires: Time, changed: &mut Changes) {
         let was = std::mem::replace(&mut self.held[at].expires, expires);
         // Only sooner is told of: whoever goes by it looks again on the frame it was to run out.
         if expires < was {
-            *changed |= Facts::changed(self.held[at].effect);
+            changed.tell(self.held[at].effect);
         }
         self.no_longer_out(was);
         if let Some(first) = &mut self.first_out {
@@ -816,6 +819,11 @@ impl Pool {
     }
     pub fn held(&self) -> &[Held] {
         &self.held
+    }
+    // Those that may hold one of the rows with these marks.
+    #[inline]
+    pub(super) fn marked(&self, by: u64) -> impl Iterator<Item = &Held> {
+        self.marks.iter().zip(&self.held).filter(move |(marks, _)| **marks & by != 0).map(|(_, h)| h)
     }
     pub fn phases(&self) -> u32 {
         self.phases
@@ -882,7 +890,7 @@ impl Pool {
         expires: Option<Time>,
         clock_from: Time,
         layer: usize,
-        changed: &mut Facts,
+        changed: &mut Changes,
     ) -> bool {
         effect.register();
         let known = self.place(effect, layer);
@@ -901,6 +909,7 @@ impl Pool {
             held.phases = held.awake();
             self.phases |= held.phases;
             self.held.push(held);
+            self.marks.push(marks(effect.rows));
             self.held.len() - 1
         });
         let held = &mut self.held[at];
@@ -909,7 +918,7 @@ impl Pool {
             self.set_expires(at, expires, changed);
         }
         if known.is_none() || was != stacks {
-            *changed |= Facts::changed(effect);
+            changed.tell(effect);
             self.changes(phases);
         }
         known.is_none()
@@ -925,24 +934,23 @@ impl Pool {
             }
         }
     }
-    pub(super) fn put_to_sleep(&mut self, at: usize, changed: &mut Facts) {
-        *changed |= Facts::changed(self.held[at].effect);
+    pub(super) fn put_to_sleep(&mut self, at: usize, changed: &mut Changes) {
+        changed.tell(self.held[at].effect);
         self.changes(self.held[at].phases);
         self.held[at].phases = self.held[at].asleep();
         self.sum_phases();
     }
-    // `whose`: of the team's, a bit for each it works for.
-    pub(super) fn wake(&mut self, at: usize, whose: Option<u32>, changed: &mut Facts) {
-        *changed |= Facts::changed(self.held[at].effect);
-        self.held[at].phases =
-            self.held[at].awake() | whose.map_or(0, |whose| phase::BY_WHO | phase::FOR_FIRST * whose);
+    // `whose`: the phases that say who it works for, of the team's.
+    pub(super) fn wake(&mut self, at: usize, whose: u32, changed: &mut Changes) {
+        changed.tell(self.held[at].effect);
+        self.held[at].phases = self.held[at].awake() | whose;
         self.changes(self.held[at].phases);
         self.sum_phases();
     }
     fn sum_phases(&mut self) {
         self.phases = self.held.iter().fold(0, |all, h| all | h.phases);
     }
-    pub(super) fn extend(&mut self, effect: E, by: Time, layer: usize, changed: &mut Facts) {
+    pub(super) fn extend(&mut self, effect: E, by: Time, layer: usize, changed: &mut Changes) {
         if let Some(at) = self.place(effect, layer).filter(|&at| self.held[at].expires < Time::NEVER) {
             self.set_expires(at, self.held[at].expires + by, changed);
         }
@@ -956,9 +964,9 @@ impl Pool {
             h.expires += by;
         }
     }
-    pub(super) fn remove(&mut self, effect: E, layer: usize, changed: &mut Facts) {
+    pub(super) fn remove(&mut self, effect: E, layer: usize, changed: &mut Changes) {
         let Some(at) = self.place(effect, layer) else { return };
-        *changed |= Facts::changed(effect);
+        changed.tell(effect);
         let k = effect.index();
         if layer == FIGHT {
             self.places[k].at = 0;
@@ -966,6 +974,7 @@ impl Pool {
             self.places[k].beside -= 1;
         }
         let gone = self.held.remove(at);
+        self.marks.remove(at);
         self.no_longer_out(gone.expires);
         self.changes(gone.phases);
         for h in self.held[at..].iter().filter(|h| h.layer == FIGHT) {

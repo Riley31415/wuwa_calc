@@ -1,6 +1,6 @@
 use super::action::NEVER;
 use super::effect::{E, Every, Fire, Held, NOTHING, Tick, phase};
-use super::facts::Facts;
+use super::facts::{Changes, Facts};
 use super::fight::Fight;
 use super::layers::FIGHT;
 use super::room::keeps_room;
@@ -82,12 +82,12 @@ impl Clock {
     pub fn next_freeze_after(&self, from: i32) -> i32 {
         self.live(from).iter().find(|(start, _)| *start > from).map_or(NEVER, |(start, _)| *start)
     }
-    pub(super) fn stop(&mut self, who: usize, from: i32, frames: i32, changed: &mut Facts) {
+    pub(super) fn stop(&mut self, who: usize, from: i32, frames: i32, changed: &mut Changes) {
         self.stops.push(Stop { who, from, until: from + frames });
         self.settle_stops(changed);
     }
     // The play that stopped it is over.
-    pub(super) fn resume(&mut self, who: usize, changed: &mut Facts) {
+    pub(super) fn resume(&mut self, who: usize, changed: &mut Changes) {
         if self.stops.iter().any(|stop| stop.who == who) {
             let now = self.real;
             self.stops.iter_mut().filter(|stop| stop.who == who).for_each(|stop| stop.until = stop.until.min(now));
@@ -105,7 +105,7 @@ impl Clock {
         self.stops = stops;
         moved
     }
-    pub(super) fn settle_stops(&mut self, changed: &mut Facts) {
+    pub(super) fn settle_stops(&mut self, changed: &mut Changes) {
         *changed |= Facts::ALWAYS;
         let now = self.real;
         self.stops.retain(|stop| stop.until > stop.from.max(now));
