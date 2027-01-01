@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use super::kit::{Join, Kit};
 use super::pairs;
+use super::presses::formed;
 use super::sides::{self, Fired, Side};
 
 #[path = "takes.rs"]
@@ -2614,6 +2615,9 @@ impl<'a> Maker<'a> {
         let text = || Value::from(asked).to_string().replace('"', "");
         if let Some(join) = self.kit.joins.get(&text().replace(' ', "")) {
             return self.join(join).ok_or_else(text);
+        }
+        if let Some(form) = formed(asked, self.of.tags) {
+            return self.asked(&form, on, family);
         }
         let numbers = || asked[1..].iter().filter_map(Value::as_i64);
         let held = |rows: &[String], word: &str, is: bool| {

@@ -56,8 +56,12 @@ const BUTTONS: [On; 7] = [
     ("Jump", &["Jump press"]),
 ];
 const ARRIVAL: On = ("SwapIn", &["Swap in"]);
+const ON_FIELD: &str = "行为状态.逻辑状态.前台";
+const ON_GROUND: &str = "行为状态.位置状态.地面";
 // A frame's time, as the game adds it to how long a button is down.
 const FRAME: f32 = 1.0 / 60.0;
+// The tags that put a resonator in her first and second other form (`CharacterMorphComponent.morphTagTypeMap`).
+const FORMS: [i64; 2] = [-1867735064, -1359976178];
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 enum What {
@@ -85,6 +89,15 @@ impl Answer {
             Known(yes) => Known(!yes),
             Asks(of) => Asks(Asked { stands: !of.stands, ..of }),
         }
+    }
+}
+// The form she is in (`morph`) as the tag that puts her there, where the data has one.
+pub fn formed(asked: &[Value], tags: &Value) -> Option<Vec<Value>> {
+    let nth = asked.get(1).filter(|_| asked[0] == "morph")?.as_u64()? as usize;
+    let mut known = FORMS.into_iter().filter(|id| !tags[id.to_string()].is_null());
+    match (known.next()?, known.next()) {
+        (id, None) if nth == 0 => Some(vec!["not".into(), "tag".into(), id.into()]),
+        _ => Some(vec!["tag".into(), (*FORMS.get(nth.checked_sub(1)?)?).into()]),
     }
 }
 fn asks(what: What) -> Answer {
@@ -603,6 +616,9 @@ impl<'a> Maker<'a> {
                 }
                 continue;
             }
+            if of.len() == 1 + usize::from(is_not) && matches!(self.said(word), Some(Known(yes)) if yes == is_not) {
+                return Err("what it asks is never so as it is pressed".into());
+            }
             // What goes over to a press of its own is the kit's to say anyway.
             let why = self.no_word_at_cast(before, &Value::Array(of.clone()));
             if let Some(why) = why.filter(|why| !is_apart || why == "unread") {
@@ -615,6 +631,9 @@ impl<'a> Maker<'a> {
     // What of a condition no cast can tell: what has no state, or what the press itself changes on the way.
     fn no_word_at_cast(&self, before: &[&str], of: &Value) -> Option<String> {
         let all = of.as_array()?;
+        if let Some(form) = formed(all, self.of.tags) {
+            return self.no_word_at_cast(before, &Value::Array(form));
+        }
         match all[0].as_str()? {
             "any" => all[1..].iter().find_map(|of| self.no_word_at_cast(before, of)),
             "not" => self.no_word_at_cast(before, &Value::Array(all[1..].to_vec())),
@@ -653,20 +672,38 @@ impl<'a> Maker<'a> {
                 if goes_on || ![&Value::Null, &from["when"]].contains(&&to["when"]) || !self.gives_no_more(from, to) {
                     return None;
                 }
-                let mut ways = to["picks"].as_array()?.iter();
-                let way = ways.find(|way| way["on"] == serde_json::json!([["plays", montage(chain[nth])]]))?;
+                let montage = montage(chain[nth]);
+                let name = |tag: &Value| &self.of.tags[tag.to_string()]["name"];
+                let ways = to["picks"].as_array()?;
+                // Asked on each tick of the play, or as a tag of it comes and, where she is up then, as she lands.
+                let waits = |on: &Value| {
+                    let all = ways.iter().filter_map(|way| way["on"].as_array()).filter(|all| all.contains(on));
+                    all.flatten().any(|of| name(&of[1]) == ON_GROUND)
+                };
+                let way =
+                    ways.iter().filter(|way| way["on"].as_array().is_some_and(|on| on.len() == 1)).find(|way| {
+                        let on = &way["on"][0];
+                        on[0] == "plays" && on[1] == montage || on[0] == "tag" && waits(on)
+                    })?;
                 let asked = way["when"].as_array().filter(|_| way["at"].is_null() && way["midair"].is_null())?;
+                let own = Some(&way["on"][0]).filter(|on| on[0] == "tag");
                 let (mut first, mut last) = (0, from["endSkill"].as_i64()?);
-                for of in asked.iter().filter(|of| of[0] != "ground") {
+                for of in asked.iter().chain(own) {
+                    match of[0].as_str()? {
+                        "ground" => continue,
+                        "tag" if name(&of[1]) == ON_FIELD => continue,
+                        // That it plays says so.
+                        "at" if own.is_some() && of[1][0] == "start" => continue,
+                        "tag" => (),
+                        _ => return None,
+                    }
                     let plays = &self.of.tags[of[1].to_string()]["plays"];
-                    let held =
-                        plays[format!("{skill} {}", montage(chain[nth]))].as_array().filter(|_| of[0] == "tag")?;
-                    let held = held.last()?;
+                    let held = plays[format!("{skill} {montage}")].as_array()?.last()?;
                     first = first.max(held[0].as_i64()?);
                     last = last.min(held[1].as_i64().filter(|&until| until >= 0).unwrap_or(last));
                 }
                 let lands = from["lands"].as_i64().filter(|_| !from["bound"].is_null());
-                let always = lands.is_some_and(|lands| first <= lands && lands <= last);
+                let always = lands.is_some_and(|lands| lands <= last);
                 (asked.iter().any(|of| of[0] == "ground") && (is_last || always)).then_some((nth, key, first, last))
             })
         })
@@ -1080,6 +1117,9 @@ impl<'a> Maker<'a> {
         }
     }
     fn ask(&self, asked: &[Value], at: Moment, gives: Option<i64>, event: &str) -> Answer {
+        if let Some(form) = formed(asked, self.of.tags) {
+            return self.ask(&form, at, gives, event);
+        }
         let word = asked[0].as_str().unwrap();
         let id = || asked[1].as_i64().unwrap();
         let sign = |nth: usize| asked[nth].as_str().unwrap();

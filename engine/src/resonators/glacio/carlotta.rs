@@ -13,6 +13,7 @@ presses!(
     1107,
     ..CARLOTTA_ACTION,
     above(1000): never,
+    moving: never,
     tag(-248361655): Need::Least(Forte1, 1.0),
     tag(-377514436): Need::Least(Forte3, 4.0),
     tag(-223706274): S2,

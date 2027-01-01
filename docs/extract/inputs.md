@@ -49,7 +49,7 @@ A result is a `skill`, `nextStageOf` a skill (the stage its chain is at, `MultiS
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |
 | `["stick", sign, degrees]` | the stick's angle, right of ahead: from her facing (`GetWorldMoveDirectionCache` less her rotation), and in Lynae's blueprint the bare input's (`GetMoveVector`) |
 | `["companion", which]` | the actor she made is there (`GetEntityEnable`): `which` is its place among her custom entities, or the blackboard key that holds its id |
-| `["morph", n]` | the form she is in (`CharacterMorphComponent.GetMorphType`, 0 the plain one) |
+| `["morph", n]` | the form she is in (`CharacterMorphComponent.GetMorphType`, 0 the plain one): a tag puts her there, `morphTagTypeMap` says which |
 | `["field", name]`, `["field", name, sign, n]` | a variable of the blueprint an earlier press left set: what sets it is in the blueprint's `fields` |
 | `["unread", text]` | the tool has no words for it: a distance between two actors, a tag of another actor, what the player's own settings or device say |
 

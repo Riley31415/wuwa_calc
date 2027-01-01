@@ -371,16 +371,17 @@ static INSTANT_RESPONSE: Effect = Effect {
 
 const GIVES_STARLUME: Effect = Effect { at_cast: &[Change { gives: &[own(&STARLUME)], ..CHANGE }], ..BUFF };
 static SONGS_ACROSS_THE_UNIVERSE: Action = Action {
-    form_of: Some(&DEBUT_OF_METEORIC_RADIANCE),
     bullets: LAYS,
     casts: &[(Concerto, 1000.0)],
-    lacks: &[&MECH_FORM],
+    effect: GIVES_STARLUME,
+    ..presses::SONGS_ACROSS_THE_UNIVERSE
+};
+static DEBUT_OF_METEORIC_RADIANCE: Action = Action {
+    bullets: LAYS,
+    casts: &[(Concerto, 1000.0)],
     effect: GIVES_STARLUME,
     ..presses::DEBUT_OF_METEORIC_RADIANCE
 };
-const MECH_ARRIVAL: Play = play(M1210, "12101008 AM_SkillQTE_GD");
-static DEBUT_OF_METEORIC_RADIANCE: Action =
-    Action { plays: &[MECH_ARRIVAL], bullets: LAYS, casts: &[(Concerto, 1000.0)], effect: GIVES_STARLUME, ..MECH };
 static STARLUME: Effect = Effect {
     name: "Aemeath: Starlume Acceleration",
     rows: rows(&[buff(1210021015), buff(1210021016)]),

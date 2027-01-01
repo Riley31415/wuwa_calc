@@ -65,7 +65,8 @@ edited by hand. Two ways in:
   nor is one that differs in nothing but its looks
 - where a pick goes on from a montage of the press, its gains come on the frame it begins (`Play::comes`)
 - one that waits for the ground while a play of the press runs (`ground`) is part of that press: `Play::on_landing` goes over to it on the frame she
-  lands, in the frames the tag it asks for is there. one that gives what the play before it doesn't, that hits or that goes on to more is not made
+  lands, in the frames the tag it asks for is there. an ability that waits for that tag first and then for the ground is the same with one frame more to
+  it: landed before the tag, she goes over as the tag comes. one that gives what the play before it doesn't, that hits or that goes on to more is not made
 - a pick at a frame where no plain one begins, a button held on into the play (`picked_apart`), is a press of its own and no way of the plain: a
   `const` under the handle of its montage, else the plain one's with `_PICKED`, that plays the plain montages up to that frame and then the
   picked one. its comment says what goes over to it: the kit says which input that is, and its `hold` (0 where the press itself is the tap's)

@@ -34,8 +34,12 @@ const GIVE_HEAL: &[Change] = &[Change { gives: &[own(&HEALS)], ..CHANGE }];
 // Behind HA she lets go of the button for it.
 static HANGING_FINALITY: Action =
     Action { after: &[&HA, &SEVERED_FACET, &RENDING_LUNGE_MA], ..presses::HANGING_FINALITY };
-static SEVERED_FACET: Action =
-    Action { plays: &[play(M1508, "1508016 AM_Attack_Ex2_Air")], after: &[&HA], cast_position: Midair, ..CHISA_ACTION };
+static SEVERED_FACET: Action = Action {
+    plays: &[play(M1508, "1508016 AM_Attack_Ex2_Air"), play(M1508, "1508016 AM_Attack_Ex2_Land").on_landing(49, 100)],
+    after: &[&HA],
+    cast_position: Midair,
+    ..CHISA_ACTION
+};
 
 static EYE_OF_UNRAVELING: Action = Action { effect: MARK_SNARE, ..presses::EYE_OF_UNRAVELING };
 static EYE_OF_UNRAVELING_MID_AIR: Action = Action { effect: MARK_SNARE, ..presses::EYE_OF_UNRAVELING_MID_AIR };

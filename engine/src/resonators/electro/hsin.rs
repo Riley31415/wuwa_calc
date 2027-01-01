@@ -15,7 +15,6 @@ use crate::weapons::standard::COSMIC_RIPPLES;
 presses!(
     1311,
     form(BP_Input_XinyuehuShen): ILLUMINING_FORM,
-    [morph, 1]: ILLUMINING_FORM,
     tag(1748929007): own,
     tag(-773681040): Need::Least(Forte1, 10000.0),
     tag(-336508915): MECHANISM_DOMINION,

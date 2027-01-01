@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::super::super::pairs;
 use super::super::Answer::{Asks, Known};
-use super::super::{Asked, Maker, What};
+use super::super::{Asked, Maker, ON_FIELD, ON_GROUND, What};
 
 // The game's own frame of a play that ends it.
 const END: i64 = i32::MAX as i64;
@@ -29,7 +29,6 @@ pub struct Grouped {
     pub places: BTreeMap<Of, (usize, u64)>,
 }
 type Steps = BTreeMap<String, Vec<(i64, usize, bool, String)>>;
-const ON_FIELD: &str = "行为状态.逻辑状态.前台";
 // Whom a row gives to that is not her.
 const FOES: [&str; 5] = ["target", "aimed at", "attacker", "enemies", "giver's enemies"];
 // A tag put on by itself, among the buffs: further down than any id.
@@ -520,7 +519,7 @@ impl<'a, 'b> Reader<'a, 'b> {
     fn playing(&self, tag: &Value) -> Option<(BTreeSet<i64>, Vec<i64>)> {
         match tag["tag"].as_str().or(tag["name"].as_str())? {
             "行为状态.位置状态.空中" => return Some((BTreeSet::from([AIR]), vec![])),
-            "行为状态.位置状态.地面" => return Some((BTreeSet::from([GROUND]), vec![])),
+            ON_GROUND => return Some((BTreeSet::from([GROUND]), vec![])),
             _ => (),
         }
         if ["node", "abilities", "blueprints", "code", "cooldowns"].iter().any(|kind| !tag[*kind].is_null()) {
