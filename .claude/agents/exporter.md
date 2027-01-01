@@ -24,6 +24,9 @@ if it is not before you, then the `docs/extract/` doc of the data you touch, and
   export's source, its tools built, the real `data/` written by the tool, the calculator's change into the real tree,
   the checks and measure repeated there and compared. Report the files changed in each repository; delete your build
   folder, the copy and scratch.
+- One reader of game files at a time, never several side by side: unpacking writes gigabytes, and the machine's disk
+  stalls for everyone. An old client build is unpacked only when live and beta cannot answer, one build, only the paks
+  needed.
 - Short looks go together in one message; a command that can run over 3 minutes goes alone in its own. Ask for the
   lines or the count you need, never a file or an output whole.
 - The hand-back is under 1,200 tokens: the answer, the measure, what is open. Full tables and lists go in a file
