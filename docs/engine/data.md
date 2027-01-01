@@ -111,10 +111,11 @@ edited by hand. Two ways in:
 - those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
 - a press takes the states its plays end the same way and in the same field (`build/takes.rs`, from the play's `ends` and what it removes itself): all of a
-  state, or as many as the data says, before what is given at that moment. a row that ends it is asked its own `needs` too
+  state, or as many as the row that takes it says, before what is given at that moment, off the team where the kit has the team hold it. a row that ends it is asked
+  its own `needs` too
 - a take stays the kit's, and the file says why, where another effect or hook of the kit takes the state or the press itself does; where the forms of a
   press or the rows of the effect differ in when it goes (`not in all its forms`, `its rows go at different times`); where only one row goes (`<row> stays`)
-  or sleeps (`<row> sleeps`: it comes back by itself, which the kit's has to be given again); where the play gives it too and the kit does that by hand;
+  or sleeps (`<row> sleeps`) and the kit's state has no `sleeps`; where the play gives it too and the kit does that by hand;
   where it goes with a tag another may have; and where the `when` has no word here. so a row that only removes another does not belong in an effect's `rows`
 - a take at a frame is lost where the press is cut before it, so one on the play's last frame goes with the press's end, and a give there comes with it. one by a bullet that lands behind the press's end (Cartethyia's Crown) is the kit's to keep
 - a bullet that is fired beside the presses and deals nothing itself is a press too, a side (`build/sides.rs`, from `playedBy`):

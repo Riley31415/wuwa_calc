@@ -32,12 +32,8 @@ fn frostbind(f: &mut Fight) {
     }
 }
 
-static PRESENT_SELF: Effect = Effect {
-    name: "Hiyuki: Present Self",
-    rows: rows(&[buff(1108101200)]),
-    lost_with_it: &[&INWARD_VISION_READY],
-    ..BUFF
-};
+static PRESENT_SELF: Effect =
+    Effect { name: "Hiyuki: Present Self", rows: rows(&[buff(1108101200)]), ..B1108.buff(1108101200) };
 static FORECLAIMED_SELF: Effect =
     Effect { name: "Hiyuki: Foreclaimed Self", rows: rows(&[buff(1108201001)]), lost_with_it: &[&IAI_STANCE], ..BUFF };
 static INWARD_VISION_READY: Effect =
@@ -116,15 +112,10 @@ static INWARD_VISION: Action = Action {
         on_hit: Some(frostbind),
         ..BULLET
     }],
-    effect: Effect {
-        at_cast: &[Change { takes: &[own(&PRESENT_SELF)], gives: &[own(&FROSTHARDEN_IAI).n(3)], ..CHANGE }],
-        ..BUFF
-    },
+    effect: Effect { at_cast: &[Change { gives: &[own(&FROSTHARDEN_IAI).n(3)], ..CHANGE }], ..BUFF },
     ..presses::INWARD_VISION
 };
-const SHEATHES: Effect = Effect { at_end: &[Change { gives: &[own(&PRESENT_SELF)], ..CHANGE }], ..BUFF };
-static BLADE_LIBERATION: Action =
-    Action { also: &[], empties: &[Forte3], effect: SHEATHES, ..presses::BLADE_LIBERATION };
+static BLADE_LIBERATION: Action = Action { also: &[], empties: &[Forte3], ..presses::BLADE_LIBERATION };
 static BLADE_LIBERATION_HOLD: Action = Action {
     name: named("Blade Liberation - Charge"),
     plays: &[play(M1108, "1108132 AM_Burst02_Xuli")],
@@ -137,7 +128,6 @@ static BLADE_LIBERATION_HOLD: Action = Action {
 static BLADE_LIBERATION_1108131: Action = Action {
     plays: &[play(M1108, "1108131 AM_Burst02 2fca1ea3=0")],
     empties: &[Forte3],
-    effect: SHEATHES,
     shared_cooldown: None,
     ..presses::BLADE_LIBERATION_1108131
 };

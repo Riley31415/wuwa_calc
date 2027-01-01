@@ -81,7 +81,6 @@ static CRESCENT_MOON_WALTZ4: Action = Action {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST).min(40);
             if n > 0 {
-                f.remove(&BLOODTHIRST, n);
                 f.apply(&BLOODBATHED_READY, n);
             }
         }),
@@ -102,7 +101,6 @@ static ECLIPSE: Action = Action {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST);
             if n > 0 {
-                f.revoke(&BLOODTHIRST);
                 f.apply(&ECLIPSE_FEAST, n);
             }
         }),

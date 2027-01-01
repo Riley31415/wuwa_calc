@@ -58,7 +58,7 @@ static MANIFEST: Effect = Effect {
     name: "Cartethyia: Manifest",
     rows: rows(&[buff(1409001004)]),
     duration: B1409.lasts(1409001004),
-    lost_with_it: &[&MAY_TEMPEST_READY, &HEART_OF_VIRTUE, &MANDATE_OF_DIVINITY, &POWER_OF_DISCORD],
+    lost_with_it: &[&MAY_TEMPEST_READY, &HEART_OF_VIRTUE, &MANDATE_OF_DIVINITY, &DIVINITY_AURA, &POWER_OF_DISCORD],
     ..BUFF
 };
 static MAY_TEMPEST_READY: Effect = Effect {
@@ -223,14 +223,7 @@ static TEMPEST5: Action =
     Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(2), ..EROSION_BURST }], ..presses::TEMPEST5 };
 
 const MANIFESTS: &[Bullet] = &[
-    Bullet {
-        at: At::Frame(198),
-        at_hit: &[
-            Change { gives: &[own(&MANIFEST)], ..CHANGE },
-            Change { when: Trigger::Held(&MANDATE_OF_DIVINITY), gives: &[enemy(&EROSION_HASTE)], ..CHANGE },
-        ],
-        ..MARK
-    },
+    Bullet { at: At::Frame(198), at_hit: &[Change { gives: &[own(&MANIFEST)], ..CHANGE }], ..MARK },
     Bullet { at: At::Frame(198), mv: Some(0.0), ..BULLET },
 ];
 const fn manifests(of: Action) -> Action {
@@ -243,7 +236,6 @@ static BLADE_OF_HOWLING_SQUALL: Action = Action {
     casts: &[(Forte2, -120.0)],
     bullets: &[
         Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..MARK },
-        Bullet { at: At::Frame(200), at_hit: &[Change { takes: &[enemy(&EROSION_HASTE)], ..CHANGE }], ..MARK },
         Bullet {
             at: At::Frame(316),
             commit: Some(253),
@@ -269,20 +261,22 @@ static HEART_OF_VIRTUE: Effect = Effect {
     rows: rows(&[buff(1409001031), buff(1409201001), buff(1409201011)]),
     ..BUFF
 };
-static MANDATE_OF_DIVINITY: Effect = Effect {
-    name: "Cartethyia: Mandate of Divinity",
-    rows: rows(&[buff(1409001032), buff(1409201002), buff(1409201012), buff(1409201022)]),
-    stats: &[B1409.line(1409201012)],
-    when: Trigger::Held(&MANIFEST),
-    at_cast: &[
-        Change { when: Trigger::SwapOut, takes: &[enemy(&EROSION_HASTE)], ..CHANGE },
-        Change {
-            when: Trigger::All(&[Trigger::Not(&Trigger::SwapOut), Trigger::Held(&MANIFEST)]),
-            gives: &[enemy(&EROSION_HASTE)],
-            ..CHANGE
-        },
-    ],
+static MANDATE_OF_DIVINITY: Effect =
+    Effect { name: "Cartethyia: Mandate of Divinity", rows: rows(&[buff(1409001032)]), ..BUFF };
+static DIVINITY_AURA: Effect = Effect {
+    name: "Cartethyia: Mandate of Divinity, Around Her",
+    rows: rows(&[buff(1409201002)]),
+    tick: Some(Tick {
+        fire: Fire::Change(&[Change { gives: &[enemy(&IN_DIVINITY_AURA), enemy(&EROSION_HASTE)], ..CHANGE }]),
+        ..B1409.ticks(1409201002)
+    }),
     ..BUFF
+};
+static IN_DIVINITY_AURA: Effect = Effect {
+    name: "Cartethyia: Mandate of Divinity",
+    rows: rows(&[buff(1409201012), buff(1409201022)]),
+    lost_with_it: &[&EROSION_HASTE],
+    ..B1409.buff(1409201012)
 };
 static POWER_OF_DISCORD: Effect =
     Effect { name: "Cartethyia: Power of Discord", rows: rows(&[buff(1409001033), buff(1409201003)]), ..BUFF };

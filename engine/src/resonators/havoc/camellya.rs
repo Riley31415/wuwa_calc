@@ -113,7 +113,6 @@ static EPHEMERAL: Action = Action {
             let buds = f.stacks_of(&CRIMSON_BUD);
             f.revoke(&SWEET_DREAM);
             f.apply(&SWEET_DREAM, 1 + buds);
-            f.revoke(&CRIMSON_BUD);
             f.apply(&TWINING, 1);
         }),
         ..BUFF

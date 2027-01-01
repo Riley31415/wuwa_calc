@@ -63,7 +63,8 @@ impl Maker<'_> {
                 }
                 let takes = by_press[theirs.first().unwrap()].as_ref().unwrap();
                 let by_hand = theirs.iter().any(|press| kit.is_taken_on(press, effect));
-                let is_team = rows.iter().any(|row| self.of.buffs[row.to_string()]["team"] == true);
+                let is_team =
+                    kit.is_on_team(effect) || rows.iter().any(|row| self.of.buffs[row.to_string()]["team"] == true);
                 for Take { at, n, on_enemy, asks } in takes {
                     if n.is_some()
                         && self.out.iter().any(|piece| piece.code.contains(&format!("(&super::{effect}).n(")))
@@ -119,14 +120,13 @@ impl Maker<'_> {
         its.filter_map(|row| row.strip_prefix("buff(")?.trim_end_matches(')').parse().ok()).collect()
     }
     fn takes_of(&mut self, effect: &str, rows: &[i64], press: &str) -> Result<BTreeSet<Take>, String> {
-        let (mut out, mut asleep, mut stays): (Option<BTreeSet<Take>>, _, _) = (None, None, None);
+        let (mut out, mut asleep, mut stays): (Option<BTreeSet<Take>>, _, _) = (None, BTreeSet::new(), None);
         for row in rows {
-            let sleeps = asleep;
             let takes = self.takes_of_row(effect, rows, *row, press, &mut asleep)?;
             if takes.is_empty() {
                 let of = &self.of.buffs[row.to_string()];
                 let is_held = pairs(of).any(|(field, _)| STAYS.contains(&field.as_str()));
-                stays = stays.or((is_held && asleep == sleeps).then_some(row));
+                stays = stays.or((is_held && !asleep.contains(row)).then_some(row));
                 continue;
             }
             if out.as_ref().is_some_and(|known| *known != takes) {
@@ -135,7 +135,8 @@ impl Maker<'_> {
             out = Some(takes);
         }
         // A row that only sleeps comes back by itself, which the kit's has to say. Where another goes all of it does.
-        match (out, asleep, stays) {
+        let is_told = |row: &i64| self.kit.sleeps(effect) && self.sleeps(&self.of.buffs[row.to_string()]);
+        match (out, asleep.iter().find(|row| !is_told(row)), stays) {
             (None, Some(row), _) => Err(format!("{row} sleeps")),
             (Some(_), _, Some(row)) => Err(format!("{row} stays")),
             (out, ..) => Ok(out.unwrap_or_default()),
@@ -147,7 +148,7 @@ impl Maker<'_> {
         rows: &[i64],
         row: i64,
         press: &str,
-        asleep: &mut Option<i64>,
+        asleep: &mut BTreeSet<i64>,
     ) -> Result<BTreeSet<Take>, String> {
         let node = Node { part: "", name: "", family: &[] };
         let (plays, buffs) = (self.of.plays, self.of.buffs);
@@ -166,21 +167,20 @@ impl Maker<'_> {
             }
             let removes = all(&gives["removes"]).into_iter().filter(|of| of[1] == row);
             ends.extend(removes.map(|of| serde_json::json!({ "at": of[0], "when": of[2] })));
+            let from = self.begins(press, key);
             'ends: for end in ends {
                 let why = |what: String| format!("{row} {what}");
                 if end["asleep"] == true {
-                    let is_told = self.kit.sleeps(effect) && self.sleeps(&self.of.buffs[row.to_string()]);
-                    *asleep = asleep.or((!is_told).then_some(row));
+                    asleep.insert(row);
                     continue;
                 }
                 let mut unsaid = Vec::new();
-                let (at, on) = match end["at"].as_i64() {
-                    Some(0) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
+                let (at, on) = match end["at"].as_i64().map(|frame| (frame, from.unwrap_or(i64::MAX))) {
+                    Some((0, _)) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
+                    Some((frame, from)) if frame == from => (At::Cast, "cast"),
                     // The press may be left on its last frame, ahead of what that frame does.
-                    Some(frame) if frame > 0 && self.is_from_press(key) && play["endSkill"] == frame => {
-                        (At::End, "end")
-                    }
-                    Some(frame) if frame > 0 && self.is_from_press(key) => (At::Later(frame, false), "cast"),
+                    Some((frame, from)) if frame > from && play["endSkill"] == frame => (At::End, "end"),
+                    Some((frame, from)) if frame > from => (At::Later(frame - from, false), "cast"),
                     None if end["at"] == "end" => (At::End, "end"),
                     None if end["at"][0] == "hit" => match self.hit_on(press, &end["at"][1]) {
                         Some(nth) => (At::Hit(nth, false), "hit"),
@@ -222,7 +222,14 @@ impl Maker<'_> {
                 if end["at"].as_i64().is_some_and(|at| is_handed_on(gives, &others, at)) {
                     continue;
                 }
-                let n = end["stacks"].as_i64().filter(|_| most > 1);
+                let by = end["by"].as_array().into_iter().flatten().filter_map(Value::as_i64).last();
+                let by = by.map_or(&Value::Null, |by| &buffs[by.to_string()]);
+                // One that turns it into as many of another may read it and leave it.
+                if by["asMany"] == true && by["keeps"] == true {
+                    continue;
+                }
+                let is_all = by["takes"].as_array().is_some_and(|takes| takes.contains(&row.into()));
+                let n = end["stacks"].as_i64().filter(|_| most > 1 && !is_all);
                 out.insert(Take {
                     at,
                     n,
@@ -245,6 +252,12 @@ impl Maker<'_> {
             out.retain(|take| take.at < first.at || *take == first);
         }
         Ok(out)
+    }
+    // The frame of its skill that a press begins on, by which a play of that skill counts.
+    fn begins(&self, press: &str, key: &String) -> Option<i64> {
+        let first = &self.there.iter().find(|of| of.name == press && of.plays.contains(key))?.plays[0];
+        let is_its = first.split(' ').next() == key.split(' ').next();
+        is_its.then(|| self.of.plays[first]["starts"].as_i64().unwrap_or(0))
     }
     // Which hit of a press lands on a frame, from 1.
     fn hit_on(&self, press: &str, frame: &Value) -> Option<i64> {

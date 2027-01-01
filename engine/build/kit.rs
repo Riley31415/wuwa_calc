@@ -30,6 +30,8 @@ pub enum Join {
 #[derive(Default)]
 pub struct Kit {
     pub items: Vec<Item>,
+    // All its code, without spaces.
+    code: String,
     // Every string of the file.
     written: Vec<String>,
     // What it gives otherwise than on a press of its own: in a `gives`, or by `apply` and `hold` in a hook.
@@ -109,6 +111,7 @@ impl Kit {
                 _ => (),
             }
         }
+        kit.code = text(&trees);
         kit.given = kit.done_beside_presses(&GIVES, &trees);
         kit.taken = kit.done_beside_presses(&TAKES, &trees);
         played_in(&trees, &mut kit.played_by_hand);
@@ -212,6 +215,14 @@ impl Kit {
     }
     pub fn takes(&self, effect: &str) -> bool {
         self.taken.contains(effect)
+    }
+    // Whether the kit has the team hold it, whoever holds its row.
+    pub fn is_on_team(&self, effect: &str) -> bool {
+        ["team(&", "team(),&"].iter().any(|of| {
+            self.code
+                .match_indices(&format!("{of}{effect}"))
+                .any(|(at, of)| self.code[at + of.len()..].starts_with([')', ',']))
+        })
     }
     // Whether it falls asleep as its row does.
     pub fn sleeps(&self, effect: &str) -> bool {

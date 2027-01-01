@@ -16,9 +16,14 @@ presses!(1212, tag(1140455475): never, above(1000): never);
 pieces!(1212);
 
 static YANG_FONT: Effect =
-    Effect { name: "Jingran: Yang Font", rows: rows(&[buff(1212000001)]), lost_with_it: &[&YANG_CLEANSE], ..BUFF };
-static YIN_VESSEL: Effect =
-    Effect { name: "Jingran: Yin Vessel", rows: rows(&[buff(1212000002)]), lost_with_it: &[&YIN_CLEANSE], ..BUFF };
+    Effect { name: "Jingran: Yang Font", rows: rows(&[buff(1212000001)]), ..B1212.buff(1212000001) };
+static YIN_VESSEL: Effect = Effect {
+    name: "Jingran: Yin Vessel",
+    rows: rows(&[buff(1212000002)]),
+    at_start: &[Change { takes: &[own(&YANG_CLEANSE)], ..CHANGE }],
+    lost_with_it: &[&YIN_CLEANSE],
+    ..BUFF
+};
 static YANG_CLEANSE: Effect = Effect {
     name: "Jingran: Cleanse of Impurity (Yang)",
     rows: rows(&[buff(1212000005), buff(1212000009)]),
@@ -91,7 +96,6 @@ static QUESTION_THE_TOMBS: Action = Action {
         on_cast: Some(|f| {
             let shroud = f.team_stacks(&GHOST_SHROUD);
             if shroud > 0 {
-                f.revoke_on(f.team(), &GHOST_SHROUD);
                 f.apply(&FORTUNE_IN_DISGUISE, shroud);
             }
         }),
@@ -122,26 +126,10 @@ const LAUNCHES_CHIMEI: &[Change] =
     &[Change { when: Trigger::Held(&FIRE_OF_LIFE), plays: &[&CHIMEI_WANGLIANG], ..CHANGE }];
 const FORTE_GIVES: &[(Kind, f64)] = &[(Forte2, 0.0), (Energy, 0.0)];
 const LAUNCHES: &[Bullet] = &[Bullet { at: At::Hit(1), at_hit: LAUNCHES_CHIMEI, ..BULLET }];
-static STARDOME_MEANDER: Action = Action {
-    effect: Effect {
-        on_cast: Some(burn_life),
-        at_cast: &[Change { at: 81, takes: &[own(&YANG_FONT)], ..CHANGE }],
-        ..BUFF
-    },
-    casts: FORTE_GIVES,
-    bullets: LAUNCHES,
-    ..presses::STARDOME_MEANDER
-};
-static SOUL_RAID: Action = Action {
-    effect: Effect {
-        on_cast: Some(burn_life),
-        at_cast: &[Change { at: 80, gives: &[own(&YANG_FONT)], ..CHANGE }],
-        ..BUFF
-    },
-    casts: FORTE_GIVES,
-    bullets: LAUNCHES,
-    ..presses::SOUL_RAID
-};
+const BURNS_LIFE: Effect = Effect { on_cast: Some(burn_life), ..BUFF };
+static STARDOME_MEANDER: Action =
+    Action { effect: BURNS_LIFE, casts: FORTE_GIVES, bullets: LAUNCHES, ..presses::STARDOME_MEANDER };
+static SOUL_RAID: Action = Action { effect: BURNS_LIFE, casts: FORTE_GIVES, bullets: LAUNCHES, ..presses::SOUL_RAID };
 const FORTE_HEAVIES: Trigger = Trigger::Action(&[&STARDOME_MEANDER, &SOUL_RAID]);
 
 // For every 1000 HP, up to 50000.

@@ -23,7 +23,8 @@ presses!(
     ..XUANLING_ACTION
 );
 
-static AZURE_STANCE: Effect = Effect { name: "Xuanling: Azure Sword Stance", rows: rows(&[buff(1610005001)]), ..BUFF };
+static AZURE_STANCE: Effect =
+    Effect { name: "Xuanling: Azure Sword Stance", rows: rows(&[buff(1610005001)]), ..B1610.buff(1610005001) };
 static FEATHER_STANCE: Effect =
     Effect { name: "Xuanling: Feather Sword Stance", rows: rows(&[buff(1610005002)]), ..BUFF };
 static HARK_THE_WIND: Effect = Effect {
@@ -96,13 +97,8 @@ static FEATHER_SWORD_STANCE4: Action =
     Action { bullets: &[LAST_STAGE_BANE, to_azure(60)], ..presses::FEATHER_SWORD_STANCE4 };
 static FEATHER_SWORD_STANCE_DC: Action = Action { bullets: &[to_azure(39)], ..presses::FEATHER_SWORD_STANCE_DC };
 
-const TO_AZURE: Change = Change { gives: &[own(&AZURE_STANCE)], ..CHANGE };
-const TO_FEATHER: Change = Change { takes: &[own(&AZURE_STANCE)], gives: &[own(&FEATHER_STANCE)], ..CHANGE };
-static SWORD_STANCE_SWITCH_AZURE: Action = Action {
-    holds: &[&TO_AZURE_OPEN],
-    effect: Effect { at_cast: &[TO_AZURE], ..BUFF },
-    ..presses::SWORD_STANCE_SWITCH_AZURE
-};
+const TO_FEATHER: Change = Change { gives: &[own(&FEATHER_STANCE)], ..CHANGE };
+static SWORD_STANCE_SWITCH_AZURE: Action = Action { holds: &[&TO_AZURE_OPEN], ..presses::SWORD_STANCE_SWITCH_AZURE };
 static SWORD_STANCE_SWITCH_FEATHER: Action = Action {
     holds: &[&TO_FEATHER_OPEN],
     effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
@@ -132,12 +128,8 @@ static SWORD_STANCE_FLOW_AZURE_OTHERWISE: Action =
     Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_AZURE_OTHERWISE };
 static SWORD_STANCE_FLOW_FEATHER_OTHERWISE: Action =
     Action { needs: BAR_EMPTY, ..presses::SWORD_STANCE_FLOW_FEATHER_OTHERWISE };
-static SWORD_STANCE_FLOW_AZURE: Action = Action {
-    casts: &[(Forte2, 1.0)],
-    bullets: FLOW,
-    effect: Effect { at_cast: &[TO_AZURE], ..BUFF },
-    ..presses::SWORD_STANCE_FLOW_AZURE
-};
+static SWORD_STANCE_FLOW_AZURE: Action =
+    Action { casts: &[(Forte2, 1.0)], bullets: FLOW, ..presses::SWORD_STANCE_FLOW_AZURE };
 static SWORD_STANCE_FLOW_FEATHER: Action = Action {
     casts: &[(Forte2, 1.0)],
     bullets: FLOW,

@@ -2577,11 +2577,11 @@ impl<'a> Maker<'a> {
         }
         match if is_target { asked[1].as_str() } else { asked[0].as_str() }.unwrap_or_default() {
             "hp" if asked.ends_with(&[">".into(), 0.into()]) => Ok("Trigger::Always".into()),
-            "buff" if asked.len() == 4 + usize::from(is_target) && asked.last() == Some(&0.into()) => {
-                let [.., row, sign, _] = asked else { return Err(text()) };
-                let is = match sign.as_str() {
-                    Some(">" | "!=") => true,
-                    Some("==" | "<=") => false,
+            "buff" if asked.len() == 4 + usize::from(is_target) => {
+                let [.., row, sign, n] = asked else { return Err(text()) };
+                let is = match (sign.as_str(), n.as_i64()) {
+                    (Some(">" | "!="), Some(0)) | (Some(">="), Some(1)) => true,
+                    (Some("==" | "<="), Some(0)) | (Some("<"), Some(1)) => false,
                     _ => return Err(text()),
                 };
                 held(&[format!("buff({row})")], if is_target { "Enemy" } else { "Held" }, is)

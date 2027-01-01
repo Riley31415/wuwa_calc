@@ -15,6 +15,7 @@ use crate::weapons::standard::COSMIC_RIPPLES;
 presses!(
     1311,
     form(BP_Input_XinyuehuShen): ILLUMINING_FORM,
+    [morph, 1]: ILLUMINING_FORM,
     tag(1748929007): own,
     tag(-773681040): Need::Least(Forte1, 10000.0),
     tag(-336508915): MECHANISM_DOMINION,
@@ -28,7 +29,8 @@ presses!(
 );
 pieces!(1311);
 
-static ANSWERING_FORM: Effect = Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..BUFF };
+static ANSWERING_FORM: Effect =
+    Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..B1311.buff(1311001301) };
 static ILLUMINING_FORM: Effect = Effect {
     name: "Hsin: Illumining Form",
     rows: rows(&[buff(1311001402)]),
@@ -242,29 +244,20 @@ static STILLING_ALL_HORIZONS: Action = Action {
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 
-const TO_ILLUMINING: Effect = Effect { at_cast: &[Change { takes: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
-const TO_ANSWERING: Effect = Effect { at_cast: &[Change { gives: &[own(&ANSWERING_FORM)], ..CHANGE }], ..BUFF };
 static INVOKED_FORM_ILLUMINING: Action = Action {
     name: named("Invoked Form: Illumining"),
-    effect: TO_ILLUMINING,
     form_of: Some(&UPWARD_CUT_ILLUMINING_FORM_13112012),
     ..presses::UPWARD_CUT_ILLUMINING_FORM
 };
 static INVOKED_FORM_ILLUMINING_PLUNGE: Action = Action {
     name: named("Invoked Form: Illumining Plunge"),
-    effect: TO_ILLUMINING,
     form_of: Some(&ILLUMINING_FORM_PLUNGE_13112011),
     ..presses::ILLUMINING_FORM_PLUNGE
 };
-static INVOKED_FORM_ANSWERING: Action = Action {
-    name: named("Invoked Form: Answering"),
-    effect: TO_ANSWERING,
-    form_of: Some(&BA2),
-    ..presses::BA2_13112402
-};
+static INVOKED_FORM_ANSWERING: Action =
+    Action { name: named("Invoked Form: Answering"), form_of: Some(&BA2), ..presses::BA2_13112402 };
 static INVOKED_FORM_ANSWERING_PLUNGE: Action = Action {
     name: named("Invoked Form: Answering Plunge"),
-    effect: TO_ANSWERING,
     form_of: Some(&REIGN_AT_EASE_PLUNGE),
     ..presses::REIGN_AT_EASE_PLUNGE_13112403
 };
@@ -289,11 +282,7 @@ static FORMSHIFT: Action = Action {
     effect: Effect {
         at_cast: &[
             Change { when: Trigger::Held(&FORMSHIFT_UNISON), gives: &[own(&UNISON)], ..CHANGE },
-            Change {
-                takes: &[own(&ANSWERING_FORM)],
-                gives: &[own(&ILLUMINING_FORM), own(&HEART_MANIFEST), team(&EDICT).n(21)],
-                ..CHANGE
-            },
+            Change { gives: &[own(&ILLUMINING_FORM), own(&HEART_MANIFEST), team(&EDICT).n(21)], ..CHANGE },
         ],
         at_end: &[Change {
             when: Trigger::Held(&MODE_FLARE),
@@ -322,15 +311,8 @@ static PILLARS_ACROSS_HEAVEN: Action = Action {
     }],
     effect: Effect {
         at_cast: &[Change {
-            takes: &[
-                own(&PILLARS_UNLOCKED),
-                own(&ILLUMINING_FORM),
-                own(&HEART_MANIFEST),
-                team(&THUNDERGLOW),
-                own(&PILLAR_CHARGES),
-                enemy(&FLEETING_THUNDER),
-            ],
-            gives: &[own(&ANSWERING_FORM), own(&NIGHTGLOW)],
+            takes: &[own(&PILLARS_UNLOCKED), own(&PILLAR_CHARGES)],
+            gives: &[own(&NIGHTGLOW)],
             ..CHANGE
         }],
         ..BUFF

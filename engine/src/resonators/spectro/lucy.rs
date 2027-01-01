@@ -182,10 +182,7 @@ static DEADLOCK: Action = Action {
 
 const OVERRIDE_EFFECT: Effect = Effect {
     on_cast: Some(|f| f.reset_cooldown(&DEADLOCK, i32::MAX / 2)),
-    at_cast: &[
-        Change { gives: &[own(&TOO_EARLY_FOR_OLD_NET)], ..CHANGE },
-        Change { at: 240, takes: &[own(&ALGORITHM_COMPACTION), own(&SQL)], ..CHANGE },
-    ],
+    at_cast: &[Change { gives: &[own(&TOO_EARLY_FOR_OLD_NET)], ..CHANGE }],
     at_hit: &[Change {
         gives: &[enemy(&CYBERWARE_MALFUNCTION), enemy(&BREACH_PROTOCOL)],
         plays: &[&PING, &SYNAPSE_BURNOUT, &CRIPPLE_MOVEMENT],
