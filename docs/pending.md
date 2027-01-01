@@ -196,7 +196,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
-- Sigrika's marks can be made from `playedBy` now that it has the `hitlag` of their launchers: her kit still has them by hand ([kits.md](kits.md))
+- the export's `Held` (`calcdata/actions/Origins.cs`) ages a launcher under hitlag against its wait rounded up to whole frames, where the game compares the age with the row's own
+  time (`BulletActionChild`). so `hitlag` of `playedBy` is a frame too long for Sigrika's Chain Whip (1412202971, 0.467 s), 7 for 6, and right for every other launcher that has it
+- a kit has no way to take the frame of a launch with its hitlag: `F.after` leaves it out. until that and the one above are in, the mark on which Sigrika's heavy spends the Runes has
+  its hitlag by hand, Chain Whip's 6 with it ([kits.md](kits.md))
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand

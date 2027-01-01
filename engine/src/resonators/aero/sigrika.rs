@@ -1,4 +1,5 @@
 use crate::buffs::B1412;
+use crate::bullets::F1412;
 use crate::echoes::lahairoi::{NAMELESS_EXPLORER, NAMELESS_EXPLORER_MAINSLOT, SOUND_OF_TRUE_NAME};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -292,54 +293,18 @@ const RUNIC: Action = Action {
     },
     ..SIGRIKA_ACTION
 };
-const fn runic_hit(at: i32, bullet: &str) -> Bullet {
-    let hit = play(M1412, bullet).hits[0];
-    Bullet { at: At::Frame(at), commit: Some(0), mv: Some(hit.mv), gives: hit.gives, ..BULLET }
-}
-static RUNIC_OUTBURST: Action = Action {
-    name: named("Forte - Runic Outburst"),
-    element: AERO,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    end_skill: Some(68),
-    bullets: &[runic_hit(20, "bullet 141220241"), runic_hit(36, "bullet 141220242"), runic_hit(68, "bullet 141220243")],
-    ..RUNIC
-};
-static RUNIC_CHAIN_WHIP: Action = Action {
-    name: named("Forte - Runic Chain Whip"),
-    element: AERO,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    end_skill: Some(66),
-    bullets: &[
-        runic_hit(6, "bullet 141220271"),
-        runic_hit(12, "bullet 141220271"),
-        runic_hit(18, "bullet 141220271"),
-        runic_hit(24, "bullet 141220271"),
-        runic_hit(54, "bullet 141220272"),
-        runic_hit(60, "bullet 141220272"),
-        runic_hit(66, "bullet 141220272"),
-    ],
-    ..RUNIC
-};
-static RUNIC_SOLISKIN: Action = Action {
-    name: named("Forte - Runic Soliskin"),
-    element: AERO,
-    kind: ECHO,
-    scaling: Scaling::Atk,
-    end_skill: Some(78),
-    bullets: &[
-        runic_hit(18, "bullet 141220281"),
-        runic_hit(36, "bullet 141220282"),
-        runic_hit(45, "bullet 141220282"),
-        runic_hit(54, "bullet 141220282"),
-        runic_hit(63, "bullet 141220282"),
-        runic_hit(78, "bullet 141220283"),
-    ],
-    ..RUNIC
-};
+static RUNIC_OUTBURST: Action =
+    Action { name: named("Forte - Runic Outburst"), plays: presses::BULLET_141220294.plays, ..RUNIC };
+static RUNIC_CHAIN_WHIP: Action =
+    Action { name: named("Forte - Runic Chain Whip"), plays: presses::BULLET_141220296.plays, ..RUNIC };
+static RUNIC_SOLISKIN: Action =
+    Action { name: named("Forte - Runic Soliskin"), plays: presses::BULLET_141220298.plays, ..RUNIC };
 const RUNICS: &[&Action] = &[&RUNIC_OUTBURST, &RUNIC_CHAIN_WHIP, &RUNIC_SOLISKIN];
 
+// The launchers age by her own time, which the press's hit slows to a hundredth. What they age in it is enough for the part of a
+// frame that Chain Whip's 0.467 s has over 28.
+const HITLAG: i32 = 7;
+const CHAIN_WHIP_HITLAG: i32 = 6;
 const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET };
 const fn schemata(of: Action) -> Action {
     Action {
@@ -363,7 +328,11 @@ static SCHEMATA_OUTBURST: Action = Action {
     holds: &[&OUTBURST_READY],
     bullets: &[
         SCHEMATA_HIT,
-        Bullet { at: At::Frame(25), on_hit: Some(|f| spend_runes(f, &OUTBURST_READY, &RUNIC_OUTBURST)), ..MARK },
+        Bullet {
+            at: At::Frame(F1412.after(1412202951, 141220294) + HITLAG),
+            on_hit: Some(|f| spend_runes(f, &OUTBURST_READY, &RUNIC_OUTBURST)),
+            ..MARK
+        },
     ],
     ..schemata(presses::SCHEMATA_OF_RUNES)
 };
@@ -373,7 +342,11 @@ static SCHEMATA_SOLISKIN: Action = Action {
     holds: &[&SOLISKIN_READY],
     bullets: &[
         SCHEMATA_HIT,
-        Bullet { at: At::Frame(31), on_hit: Some(|f| spend_runes(f, &SOLISKIN_READY, &RUNIC_SOLISKIN)), ..MARK },
+        Bullet {
+            at: At::Frame(F1412.after(1412202991, 141220298) + HITLAG),
+            on_hit: Some(|f| spend_runes(f, &SOLISKIN_READY, &RUNIC_SOLISKIN)),
+            ..MARK
+        },
     ],
     ..schemata(presses::SCHEMATA_OF_RUNES)
 };
@@ -383,7 +356,11 @@ static SCHEMATA_CHAIN_WHIP: Action = Action {
     holds: &[&CHAIN_WHIP_READY],
     bullets: &[
         SCHEMATA_HIT,
-        Bullet { at: At::Frame(35), on_hit: Some(|f| spend_runes(f, &CHAIN_WHIP_READY, &RUNIC_CHAIN_WHIP)), ..MARK },
+        Bullet {
+            at: At::Frame(F1412.after(1412202971, 141220296) + CHAIN_WHIP_HITLAG),
+            on_hit: Some(|f| spend_runes(f, &CHAIN_WHIP_READY, &RUNIC_CHAIN_WHIP)),
+            ..MARK
+        },
     ],
     ..schemata(presses::SCHEMATA_OF_RUNES)
 };
