@@ -306,3 +306,39 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a recording or the server would settle: what a swap does during a time stop, and whether the live build lifts a
   character off the ground by the same rule as the beta build the native code was read in. The kit rows that need
   one are in [kits.md](kits.md) # gaps. no longer waiting: an agent may test them in the game on the data export's server
+
+## How this work is run
+- the main chat coordinates and agents code, each in a private copy; an agent hands back a report and lands only once the main chat has
+  accepted it. Before each commit the main chat checks that the changed files match the report, that the diff names no private repository, and
+  the formatting of `engine/`
+- a change is measured on four states (`default`, `default_mx`, `s6r5`, `s6r5_mx`); `--states all` is every one. The cpu line and `--count`
+  are the speed checks: no separate speed race while they stay within bounds
+- what is correct to the game but changes how teams play goes in as a cargo feature, off by default
+- nothing that reads game files runs beside another such run, and the disk stays under 80% active time
+
+## Decided by the owner, to be written where each belongs
+- no filler options for rotations until how teams play and choose among several rotations is reworked. A re-tune replaces an old rotation in
+  place
+- no hand-written frame override feeds `data/`: what the game cannot say is written in the kit code, with its line in [kits.md](kits.md) # gaps
+- Waybreaker's kit takes whatever the export gives: its old hand-written kit is unverified
+- Aalto's Mist shots are left for last
+- a press that can never happen needs no row; summoned and off-field actions that can be triggered keep theirs. What to avoid is a row only an
+  event has
+- a rotation that asks for a press the game would not allow stops the fight, or fails at compile time; the branches that can be made are made
+- open: whether `llm` is squashed as it merges into `main`, or regrouped into a few commits by topic before
+
+## Taken while the owner was away, each by the game's data against the kit
+The owner may still object: Yinlin's Raging Storm Energy removed, Hsin's Concerto gain only on her two Liberations, Mortefi's Burning Rhapsody
+at the game's frame, Luuk's mid-air count, Qiuyuan's Flowing Panacea, Lucy's SQL hit frames.
+
+## Left by the generator work
+- for the export: a release polled in an ability's tick is missing for six Chisa skills and one of Lucy's; three Lingyang skills sum two rows
+  that exclude each other; one Taoqi row has no gains; one Lucy tag has no entry
+- generator causes still open: fields that live inside a press, plays handed on by a check, mirrored montages, Calcharo's shadow casts and
+  kept chains, Zhezhi's "which montage", the place among others for Aero Rover and Lynae
+- about ten kits still hand-write presses the generator now makes as begun ones, as Verina did
+- the presses that are whole but for what the kit adds are tracked nowhere yet: `python -I tools/generated.py count` has their number
+
+## Not run since many result-moving changes
+The browser check of the WASM, `npm run precompute`, `--profile solve --test every`, the `checked` profile, and the measure in the real tree
+after the generator commit that made Lucy's and Chisa's presses.
