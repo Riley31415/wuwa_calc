@@ -13,6 +13,7 @@
   "1110014": {"group": "Drizzle Stance", "handle": "DRIZZLE_STANCE_HA", "talent": "Forte"},
   "1110015": {"group": "Illuminating Dew", "handle": "ILLUMINATING_DEW", "talent": "Forte"},
   "1110016": {"group": "Song of Thoroughfare", "handle": "SONG_OF_THOROUGHFARE"},
+  "1110020": {"group": "Rippling Waters", "handle": "RIPPLING_WATERS"},
   "1110022": {"group": "Tinkling Jade", "handle": "TINKLING_JADE", "talent": "Intro"},
   "1110026": {"group": "Unraveled Spring Plunge", "handle": "PLUNGE_1110026"},
   "1110101": {"group": "Zephyr Stance", "stage": 1, "handle": "BA1_1110101", "talent": "Normal"},

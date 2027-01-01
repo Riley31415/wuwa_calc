@@ -41,7 +41,7 @@ What a rotation, a hook or an `after` calls the press: made of its name and its 
 - a name several kinds of cast have is a form's: its Basic Attacks have it bare, the others say which they are: `ILLUMINING_FORM2`,
   `ILLUMINING_FORM_MA1`, `ILLUMINING_FORM_HA`, `ILLUMINING_FORM_DC`, `ILLUMINING_FORM_PLUNGE`, `ILLUMINING_FORM_SKILL`
 - a note comes last: `BA2_SWAP_IN`, `BA3_AFTER_SKILL`
-- of several skills with one handle, the press of the lowest id has it and the others end in their id: `BA4_1507005`
+- of several skills with one handle, the press of the lowest id has it and the others end in their id: `BA4_1507005`. One that plays nothing and only hands on comes after all that play
 
 ## What it can't name
 

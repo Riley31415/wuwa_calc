@@ -25,5 +25,6 @@
   "1411280": {"group": "Through the Groves", "handle": "THROUGH_THE_GROVES_1411280", "talent": "Skill"},
   "1411300": {"group": "Sundering Strike", "handle": "SUNDERING_STRIKE", "talent": "Liberation"},
   "1411400": {"group": "Attack the Must-Defend", "handle": "ATTACK_THE_MUST_DEFEND", "talent": "Intro"},
-  "1411500": {"group": "Inkwash", "handle": "DC", "talent": "Normal"}
+  "1411500": {"group": "Inkwash", "handle": "DC", "talent": "Normal"},
+  "1411600": {"group": "Strike Before Ready", "handle": "STRIKE_BEFORE_READY"}
 }

@@ -181,6 +181,9 @@ In its `when`, `["down", "Basic"]` is a button held then and `["before", ..]` an
 nothing itself. A play that begins one skill in several ways has an entry for each. The frames of the skill begun count from its own start, but where it has `starts`
 without another play before it: then from the press of the one that begins it.
 
+**A skill that only hands on** is there as `<skill id>` too, where a `through` names it and it plays no montage: no `hits`, `endSkill` 0, and what it is cast as, its `input`, its cooldown and
+what it gives itself, which the skill it goes on to (`hands`) does not repeat. A `through` without such a row plays a montage that is no press of hers (a shared dodge, the start of a sprint).
+
 **Hits outside a montage** have `endSkill` 0, no cast or input, and are committed on frame 0. `<skill id>`, a skill
 without a montage, is always written. `bullet <id>` is an `unplaced` bullet, one no play launches, with what it needs to be launched and to hit as its
 `when`; where a state changes its hits it is there again as `bullet <id> <state>`. It is written where a buff or a passive `plays` it, a buff launches it, an ability names it,

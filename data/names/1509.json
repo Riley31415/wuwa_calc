@@ -20,6 +20,7 @@
   "1509036": {"group": "Kaleidoscopic Parade", "handle": "KALEIDOSCOPIC_PARADE_DC", "talent": "Normal"},
   "1509037": {"group": "Visual Impact", "handle": "VISUAL_IMPACT", "talent": "Forte"},
   "1509038": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_1509038"},
+  "1509039": {"group": "Let's Hit the Road!", "handle": "LETS_HIT_THE_ROAD"},
   "1509040": {"group": "Kaleidoscopic Parade", "handle": "KALEIDOSCOPIC_PARADE_HA", "talent": "Normal"},
   "1509040 AM_AttackL02_End": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_HA"},
   "1509040 AM_AttackL02_End after AM_AttackL02": {"group": "Kaleidoscopic Parade: Graffiti Blast", "handle": "GRAFFITI_BLAST_HA"},

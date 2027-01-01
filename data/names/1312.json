@@ -23,5 +23,6 @@
   "1312041 AM_Skill_01_QTE": {"group": "Furled Canopy: Sealed Delusion (Unison)", "handle": "FURLED_CANOPY_SEALED_DELUSION_UNISON"},
   "1312050": {"group": "Umbral Canopy: Miasma Lock", "handle": "MIASMA_LOCK", "talent": "Liberation"},
   "1312053": {"group": "Unfurled Canopy: Crimson Gleam", "handle": "UNFURLED_CANOPY_CRIMSON_GLEAM", "talent": "Skill"},
+  "1312071": {"group": "Canopy Rumble", "handle": "CANOPY_RUMBLE"},
   "1312073": {"group": "Blight Rain, Miasmic Thunder", "handle": "BLIGHT_RAIN_MIASMIC_THUNDER", "talent": "Liberation"}
 }

@@ -83,7 +83,7 @@ def make(to):
         kit.base = kit.renaming();
     }
     let of = |folder: &str| data(format!("{folder}/{id}.json"));
-    let (plays, inputs, names, tags, buffs, passives) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"), of("passives"));
+    let (plays, inputs, names, tags, buffs, passives) = (played(of("actions")), of("inputs"), of("names"), of("tags"), of("buffs"), of("passives"));
     let maker = Maker::new(Data { id, plays: &plays, inputs: &inputs, names: &names, tags: &tags, buffs: &buffs, passives: &passives, caps }, &kit);
     let (mut out, mut all) = (String::new(), String::new());
     for (group, skill) in maker.shared() {

@@ -1,4 +1,5 @@
 {
+  "1504010": {"group": "Yellow Light", "handle": "YELLOW_LIGHT_1504010"},
   "1504020": {"group": "Red Spotlight", "stage": 1, "handle": "BA1", "talent": "Normal"},
   "1504020 AM_Attack01": {"group": "Red Light", "stage": 1, "handle": "RED_LIGHT1"},
   "1504020 AM_Attack01_plus": {"group": "Red Spotlight", "stage": 1, "handle": "BA1", "talent": "Forte"},

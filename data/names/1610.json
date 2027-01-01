@@ -27,6 +27,7 @@
   "1610151": {"group": "Sword Stance Switch: Azure", "handle": "SWORD_STANCE_SWITCH_AZURE", "talent": "Skill"},
   "1610152": {"group": "Sword Stance Flow: Azure", "handle": "SWORD_STANCE_FLOW_AZURE", "talent": "Forte"},
   "1610201": {"group": "Skybound Feather", "handle": "SKYBOUND_FEATHER", "talent": "Intro"},
+  "1610203": {"group": "Feather's Edge", "handle": "FEATHERS_EDGE"},
   "1610299": {"group": "Hush of a Thousand Voices", "handle": "HUSH_OF_A_THOUSAND_VOICES", "talent": "Liberation"},
   "1610999": {"group": "Hush of a Thousand Voices", "handle": "HUSH_OF_A_THOUSAND_VOICES_1610999", "talent": "Liberation"}
 }

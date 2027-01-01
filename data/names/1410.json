@@ -21,5 +21,6 @@
   "1410500": {"group": "Moonbow", "handle": "MOONBOW_DC", "talent": "Normal"},
   "1410500 AM_Attack02_Ex_LimitDodge 2ae167bf": {"group": "Enhanced Moonbow", "handle": "ENHANCED_MOONBOW_DC", "talent": "Forte"},
   "1410500 AM_Attack02_LimitDodge": {"group": "Moonring", "handle": "DC"},
-  "1410600": {"group": "Illuminated Manifestation", "handle": "ILLUMINATED_MANIFESTATION", "talent": "Intro"}
+  "1410600": {"group": "Illuminated Manifestation", "handle": "ILLUMINATED_MANIFESTATION", "talent": "Intro"},
+  "1410700": {"group": "From Gloom to Gleam", "handle": "FROM_GLOOM_TO_GLEAM"}
 }

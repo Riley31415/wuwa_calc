@@ -15,6 +15,7 @@
   "1102020": {"group": "Eternal Frost", "handle": "ETERNAL_FROST", "talent": "Skill"},
   "1102030": {"group": "Glacial Gaze", "handle": "GLACIAL_GAZE", "talent": "Liberation"},
   "1102040": {"group": "Freezing Thorns", "handle": "FREEZING_THORNS", "talent": "Intro"},
+  "1102041": {"group": "Frigid Light", "handle": "BA"},
   "1102042": {"group": "Glacial Gaze", "handle": "GLACIAL_GAZE_1102042", "talent": "Liberation"},
   "1102912011": {"group": "Detonate", "handle": "DETONATE_1102912011", "talent": "Forte"},
   "1102912031": {"group": "Eternal Frost", "handle": "ETERNAL_FROST_1102912031", "talent": "Skill"},
