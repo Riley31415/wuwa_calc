@@ -120,7 +120,7 @@ static SUNDERING_STRIKE: Effect = Effect {
 static QIUYUAN_OUTRO: Effect = Effect { name: "Qiuyuan: Outro", ..B1411.buff(2002203411) };
 
 fn soliloquy_after(f: &Fight) -> f64 {
-    f.forte(1) + f.press.gives[Forte1]
+    f.forte(1) + f.press.gives[Forte1] + f.gained_of(Forte1)
 }
 fn fills_soliloquy(f: &Fight) -> bool {
     f.forte(1) < 600.0 && soliloquy_after(f) >= 600.0
@@ -140,21 +140,9 @@ static INHERENT_1: Effect = Effect {
     ..PIECE
 };
 static INHERENT_2: Effect = Effect {
-    name: "Inherent: Drink Away Woes Age-Old",
-    rows: rows(&[buff(1411000011), passive(1411000003)]),
-    at_cast: &[
-        Change {
-            when: Trigger::All(&[
-                Trigger::Held(&FULL_FLASK),
-                Trigger::Action(&[&ATTACK_THE_MUST_DEFEND, &STRAW_CAPE_IN_DRIZZLY_RAIN, &SUNDERING_STRIKE_CAST]),
-            ]),
-            takes: &[own(&FULL_FLASK)],
-            gives: &[own(&FLOWING_PANACEA)],
-            ..CHANGE
-        },
-        Change { when: Trigger::Cast(&[Cast::Echo]), gives: &[own(&FULL_FLASK)], ..CHANGE },
-    ],
-    ..PIECE
+    rows: rows(&[buff(1411000011), buff(1411910001), passive(1411000007)]),
+    grants: &[Change { when: Trigger::Inflicts(&[&FLOWING_PANACEA]), takes: &[own(&FULL_FLASK)], ..CHANGE }],
+    ..pieces::INHERENT_2
 };
 
 static S2: Effect = pieces::S2;

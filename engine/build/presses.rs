@@ -142,7 +142,7 @@ fn world(asked: &[Value], is_grounded: Option<bool>) -> Option<bool> {
         "floor" => Some(false),
         "hits" => Some(asked[1] == "enemy"),
         // Whether it outranks what she is in, as the fight asks of every cast.
-        "unread" => asked[1].as_str()?.starts_with("GetActivePriority(").then_some(true),
+        "priority" => Some(true),
         // Runs from the ability's start.
         "clock" => (asked[3].as_f64()? >= 60.0).then(|| asked[2].as_str().unwrap().starts_with('<')),
         _ => None,

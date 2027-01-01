@@ -515,9 +515,8 @@ its frames, never edited by hand:
   from the last, and a time stop spans them all
 - `.later(n)` starts a play n frames after its press, `.during(from, to)` and `.from(n)` play part of one, where another
   goes on or it is let go
-- hits that a bar picks as they are let go come with the generated press ([fight.md](engine/fight.md) # a press's hits that a bar picks). `actions/`
-  has no launch frame, and the commit stands in for it: where the montage's `SkillBehavior` notify is well ahead of it, the kit
-  writes the play again with `.asked_at(n)` (Denia's Breakdown Form 4)
+- hits that a bar picks as they are let go come with the generated press ([fight.md](engine/fight.md) # a press's hits that a bar picks). The bar
+  is asked on the hit's `launchFrame`, or its commit where it has none
 - hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list with `.apart()`: no
   cut of the caster's stops them, and the play's own length and gains are left out. the generator writes them where the body begins the
   skill of the same name, and where a play `casts` a skill of another body that hits otherwise than it does ([data.md](engine/data.md) # presses); by hand

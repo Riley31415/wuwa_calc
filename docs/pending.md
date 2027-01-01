@@ -76,9 +76,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
 - Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is by hand, in the button tables (`holders.rs` has no word for a play that gives it by how
   many she has, `["buff", id, "<", 2]`) and in the kit, where the third readies what Basic 4 does. the data can't be taken as it is:
-  - the third's own gives (1510103, and 1510111 and 1510112) go by how often the Enhanced Skill was used, and `==0` is missing on 1510001016 in `gives.at`: the
-    decompiled `GA_Weapon01_Attack03` and `GA_Weapon02_Attack` have it. the exporter's to mend
-  - the ability asks the count as it is activated, before its montage's frame 0 gives the next one. `gives.at` lists that give first, on the same frame
+  - the third's own gives (1510103, and 1510111 and 1510112) go by how often the Enhanced Skill was used (`GA_Weapon01_Attack03`, `GA_Weapon02_Attack`)
+  - the ability asks the count as it is activated, before its montage's frame 0 gives the next one: `gives.at` lists them in that order, on the same frame
   - 1510009104, which takes it at three, is of another game mode. in this one a Forte Skill alone ends it (effect 43, `BuffController.AddBuffRef` adds its tags to
     `RemoveTagExistAny`, which `BaseBuffComponent.CheckRemove` asks)
   - by that code his Forte's third (1510112) readies an Aureole too where it is the third mid-air Basic. the kit's does not, and no rotation does it
@@ -219,12 +218,12 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a skill that only hands on and adds nothing (Ciaccona's 1407100) is left out of the press it leads to, and with it its own cast priority. that one is right to go: 1407100 is of
   `GroupId` 2, and `BaseSkillComponent.DoCheckInterrupt` weighs only those of group 1 against what plays. `GA_Xiakong_Skill` then asks that what plays is below 4 on the ground and 7 in
   the air, which are the priorities of what it begins. all it adds is that at the same level an open window does not let it out, and no play of hers has one open at 4 or 7.
-  the export reads `GetSkillIdWithGroupId(1)` as the skill whose ability asks, which holds only for a skill of group 1: to be put right there
-- `actions/` has no frame a damaging hit is let go on where that is not its commit (Denia's 1211008 and 1211028: both at 0). with it the kit's `.asked_at(0)` would go
+- `Play::asked_at` in `frames.rs` is used by no kit, since a hit has its `launchFrame`: it can go, with its row in `docs/engine/fight.md`
 - a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
 - Phrolova's commands are made from `hands` of 1608301. off the field Hecate's are sent by ticks of the ability, which no press stands for: by hand (`HECATE_1`, `STRINGS`).
 - what a tick gives by `Fire::Change` or `Fire::Now` is not seen by what asks who inflicts it, and nothing asks of any that does today (`docs/engine/fight.md` # sides of a press)
-- a gain by a formula (`50 - GetBuffStack`) is read by `pieces!` as 1: Hsin's 1311400129, whose kit does not take that piece
+- a give by a formula (`50-GetBuffStack(..)`, as the game's row has it) is read by `ids` of `pieces.rs` as 1. no kit takes such a piece today (Hsin's 1311400129): it is to be worded as a
+  fill to that many, or left to the kit
 - Aemeath's S3 in Fusion Burst mode (buff 1210063003 by bullets 1210100508 and 1210200605) is left to the kit by `pieces::S3`, which has the Tune Rupture half alone
 - Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play

@@ -1,5 +1,5 @@
 {
-  "-1744469769": {"name": "角色.R2T1LuhesiMd10011.技能.双镰强化E可用", "buffs": [1510001015], "acts": [{"ability": "GA_Weapon01_Attack03", "skills": [1510103], "gives": 1510001015, "when": [["count", 251397614, "==", 2], ["tag", 1524936646], ["count", 1524936646, "==", 1]]}, {"ability": "GA_Weapon02_Attack", "skills": [1510111, 1510112], "gives": 1510001015, "when": [["count", 251397614, "==", 2], ["tag", 1524936646], ["count", 1524936646, "==", 1]]}]},
+  "-1744469769": {"name": "角色.R2T1LuhesiMd10011.技能.双镰强化E可用", "buffs": [1510001015]},
   "-1580467527": {"name": "行为状态.动作状态.正常潜水", "code": ["CharacterUnifiedStateComponent"], "fight": false},
   "-1384309247": {"name": "行为状态.逻辑状态.前台", "code": ["RoleTeamComponent"]},
   "-1221493771": {"name": "角色.Common.技能通用标识.极限闪避", "skills": [100005, 100006, 100007]},
@@ -26,7 +26,7 @@
   "586403234": {"name": "角色.R2T1LuhesiMd10011.技能.长镰强化E可用", "buffs": [1510001016]},
   "615330790": {"name": "角色.R2T1LuhesiMd10011.状态.ca655b52", "buffs": [1510001086]},
   "659537932": {"name": "角色.R2T1LuhesiMd10011.技能.空中双镰普攻3", "skills": [1510103], "buffs": [1510001013], "nobody": [1510001013]},
-  "688060226": {"name": "角色.R2T1LuhesiMd10011.技能.第三强化E可用", "buffs": [1510001116], "acts": [{"ability": "GA_Weapon01_Attack03", "skills": [1510103], "gives": 1510001116, "when": [["count", 251397614, "==", 2], ["tag", 1524936646], ["count", 1524936646, "!=", 1], ["count", 1524936646, "==", 2]]}, {"ability": "GA_Weapon02_Attack", "skills": [1510111, 1510112], "gives": 1510001116, "when": [["count", 251397614, "==", 2], ["tag", 1524936646], ["count", 1524936646, "!=", 1], ["count", 1524936646, "==", 2]]}]},
+  "688060226": {"name": "角色.R2T1LuhesiMd10011.技能.第三强化E可用", "buffs": [1510001116]},
   "917667812": {"name": "关卡.子弹跑.生效中", "elsewhere": [640003018, 690000108]},
   "989377465": {"name": "功能.逻辑状态标识.战斗逻辑.多人联机", "elsewhere": [1101013022]},
   "1008164187": {"name": "行为状态.逻辑状态.濒死", "code": ["AnimalDeathSyncComponent", "CharacterHitComponent", "CharacterSlideComponent", "CreatureController", "FishingBoatDeathComponent", "MonsterDeathComponent", "RoleDeathComponent"], "fight": false},

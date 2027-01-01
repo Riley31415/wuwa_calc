@@ -141,7 +141,8 @@ edited by hand. Two ways in:
   press ends (`gives.on` with `ability ends`). on a later frame it is asked on that frame (`Change.then`), as
   a gain, a take and a turn there are. a row given on a frame that is nothing but what it gives (Aemeath's 1210072014) is that give, under what it asks
   (`gifts_through`). a gain under a condition
-  (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked
+  (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked.
+  it asks what the play gives it under too
 - so is a gain that a play gives by `gives.at` as it asks for something, where the play does not have it on that frame already (`terms_of` in
   `build/terms.rs`). a bar it sets, or moves by another's amount, is a
   `BarMove` of that change. by the amount of a bar the kit does not have, it is told. one into a bar that holds nothing is left out, and a kit

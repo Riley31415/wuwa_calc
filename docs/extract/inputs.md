@@ -45,6 +45,7 @@ id that `sent`, `hands` and `picks` of `actions/` have it under.
 | `["forte1", sign, n]`, `["forte1", "of its most", sign, share]` | the gauge is there; `energy` and `stamina` too |
 | `["window"]`, `["ended"]` | the skill playing takes the next input (`SkillAcceptInput`), or is ready to end (`IsMainSkillReadyEnd`) |
 | `["held", sign, seconds]` | a release came after so long. A gauge that only the button's own hold fills (the skill's start buff, a step a period) is read as the time that takes, its first tick on application |
+| `["priority", sign, n]` | the cast priority of the skill that plays |
 | `["buff", id, sign, n]`, `["playing", skill]`, `["next stage", skill, sign, n]` | a buff's stacks, the main skill, a chain's stage |
 | `["moving"]`, `["aiming"]`, `["above", cm]` | the stick is pushed, the camera aims, no ground is within so far below, from where the function measures (`TraceGround`, a line trace, `GetHeightAboveGround`) |
 | `["any", ..]`, `["not", ..]` | one of them is, or it is not |

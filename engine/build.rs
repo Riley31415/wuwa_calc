@@ -87,6 +87,7 @@ fn play(name: &str, m: &Value) -> String {
         fields::HIT.check(name, h);
         let at = &h["hitFrame"];
         let commit = h.get("commitFrame").unwrap_or(at);
+        let asked = h.get("launchFrame").unwrap_or(commit);
         let gives =
             list(pairs(h).filter_map(|(name, n)| Some(format!("(Kind::{}, {})", kind(name)?, number(Some(n))))));
         let tags =
@@ -94,7 +95,7 @@ fn play(name: &str, m: &Value) -> String {
         let scaling = variant("Scaling", &h["scaling"], "None");
         let mv = number(h.get("mv"));
         let damage = h["damage"].as_i64().unwrap_or(0);
-        format!("Hit {{ at: {at}, commit: {commit}, asked: {commit}, mv: {mv}, damage: {damage}, {tags}, scaling: {scaling}, gives: {gives} }}")
+        format!("Hit {{ at: {at}, commit: {commit}, asked: {asked}, mv: {mv}, damage: {damage}, {tags}, scaling: {scaling}, gives: {gives} }}")
     }));
     let at_cast = pairs(&m["onCast"]).flat_map(|(name, v)| one_by_one(v).iter().map(move |v| (name, v)));
     let on_cast = list(at_cast.map(|(name, v)| {

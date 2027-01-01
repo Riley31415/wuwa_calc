@@ -97,21 +97,11 @@ static BA3: Action = Action { bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_3_
 static BA4: Action = Action { bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_4_GAP, 1))], ..presses::BA4 };
 
 static BREAKDOWN_FORM3: Action = Action { bullets: &[laid(LAY_BREAKDOWN_3)], ..presses::BREAKDOWN_FORM3 };
-static BREAKDOWN_FORM4: Action = Action {
-    plays: &[presses::BREAKDOWN_FORM4.plays[0].asked_at(0)],
-    bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))],
-    ..presses::BREAKDOWN_FORM4
-};
+static BREAKDOWN_FORM4: Action =
+    Action { bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))], ..presses::BREAKDOWN_FORM4 };
 static BREAKDOWN_FORM_MA3: Action = Action { bullets: &[laid(LAY_MIDAIR_3)], ..presses::BREAKDOWN_FORM_MA3 };
-static BREAKDOWN_FORM_MA4: Action = Action {
-    plays: &[
-        presses::BREAKDOWN_FORM_MA4.plays[0].asked_at(0),
-        presses::BREAKDOWN_FORM_MA4.plays[1],
-        presses::BREAKDOWN_FORM_MA4.plays[2],
-    ],
-    bullets: &[laid(|f| lay_every_2s(f, &MIDAIR_4_GAP, 1))],
-    ..presses::BREAKDOWN_FORM_MA4
-};
+static BREAKDOWN_FORM_MA4: Action =
+    Action { bullets: &[laid(|f| lay_every_2s(f, &MIDAIR_4_GAP, 1))], ..presses::BREAKDOWN_FORM_MA4 };
 static BREAKDOWN_FORM_DC: Action = Action { bullets: &[laid(LAY_BREAKDOWN_3)], ..presses::BREAKDOWN_FORM_DC };
 static BREAKDOWN_FORM_DC_MID_AIR: Action =
     Action { bullets: &[laid(LAY_MIDAIR_3)], ..presses::BREAKDOWN_FORM_DC_MID_AIR };

@@ -63,10 +63,11 @@ One line a play of the export:
   team heal by two buffs up to a frame apart, written as one. A row that only the ability's code gives is in `gives` alone.
   What a passive that hears nothing but this skill or its genre gains her at the cast is in it too, as if the skill gave it; one with a cooldown,
   a need or any other question is not, nor one whose trigger only stands for a time: whether it stands is the fight's to know (Jingran's 1212900708)
-- `gainsIf` has each of those gains that is not sure: its `gain`, `at`, `amount` and `row`; `when`, what the row asks that the play does not tell of;
+- `gainsIf` has each of those gains that is not sure: its `gain`, `at`, `amount` and `row`; `when`, what the row, or the play as it gives it, asks that the play does not tell of;
   `supposed`, the trigger row behind it that nothing in the client names and only the rule of births gives her (`server` of [gear.md](gear.md));
   and `counted` where `onCast` or `effects` has it all the same. One without `counted` is in neither: so a
   refill by a `supposed` trigger as the same cast surely spends that bar, or the cast would read as free (Yangyang's Liberation). What only another mode's tag lets through is in none
+- a hit's `launchFrame` is the one its first bullet is launched on, where that is not its `commitFrame`: a bar that picks between two launches is asked there
 - `cooldownSeconds` is the skill's cooldown, the game's own number, with `charges`
   (above one), `cooldownDelay`, the time until it starts, and `cooldownGroup`, which the skills that share one cooldown have in
   common. The later stages of a skill of several have `cooldownSeconds` 0: the game gives them none, whatever their row

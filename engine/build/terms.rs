@@ -76,7 +76,11 @@ impl Maker<'_> {
                     whys.insert(format!("{row} is {} of {kind}", gain["amount"]));
                     continue;
                 };
-                let asks = match self.asks_of(row) {
+                let own = self.asks_of(row).and_then(|own| match own.is_empty() && is_counted {
+                    true => self.asks_of_gift(&gain, key),
+                    false => Ok(own),
+                });
+                let asks = match own {
                     Ok(asks) => asks,
                     Err(why) => {
                         whys.insert(why);
@@ -186,6 +190,11 @@ impl Maker<'_> {
         let named = |key: &str| key.split(' ').take(2).collect::<Vec<_>>().join(" ");
         let is_way = |of: &String| of == key || self.there.iter().any(|press| press.plays.contains(of));
         pairs(self.of.plays).any(|(of, play)| named(of) == named(key) && is_way(of) && has(play))
+    }
+    // What the gift of a gain asks, where its row asks nothing.
+    fn asks_of_gift(&self, gain: &Value, key: &str) -> Result<Vec<String>, String> {
+        let asks = self.asks_beside(&gain["when"], key, &gain["at"], &[]).flatten();
+        asks.ok_or_else(|| format!("{} asks {}", gain["row"], short(&gain["when"])))
     }
     // What a row asks for that is not always so, as triggers that all have to hold.
     fn asks_of(&self, row: i64) -> Result<Vec<String>, String> {

@@ -87,6 +87,7 @@ pub const HIT: Fields = Fields {
         "forte4",
         "heal",
         "hitFrame",
+        "launchFrame",
         "mv",
         "offtune",
         "scaling",
