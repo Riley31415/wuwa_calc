@@ -368,9 +368,10 @@ every gauge value is a whole number; one that needs decimals means the gauge nee
   there; a press with none has none in the data either (most Forte heavies). the plain dodges and perfect dodges carry
   theirs
 - the data brings all three: the cost, the gains and spends after the cast (`stamina_gains`) and the drains and
-  regen stops (`stamina_rate`). the kit writes one itself only for a press without generated frames, a state that
-  outlives its press (Iuno's New Moon, Mornye's Wide Field: `NO_REGEN` on its presses) or a refund that depends on a
-  state (`f.add_stamina()` in the hook of what gives it)
+  regen stops (`stamina_rate`), those of a buff that works in a state the press holds (Iuno's Lunar Cycle, Mornye's Wide
+  Field) and of the play its skill goes on to as it ends (Camellya's hang) among them. the kit writes one itself only
+  for a press without generated frames or a refund that depends on a state (`f.add_stamina()` in the hook of what gives
+  it)
 
 # sources
 the source of truth is the game's own code and data. the others are for cross-checks and for what the game's data can't
@@ -515,7 +516,8 @@ its frames, never edited by hand:
   goes on or it is let go
 - hits another body deals in the same press (Calcharo's phantom, Ciaccona's Vision) go in that list with `.apart()`: no
   cut of the caster's stops them, and the play's own length and gains are left out. the generator writes them where the body begins the
-  skill of the same name ([data.md](engine/data.md) # presses); by hand are Calcharo's, and Ciaccona's Basic 4 with both S6 and an instrument
+  skill of the same name, and where a play `casts` a skill of another body that hits otherwise than it does ([data.md](engine/data.md) # presses); by hand
+  are Calcharo's Hounds Roar 5 and Extermination Order 2 ([pending.md](pending.md)), and Ciaccona's Basic 4 with both S6 and an instrument
 - `.alone()` makes a later part of a skill a press of its own, its frames counted from where it starts (Brant's
   flips); `.first_hits(8)` is a press let go after its first hits (Chisa's tapped Blitzes)
 - a number the kit writes itself stands over the generated one: that is where a correction goes. a bullet with a

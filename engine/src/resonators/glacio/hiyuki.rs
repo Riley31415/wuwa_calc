@@ -115,19 +115,7 @@ static INWARD_VISION: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[own(&FROSTHARDEN_IAI).n(3)], ..CHANGE }], ..BUFF },
     ..presses::INWARD_VISION
 };
-static BLADE_LIBERATION: Action = Action {
-    also: &[],
-    empties: &[Forte3],
-    effect: Effect {
-        at_cast: &[Change {
-            when: Trigger::If(|f| f.stacks_of(&SNOWFORGED_BLADE) >= 3),
-            gives: &[own(&UNSHEATHED_BLADE).n(3)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
-    ..presses::BLADE_LIBERATION
-};
+static BLADE_LIBERATION: Action = Action { also: &[], empties: &[Forte3], ..presses::BLADE_LIBERATION };
 static BLADE_LIBERATION_HOLD: Action = Action {
     name: named("Blade Liberation - Charge"),
     plays: &[play(M1108, "1108132 AM_Burst02_Xuli")],

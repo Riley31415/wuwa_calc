@@ -1,4 +1,4 @@
-use super::action::{NEVER, P};
+use super::action::P;
 use super::frames::Kind;
 
 pub const STAMINA_MAX: f64 = 14000.0;
@@ -13,8 +13,6 @@ pub struct Rate {
     pub per_second: f64,
     pub midair: bool,
 }
-
-pub const NO_REGEN: &[Rate] = &[Rate { from: 0, to: NEVER, per_second: 0.0, midair: false }];
 
 #[derive(Clone)]
 pub struct Stamina {

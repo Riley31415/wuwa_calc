@@ -119,7 +119,8 @@ impl Maker<'_> {
                 // What is given at that moment is given behind it, but where that asks for what goes.
                 let asks_for = |gift: &String| {
                     held.iter().any(|of| {
-                        gift.replace(&format!("Not(&Trigger::Held({of}))"), "").contains(&format!("Held({of})"))
+                        let gift = gift.replace(&format!("Not(&Trigger::Held({of}))"), "");
+                        gift.contains(&format!("Held({of})")) || gift.contains(&format!("stacks_of({of})"))
                     })
                 };
                 let place = to.iter().rposition(asks_for).map_or(0, |nth| nth + 1);
@@ -330,16 +331,18 @@ impl Maker<'_> {
         if let Some(at) = of.comes.get(key) {
             return Some(-at);
         }
-        let first = &of.plays[0];
-        let is_its = first.split(' ').next() == key.split(' ').next();
-        is_its.then(|| self.of.plays[first]["starts"].as_i64().unwrap_or(0))
+        // Each play that a press has by hand is listed by itself.
+        let is_its = |of: &&String| of.split(' ').next() == key.split(' ').next();
+        let first = is_its(&&of.plays[0]).then(|| self.plays_of(press).find(is_its))??;
+        Some(self.of.plays[first]["starts"].as_i64().unwrap_or(0))
+    }
+    fn plays_of(&self, press: &str) -> impl Iterator<Item = &String> {
+        self.there.iter().filter(move |of| of.name == press).flat_map(|of| &of.plays)
     }
     // Which hit of a press lands on a frame of one of its plays, from 1.
     pub(super) fn hit_on(&self, press: &str, of: &String, frame: &Value) -> Option<i64> {
-        let plays = self.there.iter().find(|of| of.name == press).map_or(&[][..], |of| &of.plays);
         let hits = |key| self.of.plays[key]["hits"].as_array().into_iter().flatten().map(move |hit| (key, hit));
-        plays
-            .iter()
+        self.plays_of(press)
             .flat_map(hits)
             .position(|(key, hit)| key == of && frame.is_i64() && hit["hitFrame"] == *frame)
             .map(|nth| nth as i64 + 1)

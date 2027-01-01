@@ -12,9 +12,10 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   kits still write are taken out as each kit moves, as a measured step of its own
 - what stops most presses now is kit-side: a state the kit asks that the game does not (or the reverse), and a tag of
   the game's with no kit effect joined to it. `python tools/generated.py count` says which, by kit, and `why` the first cause of each press
-- the export says too little for these, which stay by hand: a buff that stops or sets the stamina rate while it is on (the tag
-  功能.功能制作.禁止体力恢复; Iuno, Camellya, Mornye), which value of 卡卡罗本地普攻名 each play of Calcharo's leaves for his phantom (`casts` has
-  one branch alone), a row an ability's code or an event gives that empties a bar (1301900111, 1603903002, 1608101005), and a row in `onCast`
+- the export says too little for these, which stay by hand: a stamina rate that asks for what no press says (a move through the air, as
+  Mornye's 120900010 and Iuno's 1410100026 ask), the phantom of Calcharo's Extermination Order 2 (`casts` of 1301620 has 1301911, the branch of 1301610: `GA_Kakaluo_Skill01_New` switches on the
+  skill and casts 1301912), another body's hit that is the caster's own on the same frame (Calcharo's Hounds Roar 5, where both hit, and Baizhi's Dodge
+  Counter, plunge and Intro with her pet, where the kit has one: nothing says which do), a row an ability's code or an event gives that empties a bar (1301900111, 1603903002, 1608101005), and a row in `onCast`
   that asks a tag of its giver (Ciaccona's 14076660101, asked in the roguelike mode alone)
 - the sequences and inherents `pieces!` can't say whole yet: `python tools/generated.py pieces count` ranks what stops them. what wants a word in
   the engine first: a buff held for a part of a play; a trigger on a tag that comes or
@@ -152,7 +153,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 
 ## The exporter's (the export tools)
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
-  has no word for, and of `actions/` `launches`, `touched`, `heals`, `mvPer` and `actor` ([extract/gear.md](extract/gear.md) # what a row does,
+  has no word for, and of `actions/` `launches`, `touched`, `heals` and `mvPer` ([extract/gear.md](extract/gear.md) # what a row does,
   [extract/actions.md](extract/actions.md))
 - the tags that forbid a genre of skills are in `blocks.casts` of `actions/` where a play holds them. where a buff does, the kit has to say it:
   `calcdata actions --gaps` lists those buffs
@@ -161,7 +162,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence, Chisa
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
-  Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and no reader of the engine asks it yet. not proven a fault: `docs/kits.md` has what was tried
+  Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and the pieces ask it. not proven a fault: `docs/kits.md` has what was tried
 - a Liberation whose bar is spent by a notify or refilled by a row says so there and not at the cast: Mortefi's Energy leaves by his montage,
   Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
@@ -222,6 +223,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
+- a bullet with more than one tag to be born asks all of them (**C#** `BulletModel.InitBullet`, `BornRequireTagIds`), but `launches` has an entry for each, as if
+  one were enough (Aemeath's 1210200603, 605 and 606 and their like, two of Lynae's): until the export joins them, the generator reads no launch with a condition
+- Aemeath's Trails at Overture and Encore are all in the data (bullets 1210210509 and 1210110512, rows 1210066006, 1210066007 and 1210072011 to 1210072014); what lacks is a
+  word of the engine for a row that gives as many as it takes (`asMany`), and for a gift on a later frame that asks a state then
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand

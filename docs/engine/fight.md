@@ -303,7 +303,7 @@ client's, in its own units, and its rules are in the code reference's `docs/game
 - a costed press lets nothing regenerate while it plays, up to 1s; emptying the bar stops it for 2s. both sit on the
   member, so leaving the field lifts them
 - `stamina_rate` is spans (`Rate`: `from`, `to`, `per_second`) that take the regen's place, by the press's own frames: 0
-  where the press stops it (`NO_REGEN` for as long as it plays), below 0 for a drain. `midair` keeps a span to a press
+  where the press stops it, below 0 for a drain. `midair` keeps a span to a press
   that leaves the member in mid-air. where several are on, the lowest counts
 - `stamina_gains` is `(frame, amount)` gains and spends after the cast. their next press ends both lists, as it ends the
   buffs behind them. a hook moves the bar with `f.add_stamina()`

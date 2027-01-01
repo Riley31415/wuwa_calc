@@ -169,7 +169,7 @@ static AFLAME: Effect = Effect {
     rows: rows(&[buff(1206000300)]),
     duration: B1206.lasts(1206000300),
     on_hit: Some(|f| {
-        if let (Node::Normal | Node::Skill, Some(hit)) = (f.press.action.node(), f.hit()) {
+        if let (true, Some(hit)) = (f.runs_any(MIDAIR_ATTACKS), f.hit()) {
             f.gain(&[(Forte1, hit.gives[Forte1])]);
         }
     }),

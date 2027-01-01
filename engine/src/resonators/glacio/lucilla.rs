@@ -233,20 +233,18 @@ const LIBERATED: Trigger = Trigger::Action(&[&CLEAR_AS_DAY, &LETTING_IT_GO]);
 static S2: Effect = Effect {
     name: "Lucilla S2: Slumbering Moonlight",
     rows: rows(&[buff(1109600201)]),
-    at_cast: &[
-        Change { when: Trigger::All(&[LIBERATED, IN_CHAFE]), gives: &[team(&SLUMBERING_CHAFE)], ..CHANGE },
-        Change {
-            when: Trigger::All(&[LIBERATED, Trigger::Not(&IN_CHAFE)]),
-            gives: &[team(&SLUMBERING_ECHO)],
-            ..CHANGE
-        },
-    ],
+    at_cast: &[Change {
+        when: Trigger::All(&[LIBERATED, Trigger::Not(&IN_CHAFE)]),
+        gives: &[team(&SLUMBERING_ECHO)],
+        ..CHANGE
+    }],
+    at_end: &[Change { when: Trigger::All(&[LIBERATED, IN_CHAFE]), gives: &[team(&SLUMBERING_CHAFE)], ..CHANGE }],
     ..PIECE
 };
 static SLUMBERING_CHAFE: Effect = Effect {
     name: "Lucilla S2: Slumbering Moonlight (chafe)",
-    rows: rows(&[buff(1109600206), buff(1109600207), buff(1109600210)]),
-    duration: B1109.lasts(1109600207),
+    rows: rows(&[buff(1109600206), buff(1109600210)]),
+    duration: B1109.lasts(1109600210),
     stats: &[B1109.line(1109600206)],
     ..BUFF
 };

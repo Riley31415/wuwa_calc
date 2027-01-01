@@ -41,27 +41,10 @@ static CLOSING_REFRAIN_READY: Effect = Effect {
 const OUT_OF_CYCLE: Trigger = Trigger::Not(&Trigger::Held(&LUNAR_CYCLE));
 const READIES_REFRAIN: Effect =
     Effect { at_cast: &[Change { when: OUT_OF_CYCLE, gives: &[own(&CLOSING_REFRAIN_READY)], ..CHANGE }], ..BUFF };
-const STARTS_CYCLE: Change = Change { gives: &[own(&LUNAR_CYCLE)], ..CHANGE };
 
 static BA3: Action = Action { effect: READIES_REFRAIN, ..presses::BA3 };
 
-const fn moonbow(of: Action) -> Action {
-    Action { stamina_rate: NO_REGEN, ..of }
-}
-static MOONBOW1: Action = moonbow(presses::MOONBOW1);
-static MOONBOW2: Action = moonbow(presses::MOONBOW2);
-static MOONBOW3: Action = moonbow(presses::MOONBOW3);
-static MOONBOW1_WITH_NEW_MOON: Action = moonbow(presses::MOONBOW1_WITH_NEW_MOON);
-static MOONBOW2_WITH_NEW_MOON: Action = moonbow(presses::MOONBOW2_WITH_NEW_MOON);
-static MOONBOW3_WITH_NEW_MOON: Action = moonbow(presses::MOONBOW3_WITH_NEW_MOON);
-static MOONBOW_DC: Action = moonbow(presses::MOONBOW_DC);
-static ENHANCED_MOONBOW_DC: Action = moonbow(presses::ENHANCED_MOONBOW_DC);
-static ARC_BEYOND_THE_EDGE: Action = moonbow(presses::ARC_BEYOND_THE_EDGE);
-static ARC_BEYOND_THE_EDGE_WITH_NEW_MOON: Action = moonbow(presses::ARC_BEYOND_THE_EDGE_WITH_NEW_MOON);
-
 static PULSE_OF_ORIGINS: Action = Action { effect: READIES_REFRAIN, ..presses::PULSE_OF_ORIGINS };
-static BENEATH_LUNAR_TIDES: Action =
-    Action { effect: Effect { at_cast: &[STARTS_CYCLE], ..BUFF }, ..presses::BENEATH_LUNAR_TIDES };
 static ILLUMINATED_MANIFESTATION: Action = Action { effect: READIES_REFRAIN, ..presses::ILLUMINATED_MANIFESTATION };
 static FROM_GLOOM_TO_GLEAM: Action = Action {
     name: named("From Gloom to Gleam"),
@@ -88,7 +71,6 @@ static FROM_GLOOM_TO_GLEAM_OUTSIDE_FULLNESS: Action = Action {
 };
 
 static FLUX_MOONBOW: Action = Action {
-    stamina_rate: NO_REGEN,
     effect: Effect { at_cast: &[Change { gives: &[own(&NEW_MOON)], ..CHANGE }], ..BUFF },
     ..presses::FLUX_MOONBOW
 };
@@ -103,7 +85,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
         at_cast: &[
             Change { takes: &[team(&FULL_MOON_DOMAIN)], gives: &[team(&FULL_MOON_DOMAIN)], ..CHANGE },
             Change { takes: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
-            Change { when: Trigger::Held(&S6), gives: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
+            Change { when: Trigger::Held(&S6), gives: &[own(&NEW_MOON)], ..CHANGE },
         ],
         ..BUFF
     },

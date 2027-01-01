@@ -24,8 +24,7 @@ static DEMON_HYPOSTASIS: Effect = Effect {
     rows: rows(&[buff(1208001001), buff(1208001031)]),
     duration: B1208.lasts(1208001001),
     on_after_hit: Some(|f| {
-        let spends = f.hit().is_some_and(|hit| hit.gives[Forte2] < 0.0) || f.runs(&RAVAGE);
-        if f.forte(2) <= 0.0 && spends {
+        if f.forte(2) <= 0.0 {
             f.revoke_on(f.team(), &AFTERFLAME);
             f.revoke(&DEMON_HYPOSTASIS);
         }
@@ -68,10 +67,6 @@ static ASCENT_OF_MALICE: Action = Action {
 };
 static RAVAGE: Action = Action {
     plays: &[play(M1208, "1208007 AM_Attack_Jump_start 0c77b016"), play(M1208, "1208007 AM_Attack_Jump_next 0c77b016")],
-    bullets: &[
-        Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET },
-        Bullet { at: At::Hit(2), gives: &[(Forte1, 0.0)], ..BULLET },
-    ],
     effect: DRIVE,
     ..presses::ENCROACH_1208027
 };
@@ -92,7 +87,6 @@ static HELLFLARE_OVERLOAD: Action =
     Action { lacks: &[&DEMON_HYPOSTASIS], effect: DRIVE, ..presses::HELLFLARE_OVERLOAD };
 static DEMON_INTRO: Action = Action {
     name: noted("Demon Hypostasis"),
-    bullets: &[Bullet { at: At::Hit(1), gives: &[(Forte1, 0.0)], ..BULLET }],
     holds: &[&DEMON_HYPOSTASIS],
     effect: DRIVE,
     form_of: Some(&HELLFLARE_OVERLOAD),

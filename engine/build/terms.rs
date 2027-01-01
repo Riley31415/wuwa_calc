@@ -34,8 +34,13 @@ impl Maker<'_> {
                 continue;
             };
             told.extend(whys.iter().map(|why| format!("gained in a state by the plays of {handle}: {why}")));
-            for Term { at, asks, gains, instead } in terms.iter().cloned() {
+            for Term { at, mut asks, gains, instead } in terms.iter().cloned() {
                 let to = out.entry(handle.clone()).or_default();
+                let frame = if let At::Later(frame, _) = at { frame } else { 0 };
+                asks.retain(|ask| !to.at_cast.iter().any(|by| is_given_by(ask, by, frame)));
+                if asks.is_empty() && !instead.is_empty() {
+                    continue;
+                }
                 to.instead.extend(instead);
                 if asks.iter().any(|ask| ask == NEVER_SO) {
                     continue;
@@ -55,81 +60,43 @@ impl Maker<'_> {
         let list = |of: &Value| of.as_array().cloned().unwrap_or_default();
         for key in plays {
             let (play, Some(from)) = (&self.of.plays[key], self.begins(press, key)) else { continue };
-            let mut rows: Vec<(i64, Option<i64>, Value)> = Vec::new();
-            if play["starts"].as_i64().unwrap_or(0) == 0 && from == 0 {
-                rows.extend(list(&play["gives"]["start"]).into_iter().map(|row| (0, None, row)));
-            }
-            for of in list(&play["gives"]["at"]).into_iter().filter(|of| of.get(2).is_none()) {
-                rows.extend(of[0].as_i64().filter(|frame| *frame > from).map(|frame| (frame, None, of[1].clone())));
-            }
-            for hit in list(&play["hits"]) {
-                let nth = self.hit_on(press, key, &hit["hitFrame"]);
-                let frame = hit["hitFrame"].as_i64().unwrap();
-                rows.extend(list(&hit["gives"]["self"]).into_iter().map(|row| (frame, nth, row)));
-            }
-            // What its montage was picked by is so as it begins.
-            let sure: Vec<String> = list(&play["when"])
-                .iter()
-                .filter_map(|asked| self.asked(asked.as_array()?, "cast", &[]).ok())
-                .collect();
-            let gained = |row: i64| {
+            for gain in list(&play["gainsIf"]) {
+                let (Some(frame), Some(row)) = (gain["at"].as_i64(), gain["row"].as_i64()) else { continue };
                 let of = &self.of.buffs[row.to_string()];
-                let gains = if of["period"].is_null() { list(&of["gains"]) } else { Vec::new() };
-                let gains = gains.into_iter().filter(|gain| gain.get(2).is_none());
-                gains.filter_map(|gain| Some((gain[0].as_str()?.to_string(), gain[1].as_f64()?))).collect::<Vec<_>>()
-            };
-            let rows: Vec<(i64, Option<i64>, i64)> =
-                rows.into_iter().filter_map(|(frame, nth, row)| Some((frame, nth, row.as_i64()?))).collect();
-            // A play has no gain of a row whose state it knows she is not in.
-            let has = |frame: i64, bar: &str, n: f64| {
-                let effects = || play["effects"][bar].as_array().into_iter().flatten();
-                let own = match frame {
-                    0 => play["onCast"][bar].as_f64(),
-                    _ => effects().find(|of| of[0] == frame).and_then(|of| of[1].as_f64()),
-                };
-                let asks_none =
-                    |row: i64| ["needs", "ends"].iter().all(|of| self.of.buffs[row.to_string()][of].is_null());
-                let plain = rows.iter().filter(|of| of.0 == frame && asks_none(of.2)).flat_map(|of| gained(of.2));
-                let plain: f64 = plain.filter(|of| of.0 == bar).map(|of| of.1).sum();
-                own.is_some_and(|own| (own - plain) / n >= 1.0)
-            };
-            for &(frame, nth, row) in &rows {
-                let (mut gains, mut instead) = (Vec::new(), Vec::new());
-                for (bar, n) in gained(row) {
-                    let Some(kind) = kind(&bar).filter(|kind| !matches!(*kind, "Stamina" | "Heal")) else { continue };
-                    let mine = self.kit.bar(kind);
-                    let is_there = has(frame, &bar, n);
-                    if mine == "None" || !is_there && asks_a_node(&self.of.buffs[row.to_string()]) {
-                        continue;
-                    }
-                    gains.push(format!("(Kind::{mine}, {n:?})"));
-                    if is_there {
-                        instead.push(format!("({}, Kind::{kind}, {n:?})", frame - from));
-                    }
-                }
-                if gains.is_empty() {
+                let kind = gain["gain"].as_str().and_then(kind).filter(|kind| !matches!(*kind, "Stamina" | "Heal"));
+                let Some((kind, mine)) = kind.map(|kind| (kind, self.kit.bar(kind))) else { continue };
+                let is_in_it = frame > from || frame == 0 && from == 0 && play["starts"].as_i64().unwrap_or(0) == 0;
+                let is_counted = gain["counted"] == true;
+                // What a state pays by the clock is its own to say.
+                if !is_in_it || mine == "None" || !of["period"].is_null() || !is_counted && asks_a_node(of) {
                     continue;
                 }
-                let mut asks = match self.asks_of(row) {
+                let Some(n) = gain["amount"].as_f64() else {
+                    whys.insert(format!("{row} is {} of {kind}", gain["amount"]));
+                    continue;
+                };
+                let asks = match self.asks_of(row) {
                     Ok(asks) => asks,
                     Err(why) => {
                         whys.insert(why);
                         continue;
                     }
                 };
-                if frame == 0 {
-                    asks.retain(|ask| !sure.contains(ask));
-                }
-                if asks.is_empty() {
+                if asks.is_empty() && is_counted {
                     continue;
                 }
+                let is_its = |hit: &Value| hit["hitFrame"] == frame && mentions(&hit["gives"], &[row]);
+                let nth =
+                    list(&play["hits"]).iter().any(is_its).then(|| self.hit_on(press, key, &gain["at"])).flatten();
                 let at = nth.map_or(At::frame(frame - from), |nth| At::Hit(nth, false));
+                let instead = is_counted.then(|| format!("({}, Kind::{kind}, {n:?})", frame - from));
+                let gains = vec![format!("(Kind::{mine}, {n:?})")];
                 match out.iter_mut().find(|of| of.at == at && of.asks == asks) {
                     Some(of) => {
                         of.gains.extend(gains);
                         of.instead.extend(instead);
                     }
-                    None => out.push(Term { at, asks, gains, instead }),
+                    None => out.push(Term { at, asks, gains, instead: instead.into_iter().collect() }),
                 }
             }
         }
@@ -209,6 +176,12 @@ impl Maker<'_> {
 fn asks_a_node(row: &Value) -> bool {
     let clauses = row["needs"].as_array().into_iter().flatten();
     clauses.flat_map(pairs).filter_map(|(_, asked)| asked.as_array()).flatten().any(|one| one["node"].is_string())
+}
+// A later change is asked as its press starts, so what the press itself gives by then is not there yet.
+fn is_given_by(ask: &str, change: &str, frame: i64) -> bool {
+    let Some(state) = ask.strip_prefix("Trigger::Held(&") else { return false };
+    let at = change.split(" at: ").nth(1).and_then(|of| of.split(',').next()).map_or(0, |at| at.parse().unwrap_or(0));
+    change.contains("when: Trigger::Always") && at <= frame && change.contains(&format!("(&{state}"))
 }
 fn turned(ask: &str) -> String {
     match ask {

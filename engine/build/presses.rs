@@ -567,6 +567,22 @@ impl<'a> Maker<'a> {
         let hits = &self.play(one)["hits"];
         (!hits.is_null() && *hits != hers["hits"]).then_some(*one)
     }
+    // What a play casts on another body that hits as it does not itself: when, and the play.
+    fn casts_beside(&self, key: &str) -> Vec<(i64, &'a str)> {
+        let play = self.play(key);
+        let of = |cast: &Value| {
+            let keys = self.skills.get(&cast[1].as_i64()?)?;
+            let &[one] = keys.as_slice() else { return None };
+            let (at, other) = (cast[0].as_i64()?, self.play(one));
+            let lands = |play: &Value, later: i64| -> Vec<(Value, i64)> {
+                let hits = play["hits"].as_array().into_iter().flatten();
+                hits.map(|hit| (hit["damage"].clone(), hit["hitFrame"].as_i64().unwrap_or(0) + later)).collect()
+            };
+            let is_beside = !other["actor"].is_null() && !other["hits"].is_null() && lands(other, at) != lands(play, 0);
+            is_beside.then_some((at, one))
+        };
+        play["casts"].as_array().into_iter().flatten().filter_map(of).collect()
+    }
     // All that picks between the montages of a skill, first to last: a state after what is picked on the way in it, the plain last.
     fn parts(&self, skill: i64, air: bool) -> Rc<Vec<State<'a>>> {
         if let Some(known) = self.parts.borrow().get(&(skill, air)) {
@@ -2608,6 +2624,10 @@ impl<'a> Maker<'a> {
                 out += &format!("{field}: &[{}], ", names.join(", "));
             }
         }
+        let rates = self.rates(of);
+        if !rates.is_empty() {
+            out += &format!("stamina_rate: &[{}], ", rates.join(", "));
+        }
         if of.in_window {
             out += "in_window: true, ";
         }
@@ -2618,6 +2638,62 @@ impl<'a> Maker<'a> {
             out += &format!("hold: {hold}, ");
         }
         out
+    }
+    // What the states a press holds do to the stamina, and the play its skill goes on to as it ends.
+    fn rates(&self, of: &Pressed) -> Vec<String> {
+        let mut spans: BTreeMap<(i64, Option<i64>, bool), i64> = BTreeMap::new();
+        let mut add = |from, to, midair, rate: i64| {
+            let of = spans.entry((from, to, midair)).or_insert(rate);
+            *of = rate.min(*of);
+        };
+        let asks = of.way.asks.iter().filter(|of| of.stands);
+        let held = asks.filter_map(|of| if let What::Held(name, _) = &of.what { Some(name) } else { None });
+        let mut held: HashSet<i64> = held
+            .flat_map(|name| self.kit.rows_of(name))
+            .filter_map(|row| row.strip_prefix("buff(")?.trim_end_matches(')').parse().ok())
+            .collect();
+        let gone_without = |row: &i64| {
+            let ends = self.of.buffs[row.to_string()]["ends"].as_array().into_iter().flatten();
+            let asked = ends.flat_map(|of| of["none"].as_array().into_iter().chain(of["notAll"].as_array())).flatten();
+            asked.flat_map(|one| one["buffs"].as_array().into_iter().flatten().filter_map(Value::as_i64))
+        };
+        held.extend(held.iter().flat_map(gone_without).collect::<Vec<_>>());
+        for (_, row) in pairs(self.of.buffs).filter(|(_, row)| row["unnamed"] != true) {
+            if let (Some(rate), Some(midair)) = (row["staminaRate"].as_i64(), works_in(row, &held)) {
+                add(0, None, midair, rate);
+            }
+        }
+        if let (chain, true) = self.chain(of.press, of.way.air == Some(true))
+            && let [key] = chain[..]
+        {
+            let skill = key.split(' ').next().unwrap();
+            // The skill's own tags are on it still.
+            let is_so = |ask: &Value| {
+                let is_not = ask[0] == "not";
+                let tag = &self.of.tags[ask[if is_not { 2 } else { 1 }].to_string()];
+                let is_its = tag["skills"].as_array().is_some_and(|all| all.iter().any(|of| of.to_string() == skill));
+                is_its != is_not && !tag["skills"].is_null()
+            };
+            let play = self.play(key);
+            let hands = play["hands"].as_array().into_iter().flatten();
+            for hand in hands.filter(|of| of["on"] == json!([["end"]]) && of["after"].is_null()) {
+                let next =
+                    hand["skill"].as_i64().and_then(|skill| self.skills.get(&skill)).map(|keys| self.play(keys[0]));
+                let Some(next) = next.filter(|next| next["input"].is_null()) else { continue };
+                let Some(end) = play["endSkill"].as_i64() else { continue };
+                if hand["when"].as_array().into_iter().flatten().all(is_so) {
+                    for rate in next["staminaRate"].as_array().into_iter().flatten() {
+                        let to = rate[1].as_i64().filter(|to| next["endSkill"].as_i64() > Some(*to)).map(|to| end + to);
+                        add(end + rate[0].as_i64().unwrap(), to, rate[3] == true, rate[2].as_i64().unwrap());
+                    }
+                }
+            }
+        }
+        let code = |((from, to, midair), rate): ((i64, Option<i64>, bool), i64)| {
+            let to = to.map_or("NEVER".into(), |to| to.to_string());
+            format!("Rate {{ from: {from}, to: {to}, per_second: {rate}.0, midair: {midair} }}")
+        };
+        spans.into_iter().map(code).collect()
     }
     // The plays of a press, so much later: a picked one that counts from its own start begins where it is picked.
     fn played(&self, press: Press, air: bool, to: i64) -> Vec<String> {
@@ -2653,7 +2729,11 @@ impl<'a> Maker<'a> {
             };
             Some(format!("play(M{}, {one:?}){later}.apart()", self.of.id))
         });
-        chain.iter().enumerate().take(played).map(play).chain(goes_over).chain(beside).collect()
+        let cast = chain.iter().take(played).flat_map(|key| self.casts_beside(key)).map(|(at, one)| {
+            let later = if to + at == 0 { String::new() } else { format!(".later({})", to + at) };
+            format!("play(M{}, {one:?}){later}.apart()", self.of.id)
+        });
+        chain.iter().enumerate().take(played).map(play).chain(goes_over).chain(beside).chain(cast).collect()
     }
     fn is_counted(&self, of: &Pressed) -> bool {
         let first = self.chain(of.press, of.way.air == Some(true)).0.first().copied().unwrap_or("");
@@ -2939,6 +3019,26 @@ fn found_at(of: &Data) -> HashMap<(i64, i64), i64> {
         first.into_iter().map(move |(tag, n)| ((tag, skill), n))
     });
     common.collect()
+}
+// Whether a row works for as long as these are there, and then whether in mid-air alone.
+fn works_in(row: &Value, held: &HashSet<i64>) -> Option<bool> {
+    let is_held = |one: &Value| {
+        one["buffs"].as_array().is_some_and(|all| all.iter().filter_map(Value::as_i64).any(|of| held.contains(&of)))
+    };
+    let (mut stands, mut midair) = (false, false);
+    for (kind, asked) in row["works"].as_array()?.iter().flat_map(pairs) {
+        for one in asked.as_array()? {
+            match kind.as_str() {
+                "all" if is_held(one) => stands = true,
+                "all" if one["tag"] == "行为状态.位置状态.空中" => midair = true,
+                "all" if one == "onField" => (),
+                // Nothing of hers puts it on.
+                "none" if pairs(one).all(|(field, _)| field == "tag") => (),
+                _ => return None,
+            }
+        }
+    }
+    stands.then_some(midair)
 }
 // The holds that deal nothing and that letting go of goes on from, each by the skill that gives.
 fn charges(of: &Data) -> HashMap<i64, i64> {

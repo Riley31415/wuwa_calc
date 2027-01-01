@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::kit::{Join, Kit};
 use super::pairs;
@@ -357,6 +357,9 @@ struct Giving {
     at: BTreeMap<At, BTreeSet<String>>,
     // The stacks a press gives at once, where more than one.
     times: BTreeMap<(At, String), i64>,
+    // What is given only where that holds, how many by each press, and how it is told.
+    asked: BTreeMap<(At, Vec<String>), BTreeMap<String, i64>>,
+    asked_told: BTreeSet<String>,
     // What no word is for.
     later: BTreeSet<String>,
     // Bullets that nothing in the data launches: told, and the rest is given.
@@ -364,6 +367,13 @@ struct Giving {
     // The plays that pay for it themselves.
     paid: BTreeSet<String>,
     unplayed: BTreeSet<String>,
+}
+impl Giving {
+    fn tell_asked(mut self) -> Giving {
+        self.asked.clear();
+        self.later.append(&mut self.asked_told);
+        self
+    }
 }
 // A press of the data's as the kit has it: its handle there, what it is a form of, and whether the kit
 // writes anew what it gives.
@@ -855,8 +865,10 @@ impl<'a> Maker<'a> {
             let Ok(id) = id.parse::<i64>() else { continue };
             let is_its = kit.stands_for(std::slice::from_ref(&row)) == Some(effect);
             let mut giving = match kind {
-                // A row that only pays is no state: it stands in an effect's rows for what it takes.
-                "buff" if buffs[id.to_string()].as_object().is_some_and(|row| row.keys().all(|key| key == "gains")) => {
+                // A row that only pays or takes is no state: it stands in an effect's rows for what it takes.
+                "buff"
+                    if pairs(&buffs[id.to_string()]).all(|(field, _)| matches!(field.as_str(), "gains" | "clears")) =>
+                {
                     continue;
                 }
                 "buff" if is_its && !self.is_a_nodes(id) => self.giving(id, &[]),
@@ -868,13 +880,19 @@ impl<'a> Maker<'a> {
                 others.push(format!("{id} for as long as a press plays"));
             }
             let mut gifts = Vec::new();
-            for (at, presses) in giving.at {
+            let plain = std::mem::take(&mut giving.at).into_iter().map(|(at, presses)| {
+                let times = |press: &String| giving.times.get(&(at.clone(), press.clone())).copied().unwrap_or(1);
+                let presses: BTreeMap<String, i64> = presses.into_iter().map(|of| (of.clone(), times(&of))).collect();
+                ((at, Vec::new()), presses)
+            });
+            let moments: Vec<_> = plain.chain(giving.asked).collect();
+            for ((at, asked), presses) in moments {
                 let on = if matches!(at, At::Later(_, true) | At::Hit(_, true)) { Holder::Enemy } else { Holder::Own };
                 let plain = |n: i64| {
                     let n = if n > 1 { format!(".n({n})") } else { String::new() };
                     format!("{}(&super::{effect}){n}", on.word(buffs[id.to_string()]["team"] == true))
                 };
-                let mut asks = Vec::new();
+                let mut asks = asked;
                 if kind == "buff" {
                     let made = self.out.len();
                     let Some(all) = self.needs(id, on, &node, why) else { continue };
@@ -885,15 +903,19 @@ impl<'a> Maker<'a> {
                     if all.contains(&format!("Trigger::Held(&super::{effect})")) {
                         why.push(format!("{id} asks for itself"));
                     }
-                    asks = all;
+                    // Whoever left before the end of it would lose it at once.
+                    if at == At::End && buffs[id.to_string()]["lostOnSwap"] == true {
+                        asks.push("Trigger::Active".into());
+                    }
+                    asks.extend(all.into_iter().filter(|ask| !asks.contains(ask)).collect::<Vec<_>>());
                     // Given again while it is held, it runs on with the time it had.
                     let row = &buffs[id.to_string()];
                     if row["keepsTime"] == true && row["stacks"].is_null() && row["team"] != true && on == Holder::Own {
                         asks.push(format!("Trigger::Not(&Trigger::Held(&super::{effect}))"));
                     }
                 }
-                for press in presses {
-                    let n = giving.times.get(&(at.clone(), press.clone())).copied().unwrap_or(1).min(most);
+                for (press, n) in presses {
+                    let n = n.min(most);
                     let act = Act { asks: asks.clone(), gives: vec![plain(n)], ..Act::default() };
                     let moments = match at {
                         At::Hit(row, to_target) => {
@@ -1326,6 +1348,23 @@ impl<'a> Maker<'a> {
         };
         of.iter().all(is_ours).then_some(true)
     }
+    // The same as triggers, where there are words for all of it: none where that is how it always is.
+    fn asks_beside(&self, when: &Value, key: &str, family: &[i64]) -> Option<Option<Vec<String>>> {
+        let asked = self.asked_beside(when, key)?;
+        if self.is_met(&Value::Array(asked.clone()), family) == Some(true) {
+            return Some(Some(Vec::new()));
+        }
+        let mut asks = Vec::new();
+        for one in &asked {
+            match self.asked(one.as_array()?, "cast", family) {
+                Ok(ask) if ask == NEVER_SO => return None,
+                Ok(ask) if ask == "Trigger::Always" => (),
+                Ok(ask) => asks.push(ask),
+                Err(_) => return Some(None),
+            }
+        }
+        Some(Some(asks))
+    }
     // What a gift asks beside the tags that the skill of its play has all along, or `None` where those rule it out.
     fn asked_beside(&self, when: &Value, key: &str) -> Option<Vec<Value>> {
         let skill = key.split(' ').next().and_then(|skill| skill.parse::<i64>().ok());
@@ -1400,7 +1439,7 @@ impl<'a> Maker<'a> {
             let is_plain = pairs(row).all(|(field, _)| ["takes", "clears"].contains(&field.as_str()));
             let mut unsaid = Vec::new();
             let roots = self.roots(of, &[], 4, &mut unsaid);
-            let giving = self.giving(of, &[]);
+            let giving = self.giving(of, &[]).tell_asked();
             let ats: Option<Vec<_>> = giving
                 .at
                 .into_iter()
@@ -1524,6 +1563,7 @@ impl<'a> Maker<'a> {
             let from = self.comes_at(key);
             let at_cast = (starts == 0).then(|| At::frame(from.unwrap_or(0)));
             let mut times: BTreeMap<At, i64> = BTreeMap::new();
+            let mut asked_times: BTreeMap<(At, Vec<String>), i64> = BTreeMap::new();
             let mut add = |at: Option<At>, what: String| match at {
                 Some(at) => {
                     *times.entry(at.clone()).or_default() += 1;
@@ -1550,9 +1590,9 @@ impl<'a> Maker<'a> {
                     && of.get(3).is_none();
                 add(is_whole.then_some(At::Along), format!("from {} to {}", of[0], of[1]));
             }
+            let mut given = Vec::new();
             for of in gives["at"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
-                let Some(asked) = self.asked_beside(&of[2], key) else { continue };
-                let is_plain = asked.is_empty() || self.is_met(&Value::Array(asked), family) == Some(true);
+                let Some(asks) = self.asks_beside(&of[2], key, family) else { continue };
                 // The press has it with its own.
                 if let Some(frame) = of[0].as_i64().filter(|frame| *frame > 0) {
                     match self.is_paid(id, key, frame) {
@@ -1574,7 +1614,32 @@ impl<'a> Maker<'a> {
                     Some(frame) if frame > 0 => from.map(|from| At::Later(from + frame, false)),
                     _ => None,
                 };
-                add(at.filter(|_| is_plain), format!("at {}", of[0]));
+                given.push((at, asks, format!("at {}", of[0])));
+            }
+            for of in gives["on"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
+                let Some(asks) = self.asks_beside(&of[2], key, family) else { continue };
+                given.push((
+                    (of[0] == json!([["ability ends"]])).then_some(At::End),
+                    asks,
+                    format!("on {}", short(&of[0])),
+                ));
+            }
+            for (at, asks, what) in given {
+                match (at, asks) {
+                    (at, Some(asks)) if asks.is_empty() => add(at, what),
+                    // One of a later frame would be asked as the press starts.
+                    (Some(at), Some(asks)) if !matches!(at, At::Later(..)) => {
+                        out.asked_told.insert(format!("{id} {what} of {key}"));
+                        *asked_times.entry((at, asks)).or_default() += 1;
+                    }
+                    _ => add(None, what),
+                }
+            }
+            for (asked, times) in asked_times {
+                for press in &presses {
+                    let n = out.asked.entry(asked.clone()).or_default().entry(press.to_string()).or_default();
+                    *n = times.max(*n);
+                }
             }
             let hits: Vec<&Value> = play["hits"].as_array().into_iter().flatten().collect();
             for hit in hits.iter().filter(|hit| mentions(&hit["gives"], &[id])) {
@@ -1715,7 +1780,7 @@ impl<'a> Maker<'a> {
     }
     // What plays give as `of`, which is or leads to `id`.
     fn by_plays(&mut self, of: i64, id: i64, part: &str, name: &str, family: &[i64], to: &mut Parts) {
-        let (root, mut giving) = (of, self.giving(of, family));
+        let (root, mut giving) = (of, self.giving(of, family).tell_asked());
         if !giving.paid.is_empty() && giving.at.is_empty() && giving.later.is_empty() {
             return self.leave(id, "its press pays it");
         }

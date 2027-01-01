@@ -49,8 +49,6 @@ static SUNDERING_STRIKE_CAST: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&SUNDERING_STRIKE)], ..CHANGE }], ..BUFF },
     ..presses::SUNDERING_STRIKE
 };
-static TO_SACRIFICE: Action =
-    Action { bullets: &[Bullet { at: At::Hit(1), gives: &[(Concerto, 701.0)], ..BULLET }], ..presses::TO_SACRIFICE };
 // A held Basic gives no second one while it plays.
 static HEAVY_PLAYS: Effect = Effect {
     rows: rows(&[tag(2014703263)]),
@@ -114,7 +112,6 @@ static QUIETUDE_WITHIN: Effect = Effect {
     duration: B1411.lasts(1411800102),
     stats: &[B1411.line(1411800100)],
     when: Trigger::Action(BLADES),
-    at_hit: &[Change { when: Trigger::Action(&[&TO_SACRIFICE]), gains: &[(Concerto, 3000.0)], ..CHANGE }],
     lost_on_swap: true,
     ..BUFF
 };

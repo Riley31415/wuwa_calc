@@ -55,7 +55,7 @@ pub mod prelude {
     pub use super::mechanics::*;
     pub use super::resonator::*;
     pub use super::rotation::*;
-    pub use super::stamina::{NO_REGEN, Rate, STAMINA_MAX};
+    pub use super::stamina::{Rate, STAMINA_MAX};
     pub use super::stats::Position::{Grounded, Midair};
     pub use super::stats::Stat::*;
     pub use super::stats::*;

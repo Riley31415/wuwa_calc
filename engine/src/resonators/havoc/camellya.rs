@@ -48,9 +48,6 @@ static PERENNIAL_WINDOW: Effect = Effect {
 const fn hang(from: i32) -> Rate {
     Rate { from, to: NEVER, per_second: -500.0, midair: true }
 }
-const fn hangs(play: Play) -> [Rate; 2] {
-    [NO_REGEN[0], hang(play.end_skill)]
-}
 
 // In the game this dodge is outside the dodge lockout.
 const BLOSSOM_DODGE_DEF: Action = Action {
@@ -76,24 +73,10 @@ static BLOSSOM_AIR_DODGE: Action = Action {
     cast_position: Midair,
     form_of: Some(&AIR_DODGE),
     plays: &[play(M1603, "1603711 AM_Move_B_Ex")],
-    stamina_rate: &[Rate { from: 0, to: 21, per_second: 0.0, midair: true }, hang(21)],
+    stamina_rate: &[hang(21)],
     ..BLOSSOM_DODGE_DEF
 };
 
-static CRIMSON_BLOSSOM: Action =
-    Action { stamina_rate: &[hang(play(M1603, "1603010 AM_Skill01").end_skill)], ..presses::CRIMSON_BLOSSOM };
-static VINING_WALTZ1_1603211: Action =
-    Action { stamina_rate: &hangs(play(M1603, "1603211 AM_Attack01_Ex")), ..presses::VINING_WALTZ1_1603211 };
-static VINING_WALTZ2_1603212: Action =
-    Action { stamina_rate: &hangs(play(M1603, "1603212 AM_Attack02_Ex")), ..presses::VINING_WALTZ2_1603212 };
-static VINING_WALTZ3_1603213: Action =
-    Action { stamina_rate: &hangs(play(M1603, "1603213 AM_Attack03_Ex")), ..presses::VINING_WALTZ3_1603213 };
-static BLAZING_WALTZ_AFTER_VINING_WALTZ: Action = Action {
-    stamina_rate: &hangs(play(M1603, "1603214 AM_Attack03_Ex_Loop")),
-    ..presses::BLAZING_WALTZ_AFTER_VINING_WALTZ
-};
-static VINING_WALTZ4_1603215: Action =
-    Action { stamina_rate: &hangs(play(M1603, "1603215 AM_Attack04_Ex")), ..presses::VINING_WALTZ4_1603215 };
 const ATONES: Play = play(M1603, "1603500 AM_Attack02_Ex_LimitDodge");
 static ATONEMENT: Action = Action {
     node: Node::Skill,

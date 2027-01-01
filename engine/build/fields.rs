@@ -10,6 +10,7 @@ pub struct Fields {
 
 pub const PLAY: Fields = Fields {
     read: &[
+        "actor",
         "air",
         "animPriority",
         "blocks",
@@ -28,6 +29,7 @@ pub const PLAY: Fields = Fields {
         "endSkill",
         "fall",
         "fieldFrames",
+        "gainsIf",
         "groundsArriver",
         "hands",
         "hits",
@@ -50,12 +52,10 @@ pub const PLAY: Fields = Fields {
         "when",
     ],
     left: &[
-        "actor",
         "chainEnd",
         "clearsInputs",
         "cooldownDelay",
         "ends",
-        "gainsIf",
         "gives",
         "launches",
         "montageEnd",
@@ -132,6 +132,7 @@ pub const BUFF: Fields = Fields {
         "starts",
         "stats",
         "statusNow",
+        "staminaRate",
         "strain",
         "strainMore",
         "takes",
@@ -182,7 +183,6 @@ pub const BUFF: Fields = Fields {
         "spends",
         "squad",
         "stacksOf",
-        "staminaRate",
         "summon",
         "summoner",
         "takesAllBut",

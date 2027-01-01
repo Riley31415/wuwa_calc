@@ -54,14 +54,6 @@ static DODGE_FORWARD: Action = Action {
     ..GROUND
 };
 
-static WIDE_FIELD_OBSERVATION_MODE_MA1: Action =
-    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_MA1 };
-static WIDE_FIELD_OBSERVATION_MODE_MA2: Action =
-    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_MA2 };
-static WIDE_FIELD_OBSERVATION_MODE_MA3: Action =
-    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_MA3 };
-static WIDE_FIELD_OBSERVATION_MODE_DC: Action =
-    Action { stamina_rate: NO_REGEN, ..presses::WIDE_FIELD_OBSERVATION_MODE_DC };
 static GEOPOTENTIAL_SHIFT: Action = Action {
     name: named("Geopotential Shift"),
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],
@@ -70,7 +62,6 @@ static GEOPOTENTIAL_SHIFT: Action = Action {
     ..presses::SYNTONY_FIELD
 };
 static INVERSION: Action = Action {
-    stamina_rate: NO_REGEN,
     effect: Effect { at_hit: &[Change { gives: &[enemy(&OBSERVATION_MARKER)], ..CHANGE }], ..BUFF },
     ..presses::INVERSION
 };
@@ -141,7 +132,6 @@ static OPTIMAL_SOLUTION: Action = Action {
     ..presses::OPTIMAL_SOLUTION
 };
 static DISTRIBUTED_ARRAY: Action = Action {
-    stamina_rate: NO_REGEN,
     bullets: &[Bullet { at_hit: &[Change { gives: &[own(&HEALS)], ..CHANGE }], ..EVENT }],
     ..presses::DISTRIBUTED_ARRAY
 };

@@ -65,11 +65,7 @@ const GAINS_CRUELTY: Bullet = Bullet {
     ..BULLET
 };
 const OPENS_STAGE: Bullet = Bullet { commit: Some(0), element: NONE, kind: NONE, ..BULLET };
-// His shadow deals the hits, in plays of its own.
-const ORDER1_PLAYS: &[Play] =
-    &[play(M1301, "1301610 AM_Skill01_New"), play(M1301, "1301911 AM_Skill01_Shadow_New").apart()];
 static EXTERMINATION_ORDER1: Action = Action {
-    plays: ORDER1_PLAYS,
     lacks: &[&STAGE2_OPEN, &STAGE3_OPEN],
     bullets: &[
         Bullet {
@@ -82,8 +78,9 @@ static EXTERMINATION_ORDER1: Action = Action {
     keeps_chain: true,
     ..presses::EXTERMINATION_ORDER1
 };
+// The data's `casts` has 1301911 here, the other branch of the switch in `GA_Kakaluo_Skill01_New`.
 const ORDER2_PLAYS: &[Play] =
-    &[play(M1301, "1301620 AM_Skill02_New"), play(M1301, "1301912 AM_Skill02_Shadow_New").apart()];
+    &[play(M1301, "1301620 AM_Skill02_New"), play(M1301, "1301912 AM_Skill02_Shadow_New").later(1).apart()];
 static EXTERMINATION_ORDER2: Action = Action {
     plays: ORDER2_PLAYS,
     holds: &[&STAGE2_OPEN],
@@ -122,9 +119,7 @@ static PHANTOM_ETCHING_LIBERATION: Action = Action {
 };
 const GAINS_INTENT: &[Bullet] = &[Bullet { at: At::Hit(1), gives: &[(Forte2, 1.0)], ..BULLET }];
 static HOUNDS_ROAR1: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR1 };
-const ROAR2_PLAYS: &[Play] =
-    &[play(M1301, "1301402 AM_Attack02_Burst"), play(M1301, "1301902 AM_Attack02_Burst_Shadow").apart()];
-static HOUNDS_ROAR2: Action = Action { plays: ROAR2_PLAYS, bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR2 };
+static HOUNDS_ROAR2: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR2 };
 static HOUNDS_ROAR3: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR3 };
 static HOUNDS_ROAR4: Action = Action { bullets: GAINS_INTENT, ..presses::HOUNDS_ROAR4 };
 const ROAR5_PLAYS: &[Play] =
@@ -145,9 +140,7 @@ static DEATH_MESSENGER: Action = Action {
     ..presses::DEATH_MESSENGER
 };
 
-const OUTLAW_PLAYS: &[Play] = &[play(M1301, "1301992 AM_SkillQTE_Shadow").apart(), play(M1301, "1303603 AM_SkillQTE")];
-static WANTED_OUTLAW: Action =
-    Action { plays: OUTLAW_PLAYS, ways: &[&WANTED_OUTLAW_CUT], ..presses::WANTED_OUTLAW_1303603 };
+static WANTED_OUTLAW: Action = Action { ways: &[&WANTED_OUTLAW_CUT], ..presses::WANTED_OUTLAW_1303603 };
 // The event that begins Necessary Means also ends the phantom's own ability, before its first hit.
 static WANTED_OUTLAW_CUT: Action = Action {
     name: noted("Interrupted"),

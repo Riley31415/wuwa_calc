@@ -118,7 +118,7 @@ edited by hand. Two ways in:
   a sequence or an inherent the play's own amounts leave out is the kit's to say
 - a skill a summoned body begins as she begins hers (**C#** `SkillBehaviorAction.UseSummonSkill`: a play with an `actor`, whose skill and montage
   name she has too) is played beside hers in the same press, `.apart()`, from where its own start lies behind hers. it is the play of the state the
-  press is in, else the plain one, and only where its hits are not hers
+  press is in, else the plain one, and only where its hits are not hers. one her play `casts` on another body is beside it the same way, from the cast's frame
 - a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens
@@ -129,7 +129,9 @@ edited by hand. Two ways in:
 - what a row takes from who comes in is told, as no change can say it, and so is a montage of hers that a state picks
 - a press gives the states its plays give (`Maker::gifts` in `build/pieces.rs`): for each effect of the kit, by its `rows`, on the play's own
   frame or with the hit that brings it, under what the row asks for where that has a word. a tag that the play's own skill holds all along asks
-  nothing. the kit writes no such give of its own
+  nothing. the kit writes no such give of its own. one under a condition is made where it is asked at its own moment: at the cast, with a hit or as the
+  press ends (`gives.on` with `ability ends`). on a later frame it is told, as a `Change` with an `at` is asked at the cast. a gain under a condition
+  (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
   effect: `by hand`), where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)

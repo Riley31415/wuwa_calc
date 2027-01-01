@@ -51,13 +51,6 @@ static BURNING_MATCHPOINT: Effect = Effect {
     name: "Lupa: Burning Matchpoint",
     rows: rows(&[buff(12070100101)]),
     duration: B1207.lasts(12070100101),
-    on_hit: Some(|f| {
-        if let Some(hit) = f.hit()
-            && f.is_type(BASIC)
-        {
-            f.gain(&[(Forte1, 5.0 * hit.gives[Forte1])]);
-        }
-    }),
     ..BUFF
 };
 
