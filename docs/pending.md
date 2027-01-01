@@ -225,8 +225,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
 - a bullet with more than one tag to be born asks all of them (**C#** `BulletModel.InitBullet`, `BornRequireTagIds`), but `launches` has an entry for each, as if
   one were enough (Aemeath's 1210200603, 605 and 606 and their like, two of Lynae's): until the export joins them, the generator reads no launch with a condition
-- Aemeath's Trails at Overture and Encore are all in the data (bullets 1210210509 and 1210110512, rows 1210066006, 1210066007 and 1210072011 to 1210072014); what lacks is a
-  word of the engine for a row that gives as many as it takes (`asMany`), and for a gift on a later frame that asks a state then
+- Aemeath's Duets release the Rupturous Trail from data. still by hand: the trails S6 adds first (1210066006, 1210066007), as her kit gives trails
+  otherwise too and the generator then leaves every give of them to it, and the Fusion side (1210072012, 1210072013 and their like), as her kit has the trail
+  and what it turns into as one state
+- Lily's Reverie Blend gives Fairytale Mode by hand as the data does (1512100000, with its hit): her kit also starts the fight in it, and the generator leaves every
+  give of such a state to the kit
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play
 - a Denia who casts her field again with one up is to have one pull of the old at once (`destroys` of 1211990001 and 1211990002): her kit's field is no effect, so nothing stands for the bullet
 - Phrolova's Whispers hits are those of skill 1608911, which Hecate plays as she casts (`hands`): her kit writes both by hand

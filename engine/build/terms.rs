@@ -181,7 +181,10 @@ fn asks_a_node(row: &Value) -> bool {
 fn is_given_by(ask: &str, change: &str, frame: i64) -> bool {
     let Some(state) = ask.strip_prefix("Trigger::Held(&") else { return false };
     let at = change.split(" at: ").nth(1).and_then(|of| of.split(',').next()).map_or(0, |at| at.parse().unwrap_or(0));
-    change.contains("when: Trigger::Always") && at <= frame && change.contains(&format!("(&{state}"))
+    change.contains("when: Trigger::Always")
+        && !change.contains("then: ")
+        && at <= frame
+        && change.contains(&format!("(&{state}"))
 }
 fn turned(ask: &str) -> String {
     match ask {

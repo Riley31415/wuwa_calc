@@ -492,7 +492,7 @@ value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, o
 - `spills`: what is given past the cap of an effect that is up already goes to another, and so does what is over as a
   raised cap ends. `FLARE` spills to `RAGE`, as the class of its row does (`AbnormalThunder.DoBuffStackOverflow`, the
   only one in the client, and `RefreshBuffStack`, which calls it too): the other statuses lose it
-- a `Change` with `at` is asked as its press casts and made on that frame of it: a press cut before gives none of it. it
+- a `Change` with `at` is asked as its press casts (`when`), asked again on that frame of it (`then`) and made there: a press cut before gives none of it. it
   is what a montage's own frame gives, so it is there ahead of a hit on the same frame
 - `at_full`: what an effect does as it is given with all its stacks up already, once for a giving however many it has,
   and asleep too (`BaseBuffComponent.OnBuffStackIncreased`): the `overflows` and `emptiedBySpill` of its row

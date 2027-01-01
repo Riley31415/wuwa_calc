@@ -1,6 +1,6 @@
 use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
-use super::effect::{Change, Duration, E, HANDOFF, Held, Holder, Hook, NOTHING, Pool, Stacks, phase};
+use super::effect::{Change, Duration, E, HANDOFF, Held, Holder, Hook, NOTHING, Pool, Stacks, Trigger, phase};
 use super::eval::{AsOf, Steady};
 use super::facts::{Changes, Facts, TOLD_BARS, Told};
 use super::frames::Kind;
@@ -838,15 +838,19 @@ impl Fight {
     }
     fn change_each(&mut self, changes: &'static [Change]) {
         for c in changes {
-            let (here, beside) = self.layers_where(&c.when);
-            if here {
-                self.change_by(c);
-            }
-            for layer in beside {
-                self.layer = layer;
-                self.change_by(c);
-                self.layer = FIGHT;
-            }
+            self.change_where(&c.when, |f| f.change_by(c));
+        }
+    }
+    #[inline(always)]
+    fn change_where(&mut self, when: &Trigger, change: impl Fn(&mut Fight)) {
+        let (here, beside) = self.layers_where(when);
+        if here {
+            change(self);
+        }
+        for layer in beside {
+            self.layer = layer;
+            change(self);
+            self.layer = FIGHT;
         }
     }
     fn change_by(&mut self, c: &'static Change) {
@@ -868,7 +872,10 @@ impl Fight {
             return;
         }
         (self.effect, self.layer) = (by.unwrap_or(&NOTHING), layer);
-        self.make(c);
+        match c.then {
+            Trigger::Always => self.make(c),
+            _ => self.change_where(&c.then, |f| f.make(c)),
+        }
         self.layer = FIGHT;
     }
     #[inline(always)]
@@ -880,6 +887,9 @@ impl Fight {
             if is_counted {
                 let held = self.stacks_on(on, effect);
                 taken += if n == 0 { held } else { held.min(n) };
+                if c.keeps {
+                    continue;
+                }
             }
             // What is turned into another is no consumption: the game names nobody for it.
             if on == self.enemy() && !is_counted && NEGATIVE_STATUSES.iter().any(|&of| std::ptr::eq(of, effect)) {

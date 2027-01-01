@@ -19,6 +19,9 @@ presses!(
     tag(-544204870): never,
     tag(247622984): never,
     tag(1510217976): INSTANT_RESPONSE,
+    tag(1140274167): MODE_RUPTURE,
+    tag(-526292850): MODE_BURST,
+    tag(-111262644): KEEPS_TRAILS,
     tag(443489183): never,
     tag(64083188): never,
     above(1000): never,
@@ -188,21 +191,6 @@ static CALL_OF_DAWN: Action = Action {
     ..presses::CALL_OF_DAWN
 };
 
-fn duet_lands(f: &mut Fight) {
-    if f.is_held(&S6) {
-        f.apply_on(f.enemy(), if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 10);
-    }
-}
-fn releases_trail(f: &mut Fight) {
-    if !f.is_held(&MODE_RUPTURE) {
-        return;
-    }
-    let enemy = f.enemy();
-    f.apply_on(enemy, &RELEASED_TRAIL, f.enemy_stacks(&RUPTUROUS_TRAIL));
-    if !f.is_held(&KEEPS_TRAILS) {
-        f.revoke_on(enemy, &RUPTUROUS_TRAIL);
-    }
-}
 const IN_STARDUST: Trigger = Trigger::Held(&STARDUST_RESONANCE);
 const DUET_FLUMES: &[Change] = &[
     Change {
@@ -225,22 +213,22 @@ const FILLS_RATE: Change = Change {
 const DUET: &[(Kind, f64)] = &[(Forte3, 1.0)];
 static OVERTURE: Action = Action {
     bullets: &[
-        Bullet { at: At::Frame(160), on_hit: Some(duet_lands), ..EVENT },
-        Bullet { at: At::Frame(166), on_hit: Some(releases_trail), at_hit: DUET_FLUMES, ..EVENT },
+        Bullet { at: At::Frame(166), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(180), at_hit: DUET_DETONATES, ..EVENT },
     ],
     casts: DUET,
     effect: Effect { at_cast: &[TO_MECH, FILLS_RATE], ..BUFF },
+    ways: &[],
     ..presses::OVERTURE
 };
 static ENCORE: Action = Action {
     bullets: &[
-        Bullet { at: At::Frame(135), on_hit: Some(duet_lands), ..EVENT },
-        Bullet { at: At::Frame(140), on_hit: Some(releases_trail), at_hit: DUET_FLUMES, ..EVENT },
+        Bullet { at: At::Frame(140), at_hit: DUET_FLUMES, ..EVENT },
         Bullet { at: At::Frame(145), at_hit: DUET_DETONATES, ..EVENT },
     ],
     casts: DUET,
     effect: Effect { at_cast: &[TO_AEMEATH, FILLS_RATE], ..BUFF },
+    ways: &[],
     ..presses::ENCORE
 };
 static SERAPHIC_DUET: Action = Action {
@@ -525,7 +513,7 @@ static RELEASED_TRAIL: Effect = Effect {
 };
 static MODE_BURST: Effect = Effect {
     name: "Resonance Mode - Fusion Burst",
-    rows: rows(&[buff(1210072004), passive(1210072053)]),
+    rows: rows(&[buff(1001009002), buff(1210072004), passive(1210072053)]),
     at_start: &[
         Change { gives: &[own(&BURST_CHECK)], ..CHANGE },
         Change { when: Trigger::Held(&S6), gives: &[team(&S6_CRIT)], ..CHANGE },
@@ -621,9 +609,25 @@ static S2: Effect = Effect {
 };
 static S3: Effect = pieces::S3;
 static S5: Effect = pieces::S5;
+const S6_TRAIL: Change = Change {
+    when: Trigger::Action(&[&OVERTURE]),
+    at: 160,
+    then: Trigger::Held(&MODE_RUPTURE),
+    gives: &[enemy(&RUPTUROUS_TRAIL).n(10)],
+    ..CHANGE
+};
+const S6_TRAIL_IN_BURST: Change =
+    Change { then: Trigger::Held(&MODE_BURST), gives: &[enemy(&FUSION_TRAIL).n(10)], ..S6_TRAIL };
+const ENCORES: Trigger = Trigger::Action(&[&ENCORE]);
 static S6: Effect = Effect {
     name: "Aemeath S6: A Zephyr-Kissed Journey to You",
     rows: rows(&[buff(1210066002), buff(1210066004), buff(1210066005), buff(1210066008)]),
+    at_every_cast: &[
+        S6_TRAIL,
+        S6_TRAIL_IN_BURST,
+        Change { when: ENCORES, at: 134, ..S6_TRAIL },
+        Change { when: ENCORES, at: 134, ..S6_TRAIL_IN_BURST },
+    ],
     every_cast: Some(|f| f.raise_max(if f.is_held(&MODE_BURST) { &FUSION_TRAIL } else { &RUPTUROUS_TRAIL }, 30)),
     stats: &[B1210.line(1210066008)],
     pays: &[Pay { when: Trigger::Action(&[&DUET_RUPTURE, &STARBURST]), stats: B1210.stats(1210066002), ..PAY }],

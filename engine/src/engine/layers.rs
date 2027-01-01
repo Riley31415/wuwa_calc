@@ -466,6 +466,7 @@ impl Fight {
         answers
     }
     // Whether a change of the running effect happens in the layer it runs in, and which others it alone happens in.
+    #[inline(always)]
     pub(super) fn layers_where(&mut self, when: &Trigger) -> (bool, Vec<usize>) {
         if self.layer != FIGHT {
             return (when.met(self), Vec::new());

@@ -153,14 +153,27 @@ pub struct Change {
     pub when: Trigger,
     // So many frames into the press it answers, asked as it answers: lost where the press is cut before. Or `HANDOFF`.
     pub at: i32,
+    // What is asked on that frame.
+    pub then: Trigger,
     pub takes: &'static [Stacks],
+    // What it takes is only counted.
+    pub keeps: bool,
     pub gives: &'static [Stacks],
     pub gains: &'static [(Kind, f64)],
     pub plays: &'static [&'static Action],
 }
 // Where the next Intro takes over from the Outro it answers, as whoever leaves.
 pub const HANDOFF: i32 = i32::MAX;
-pub const CHANGE: Change = Change { when: Trigger::Always, at: 0, takes: &[], gives: &[], gains: &[], plays: &[] };
+pub const CHANGE: Change = Change {
+    when: Trigger::Always,
+    at: 0,
+    then: Trigger::Always,
+    takes: &[],
+    keeps: false,
+    gives: &[],
+    gains: &[],
+    plays: &[],
+};
 
 #[derive(Clone, Copy)]
 pub struct Pay {

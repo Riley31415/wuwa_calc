@@ -130,7 +130,9 @@ edited by hand. Two ways in:
 - a press gives the states its plays give (`Maker::gifts` in `build/pieces.rs`): for each effect of the kit, by its `rows`, on the play's own
   frame or with the hit that brings it, under what the row asks for where that has a word. a tag that the play's own skill holds all along asks
   nothing. the kit writes no such give of its own. one under a condition is made where it is asked at its own moment: at the cast, with a hit or as the
-  press ends (`gives.on` with `ability ends`). on a later frame it is told, as a `Change` with an `at` is asked at the cast. a gain under a condition
+  press ends (`gives.on` with `ability ends`). on a later frame it is asked on that frame (`Change.then`), as
+  a gain, a take and a turn there are. a row given on a frame that is nothing but what it gives (Aemeath's 1210072014) is that give, under what it asks
+  (`gifts_through`). a gain under a condition
   (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
   effect: `by hand`), where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a
@@ -143,7 +145,7 @@ edited by hand. Two ways in:
 - a press takes the states its plays end the same way and in the same field (`build/takes.rs`, from the play's `ends` and what it removes itself): all of a
   state, or as many as the row that takes it says, before what is given at that moment, off the team where the kit has the team hold it. a row that ends it is asked
   its own `needs` too, and a tag that the taken row gives itself asks nothing. one that gives as many as it takes (`asMany`) is the same change's `.each()`, of the
-  enemy's statuses too, and that there is some of it to take asks nothing. behind a take of all of it there is no other, but of the enemy's statuses, which others lay meanwhile: every hit takes those.
+  enemy's statuses too, and that there is some of it to take asks nothing. one that leaves what it counts (`keeps`) is a gift with `Change.keeps`. behind a take of all of it there is no other, but of the enemy's statuses, which others lay meanwhile: every hit takes those.
   the gifts are made from the file `pieces!` names, so a second Rover body that has the presses needs its own id there. what a node's row ends, or one in a piece that takes the state, is that piece's to say, but for a row the kit has as a state of its own. two that differ in one ask turned
   round are one
 - a take stays the kit's, and the file says why, where another effect or hook of the kit takes the state or the press itself does; where the forms of a

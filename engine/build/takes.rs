@@ -129,7 +129,7 @@ impl Maker<'_> {
         }
     }
     // The buffs an effect stands for alone.
-    fn rows_it_is(&self, effect: &str) -> Vec<i64> {
+    pub(super) fn rows_it_is(&self, effect: &str) -> Vec<i64> {
         let rows = self.kit.rows_of(effect).into_iter();
         let its = rows.filter(|row| self.kit.stands_for(std::slice::from_ref(row)) == Some(effect));
         its.filter_map(|row| row.strip_prefix("buff(")?.trim_end_matches(')').parse().ok()).collect()
@@ -359,8 +359,13 @@ fn either_way(one: &Take, all: &BTreeSet<Take>) -> Option<(Take, Take, String)> 
     })
 }
 pub(super) fn written(at: &At, act: &Act) -> (At, String) {
-    let from = if let At::Later(frame, _) = at { format!(", at: {frame}, ") } else { ", ".into() };
-    (at.clone(), act.code(&[]).replacen(WHEN_ENDS, &from, 1))
+    let code = act.code(&[]);
+    let At::Later(frame, _) = at else { return (at.clone(), code.replacen(WHEN_ENDS, ", ", 1)) };
+    // What a later frame asks is asked then.
+    let (when, rest) = code.split_once(WHEN_ENDS).unwrap();
+    let asks = when.strip_prefix("Change { when: ").unwrap();
+    let then = if asks == "Trigger::Always" { String::new() } else { format!("then: {asks}, ") };
+    (at.clone(), format!("Change {{ when: Trigger::Always, at: {frame}, {then}{rest}"))
 }
 // Whether a field of a play's gives has the row, and not only asks for it.
 fn gives_it(of: &Value, row: i64) -> bool {

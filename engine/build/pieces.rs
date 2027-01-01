@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use super::kit::{Join, Kit};
 use super::pairs;
 use super::sides::{self, Fired, Side};
+use takes::written;
 
 #[path = "takes.rs"]
 mod takes;
@@ -448,6 +449,7 @@ const EACH: &str = ".each()";
 struct Act {
     asks: Vec<String>,
     takes: Vec<String>,
+    keeps: bool,
     gives: Vec<String>,
     gains: Vec<String>,
     plays: Vec<String>,
@@ -477,6 +479,7 @@ impl Act {
         for (field, of) in fields.into_iter().filter(|(_, of)| !of.is_empty()) {
             write!(code, "{field}: &[{}], ", of.join(", ")).unwrap();
         }
+        code.push_str(if self.keeps { "keeps: true, " } else { "" });
         code + "..CHANGE }"
     }
     fn asks_for(&self, gift: &str) -> bool {
@@ -936,12 +939,8 @@ impl<'a> Maker<'a> {
                         if gifts.iter().any(is_there) {
                             continue;
                         }
-                        let from = if let At::Later(frame, _) = at { format!(", at: {frame}, ") } else { ", ".into() };
-                        gifts.push(Gift {
-                            press: press.clone(),
-                            at,
-                            code: act.code(&[]).replacen(WHEN_ENDS, &from, 1),
-                        });
+                        let (at, code) = written(&at, &act);
+                        gifts.push(Gift { press: press.clone(), at, code });
                     }
                 }
             }
@@ -952,6 +951,62 @@ impl<'a> Maker<'a> {
                 why.push("its rows come at different times".into());
             }
             out = gifts;
+        }
+        out.extend(self.gifts_through(effect, most, why, others));
+        out
+    }
+    // What presses give of a state by rows that are nothing but what they give.
+    fn gifts_through(&mut self, effect: &str, most: i64, why: &mut Vec<String>, others: &mut Vec<String>) -> Vec<Gift> {
+        let node = Node { part: "press", name: "PRESS", family: &[] };
+        let buffs = self.of.buffs;
+        let rows = self.rows_it_is(effect);
+        let is_only = |row: &Value| {
+            pairs(row).all(|(field, _)| matches!(field.as_str(), "needs" | "gives" | "takes" | "asMany" | "keeps"))
+        };
+        let through = pairs(buffs).filter(|(_, row)| is_only(row) && !is_turn(row) && mentions(&row["gives"], &rows));
+        let mut out = Vec::new();
+        for (key, row) in through {
+            let Ok(id) = key.parse::<i64>() else { continue };
+            if self.is_a_nodes(id) || self.standing(&[format!("buff({id})")]).is_some() {
+                continue;
+            }
+            let giving = self.giving(id, &[]);
+            if giving.at.is_empty() && giving.asked.is_empty() {
+                continue;
+            }
+            let is_kept = row["asMany"] == true;
+            if !is_kept && !row["takes"].is_null() {
+                others.push(format!("{id} takes too"));
+                continue;
+            }
+            others.extend(giving.later.into_iter().chain(giving.loose));
+            let moments = giving.at.into_iter().map(|(at, presses)| ((at, Vec::new()), presses.into_iter().collect()));
+            let asked = giving.asked.into_iter().map(|(of, presses)| (of, presses.into_keys().collect()));
+            for ((at, mut asks), presses) in moments.chain(asked).collect::<Vec<(_, Vec<String>)>>() {
+                let At::Later(_, to_target) = at else {
+                    others.push(format!("{id} gives it, not on a frame"));
+                    continue;
+                };
+                let on = if to_target { Holder::Enemy } else { Holder::Own };
+                let Some(all) = self.needs(id, on, &node, why) else { continue };
+                asks.extend(all);
+                let holds = |of: i64| on.word(buffs[of.to_string()]["team"] == true);
+                let (given, n) = ids(&row["gives"]).into_iter().find(|(given, _)| rows.contains(given)).unwrap();
+                let mut act = Act { asks, keeps: is_kept, ..Act::default() };
+                let many = if is_kept { EACH.into() } else { so_many(row, n.min(most)) };
+                act.gives.push(format!("{}(&super::{effect}){many}", holds(given)));
+                if is_kept {
+                    for (taken, _) in ids(&row["takes"]) {
+                        let Some(of) = self.standing(&[format!("buff({taken})")]) else {
+                            why.push(format!("{id} counts {taken}"));
+                            continue;
+                        };
+                        act.takes.push(format!("{}(&{of})", holds(taken)));
+                    }
+                }
+                let (at, code) = written(&at, &act);
+                out.extend(presses.into_iter().map(|press| Gift { press, at: at.clone(), code: code.clone() }));
+            }
         }
         out
     }
@@ -1627,8 +1682,7 @@ impl<'a> Maker<'a> {
             for (at, asks, what) in given {
                 match (at, asks) {
                     (at, Some(asks)) if asks.is_empty() => add(at, what),
-                    // One of a later frame would be asked as the press starts.
-                    (Some(at), Some(asks)) if !matches!(at, At::Later(..)) => {
+                    (Some(at), Some(asks)) => {
                         out.asked_told.insert(format!("{id} {what} of {key}"));
                         *asked_times.entry((at, asks)).or_default() += 1;
                     }

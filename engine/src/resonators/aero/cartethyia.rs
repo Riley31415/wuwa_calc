@@ -154,10 +154,7 @@ static MAY_TEMPEST_BREAK_THE_TIDES: Action =
     Action { bullets: &[Bullet { at: At::Hit(5), ..EROSION_BURST }], ..presses::MAY_TEMPEST_BREAK_THE_TIDES };
 static TEMPEST5: Action = Action { bullets: &[Bullet { at: At::Hit(2), ..EROSION_BURST }], ..presses::TEMPEST5 };
 
-const MANIFESTS: &[Bullet] = &[
-    Bullet { at: At::Frame(198), at_hit: &[Change { gives: &[own(&MANIFEST)], ..CHANGE }], ..MARK },
-    Bullet { at: At::Frame(198), mv: Some(0.0), ..BULLET },
-];
+const MANIFESTS: &[Bullet] = &[Bullet { at: At::Frame(198), mv: Some(0.0), ..BULLET }];
 const fn manifests(of: Action) -> Action {
     Action { element: AERO, scaling: Scaling::Hp, kind: LIBERATION, bullets: MANIFESTS, ..of }
 }
