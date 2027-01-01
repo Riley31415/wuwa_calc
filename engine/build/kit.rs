@@ -159,13 +159,15 @@ impl Kit {
     }
     // How much one of a bar of the game's is in the kit's, where both are full at once.
     pub fn share(&self, bar: &str, cap: f64) -> f64 {
-        let resonator = self.items.iter().find(|item| item.is_static && item.kind == "Resonator");
-        let caps = resonator
-            .and_then(|item| item.field("max_forte"))
-            .and_then(|caps| group(caps.last(), Delimiter::Parenthesis));
-        let caps = caps.and_then(|caps| group(caps.first(), Delimiter::Bracket)).unwrap_or_default();
+        self.most_of(bar).map_or(1.0, |own| own / cap)
+    }
+    // What a Forte bar holds, where the kit says so itself.
+    pub fn most_of(&self, bar: &str) -> Option<f64> {
+        let resonator = self.items.iter().find(|item| item.is_static && item.kind == "Resonator")?;
+        let caps = group(resonator.field("max_forte")?.last(), Delimiter::Parenthesis)?;
+        let caps = group(caps.first(), Delimiter::Bracket)?;
         let nth = bar.trim_start_matches("Forte").parse::<usize>().unwrap() - 1;
-        caps.split(|tree| is(tree, ',')).nth(nth).map_or(1.0, |own| self.amount(&text(own)) / cap)
+        caps.split(|tree| is(tree, ',')).nth(nth).map(|own| self.amount(&text(own)))
     }
     pub fn declared(&self, kind: &str) -> impl Iterator<Item = &String> {
         self.items.iter().filter(move |item| item.is_static && item.kind == kind).map(|item| &item.name)

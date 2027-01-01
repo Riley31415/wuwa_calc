@@ -28,29 +28,17 @@ const IMPRINT_READY: i32 = 28;
 const IMPRINT_GONE: i32 = 940;
 static IMPRINT_CALLED: Effect =
     Effect { rows: rows(&[buff(1105001020), buff(1105001021)]), duration: Duration::Frames(60), ..BUFF };
-const fn calls_imprint(at: i32, calls: &'static [Change]) -> Bullet {
-    Bullet { at: At::Frame(at), at_hit: calls, ..MARK }
-}
 const fn imprint_stands(called_at: i32, stands: &'static [Change]) -> Bullet {
     Bullet { at: At::Frame(called_at + IMPRINT_READY), commit: Some(called_at), at_hit: stands, ..MARK }
 }
 const MARK: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
-const CALLS_TWO: &[Change] = &[Change {
-    when: Trigger::If(|f| f.forte(1) >= 6000.0),
-    gives: &[own(&IMPRINT_CALLED)],
-    gains: &[(Forte1, -6000.0)],
-    ..CHANGE
-}];
+const CALLS_IMPRINT: Change = Change { gives: &[own(&IMPRINT_CALLED)], ..CHANGE };
+const HAS_TWO: Trigger = Trigger::If(|f| f.forte(1) >= 6000.0);
+const HAS_ONE: Trigger = Trigger::If(|f| f.forte(1) >= 3000.0);
 const TWO_STAND: &[Change] = &[Change {
     when: Trigger::Held(&IMPRINT_CALLED),
     takes: &[own(&IMPRINT_CALLED)],
     gives: &[own(&PHANTASMIC_IMPRINT).n(2)],
-    ..CHANGE
-}];
-const CALLS_ONE: &[Change] = &[Change {
-    when: Trigger::If(|f| f.forte(1) >= 3000.0),
-    gives: &[own(&IMPRINT_CALLED)],
-    gains: &[(Forte1, -3000.0)],
     ..CHANGE
 }];
 const ONE_STANDS: &[Change] = &[Change {
@@ -72,10 +60,14 @@ pieces!(1105);
 static BA2_1105007: Action = Action { name: named("Dimming Brush"), ..presses::BA2_1105007 };
 static HA_1105012: Action = presses::HA_1105012;
 
-static MANIFESTATION: Action =
-    Action { bullets: &[calls_imprint(18, CALLS_TWO), imprint_stands(18, TWO_STAND)], ..presses::MANIFESTATION };
+static MANIFESTATION: Action = Action {
+    effect: Effect { at_cast: &[Change { at: 18, then: HAS_TWO, ..CALLS_IMPRINT }], ..BUFF },
+    bullets: &[imprint_stands(18, TWO_STAND)],
+    ..presses::MANIFESTATION
+};
 static MANIFESTATION_MID_AIR: Action = Action {
-    bullets: &[calls_imprint(24, CALLS_TWO), imprint_stands(24, TWO_STAND)],
+    effect: Effect { at_cast: &[Change { at: 24, then: HAS_TWO, ..CALLS_IMPRINT }], ..BUFF },
+    bullets: &[imprint_stands(24, TWO_STAND)],
     form_of: Some(&MANIFESTATION),
     ..presses::MANIFESTATION_MID_AIR
 };
@@ -116,10 +108,14 @@ static CREATIONS_ZENITH_WITH_S6: Action =
     Action { effect: CALLS_HERALD, in_window: true, ..presses::CREATIONS_ZENITH_WITH_2_PAINTERS_DELIGHT };
 static CREATIONS_ZENITH_MID_AIR_WITH_S6: Action =
     Action { effect: CALLS_HERALD, in_window: true, ..presses::CREATIONS_ZENITH_1105122_WITH_2_PAINTERS_DELIGHT };
-static CONJURATION: Action =
-    Action { bullets: &[calls_imprint(28, CALLS_ONE), imprint_stands(28, ONE_STANDS)], ..presses::CONJURATION };
+static CONJURATION: Action = Action {
+    effect: Effect { at_cast: &[Change { at: 28, then: HAS_ONE, ..CALLS_IMPRINT }], ..BUFF },
+    bullets: &[imprint_stands(28, ONE_STANDS)],
+    ..presses::CONJURATION
+};
 static CONJURATION_MID_AIR: Action = Action {
-    bullets: &[calls_imprint(30, CALLS_ONE), imprint_stands(30, ONE_STANDS)],
+    effect: Effect { at_cast: &[Change { at: 30, then: HAS_ONE, ..CALLS_IMPRINT }], ..BUFF },
+    bullets: &[imprint_stands(30, ONE_STANDS)],
     form_of: Some(&CONJURATION),
     ..presses::CONJURATION_MID_AIR
 };

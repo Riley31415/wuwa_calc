@@ -142,6 +142,11 @@ edited by hand. Two ways in:
   a gain, a take and a turn there are. a row given on a frame that is nothing but what it gives (Aemeath's 1210072014) is that give, under what it asks
   (`gifts_through`). a gain under a condition
   (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked
+- so is a gain that a play gives by `gives.at` as it asks for something, where the play does not have it on that frame already (`terms_of` in
+  `build/terms.rs`). a bar it sets, or moves by another's amount, has no word and is told. one into a bar that holds nothing is left out, and a kit
+  that counts something of its own in a bar the game uses for another thing renames the game's to `Kind::None` (Carlotta's Forte3)
+- what the kit asks of a bar that its press spends by the data goes in the press's `effect`, asked ahead of the gifts of the same frame. a
+  bullet of the kit's on that frame comes after them (Zhezhi's imprints)
 - it stays the kit's, and the generated file says why above the presses, where the kit gives the state otherwise than on a press (a hook, an
   effect: `by hand`) and not by rows of its own, which the play's give stands beside,
   where a press the kit has gives it and its plays do not (`not on every press`, `not given by its plays`), and where a

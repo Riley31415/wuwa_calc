@@ -28,7 +28,7 @@ presses!(
 );
 pieces!(1107);
 
-const CARLOTTA_ACTION: Action = Action { renames: &[(Forte1, Forte2)], ..ACTION };
+const CARLOTTA_ACTION: Action = Action { renames: &[(Forte1, Forte2), (Forte3, Kind::None)], ..ACTION };
 
 static CHROMATIC_SPLENDOR_READY: Effect = Effect {
     name: "Carlotta: Chromatic Splendor Ready",

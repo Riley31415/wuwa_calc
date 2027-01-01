@@ -849,6 +849,7 @@ fn pieces(
     };
     let (plays, bullets, tags, inputs) = (of("actions"), of("bullets"), of("tags"), of("inputs"));
     let run = rows_run(&plays);
+    let resonators = data("resonators.json");
     let (nodes, buffs, passives) =
         (of("nodes"), asked_of_those_run(amplified(of("buffs")), &run), asked_of_those_run(of("passives"), &run));
     let of = pieces::Data {
@@ -861,6 +862,7 @@ fn pieces(
         bullets: &bullets,
         tags: &tags,
         inputs: &inputs,
+        caps: &resonators[id]["forte"],
     };
     if !alone {
         STRAYS.lock().unwrap().extend(pieces::strays(&of, kit));

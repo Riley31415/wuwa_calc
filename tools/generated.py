@@ -108,7 +108,7 @@ def make(to):
         writeln!(out, "pub static {handle}: Action = Action {{ {code} }};").unwrap();
         writeln!(all, "({handle:?}, {}, {:?}, &{handle}),", made.skill, made.unsaid.join("; ")).unwrap();
     }
-    let of = pieces::Data { id, name: "", nodes: &data(format!("nodes/{id}.json")), buffs: &buffs, passives: &passives, plays: &plays, bullets: &of("bullets"), tags: &tags, inputs: &inputs };
+    let of = pieces::Data { id, name: "", nodes: &data(format!("nodes/{id}.json")), buffs: &buffs, passives: &passives, plays: &plays, bullets: &of("bullets"), tags: &tags, inputs: &inputs, caps };
     let outro = kit.made_of.as_ref().and_then(|_| pieces::Maker::new(of, &kit, &[], false).its_outro());
     let base = kit.base.as_ref().map_or("ACTION".into(), |base| format!("super::{base}"));
     for There { skill, name, plays, .. } in outro.iter().flat_map(pieces::Outro::there).filter(|of| of.skill != 0) {

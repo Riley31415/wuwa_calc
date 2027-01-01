@@ -304,11 +304,6 @@ const SECOND_CHARGES: Trigger = Trigger::Action(&[&AEMEATH_CHARGED_II, &MECH_CHA
 static INSTANT_RESPONSE: Effect = Effect {
     name: "Aemeath: Instant Response",
     rows: rows(&[buff(1210021011), buff(1210021024)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[SECOND_CHARGES, Trigger::Held(&UNBOUND)]),
-        gains: &[(Forte2, 20000.0)],
-        ..CHANGE
-    }],
     lost_at_end: SECOND_CHARGES,
     ..BUFF
 };
@@ -525,11 +520,6 @@ static RELEASED_FUSION_TRAIL: Effect = Effect {
 static BRILLIANCE: Effect = Effect {
     name: "Aemeath S1: Instant Response - Brilliance",
     rows: rows(&[buff(1210061006)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[SECOND_CHARGES, Trigger::Not(&Trigger::Held(&UNBOUND))]),
-        gains: &[(Forte2, 10000.0)],
-        ..CHANGE
-    }],
     lost_at_end: SECOND_CHARGES,
     ..BUFF
 };

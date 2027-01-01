@@ -99,9 +99,59 @@ impl Maker<'_> {
                     None => out.push(Term { at, asks, gains, instead: instead.into_iter().collect() }),
                 }
             }
+            for given in list(&play["gives"]["at"]).into_iter().filter(|given| !given[2].is_null()) {
+                let (Some(frame), Some(row)) = (given[0].as_i64(), given[1].as_i64()) else { continue };
+                let of = &self.of.buffs[row.to_string()];
+                let is_only = pairs(of).all(|(field, _)| matches!(field.as_str(), "needs" | "gains"));
+                let gains = list(&of["gains"]);
+                let is_told = gains.iter().any(|gain| self.is_gained(key, gain, frame))
+                    || list(&play["gainsIf"]).iter().any(|gain| gain["row"] == row && gain["at"] == frame);
+                if !is_only || gains.is_empty() || is_told || frame < from || asks_a_node(of) {
+                    continue;
+                }
+                let Some(asks) = self.asks_beside(&given[2], key, &given[0], &[]) else { continue };
+                let asks = match asks.ok_or_else(|| format!("{row} asks {}", short(&given[2]))) {
+                    Ok(asks) => self.asks_of(row).map(|more| [asks, more].concat().into_iter().collect()),
+                    Err(why) => Err(why),
+                };
+                let moved = |gain: &Value| match (gain[0].as_str().and_then(kind), gain[1].as_f64()) {
+                    (Some(kind), Some(n)) if gain[2].is_null() => Ok((self.bar_of(kind), n)),
+                    _ => Err(format!("{row} moves {}", short(&of["gains"]))),
+                };
+                let moved = gains.iter().map(moved).collect::<Result<Vec<_>, _>>();
+                match asks.and_then(|asks: BTreeSet<String>| Ok((asks, moved?))) {
+                    Ok((asks, moved)) => {
+                        let moved = moved.into_iter().filter(|(kind, _)| kind != "None");
+                        let gains: Vec<_> = moved.map(|(kind, n)| format!("(Kind::{kind}, {n:?})")).collect();
+                        if !gains.is_empty() {
+                            let asks = asks.into_iter().collect();
+                            out.push(Term { at: At::frame(frame - from), asks, gains, instead: Vec::new() });
+                        }
+                    }
+                    Err(why) => _ = whys.insert(why),
+                }
+            }
         }
         out.sort();
         (out, whys)
+    }
+    // The kit's bar of a gauge: none where it holds nothing.
+    fn bar_of(&self, gauge: &str) -> String {
+        let bar = self.kit.bar(gauge);
+        let Some(nth) = gauge.strip_prefix("Forte").and_then(|nth| nth.parse::<usize>().ok()) else { return bar };
+        let holds = || self.kit.most_of(&bar).or(self.of.caps[nth - 1].as_f64()).unwrap_or(0.0);
+        if bar == "None" || holds() > 0.0 { bar } else { "None".into() }
+    }
+    // Whether a play has a gain of that bar on that frame already, or another way of its montage that a press has.
+    fn is_gained(&self, key: &str, gain: &Value, frame: i64) -> bool {
+        let bar = gain[0].as_str().unwrap_or_default();
+        let has = |play: &Value| {
+            let mut later = play["effects"][bar].as_array().into_iter().flatten();
+            frame == 0 && !play["onCast"][bar].is_null() || later.any(|of| of[0] == frame)
+        };
+        let named = |key: &str| key.split(' ').take(2).collect::<Vec<_>>().join(" ");
+        let is_way = |of: &String| of == key || self.there.iter().any(|press| press.plays.contains(of));
+        pairs(self.of.plays).any(|(of, play)| named(of) == named(key) && is_way(of) && has(play))
     }
     // What a row asks for that is not always so, as triggers that all have to hold.
     fn asks_of(&self, row: i64) -> Result<Vec<String>, String> {
@@ -167,7 +217,10 @@ impl Maker<'_> {
     fn by_a_bar(&self, rows: &[i64]) -> Option<String> {
         let of = pairs(self.of.passives).find(|(_, of)| of["on"] == "bar" && mentions(&of["gives"], rows))?.1;
         let [asked] = &of["when"].as_array()?[..] else { return None };
-        let [bar, sign, n] = &asked.as_array()?[..] else { return None };
+        self.by_how_full(asked.as_array()?)
+    }
+    pub(super) fn by_how_full(&self, asked: &[Value]) -> Option<String> {
+        let [bar, sign, n] = asked else { return None };
         let bar = self.kit.bar(kind(bar.as_str()?)?).strip_prefix("Forte")?.to_string();
         Some(format!("Trigger::If(|f| f.forte({bar}) {} {:?})", sign.as_str()?, n.as_f64()?))
     }

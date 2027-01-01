@@ -26,6 +26,8 @@ pub struct Data<'a> {
     pub bullets: &'a Value,
     pub tags: &'a Value,
     pub inputs: &'a Value,
+    // What each Forte gauge holds.
+    pub caps: &'a Value,
 }
 // A press that is there, by a skill it is, with the plays that are its own or shot beside it.
 #[derive(Clone, Default)]
@@ -1084,7 +1086,7 @@ impl<'a> Maker<'a> {
         for (key, play) in pairs(self.of.plays) {
             let launches = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == bullet);
             for (frame, when) in launches.filter_map(|of| Some((of[0].as_i64()?, &of[2]))) {
-                let Some(asks) = self.asks_beside(when, key, &[]) else { continue };
+                let Some(asks) = self.asks_beside(when, key, &frame.into(), &[]) else { continue };
                 let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
                 let presses: BTreeSet<String> = presses.collect();
                 if presses.is_empty() {
@@ -1468,8 +1470,8 @@ impl<'a> Maker<'a> {
         of.iter().all(is_ours).then_some(true)
     }
     // The same as triggers, where there are words for all of it: none where that is how it always is.
-    fn asks_beside(&self, when: &Value, key: &str, family: &[i64]) -> Option<Option<Vec<String>>> {
-        let asked = self.asked_beside(when, key)?;
+    fn asks_beside(&self, when: &Value, key: &str, at: &Value, family: &[i64]) -> Option<Option<Vec<String>>> {
+        let asked = self.asked_beside(when, key, at)?;
         if self.is_met(&Value::Array(asked.clone()), family) == Some(true) {
             return Some(Some(Vec::new()));
         }
@@ -1484,23 +1486,41 @@ impl<'a> Maker<'a> {
         }
         Some(Some(asks))
     }
-    // What a gift asks beside the tags that the skill of its play has all along, or `None` where those rule it out.
-    fn asked_beside(&self, when: &Value, key: &str) -> Option<Vec<Value>> {
-        let skill = key.split(' ').next().and_then(|skill| skill.parse::<i64>().ok());
+    // What a gift asks beside the tags that its play or the skill of it has, or `None` where those rule it out.
+    fn asked_beside(&self, when: &Value, key: &str, at: &Value) -> Option<Vec<Value>> {
         let mut left = Vec::new();
         for asked in when.as_array().into_iter().flatten() {
-            let is_not = asked[0] == "not";
-            let tag = &self.of.tags[asked[if is_not { 2 } else { 1 }].to_string()];
-            let is_tag = asked[usize::from(is_not)] == "tag";
-            let is_its = tag["skills"].as_array().is_some_and(|all| all.iter().any(|of| of.as_i64() == skill));
-            let is_a_skills = pairs(tag).all(|(field, _)| ["name", "skills"].contains(&field.as_str()));
-            match is_tag && (is_its || is_a_skills && !tag["skills"].is_null()) {
-                true if is_its == is_not => return None,
-                true => (),
-                false => left.push(asked.clone()),
+            match self.stands_by(asked, key, at) {
+                Some(true) => (),
+                Some(false) => return None,
+                None => left.push(asked.clone()),
             }
         }
         Some(left)
+    }
+    // Whether a play answers that itself, by a tag that none but skills and their plays have.
+    fn stands_by(&self, asked: &Value, key: &str, at: &Value) -> Option<bool> {
+        match asked[0].as_str()? {
+            "not" => self.stands_by(&Value::from(asked.as_array()?[1..].to_vec()), key, at).map(|is| !is),
+            "any" => {
+                let parts: Vec<_> = asked.as_array()?[1..].iter().map(|part| self.stands_by(part, key, at)).collect();
+                let is_open = !parts.contains(&Some(true)) && parts.contains(&None);
+                (!is_open).then(|| parts.contains(&Some(true)))
+            }
+            "tag" => {
+                let skill = key.split(' ').next().and_then(|skill| skill.parse::<i64>().ok());
+                let tag = &self.of.tags[asked[1].to_string()];
+                let is_its = tag["skills"].as_array().is_some_and(|all| all.iter().any(|of| of.as_i64() == skill));
+                let is_a_skills = (!tag["skills"].is_null() || !tag["plays"].is_null())
+                    && pairs(tag).all(|(field, _)| ["name", "skills", "plays"].contains(&field.as_str()));
+                let Some(times) = tag["plays"][key].as_array() else {
+                    return (is_its || is_a_skills).then_some(is_its);
+                };
+                let is_on = times.iter().any(|of| of[0].as_i64() <= at.as_i64() && at.as_i64() <= of[1].as_i64());
+                (is_its || is_on).then_some(true)
+            }
+            _ => None,
+        }
     }
     // The frame of the press that a play's own first is, where that is one in all that have it: its frames count from the
     // play the skill begins with, unless it comes at one by itself.
@@ -1639,7 +1659,7 @@ impl<'a> Maker<'a> {
             let launches = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == number);
             for (frame, when) in launches.filter_map(|of| Some((of[0].as_i64()?, &of[2]))) {
                 is_launched = true;
-                let Some(asks) = self.asks_beside(when, key, family) else { continue };
+                let Some(asks) = self.asks_beside(when, key, &frame.into(), family) else { continue };
                 let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
                 let presses: BTreeSet<String> = presses.collect();
                 if presses.is_empty() {
@@ -1719,7 +1739,7 @@ impl<'a> Maker<'a> {
             }
             let mut given = Vec::new();
             for of in gives["at"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
-                let Some(asks) = self.asks_beside(&of[2], key, family) else { continue };
+                let Some(asks) = self.asks_beside(&of[2], key, &of[0], family) else { continue };
                 // The press has it with its own.
                 if let Some(frame) = of[0].as_i64().filter(|frame| *frame > 0) {
                     match self.is_paid(id, key, frame) {
@@ -1744,7 +1764,7 @@ impl<'a> Maker<'a> {
                 given.push((at, asks, format!("at {}", of[0])));
             }
             for of in gives["on"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
-                let Some(asks) = self.asks_beside(&of[2], key, family) else { continue };
+                let Some(asks) = self.asks_beside(&of[2], key, &of[0], family) else { continue };
                 given.push((
                     (of[0] == json!([["ability ends"]])).then_some(At::End),
                     asks,
@@ -3063,6 +3083,7 @@ impl<'a> Maker<'a> {
                     .collect();
                 parts.map(if word == "any" { any_of } else { all_of })
             }
+            bar if bar.starts_with("forte") => self.by_how_full(asked).ok_or_else(text),
             _ => Err(text()),
         }
     }
