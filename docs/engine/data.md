@@ -59,6 +59,13 @@ edited by hand. Two ways in:
   the first of a skill's on a button names the others in `ways`, and a rotation that names it casts the one the button would give there
   (`docs/engine/transitions.md` # inputs and paces). a way takes the rest of its press from the first, but for its own end and plays.
   where the kit adds to such a montage itself it takes nothing: the kit writes all of it, and its place in the `ways` of its press
+- so is a montage the skill's own ability picks (`picks` in `actions/`), where a plain one begins at the same frame: it stands in that one's place with what
+  it goes on to, and what its pick asks is what the way asks. asked at the cast, as a fight has no word for a pick made later in the press: one that asks for
+  what only comes on the way is not made. one that replaces nothing plain, a play that only runs on, is none either: the rotation cuts it.
+  nor is one that differs in nothing but its looks
+- where a pick goes on from a montage of the press, its gains come on the frame it begins (`Play::comes`)
+- what is not made says so, `// not picked, <montage>: <why>`. a kit that builds on a press and leaves such a way out writes its own `ways`
+- a pick that has the skill's own name, where the plain one's montage has another, takes that name, and the plain one its montage's
 - where two sequences each pick a montage, the later one's comes first: who has it has the other too
 - an Intro's montages of a state are ways of it as well: a visit that opens on the Intro opens on them
 - a skill an input list gives that becomes no press is a comment in the generated file, `// left out, <skill>: <why>`: what the moment nearest to

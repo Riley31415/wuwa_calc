@@ -93,6 +93,10 @@ impl Play {
     pub const fn later(self, by: i32) -> Play {
         Play { on_cast: &[], slice: Slice { by, ..self.slice }, ..self }
     }
+    // Goes on from another so many frames after the press, with the gains of its own start there.
+    pub const fn comes(self, at: i32) -> Play {
+        Play { slice: Slice { by: at, ..self.slice }, ..self }
+    }
     // A later part of a skill as a press of its own.
     pub const fn alone(self) -> Play {
         let first = self.anim_priority[0].0;
@@ -129,6 +133,10 @@ impl Play {
         }
         if to < i32::MAX {
             return p.windowed(from, to);
+        }
+        if by > 0 && !p.on_cast.is_empty() {
+            let gains = p.on_cast.iter().filter_map(|&(kind, n)| Some((kind, leak([(0, n?)].into_iter()))));
+            p.effects = leak(gains.chain(p.effects.iter().copied()));
         }
         if by == 0 { p } else { p.moved(by) }
     }

@@ -184,7 +184,7 @@ every kit (`docs/resonators.md` # swap-ins), from the 4.0.3 beta client:
 | Lily | a Woven comes without an attack's window, so out of a Tune Break too: in the game a held Basic then gives Basic Attack 1 (`BP_Input_Lili`, 攻击长按, asks `GetSkillAcceptInput`) |
 | Waybreaker | its echo and sonata are empty pieces, and its weapon is the mechsuit at Lv. 20: what `mechapropertygrowth` (cap 7) and `MechaLevel` 20 add to its base stats |
 | Phrolova | the game takes a note off her store as `GA_Fuluoluo_Burst` reads it, the kit when its 4s are over: the note in force is the same, the store shows one more. the game's reads are 0.02s after each 4s (1608301004 ticks at once) |
-| Cartethyia | which Plunging Attack comes out is picked by the Sword Shadows as it is cast. the game counts them 8 frames in, as it recalls them (`GA_AirAttack`, on the event `AM_AirAttack_Start` sends) |
+| Cartethyia | which ending her Plunging Attack has is picked by the Sword Shadows as it is cast. the game counts them 8 frames in, as it recalls them (`GA_AirAttack`, on the event `AM_AirAttack_Start` sends), and a press here can't turn into another once it plays. asked of every Plunge that recalls in the best builds of her teams, at the default and the highest state, both counts are the same |
 | Lynae | with S6 her Lumiflow holds 36000 for 12000, and in Kaleidoscopic Parade it fills by 480 every 0.2s while she moves (15090000142), 1440 with S6 (15090000149), and drains as she stands. a third of the bar pays for a Leap either way, so the kit keeps 12000, and leaves out both as nobody steers her between presses here. the Leaps never run short of it |
 
 ## where the game's code and its text differ

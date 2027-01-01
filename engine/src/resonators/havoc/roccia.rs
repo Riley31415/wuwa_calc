@@ -18,7 +18,6 @@ presses!(
     tag(-2001937917): never,
     tag(673140718): never,
     skill(1606005): never,
-    skill(1606027): never,
 );
 pieces!(1606);
 
@@ -26,10 +25,22 @@ const MARK: Bullet = Bullet { element: NONE, kind: NONE, ..BULLET };
 
 static BEYOND_IMAGINATION: Effect = Effect {
     name: "Roccia: Beyond Imagination",
-    rows: rows(&[buff(1606009901), buff(1606009902), buff(1606009903), buff(1606009908), buff(1606009910)]),
+    rows: rows(&[buff(1606009901), buff(1606009908)]),
     lost_on_swap: true,
     ..BUFF
 };
+static BEYOND_IMAGINATION2: Effect =
+    Effect { name: "Roccia: Beyond Imagination 2", rows: rows(&[buff(1606009902)]), lost_on_swap: true, ..BUFF };
+static BEYOND_IMAGINATION3: Effect =
+    Effect { name: "Roccia: Beyond Imagination 3", rows: rows(&[buff(1606009903)]), lost_on_swap: true, ..BUFF };
+static BEYOND_IMAGINATION_S6: Effect =
+    Effect { name: "Roccia: Beyond Imagination S6", rows: rows(&[buff(1606009910)]), lost_on_swap: true, ..BUFF };
+
+const INSPIRES: Change = Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE };
+// Cut before its frame, the skill gives it as it ends.
+const fn inspires(at_cast: &'static [Change]) -> Effect {
+    Effect { at_cast, at_end: &[Change { when: Trigger::Active, ..INSPIRES }], ..BUFF }
+}
 
 static HA: Action = Action {
     name: named("Pero, Easy"),
@@ -68,147 +79,51 @@ static HA_END_UP: Action = Action {
     plays: &[play(M1606, "1606013 AM_Attack05_01_End_01")],
     after: &[&HA, &HA_LOOP],
     needs: &[Need::Least(Forte1, 100.0)],
-    bullets: &[Bullet {
-        at: At::Frame(21),
-        at_hit: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }],
-        ..MARK
-    }],
+    effect: inspires(&[Change { at: 21, ..INSPIRES }]),
     ..ACTION
 };
-
-static PLUNGE: Action = Action { lacks: &[], ..presses::PLUNGE };
 
 static ACROBATIC_TRICK: Action = Action {
     casts: &[(Forte1, 100.0)],
-    effect: Effect { at_cast: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..BUFF },
+    effect: inspires(&[Change { at: 90, ..INSPIRES }]),
     ..presses::ACROBATIC_TRICK
 };
 
-const LANDING: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| f.revoke(&BEYOND_IMAGINATION)), ..BULLET };
-const GOLDEN_RELAUNCH: Bullet =
-    Bullet { at: At::Frame(24), at_hit: &[Change { gives: &[own(&BEYOND_IMAGINATION)], ..CHANGE }], ..MARK };
-const RELAUNCH: Bullet = Bullet { at: At::Frame(52), ..GOLDEN_RELAUNCH };
-const FANTASY: Action = Action {
-    node: Node::Forte,
-    cast_position: Midair,
-    needs: &[Need::Least(Forte1, 100.0)],
-    holds: &[&BEYOND_IMAGINATION],
-    input_priority: 1,
-    ..ACTION
-};
+const ANY_REAL_FANTASY: Trigger = Trigger::Action(&[&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3]);
+
 const LANDS: i32 = 31;
-// She lands with the one montage's hit and gains, and goes on in the other.
-const fn relaunched([start, falls, lands]: [Play; 3], up: Play) -> [Play; 4] {
-    [start, falls, lands.during(0, LANDS + 1), up.first_hits(0).later(LANDS)]
-}
-const BOUNCES: &[Need] = &[Need::Least(Forte1, 200.0)];
-const LANDS1: [Play; 3] = [
-    play(M1606, "1606007 AM_AirAttack01Pro_Start_LV1_NoBox midair"),
-    play(M1606, "1606007 AM_AirAttack01Pro_Loop_LV1 midair"),
-    play(M1606, "1606007 AM_AirAttack01Pro_End_LV1 midair"),
+const STAGES: &[Change] = &[
+    Change {
+        when: ANY_REAL_FANTASY,
+        at: LANDS,
+        takes: &[own(&BEYOND_IMAGINATION), own(&BEYOND_IMAGINATION2), own(&BEYOND_IMAGINATION3)],
+        ..CHANGE
+    },
+    Change {
+        when: Trigger::Action(&[&REALITY_RECREATION]),
+        at: LANDS,
+        takes: &[own(&BEYOND_IMAGINATION_S6)],
+        ..CHANGE
+    },
+    Change {
+        when: Trigger::Action(&[&REAL_FANTASY1_WITH_FORTE1]),
+        at: LANDS + 21,
+        gives: &[own(&BEYOND_IMAGINATION2)],
+        ..CHANGE
+    },
+    Change {
+        when: Trigger::Action(&[&REAL_FANTASY2_WITH_FORTE1]),
+        at: LANDS + 21,
+        gives: &[own(&BEYOND_IMAGINATION3)],
+        ..CHANGE
+    },
+    Change {
+        when: Trigger::Action(&[&REAL_FANTASY3_WITH_GOLDEN_WINGS, &REALITY_RECREATION_WITH_GOLDEN_WINGS]),
+        at: LANDS + 25,
+        gives: &[own(&BEYOND_IMAGINATION_S6)],
+        ..CHANGE
+    },
 ];
-const LANDS2: [Play; 3] = [
-    play(M1606, "1606020 AM_AirAttack01Pro_Start_LV2 midair"),
-    play(M1606, "1606020 AM_AirAttack01Pro_Loop_LV2 midair"),
-    play(M1606, "1606020 AM_AirAttack01Pro_End_LV2 midair"),
-];
-const BOUNCES1: &[Play] = &relaunched(LANDS1, play(M1606, "1606007 AM_AirAttack01Pro_End_02_LV1"));
-static REAL_FANTASY1: Action = Action {
-    plays: BOUNCES1,
-    input_priority: 3,
-    needs: BOUNCES,
-    bullets: &[LANDING, RELAUNCH],
-    ..presses::REAL_FANTASY1
-};
-static REAL_FANTASY1_HOLD: Action = Action { needs: BOUNCES, ..presses::REAL_FANTASY1_HOLD };
-static REAL_FANTASY2: Action = Action {
-    plays: &relaunched(LANDS2, play(M1606, "1606020 AM_AirAttack01Pro_End_02_LV2")),
-    input_priority: 4,
-    after: &[&REAL_FANTASY1],
-    needs: BOUNCES,
-    bullets: &[LANDING, RELAUNCH],
-    ..FANTASY
-};
-static REAL_FANTASY3: Action = Action {
-    plays: &[
-        play(M1606, "1606021 AM_AirAttack01Pro_Start_LV3 midair"),
-        play(M1606, "1606021 AM_AirAttack01Pro_Loop_LV3 midair"),
-        play(M1606, "1606021 AM_AirAttack01Pro_End_LV3 midair"),
-    ],
-    after: &[&REAL_FANTASY2],
-    bullets: &[LANDING],
-    input_priority: 4,
-    ..FANTASY
-};
-static REAL_FANTASY3_DIVE: Action = Action {
-    name: noted("Dive"),
-    plays: &[
-        play(M1606, "1606021 AM_AirAttack01Pro_Start_LV3"),
-        play(M1606, "1606021 AM_AirAttack01Pro_Loop_LV3 midair"),
-    ],
-    after: &[&REAL_FANTASY2],
-    input_priority: 5,
-    holds: &[&BEYOND_IMAGINATION, &GOLDEN_WINGS],
-    ..FANTASY
-};
-const TOUCHDOWN: Action =
-    Action { cast: Cast::None, node: Node::Forte, input: Input::Auto, cast_position: Midair, ..ACTION };
-static REAL_FANTASY3_BOUNCE: Action = Action {
-    name: named("Forte Mid-air - Real Fantasy").stage(3).note("Bounce"),
-    plays: &[play(M1606, "1606021 AM_AirAttack01Pro_End_02_LV3")],
-    after: &[&REAL_FANTASY3_DIVE],
-    holds: &[&GOLDEN_WINGS],
-    bullets: &[LANDING, GOLDEN_RELAUNCH],
-    ..TOUCHDOWN
-};
-const FAILS1: &[Play] = &LANDS1;
-static REAL_FANTASY1_FAIL: Action =
-    Action { name: noted("Fail"), plays: FAILS1, input_priority: 2, bullets: &[LANDING], ..presses::REAL_FANTASY1 };
-static REAL_FANTASY2_FAIL: Action = Action {
-    name: noted("Fail"),
-    plays: &LANDS2,
-    after: &[&REAL_FANTASY1],
-    bullets: &[LANDING],
-    input_priority: 3,
-    ..FANTASY
-};
-static REALITY_RECREATION: Action = Action {
-    node: Node::Forte,
-    plays: &[
-        play(M1606, "1606027 AM_AirAttack01Pro_Start_GM6"),
-        play(M1606, "1606027 AM_AirAttack01Pro_Loop_GM6 midair"),
-    ],
-    after: &[&REAL_FANTASY3_BOUNCE, &RECREATION_BOUNCE],
-    cast_position: Midair,
-    holds: &[&BEYOND_IMAGINATION],
-    input_priority: 1,
-    ..ACTION
-};
-static RECREATION_BOUNCE: Action = Action {
-    name: named("Forte Mid-air - Reality Recreation").note("S6 Bounce"),
-    plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_02_GM6")],
-    after: &[&REALITY_RECREATION],
-    holds: &[&GOLDEN_WINGS],
-    bullets: &[LANDING, GOLDEN_RELAUNCH],
-    ..TOUCHDOWN
-};
-static RECREATION_LANDING: Action = Action {
-    name: named("Forte Mid-air - Reality Recreation").note("S6 Landing"),
-    plays: &[play(M1606, "1606027 AM_AirAttack01Pro_End_GM6 midair").alone()],
-    after: &[&REALITY_RECREATION],
-    lacks: &[&GOLDEN_WINGS],
-    bullets: &[LANDING],
-    ..TOUCHDOWN
-};
-const ANY_REAL_FANTASY: Trigger = Trigger::Action(&[
-    &REAL_FANTASY1,
-    &REAL_FANTASY1_FAIL,
-    &REAL_FANTASY2,
-    &REAL_FANTASY2_FAIL,
-    &REAL_FANTASY3,
-    &REAL_FANTASY3_DIVE,
-    &REAL_FANTASY3_BOUNCE,
-]);
 
 static COMMEDIA_IMPROVVISO: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
@@ -275,18 +190,7 @@ static MATRIX: Effect = Effect {
 };
 static MATRIX_TEAM: Effect = Effect { name: "Roccia: Matrix Buff", ..B1606.buff(9102000304) };
 pub static ROCCIA_RESONATOR: Resonator = Resonator {
-    effect: Effect {
-        name: "Roccia",
-        on_cast: Some(|f| {
-            let stages = [&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3_BOUNCE, &RECREATION_BOUNCE];
-            if f.press.cast == Cast::AirDodge
-                && let Some(stage) = stages.into_iter().find(|stage| f.after(stage))
-            {
-                f.chain_as(stage.press());
-            }
-        }),
-        ..PIECE
-    },
+    effect: Effect { name: "Roccia", at_cast: STAGES, ..PIECE },
     matrix: Some(&MATRIX),
     ..resonator!(1606, "Roccia")
 };
@@ -350,9 +254,9 @@ pub static ROCCIA_MDPS: Loadout = Loadout {
             return vec![];
         }
         let opener = rotation![PERO_HELP, BA4, COMMEDIA_IMPROVVISO, ACROBATIC_TRICK.insta(), DODGE, JUMP];
-        let fantasy = rotation![REAL_FANTASY1, REAL_FANTASY2, REAL_FANTASY3_DIVE, REAL_FANTASY3_BOUNCE];
-        let bounces = (0..7).flat_map(|_| rotation![REALITY_RECREATION, RECREATION_BOUNCE]).collect();
-        vec![[opener, fantasy, bounces, rotation![REALITY_RECREATION, RECREATION_LANDING, APPLAUSE_PLEASE]].concat()]
+        let fantasy = rotation![REAL_FANTASY1, REAL_FANTASY2, REAL_FANTASY3];
+        let recreations = (0..8).flat_map(|_| rotation![REALITY_RECREATION]).collect();
+        vec![[opener, fantasy, recreations, rotation![APPLAUSE_PLEASE]].concat()]
     },
     ..ROCCIA_LOADOUT
 };

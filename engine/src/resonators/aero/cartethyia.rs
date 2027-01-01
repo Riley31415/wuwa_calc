@@ -10,7 +10,6 @@ use crate::weapons::battlepass::{FEATHER_EDGE, LUMINGLOSS};
 use crate::weapons::standard::EMERALD_OF_GENESIS;
 use crate::weapons::sword::{DEFIERS_THORN, RED_SPRING};
 
-const BASIC_ATTACK: Action = Action { input_priority: 1, ..ACTION };
 presses!(
     1409,
     form(BP_Input_Katixiya2): MANIFEST,
@@ -19,8 +18,6 @@ presses!(
     tag(48831218): S3,
     morph(0): always,
     above(1500): never,
-    skill(1409021): never,
-    skill(1409061): never,
     skill(1409053): never,
     skill(1409054): never,
     skill(1409292): never,
@@ -111,24 +108,7 @@ const RECALL: Bullet = Bullet {
     }),
     ..MARK
 };
-const PLUNGE: Action = Action {
-    in_window: true,
-    cast_position: Midair,
-    end_position: Grounded,
-    lacks: &[&MANIFEST],
-    also: &[Input::SwapIn],
-    bullets: &[RECALL],
-    ..BASIC_ATTACK
-};
-static PLUNGE0: Action = Action {
-    plays: &[
-        play(M1409, "1409021 AM_AirAttack_Start midair"),
-        play(M1409, "1409021 AM_AirAttack_Loop midair"),
-        play(M1409, "1409021 AM_AirAttack_End midair"),
-    ],
-    input_priority: 0,
-    ..PLUNGE
-};
+static PLUNGE: Action = Action { bullets: &[RECALL], ..presses::PLUNGE };
 static BA4: Action = Action {
     bullets: &[
         Bullet {
@@ -145,27 +125,6 @@ static BA4: Action = Action {
     ],
     ..presses::BA4
 };
-const PLUNGE_ONE_SWORD_SHADOW_DEF: Action =
-    Action { name: noted("1 Sword Shadow"), plays: &[play(M1409, "1409021 AM_AirAttack_End2")], ..PLUNGE };
-static PLUNGE1: Action = Action { holds: &[&SWORD_OF_VIRTUE], ..PLUNGE_ONE_SWORD_SHADOW_DEF };
-static PLUNGE1_DIVINITY: Action =
-    Action { form_of: Some(&PLUNGE1), holds: &[&SWORD_OF_DIVINITY], ..PLUNGE_ONE_SWORD_SHADOW_DEF };
-static PLUNGE1_DISCORD: Action =
-    Action { form_of: Some(&PLUNGE1), holds: &[&SWORD_OF_DISCORD], ..PLUNGE_ONE_SWORD_SHADOW_DEF };
-const TWO_SWORD_SHADOWS_RECALLED_DEF: Action =
-    Action { plays: &[play(M1409, "1409021 AM_AirAttack_End3")], input_priority: 2, ..PLUNGE };
-static PLUNGE2: Action = Action { holds: &[&SWORD_OF_VIRTUE, &SWORD_OF_DIVINITY], ..TWO_SWORD_SHADOWS_RECALLED_DEF };
-static PLUNGE2_VIRTUE_DISCORD: Action =
-    Action { form_of: Some(&PLUNGE2), holds: &[&SWORD_OF_VIRTUE, &SWORD_OF_DISCORD], ..TWO_SWORD_SHADOWS_RECALLED_DEF };
-static PLUNGE2_DIVINITY_DISCORD: Action = Action {
-    form_of: Some(&PLUNGE2),
-    holds: &[&SWORD_OF_DIVINITY, &SWORD_OF_DISCORD],
-    ..TWO_SWORD_SHADOWS_RECALLED_DEF
-};
-static THREE_SWORD_SHADOWS_RECALLED: Action =
-    Action { plays: &[play(M1409, "1409021 AM_AirAttack_End4")], input_priority: 3, holds: &SWORDS, ..PLUNGE };
-const PLUNGES: &[&Action] = &[&PLUNGE0, &PLUNGE1, &PLUNGE2, &THREE_SWORD_SHADOWS_RECALLED];
-
 static SWORD_TO_BEAR_THEIR_NAMES: Action = Action {
     bullets: &[
         Bullet {
@@ -183,9 +142,6 @@ static SWORD_TO_BEAR_THEIR_NAMES: Action = Action {
     ..presses::SWORD_TO_BEAR_THEIR_NAMES
 };
 static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
-    plays: &[play(M1409, "1409061 AM_QTE")],
-    ways: &[&SWORD_TO_MARK_TIDES_TRACE_WITH_S2],
-    lacks: &[&MANIFEST],
     bullets: &[
         Bullet { at: At::Frame(60), commit: Some(35), at_hit: TAKES_DISCORD, ..MARK },
         Bullet {
@@ -194,15 +150,9 @@ static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
             ..BULLET
         },
     ],
-    ..ACTION
+    ..presses::SWORD_TO_MARK_TIDES_TRACE
 };
-static SWORD_TO_MARK_TIDES_TRACE_WITH_S2: Action = Action {
-    plays: &[play(M1409, "1409061 AM_QTE a5813e4b")],
-    input_priority: 1,
-    holds: &[&S2],
-    lacks: &[&MANIFEST],
-    ..form_on(&SWORD_TO_MARK_TIDES_TRACE, Input::Intro)
-};
+static SWORD_TO_CALL_FOR_FREEDOM: Action = Action { inherits: false, ..presses::SWORD_TO_CALL_FOR_FREEDOM };
 
 static TEMPEST_MA2: Action =
     Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(3), ..EROSION_BURST }], ..presses::TEMPEST_MA2 };
@@ -217,8 +167,6 @@ static MAY_TEMPEST_BREAK_THE_TIDES: Action = Action {
     bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(5), ..EROSION_BURST }],
     ..presses::MAY_TEMPEST_BREAK_THE_TIDES
 };
-static SWORD_TO_CALL_FOR_FREEDOM: Action =
-    Action { plays: &[play(M1409, "1409061 AM_SkillQTE")], holds: &[&MANIFEST], ..ACTION };
 static TEMPEST5: Action =
     Action { bullets: &[FLEURDELYS_EROSION, Bullet { at: At::Hit(2), ..EROSION_BURST }], ..presses::TEMPEST5 };
 
@@ -380,7 +328,7 @@ static S2: Effect = Effect {
             f.apply(&BROKEN_BLADE, 1);
         }
     }),
-    pays: &[Pay { when: Trigger::Action(PLUNGES), stats: &[(MulMv, 200.0, ANY)], ..PAY }],
+    pays: &[Pay { when: Trigger::Action(&[&PLUNGE]), stats: &[(MulMv, 200.0, ANY)], ..PAY }],
     ..PIECE
 };
 static BROKEN_BLADE: Effect = Effect {

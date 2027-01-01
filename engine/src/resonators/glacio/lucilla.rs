@@ -34,13 +34,8 @@ static REMINISCENCE: Effect = Effect {
 };
 
 const CHAFES: &[Bullet] = &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }];
-static CLIP_IT: Action = Action { lacks: &[&REMINISCENCE], bullets: CHAFES, ..presses::CLIP_IT_HARD_CUT };
-static HARD_CUT: Action = Action {
-    plays: &[play(M1109, "1109601 AM_Skill_SpQTE")],
-    holds: &[&REMINISCENCE],
-    bullets: CHAFES,
-    ..presses::CLIP_IT_HARD_CUT
-};
+static CLIP_IT: Action = Action { lacks: &[&REMINISCENCE], bullets: CHAFES, ..presses::CLIP_IT };
+static HARD_CUT: Action = Action { bullets: CHAFES, ..presses::CLIP_IT_HARD_CUT };
 
 // A Tune Break that cuts Letting It Go ends Reminiscence with it, so the state is asked here and not left to the order.
 static BA1: Action = Action { lacks: &[&REMINISCENCE], ..presses::BA1 };

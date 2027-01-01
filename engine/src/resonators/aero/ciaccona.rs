@@ -73,19 +73,15 @@ static BA4: Action = Action {
 };
 static BA4_MICROPHONE: Action = Action {
     plays: &[play(M1407, "1407004 AM_Attack04_MKF"), play(M1407, "1407004 AM_Attack04_MKF 2").apart()],
-    form_of: Some(&BA4),
-    holds: &[&MICROPHONE],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<87>()],
-    ..presses::BA4
+    ..presses::BA4_WITH_MICROPHONE
 };
 static BA4_DRUM: Action = Action {
     plays: &[play(M1407, "1407004 AM_Attack04_Gu"), play(M1407, "1407004 AM_Attack04_Gu 2").apart()],
-    form_of: Some(&BA4),
-    holds: &[&DRUM],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
     bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<76>()],
-    ..presses::BA4
+    ..presses::BA4_WITH_DRUM
 };
 static BA4_WITH_S6: Action = Action {
     lacks: &[&MICROPHONE, &DRUM],
@@ -97,16 +93,18 @@ static BA4_WITH_S6: Action = Action {
 static BA4_MICROPHONE_WITH_S6: Action = Action {
     holds: &[&S6, &MICROPHONE],
     plays: &[play(M1407, "1407004 AM_Attack04_MKF"), play(M1407, "1407004 AM_Attack04_MKF 151c8a9a").apart()],
+    input_priority: presses::BA4_WITH_S6.input_priority,
     form_of: Some(&BA4_MICROPHONE),
     inherits: true,
-    ..presses::BA4_WITH_S6
+    ..presses::BA4_WITH_MICROPHONE
 };
 static BA4_DRUM_WITH_S6: Action = Action {
     holds: &[&S6, &DRUM],
     plays: &[play(M1407, "1407004 AM_Attack04_Gu"), play(M1407, "1407004 AM_Attack04_Gu 151c8a9a").apart()],
+    input_priority: presses::BA4_WITH_S6.input_priority,
     form_of: Some(&BA4_DRUM),
     inherits: true,
-    ..presses::BA4_WITH_S6
+    ..presses::BA4_WITH_DRUM
 };
 const HA_PLAYS: &[Play] = &[play(M1407, "1407010 AM_Attack_Hold 2")];
 static HA: Action = Action { plays: HA_PLAYS, ..presses::HA };

@@ -670,6 +670,9 @@ fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
     for (skill, why) in maker.left_out(&all) {
         writeln!(out, "// left out, {skill}: {why}").unwrap();
     }
+    for (key, why) in maker.unpicked(&all) {
+        writeln!(out, "// not picked, {key}: {why}").unwrap();
+    }
     let base = kit.base.as_ref().map_or("..ACTION".into(), |base| format!("..super::{base}"));
     for side in sides::sides(id, &plays, &of("bullets")) {
         writeln!(out, "pub const {}: Action = Action {{ plays: &[{}], {base} }};", side.handle, side.plays).unwrap();
@@ -689,7 +692,7 @@ fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
             }));
         }
         for by_hand in maker.by_hand(&made) {
-            writeln!(told, "// whole, and by hand in the kit: {by_hand}").unwrap();
+            writeln!(told, "// whole, and by hand in the kit: {by_hand}, which is `{}`", made.handle).unwrap();
         }
         if maker.is_the_kits(&made) && !is_built {
             to.head += &told;

@@ -27,12 +27,9 @@ static SLUMBERLAND_STATE: Effect =
 static BLEND_CD: Cooldown = K1512.cooldown(15126001);
 static NIGHTMARE_BLEND: Action = Action {
     name: named("Nightmare Blend"),
-    plays: &[play(M1512, "15126001 AM_Skill01_2")],
-    input_priority: 1,
-    holds: &[&FAIRYTALE_MODE],
     bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { takes: &[own(&FAIRYTALE_MODE)], ..CHANGE }], ..BULLET }],
     shared_cooldown: Some(&BLEND_CD),
-    ..presses::REVERIE_BLEND
+    ..presses::REVERIE_BLEND_WITH_FAIRYTALE_MODE
 };
 static REVERIE_BLEND: Action = Action {
     shared_cooldown: Some(&BLEND_CD),

@@ -1274,7 +1274,9 @@ impl<'a> Maker<'a> {
     fn is_from_press(&self, key: &String) -> bool {
         self.there.iter().filter(|of| of.plays.contains(key)).all(|of| {
             let first = &of.plays[0];
-            self.of.plays[first]["starts"].is_null() && first.split(' ').next() == key.split(' ').next()
+            self.of.plays[first]["starts"].is_null()
+                && first.split(' ').next() == key.split(' ').next()
+                && (key == first || !self.of.plays[key]["starts"].is_null())
         })
     }
     // What the plays of her presses take of a row, as its own changes.

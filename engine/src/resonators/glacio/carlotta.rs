@@ -86,12 +86,8 @@ static NECESSARY_MEASURES3: Action = Action {
 const SHORTEN_ART_OF_VIOLENCE: Effect =
     Effect { on_cast: Some(|f| f.reduce_cooldown(&ART_OF_VIOLENCE, Time::frames(60 * 6))), ..BUFF };
 static HA: Action = Action { effect: Effect { at_cast: &[GAIN_CRYSTALS], ..BUFF }, ..presses::HA };
-static CONTAINMENT_TACTICS: Action = Action {
-    node: Node::None,
-    plays: &[play(M1107, "1107061 AM_Attack09_SP")],
-    effect: SHORTEN_ART_OF_VIOLENCE,
-    ..presses::IMMINENT_OBLIVION
-};
+static CONTAINMENT_TACTICS: Action =
+    Action { node: Node::None, effect: SHORTEN_ART_OF_VIOLENCE, ..presses::CONTAINMENT_TACTICS };
 static OBLIVION_SPENT: Effect = Effect {
     name: "Carlotta: Imminent Oblivion Cooldown",
     rows: rows(&[buff(11070690001)]),

@@ -91,7 +91,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a press that a state's own press stands above counts as missed there, so a Tune Break waits for the state's end (Lucilla's Basic 1; k7 d)
 - a kit's `const` built on `presses::X` is not seen, so X counts as missing (Ciaccona's Cadenza; k7 e)
 - a tag asked by its parent is not matched with the child a skill has (Ciaccona's Basic 2 after Harmonic Allegro; k7 g)
-- a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge then refuses Beyond Imagination (k7 k)
+- a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge refused Beyond Imagination as long as her
+  S6's press was left out so (k7 k)
 - a hit does not know its bullet, so a row that asks for one is told by the presses where only that bullet deals its damage row. a word for it is `bullet`
   on `Hit` and `Shot`, set where some row of the resonator asks, and a `Trigger` beside `Deals`. it waits for Chixia's kit: her S1 (1202951013) is the one
   row that needs it. of the others whose bullet deals a row beside another, Mortefi's S5 (1204050001) is told by its press, and Changli's 1205400002 has no giver
@@ -177,8 +178,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
 - a condition of one moment is dropped where a plainer form of the same press asks less, so the rank of some made forms is right only through the button
   tables (Anna's Basic 1 above Overture). keeping it moved solves and broke rotations of kits whose by-hand presses count on today's ranks
-- presses on a button that are still by hand, as the kit parts one skill in several: Brant's mid-air Basics, Cartethyia's Plunges and Intros,
-  Jianxin's rings, Roccia's bounces
+- presses on a button that are still by hand, as the kit parts one skill in several: Brant's mid-air Basics,
+  Jianxin's rings
+- what a montage picked on the way gives and takes of a state is not made, as it counts from its own first frame and not the press's: Roccia's
+  kit says it for her stages of Real Fantasy
 - Chisa's 1508016 is not made: its tag (-1866785102, buff 1508004000) is joined as never held. the data gives it in the air (1508000) and ends it on
   the ground (1508004001), so an effect could stand for it: not tried
 - not generated yet: Tune Breaks, which the data has (`castBy`)
@@ -227,7 +230,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   Phrolova), the current skill's id or group (Phrolova, Qiuyuan), an item's count, the stick, chance, and Brant's `正在动画` fields
 - `picks` takes a counter no event has set yet at its class default, so it takes an ability to be made anew at each cast. That is inferred:
   Cartethyia's sword count is never cleared by her ability, and neither the assets nor the decompiled code name an instancing policy
-- the generator reads no `picks` yet (it is in `left` of `engine/build/fields.rs`)
 - a hit without a press that nothing read sets off is written all the same, with why in its `playedBy`. `calcdata actions --gaps [--build beta]` lists
   them; which of them the game still uses was not looked into
 
