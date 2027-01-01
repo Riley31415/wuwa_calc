@@ -9,6 +9,7 @@ expand action row display tags for input: hold/release/press
 clean up tools that should be in wuwa_extract vs this vs deleted
 optimize the generator
 check effects fields
+full tune break key availability
 unify server sided buffs as a library shared with wuwa_server?
 
 # rotation optimizer
