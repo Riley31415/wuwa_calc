@@ -222,7 +222,7 @@ pub struct Action {
     pub mainslot: Option<E>,
     // The press this is the same move as, on another input or frames.
     pub form_of: Option<&'static Action>,
-    // A form that is its original in all but its input, its conditions, and the plays and end it says itself.
+    // A form that is its original in all but its input, its conditions, and the plays, gifts and end it says itself.
     pub inherits: bool,
     // The same skill's other ways to come out on this input: a rotation that names this one casts whichever is valid.
     pub ways: &'static [&'static Action],
@@ -298,6 +298,11 @@ pub struct Gifts {
     pub at_hit: &'static [(usize, &'static [Change])],
 }
 pub const GIFTS: Gifts = Gifts { at_cast: &[], at_end: &[], at_hit: &[] };
+impl Gifts {
+    fn is_empty(&self) -> bool {
+        self.at_cast.is_empty() && self.at_end.is_empty() && self.at_hit.is_empty()
+    }
+}
 fn beside(own: &'static [Change], given: &'static [Change]) -> &'static [Change] {
     if given.is_empty() { own } else { [own, given].concat().leak() }
 }
@@ -335,6 +340,7 @@ impl Action {
             ways: self.ways,
             begun: self.begun,
             plays: if self.plays.is_empty() { of.plays } else { self.plays },
+            gifts: if self.gifts.is_empty() { of.gifts } else { self.gifts },
             end_position: if self.end_position == Position::Any { of.end_position } else { self.end_position },
             ..of
         }))

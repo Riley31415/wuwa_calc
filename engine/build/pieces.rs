@@ -25,11 +25,13 @@ pub struct Data<'a> {
     pub inputs: &'a Value,
 }
 // A press that is there, by a skill it is, with the plays that are its own or shot beside it.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct There {
     pub skill: i64,
     pub name: String,
     pub plays: Vec<String>,
+    // The frame of the press that a play comes at where it counts from its own first.
+    pub comes: HashMap<String, i64>,
 }
 // An effect of the data, as an item of `pieces`.
 pub struct Piece {
@@ -285,7 +287,12 @@ impl Outro {
         let skill = |key: &String| key.split(' ').next().unwrap().parse().unwrap_or(0);
         let cast = self.montage.iter().map(move |key| (skill(key), &self.handle, key));
         let hits = self.hits.iter().map(|(key, name)| (0, name, key));
-        cast.chain(hits).map(|(skill, name, key)| There { skill, name: name.clone(), plays: vec![key.clone()] })
+        cast.chain(hits).map(|(skill, name, key)| There {
+            skill,
+            name: name.clone(),
+            plays: vec![key.clone()],
+            ..There::default()
+        })
     }
 }
 
@@ -335,6 +342,11 @@ enum At {
     // On a hit of a damage row's, to what it hits or not.
     Hit(i64, bool),
 }
+impl At {
+    fn frame(frame: i64) -> At {
+        if frame == 0 { At::Cast } else { At::Later(frame, false) }
+    }
+}
 #[derive(Default)]
 struct Giving {
     at: BTreeMap<At, BTreeSet<String>>,
@@ -353,16 +365,29 @@ struct Giving {
 pub struct Taken {
     pub handle: String,
     pub root: Option<String>,
+    // The press whose other montage it is: it gives for itself, in place of what that one does.
+    pub montage_of: Option<String>,
     pub is_replaced: bool,
 }
+impl Taken {
+    // What is by hand on the press whose montage it is holds for it as well.
+    pub fn any(&self, press: &str, is: impl Fn(&str) -> bool) -> bool {
+        is(press) || self.montage_of.as_deref().is_some_and(is)
+    }
+}
 // What a press of the data's gives by its own plays: the changes for its `at_cast`, its `at_end` and each of its hits.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Gifts {
     pub at_cast: Vec<String>,
     pub at_end: Vec<String>,
     pub at_hit: BTreeMap<usize, Vec<String>>,
     // Those that the kit's press gives itself.
     pub by_hand: Vec<String>,
+}
+impl Gifts {
+    fn is_same(&self, other: &Gifts) -> bool {
+        (&self.at_cast, &self.at_end, &self.at_hit) == (&other.at_cast, &other.at_end, &other.at_hit)
+    }
 }
 // A state one press gives, by when: the change as it is written.
 #[derive(PartialEq)]
@@ -520,6 +545,16 @@ impl<'a> Maker<'a> {
         let left = outro.map(|outro| self.outro(outro)).unwrap_or_default();
         let (mut gifts, mut told) = if self.alone { Default::default() } else { self.gifts(presses) };
         self.fires(presses, &mut gifts, &mut told);
+        for (press, Taken { handle, montage_of, .. }) in presses {
+            let Some(of) = montage_of.as_ref().map(|of| presses.get(of).map_or(of, |of| &of.handle)) else { continue };
+            let (own, its) =
+                (gifts.get(handle).cloned().unwrap_or_default(), gifts.get(of).cloned().unwrap_or_default());
+            if own.is_same(&its) {
+                gifts.remove(handle);
+            } else if own.is_same(&Gifts::default()) {
+                told.push(format!("{press} gives nothing of what {of} does, which has no word here"));
+            }
+        }
         (self.out, left, gifts, told)
     }
     // What a bullet leads to by the clock, by its key.
@@ -680,7 +715,7 @@ impl<'a> Maker<'a> {
                     continue;
                 }
                 let to = out.entry(of.handle.clone()).or_default();
-                if kit.is_given_on(&press, effect) {
+                if of.any(&press, |press| kit.is_given_on(press, effect)) {
                     to.by_hand.push(match at {
                         At::Hit(nth, _) => format!("hit {nth} {code}"),
                         At::End => format!("at_end {code}"),
@@ -751,6 +786,7 @@ impl<'a> Maker<'a> {
                     if is_root_given || asks.iter().any(|ask| is_against(ask) || has_skill(ask) == Some(false)) {
                         continue;
                     }
+                    let from = self.comes_at(key);
                     let why = if by_hand {
                         Some("by hand, though its play fires it".to_string())
                     } else if press.is_replaced {
@@ -758,7 +794,7 @@ impl<'a> Maker<'a> {
                     } else if press.root.is_some() {
                         Some("is a form of another".into())
                     } else {
-                        (!self.is_from_press(key)).then(|| "does not begin with it".into())
+                        from.is_none().then(|| "does not begin with it".into())
                     };
                     let mut unsaid = Vec::new();
                     let asks: Vec<Value> =
@@ -780,6 +816,7 @@ impl<'a> Maker<'a> {
                         told.push(format!("not fired, {side_press} at {at} of {}: {why}", there.name));
                         continue;
                     }
+                    let at = at + from.unwrap_or(0);
                     if done.insert((press.handle.clone(), at, when.clone())) {
                         let act =
                             Act { asks: when, takes, plays: vec![format!("&super::{side_press}")], ..Act::default() };
@@ -884,10 +921,13 @@ impl<'a> Maker<'a> {
     // Which hits of a press give a row, of those of one damage row, and when they land.
     fn hits_giving(&self, press: &str, id: i64, row: i64) -> Vec<(i64, i64)> {
         let plays = self.there.iter().find(|of| of.name == press).map_or(&[][..], |of| &of.plays);
-        let hits = plays.iter().flat_map(|key| self.of.plays[key]["hits"].as_array().into_iter().flatten());
+        let hits = plays.iter().flat_map(|key| {
+            let from = self.comes_at(key).unwrap_or(0);
+            self.of.plays[key]["hits"].as_array().into_iter().flatten().map(move |hit| (hit, from))
+        });
         let is_one = |hit: &Value| hit["damage"].as_i64().unwrap_or(0) == row && mentions(&hit["gives"], &[id]);
-        let all = hits.enumerate().filter(|(_, hit)| is_one(hit));
-        all.map(|(nth, hit)| (nth as i64 + 1, hit["hitFrame"].as_i64().unwrap_or(0))).collect()
+        let all = hits.enumerate().filter(|(_, (hit, _))| is_one(hit));
+        all.map(|(nth, (hit, from))| (nth as i64 + 1, from + hit["hitFrame"].as_i64().unwrap_or(0))).collect()
     }
     // When presses launch a bullet that a state stands for.
     fn launching(&self, bullet: i64) -> Giving {
@@ -898,11 +938,10 @@ impl<'a> Maker<'a> {
             for frame in launches.filter_map(|of| of[0].as_i64()) {
                 let presses = self.there.iter().filter(|of| of.plays.contains(key)).map(|of| of.name.clone());
                 let presses: BTreeSet<String> = presses.collect();
-                let at = if frame == 0 { At::Cast } else { At::Later(frame, false) };
                 if presses.is_empty() {
                     out.unplayed.insert(key.clone());
-                } else if self.is_from_press(key) {
-                    out.at.entry(at).or_default().extend(presses);
+                } else if let Some(from) = self.comes_at(key) {
+                    out.at.entry(At::frame(from + frame)).or_default().extend(presses);
                 } else {
                     out.later.insert(format!("bullet {bullet} at {frame} of {key}"));
                 }
@@ -1272,15 +1311,19 @@ impl<'a> Maker<'a> {
         };
         of.iter().all(is_ours).then_some(true)
     }
-    // The presses that give a row as they play, by when they do.
-    // Its frames count from the play the skill begins with, which each press that has it has to begin with too.
-    fn is_from_press(&self, key: &String) -> bool {
-        self.there.iter().filter(|of| of.plays.contains(key)).all(|of| {
+    // The frame of the press that a play's own first is, where that is one in all that have it: its frames count from the
+    // play the skill begins with, unless it comes at one by itself.
+    fn comes_at(&self, key: &String) -> Option<i64> {
+        let of_press = |of: &There| {
             let first = &of.plays[0];
-            self.of.plays[first]["starts"].is_null()
+            let is_from_first = self.of.plays[first]["starts"].is_null()
                 && first.split(' ').next() == key.split(' ').next()
-                && (key == first || !self.of.plays[key]["starts"].is_null())
-        })
+                && (key == first || !self.of.plays[key]["starts"].is_null());
+            of.comes.get(key).copied().or(is_from_first.then_some(0))
+        };
+        let mut all = self.there.iter().filter(|of| of.plays.contains(key)).map(of_press);
+        let first = all.next().unwrap_or(Some(0));
+        first.filter(|_| all.all(|of| of == first))
     }
     // What the plays of her presses take of a row, as its own changes.
     fn taken(&mut self, id: i64, row: &Value, to: &mut Parts) {
@@ -1297,9 +1340,9 @@ impl<'a> Maker<'a> {
             {
                 let is_plain = one.get(if kind == "removes" { 2 } else { 1 }).is_none();
                 let at = match (kind, one[0].as_i64()) {
-                    ("startRemoves", _) if starts == 0 => Some(("at_cast", 0)),
+                    ("startRemoves", _) if starts == 0 => Some(("at_cast", self.comes_at(key).unwrap_or(0))),
                     ("endRemoves", _) => Some(("at_end", 0)),
-                    ("removes", Some(frame)) if self.is_from_press(key) => Some(("at_cast", frame)),
+                    ("removes", Some(frame)) => self.comes_at(key).map(|from| ("at_cast", from + frame)),
                     _ => None,
                 };
                 if kind == "removes" && !row["stacks"].is_null() {
@@ -1413,8 +1456,8 @@ impl<'a> Maker<'a> {
                     continue;
                 }
                 let is_in_it = frame > 0 && Some(frame) <= play["endSkill"].as_i64();
-                if is_plain && is_in_it && self.is_from_press(key) {
-                    out.at.entry(At::Later(frame, to_target)).or_default().extend(presses);
+                if let Some(from) = self.comes_at(key).filter(|_| is_plain && is_in_it) {
+                    out.at.entry(At::Later(from + frame, to_target)).or_default().extend(presses);
                 } else {
                     out.later.insert(format!("{id} by bullet {bullet} at {frame} of {key}"));
                 }
@@ -1426,6 +1469,7 @@ impl<'a> Maker<'a> {
             out.later.insert(format!("{id} by bullet {bullet}"));
         }
     }
+    // The presses that give a row as they play, by when they do.
     fn giving(&self, id: i64, family: &[i64]) -> Giving {
         let mut out = Giving::default();
         for bullet in self.shot(id) {
@@ -1444,7 +1488,8 @@ impl<'a> Maker<'a> {
                 continue;
             }
             let starts = play["starts"].as_i64().unwrap_or(0);
-            let is_from_press = self.is_from_press(key);
+            let from = self.comes_at(key);
+            let at_cast = (starts == 0).then(|| At::frame(from.unwrap_or(0)));
             let mut times: BTreeMap<At, i64> = BTreeMap::new();
             let mut add = |at: Option<At>, what: String| match at {
                 Some(at) => {
@@ -1460,20 +1505,23 @@ impl<'a> Maker<'a> {
                 }
             };
             for of in gives["start"].as_array().into_iter().flatten().filter(|of| **of == id) {
-                add((starts == 0).then_some(At::Cast), format!("with {of}"));
+                add(at_cast.clone(), format!("with {of}"));
             }
             for _ in gives["end"].as_array().into_iter().flatten().filter(|of| **of == id) {
                 add(Some(At::End), String::new());
             }
             for of in gives["held"].as_array().into_iter().flatten().filter(|of| of[2] == id) {
-                let is_whole = of[0] == starts && of[1].as_i64() >= play["endSkill"].as_i64() && of.get(3).is_none();
+                let is_whole = at_cast.as_ref().is_none_or(|at| *at == At::Cast)
+                    && of[0] == starts
+                    && of[1].as_i64() >= play["endSkill"].as_i64()
+                    && of.get(3).is_none();
                 add(is_whole.then_some(At::Along), format!("from {} to {}", of[0], of[1]));
             }
             for of in gives["at"].as_array().into_iter().flatten().filter(|of| of[1] == id) {
                 let is_plain = of.get(2).is_none() || self.is_met(&of[2], family) == Some(true);
                 // The press has it with its own.
-                if let Some(from) = of[0].as_i64().filter(|from| *from > 0) {
-                    match self.is_paid(id, key, from) {
+                if let Some(frame) = of[0].as_i64().filter(|frame| *frame > 0) {
+                    match self.is_paid(id, key, frame) {
                         Some(true) => {
                             out.paid.insert(key.clone());
                             continue;
@@ -1486,10 +1534,10 @@ impl<'a> Maker<'a> {
                     }
                 }
                 let at = match of[0].as_i64() {
-                    Some(0) if starts == 0 => Some(At::Cast),
+                    Some(0) => at_cast.clone(),
                     // The press may be left on its last frame, ahead of what that frame does.
-                    Some(frame) if frame > 0 && is_from_press && play["endSkill"] == frame => Some(At::End),
-                    Some(frame) if frame > 0 && is_from_press => Some(At::Later(frame, false)),
+                    Some(frame) if frame > 0 && from.is_some() && play["endSkill"] == frame => Some(At::End),
+                    Some(frame) if frame > 0 => from.map(|from| At::Later(from + frame, false)),
                     _ => None,
                 };
                 add(at.filter(|_| is_plain), format!("at {}", of[0]));

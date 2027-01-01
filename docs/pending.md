@@ -65,7 +65,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   (Lucilla's S3 names Letting It Go for that; k6 c, k7 h)
 - a press given only on a button's release is not made: Chisa's Hanging Finality 1508003, Zani's Breakthrough (k6 d)
 - a form with `inherits` loses the note the kit names it by (Chisa's held Blitzes; k6 e)
-- a held Basic in the air whose play the ability picks is not made (Galbrena, `1208008 AM_AirAttack_Loop1`; k6 f)
 - Iuno's Fullness Beyond Wax and Wane 1410205 is asked by its Concerto
   alone: buff 1410100013, which holds the tag it asks, sleeps under the one the press gives (1410100014), as her kit has it
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
@@ -96,6 +95,31 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a hit does not know its bullet, so a row that asks for one is told by the presses where only that bullet deals its damage row. a word for it is `bullet`
   on `Hit` and `Shot`, set where some row of the resonator asks, and a `Trigger` beside `Deals`. it waits for Chixia's kit: her S1 (1202951013) is the one
   row that needs it. of the others whose bullet deals a row beside another, Mortefi's S5 (1204050001) is told by its press, and Changli's 1205400002 has no giver
+- montages an ability picks that are still no press (`// not picked, <montage>: <why>` in the generated file lists them), by what each waits for:
+  - `moving` and `stick`: whether the stick is pushed as the press comes out, and which way. a fight has no stick, so it wants a word for it, said by
+    the rotation or by what came before. Carlotta's 1107031 to 1107034 and 1107060, and Chisa's 1508005. what it is worth is little: the sides give the
+    same hits, but for a first shot a frame later to the left, to the right and standing in Carlotta's second and fourth
+  - `morph`: the form she is in, by a number (`GetMorphType`). it wants the effect of the kit that a number stands for, as a join `morph(n): X`, and where
+    each is set, which the export does not say. Aemeath's 12101008 as the mech (`MECH_ARRIVAL`) and Hsin's Intros 13111301, 13111302, 13111303 and
+    13111305, which both kits write by hand
+  - `above`: how far below her the ground is as she presses. the fight has her height (`docs/extract/inputs.md` has where it is measured from), so it wants a
+    need on that in place of the join that says never. Electro Rover's 1310106, 1310111 and 1310112: over the height the montage for the air, under it the
+    one for the ground, which ends sooner
+  - when it comes, as no frame of the press says it:
+    - on landing (`ground` while it plays). it wants a play that begins as she lands: Carlotta's 1107052, Hiyuki's 1108107, Lupa's 1207601, Rebecca's 1308021 and
+      1308501, Lynae's 1509025, 1509026 and 1509045, Lucy's 1511316, Camellya's 1603005, and Electro Rover's landings out of 1310011, 1310111 and 1310112
+    - on letting the button go, or pressing it again. it wants the frame from the rotation, as a hold's is: Galbrena's 1208008 and 1208028 (the releases
+      are by hand), Chisa's 1508004
+    - on a tag put on or taken off, or an event the ability waits for. it wants the giver of the tag and its frame, which `gives` and `ends` have for a play
+      of hers; an event's sender is not read: Zhezhi's 1105101, Suoming's 1312005, Jianxin's 1405007, Qiuyuan's 1411200, Lucy's 1511400,
+      Phrolova's 1608301
+    - on the end of one that itself has no frame: Qiuyuan's 1411210
+  - `down`: Jiyan's 1404100 goes over to its second half at a frame where a plain one begins, by whether Basic is still down. a button held on into the
+    play has no word as a way, only as a press of its own
+  - Jianxin's 1405011 AM_Skill01_R comes on the frames of her first montage, and the plain chain has left that one by then
+- what a pick that asks nothing plays is the press's own, always (Lucy's Deadlock 1511200, AM_Skill4_Start and then AM_Skill05: `GA_Lucy_E4` has no branch
+  between them), but is not made where its gains at the cast are in part the press's: the kit writes both montages, and the gives and takes of the
+  second come at its own start there
 
 ## Button tables
 - the two rules still off: `refusing-branches`, measured, which waits for the rotations it stops (`docs/engine/rules.md` # refusing branches), and a
@@ -179,8 +203,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   tables (Anna's Basic 1 above Overture). keeping it moved solves and broke rotations of kits whose by-hand presses count on today's ranks
 - presses on a button that are still by hand, as the kit parts one skill in several: Brant's mid-air Basics,
   Jianxin's rings
-- what a montage picked on the way gives and takes of a state is not made, as it counts from its own first frame and not the press's: Roccia's
-  kit says it for her stages of Real Fantasy
 - Chisa's 1508016 is not made: its tag (-1866785102, buff 1508004000) is joined as never held. the data gives it in the air (1508000) and ends it on
   the ground (1508004001), so an effect could stand for it: not tried
 - not generated yet: Tune Breaks, which the data has (`castBy`)

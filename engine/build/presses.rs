@@ -109,6 +109,8 @@ struct Pick<'a> {
     key: &'a str,
     // The frame of the press it begins on.
     at: i64,
+    // Whether it cuts into a plain one, or goes on from the last of them: a press of its own, not a way of the plain.
+    is_apart: bool,
     // What it asks, by every way it is met.
     ways: Vec<Vec<Vec<Value>>>,
 }
@@ -204,6 +206,7 @@ impl Way<'_> {
             && if let Some(after) = after { self.after.contains(&after) } else { self.after.is_empty() }
     }
 }
+#[derive(Clone)]
 struct Pressed<'a> {
     input: &'static str,
     press: Press<'a>,
@@ -367,7 +370,8 @@ impl<'a> Maker<'a> {
                 Asks(of) => !matches!(of.what, What::Unsaid(_)),
             };
             let is_whole = |pick: &Pick| pick.ways.iter().any(|way| way.iter().all(is_said));
-            self.picked((skill, ""), air).into_iter().flatten().any(|pick| named(pick.key).is_none() && is_whole(&pick))
+            let mut picked = self.picked((skill, ""), air).into_iter().flatten().filter(|pick| !pick.is_apart);
+            picked.any(|pick| named(pick.key).is_none() && is_whole(&pick))
         };
         let own = named(self.plain(skill).last()?).filter(|own| *own != of_skill)?;
         let is_anothers = pairs(self.of.names).any(|(key, name)| !key.contains(' ') && name["handle"] == own);
@@ -465,7 +469,7 @@ impl<'a> Maker<'a> {
         };
         let picked = |of: &'a str| {
             let picked = self.picked((skill, of), air).into_iter().filter_map(Result::ok);
-            picked.filter(move |pick| !self.plays_alike((skill, of), self.id_of(pick.key), air))
+            picked.filter(move |pick| !pick.is_apart && !self.plays_alike((skill, of), self.id_of(pick.key), air))
         };
         let of_all = picked("").filter(in_all).map(|pick| State { id: self.id_of(pick.key), ways: pick.ways });
         let states = self.states(skill).into_iter().map(|(id, when)| (id, self.either(when.as_array().unwrap())));
@@ -488,7 +492,7 @@ impl<'a> Maker<'a> {
     // What the ability picks on the way of a press, or why such a montage is no way of it.
     fn picked(&self, press: Press, air: bool) -> Vec<Result<Pick<'a>, (&'a str, String)>> {
         let (skill, state) = press;
-        let (chain, _) = self.chain(press, air);
+        let (chain, _) = self.replaced(press, air);
         let all = self.skills.get(&skill).map(Vec::as_slice).unwrap_or_default();
         let when = all.iter().map(|key| &self.play(key)["when"]).zip(all).find(|(_, key)| tail(key) == state);
         let when = when.map_or(&Value::Null, |(when, _)| if state.is_empty() { &Value::Null } else { when });
@@ -525,14 +529,16 @@ impl<'a> Maker<'a> {
         for way in play["picks"].as_array().unwrap() {
             let own = if air && !way["midair"].is_null() { &way["midair"] } else { &way["at"] };
             let at = if way["on"].is_null() { Some(0) } else { play["starts"].as_i64().or(own.as_i64()) };
-            match at
-                .ok_or("when it comes".to_string())
-                .and_then(|at| Ok((at, self.asked_on_the_way(chain, at, way, air)?)))
-            {
+            match at.ok_or("when it comes".to_string()).and_then(|at| {
+                if self.runs_on(chain, key, at) {
+                    return Err("it only runs on".into());
+                }
+                Ok((at, self.asked_on_the_way(chain, at, way, air)?))
+            }) {
                 Ok((at, ways)) => match &mut found {
                     Some(of) if of.at != at => whys.push("it comes at several frames".into()),
                     Some(of) => of.ways.extend(ways),
-                    None => found = Some(Pick { key, at, ways }),
+                    None => found = Some(Pick { key, at, is_apart: self.is_apart(chain, at), ways }),
                 },
                 Err(why) => whys.extend((!whys.contains(&why)).then_some(why)),
             }
@@ -566,10 +572,11 @@ impl<'a> Maker<'a> {
         way: &Value,
         air: bool,
     ) -> Result<Vec<Vec<Vec<Value>>>, String> {
-        let Some(nth) = self.begins_at(chain, at) else { return Err("nothing plain begins with it".into()) };
+        let Some(nth) = self.begins_at(chain, at) else { return Err("it comes after the plain ones".into()) };
+        let is_apart = self.is_apart(chain, at);
         let before = &chain[..nth];
         let is_up = if air {
-            !chain[..=nth].iter().any(|key| self.play(key)["lands"].as_i64().is_some_and(|lands| lands <= at))
+            !chain.iter().take(nth + 1).any(|key| self.play(key)["lands"].as_i64().is_some_and(|lands| lands <= at))
         } else {
             let mut spans = before.iter().filter_map(|key| self.play(key)["air"].as_array()).flatten();
             spans.any(|span| span[0].as_i64() <= Some(at) && span[1].as_i64() > Some(at))
@@ -596,12 +603,14 @@ impl<'a> Maker<'a> {
                 }
                 continue;
             }
-            if let Some(why) = self.no_word_at_cast(before, &Value::Array(of.clone())) {
+            // What goes over to a press of its own is the kit's to say anyway.
+            let why = self.no_word_at_cast(before, &Value::Array(of.clone()));
+            if let Some(why) = why.filter(|why| !is_apart || why == "unread") {
                 return Err(why);
             }
             asked.push(Value::Array(of));
         }
-        if asked.is_empty() { Err("it asks nothing".into()) } else { Ok(self.either(&asked)) }
+        if asked.is_empty() && !is_apart { Err("it asks nothing".into()) } else { Ok(self.either(&asked)) }
     }
     // What of a condition no cast can tell: what has no state, or what the press itself changes on the way.
     fn no_word_at_cast(&self, before: &[&str], of: &Value) -> Option<String> {
@@ -630,10 +639,23 @@ impl<'a> Maker<'a> {
             }
         }
     }
-    // Which of a chain begins on a frame of the press.
+    // Which of a chain is the first that a montage from this frame of the press on is played in place of: none of it, where it goes on
+    // from the end of the last.
     fn begins_at(&self, chain: &[&str], at: i64) -> Option<usize> {
         let begins = |nth: usize| self.play(chain[nth])["starts"].as_i64().unwrap_or(0);
-        (0..chain.len()).find(|&nth| begins(nth) == at || nth == 0 && at == 0)
+        let nth = (0..chain.len()).find(|&nth| begins(nth) >= at || nth == 0 && at == 0).unwrap_or(chain.len());
+        (nth < chain.len() || self.ends(chain) >= Some(at)).then_some(nth)
+    }
+    fn is_apart(&self, chain: &[&str], at: i64) -> bool {
+        at > 0 && !chain.iter().any(|key| self.play(key)["starts"] == at)
+    }
+    fn ends(&self, chain: &[&str]) -> Option<i64> {
+        self.play(chain.last()?)["endSkill"].as_i64()
+    }
+    // Whether a montage is no more than what is left playing behind the last of a press, where any next press cuts it.
+    fn runs_on(&self, chain: &[&str], key: &str, at: i64) -> bool {
+        let is_last = self.begins_at(chain, at).is_none_or(|nth| nth == chain.len());
+        is_last && self.play(key)["hits"].is_null()
     }
     // What a picked montage goes by from either stand.
     fn id_of(&self, key: &'a str) -> &'a str {
@@ -653,6 +675,11 @@ impl<'a> Maker<'a> {
         };
         of(press) == of((press.0, id))
     }
+    // What the picks of a press stand in place of: in the air the ground's, where only what is picked has a montage there.
+    fn replaced(&self, press: Press, air: bool) -> (Vec<&'a str>, bool) {
+        let own = self.chain(press, air);
+        if own.0.is_empty() && air { self.chain(press, false) } else { own }
+    }
     // The state a picked montage is picked in, and its pick.
     fn pick_of(&self, (skill, id): Press, air: bool) -> Option<(&'a str, Pick<'a>)> {
         if self.play(id).is_null() {
@@ -668,7 +695,7 @@ impl<'a> Maker<'a> {
         let (skill, id) = press;
         let (of, pick) = self.pick_of(press, air)?;
         let when = &self.play(id)["when"];
-        let (mut chain, is_whole) = self.chain((skill, of), air);
+        let (mut chain, is_whole) = self.replaced((skill, of), air);
         chain.truncate(self.begins_at(&chain, pick.at)?);
         chain.push(pick.key);
         loop {
@@ -1805,7 +1832,33 @@ impl<'a> Maker<'a> {
             let handle = numbered(self.handle(of.press.0).unwrap().to_string());
             out.push((self.press(&handle, &of, &[], None), of.way.after.clone()));
         }
+        for of in self.picked_apart(&pressed) {
+            let handle = numbered(self.named(of.press, "PICKED".into()));
+            out.push((self.press(&handle, &of, &[], None), of.way.after.clone()));
+        }
         self.settled(out, &arrivals)
+    }
+    // What the ability goes over to on the way of a press, at a frame none of its plain montages begins on.
+    fn picked_apart(&self, pressed: &[Pressed<'a>]) -> Vec<Pressed<'a>> {
+        let mut out: Vec<Pressed> = Vec::new();
+        for by in pressed {
+            let (skill, state) = by.press;
+            let picked = self.picked((skill, state), by.way.air == Some(true)).into_iter().flatten();
+            for pick in picked.filter(|pick| pick.is_apart) {
+                let press = (skill, self.id_of(pick.key));
+                if out.iter().any(|of| of.press == press) {
+                    continue;
+                }
+                let asked = |way: &Vec<Vec<Value>>| {
+                    let all = way.iter().map(|of| Value::from(of.clone()).to_string().replace('"', ""));
+                    all.collect::<Vec<_>>().join(" ")
+                };
+                let asked = pick.ways.iter().map(asked).collect::<Vec<_>>().join(", or ");
+                let unsaid = vec![format!("what goes over to it at {}: {asked}", pick.at)];
+                out.push(Pressed { press, unsaid, ..by.clone() });
+            }
+        }
+        out
     }
     // What neither a button nor the frames of another press begins, of what hits: who begins it is the kit's to say.
     fn triggered(&self, known: &BTreeSet<i64>) -> Vec<Pressed<'a>> {
@@ -2256,18 +2309,23 @@ impl<'a> Maker<'a> {
     fn played(&self, press: Press, air: bool, to: i64) -> Vec<String> {
         let chain = self.chain(press, air).0;
         let pick = self.pick_of(press, air).map(|(_, pick)| pick);
-        let play = |key: &&str| {
+        let play = |(nth, key): (usize, &&str)| {
             let at = pick.as_ref().filter(|pick| pick.key == *key && self.play(key)["starts"].is_null());
             let at = at.map_or(0, |pick| pick.at);
+            // The montage that it cuts into.
+            let cut = pick.as_ref().filter(|pick| chain.get(nth + 1) == Some(&pick.key)).map(|pick| pick.at);
+            let cut =
+                cut.filter(|at| self.play(key)["then"].as_i64().or(self.play(key)["endSkill"].as_i64()) > Some(*at));
             let comes = match (at, to) {
                 (0, 0) => String::new(),
                 (0, _) => format!(".later({to})"),
                 _ if self.gains_at_cast(&chain, key) == Ok(true) => format!(".later({})", at + to),
                 _ => format!(".comes({})", at + to),
             };
-            format!("play(M{}, {key:?}){comes}", self.of.id)
+            let cut = cut.map_or(String::new(), |at| format!(".during(0, {at})"));
+            format!("play(M{}, {key:?}){cut}{comes}", self.of.id)
         };
-        chain.iter().map(play).collect()
+        chain.iter().enumerate().map(play).collect()
     }
     fn gains(&self, press: Press, air: bool) -> Vec<String> {
         self.chain(press, air).0.iter().flat_map(|key| self.between_hits(key)).collect()

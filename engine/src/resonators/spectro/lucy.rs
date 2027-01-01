@@ -166,13 +166,16 @@ static TOO_EARLY_FOR_OLD_NET: Effect = Effect {
     ..BUFF
 };
 static PULSE_INTERFERENCE: Action = Action { casts: &[(Forte1, 0.0)], bullets: &[], ..presses::PULSE_INTERFERENCE };
+const DEADLOCK_START: i32 = play(M1511, "1511200 AM_Skill4_Start").end_skill;
 static DEADLOCK: Action = Action {
-    plays: &[play(M1511, "1511200 AM_Skill05")],
+    plays: &[play(M1511, "1511200 AM_Skill4_Start"), play(M1511, "1511200 AM_Skill05").later(DEADLOCK_START)],
     bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
     effect: Effect {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&ALGORITHM_COMPACTION)),
+            at: DEADLOCK_START,
             gives: &[own(&ALGORITHM_COMPACTION), own(&COMPACTION_SPECTRO), own(&SQL)],
+            gains: &[(Forte1, -10000.0)],
             ..CHANGE
         }],
         ..BUFF

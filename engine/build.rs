@@ -526,6 +526,7 @@ struct Line {
     handle: String,
     code: String,
     root: Option<String>,
+    is_montage: bool,
     // What it is in the kit.
     names: Vec<String>,
 }
@@ -565,11 +566,16 @@ fn kits() {
         let (mut named, mut gifts, mut behind) = (Vec::new(), BTreeMap::new(), String::new());
         NAMED.lock().unwrap().extend(kit.pieces.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
         let by_play = kit.plays().into_iter().chain(kit.plays_by_const()).filter_map(|(key, name)| {
-            Some(There { skill: key.split(' ').next()?.parse().ok()?, name: name.to_string(), plays: vec![key] })
+            Some(There {
+                skill: key.split(' ').next()?.parse().ok()?,
+                name: name.to_string(),
+                plays: vec![key],
+                ..There::default()
+            })
         });
         there.extend(by_play);
         let apart = kit.plays_apart().into_iter();
-        there.extend(apart.map(|(key, name)| There { skill: 0, name: name.to_string(), plays: vec![key] }));
+        there.extend(apart.map(|(key, name)| There { name: name.to_string(), plays: vec![key], ..There::default() }));
         let of = |named: fn(&str) -> bool| -> Vec<String> {
             kit.declared("Effect").filter(|name| named(name)).cloned().collect()
         };
@@ -689,12 +695,19 @@ fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
         if made.root.is_none() || made.is_montage || is_built {
             let names = if is_built { maker.built(&made.handle) } else { vec![made.handle.clone()] };
             let names = names.into_iter().filter(|_| is_built || made.unsaid.is_empty() && !maker.is_the_kits(&made));
-            let own: Vec<String> =
-                made.code.split("play(M").skip(1).filter_map(|of| Some(of.split('"').nth(1)?.into())).collect();
+            let own = made.code.split("play(M").skip(1).filter_map(|of| of.split_once('"')?.1.split_once('"'));
+            let own: Vec<(String, Option<i64>)> = own
+                .map(|(key, rest)| {
+                    let at = rest.strip_prefix(").later(").or(rest.strip_prefix(").comes("));
+                    (key.into(), at.and_then(|at| at.split(')').next()?.parse().ok()))
+                })
+                .collect();
             known = names.collect();
             to.there.extend(known.iter().cloned().map(|name| {
-                let plays = if kit.plays_another(&name, &made.handle) { Vec::new() } else { own.clone() };
-                There { skill: made.skill, name, plays }
+                let own = if kit.plays_another(&name, &made.handle) { &[][..] } else { &own };
+                let plays = own.iter().map(|(key, _)| key.clone()).collect();
+                let comes = own.iter().filter_map(|(key, at)| Some((key.clone(), (*at)?))).collect();
+                There { skill: made.skill, name, plays, comes }
             }));
         }
         for by_hand in maker.by_hand(&made) {
@@ -704,23 +717,25 @@ fn made(id: &str, kit: &Kit, caps: &Value, to: &mut Pressed) {
             to.head += &told;
             continue;
         }
-        let Made { handle, code, unsaid, is_rooted, root, .. } = made;
+        let Made { handle, code, unsaid, is_rooted, is_montage, root, .. } = made;
         let is_static = unsaid.is_empty() && !is_built;
         if !unsaid.is_empty() {
             writeln!(told, "// the kit's to say: {}", unsaid.join("; ")).unwrap();
         }
         let word = is_rooted.then_some(if is_static { "static" } else { "const" });
         to.actions.extend((is_static && is_rooted).then(|| handle.clone()));
-        to.lines.push(Line { told, word, handle, code, root, names: known });
+        to.lines.push(Line { told, word, handle, code, root, is_montage, names: known });
     }
 }
 // The data's presses by what the kit has them as.
 fn taken(kit: &Kit, lines: &[Line]) -> HashMap<String, Taken> {
     let all = lines.iter().filter(|line| line.word.is_some());
     let named = all.flat_map(|line| line.names.iter().map(move |name| (name, line)));
-    let taken = named.map(|(name, Line { handle, root, .. })| {
-        let is_replaced = kit.has(name) && kit.writes(name, "gifts");
-        (name.clone(), Taken { handle: handle.clone(), root: root.clone(), is_replaced })
+    let taken = named.map(|(name, Line { handle, root, is_montage, .. })| {
+        let (montage_of, root) = if *is_montage { (root.clone(), None) } else { (None, root.clone()) };
+        let mut of = Taken { handle: handle.clone(), root, montage_of, is_replaced: false };
+        of.is_replaced = of.any(name, |name| kit.has(name) && kit.writes(name, "gifts"));
+        (name.clone(), of)
     });
     taken.collect()
 }

@@ -61,9 +61,12 @@ edited by hand. Two ways in:
   where the kit adds to such a montage itself it takes nothing: the kit writes all of it, and its place in the `ways` of its press
 - so is a montage the skill's own ability picks (`picks` in `actions/`), where a plain one begins at the same frame: it stands in that one's place with what
   it goes on to, and what its pick asks is what the way asks. asked at the cast, as a fight has no word for a pick made later in the press: one that asks for
-  what only comes on the way is not made. one that replaces nothing plain, a play that only runs on, is none either: the rotation cuts it.
+  what only comes on the way is not made. one without a hit where nothing plain begins any more only runs on, and is none either: the rotation cuts it.
   nor is one that differs in nothing but its looks
 - where a pick goes on from a montage of the press, its gains come on the frame it begins (`Play::comes`)
+- a pick at a frame where no plain one begins, a button held on into the play (`picked_apart`), is a press of its own and no way of the plain: a
+  `const` under the handle of its montage, else the plain one's with `_PICKED`, that plays the plain montages up to that frame and then the
+  picked one. its comment says what goes over to it: the kit says which input that is, and its `hold` (0 where the press itself is the tap's)
 - what is not made says so, `// not picked, <montage>: <why>`. a kit that builds on a press and leaves such a way out writes its own `ways`
 - a pick that has the skill's own name, where the plain one's montage has another, takes that name, and the plain one its montage's
 - where two sequences each pick a montage, the later one's comes first: who has it has the other too
@@ -117,6 +120,9 @@ edited by hand. Two ways in:
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)
 - those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
+- a montage that is a way of its press gives and takes for itself: where that differs from what its press does, it has `gifts` of its own in place of
+  that one's. one that gives nothing where its press gives is told, as no gifts is its press's. the frames of a play that counts from its own first are
+  moved by where it comes in the press
 - a press takes the states its plays end the same way and in the same field (`build/takes.rs`, from the play's `ends` and what it removes itself): all of a
   state, or as many as the row that takes it says, before what is given at that moment, off the team where the kit has the team hold it. a row that ends it is asked
   its own `needs` too. what a node's row ends is its piece's to say, but for a row the kit has as a state of its own. two that differ in one ask turned

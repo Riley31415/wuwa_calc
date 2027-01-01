@@ -91,40 +91,6 @@ static ACROBATIC_TRICK: Action = Action {
 
 const ANY_REAL_FANTASY: Trigger = Trigger::Action(&[&REAL_FANTASY1, &REAL_FANTASY2, &REAL_FANTASY3]);
 
-const LANDS: i32 = 31;
-const STAGES: &[Change] = &[
-    Change {
-        when: ANY_REAL_FANTASY,
-        at: LANDS,
-        takes: &[own(&BEYOND_IMAGINATION), own(&BEYOND_IMAGINATION2), own(&BEYOND_IMAGINATION3)],
-        ..CHANGE
-    },
-    Change {
-        when: Trigger::Action(&[&REALITY_RECREATION]),
-        at: LANDS,
-        takes: &[own(&BEYOND_IMAGINATION_S6)],
-        ..CHANGE
-    },
-    Change {
-        when: Trigger::Action(&[&REAL_FANTASY1_WITH_FORTE1]),
-        at: LANDS + 21,
-        gives: &[own(&BEYOND_IMAGINATION2)],
-        ..CHANGE
-    },
-    Change {
-        when: Trigger::Action(&[&REAL_FANTASY2_WITH_FORTE1]),
-        at: LANDS + 21,
-        gives: &[own(&BEYOND_IMAGINATION3)],
-        ..CHANGE
-    },
-    Change {
-        when: Trigger::Action(&[&REAL_FANTASY3_WITH_GOLDEN_WINGS, &REALITY_RECREATION_WITH_GOLDEN_WINGS]),
-        at: LANDS + 25,
-        gives: &[own(&BEYOND_IMAGINATION_S6)],
-        ..CHANGE
-    },
-];
-
 static COMMEDIA_IMPROVVISO: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&COMMEDIA_ATK)], ..CHANGE }], ..BUFF },
     ..presses::COMMEDIA_IMPROVVISO
@@ -190,7 +156,16 @@ static MATRIX: Effect = Effect {
 };
 static MATRIX_TEAM: Effect = Effect { name: "Roccia: Matrix Buff", ..B1606.buff(9102000304) };
 pub static ROCCIA_RESONATOR: Resonator = Resonator {
-    effect: Effect { name: "Roccia", at_cast: STAGES, ..PIECE },
+    effect: Effect {
+        name: "Roccia",
+        at_cast: &[Change {
+            when: Trigger::Action(&[&REALITY_RECREATION]),
+            at: 31,
+            takes: &[own(&BEYOND_IMAGINATION_S6)],
+            ..CHANGE
+        }],
+        ..PIECE
+    },
     matrix: Some(&MATRIX),
     ..resonator!(1606, "Roccia")
 };

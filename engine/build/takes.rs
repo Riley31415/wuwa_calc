@@ -52,7 +52,8 @@ impl Maker<'_> {
                 let why = theirs.iter().find_map(|press| by_press[press].as_ref().err().cloned());
                 let differs = || theirs.iter().any(|press| by_press[press] != by_press[theirs.first().unwrap()]);
                 let elsewhere = || kit.takes(effect).then(|| "other effects of the kit take it by hand".into());
-                let gives = || theirs.iter().find(|press| kit.is_given_on(press, effect));
+                let gives =
+                    || theirs.iter().find(|press| made[**press].any(press, |press| kit.is_given_on(press, effect)));
                 let why = why
                     .or_else(|| differs().then(|| "not in all its forms".into()))
                     .or_else(elsewhere)
@@ -62,7 +63,8 @@ impl Maker<'_> {
                     continue;
                 }
                 let takes = by_press[theirs.first().unwrap()].as_ref().unwrap();
-                let by_hand = theirs.iter().any(|press| kit.is_taken_on(press, effect));
+                let by_hand =
+                    theirs.iter().any(|press| made[*press].any(press, |press| kit.is_taken_on(press, effect)));
                 let is_team =
                     kit.is_on_team(effect) || rows.iter().any(|row| self.of.buffs[row.to_string()]["team"] == true);
                 for Take { at, n, on_enemy, asks } in takes {
@@ -176,13 +178,13 @@ impl Maker<'_> {
                 }
                 let mut unsaid = Vec::new();
                 let (at, on) = match end["at"].as_i64().map(|frame| (frame, from.unwrap_or(i64::MAX))) {
-                    Some((0, _)) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
+                    Some((0, 0..)) if play["starts"].as_i64().unwrap_or(0) == 0 => (At::Cast, "cast"),
                     Some((frame, from)) if frame == from => (At::Cast, "cast"),
                     // The press may be left on its last frame, ahead of what that frame does.
                     Some((frame, from)) if frame > from && play["endSkill"] == frame => (At::End, "end"),
                     Some((frame, from)) if frame > from => (At::Later(frame - from, false), "cast"),
                     None if end["at"] == "end" => (At::End, "end"),
-                    None if end["at"][0] == "hit" => match self.hit_on(press, &end["at"][1]) {
+                    None if end["at"][0] == "hit" => match self.hit_on(press, key, &end["at"][1]) {
                         Some(nth) => (At::Hit(nth, false), "hit"),
                         None => return Err(why(format!("at {}", end["at"]))),
                     },
@@ -261,17 +263,25 @@ impl Maker<'_> {
         }
         Ok(out)
     }
-    // The frame of its skill that a press begins on, by which a play of that skill counts.
+    // The frame that a press begins on, as a play of it counts them: of its skill's, or of its own.
     fn begins(&self, press: &str, key: &String) -> Option<i64> {
-        let first = &self.there.iter().find(|of| of.name == press && of.plays.contains(key))?.plays[0];
+        let of = self.there.iter().find(|of| of.name == press && of.plays.contains(key))?;
+        if let Some(at) = of.comes.get(key) {
+            return Some(-at);
+        }
+        let first = &of.plays[0];
         let is_its = first.split(' ').next() == key.split(' ').next();
         is_its.then(|| self.of.plays[first]["starts"].as_i64().unwrap_or(0))
     }
-    // Which hit of a press lands on a frame, from 1.
-    fn hit_on(&self, press: &str, frame: &Value) -> Option<i64> {
+    // Which hit of a press lands on a frame of one of its plays, from 1.
+    fn hit_on(&self, press: &str, of: &String, frame: &Value) -> Option<i64> {
         let plays = self.there.iter().find(|of| of.name == press).map_or(&[][..], |of| &of.plays);
-        let mut hits = plays.iter().flat_map(|key| self.of.plays[key]["hits"].as_array().into_iter().flatten());
-        hits.position(|hit| hit["hitFrame"] == *frame).map(|nth| nth as i64 + 1)
+        let hits = |key| self.of.plays[key]["hits"].as_array().into_iter().flatten().map(move |hit| (key, hit));
+        plays
+            .iter()
+            .flat_map(hits)
+            .position(|(key, hit)| key == of && hit["hitFrame"] == *frame)
+            .map(|nth| nth as i64 + 1)
     }
 }
 // Another that asks the same as one but for an ask turned round, and that ask.

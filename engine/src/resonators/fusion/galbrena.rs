@@ -42,10 +42,9 @@ static BA2: Action = Action {
 static ASHFALL_BARRAGE_SUSTAINED_FIRE: Action = Action {
     name: noted("Sustained Fire"),
     input: Input::BasicHold,
-    plays: &[play(M1208, "1208008 AM_AirAttack_Loop1")],
-    cast_position: Midair,
+    hold: 0,
     lacks: &[&DEMON_HYPOSTASIS],
-    ..GALBRENA_ACTION
+    ..presses::ASHFALL_BARRAGE_PICKED
 };
 const LET_GO: &[Play] = &[
     play(M1208, "1208008 AM_AirAttack_Start_Child midair"),
@@ -96,14 +95,8 @@ static SERAPHIC_EXECUTION2: Action = Action {
     ..presses::SERAPHIC_EXECUTION2
 };
 static SERAPHIC_EXECUTION4: Action = Action { effect: DRIVE, ..presses::SERAPHIC_EXECUTION4_1208014 };
-static HELLSENT_BARRAGE_SUSTAINED_FIRE: Action = Action {
-    name: noted("Sustained Fire"),
-    input: Input::BasicHold,
-    plays: &[play(M1208, "1208008 AM_AirAttack_Loop1 0c77b016")],
-    cast_position: Midair,
-    input_priority: 3,
-    ..IN_DEMON
-};
+static HELLSENT_BARRAGE_SUSTAINED_FIRE: Action =
+    Action { name: noted("Sustained Fire"), input: Input::BasicHold, hold: 0, ..presses::HELLSENT_BARRAGE_1208028 };
 const LET_GO_IN_DEMON: &[Play] =
     &[LET_GO[0], LET_GO[1], play(M1208, "1208008 AM_AirAttack_End after AM_AirAttack_Start_Child 0c77b016")];
 static HELLSENT_RELEASE: Action = Action {
