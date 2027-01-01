@@ -33,20 +33,6 @@ static BLOODTHIRST: Effect =
 
 static EFFLORESCENT_LIBERATION: Action = Action { name: noted("Liberation"), ..presses::EFFLORESCENT_1213191 };
 
-// `n` is what a hit devours while Gluttony lasts; the data's own Blood Frenzy is what it gives without.
-fn devour(f: &mut Fight, n: f64, own: f64) {
-    if f.forte(1) > 0.0 {
-        f.gain(&[(Forte1, -n), (Forte2, n - own)]);
-    }
-}
-const fn devours<const N: i32>(hit: i32) -> Bullet {
-    let on_hit: Hook = |f| {
-        let own = f.hit().map_or(0.0, |hit| hit.gives[Forte2]);
-        devour(f, N as f64, own);
-    };
-    Bullet { at: At::Hit(hit), on_hit: Some(on_hit), ..BULLET }
-}
-
 static OVERTURE_OPEN: Effect =
     Effect { rows: rows(&[tag(526680885)]), duration: Duration::Frames(70), lost_at_cast: PLAYS_ANOTHER, ..BUFF };
 static FINALE_OPEN: Effect =
@@ -56,27 +42,15 @@ const OPENS_OVERTURE: Bullet =
 const OPENS_FINALE: Bullet =
     Bullet { at_hit: &[Change { when: NOT_CUT, gives: &[own(&FINALE_OPEN)], ..CHANGE }], ..notify(57) };
 
-static ECLIPSE_PHANTOM_DC: Action = Action {
-    bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4), OPENS_OVERTURE],
-    ..presses::ECLIPSE_PHANTOM_DC
-};
-static CRESCENT_MOON_WALTZ1: Action = Action { bullets: &[devours::<5>(1)], ..presses::CRESCENT_MOON_WALTZ1 };
-static CRESCENT_MOON_WALTZ2: Action = Action {
-    bullets: &[devours::<3>(1), devours::<3>(2), devours::<2>(3), devours::<2>(4), OPENS_OVERTURE],
-    ..presses::CRESCENT_MOON_WALTZ2
-};
+static ECLIPSE_PHANTOM_DC: Action = Action { bullets: &[OPENS_OVERTURE], ..presses::ECLIPSE_PHANTOM_DC };
+static CRESCENT_MOON_WALTZ2: Action = Action { bullets: &[OPENS_OVERTURE], ..presses::CRESCENT_MOON_WALTZ2 };
 
-static FINALE: Action = Action { bullets: &[devours::<14>(1), devours::<14>(2), devours::<16>(3)], ..presses::FINALE };
-static CRESCENT_MOON_WALTZ3: Action = Action {
-    input: Input::BasicHold,
-    bullets: &[devours::<2>(1), devours::<2>(2), devours::<2>(3), devours::<2>(4), devours::<12>(5), OPENS_FINALE],
-    ..presses::CRESCENT_MOON_WALTZ3
-};
+static CRESCENT_MOON_WALTZ3: Action =
+    Action { input: Input::BasicHold, bullets: &[OPENS_FINALE], ..presses::CRESCENT_MOON_WALTZ3 };
 static CRESCENT_MOON_WALTZ3_AFTER_OVERTURE: Action =
     Action { after: &[&OVERTURE], holds: &[&ECLIPSE_PHANTOM], ..on_input(&CRESCENT_MOON_WALTZ3, Input::Basic) };
 static CRESCENT_MOON_WALTZ4: Action = Action {
     input: Input::BasicHold,
-    bullets: &[devours::<4>(1), devours::<4>(2), devours::<4>(3), devours::<4>(4), devours::<28>(5)],
     effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST).min(40);

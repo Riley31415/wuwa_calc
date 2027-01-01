@@ -14,32 +14,13 @@ use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{FORGED_DWARF_STAR, STRINGMASTER};
 use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES};
 
-presses!(1211, tag(-1988384381): DARK_CORE, tag(-1852674112): S6, tag(1140274167): MODE_BURST, tag(903484898): Need::Least(Forte2, 100.0));
+presses!(1211, ..DENIA_ACTION, tag(-1988384381): DARK_CORE, tag(-1852674112): S6, tag(1140274167): MODE_BURST, tag(903484898): Need::Least(Forte2, 100.0));
 pieces!(1211);
 
-const TO_BARS: &[(Kind, Kind)] = &[(Forte2, Kind::None), (Forte3, Forte2)];
+const DENIA_ACTION: Action = Action { renames: &[(Forte2, Kind::None), (Forte3, Forte2)], ..ACTION };
 
 static STAGECRAFT_FORM: Effect = Effect { name: "Denia: Stagecraft Form", rows: rows(&[buff(1211100001)]), ..BUFF };
-static BREAKDOWN_FORM: Effect = Effect {
-    name: "Denia: Breakdown Form",
-    rows: rows(&[buff(1211100002)]),
-    on_hit: Some(|f| {
-        if let Some(hit) = f.hit().filter(|hit| hit.mv > 0.0)
-            && spends_void(f)
-        {
-            f.gain(&[(Forte2, hit.gives[Forte2])]);
-        }
-    }),
-    retypes: Some((Trigger::If(spends_void), LIBERATION)),
-    stats: &[(MulMv, 50.0, ANY)],
-    when: Trigger::If(spends_void),
-    ..BUFF
-};
-// The cast has already paid its Void Particle when its hits land, so it is added back
-fn spends_void(f: &Fight) -> bool {
-    let paid = f.press.gives[Forte1];
-    paid < 0.0 && f.press.shots.iter().any(|shot| shot.gives[Forte2] > 0.0) && f.forte(1) - paid > 0.0
-}
+static BREAKDOWN_FORM: Effect = Effect { name: "Denia: Breakdown Form", rows: rows(&[buff(1211100002)]), ..BUFF };
 fn max_dark_core(f: &Fight) -> i32 {
     if f.is_held(&S3) { 5 } else { 3 }
 }
@@ -115,54 +96,28 @@ const LAY_EROSION_FIELD: Hook = |f| lay_every_2s(f, &EROSION_FIELD_GAP, 2);
 static BA3: Action = Action { bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_3_GAP, 1))], ..presses::BA3 };
 static BA4: Action = Action { bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_4_GAP, 1))], ..presses::BA4 };
 
-static BREAKDOWN_FORM1: Action = Action { renames: TO_BARS, casts: &[(Forte1, -18.0)], ..presses::BREAKDOWN_FORM1 };
-static BREAKDOWN_FORM2: Action = Action { renames: TO_BARS, casts: &[(Forte1, -46.0)], ..presses::BREAKDOWN_FORM2 };
-static BREAKDOWN_FORM3: Action = Action {
-    renames: TO_BARS,
-    bullets: &[laid(LAY_BREAKDOWN_3)],
-    casts: &[(Forte1, -30.0)],
-    ..presses::BREAKDOWN_FORM3
-};
+static BREAKDOWN_FORM3: Action = Action { bullets: &[laid(LAY_BREAKDOWN_3)], ..presses::BREAKDOWN_FORM3 };
 static BREAKDOWN_FORM4: Action = Action {
-    renames: TO_BARS,
+    plays: &[presses::BREAKDOWN_FORM4.plays[0].asked_at(0)],
     bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))],
-    casts: &[(Forte1, -58.0)],
     ..presses::BREAKDOWN_FORM4
 };
-static BREAKDOWN_FORM_MA1: Action =
-    Action { renames: TO_BARS, casts: &[(Forte1, -18.0)], ..presses::BREAKDOWN_FORM_MA1 };
-static BREAKDOWN_FORM_MA2: Action =
-    Action { renames: TO_BARS, casts: &[(Forte1, -46.0)], ..presses::BREAKDOWN_FORM_MA2 };
-static BREAKDOWN_FORM_MA3: Action = Action {
-    renames: TO_BARS,
-    bullets: &[laid(LAY_MIDAIR_3)],
-    casts: &[(Forte1, -30.0)],
-    ..presses::BREAKDOWN_FORM_MA3
-};
+static BREAKDOWN_FORM_MA3: Action = Action { bullets: &[laid(LAY_MIDAIR_3)], ..presses::BREAKDOWN_FORM_MA3 };
 static BREAKDOWN_FORM_MA4: Action = Action {
-    renames: TO_BARS,
+    plays: &[
+        presses::BREAKDOWN_FORM_MA4.plays[0].asked_at(0),
+        presses::BREAKDOWN_FORM_MA4.plays[1],
+        presses::BREAKDOWN_FORM_MA4.plays[2],
+    ],
     bullets: &[laid(|f| lay_every_2s(f, &MIDAIR_4_GAP, 1))],
-    casts: &[(Forte1, -58.0)],
     ..presses::BREAKDOWN_FORM_MA4
 };
-static BREAKDOWN_FORM_HA: Action = Action { renames: TO_BARS, casts: &[(Forte1, -66.0)], ..presses::BREAKDOWN_FORM_HA };
-static BREAKDOWN_FORM_MA: Action = Action { renames: TO_BARS, casts: &[(Forte1, -37.0)], ..presses::BREAKDOWN_FORM_MA };
-static BREAKDOWN_FORM_DC: Action = Action {
-    renames: TO_BARS,
-    casts: &[(Forte1, -52.0)],
-    bullets: &[laid(LAY_BREAKDOWN_3)],
-    ..presses::BREAKDOWN_FORM_DC
-};
-static BREAKDOWN_FORM_DC_MID_AIR: Action = Action {
-    renames: TO_BARS,
-    casts: &[(Forte1, -52.0)],
-    bullets: &[laid(LAY_MIDAIR_3)],
-    ..presses::BREAKDOWN_FORM_DC_MID_AIR
-};
+static BREAKDOWN_FORM_DC: Action = Action { bullets: &[laid(LAY_BREAKDOWN_3)], ..presses::BREAKDOWN_FORM_DC };
+static BREAKDOWN_FORM_DC_MID_AIR: Action =
+    Action { bullets: &[laid(LAY_MIDAIR_3)], ..presses::BREAKDOWN_FORM_DC_MID_AIR };
 
-static BECKON_BREAKDOWN_FORM: Action = Action { renames: TO_BARS, ..presses::BECKON_BREAKDOWN_FORM };
 static BUBBLES_AND_BAITS: Action =
-    Action { renames: TO_BARS, plays: presses::BUBBLES_AND_BAITS_WITH_DARK_CORE.plays, ..presses::BUBBLES_AND_BAITS };
+    Action { plays: presses::BUBBLES_AND_BAITS_WITH_DARK_CORE.plays, ..presses::BUBBLES_AND_BAITS };
 
 static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
@@ -176,7 +131,6 @@ static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
     ..presses::FINAL_ACT_STAGECRAFT_FORM
 };
 static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
-    renames: TO_BARS,
     ways: &[&FINAL_ACT_BREAKDOWN_FORM_WITHOUT_STAGECRAFT_FORM],
     plays: &[presses::FINAL_ACT_BREAKDOWN_FORM.plays[0].first_hits(4)],
     bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
@@ -208,13 +162,11 @@ static EROSION_BURST: Action = Action {
 };
 
 static ITS_BEEN_A_WHILE: Action = Action {
-    renames: TO_BARS,
     bullets: &[laid(|f| lay_every_2s(f, &ITS_BEEN_A_WHILE_GAP, 2))],
     effect: Effect { at_cast: &[Change { gives: &[own(&DARK_CORE)], ..CHANGE }], ..BUFF },
     ..presses::ITS_BEEN_A_WHILE
 };
 static KNOCK_KNOCK: Action = Action {
-    renames: TO_BARS,
     bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))],
     effect: Effect { at_cast: &[Change { gives: &[own(&ENTROPY_BREAKDOWN), own(&DARK_CORE)], ..CHANGE }], ..BUFF },
     ..presses::KNOCK_KNOCK

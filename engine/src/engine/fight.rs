@@ -95,6 +95,8 @@ pub enum Due {
     // With whose it is: the fight's, or a layer's.
     Change(&'static Change, usize),
     Qte,
+    // Which hits it goes on with, by the nth of the press's questions.
+    Pick(P, usize),
 }
 // Something set to happen at a frame of the real clock.
 #[derive(Clone, Copy)]
@@ -129,6 +131,8 @@ pub struct Played {
     pub section: usize,
     // Hits of its own still to land.
     pub pending: usize,
+    // Those of them that are its other ones: a bit for each.
+    pub picked: u64,
     // Asked for by a hook, not written; and played beside the fight.
     pub queued: bool,
     pub triggered: bool,
@@ -1026,7 +1030,8 @@ impl Fight {
         if self.is_beside() {
             return;
         }
-        let cut = |t: &mut Timed| matches!(t.does, Due::Play(p, _) if presses.iter().any(|a| p.is(a)));
+        let cut =
+            |t: &mut Timed| matches!(t.does, Due::Play(p, _) | Due::Pick(p, _) if presses.iter().any(|a| p.is(a)));
         for t in self.timed.extract_if(.., cut) {
             if let (Due::Play(_, Part::Hit(_)), Some(row)) = (t.does, t.row) {
                 self.rows[row].pending -= 1;

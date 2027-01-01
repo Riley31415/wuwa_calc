@@ -1,4 +1,4 @@
-use super::action::{Begun, INPUT_PRECISION, NEVER, Need, P, Pace, Timing};
+use super::action::{Begun, INPUT_PRECISION, NEVER, Need, P, Pace, Picked, Timing};
 use super::clock::Clock;
 use super::effect::NOTHING;
 use super::facts::Facts;
@@ -144,6 +144,7 @@ impl Fight {
             (Due::Do(hook), _) => hook(self),
             (Due::Qte, _) => self.hand_over(true),
             (Due::Change(c, layer), _) => self.make_laid(c, layer, t.by),
+            (Due::Pick(p, nth), row) => self.pick_hits(p, nth, row.expect("a press's own")),
             (Due::Play(p, part), row) => {
                 self.active = t.who;
                 if let Some(row) = row {
@@ -157,8 +158,18 @@ impl Fight {
         self.set_clock(now.max(self.clock.real));
         self.set_field(field);
     }
+    fn pick_hits(&mut self, p: P, nth: usize, row: usize) {
+        let Picked { need, asks, .. } = p.picked.as_ref().expect("a press with questions");
+        if self.bar_meets(self.who, *need) {
+            self.rows[row].picked |= asks[nth].1;
+        }
+    }
     fn land_part(&mut self, p: P, part: Part, row: usize) {
         let played = &self.rows[row];
+        let p = match (part, &p.picked) {
+            (Part::Hit(n), Some(of)) if played.picked >> n & 1 != 0 => of.other,
+            _ => p,
+        };
         (self.press, self.triggered, self.row, self.cast_at) = (p, played.triggered, row, played.at);
         if p.cast == Cast::Outro {
             self.on_field = None;
@@ -298,6 +309,7 @@ impl Fight {
                 played.pending -= 1;
                 false
             }
+            Due::Pick(p, nth) if t.row == Some(row) => p.picked.as_ref().is_some_and(|of| of.asks[nth].0 <= cut),
             _ => true,
         });
         if played.later {
@@ -415,6 +427,7 @@ impl Fight {
             at: cast_at,
             section: self.section,
             pending: if splits { p.shots.len() } else { 0 },
+            picked: 0,
             queued: by.is_some(),
             triggered,
             behind: false,
@@ -428,6 +441,10 @@ impl Fight {
         if splits {
             for (n, shot) in p.shots.iter().enumerate() {
                 self.insert(timed(self.held_to(who, since, cast_at + shot.at), Part::Hit(n)));
+            }
+            for (nth, &(at, _)) in p.picked.iter().flat_map(|of| &of.asks).enumerate() {
+                let does = Due::Pick(p, nth);
+                self.insert(Timed { does, ..timed(self.held_to(who, since, cast_at + at), Part::Cast) });
             }
         }
         if p.cast == Cast::Outro {

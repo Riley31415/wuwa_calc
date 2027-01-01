@@ -125,7 +125,9 @@ edited by hand. Two ways in:
 - a skill that goes on running and waits for a button (`hands` on `["ability ends"]` or to a summoned body's skill, with a `button` in `on`) makes a press of that
   button for what it begins: what stands while the skill runs is asked as a state, each skill whose play holds a tag it asks for is an `after` of its own, and what it refuses
   is judged once the play before has let go of its tags
-- a bar that picks between plays and that their own hits change is asked at each hit in the game: such a press is the kit's to say
+- a bar that picks between plays and that their own hits change is asked as each bullet is let go (**C#** `SkillBehaviorAction`, by the montage's
+  `SkillBehavior` notify), not at the cast: the play without `when` gets the other's hits by `.or_hits` ([fight.md](fight.md) # a press's hits that a bar picks),
+  and no press of its own begins with the other. two that differ in more than their hits are not paired, and such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens
 - an Outro is made with the pieces, as it is made of buff rows (`Maker::outro` in `build/pieces.rs`): a row its node names ends as the next Intro's

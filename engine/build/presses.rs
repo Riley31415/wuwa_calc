@@ -74,6 +74,12 @@ struct Asked {
     what: What,
     stands: bool,
 }
+impl Asked {
+    fn need(&self) -> Option<String> {
+        let What::Least(bar, n) = &self.what else { return None };
+        Some(if self.stands { format!("Need::Least({bar}, {n}.0)") } else { format!("Need::Most({bar}, {}.0)", n - 1) })
+    }
+}
 type All = BTreeSet<Asked>;
 #[derive(Clone)]
 enum Answer {
@@ -549,7 +555,7 @@ impl<'a> Maker<'a> {
         let mut out: Vec<(&str, &Value)> = Vec::new();
         for &key in self.with_sides(skill) {
             let when = &self.of.plays[key]["when"];
-            if !when.is_null() && !out.iter().any(|(_, of)| *of == when) {
+            if !when.is_null() && !self.is_picked(skill, key) && !out.iter().any(|(_, of)| *of == when) {
                 out.push((tail(key), when));
             }
         }
@@ -2708,11 +2714,7 @@ impl<'a> Maker<'a> {
             What::Held(name, n) if *n > 1 => Some(format!("StackNeed::Most(&super::{name}, {})", n - 1)),
             _ => None,
         });
-        let needs = of.way.asks.iter().filter_map(|of| match &of.what {
-            What::Least(bar, n) if of.stands => Some(format!("Need::Least({bar}, {n}.0)")),
-            What::Least(bar, n) => Some(format!("Need::Most({bar}, {}.0)", n - 1)),
-            _ => None,
-        });
+        let needs = of.way.asks.iter().filter_map(Asked::need);
         let fields =
             [("holds", held(true)), ("lacks", held(false)), ("stacks", stacks.collect()), ("needs", needs.collect())];
         for (field, names) in fields {
@@ -2810,7 +2812,10 @@ impl<'a> Maker<'a> {
                 _ => format!(".comes({})", at + to),
             };
             let cut = cut.map_or(String::new(), |at| format!(".during(0, {at})"));
-            format!("play(M{}, {key:?}){cut}{comes}", self.of.id)
+            let picks = self.other_hits(key).map_or(String::new(), |(other, need)| {
+                format!(".or_hits(play(M{}, {other:?}).hits, {need})", self.of.id)
+            });
+            format!("play(M{}, {key:?}){picks}{cut}{comes}", self.of.id)
         };
         let landing = self.landing(&chain);
         let played = landing.map_or(chain.len(), |(nth, ..)| nth + 1);
@@ -2967,15 +2972,45 @@ impl<'a> Maker<'a> {
         bars.flat_map(|(bar, rows)| vec![format!("Bullet {{ at: At::Effect(Kind::{bar}), ..BULLET }}"); rows.len()])
             .collect()
     }
-    // A bar that picks between plays of a skill and that their own hits change: the game asks it at each of those hits, not once
-    // at the cast.
-    fn asked_by_hits(&self, skill: i64) -> Option<String> {
-        self.skills[&skill].iter().find_map(|key| {
-            let play = self.play(key);
-            let asked = play["when"].as_array()?.iter().filter_map(|of| of[0].as_str()).filter(|of| kind(of).is_some());
-            let is_changed = |bar: &&str| play["hits"].as_array().into_iter().flatten().any(|hit| !hit[*bar].is_null());
-            asked.into_iter().find(is_changed).map(|bar| format!("{bar} as each hit asks it"))
+    // The bar that picks a play and that its own hits change.
+    fn by_its_hits(&self, key: &str) -> Option<&[Value]> {
+        let play = self.play(key);
+        let is_changed = |bar: &str| play["hits"].as_array().into_iter().flatten().any(|hit| !hit[bar].is_null());
+        let asked = play["when"].as_array()?.iter().filter_map(|of| Some(of.as_array()?.as_slice()));
+        asked.into_iter().find(|of| of[0].as_str().is_some_and(|bar| kind(bar).is_some() && is_changed(bar)))
+    }
+    // The game asks such a bar as each of those hits is let go, not once at the cast: what the hits of a play are by then, and when.
+    fn other_hits(&self, key: &str) -> Option<(&'a str, String)> {
+        let skill = key.split(' ').next()?.parse().ok()?;
+        let of = self.play(key);
+        let alike = |other: &Value| {
+            let rest = |of: &Value| -> Vec<String> {
+                let own = pairs(of).filter(|(field, _)| !["hits", "when"].contains(&field.as_str()));
+                own.map(|(field, value)| format!("{field} {value}")).collect()
+            };
+            let frames = |of: &Value| -> Vec<(Value, Value)> {
+                let hits = of["hits"].as_array().into_iter().flatten();
+                hits.map(|hit| (hit["hitFrame"].clone(), hit["commitFrame"].clone())).collect()
+            };
+            of["when"].is_null() && frames(of) == frames(other) && rest(of) == rest(other)
+        };
+        let stands = |other: &&str| montage(other) == montage(key) && is_midair(other) == is_midair(key);
+        let others = self.skills.get(&skill)?.iter().copied().filter(stands);
+        others.filter(|other| alike(self.play(other))).find_map(|other| {
+            let asked = self.by_its_hits(other).filter(|_| self.play(other)["when"].as_array().unwrap().len() == 1)?;
+            let Asks(asked) = self.bar(asked[0].as_str()?, &asked[1..]) else { return None };
+            Some((other, asked.need()?))
         })
+    }
+    // Whether a play is only what the hits of another one are, so that no press of its own begins with it.
+    fn is_picked(&self, skill: i64, key: &str) -> bool {
+        let all = self.skills.get(&skill).into_iter().flatten();
+        self.by_its_hits(key).is_some() && all.filter_map(|of| self.other_hits(of)).any(|(other, _)| other == key)
+    }
+    fn asked_by_hits(&self, skill: i64) -> Option<String> {
+        let all = self.skills[&skill].iter().filter(|key| !self.is_picked(skill, key));
+        let asked = all.filter_map(|key| self.by_its_hits(key)).next()?;
+        Some(format!("{} as each hit asks it", asked[0].as_str()?))
     }
     fn is_another(&self, skill: i64) -> Option<String> {
         let why = match self.unnamed.contains_key(&skill) {

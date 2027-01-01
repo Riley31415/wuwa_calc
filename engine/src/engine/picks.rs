@@ -6,6 +6,7 @@ use super::buttons::{
     Ask, Bit, Buttons, Event, Giver, Gives, IN_AIR, Kept, Known, ON_GROUND, Plan, Row, Standing, Word, events, first,
     planned, skills,
 };
+use super::effect::E;
 use super::fight::{Fight, Played};
 use super::rules;
 use super::stats::{Cast, Input, Position};
@@ -763,8 +764,17 @@ impl Fight {
         let mut first = None;
         // A button that was seen, and all it could give.
         let mut last: Option<(&Button, Word)> = None;
+        // What the presses in a row that no branch names stand on first, seen not to be held.
+        let mut down: Option<E> = None;
         for &p in self.members[who].moves.on(input) {
             let asked = self.asks_of(who, p);
+            if !asked.is_there
+                && let Some(&on) = p.action.holds.first()
+                && (down.is_some_and(|of| std::ptr::eq(of, on)) || !self.holds(who, on))
+            {
+                down = Some(on);
+                continue;
+            }
             if last.is_none_or(|(button, _)| !std::ptr::eq(button, asked.button)) {
                 let walk = seen.of(asked.button, 0).ok().filter(|walk| walk.is_plain);
                 last = walk.map(|walk| (walk.button, walk.gives | walk.pressed));

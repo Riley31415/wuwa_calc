@@ -95,6 +95,12 @@ pub fn tag_text(tag: Tag) -> &'static str {
 fn set(slots: &[(&str, bool)]) -> Vec<String> {
     slots.iter().filter(|(_, is_set)| *is_set).map(|(name, _)| name.to_string()).collect()
 }
+fn need(of: &Need) -> Value {
+    match *of {
+        Need::Least(kind, n) => json!([format!("{kind:?}"), ">=", number(n)]),
+        Need::Most(kind, n) => json!([format!("{kind:?}"), "<=", number(n)]),
+    }
+}
 fn shot(s: &Shot) -> Value {
     json!({
         "at": s.at,
@@ -202,6 +208,10 @@ fn made(p: P, all: &[P]) -> Value {
     });
     let more = json!({
         "shots": p.shots.iter().map(shot).collect::<Value>(),
+        "picked": p.picked.as_ref().map(|of| {
+            let asked: Vec<i32> = of.asks.iter().map(|&(at, _)| at).collect();
+            json!({ "need": need(&of.need), "asked": asked, "shots": of.other.shots.iter().map(shot).collect::<Value>() })
+        }),
         "gives": bars(&p.gives),
         "empties": p.empties.iter().map(|kind| format!("{kind:?}")).collect::<Value>(),
         "renames": a.renames.iter().map(|(from, to)| json!([format!("{from:?}"), format!("{to:?}")])).collect::<Value>(),
@@ -235,10 +245,6 @@ fn asked(p: P, r: &Resonator, all: &[P]) -> Value {
             StackNeed::Most(e, n) => (e, "<=", n),
         };
         json!({ "of": effects(&[e]), "sign": sign, "n": n })
-    };
-    let need = |n: &Need| match *n {
-        Need::Least(kind, n) => json!([format!("{kind:?}"), ">=", number(n)]),
-        Need::Most(kind, n) => json!([format!("{kind:?}"), "<=", number(n)]),
     };
     let a = p.action;
     let mut out = played(p);

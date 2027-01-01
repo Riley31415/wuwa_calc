@@ -398,6 +398,7 @@ impl Action {
 pub struct Shot {
     pub at: i32,
     pub commit: i32,
+    pub asked: i32,
     pub mv: f64,
     // The game's row its damage is by; 0 for one the kit made.
     pub damage: u64,
@@ -419,6 +420,12 @@ impl PartialEq for Press {
         std::ptr::eq(self, other)
     }
 }
+// The same press with its other hits, and by the frame each question is asked on, the hits it picks: a bit for each.
+pub struct Picked {
+    pub need: Need,
+    pub other: P,
+    pub asks: Vec<(i32, u64)>,
+}
 // An action worked out for the fight: the data, and the kit's words over it.
 pub struct Press {
     pub near: Near,
@@ -433,6 +440,7 @@ pub struct Press {
     pub phases: u32,
     pub cast: Cast,
     pub shots: Vec<Shot>,
+    pub picked: Option<Picked>,
     // The last commit: a cut from here on loses no bullet.
     pub cut_frame: i32,
     // In order.
@@ -501,7 +509,28 @@ impl Press {
         if self.input.held() { self.hold } else { 0 }
     }
     fn new(a: &'static Action) -> Press {
-        Press::of(a, Play::all_settled(a.plays, None))
+        Press::landing(a, None)
+    }
+    fn landing(a: &'static Action, at: Option<i32>) -> Press {
+        let press = Press::of(a, Play::all_settled(a.plays, at));
+        let Some(need) = a.plays.iter().find_map(Play::picked_by) else { return press };
+        let others: Vec<Play> = a.plays.iter().map(|play| play.with_other_hits()).collect();
+        let other: P = Box::leak(Box::new(Press::of(a, Play::all_settled(&others, at))));
+        let is_alike = a.plays.iter().filter_map(Play::picked_by).all(|of| of == need)
+            && press.shots.len() <= u64::BITS as usize
+            && press.shots.iter().map(|s| (s.at, s.commit)).eq(other.shots.iter().map(|s| (s.at, s.commit)));
+        assert!(is_alike, "{}: a bar picks between hits that do not pair", press.name);
+        let mut asks: Vec<(i32, u64)> = Vec::new();
+        for (n, (own, other)) in press.shots.iter().zip(&other.shots).enumerate() {
+            if own.damage == other.damage {
+                continue;
+            }
+            match asks.iter_mut().find(|(at, _)| *at == own.asked) {
+                Some((_, hits)) => *hits |= 1 << n,
+                None => asks.push((own.asked, 1 << n)),
+            }
+        }
+        Press { picked: Some(Picked { need, other, asks }), ..press }
     }
     // The same where she touches the ground on that frame and not on the data's, with all that sets off.
     pub fn touching(&'static self, at: i32) -> P {
@@ -511,7 +540,7 @@ impl Press {
             return made;
         }
         let a = self.action;
-        let make = || &*Box::leak(Box::new(Press::of(a, Play::all_settled(a.plays, Some(at)))));
+        let make = || &*Box::leak(Box::new(Press::landing(a, Some(at))));
         MADE.write().unwrap().entry(key).or_insert_with(make)
     }
     pub fn goes_over(&self) -> bool {
@@ -621,6 +650,7 @@ impl Press {
             hits: sorted(shots.iter().filter(|s| s.mv > 0.0).map(|s| s.at)),
             last_hit: shots.iter().map(|s| s.at).fold(0, i32::max),
             shots,
+            picked: None,
             chain_frame: a.chain_frame.or(last.and_then(|p| p.chain_frame)).unwrap_or(NEVER),
             break_point: plays.iter().find_map(|p| p.break_point).unwrap_or(NEVER),
             end_skill,
@@ -715,8 +745,16 @@ impl Press {
         let word = |element: Tag, kind: Tag, subtype: Tag| {
             Tag::word(element.or(a.element), kind.or(a.kind), subtype.or(a.subtype))
         };
-        let shot =
-            |at, commit, mv, gives, word| Shot { at, commit, mv, gives, word, scaling: a.scaling, ..Shot::default() };
+        let shot = |at, commit, mv, gives, word| Shot {
+            at,
+            commit,
+            asked: commit,
+            mv,
+            gives,
+            word,
+            scaling: a.scaling,
+            ..Shot::default()
+        };
         // What is written on the hit, else on its action, else what the data has.
         let tags = |b: &Bullet, h: &Hit| {
             let of = |hit: Tag, action: Tag, data: Tag| hit.or(action).or(data);
@@ -732,6 +770,7 @@ impl Press {
             .map(|h| Shot {
                 scaling: a.scaling.or(h.scaling),
                 damage: h.damage,
+                asked: h.asked,
                 ..shot(h.at, h.commit, h.mv, a.renamed_gives(h.gives), tags(&BULLET, h))
             })
             .collect();
@@ -924,7 +963,7 @@ impl Press {
         let takes_time = self.action.waits.is_some() || self.pace != Pace::Background && self.free_length() > 0;
         match self.shots.len() {
             0 => takes_time,
-            1 => self.cast == Cast::Outro || self.shots[0].at > 0 || takes_time,
+            1 => self.cast == Cast::Outro || self.shots[0].at > 0 || takes_time || self.picked.is_some(),
             _ => true,
         }
     }

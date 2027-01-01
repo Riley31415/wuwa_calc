@@ -839,6 +839,41 @@ fn a_press_comes_out_at_the_stacks_it_asks_alone() {
     assert!(HITS_ASKED.get() > 100, "{} hits", HITS_ASKED.get());
 }
 
+// Of the hits a bar picks as they land: those that were the press's own, and its others.
+thread_local!(static HITS_PICKED: Cell<[usize; 2]> = const { Cell::new([0; 2]) });
+static PICKED: Weapons = LazyLock::new(|| {
+    const SEES: Effect = Effect {
+        on_hit: Some(|f| {
+            let own = f.press.action.press();
+            let (Some(of), Some(hit)) = (&own.picked, f.hit()) else { return };
+            let Some(nth) = f.press.shots.iter().position(|shot| std::ptr::eq(shot, hit)) else { return };
+            let Some((at, _)) = of.asks.iter().find(|(_, hits)| hits >> nth & 1 != 0) else { return };
+            let is_other = std::ptr::eq(f.press, of.other);
+            let before = own.shots.iter().filter(|shot| shot.at <= hit.at).count();
+            if *at == hit.at && before == nth + 1 && own.shots.iter().filter(|shot| shot.at == hit.at).count() == 1 {
+                let Need::Least(Kind::Forte1, n) = of.need else { return };
+                let held = f.forte(1);
+                assert_eq!(is_other, held >= n, "{} hit {nth} at {held}", own.name);
+                let mut seen = HITS_PICKED.get();
+                seen[usize::from(is_other)] += 1;
+                HITS_PICKED.set(seen);
+            }
+        }),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [SEES; 5])
+});
+static PICKERS: [&Weapons; 1] = [&PICKED];
+#[test]
+fn a_bar_picks_each_hit_as_it_is_let_go() {
+    let mut dice = Dice(0x9e3779b97f4a7c15);
+    for _ in 0..400 {
+        let _ = run_team(&armed(&any_listed(&mut dice), &PICKERS, 0, 0), false);
+    }
+    let [own, other] = HITS_PICKED.get();
+    assert!(own > 20 && other > 20, "{own} of the press, {other} others");
+}
+
 thread_local!(static ON_COOLDOWN: Cell<[usize; 2]> = const { Cell::new([0; 2]) });
 static COOLED: Weapons = LazyLock::new(|| {
     const ASKS: Effect = Effect {

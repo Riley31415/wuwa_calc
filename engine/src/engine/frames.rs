@@ -1,4 +1,4 @@
-use super::action::{HOLD_BUFFER, NEVER};
+use super::action::{HOLD_BUFFER, NEVER, Need};
 use super::height::{Flight, Knot, LEVEL};
 use super::stamina::Rate;
 use super::stats::*;
@@ -26,6 +26,8 @@ pub enum Kind {
 pub struct Hit {
     pub at: i32,
     pub commit: i32,
+    // The frame it is picked on, where a bar picks it: as it is let go, unless the kit says otherwise.
+    pub asked: i32,
     pub mv: f64,
     // The game's row its damage is by.
     pub damage: u64,
@@ -87,8 +89,11 @@ pub struct Slice {
     hits: usize,
     apart: bool,
     landing: Option<(i32, i32)>,
+    or_hits: Option<(&'static [Hit], Need)>,
+    asked: Option<i32>,
 }
-pub const WHOLE: Slice = Slice { from: 0, to: i32::MAX, by: 0, hits: usize::MAX, apart: false, landing: None };
+pub const WHOLE: Slice =
+    Slice { from: 0, to: i32::MAX, by: 0, hits: usize::MAX, apart: false, landing: None, or_hits: None, asked: None };
 impl Play {
     // Starts so many frames after its press, without the skill's cast.
     pub const fn later(self, by: i32) -> Play {
@@ -128,12 +133,29 @@ impl Play {
     pub const fn apart(self) -> Play {
         Play { slice: Slice { apart: true, ..self.slice }, ..self }
     }
+    // Each of its hits is another skill row's, the one of these in its place, where a bar meets that as it is let go.
+    pub const fn or_hits(self, hits: &'static [Hit], need: Need) -> Play {
+        Play { slice: Slice { or_hits: Some((hits, need)), ..self.slice }, ..self }
+    }
+    // One question on that frame picks all of its hits.
+    pub const fn asked_at(self, frame: i32) -> Play {
+        Play { slice: Slice { asked: Some(frame), ..self.slice }, ..self }
+    }
+    pub fn picked_by(&self) -> Option<Need> {
+        self.slice.or_hits.map(|(_, need)| need)
+    }
+    pub fn with_other_hits(self) -> Play {
+        self.slice.or_hits.map_or(self, |(hits, _)| Play { hits, ..self })
+    }
     pub fn settled(self) -> Play {
-        let Slice { from, to, by, hits, apart, .. } = self.slice;
+        let Slice { from, to, by, hits, apart, asked, .. } = self.slice;
         let mut p = Play { slice: WHOLE, ..self };
         p.hits = &p.hits[..hits.min(p.hits.len())];
+        if let Some(asked) = asked {
+            p.hits = leak(p.hits.iter().map(|h| Hit { asked, ..*h }));
+        }
         if apart {
-            p.hits = leak(p.hits.iter().map(|h| Hit { at: h.at + by, commit: 0, ..*h }));
+            p.hits = leak(p.hits.iter().map(|h| Hit { at: h.at + by, commit: 0, asked: h.asked + by, ..*h }));
             return Play { hits: p.hits, holds: p.holds, slice: self.slice, ..NO_PLAY };
         }
         if to < i32::MAX {
@@ -209,7 +231,12 @@ impl Play {
             air: leak(self.air.iter().map(|&(from, to)| (from + by, to + by))),
             lands: on(self.lands),
             flight: self.flight.moved(by),
-            hits: leak(self.hits.iter().map(|h| Hit { at: h.at + by, commit: h.commit + by, ..*h })),
+            hits: leak(self.hits.iter().map(|h| Hit {
+                at: h.at + by,
+                commit: h.commit + by,
+                asked: h.asked + by,
+                ..*h
+            })),
             effects: leak(
                 self.effects.iter().map(|&(kind, rows)| (kind, leak(rows.iter().map(|&(f, n)| (f + by, n))))),
             ),

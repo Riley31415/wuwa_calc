@@ -148,6 +148,14 @@ What a kit can make of a `Play`:
 | `.during(a, b)`, `.from(a)` | its frames from a up to b, or to its end. past frame 0 without the cast, short of its end without its window, and what follows begins as high as she was there |
 | `.first_hits(n)` | let go after its first n hits |
 | `.apart()` | hits of another body: no cut stops them, and nothing else of the row counts |
+| `.or_hits(hits, need)` | each of its hits is the one of `hits` in the same place where the bar meets `need` as it is let go |
+| `.asked_at(n)` | its hits are all let go on that frame: for a launch the data has no frame of |
+
+## a press's hits that a bar picks
+The bar is asked once for all hits let go on one frame (`Hit.asked`, the commit frame unless the kit says otherwise), ahead of what lands on it,
+and a spend as an earlier hit lands is seen by the next one asked (Denia's Breakdown Form, Anna's Crescent Moon Waltz). a cut before
+that frame drops the question with the hits. a hit already picked stays so, whatever the bar does before it lands. the press a hook finds
+in `f.press` is then the other one: same `action`, other `shots`. both must pair hit for hit, with one need for the whole press.
 
 # cast and hit
 every press is a cast plus its `bullets`, plus an end where the press runs out. a `Bullet` has `at` (the frame it lands
