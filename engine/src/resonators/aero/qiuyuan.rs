@@ -23,20 +23,11 @@ presses!(
     tag(1421603257): never,
     tag(-1341940254): never,
     tag(1090818054): never,
-    skill(1411020): never,
-    skill(1411210): never,
 );
 pieces!(1411);
 
 static BA3: Action = Action { bullets: ON_FORTE, ..presses::BA3 };
 static DC: Action = Action { bullets: ON_FORTE, ..presses::DC };
-static THUS_SPOKE_THE_BLADE_INKWASH1: Action = Action {
-    plays: &[play(M1411, "1411020 AM_EX_Attack01")],
-    needs: &[Need::Least(Forte1, 200.0)],
-    cast_position: Grounded,
-    node: Node::Forte,
-    ..ACTION
-};
 static THUS_SPOKE_THE_BLADE_INKWASH3: Action = Action { bullets: ON_FORTE, ..presses::THUS_SPOKE_THE_BLADE_INKWASH3 };
 static STRAW_CAPE_SPENT: Effect = Effect {
     name: "Qiuyuan S3: Straw Cape Cooldown",

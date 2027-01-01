@@ -5,7 +5,6 @@ use crate::solve::loadout::{LOADOUT, Loadout, five};
 
 const ARCFLASH_FULL: f64 = 10000.0;
 const DODGE_HOLD: i32 = 12;
-const FULL_CHARGE: i32 = 72;
 
 presses!(
     7101,
@@ -17,7 +16,6 @@ presses!(
     tag(1726713505): Need::Least(Forte1, 10000.0),
     tag(868948779): THRESHOLD_SPENT,
     above(400): never,
-    skill(71013402): never,
     skill(71012605): never,
 );
 pieces!(7101);
@@ -70,26 +68,6 @@ const TRACER_FLARE_PLAYS: &[Play] = &[
     play(M7101, "71013401 AM_ExploreMode_Attack05_Fire_Loop"),
     play(M7101, "71013401 AM_ExploreMode_Attack05_Fire_End"),
 ];
-const CHARGED_START: Play = play(M7101, "71013403 AM_ExploreMode_Attack05_Fire_Start");
-const CHARGED_VOLLEY: Play = play(M7101, "71013403 AM_ExploreMode_Attack05_Fire_Loop_02 7101000019>=3");
-// One missile's wait behind the last of them.
-const VOLLEY_ENDS: i32 = {
-    let shots = CHARGED_VOLLEY.hits;
-    2 * shots[shots.len() - 1].commit - shots[shots.len() - 2].commit
-};
-static CHARGED_ROUND: Action = Action {
-    name: named("Charged Round"),
-    plays: &[
-        play(M7101, "71013402 AM_ExploreMode_Attack05_LockOn_Start"),
-        CHARGED_START.later(FULL_CHARGE),
-        CHARGED_VOLLEY.later(FULL_CHARGE),
-        play(M7101, "71013403 AM_ExploreMode_Attack05_Fire_End").later(FULL_CHARGE + VOLLEY_ENDS),
-    ],
-    input: Input::SkillHold,
-    holds: &[&EXPLORATION],
-    cooldown: CHARGED_START.cooldown,
-    ..ACTION
-};
 static RESONANCE_DEPLOY: Action = Action {
     name: named("Resonance Deploy"),
     plays: RESONANCE_DEPLOY_PLAYS,

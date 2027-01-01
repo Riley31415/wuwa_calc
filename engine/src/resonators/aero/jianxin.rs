@@ -7,7 +7,7 @@ use crate::engine::prelude::*;
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::standard::MARCATO_R5;
 
-presses!(1405, skill(1405006): never, skill(1405007): never, tag(-1424278746): never, tag(-1373945889): never, tag(-828137227): Need::Least(Forte1, 120.0));
+presses!(1405, skill(1405006): never, tag(-1424278746): never, tag(-1373945889): never, tag(-828137227): Need::Least(Forte1, 120.0));
 pieces!(1405);
 
 static CALMING_AIR_CD: Cooldown = Cooldown { upgrade: K1405.upgrade(&S2, 1405022), ..K1405.cooldown(1405011) };

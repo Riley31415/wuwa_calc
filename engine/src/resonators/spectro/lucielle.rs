@@ -24,14 +24,9 @@ presses!(
     above(1000): never,
     tag(-481286397): never,
     tag(1108568622): never,
+    tag(-2033635676): always,
     tag(1618915889): own,
-    skill(1513012): never,
-    skill(1513104): never,
-    skill(1513105): never,
-    skill(1513106): never,
     skill(1513201): never,
-    skill(1513304): never,
-    skill(1513401): never,
     ..LUCIELLE_ACTION
 );
 pieces!(1513);
@@ -128,44 +123,24 @@ static ROD_TECHNIQUE_SKILL: Action = Action {
 };
 
 const RESTORES_FOR_HP: Bullet = Bullet { at: At::Hit(1), on_hit: Some(|f| restore_heartforge(f, true)), ..BULLET };
-const WAVE_CHASER: Action = Action { node: Node::Forte, ..LUCIELLE_ACTION };
 static WAVE_CHASER1: Action = Action { bullets: &[RESTORES_FOR_HP], ..presses::WAVE_CHASER1 };
-const NEXT_WAVE: Action =
-    Action { also: &[Input::SkillHold, Input::Basic, Input::BasicHold], input_priority: 3, ..WAVE_CHASER };
 static WAVE_CHASER2: Action = Action {
-    input: Input::Skill,
-    plays: &[play(M1513, "1513104 AM_Attack04")],
-    after: &[&WAVE_CHASER1],
     after_casts: &[Cast::GroundDodge, Cast::AirDodge, Cast::PerfectDodge],
-    holds: &[&WAVE_FORM],
     bullets: &[RESTORES_FOR_HP],
-    gifts: presses::WAVE_CHASER1.gifts,
-    ..NEXT_WAVE
+    ..presses::WAVE_CHASER2
 };
 static WAVE_CHASER3: Action = Action {
-    input: Input::Skill,
-    plays: &[play(M1513, "1513105 AM_Attack05")],
-    after: &[&WAVE_CHASER2],
-    holds: &[&STORM],
     bullets: &[
         Bullet { at: At::Effect(Forte2), on_hit: Some(|f| restore_heartforge(f, false)), ..RESTORES_FOR_HP },
         Bullet { at: At::Effect(Forte2), ..RESTORES_FOR_HP },
     ],
-    ..NEXT_WAVE
-};
-static MOBY_JR_S_SHOCK: Action = Action {
-    plays: &[play(M1513, "1513304 AM_Skill03_Start"), play(M1513, "1513304 AM_Skill03_End")],
-    input: Input::Jump,
-    holds: &[&WAVE_FORM],
-    node: Node::Forte,
-    ..LUCIELLE_ACTION
+    ..presses::WAVE_CHASER3
 };
 
 const fn per_er(per: f64, most: f64, to: (Stat, Tag)) -> Convert {
     Convert { over: 100.0, per, most, to, ..CONVERT }
 }
 static REEL_IN_THE_BIG_ONE: Action = Action {
-    plays: &[play(M1513, "1513401 AM_Burst01 3930f229")],
     empties: &[Forte1],
     bullets: &[Bullet {
         at: At::Effect(Forte2),
@@ -198,7 +173,7 @@ static REEL_IN_THE_BIG_ONE: Action = Action {
         converts: &[per_er(0.5, 80.0, (CritRate, ANY)), per_er(0.75, 120.0, (DmgBonus, SPECTRO))],
         ..BUFF
     },
-    ..LUCIELLE_ACTION
+    ..presses::REEL_IN_THE_BIG_ONE
 };
 
 static HIGH_NOON: Action = Action { effect: Effect { at_cast: HEAL, ..BUFF }, ..presses::HIGH_NOON };

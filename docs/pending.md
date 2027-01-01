@@ -169,6 +169,12 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 ## Toward the full export
 - a wait a player chooses belongs in the rotation: the kits that still wait through a press's own `waits` take
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
+- a condition of one moment is dropped where a plainer form of the same press asks less, so the rank of some made forms is right only through the button
+  tables (Anna's Basic 1 above Overture). keeping it moved solves and broke rotations of kits whose by-hand presses count on today's ranks
+- presses on a button that are still by hand, as the kit parts one skill in several: Brant's mid-air Basics, Cartethyia's Plunges and Intros,
+  Jianxin's rings, Roccia's bounces
+- Chisa's 1508016 is not made: its tag (-1866785102, buff 1508004000) is joined as never held. the data gives it in the air (1508000) and ends it on
+  the ground (1508004001), so an effect could stand for it: not tried
 - not generated yet: Tune Breaks and a field's hits. The data has them now (`castBy`)
 - what sets off a hit that no press plays is in the data (`playedBy`, [extract/actions.md](extract/actions.md)) and read by no generator yet. `calcdata actions --gaps` counts the ways and lists
   what nothing read sets off, and the hits of a row that nothing read gives:
