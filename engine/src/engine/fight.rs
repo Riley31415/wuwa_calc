@@ -1,6 +1,6 @@
 use super::action::{Action, FULL_CONCERTO, NEVER, P, Shot, Timing};
 use super::clock::{Clock, Ticked};
-use super::effect::{Change, Duration, E, HANDOFF, Held, Holder, Hook, NOTHING, Pool, Stacks, Trigger, phase};
+use super::effect::{BarMove, Change, Duration, E, HANDOFF, Held, Holder, Hook, NOTHING, Pool, Stacks, Trigger, phase};
 use super::eval::{AsOf, Steady};
 use super::facts::{Changes, Facts, TOLD_BARS, Told};
 use super::frames::Kind;
@@ -502,7 +502,12 @@ impl Fight {
         }
     }
     pub fn forte(&self, bar: usize) -> f64 {
-        self.bar(self.who, TOLD_BARS[bar])
+        self.capped(TOLD_BARS[bar])
+    }
+    // What runs over a cap is kept on the bar until it is spent, and is nothing that the game holds.
+    fn capped(&self, bar: Kind) -> f64 {
+        let (held, cap) = (self.bar(self.who, bar), self.members[self.who].caps[bar]);
+        if cap > 0.0 { held.min(cap) } else { held }
     }
     // What a question reads of a fight goes through here: a part that no change is told of is `Facts::UNTOLD`.
     #[inline]
@@ -910,6 +915,18 @@ impl Fight {
         }
         self.layer = FIGHT;
     }
+    #[cold]
+    fn move_bars(&mut self, moves: &[BarMove]) {
+        for &moved in moves {
+            let (bar, n) = match moved {
+                BarMove::Each(bar, n, of) => (bar, n * self.capped(of)),
+                BarMove::Set(bar, to) => (bar, to - self.capped(bar)),
+            };
+            if n != 0.0 {
+                self.gain(&[(bar, n)]);
+            }
+        }
+    }
     #[inline(always)]
     fn make(&mut self, c: &Change) {
         let mut taken = 0;
@@ -948,6 +965,9 @@ impl Fight {
         }
         if !c.gains.is_empty() {
             self.gain(c.gains);
+        }
+        if !c.moves.is_empty() {
+            self.move_bars(c.moves);
         }
         for action in c.plays {
             self.queue(action);
@@ -1132,7 +1152,7 @@ impl Fight {
             return;
         }
         let was = std::mem::replace(&mut self.press, action.press());
-        self.next_moment();
+        let counts = std::mem::take(&mut self.counts);
         self.apply(effect, 1);
         let by = self.effect;
         let from = self.collect(&[self.who], phase::CAST | phase::INFLICT);
@@ -1145,6 +1165,6 @@ impl Fight {
             }
         }
         (self.effect, self.layer) = (by, FIGHT);
-        self.press = was;
+        (self.press, self.counts) = (was, counts);
     }
 }

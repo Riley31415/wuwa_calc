@@ -454,11 +454,13 @@ struct Act {
     keeps: bool,
     gives: Vec<String>,
     gains: Vec<String>,
+    // The bars set, or moved by another's amount.
+    moves: Vec<String>,
     plays: Vec<String>,
 }
 impl Act {
     fn is_empty(&self) -> bool {
-        [&self.takes, &self.gives, &self.gains, &self.plays].iter().all(|of| of.is_empty())
+        [&self.takes, &self.gives, &self.gains, &self.moves, &self.plays].iter().all(|of| of.is_empty())
     }
     // Whether it gives as many as it takes.
     fn is_turn(&self) -> bool {
@@ -473,11 +475,18 @@ impl Act {
         self.takes.extend(other.takes);
         self.gives.extend(other.gives);
         self.gains.extend(other.gains);
+        self.moves.extend(other.moves);
         self.plays.extend(other.plays);
     }
     fn code(&self, when: &[String]) -> String {
         let mut code = format!("Change {{ when: {}{WHEN_ENDS}", all_of([when, &self.asks].concat()));
-        let fields = [("takes", &self.takes), ("gives", &self.gives), ("gains", &self.gains), ("plays", &self.plays)];
+        let fields = [
+            ("takes", &self.takes),
+            ("gives", &self.gives),
+            ("gains", &self.gains),
+            ("moves", &self.moves),
+            ("plays", &self.plays),
+        ];
         for (field, of) in fields.into_iter().filter(|(_, of)| !of.is_empty()) {
             write!(code, "{field}: &[{}], ", of.join(", ")).unwrap();
         }
@@ -2367,11 +2376,9 @@ impl<'a> Maker<'a> {
         };
         let mut own = Act { asks: asks.to_vec(), ..Act::default() };
         for gain in row["gains"].as_array().into_iter().flatten() {
-            let bar = gain[0].as_str().and_then(super::kind).filter(|bar| *bar != "Stamina");
-            let bar = bar.map(|bar| self.kit.bar(bar)).filter(|bar| bar != "None");
-            match (bar, gain[1].as_f64()) {
-                (Some(bar), Some(n)) if gain.as_array().unwrap().len() == 2 => {
-                    own.gains.push(format!("(Kind::{bar}, {n:?})"));
+            match self.moved(gain, |bar| self.kit.bar(bar)) {
+                Some(act) if gain[0] != "stamina" && !act.is_empty() => {
+                    own.add(act);
                     self.write(format!("{id} gains"));
                 }
                 _ => unsaid.push(format!("{id} gains {gain}")),
@@ -2926,16 +2933,33 @@ impl<'a> Maker<'a> {
             "hp" if asked.ends_with(&[">".into(), 0.into()]) => Ok("Trigger::Always".into()),
             "buff" if asked.len() == 4 + usize::from(is_target) => {
                 let [.., row, sign, n] = asked else { return Err(text()) };
-                if let (false, Some(">="), Some(n @ 2..)) = (is_target, sign.as_str(), n.as_i64()) {
-                    return self.asked(&["stacks".into(), row.clone(), n.into(), ANY_MANY.into()], on, family);
-                }
-                let is = match (sign.as_str(), n.as_i64()) {
-                    (Some(">" | "!="), Some(0)) | (Some(">="), Some(1)) => true,
-                    (Some("==" | "<="), Some(0)) | (Some("<"), Some(1)) => false,
-                    _ => return Err(text()),
+                let (sign, n) = sign.as_str().zip(n.as_i64()).ok_or_else(text)?;
+                let is = match (sign, n) {
+                    (">" | "!=", 0) | (">=", 1) => true,
+                    ("==" | "<=", 0) | ("<", 1) => false,
+                    _ if is_target => return Err(text()),
+                    _ => {
+                        let (least, most) = match sign {
+                            "<" => (0, n - 1),
+                            "<=" => (0, n),
+                            ">" => (n + 1, ANY_MANY),
+                            ">=" => (n, ANY_MANY),
+                            _ => (n, n),
+                        };
+                        let of = self.asked(&["stacks".into(), row.clone(), least.into(), most.into()], on, family);
+                        let of = of.map_err(|_| text())?;
+                        return Ok(if sign == "!=" { format!("Trigger::Not(&{of})") } else { of });
+                    }
                 };
                 held(&[format!("buff({row})")], if is_target { "Enemy" } else { "Held" }, is)
             }
+            // How often a tag is held, where one row alone gives it.
+            "count" if asked.len() == 4 && !is_target => match &ids(&self.of.tags[asked[1].to_string()]["buffs"])[..] {
+                [(row, _)] => self
+                    .asked(&["buff".into(), (*row).into(), asked[2].clone(), asked[3].clone()], on, family)
+                    .map_err(|_| text()),
+                _ => Err(text()),
+            },
             "stacks" if asked.len() == 4 && !is_target => {
                 let of_row = asked[1].as_i64().unwrap_or_default();
                 let (least, most) = asked[2].as_i64().zip(asked[3].as_i64()).ok_or_else(text)?;

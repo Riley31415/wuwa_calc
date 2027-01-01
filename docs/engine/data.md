@@ -143,7 +143,8 @@ edited by hand. Two ways in:
   (`gifts_through`). a gain under a condition
   (`gainsIf`) is such a change too, so it is in `gifts` and not in the `gives` of its hit, and what the press itself answers by then is not asked
 - so is a gain that a play gives by `gives.at` as it asks for something, where the play does not have it on that frame already (`terms_of` in
-  `build/terms.rs`). a bar it sets, or moves by another's amount, has no word and is told. one into a bar that holds nothing is left out, and a kit
+  `build/terms.rs`). a bar it sets, or moves by another's amount, is a
+  `BarMove` of that change. by the amount of a bar the kit does not have, it is told. one into a bar that holds nothing is left out, and a kit
   that counts something of its own in a bar the game uses for another thing renames the game's to `Kind::None` (Carlotta's Forte3)
 - what the kit asks of a bar that its press spends by the data goes in the press's `effect`, asked ahead of the gifts of the same frame. a
   bullet of the kit's on that frame comes after them (Zhezhi's imprints)

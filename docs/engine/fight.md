@@ -220,13 +220,17 @@ held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one
 | end | `at_end`, then `lost_at_end` | `on_end` | where the press stops |
 
 - whoever gives a status is seen however it is given, as the game's `BuffInstigatorTrigger` sees it. there is no hit then (`f.hit()` is none, and no press where
-  it comes on a frame), so an `asks_given` hook keeps what it does on any hit behind `f.hit()`. what a tick or a hook of the clock gives is not asked about
+  it comes on a frame), so an `asks_given` hook keeps what it does on any hit behind `f.hit()`. a tick whose
+  statuses others ask of is a `Fire::Do`: a moment of its own, seen as its holder's. `Fire::Now`, `Fire::Change` and a hook of the clock are not asked about
 - `grants` that ask nothing inflicted run right after `at_cast`: kits no longer write them, weapons and echoes still do
 - cast: stance switches, spends on cast, Outro handoffs (# handoffs), `respond_to_unison`. a cast has no type: never ask
   `is_type()` or `Trigger::Type` there. a press with no bullets is a cast alone: none of the hit's hooks run for it, so
   what it does (a heal marker, a gain) goes on its cast, and a status it lays on a bullet that deals nothing (`Bullet {
   at: At::Frame(0), element: NONE, kind: NONE, subtype: NONE, at_hit: ..., ..BULLET }`)
 - an Outro's bullets land after the next Intro
+- a bar that moves by what another has, or is set to a value, is a `Change`'s `moves` (`BarMove`). they are made in their order, each on what the one before left, so a
+  bar is read before it is set to 0. what a kit reads of a bar there, or by `f.forte(n)`, is at most its cap: what runs over stays on the bar for the trace alone
+- what a teammate's hit gives a bar of the holder is `f.as_member(holder, |f| f.bank_now(..))`: `f.gain` there banks with the hit, to whoever pressed
 - what a hook adds to a gauge beyond the press's `casts` and its bullets' `gives` is a `Change`'s `gains`, or
   `f.gain(&[...])`. on a cast it banks with the cast, on a hit with that hit, ahead of the hooks past the damage, and
   from anywhere else (a tick, `on_after_hit`, `on_end`) straight onto the bars. it is flat: not scaled by ER or the

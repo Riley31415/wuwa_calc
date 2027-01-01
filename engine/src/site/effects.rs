@@ -148,6 +148,7 @@ impl<'a> Effects<'a> {
                     "takes": stacks(self, change.takes),
                     "gives": stacks(self, change.gives),
                     "gains": change.gains.iter().map(|(kind, n)| json!([format!("{kind:?}"), number(*n)])).collect::<Value>(),
+                    "moves": change.moves.iter().map(moved).collect::<Value>(),
                 }))
             })
             .collect()
@@ -277,6 +278,12 @@ fn holder(of: Holder) -> &'static str {
         Holder::Qte => "qte",
         Holder::Actor => "actor",
         Holder::QteTeam => "qte team",
+    }
+}
+fn moved(of: &BarMove) -> Value {
+    match of {
+        BarMove::Each(bar, n, each) => json!([format!("{bar:?}"), number(*n), format!("{each:?}")]),
+        BarMove::Set(bar, to) => json!([format!("{bar:?}"), number(*to)]),
     }
 }
 fn ask(of: &Ask) -> Value {

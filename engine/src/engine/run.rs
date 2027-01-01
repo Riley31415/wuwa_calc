@@ -141,7 +141,7 @@ impl Fight {
         self.set_clock(t.due);
         (self.who, self.effect) = (t.who, &NOTHING);
         match (t.does, t.row) {
-            (Due::Do(hook), _) => hook(self),
+            (Due::Do(hook), _) => self.give_apart(t.who, hook),
             (Due::Qte, _) => self.hand_over(true),
             (Due::Change(c, layer), _) => self.give_apart(t.who, |f| f.make_laid(c, layer, t.by)),
             (Due::Pick(p, nth), row) => self.pick_hits(p, nth, row.expect("a press's own")),

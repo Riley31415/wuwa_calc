@@ -85,7 +85,7 @@ static UNISON_SPENT: Effect = Effect {
 };
 static ILLUMINOUS_EPIPHANY: Action = Action {
     effect: Effect {
-        on_cast: Some(release_incandescence),
+        on_cast: Some(|f| f.apply(&RELEASED_INCANDESCENCE, f.forte(1) as i32)),
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&UNISON_SPENT)),
             gives: &[own(&UNISON), own(&UNISON_SPENT)],
@@ -159,6 +159,8 @@ static ERAS_COORDINATED: [[Effect; 6]; 2] = [const { [ERAS_CHANNEL; 6] }; 2];
 static ERAS_IN_UNITY: Effect = Effect {
     name: "Jinhsi: Eras in Unity",
     rows: rows(&[
+        buff(1304700001),
+        buff(1304700002),
         buff(1304701001),
         buff(1304701002),
         buff(1304701003),
@@ -195,21 +197,19 @@ static ERAS_IN_UNITY: Effect = Effect {
         let (any, coordinated) = (&ERAS_ANY[usize::from(bent)][element], &ERAS_COORDINATED[usize::from(bent)][element]);
         if f.stacks_of(any) <= now {
             f.hold(any, shut);
-            f.apply_on(f.team(), &INCANDESCENCE, 1);
+            gather(f, 1.0);
         }
         if f.is_type(COORDINATED) && f.stacks_of(coordinated) <= now {
             f.hold(coordinated, shut);
-            f.apply_on(f.team(), &INCANDESCENCE, 2);
+            gather(f, 2.0);
         }
     }),
     ..BUFF
 };
-static INCANDESCENCE: Effect = Effect {
-    name: "Jinhsi: Incandescence",
-    rows: rows(&[buff(1304700001), buff(1304700002), buff(1304001006)]),
-    max_stacks: 50,
-    ..BUFF
-};
+// Hers, whoever the hit is by.
+fn gather(f: &mut Fight, n: f64) {
+    f.as_member(f.member_of(&JINHSI_RESONATOR), |f| f.bank_now(&[(Forte1, n)]));
+}
 static RELEASED_INCANDESCENCE: Effect = Effect {
     name: "Jinhsi: Incandescence (Released)",
     rows: rows(&[buff(1304720001), buff(1304720002), buff(1304720003)]),
@@ -220,14 +220,6 @@ static RELEASED_INCANDESCENCE: Effect = Effect {
     lost_at_end: EPIPHANY,
     ..BUFF
 };
-fn release_incandescence(f: &mut Fight) {
-    let gathered = f.team_stacks(&INCANDESCENCE);
-    if gathered > 0 {
-        f.remove_on(f.team(), &INCANDESCENCE, gathered);
-        f.apply(&RELEASED_INCANDESCENCE, gathered);
-    }
-}
-
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static HERALD_OF_REVIVAL: Effect = Effect {
@@ -257,7 +249,7 @@ static S1: Effect = Effect {
 static S2: Effect = Effect {
     name: "Jinhsi S2: Chronofrost Repose",
     rows: rows(&[buff(1304900200), buff(1304900201), buff(1304900202)]),
-    at_start: &[Change { gives: &[team(&INCANDESCENCE).n(50)], ..CHANGE }],
+    at_start: &[Change { gains: &[(Forte1, 50.0)], ..CHANGE }],
     ..PIECE
 };
 static IMMORTALS_DESCENDANCY: Effect = Effect { name: "Jinhsi S3: Immortal's Descendancy", ..B1304.buff(1304900302) };
@@ -282,6 +274,7 @@ pub static JINHSI_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
+    max_forte: Some([50.0, 0.0, 50.0]),
     matrix: Some(&MATRIX),
     by_table: true,
     ..resonator!(1304, "Jinhsi")

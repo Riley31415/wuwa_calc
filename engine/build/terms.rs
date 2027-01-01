@@ -12,6 +12,7 @@ struct Term {
     at: At,
     asks: Vec<String>,
     gains: Vec<String>,
+    moves: Vec<String>,
     instead: Vec<String>,
 }
 
@@ -34,7 +35,7 @@ impl Maker<'_> {
                 continue;
             };
             told.extend(whys.iter().map(|why| format!("gained in a state by the plays of {handle}: {why}")));
-            for Term { at, mut asks, gains, instead } in terms.iter().cloned() {
+            for Term { at, mut asks, gains, moves, instead } in terms.iter().cloned() {
                 let to = out.entry(handle.clone()).or_default();
                 let frame = if let At::Later(frame, _) = at { frame } else { 0 };
                 asks.retain(|ask| !to.at_cast.iter().any(|by| is_given_by(ask, by, frame)));
@@ -45,7 +46,7 @@ impl Maker<'_> {
                 if asks.iter().any(|ask| ask == NEVER_SO) {
                     continue;
                 }
-                let (at, code) = written(&at, &Act { asks, gains, ..Act::default() });
+                let (at, code) = written(&at, &Act { asks, gains, moves, ..Act::default() });
                 match at {
                     At::Hit(nth, _) => to.at_hit.entry(nth as usize).or_default().push(code),
                     _ => to.at_cast.push(code),
@@ -96,10 +97,18 @@ impl Maker<'_> {
                         of.gains.extend(gains);
                         of.instead.extend(instead);
                     }
-                    None => out.push(Term { at, asks, gains, instead: instead.into_iter().collect() }),
+                    None => {
+                        let instead = instead.into_iter().collect();
+                        out.push(Term { at, asks, gains, moves: Vec::new(), instead });
+                    }
                 }
             }
-            for given in list(&play["gives"]["at"]).into_iter().filter(|given| !given[2].is_null()) {
+            let is_moved =
+                |of: &Value| !list(&self.of.buffs[of.to_string()]["gains"]).iter().all(|gain| gain[2].is_null());
+            let at_start = list(&play["gives"]["start"]).into_iter().map(|row| json!([from, row]));
+            let given = at_start.chain(list(&play["gives"]["at"]));
+            // What always comes and is no more than an amount, the play has itself.
+            for given in given.filter(|given| !given[2].is_null() || is_moved(&given[1])) {
                 let (Some(frame), Some(row)) = (given[0].as_i64(), given[1].as_i64()) else { continue };
                 let of = &self.of.buffs[row.to_string()];
                 let is_only = pairs(of).all(|(field, _)| matches!(field.as_str(), "needs" | "gains"));
@@ -114,18 +123,25 @@ impl Maker<'_> {
                     Ok(asks) => self.asks_of(row).map(|more| [asks, more].concat().into_iter().collect()),
                     Err(why) => Err(why),
                 };
-                let moved = |gain: &Value| match (gain[0].as_str().and_then(kind), gain[1].as_f64()) {
-                    (Some(kind), Some(n)) if gain[2].is_null() => Ok((self.bar_of(kind), n)),
-                    _ => Err(format!("{row} moves {}", short(&of["gains"]))),
-                };
-                let moved = gains.iter().map(moved).collect::<Result<Vec<_>, _>>();
-                match asks.and_then(|asks: BTreeSet<String>| Ok((asks, moved?))) {
-                    Ok((asks, moved)) => {
-                        let moved = moved.into_iter().filter(|(kind, _)| kind != "None");
-                        let gains: Vec<_> = moved.map(|(kind, n)| format!("(Kind::{kind}, {n:?})")).collect();
-                        if !gains.is_empty() {
-                            let asks = asks.into_iter().collect();
-                            out.push(Term { at: At::frame(frame - from), asks, gains, instead: Vec::new() });
+                let of_row: Option<Vec<_>> =
+                    gains.iter().map(|gain| self.moved(gain, |bar| self.bar_of(bar))).collect();
+                let of_row = of_row.ok_or_else(|| format!("{row} moves {}", short(&of["gains"])));
+                match asks.and_then(|asks: BTreeSet<String>| Ok((asks, of_row?))) {
+                    Ok((asks, of_row)) => {
+                        let mut act = Act { asks: asks.into_iter().collect(), ..Act::default() };
+                        of_row.into_iter().for_each(|of| act.add(of));
+                        if act.is_empty() {
+                            continue;
+                        }
+                        let Act { asks, gains, moves, .. } = act;
+                        let at = At::frame(frame - from);
+                        // One row moves a bar by what the next one empties.
+                        match out.iter_mut().find(|of| of.at == at && of.asks == asks && of.instead.is_empty()) {
+                            Some(of) if of.moves.is_empty() || gains.is_empty() => {
+                                of.gains.extend(gains);
+                                of.moves.extend(moves);
+                            }
+                            _ => out.push(Term { at, asks, gains, moves, instead: Vec::new() }),
                         }
                     }
                     Err(why) => _ = whys.insert(why),
@@ -134,6 +150,24 @@ impl Maker<'_> {
         }
         out.sort();
         (out, whys)
+    }
+    // What a row does to a bar, as a change: nothing where the kit holds none of it, `None` where there is no word.
+    pub(super) fn moved(&self, gain: &Value, bar: impl Fn(&str) -> String) -> Option<Act> {
+        let (moved, n) = (bar(gain[0].as_str().and_then(kind)?), gain[1].as_f64()?);
+        let mut act = Act::default();
+        match (gain[2].as_str(), gain[3].as_str().map(kind)) {
+            (None, None) if gain[2].is_null() => act.gains.push(format!("(Kind::{moved}, {n:?})")),
+            (Some("set"), None) => act.moves.push(format!("BarMove::Set(Kind::{moved}, {n:?})")),
+            (Some("of"), Some(Some(of))) => {
+                let of = bar(of);
+                if of == "None" {
+                    return None;
+                }
+                act.moves.push(format!("BarMove::Each(Kind::{moved}, {n:?}, Kind::{of})"));
+            }
+            _ => return None,
+        }
+        Some(if moved == "None" { Act::default() } else { act })
     }
     // The kit's bar of a gauge: none where it holds nothing.
     fn bar_of(&self, gauge: &str) -> String {

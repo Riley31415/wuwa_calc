@@ -147,7 +147,14 @@ macro_rules! holders {
 }
 holders! { own = Own, team = Team, enemy = Enemy, actor = Actor, next = Next, qte = Qte, qte_team = QteTeam }
 
-// Runs in this order: taken, given, gained, played.
+#[derive(Clone, Copy)]
+pub enum BarMove {
+    // So much of the first for each of the second they have.
+    Each(Kind, f64, Kind),
+    Set(Kind, f64),
+}
+
+// Runs in this order: taken, given, gained, moved, played.
 #[derive(Clone, Copy)]
 pub struct Change {
     pub when: Trigger,
@@ -160,6 +167,7 @@ pub struct Change {
     pub keeps: bool,
     pub gives: &'static [Stacks],
     pub gains: &'static [(Kind, f64)],
+    pub moves: &'static [BarMove],
     pub plays: &'static [&'static Action],
 }
 // Where the next Intro takes over from the Outro it answers, as whoever leaves.
@@ -172,6 +180,7 @@ pub const CHANGE: Change = Change {
     keeps: false,
     gives: &[],
     gains: &[],
+    moves: &[],
     plays: &[],
 };
 

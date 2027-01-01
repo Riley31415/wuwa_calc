@@ -74,10 +74,14 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   alone: buff 1410100013, which holds the tag it asks, sleeps under the one the press gives (1410100014), as her kit has it
 - a way behind an Intro names one press of the skill, which may be a form of the one that plays: Hsin's Basic 3 in Unison names its base by hand
 - "its place among the others" stops Aero Rover's AWAKENING_GALE and UNBOUND_FLOW1_SKILL (k6 i)
-- Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is answered by nobody in the button tables, though `buffs/` has all that gives and ends it:
-  `holders.rs` has no word for a play that gives it by how many she has (`["buff", id, "<", 2]`), nor for the passive that takes it at three (1510009104). that a Forte
-  Skill ends it is the client's own rule (effect 43, `BuffController.AddBuffRef` adds its tags to `RemoveTagExistAny`, which `BaseBuffComponent.CheckRemove` asks). that it is at two, and which Aureole
-  comes next (tag 1524936646, held once or twice), picks what his last Basics make ready in `gives.at`, so `ARM_AUREOLE` stays by hand
+- Luuk's count of mid-air Basics (tag 251397614, buff 1510001018) is by hand, in the button tables (`holders.rs` has no word for a play that gives it by how
+  many she has, `["buff", id, "<", 2]`) and in the kit, where the third readies what Basic 4 does. the data can't be taken as it is:
+  - the third's own gives (1510103, and 1510111 and 1510112) go by how often the Enhanced Skill was used, and `==0` is missing on 1510001016 in `gives.at`: the
+    decompiled `GA_Weapon01_Attack03` and `GA_Weapon02_Attack` have it. the exporter's to mend
+  - the ability asks the count as it is activated, before its montage's frame 0 gives the next one. `gives.at` lists that give first, on the same frame
+  - 1510009104, which takes it at three, is of another game mode. in this one a Forte Skill alone ends it (effect 43, `BuffController.AddBuffRef` adds its tags to
+    `RemoveTagExistAny`, which `BaseBuffComponent.CheckRemove` asks)
+  - by that code his Forte's third (1510112) readies an Aureole too where it is the third mid-air Basic. the kit's does not, and no rotation does it
 - an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs` and `tables.rs`; k6 k)
 - Brant's third grapple 1206030, open again after a dodge in the air cuts 1206010002, is still missing from the button tables on some casts, though
   they follow what a buff's early end gives now (`cutShort` of `buffs/`). the kit has it
@@ -150,7 +154,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   `calcdata actions --gaps` lists those buffs
 - what starts a skill without a button is in the data (`hands`, `castBy` and `casts` of `actions/`, `Swap in` of `inputs/`), and the generator makes presses of a part of it:
   a `castBy` other than an Intro's, and a `hands` with `after`, `check` or `through` in its `on`, give a press whose start is the kit's to say. `calcdata inputs --gaps` lists the skills that nothing read starts
-- `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence, Chisa
+- `mvPer` is a hit's share by an attribute, which kits still write as a number: Phrolova's Aftersound, Zani's Blaze, Jinhsi's Incandescence (the bar is the data's), Chisa
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and the pieces ask it. not proven a fault: `docs/kits.md` has what was tried
@@ -164,7 +168,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   `does`, `binds`, `touched` and `runBy`
 - the presses take what `ends` says (`docs/engine/data.md` # presses). what the kits still take by hand though the data has it, by why:
   - Lily's Nightmare Blend: the data has one press for it and Reverie Blend, whose play a tag picks
-  - the `when` has no word: Luuk's by how often a skill was cast
 - the takes that `gives list` calls not found, by why:
   - no row to end, a count or a cost the kit keeps itself: Zhezhi's Conjuration, Hsin's Modular Heartlock, Lily's Cradle Lullaby, Lucielle's Moby Jr.'s Watch, and the enemy's
     statuses that Cartethyia and Zani take
@@ -220,8 +223,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - `actions/` has no frame a damaging hit is let go on where that is not its commit (Denia's 1211008 and 1211028: both at 0). with it the kit's `.asked_at(0)` would go
 - a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
 - Phrolova's commands are made from `hands` of 1608301. off the field Hecate's are sent by ticks of the ability, which no press stands for: by hand (`HECATE_1`, `STRINGS`).
-- what a tick gives (`Fire::Change`, `Fire::Now`) is not seen by what asks who inflicts it. none of today's gives a status that anything asks of but Aemeath's own
-  (`BURST_CHECK`), which adds its trail itself
+- what a tick gives by `Fire::Change` or `Fire::Now` is not seen by what asks who inflicts it, and nothing asks of any that does today (`docs/engine/fight.md` # sides of a press)
+- a gain by a formula (`50 - GetBuffStack`) is read by `pieces!` as 1: Hsin's 1311400129, whose kit does not take that piece
 - Aemeath's S3 in Fusion Burst mode (buff 1210063003 by bullets 1210100508 and 1210200605) is left to the kit by `pieces::S3`, which has the Tune Rupture half alone
 - Aemeath's Overture is detonated by a hand-written event, later than the data's bullet: which is right was not looked into
 - Phoebe's S1 form under Absolution gets the handle of the plain press, so it is not made: her kit writes the press and takes the hit from the data's play

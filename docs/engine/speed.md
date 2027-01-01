@@ -159,6 +159,9 @@ the watch's answers kept while what they looked at stands (`docs/engine/transiti
 - searches worked out as the engine builds, by pairs of presses, could win 2.5% at most, and a member's whole visit from a tape
   little past that store: the hooks, hits and timers have to run
 
+tried and dropped: letting every tick be a moment that what asks who inflicts sees. the answers are those of `Fire::Do` alone, at +0.82%, most of it
+for Rebecca's and Cartethyia's ticks, which nobody asks of.
+
 tried and dropped: finding where the hits still to land that are due end by halving their list, sorted by due (-27M).
 
 # a team pays only for what it uses

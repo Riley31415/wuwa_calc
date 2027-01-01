@@ -21,18 +21,8 @@ presses!(
 pieces!(1510);
 
 const UNTIL_SWAP: Effect = Effect { lost_on_swap: true, ..BUFF };
-static BREACH_NEXT: Effect = Effect {
-    name: "Luuk: Aureole Breach Next",
-    rows: rows(&[buff(1510001019)]),
-    lost_at_cast: Trigger::Action(&[&BREACH]),
-    ..UNTIL_SWAP
-};
-static GLARE_NEXT: Effect = Effect {
-    name: "Luuk: Aureole Glare Next",
-    rows: rows(&[buff(1510001019)]),
-    lost_at_cast: Trigger::Action(&[&GLARE]),
-    ..UNTIL_SWAP
-};
+static AUREOLES_CAST: Effect =
+    Effect { name: "Luuk: Aureoles Cast", rows: rows(&[buff(1510001019)]), max_stacks: 2, ..UNTIL_SWAP };
 static RING_READY: Effect = Effect { name: "Luuk: Aureole Ring Ready", rows: rows(&[buff(1510001016)]), ..UNTIL_SWAP };
 static BREACH_READY: Effect =
     Effect { name: "Luuk: Aureole Breach Ready", rows: rows(&[buff(1510001015)]), ..UNTIL_SWAP };
@@ -52,30 +42,20 @@ static GAVEL_READY: Effect = Effect {
     ..UNTIL_SWAP
 };
 
-const NO_GLARE: Trigger = Trigger::Not(&Trigger::Held(&GLARE_NEXT));
-const ARM_AUREOLE: &[Change] = &[
-    Change { when: Trigger::Held(&GLARE_NEXT), gives: &[own(&GLARE_READY)], ..CHANGE },
-    Change { when: Trigger::All(&[NO_GLARE, Trigger::Held(&BREACH_NEXT)]), gives: &[own(&BREACH_READY)], ..CHANGE },
-    Change {
-        when: Trigger::All(&[NO_GLARE, Trigger::Not(&Trigger::Held(&BREACH_NEXT))]),
-        gives: &[own(&RING_READY)],
-        ..CHANGE
-    },
-];
 const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
 
-static BA4: Action = Action { effect: Effect { at_cast: ARM_AUREOLE, ..BUFF }, ..presses::BA4 };
 static DC_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::DC_MID_AIR };
 
+// The third mid-air Basic readies what Basic 4 does.
 static DISSECTION3: Action = Action {
-    effect: Effect { at_cast: ARM_AUREOLE, ..BUFF },
+    effect: Effect { at_cast: BA4.gifts.at_cast, ..BUFF },
     after: &[&DISSECTION2, &RESECTION2],
     input_priority: 1,
     ..presses::DISSECTION3
 };
 static RESECTION2: Action = Action { effect: STRAIN, ..presses::RESECTION2 };
 static RESECTION3: Action = Action {
-    effect: Effect { at_cast: ARM_AUREOLE, ..STRAIN },
+    effect: Effect { at_cast: BA4.gifts.at_cast, ..STRAIN },
     cast_position: Midair,
     after: &[&DISSECTION2, &RESECTION2],
     after_casts: &[],
@@ -89,14 +69,8 @@ static GOLDEN_REFLUX_COOLDOWN: Cooldown =
     Cooldown { upgrade: Some((&S5, Time::frames(60 * 6), 3)), ..K1510.cooldown(1510601) };
 static GOLDEN_REFLUX: Action =
     Action { shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN), effect: STRAIN, ..presses::GOLDEN_REFLUX };
-static RING: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&BREACH_NEXT)], ..CHANGE }], ..STRAIN },
-    ..presses::RING
-};
-static BREACH: Action = Action {
-    effect: Effect { at_cast: &[Change { gives: &[own(&GLARE_NEXT)], ..CHANGE }], ..STRAIN },
-    ..presses::BREACH
-};
+static RING: Action = Action { effect: STRAIN, ..presses::RING };
+static BREACH: Action = Action { effect: STRAIN, ..presses::BREACH };
 const GLARE_THROWN: Play = play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1);
 static GLARE: Action = Action { plays: &[GLARE_THROWN], effect: STRAIN, ..presses::GLARE };
 static GAVEL_OF_EARTHSHAKER: Action = Action {

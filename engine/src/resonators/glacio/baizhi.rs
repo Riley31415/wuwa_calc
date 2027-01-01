@@ -56,14 +56,12 @@ static CONCENTRATION_HEALS: Effect = Effect {
     rows: rows(&[buff(1103200014), buff(1103200015), buff(1103200016), buff(1103200017)]),
     ..coordinated("Baizhi: Concentration (heals)", 4, 120, &BAIZHI_RESONATOR, Fire::Do(heal))
 };
-fn spend_concentration(f: &mut Fight, concerto: f64, energy: f64) {
-    let n = f.forte(1).min(4.0);
-    if n <= 0.0 {
-        return;
+fn heal_by_concentration(f: &mut Fight) {
+    let held = f.forte(1) as i32;
+    if held > 0 {
+        f.revoke_on(f.team(), &CONCENTRATION_HEALS);
+        f.apply_on(f.team(), &CONCENTRATION_HEALS, held);
     }
-    f.gain(&[(Forte1, -n), (Concerto, concerto * n), (Energy, energy * n)]);
-    f.revoke_on(f.team(), &CONCENTRATION_HEALS);
-    f.apply_on(f.team(), &CONCENTRATION_HEALS, n as i32);
 }
 const ONE_LOOP: &[Play] = &[
     play(M1103, "1103002 AM_Attack_Hold_Start"),
@@ -74,7 +72,18 @@ static HA: Action = Action {
     plays: ONE_LOOP,
     chain_frame: Some(64),
     bullets: &[Bullet { at: At::Hit(1), at_hit: HEALS_SELF, ..BULLET }],
-    effect: Effect { on_cast: Some(|f| spend_concentration(f, 400.0, 250.0)), ..BUFF },
+    effect: Effect {
+        on_cast: Some(heal_by_concentration),
+        at_cast: &[Change {
+            moves: &[
+                BarMove::Each(Concerto, 400.0, Forte1),
+                BarMove::Each(Energy, 250.0, Forte1),
+                BarMove::Set(Forte1, 0.0),
+            ],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
     ..presses::HA
 };
 // static HA_LOOP: Action = Action {
@@ -105,14 +114,14 @@ static HA: Action = Action {
 //     cast_priority: 3,
 //     ..ACTION
 // };
+const HEALS_BEFORE: &[Stacks] = &[team(&CONCENTRATION_HEALS)];
+const fn heals_by_plan(held: Trigger, gives: &'static [Stacks]) -> Change {
+    Change { at: 18, then: held, takes: HEALS_BEFORE, gives, ..CHANGE }
+}
 static EMERGENCY_PLAN: Action = Action {
     bullets: &[
         Bullet { at: At::Frame(18), element: NONE, kind: NONE, at_hit: HEALS_SELF, ..BULLET },
-        Bullet {
-            at: At::Hit(1),
-            on_hit: Some(|f| spend_concentration(f, 800.0, if f.is_held(&S1) { 250.0 } else { 0.0 })),
-            ..BULLET
-        },
+        Bullet { at: At::Hit(1), ..BULLET },
     ],
     effect: Effect {
         at_cast: &[
@@ -124,6 +133,10 @@ static EMERGENCY_PLAN: Action = Action {
                 gives: &[own(&S2_TUNDRA)],
                 ..CHANGE
             },
+            heals_by_plan(Trigger::If(|f| f.forte(1) == 1.0), &[team(&CONCENTRATION_HEALS).n(1)]),
+            heals_by_plan(Trigger::If(|f| f.forte(1) == 2.0), &[team(&CONCENTRATION_HEALS).n(2)]),
+            heals_by_plan(Trigger::If(|f| f.forte(1) == 3.0), &[team(&CONCENTRATION_HEALS).n(3)]),
+            heals_by_plan(Trigger::If(|f| f.forte(1) == 4.0), &[team(&CONCENTRATION_HEALS).n(4)]),
         ],
         ..BUFF
     },

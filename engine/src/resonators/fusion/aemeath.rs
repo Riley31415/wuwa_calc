@@ -481,14 +481,13 @@ static MODE_BURST: Effect = Effect {
 static BURST_CHECK: Effect = Effect {
     rows: rows(&[buff(1210072005)]),
     tick: Some(Tick {
-        fire: Fire::Now(|f| {
+        fire: Fire::Do(|f| {
             if f.enemy_stacks(&BURST) <= 5 {
                 return;
             }
             f.queue_on_applier(&BURST, BURST_RUNGS[f.enemy_max(&BURST) as usize - 1]);
             f.revoke_on(f.enemy(), &BURST);
             f.apply_on(f.enemy(), &BURST, 1);
-            f.apply_on(f.enemy(), &FUSION_TRAIL, if f.is_held(&S6) { 2 } else { 1 });
         }),
         ..B1210.ticks(1210072005)
     }),
