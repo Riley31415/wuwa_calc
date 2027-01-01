@@ -35,8 +35,6 @@ static PASSIONATE_VARIATION: Action = Action {
     ..presses::PASSIONATE_VARIATION
 };
 static VIOLENT_FINALE: Action = Action {
-    casts: &[(Energy, -12500.0)],
-    bullets: &[],
     effect: Effect { at_cast: &[Change { gives: &[team(&BURNING_RHAPSODY)], ..CHANGE }], ..BUFF },
     ..presses::VIOLENT_FINALE
 };

@@ -65,7 +65,8 @@ One line a play of the export:
   a need or any other question is not, nor one whose trigger only stands for a time: whether it stands is the fight's to know (Jingran's 1212900708)
 - `gainsIf` has each of those gains that is not sure: its `gain`, `at`, `amount` and `row`; `when`, what the row asks that the play does not tell of;
   `supposed`, the trigger row behind it that nothing in the client names and only the rule of births gives her (`server` of [gear.md](gear.md));
-  and `counted` where `onCast` or `effects` has it all the same. One without `counted` is in neither. What only another mode's tag lets through is in none
+  and `counted` where `onCast` or `effects` has it all the same. One without `counted` is in neither: so a
+  refill by a `supposed` trigger as the same cast surely spends that bar, or the cast would read as free (Yangyang's Liberation). What only another mode's tag lets through is in none
 - `cooldownSeconds` is the skill's cooldown, the game's own number, with `charges`
   (above one), `cooldownDelay`, the time until it starts, and `cooldownGroup`, which the skills that share one cooldown have in
   common. The later stages of a skill of several have `cooldownSeconds` 0: the game gives them none, whatever their row

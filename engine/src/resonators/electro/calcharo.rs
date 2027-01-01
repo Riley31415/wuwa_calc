@@ -108,8 +108,6 @@ static OUT_OF_DEATHBLADE_RESOLVER: Action = Action {
 };
 
 static PHANTOM_ETCHING_LIBERATION: Action = Action {
-    empties: &[Forte2],
-    casts: &[(Forte2, 5.0)],
     effect: Effect { at_cast: &[Change { gives: &[own(&DEATHBLADE_GEAR)], ..CHANGE }], ..BUFF },
     ..presses::PHANTOM_ETCHING_LIBERATION
 };

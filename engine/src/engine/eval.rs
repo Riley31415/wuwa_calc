@@ -303,7 +303,7 @@ impl Fight {
         self.trace_energy(who, scaled, flat, spends);
         self.bank_beside(concerto, moved[Kind::Concerto]);
         self.fill_beside(window, rest + flat, energy);
-        if energy != 0.0 {
+        if energy > 0.0 {
             for (_, m) in self.members.iter_mut().enumerate().filter(|(i, _)| *i != who) {
                 let now = bank(m.bars[Kind::Energy], energy / 2.0 * m.er / 100.0, m.caps[Kind::Energy]);
                 m.bars.change(&mut self.changed, Facts::NONE)[Kind::Energy] = now;

@@ -153,8 +153,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - which of the two landings of an air shot (`GA_Common_AirShot`) plays goes by the parity of a buff's stacks, which no file says
 - `onCast` adds up what every trigger row of the role gives as a skill starts, also a row that nothing in the client gives her (Augusta's Warrior's
   Blade, whose two rows differ in the buff they give alone, k5 f; Jingran's Liberation, m5). `gainsIf` names each with its `supposed` trigger, and the pieces ask it. not proven a fault: `docs/kits.md` has what was tried
-- a Liberation whose bar is spent by a notify or refilled by a row says so there and not at the cast: Mortefi's Energy leaves by his montage,
-  Yangyang's is spent whole and part given back by a row that is hers only by rule (`born`)
+- a bar that a frame of the play empties (`effects`) is a shot of its own there, which the engine takes for a hit: an `at_hit` of the press goes off on it
+  too, and `all` takes the bar's most with no floor at empty. so Lucy's Overrides empty their bars at the cast by hand, where the game does at 239
 - names: Hsin's 13111005 is REIGN_AT_EASE_PLUNGE, Mornye's Expectation Error RESOLUTION and her Shift SYNTONY_FIELD, and Aemeath's DEBUT handle
   is on the other montage (k5 i)
 - of `nodes/`, `acts`, `bullets` and `branches` are read by nothing yet ([extract/gear.md](extract/gear.md) # the parts of a resonator), nor are the `S<n> damage` rows of `buffs/`

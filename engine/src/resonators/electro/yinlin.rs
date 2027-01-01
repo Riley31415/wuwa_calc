@@ -69,8 +69,6 @@ static FURIOUS_THUNDER: Action = Action {
     ..ACTION
 };
 
-static RAGING_STORM: Action = Action { casts: &[(Energy, 800.0)], ..presses::RAGING_STORM };
-
 static SINNERS_MARK: Effect = Effect {
     name: "Yinlin: Sinner's Mark",
     rows: rows(&[buff(1302121011), buff(1302121030), passive(1302101090)]),

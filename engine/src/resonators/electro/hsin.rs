@@ -202,7 +202,6 @@ const PILLAR_FLARE: Bullet = Bullet {
 };
 static PILLARS_ALIGNED_SKILL: Action = Action {
     lacks: &[&MECHANISM_DOMINION],
-    casts: &[(Concerto, 2000.0)],
     bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_5, ..BULLET }],
     ..presses::PILLARS_ALIGNED_SKILL
 };
@@ -213,12 +212,8 @@ static PILLARS_ALIGNED4: Action =
     Action { bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }], ..presses::PILLARS_ALIGNED4 };
 static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
-static BEHOLDING_ALL_HORIZONS: Action = Action {
-    needs: &[Need::Most(Forte2, 0.0)],
-    empties: &[Forte2],
-    casts: &[(Concerto, 2000.0)],
-    ..presses::BEHOLDING_ALL_HORIZONS
-};
+static BEHOLDING_ALL_HORIZONS: Action =
+    Action { needs: &[Need::Most(Forte2, 0.0)], empties: &[Forte2], ..presses::BEHOLDING_ALL_HORIZONS };
 static STILLING_SPENT: Effect = Effect {
     name: "Hsin: Stilling All Horizons Cooldown",
     rows: rows(&[buff(1311400008)]),
@@ -230,7 +225,6 @@ static STILLING_ALL_HORIZONS: Action = Action {
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
     needs: &[Need::Most(Forte2, 0.0)],
     empties: &[Forte2],
-    casts: &[(Concerto, 2000.0)],
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 

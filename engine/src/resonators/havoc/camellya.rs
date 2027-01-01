@@ -89,8 +89,6 @@ static ATONEMENT: Action = Action {
 };
 
 static EPHEMERAL: Action = Action {
-    empties: &[Forte1],
-    casts: &[(Forte1, 10000.0)],
     effect: Effect {
         on_cast: Some(|f| {
             let buds = f.stacks_of(&CRIMSON_BUD);
@@ -112,7 +110,6 @@ static PERENNIAL: Action = Action {
     needs: CONCERTO_FILLED,
     ..presses::PERENNIAL
 };
-static EVERBLOOMING: Action = Action { empties: &[Forte1], casts: &[(Forte1, 10000.0)], ..presses::EVERBLOOMING };
 const OUTRO_DEF: Action = Action {
     name: named("Twining"),
     input: Input::SwapOut,

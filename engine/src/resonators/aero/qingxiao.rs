@@ -82,12 +82,8 @@ static EPHEMERAL_TRANSCENDENCE2: Action = Action { effect: AT_FULL, ..presses::E
 static EPHEMERAL_TRANSCENDENCE3: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE3 };
 static EPHEMERAL_TRANSCENDENCE4: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE4 };
 static EPHEMERAL_TRANSCENDENCE_DC: Action = Action { effect: AT_FULL, ..presses::EPHEMERAL_TRANSCENDENCE_DC };
-static HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE: Action = Action {
-    casts: &[(Forte1, -10000.0)],
-    empties: &[Forte2],
-    bullets: &[],
-    ..presses::HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE
-};
+static HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE: Action =
+    Action { ..presses::HEAVENS_RECKONING_EPHEMERAL_TRANSCENDENCE };
 
 static BILLOWS_BENEATH_HEAVEN: Action = Action { end_position: Grounded, ..presses::BILLOWS_BENEATH_HEAVEN };
 static TONALITY_SHIFT: Action = Action {

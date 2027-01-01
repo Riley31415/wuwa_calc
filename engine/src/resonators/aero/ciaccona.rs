@@ -159,7 +159,6 @@ static CADENZA: Action = Action {
     scaling: Scaling::Atk,
     kind: LIBERATION,
     anim_priority: &[(0, 10), (220, 2)],
-    casts: &[(Concerto, 2000.0)],
     effect: Effect { at_cast: &[Change { gives: &[team(&RECITAL)], ..CHANGE }], ..BUFF },
     ..presses::SINGERS_TRIPLE_CADENZA
 };
@@ -178,7 +177,6 @@ static CADENZA_YELLOW: Action = Action {
     scaling: Scaling::Atk,
     kind: LIBERATION,
     anim_priority: &[(0, 10), (220, 2)],
-    casts: &[(Concerto, 2000.0)],
     effect: Effect { at_cast: &[Change { gives: &[team(&RECITAL)], ..CHANGE }], ..BUFF },
     ..presses::SINGERS_TRIPLE_CADENZA
 };

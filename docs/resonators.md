@@ -573,8 +573,7 @@ the press's name: an Intro +10 (1.5s), a Liberation +20 (5s), a successful dodge
 (0.3s). an Intro's stacks with any of its own (Discernment's 10 + 10). a dodge
 counter's hidden +10 is the successful dodge's, never written on the counter. a Liberation's yields: a kit whose
 Liberations carry their own Concerto buffs in the game data has them on the cast (from the file, or its `casts`) and
-never gets the shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani, Jianxin, Rebecca, Ciaccona,
-Hiyuki); every other kit writes none on a Liberation.
+never gets the shared one (Carlotta, Denia, Aemeath, Phrolova, Augusta, Hsin, Zani, Jianxin, Rebecca, Hiyuki); every other kit writes none on a Liberation.
 
 also: never write 0 over an existing value; "Resonance Cost" = liberation energy cost = the max Energy.
 

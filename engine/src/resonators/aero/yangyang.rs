@@ -16,7 +16,6 @@ presses!(
 pieces!(1402);
 
 static ZEPHYR_DOMAIN: Action = Action { lacks: &[], casts: &[(Forte1, 1.0)], ..presses::ZEPHYR_DOMAIN };
-static WIND_SPIRALS: Action = Action { casts: &[(Energy, -10000.0)], ..presses::WIND_SPIRALS };
 
 static INHERENT_1: Effect = Effect {
     name: "Inherent: Compassion",

@@ -77,8 +77,7 @@ static LUPA_MARK: Effect = Effect {
 };
 
 static FIRE_KISSED_GLORY: Action = Action {
-    casts: &[(Forte1, 15000.0)],
-    empties: &[Forte1, Forte2],
+    empties: &[Forte2],
     effect: Effect {
         at_cast: &[Change {
             takes: &[team(&PACK_HUNT)],
@@ -87,7 +86,6 @@ static FIRE_KISSED_GLORY: Action = Action {
         }],
         ..BUFF
     },
-    bullets: &[],
     ..presses::FIRE_KISSED_GLORY
 };
 static FOEBREAKER: Action =

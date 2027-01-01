@@ -90,7 +90,7 @@ fn enter_deep_mind(f: &mut Fight) {
 }
 const FLASH_RIFT_DEF: Action = Action {
     plays: &[play(M1312, "1312040 AM_Skill_01_QTE")],
-    casts: &[(Concerto, 1000.0), (Forte1, 0.0)],
+    casts: &[(Forte1, 0.0)],
     empties: &[Forte1],
     lacks: &[&DEEP_MIND],
     ..ACTION
@@ -110,8 +110,7 @@ static INTRO_SEALED_DELUSION: Action = Action {
     },
     ..FLASH_RIFT_DEF
 };
-const THUNDER_RENDING_DEF: Action =
-    Action { plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")], casts: &[(Concerto, 1000.0)], ..ACTION };
+const THUNDER_RENDING_DEF: Action = Action { plays: &[play(M1312, "1312040 AM_Attack_III_01_QTE")], ..ACTION };
 static INTRO_THUNDER_RENDING: Action = Action { holds: &[&DEEP_MIND], ..THUNDER_RENDING_DEF };
 static INTRO_WHIRLING_THUNDER: Action = Action {
     name: named("Unfurled Canopy: Whirling Thunder").note("Unison"),
