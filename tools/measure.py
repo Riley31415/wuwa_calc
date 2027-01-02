@@ -12,11 +12,13 @@ on it, its answers are left where solves.py's `trace`, `casts`, `pays` and `team
     python tools/measure.py run ... --count         # and count.py's count, one process a side; --every N as there
     python tools/measure.py run ... --features fade # the work side with a rule of the game on; --no-default-features too
     python tools/measure.py run ... --cores 4-15    # on those processors alone, with all it starts
-    python tools/measure.py run ... --slots 2       # of so many build folders, where PHROLOLAB_SLOTS or the 5 is not right
+    python tools/measure.py run ... --slots 2       # of so many build folders, where PHROLOLAB_SLOTS or the shared limit is not right
     python tools/measure.py test rows,rated [name]  # the tree's tests alone, or those of them that have the name in theirs
     python tools/measure.py wait [seconds]          # until the run ends (at most 170 s), then its report; else what it is at
     python tools/measure.py stop [--all]            # ends this copy's run, or every copy's, with all it started
     python tools/measure.py go [--all]              # lets runs start again: after a `stop` none does
+    python tools/measure.py limits [slots=2] [memory=4]   # for every copy, from its next build on: build folders, and GB of memory
+                                                    # kept for a build. without any, what they are and what builds
     python tools/measure.py clean [--shared]        # deletes this copy's answers and counts, or the shared builds, programs and answers
 
 Nothing is solved, tested or counted that was not named. --teams and --states are solves.py's, whose top lists what they take:
@@ -70,15 +72,24 @@ PROGRAMS, PROGRAMS_KEPT = SCRATCH / "programs", 16
 ANSWERS, COUNTS, ANSWERS_KEPT = SCRATCH / "answers", SCRATCH / "counts", 60
 # a file for each that waits for a slot, named by since when, and locked as long as it does
 QUEUE = SCRATCH / "queue"
+# a file for each build or test that takes memory, named by how many GB and locked as long as it runs
+RESERVED = SCRATCH / "reserved"
 # a byte for each slot, one for the old programs' removal, then one for each program that may be made
-LOCKS, REMOVAL, MAKING = SCRATCH / "locks", 1000, 1001
-slots = int(os.environ.get("PHROLOLAB_SLOTS", 5))
+LOCKS, REMOVAL, MAKING, RESERVING = SCRATCH / "locks", 1000, 1001, 1 << 30
+# GB that a build takes, and a test that takes as much: where the system can't promise more, the compilers of all copies die.
+# `rated` takes 8 whatever its threads, as the engine frees no loadout that a test writes
+FOR_A_BUILD, FOR_A_TEST = 3, {"rated": 8}
+# what every copy's runs go by from their next build on, where `limits` wrote it: a run's own --slots or PHROLOLAB_SLOTS comes first
+LIMITS, SLOTS = SCRATCH / "limits.json", 3
+slots = int(os.environ.get("PHROLOLAB_SLOTS", 0))
 REPORT, NOW, RUNNING = OWN / "report.txt", OWN / "now.json", OWN / "running"
 STOPS = (OWN / "stop", SCRATCH / "stop")
 WAIT = 170
 started = time.time()
 spent: dict[str, list[float]] = {}
-phase = ["starting", started, 0.0]
+phase = ["starting", started, (0.0, 0.0)]
+# the programs this run uses, each by a file of it that is open
+pins: dict[Path, object] = {}
 
 
 def tied() -> None:
@@ -118,20 +129,54 @@ def held(path: Path, seconds: float, meanwhile: str = "", at: int = 0):
                 msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
 
 
-def cpu_used() -> float:
-    """Of all this run started, whether it ended or not."""
-    times = (ctypes.c_int64 * 6)()
-    ctypes.WinDLL("kernel32").QueryInformationJobObject(None, 1, times, ctypes.sizeof(times), None)
-    return (times[0] + times[1]) / 1e7
+def used() -> tuple[float, float]:
+    """Processor seconds and GB written, of all this run started, whether it ended or not."""
+    # JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION
+    sums = (ctypes.c_int64 * 12)()
+    ctypes.WinDLL("kernel32").QueryInformationJobObject(None, 8, sums, ctypes.sizeof(sums), None)
+    return (sums[0] + sums[1]) / 1e7, sums[10] / 1e9
 
 
 def now(at: str, ended: bool = False) -> None:
-    was, since, used = phase
-    phase[:] = at, time.time(), cpu_used()
-    of = spent.setdefault(was, [0.0, 0.0])
-    of[0] += phase[1] - since
-    of[1] += phase[2] - used
+    was, since, before = phase
+    phase[:] = at, time.time(), used()
+    spent[was] = [sum(of) for of in zip(spent.get(was, (0, 0, 0)), (phase[1] - since, *(b - a for a, b in zip(before, phase[2]))))]
     NOW.write_text(json.dumps({"at": at, "since": time.time(), "started": started, "ended": ended}), encoding="utf-8")
+
+
+def memory_left() -> float:
+    # MEMORYSTATUSEX, of which ullAvailPageFile
+    status = (ctypes.c_uint64 * 8)(64)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(status)
+    return status[4] / 1e9
+
+
+def limits() -> dict[str, float]:
+    """How many slots there are, and the GB that are kept for a build."""
+    of = {"slots": SLOTS, "memory": FOR_A_BUILD}
+    with contextlib.suppress(OSError, ValueError):
+        of |= json.loads(LIMITS.read_text(encoding="utf-8"))
+    return of | ({"slots": slots} if slots else {})
+
+
+@contextlib.contextmanager
+def room(gb: float):
+    """Whether there is memory for it, which is then kept from who asks later. What the others keep counts in full, though
+    they have taken some of it already."""
+    RESERVED.mkdir(parents=True, exist_ok=True)
+    with contextlib.ExitStack() as mine:
+        with held(LOCKS, 5, at=RESERVING) as got:
+            kept = 0.0
+            for other in RESERVED.iterdir() if got else ():
+                with contextlib.suppress(OSError):
+                    with held(other, 0) as ended:
+                        kept += 0 if ended else float(other.name.split("_")[0])
+                    if ended:
+                        other.unlink()
+            fits = got and memory_left() - kept >= gb
+            if fits:
+                mine.enter_context(held(RESERVED / f"{gb}_{os.getpid()}_{time.time_ns()}", 5))
+        yield fits
 
 
 def stopped() -> Path | None:
@@ -160,7 +205,7 @@ def hashed(tree: Path, features: list[str]) -> str:
 
 def timed() -> None:
     now(phase[0])
-    print("time: " + ", ".join(f"{at} {wall:.0f} s{f' (cpu {cpu:.0f})' if cpu >= 1 else ''}" for at, (wall, cpu) in spent.items() if wall >= 1))
+    print("time: " + ", ".join(f"{at} {wall:.0f} s{f' (cpu {cpu:.0f}, {written:.2f} GB written)' if cpu >= 1 else ''}" for at, (wall, cpu, written) in spent.items() if wall >= 1))
     spent.clear()
 
 
@@ -206,16 +251,17 @@ def seeded(build: count.Side) -> None:
 @contextlib.contextmanager
 def queued():
     """A question to ask again and again: the first slot that nobody waits for who has waited longer."""
-    mine = QUEUE / f"{time.time_ns()}_{os.getpid()}_{slots}"
+    mine = QUEUE / f"{time.time_ns()}_{os.getpid()}_{limits()['slots']}{'' if slots else '_shared'}"
 
     def first() -> int:
         free = 0
         for other in sorted(path for path in QUEUE.iterdir() if path.name < mine.name):
-            with held(other, 0) as ended:
-                if not ended:
-                    free = max(free, int((*other.name.split("_"), "3")[2]))
-            if ended:
-                with contextlib.suppress(OSError):
+            # one that is removed at this moment can't be opened
+            with contextlib.suppress(OSError):
+                with held(other, 0) as ended:
+                    if not ended:
+                        free = max(free, limits()["slots"] if other.name.endswith("_shared") else int((*other.name.split("_"), "3")[2]))
+                if ended:
                     other.unlink()
         return free
 
@@ -223,33 +269,39 @@ def queued():
         with held(mine, 5):
             yield first
     finally:
-        mine.unlink(missing_ok=True)
+        # who looks at it just then keeps it there, and removes it the next time
+        with contextlib.suppress(OSError):
+            mine.unlink()
 
 
 @contextlib.contextmanager
 def building(tree: Path, features: list[str]):
     """A slot that no other build has, with this tree in it."""
     files = files_of(tree)
-    sums, waits = {name: zlib.crc32(text) for name, text in files.items()} | {"with": " ".join(features)}, False
+    sums, waits = {name: zlib.crc32(text) for name, text in files.items()} | {"with": " ".join(features)}, ""
     queue = contextlib.ExitStack()
     with queue:
         first = queue.enter_context(queued())
         while True:
-            for *_, at in sorted((*far(slot(at), sums), at) for at in range(first(), slots)):
+            of, lacks = limits(), "a build folder"
+            for *_, at in sorted((*far(slot(at), sums), at) for at in range(first(), of["slots"])):
                 with held(LOCKS, 0, at=at) as got:
                     if not got:
                         continue
-                    queue.close()
-                    build = slot(at)
-                    with contextlib.suppress(OSError):
-                        seeded(build)
-                    count.put(build.tree, files)
-                    (build.tree.parent / "last.json").write_text(json.dumps({"copy": OWN.name, "sums": sums}))
-                    yield build
-                    return
-            if not waits:
-                now("waiting for a build folder")
-                waits = True
+                    with room(of["memory"]) as fits:
+                        if not fits:
+                            lacks = "memory"
+                            break
+                        queue.close()
+                        build = slot(at)
+                        with contextlib.suppress(OSError):
+                            seeded(build)
+                        count.put(build.tree, files)
+                        (build.tree.parent / "last.json").write_text(json.dumps({"copy": OWN.name, "sums": sums}))
+                        yield build
+                        return
+            if waits != (waits := f"waiting for {lacks}"):
+                now(waits)
             time.sleep(0.5)
 
 
@@ -258,7 +310,8 @@ def cargo(build: count.Side, *args: str) -> bytes:
                            "--target-dir", str(build.target)], env=count.BUILT_WITH, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode:
         said = done.stderr.decode("utf-8", "replace").splitlines()
-        sys.exit("\n".join(line for line in said if "Compiling" not in line)[-6000:])
+        first = next((at for at, line in enumerate(said) if re.match("error|thread 'rustc'", line)), 0)
+        sys.exit("\n".join(said[first:])[:6000])
     return done.stdout
 
 
@@ -282,9 +335,18 @@ def made_once(file: Path, doing: str):
             old.unlink()
 
 
+def pinned(tree: Path) -> bool:
+    """Whether the program is there. No other run removes it from here on: a folder isn't moved while a file in it is open."""
+    with contextlib.suppress(OSError):
+        if tree not in pins:
+            pins[tree] = open(tree / "target" / "solve" / "examples" / "count.pdb", "rb")
+        return True
+    return False
+
+
 def tests_built(build: count.Side, names: list[str], features: list[str], to: Path) -> None:
     now("building the tests")
-    said = cargo(build, "test", "--no-run", "--message-format=json", *(arg for name in names for arg in ("--test", name)), *features)
+    said = cargo(build, "test", "--no-run", "--message-format=json-render-diagnostics", *(arg for name in names for arg in ("--test", name)), *features)
     to.mkdir(exist_ok=True)
     for line in map(json.loads, said.splitlines()):
         if line.get("executable") and "test" in line["target"]["kind"]:
@@ -304,11 +366,11 @@ def program(which: str, features: list[str], names: list[str] = ()) -> count.Sid
     def lacks() -> list[str]:
         return [name for name in names if not (tests / f"{name}.exe").is_file()]
 
-    if not kept.tree.is_dir() or lacks():
+    if not pinned(kept.tree) or lacks():
         with held(LOCKS, float("inf"), "waiting for the same program from another copy", MAKING + int(of[:7], 16)):
-            if not kept.tree.is_dir() or lacks():
+            if not pinned(kept.tree) or lacks():
                 with building(TREE[which], features) as build:
-                    if kept.tree.is_dir():
+                    if pinned(kept.tree):
                         tests_built(build, lacks(), features, tests)
                         return kept
                     now(f"building {which}")
@@ -324,6 +386,7 @@ def program(which: str, features: list[str], names: list[str] = ()) -> count.Sid
                         shutil.copytree(generated, made / made_in / "build" / generated.parent.name / "out")
                         for folder in ("engine", "data"):
                             shutil.copytree(TREE[which] / folder, made / folder)
+                    pinned(kept.tree)
                     print(f"{which}: built in {time.time() - start:.0f} s in {build.tree.parent.name}", flush=True)
                     if lacks():
                         tests_built(build, lacks(), features, tests)
@@ -416,9 +479,14 @@ def applied(patch: Path, tree: Path) -> None:
 def tests(side: count.Side, names: list[str], only: str) -> bool:
     good, generated = True, next((side.target / "solve" / "build").glob("phrololab-*/out"))
     for exe in [side.tree / "tests" / f"{name}.exe" for name in names]:
-        now(f"testing {exe.stem}")
-        done = subprocess.run([str(exe), *([only] if only else [])], cwd=TREE["work"] / "engine", env={**os.environ, "OUT_DIR": str(generated)},
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        with contextlib.ExitStack() as kept:
+            while (gb := FOR_A_TEST.get(exe.stem)) and not kept.enter_context(room(gb)):
+                if phase[0] != "waiting for memory":
+                    now("waiting for memory")
+                time.sleep(0.5)
+            now(f"testing {exe.stem}")
+            done = subprocess.run([str(exe), *([only] if only else [])], cwd=TREE["work"] / "engine", env={**os.environ, "OUT_DIR": str(generated)},
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         lines = done.stdout.decode("utf-8", "replace").splitlines()
         print(f"test {exe.stem}: {next((line.removeprefix('test result: ') for line in reversed(lines) if line.startswith('test result: ')), f'ended with {done.returncode}')}")
         if done.returncode:
@@ -701,6 +769,23 @@ def stop(every: bool) -> None:
     print(f"no run starts until `python tools/measure.py go{' --all' * every}`")
 
 
+def limited(asked: list[str]) -> None:
+    told = dict(part.split("=", 1) for part in asked if "=" in part)
+    if len(told) != len(asked) or not told.keys() <= {"slots", "memory"} or not all(text.isdigit() for text in told.values()) or told.get("slots") == "0":
+        sys.exit("limits [slots=<build folders, 1 or more>] [memory=<GB>]")
+    if told:
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        half = LIMITS.with_suffix(f".{os.getpid()}")
+        half.write_text(json.dumps({**limits(), **{name: int(text) for name, text in told.items()}}), encoding="utf-8")
+        half.replace(LIMITS)
+    build = []
+    for path in sorted(SCRATCH.glob("slot_*")):
+        with held(LOCKS, 0, at=int(path.name.removeprefix("slot_"))) as got:
+            build += [] if got else [path.name]
+    of = limits()
+    print(f"{of['slots']} build folders, {of['memory']} GB of memory kept for a build, {memory_left():.1f} left. {len(build)} build now{': ' * bool(build)}{', '.join(build)}")
+
+
 def clean(shared: bool) -> None:
     builds = sorted(SCRATCH.glob("slot_*")) if shared else []
     with contextlib.ExitStack() as locks:
@@ -717,7 +802,7 @@ def main() -> None:
     global slots
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("touched", "run", "test", "wait", "stop", "go", "clean"))
+    parser.add_argument("command", choices=("touched", "run", "test", "wait", "stop", "go", "limits", "clean"))
     parser.add_argument("of", nargs="*")
     parser.add_argument("--base", default="HEAD")
     parser.add_argument("--patch", type=Path, nargs="+")
@@ -734,7 +819,7 @@ def main() -> None:
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--shared", action="store_true")
     args = parser.parse_intermixed_args()
-    if not 0 < args.slots <= REMOVAL:
+    if not 0 <= args.slots <= REMOVAL:
         parser.error("--slots: 1 or more")
     slots = args.slots
     args.with_features = ["--no-default-features"] * args.no_default_features + (["--features", args.features] if args.features else [])
@@ -753,6 +838,8 @@ def main() -> None:
         wait(float(args.of[0]) if args.of else WAIT)
     elif args.command == "stop":
         stop(args.all)
+    elif args.command == "limits":
+        limited(args.of)
     elif args.command == "go":
         for mark in STOPS[:1 + args.all]:
             mark.unlink(missing_ok=True)

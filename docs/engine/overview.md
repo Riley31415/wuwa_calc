@@ -140,6 +140,10 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
     than a cold build
   - the tests are built with the program, in the same hold of a slot. apart, another copy's tree was in between and they compiled the
     engine anew. they, and the answers of a tree, are kept with its program, so the same commit is built, tested and solved once
+  - how many slots there are and how many GB of memory are kept for a build is one file for all copies, read at each build:
+    `python tools/measure.py limits`. a build writes most of a GB, and once the drive can't follow, more of them at once only
+    take longer. where the system can't promise more memory a compiler dies, in any copy: a build and `rated` start once there is room
+    beside what the others keep, and say that they wait for it
   - a slot is not kept from step to step: it would stand idle while the step solves and tests
   - not one folder for all: cargo locks it for the length of a build. not a `target` for each copy, nor sccache, which leaves
     incremental crates out: both save those crates alone, and the first fills the disk. a slot grows to a few GB with its tests
