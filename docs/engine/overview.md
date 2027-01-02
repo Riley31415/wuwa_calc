@@ -144,6 +144,11 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
     `python tools/measure.py limits`. a build writes most of a GB, and once the drive can't follow, more of them at once only
     take longer. where the system can't promise more memory a compiler dies, in any copy: a build and `rated` start once there is room
     beside what the others keep, and say that they wait for it
+  - without `--count` or `--optimized` both sides and their tests are built with the `solve` profile changed by the environment (`FAST` in
+    `measure.py`): few optimizations, no LTO, many units. a one-kit change takes the compiler a quarter of the work, which is more than
+    the slower solves cost, those of all teams in four states too. no answer differs between the two builds. with no optimization at all
+    both the compiler and the solves take longer. NTFS compression of a slot saves a third of what is written, and no time
+  - each build of a slot drops what rustc took along from session to session and no longer reads (`trimmed` in `solves.py`)
   - a slot is not kept from step to step: it would stand idle while the step solves and tests
   - not one folder for all: cargo locks it for the length of a build. not a `target` for each copy, nor sccache, which leaves
     incremental crates out: both save those crates alone, and the first fills the disk. a slot grows to a few GB with its tests

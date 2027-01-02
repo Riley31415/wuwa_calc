@@ -50,7 +50,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
-from solves import EVERY, ROOT, SCRATCH as SOLVES, Both, sliced
+from solves import EVERY, ROOT, SCRATCH as SOLVES, Both, sliced, trimmed
 
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_count" / SOLVES.name
 SIDES, OUT, COUNTS = SCRATCH / "sides.json", SCRATCH / "out", SCRATCH / "counts"
@@ -170,11 +170,13 @@ def put(tree: Path, files: dict[str, bytes]) -> None:
         written(tree / name, text)
 
 
-def built(side: Side, *features: str) -> Path:
+def built(side: Side, *features: str, env: dict[str, str] = BUILT_WITH) -> Path:
+    if side.target.is_relative_to(SCRATCH):
+        trimmed(side.target)
     written(side.tree / DRIVER, (OWN / "driver.rs").read_bytes())
     # Loaded at one address, as a little of what runs goes by it
     ran(["cargo", "rustc", "--locked", "--profile", "solve", "--example", "count", "--manifest-path", str(side.tree / "engine" / "Cargo.toml"),
-         "--target-dir", str(side.target), *features, "--", "-C", "link-arg=/DYNAMICBASE:NO"], f"{side.slot}: not built", env=BUILT_WITH, cwd=ROOT)
+         "--target-dir", str(side.target), *features, "--", "-C", "link-arg=/DYNAMICBASE:NO"], f"{side.slot}: not built", env=env, cwd=ROOT)
     return side.target / "solve" / "examples" / "count.exe"
 
 

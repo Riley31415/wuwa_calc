@@ -10,6 +10,7 @@ on it, its answers are left where solves.py's `trace`, `casts`, `pays` and `team
                                                     # it, the first upon the before, and each with a report of its own
     python tools/measure.py run ... --test rows,rated   # and those files of engine/tests, of the work side
     python tools/measure.py run ... --count         # and count.py's count, one process a side; --every N as there
+    python tools/measure.py run ... --optimized     # the optimized build without a count, for its cpu time or its speed
     python tools/measure.py run ... --features fade # the work side with a rule of the game on; --no-default-features too
     python tools/measure.py run ... --cores 4-15    # on those processors alone, with all it starts
     python tools/measure.py run ... --slots 2       # of so many build folders, where PHROLOLAB_SLOTS or the shared limit is not right
@@ -42,7 +43,9 @@ first time has the crates the engine depends on from another. A tree that was bu
 many start from, is not built again: two that want the same one make it once, and its tests are kept with it. So are its answers,
 by team and state, and its counts: a run solves and counts only what none has, and has no CPU time (nan) where it did not solve all.
 The tests are built with the program, as another build in that folder would have them compile all of it again.
-The tests have the `solve` build, not `checked`'s debug checks (docs/engine/overview.md # commands). The last line of a step is where its time went, with the processor time of each part. It needs Windows."""
+Without --count or --optimized both sides and the tests are built fast: the `solve` profile with few optimizations, whose answers are
+the same (docs/engine/overview.md # commands) and whose cpu time says nothing of a change's speed. The report's first line says which.
+No test here has `checked`'s debug checks. The last line of a step is where its time went, with the processor time of each part. It needs Windows."""
 import argparse
 import contextlib
 import ctypes
@@ -67,7 +70,7 @@ from solves import ROOT, TREE, Both
 
 SCRATCH = count.SCRATCH.parent.parent / "phrololab_measure"
 OWN = SCRATCH / solves.SCRATCH.name
-PROGRAMS, PROGRAMS_KEPT = SCRATCH / "programs", 16
+PROGRAMS, PROGRAMS_KEPT = SCRATCH / "programs", 24
 # of each program a file
 ANSWERS, COUNTS, ANSWERS_KEPT = SCRATCH / "answers", SCRATCH / "counts", 60
 # a file for each that waits for a slot, named by since when, and locked as long as it does
@@ -76,9 +79,13 @@ QUEUE = SCRATCH / "queue"
 RESERVED = SCRATCH / "reserved"
 # a byte for each slot, one for the old programs' removal, then one for each program that may be made
 LOCKS, REMOVAL, MAKING, RESERVING = SCRATCH / "locks", 1000, 1001, 1 << 30
-# GB that a build takes, and a test that takes as much: where the system can't promise more, the compilers of all copies die.
+# GB that a build takes at its most, all its compilers together, and a test that takes as much: where the system can't promise more, the compilers of all copies die.
 # `rated` takes 8 whatever its threads, as the engine frees no loadout that a test writes
-FOR_A_BUILD, FOR_A_TEST = 3, {"rated": 8}
+FOR_A_BUILD, FOR_A_TEST = 4, {"rated": 8}
+# how the `solve` profile is changed for a run: to build in the least time, or to count instructions in what runs as fast as the site's
+FAST = {f"CARGO_PROFILE_SOLVE_{name}": value for name, value in {"LTO": "off", "OPT_LEVEL": "1", "CODEGEN_UNITS": "256", "DEBUG": "none"}.items()}
+OPTIMIZED: dict[str, str] = {}
+build_with = FAST
 # what every copy's runs go by from their next build on, where `limits` wrote it: a run's own --slots or PHROLOLAB_SLOTS comes first
 LIMITS, SLOTS = SCRATCH / "limits.json", 3
 slots = int(os.environ.get("PHROLOLAB_SLOTS", 0))
@@ -192,7 +199,7 @@ def watched() -> None:
 
 
 def hashed(tree: Path, features: list[str]) -> str:
-    of = hashlib.sha256(json.dumps([features, count.MADE_OF]).encode() + (count.OWN / "driver.rs").read_bytes())
+    of = hashlib.sha256(json.dumps([features, count.MADE_OF, *([build_with] if build_with else [])]).encode() + (count.OWN / "driver.rs").read_bytes())
     of.update(count.ran(["rustc", "-V"], "rustc").stdout)
     script = b"".join(path.read_bytes() for path in (*(tree / "engine").glob("build.rs"), *(tree / "engine" / "build").rglob("*.rs")))
     read = {name.decode() for name in re.findall(rb'env::var(?:_os)?\("(\w+)"', script)}
@@ -296,6 +303,8 @@ def building(tree: Path, features: list[str]):
                         build = slot(at)
                         with contextlib.suppress(OSError):
                             seeded(build)
+                        with contextlib.suppress(OSError):
+                            solves.trimmed(build.target)
                         count.put(build.tree, files)
                         (build.tree.parent / "last.json").write_text(json.dumps({"copy": OWN.name, "sums": sums}))
                         yield build
@@ -307,7 +316,7 @@ def building(tree: Path, features: list[str]):
 
 def cargo(build: count.Side, *args: str) -> bytes:
     done = subprocess.run(["cargo", *args, "--offline", "--locked", "--profile", "solve", "--manifest-path", str(build.tree / "engine" / "Cargo.toml"),
-                           "--target-dir", str(build.target)], env=count.BUILT_WITH, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                           "--target-dir", str(build.target)], env=count.BUILT_WITH | build_with, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode:
         said = done.stderr.decode("utf-8", "replace").splitlines()
         first = next((at for at, line in enumerate(said) if re.match("error|thread 'rustc'", line)), 0)
@@ -339,7 +348,7 @@ def pinned(tree: Path) -> bool:
     """Whether the program is there. No other run removes it from here on: a folder isn't moved while a file in it is open."""
     with contextlib.suppress(OSError):
         if tree not in pins:
-            pins[tree] = open(tree / "target" / "solve" / "examples" / "count.pdb", "rb")
+            pins[tree] = open(tree / "engine" / "Cargo.toml", "rb")
         return True
     return False
 
@@ -375,13 +384,13 @@ def program(which: str, features: list[str], names: list[str] = ()) -> count.Sid
                         return kept
                     now(f"building {which}")
                     start = time.time()
-                    cargo(build, "build", "--bin", "phrololab", *features)
-                    counter = count.built(build, *features)
-                    generated = max((build.target / "solve" / "build").glob("phrololab-*/out"), key=os.path.getmtime)
+                    said = map(json.loads, cargo(build, "build", "--bin", "phrololab", "--message-format=json-render-diagnostics", *features).splitlines())
+                    generated = next(Path(line["out_dir"]) for line in said if line["reason"] == "build-script-executed" and "phrololab" in line["package_id"])
+                    counter = count.built(build, *features, env=count.BUILT_WITH | build_with)
                     with count.whole(kept.tree) as made:
                         (made / made_in / "examples").mkdir(parents=True)
                         shutil.copyfile(build.target / "solve" / solves.EXE, made / made_in / solves.EXE)
-                        for file in (counter, counter.with_suffix(".pdb")):
+                        for file in (counter, *([] if "none" in build_with.values() else [counter.with_suffix(".pdb")])):
                             shutil.copyfile(file, made / made_in / "examples" / file.name)
                         shutil.copytree(generated, made / made_in / "build" / generated.parent.name / "out")
                         for folder in ("engine", "data"):
@@ -575,13 +584,13 @@ def things_of(name: str, was: dict, has: dict, loadouts: list[dict]) -> set[str]
 
 
 def last_catalog() -> dict | None:
-    """What the last program built anywhere has, for what is asked before this tree's own is there."""
-    exe = max(PROGRAMS.glob(f"*/target/solve/{solves.EXE}"), key=os.path.getmtime, default=None)
-    if not exe:
-        return None
+    """What the last program built anywhere that answers has, for what is asked before this tree's own is there. Another copy's may panic."""
     with tempfile.TemporaryDirectory() as made:
         (Path(made) / "catalog").write_text('{"catalog":true}\n')
-        return json.loads(count.ran([str(exe), "solve", str(Path(made) / "catalog")], "the teams").stdout)
+        for exe in sorted(PROGRAMS.glob(f"*/target/solve/{solves.EXE}"), key=os.path.getmtime, reverse=True):
+            with contextlib.suppress(OSError, ValueError, subprocess.CalledProcessError):
+                return json.loads(subprocess.run([str(exe), "solve", str(Path(made) / "catalog")], capture_output=True, check=True).stdout)
+    return None
 
 
 def spelled(args: argparse.Namespace) -> None:
@@ -732,6 +741,7 @@ def running(args: argparse.Namespace) -> None:
                     good = tests(program("work", args.with_features, names), names, " ".join(args.of[1:]))
                     timed()
                 else:
+                    print("build: " + ("the optimized one" if build_with is OPTIMIZED else "the fast one, whose cpu times say nothing of the engine's speed"))
                     good = run(args)
             except SystemExit as why:
                 said = str(why)
@@ -799,7 +809,7 @@ def clean(shared: bool) -> None:
 
 
 def main() -> None:
-    global slots
+    global slots, build_with
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("touched", "run", "test", "wait", "stop", "go", "limits", "clean"))
@@ -809,6 +819,7 @@ def main() -> None:
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--test")
     parser.add_argument("--count", action="store_true")
+    parser.add_argument("--optimized", action="store_true")
     parser.add_argument("--every", type=int)
     parser.add_argument("--teams")
     parser.add_argument("--states")
@@ -825,7 +836,9 @@ def main() -> None:
     args.with_features = ["--no-default-features"] * args.no_default_features + (["--features", args.features] if args.features else [])
     if args.command == "touched":
         print(touched(args))
-    elif args.command == "run":
+    elif args.command in ("run", "test"):
+        build_with = OPTIMIZED if args.count or args.optimized else FAST
+    if args.command == "run":
         if why := solves.unnamed(args.teams, args.states):
             sys.exit(f"{why}\n{touched(args)}")
         spelled(args)

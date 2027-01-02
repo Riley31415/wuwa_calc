@@ -67,6 +67,7 @@ FOUR = ("default", "default_mx", "s6r5", "s6r5_mx")
 EVERY = 25
 STEPS = (0.0001, 0.001, 0.01, 0.03)
 MOST_TURNED = 20
+UNUSED = 24 * 3600
 
 
 def cpu_seconds(process: subprocess.Popen) -> float:
@@ -77,7 +78,30 @@ def cpu_seconds(process: subprocess.Popen) -> float:
     return (kernel_time.value + user_time.value) / 1e7
 
 
+def trimmed(target: Path) -> None:
+    """rustc takes every file of its last session along into the next, those of units that are no more too: GBs of them. What
+    it still asks for is the units that have an object file. The rest goes, and so does what a build that was ended
+    had begun, and a build that nobody made again for a day, as one with a feature on."""
+    made = target / "solve"
+    for left in (made / "deps").glob("rmeta??????"):
+        shutil.rmtree(left, ignore_errors=True)
+    for crate in (made / "incremental").glob("*"):
+        if time.time() - crate.stat().st_mtime > UNUSED:
+            shutil.rmtree(crate, ignore_errors=True)
+            for file in (made / "deps").glob(f"*{crate.name.rsplit('-', 1)[0]}-*"):
+                if time.time() - file.stat().st_mtime > UNUSED:
+                    file.unlink(missing_ok=True)
+        # a session has a lock file beside it
+        for session in filter(Path.is_dir, crate.glob("s-*")):
+            names = {entry.name for entry in os.scandir(session)}
+            for name in names:
+                if name.endswith(".pre-lto.bc") and name.replace(".pre-lto.bc", ".o") not in names:
+                    (session / name).unlink(missing_ok=True)
+
+
 def built(tree: Path, target: Path, features: list[str]) -> Path:
+    if target.is_relative_to(SCRATCH):
+        trimmed(target)
     env = {**os.environ, "RUSTFLAGS": f"{os.environ.get('RUSTFLAGS', '')} -C target-cpu=x86-64-v3".strip()}
     args = ["cargo", "build", "--offline", "--locked", "--profile", "solve", "--manifest-path", str(tree / "engine" / "Cargo.toml"),
             "--target-dir", str(target), *features]
