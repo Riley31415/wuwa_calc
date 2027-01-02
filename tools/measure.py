@@ -12,7 +12,7 @@ on it, its answers are left where solves.py's `trace`, `casts`, `pays` and `team
     python tools/measure.py run ... --count         # and count.py's count, one process a side; --every N as there
     python tools/measure.py run ... --features fade # the work side with a rule of the game on; --no-default-features too
     python tools/measure.py run ... --cores 4-15    # on those processors alone, with all it starts
-    python tools/measure.py run ... --slots 2       # of so many build folders, where PHROLOLAB_SLOTS or the 3 is not right
+    python tools/measure.py run ... --slots 2       # of so many build folders, where PHROLOLAB_SLOTS or the 5 is not right
     python tools/measure.py test rows,rated [name]  # the tree's tests alone, or those of them that have the name in theirs
     python tools/measure.py wait [seconds]          # until the run ends (at most 170 s), then its report; else what it is at
     python tools/measure.py stop [--all]            # ends this copy's run, or every copy's, with all it started
@@ -69,7 +69,7 @@ ANSWERS, ANSWERS_KEPT = SCRATCH / "answers", 60
 QUEUE = SCRATCH / "queue"
 # a byte for each slot, one for the old programs' removal, then one for each program that may be made
 LOCKS, REMOVAL, MAKING = SCRATCH / "locks", 1000, 1001
-slots = int(os.environ.get("PHROLOLAB_SLOTS", 3))
+slots = int(os.environ.get("PHROLOLAB_SLOTS", 5))
 REPORT, NOW, RUNNING = OWN / "report.txt", OWN / "now.json", OWN / "running"
 STOPS = (OWN / "stop", SCRATCH / "stop")
 WAIT = 170
