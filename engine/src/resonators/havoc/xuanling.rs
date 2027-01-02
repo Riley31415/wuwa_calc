@@ -19,6 +19,7 @@ presses!(
     tag(-1949390155): Need::Least(Forte2, 2.0),
     tag(1230663142): own,
     tag(-2142004278): own,
+    tag(-1811380249): own,
     ..XUANLING_ACTION
 );
 
@@ -95,17 +96,8 @@ const HEAVY_BANE: Bullet = Bullet {
 };
 static HA: Action =
     Action { casts: &[(Forte2, -2.0)], bullets: &[Bullet { at: At::Frame(46), ..HEAVY_BANE }], ..presses::HA };
-static FEATHER_RISE: Effect = Effect {
-    rows: rows(&[tag(-1811380249)]),
-    duration: Duration::Frames(67),
-    lost_at_cast: Trigger::If(|f| f.press.cast.is_dodge() || f.casting(Cast::TuneBreak)),
-    ..BUFF
-};
-static FEATHER_SWORD_STANCE_HA: Action = Action {
-    bullets: &[Bullet { at: At::Frame(34), ..HEAVY_BANE }],
-    effect: Effect { on_cast: Some(|f| f.apply(&FEATHER_RISE, 1)), ..BUFF },
-    ..presses::FEATHER_SWORD_STANCE_HA
-};
+static FEATHER_SWORD_STANCE_HA: Action =
+    Action { bullets: &[Bullet { at: At::Frame(34), ..HEAVY_BANE }], ..presses::FEATHER_SWORD_STANCE_HA };
 static FEATHER_FALL: Action = Action { casts: &[(Forte2, -2.0)], ..presses::FEATHER_FALL };
 static HAVOC_IN_BLOOM_DC1: Action = Action { form_of: Some(&HAVOC_IN_BLOOM1), ..presses::HAVOC_IN_BLOOM_DC1 };
 static HAVOC_IN_BLOOM_DC2: Action = Action { form_of: Some(&HAVOC_IN_BLOOM2), ..presses::HAVOC_IN_BLOOM_DC2 };

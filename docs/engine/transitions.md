@@ -262,6 +262,14 @@ priority, transform and no-swap frames, its conditions met as the fight stands t
 - one the press before begins (`begun`, from `hands` of `docs/extract/actions.md`) comes on the frame the data says instead: `At` that
   frame, `AtEnd` as the skill ends, or `LetGo`, `INPUT_PRECISION` past the target of the press before, no sooner than the frame. behind a press
   with no shots of its own the fight puts it in by itself (`Fight::begins()`), unless the rotation writes that very press next. of several it takes the one that would come first as things stand (`Fight::begun()`), asked again on every frame
+- behind a press with shots of its own nothing is put in, as how long a player holds on is theirs to say. but where the rotation writes the press
+  it begins by itself on a frame (`At` past its first, `AtEnd`), that comes on the frame, with no input before it, where its button would let it
+  out later (`Fight::begin_by_itself()`). what a skill begins on its first frame is another body's, beside it
+  - Xuanling's Feather Fall behind her Forte Heavy is one: `GA_Xuanling_Hold01` begins 1610132 itself (`使用技能`) on the event that a hit of
+    bullet 161012102 sends its attacker, and asks no tag and no input. tag -1811380249, which `AM_Hold02_Sp` has on, is asked by the two
+    Basic branches of `BP_Input_Xuanling` alone, which then do nothing: it holds back the button, not the press
+  - a button such an ability asks (Jiyan's Windborne Strike, in `GA_HoldAttack`, only while Basic is down) is not asked here: the rotation
+    writes what came of it, so what it doesn't write is not put in
 
 ## when the next press comes out
 - available: every condition a press declares is met, and no press above it on its input (`input_priority`) has its own

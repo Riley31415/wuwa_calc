@@ -12,7 +12,7 @@ use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, 
 use super::rules;
 use super::stats::*;
 use super::time::Time;
-use super::valid::View;
+use super::valid::{Verdict, View};
 use std::cell::OnceCell;
 
 const MAX_PRESSES: usize = 100_000;
@@ -825,6 +825,8 @@ pub struct Watch {
     // The press the input gives in its place, ready to come out, and whether this press lets it out there.
     other: Option<P>,
     misfires: bool,
+    // The next frame on which it may begin the next press by itself.
+    begins_at: i32,
     // What that answer looked at: until one of those changes it holds up to `turns`, and is taken to up to `until`.
     looked_at: Facts,
     turns: i32,
@@ -895,7 +897,7 @@ impl Watch {
         self.ahead = self.look(now, until);
         self.looked = self.ahead.is_none().then_some((until, self.shown));
         self.shown = shown;
-        self.strides_to = self.start + self.ahead.map_or(until, |cut| cut.at);
+        self.strides_to = self.start + self.ahead.map_or(until, |cut| cut.at).min(self.begins_at);
     }
     // Goes through these frames as if nothing changed in them, up to one the next press comes out on.
     fn look(&mut self, f: i32, to: i32) -> Option<Cut> {
@@ -1082,6 +1084,7 @@ impl Fight {
             breaks_from: NEVER,
             other: None,
             misfires: false,
+            begins_at: self.begins_after(owner, press, next, 0),
             looked_at: Facts::UNTOLD,
             turns: -1,
             until: -1,
@@ -1092,9 +1095,48 @@ impl Fight {
             strides_to: -1,
         }))
     }
+    // The next frame on which a press that hits begins the one written behind it by itself, sooner than its button may.
+    fn begins_after(&self, who: usize, p: P, next: P, frame: i32) -> i32 {
+        if self.members[who].moves.begun.is_empty() || p.shots.is_empty() || next.input == Input::Auto {
+            return NEVER;
+        }
+        self.begun_next(who, p, next, frame)
+    }
+    #[cold]
+    #[inline(never)]
+    fn begun_next(&self, who: usize, p: P, next: P, frame: i32) -> i32 {
+        let of = self.members[who].moves.begun.iter().filter(|of| std::ptr::eq(of.root, next.root));
+        let of = of.filter(|of| Self::follows(Some(p), of)).map(|of| of.action.begun.at(0, p.end_skill));
+        of.filter(|&at| at > frame).fold(NEVER, i32::min)
+    }
+    #[cold]
+    #[inline(never)]
+    fn begin_by_itself(&mut self, mut w: Box<Watch>, now: i32) -> Option<Box<Watch>> {
+        self.who = w.owner;
+        let view = View { after: Some(w.press), ..self.view(w.owner) };
+        let begun = self.members[w.owner].moves.begun.iter().copied();
+        let mut begun = begun.filter(|p| std::ptr::eq(p.root, w.next.root));
+        let begun = begun.find(|p| {
+            let at = p.action.begun.at(0, w.press.end_skill);
+            at == now && Self::follows(view.after, p) && self.conditions(p, w.owner, view) == Verdict::Met
+        });
+        let Some(p) = begun.filter(|_| self.steps.peek() == Some(&w.step)) else {
+            w.begins_at = self.begins_after(w.owner, w.press, w.next, now);
+            return Some(w);
+        };
+        self.steps.take();
+        self.steps.put_back(Step { does: Does::Press(p.action), wait_for: None, ..w.step });
+        (w.next, w.swaps) = (p, false);
+        self.cut(w, Cut { at: now, delay: 0, breaks: false });
+        None
+    }
     pub(super) fn settle_watch(&mut self, ticks: i32) {
         let Some(mut w) = self.watch.take() else { return };
         let now = self.clock.real - w.start;
+        if now == w.begins_at {
+            let Some(left) = self.begin_by_itself(w, now) else { return };
+            w = left;
+        }
         let holds = w.looked_at.is_told() && !self.changed.facts.meets(w.looked_at | Facts::ALWAYS);
         #[cfg(debug_assertions)]
         if holds && now < w.turns {
@@ -1119,7 +1161,7 @@ impl Fight {
         let every_frame_counts = w.step.varies() || w.takes_break && self.is_offtune_full();
         let counts = if every_frame_counts { now } else { w.counts_from(now) };
         if w.asked < now && now < counts {
-            w.strides_to = w.start + counts.min(w.horizon);
+            w.strides_to = w.start + counts.min(w.horizon).min(w.begins_at);
         } else if w.asked < now {
             self.keep_fork(&w);
             w.look_back(now);

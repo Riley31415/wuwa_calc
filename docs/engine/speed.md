@@ -70,6 +70,9 @@ the slice is the same whatever teams `measure.py run --teams` solves beside it.
 fights hardly shows in it.
 - it counts work, not time: what a memory access or a real mispredicted branch costs is still the race's to say
 - by function it misleads, as another build inlines other functions. by line it holds
+- where `chkstk.asm` is among the files that moved, a function that runs often has more than a page of stack, and that is checked at each
+  call: `python tools/frames.py <before> <after>` names it, from two built programs. it may be one the change does not touch, as what is
+  inlined into it turned. what helps is to keep the large and rare part out of it (`#[cold]`, `#[inline(never)]`)
 - an allocation counts for less than it takes: the count has an allocator of a few instructions, where Windows' own heap was 7%
   of all instructions on four teams. so a change that saves allocations still wants a race
 - what made two counts of one program differ, and what holds it still now: the seed of std's hash maps (`client.rs` of

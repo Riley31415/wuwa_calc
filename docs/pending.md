@@ -432,9 +432,6 @@ at the game's frame, Luuk's mid-air count, Qiuyuan's Flowing Panacea, Lucy's SQL
   - Anna's 526680885 and -1922072519 start while the window is open: joined as `own` the presses they open are not made and the build fails
 - tried without the kit's own give, and nothing came in its place, the cause not found: Lily's Cradle Lullaby (1512800101, still told as given by
   hand) and Waybreaker's Annihilation Mode (71010048) at Resonance Deploy. the same with Tidal Surge's takes of Cantarella's 1607101001 and 1607101002
-- Xuanling's -1811380249 as `own` in place of her hand-made Feather Rise, measured and left out until it is decided: Feather Fall then comes 21 frames
-  sooner (88 solves in 44 teams move, most up about 1%). the game is for it: `GA_Xuanling_Hold01` begins 1610132 itself (`使用技能`) on the event
-  that each hit of 161012102 sends, frame 46, and asks no tag. only the two Basic branches of `BP_Input_Xuanling` ask the tag, to do nothing
 
 ## Not run since many result-moving changes
 The browser check of the WASM, `npm run precompute`, `--profile solve --test every`, the `checked` profile, and the measure in the real tree

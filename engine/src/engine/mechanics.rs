@@ -417,11 +417,17 @@ impl Fight {
             return;
         }
         if watch.takes_break && self.ready_break(watch.press).is_some() {
-            self.placed.fork = None;
-            let mut fork = self.clone();
-            fork.watch = Some(Box::new(watch.asking_afresh()));
-            self.placed.fork = Some(Rc::new(fork));
+            self.fork(watch);
         }
+    }
+    // Apart: a whole fight on the stack of what runs on every frame is over a page of it, which is checked at each call.
+    #[cold]
+    #[inline(never)]
+    fn fork(&mut self, watch: &Watch) {
+        self.placed.fork = None;
+        let mut fork = self.clone();
+        fork.watch = Some(Box::new(watch.asking_afresh()));
+        self.placed.fork = Some(Rc::new(fork));
     }
     fn ready_break(&self, behind: P) -> Option<P> {
         if !self.is_offtune_full() {

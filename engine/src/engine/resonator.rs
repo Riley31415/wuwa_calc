@@ -1,4 +1,4 @@
-use super::action::{ACTION, Action, NEVER, Need, P, Pace, StackNeed};
+use super::action::{ACTION, Action, Begun, NEVER, Need, P, Pace, StackNeed};
 use super::buttons::{Buttons, NO_BUTTONS};
 use super::effect::*;
 use super::frames::Kind;
@@ -133,6 +133,8 @@ pub struct Mainslot {
 // Every press a member has, by its input, the highest input priority first.
 pub struct Moves {
     by: [Vec<P>; INPUTS],
+    // What another begins on a frame of its own. On its first that is somebody else's, beside it.
+    pub begun: Vec<P>,
     // Its own Liberation pays Concerto, in place of what everybody's gives.
     pub liberation_pays: bool,
 }
@@ -155,7 +157,9 @@ impl Moves {
             list.sort_by_key(|p| -p.input_priority);
         }
         let pays = |a: &'static Action| a.press().cast == Cast::Liberation && a.press().gives[Kind::Concerto] > 0.0;
-        Moves { by, liberation_pays: resonator.presses().any(pays) }
+        let is_begun = |p: &P| matches!(p.action.begun, Begun::At(1..) | Begun::AtEnd);
+        let begun = by[Input::Auto as usize].iter().copied().filter(is_begun).collect();
+        Moves { by, begun, liberation_pays: resonator.presses().any(pays) }
     }
     pub fn on(&self, input: Input) -> &[P] {
         &self.by[input as usize]
