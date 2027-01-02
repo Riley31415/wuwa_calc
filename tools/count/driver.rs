@@ -14,7 +14,7 @@ use std::{
 
 use phrololab::{
     resonators::teams::TEAMS,
-    site::{self, states},
+    site::{self, reach::Reach, states},
     solve::search::Member,
 };
 
@@ -34,9 +34,10 @@ fn run() {
     let args: Vec<String> = env::args().skip(1).collect();
     match &args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => listed(),
+        ["keys"] => keys(),
         ["ask", file, places @ ..] => asked(file, places),
         [mode, states, places @ ..] => solved(*mode == "time", states, places),
-        _ => panic!("count [ask <file> <line>..., solve|time <states> <team>...]"),
+        _ => panic!("count [keys | ask <file> <line>..., solve|time <states> <team>...]"),
     }
 }
 
@@ -47,6 +48,12 @@ fn place(at: &str) -> usize {
 fn listed() {
     let of = |m: &Member| format!("{}{}\t{}", m.of.id, if m.main_dps { "m" } else { "" }, m.of.resonator.name);
     TEAMS.iter().for_each(|t| println!("{}", t.members.iter().map(of).collect::<Vec<_>>().join("\t")));
+}
+
+// What each team's solves come from, hashed: the same on both sides where a change cannot move them.
+fn keys() {
+    let teams = TEAMS.iter().map(|t| (&t.members[..], t.shown));
+    Reach::new().keys(teams).iter().for_each(|key| println!("{key}"));
 }
 
 fn asked(file: &str, places: &[&str]) {

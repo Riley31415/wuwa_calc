@@ -1,14 +1,14 @@
 """Holds the heights a kit states (`above(1000): never` in its `presses!`) against how high its rotations have her: which
 a rotation breaks, and which it comes near.
 
-    python tools/heights.py                       # every team's best build, in the states tools/solves.py solved last
+    python tools/heights.py                       # the best build of every team that tools/solves.py solved last, in its states
     python tools/heights.py jiyan 1209 [...]      # only the teams these resonators are in, by name or id
     python tools/heights.py lupa --walk           # and every cast with the height it is made at, a team in one state
     python tools/heights.py --near 150            # what is near: that many cm (100)
     python tools/heights.py --top 40              # that many lines of what is near (20)
     python tools/heights.py --heights <folder>    # another folder of heights than web/dist/heights
 
-First: `python tools/solves.py base` or `diff`, whose last side is traced, and once for each version of the game the data export's
+First: `python tools/solves.py base --teams all --states four` (or fewer) or `diff`, whose last side is traced, and once for each version of the game the data export's
 `frames.exe live all --heights <this repo>/web/dist/heights` (`docs/extract/inputs.md`). It prints and writes nothing. Ends with 1
 where a stated height is broken.
 

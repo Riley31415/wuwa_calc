@@ -1,11 +1,9 @@
-"""What a change to the engine, a kit or the data moves: every team solved before and after at s0r1 and
-s6r5, each with everybody's Matrix and without, and compared.
+"""What a change to the engine, a kit or the data moves: the teams it is asked for, solved before and after in the states it
+is asked for, and compared. Nothing is solved that was not named, and its first line says what was not.
 
-    python tools/solves.py base            # before the change: the tree as it is, copied, built and solved
-    python tools/solves.py base --head     # or the last commit, where the change is already made
-    python tools/solves.py base <commit>   # or any other
-    python tools/solves.py base --states all              # in every state of the precompute, not those four
-    python tools/solves.py base --states s6r5mdps,s2r1mdps_mx  # or in the ones named
+    python tools/solves.py base --teams Zani --states default   # before the change: the tree as it is, copied, built and solved
+    python tools/solves.py base --head ...                # or the last commit, where the change is already made
+    python tools/solves.py base <commit> ...              # or any other
     python tools/solves.py diff [--top 20] # after: the tree built and solved, then what moved, by how much, and both CPU times
     python tools/solves.py diff --features stamina       # built with a rule of the game switched on: what it is worth
     python tools/solves.py diff --no-default-features     # or without what `default` has on
@@ -18,9 +16,20 @@ s6r5, each with everybody's Matrix and without, and compared.
     python tools/solves.py teams <name> ...      # the numbers of the teams those resonators are all in, once a side is built
     python tools/solves.py clean           # deletes the copy, its build and every answer (docs: scratch builds are deleted)
 
+--teams is a list with a comma between, of whose teams are solved:
+    Zani, "Ages of Harvest", "Midnight Veil"   every team that has or may wear it: a resonator, weapon, echo or echo set, by its
+                    name or a part of one, as `teams` lists them
+    Zani+Phoebe     the teams with both
+    412             one team, by its number
+    sample          every 25th team and one for each loadout those leave out, as count.py's: for what reaches everybody, in between
+    all             every one: for a landing, and for what reaches everybody
+--states is `default` (s0r1), or any others of the precompute with a comma between, as s6r5mdps,s2r1mdps_mx; `four` for s0r1 and
+s6r5, each with everybody's Matrix and without; or `all`.
+`python tools/measure.py touched` reads the change and says whose teams it can move.
+
 <team> is its number in `diff`'s list, [state] one that was solved (default `default`). a state is named as its file of
-the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves those its
-before has, so `--states` is for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
+the precompute: `default` is s0r1, `_mx` is with everybody's Matrix (docs/engine/precompute.md). `diff` solves what its
+before has, so `--teams` and `--states` are for `base`. `casts` leaves out a cast that is as far behind the other side's as the one
 before it; --top N: its lines too, and those of `pays` (default 40). --features and --no-default-features are cargo's, for `base` and `diff`, each side
 built with its own (docs/engine/rules.md). It works on the repo it is in, so a copy of the repo measures itself;
 everything it makes is outside the repo, in the folder `clean` names, a copy of each side's sources and program among it:
@@ -39,6 +48,7 @@ import filecmp
 import itertools
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -53,7 +63,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_solves" / f"{ROOT.name}_{zlib.crc32(str(ROOT).encode()):08x}"
 TREE, OUT = ({side: SCRATCH / f"{start}{side}" for side in ("base", "work")} for start in ("", "out_"))
 EXE = "phrololab.exe" if os.name == "nt" else "phrololab"
-STATES = ("default", "default_mx", "s6r5", "s6r5_mx")
+FOUR = ("default", "default_mx", "s6r5", "s6r5_mx")
+EVERY = 25
 STEPS = (0.0001, 0.001, 0.01, 0.03)
 MOST_TURNED = 20
 
@@ -123,12 +134,139 @@ def is_of_its_tree(exe: Path, which: str) -> bool:
                if (other / path).is_file() and not filecmp.cmp(own / path, other / path, shallow=False))
 
 
-def solved(built_exe: Path, which: str, states: list[str], features: list[str]) -> None:
+def states_asked(asked: str) -> list[str]:
+    """None is all of them."""
+    return [] if asked == "all" else list(FOUR) if asked == "four" else asked.split(",")
+
+
+def costs_of(cat: dict, states: list[str]) -> dict[str, str]:
+    """Each cost by what its state is called. It ends where one of the states is none."""
+    costs = {"default" if cost["name"] == cat["defaultCost"] else cost["name"]: cost["name"] for cost in cat["costs"]}
+    unknown = [state for state in states if state.removesuffix("_mx") not in costs]
+    if unknown:
+        sys.exit(f"no state {', '.join(unknown)}: they are {', '.join(costs)}, each with _mx too")
+    return costs
+
+
+def things(loadout: dict) -> set[str]:
+    """What a loadout is and may wear, by name."""
+    sets = [piece for each in loadout["sets"] for piece in (each["mainslot"], *each["sonatas"])]
+    return {re.sub(r" \dpc$", "", piece["name"]) for piece in (loadout["resonator"], *loadout["weapons"], *sets)} - {""}
+
+
+def sliced(loadouts: list[set], every: int, whole: bool) -> list[int]:
+    """Every so many teams, and with `whole` the fewest more that have each loadout those leave out."""
+    picked = list(range(0, len(loadouts), every))
+    missing = set().union(*loadouts) - set().union(*(loadouts[at] for at in picked)) if whole else set()
+    while missing:
+        picked.append(max(range(len(loadouts)), key=lambda at: len(loadouts[at] & missing)))
+        missing -= loadouts[picked[-1]]
+    return picked
+
+
+def chosen(asked: str, catalogs: list[dict]) -> list[int] | None:
+    """The places of the teams that --teams names in any of these catalogs: None for all."""
+    parts = [part.strip() for part in asked.split(",") if part.strip()]
+    if "all" in parts:
+        return None
+    found = {}
+    for cat in catalogs:
+        has = {loadout["id"]: things(loadout) for loadout in cat["loadouts"]}
+        members, every = [{member[0] for member in team["members"]} for team in cat["teams"]], set().union(*has.values())
+        teams = [set().union(*(has[loadout] for loadout in team)) for team in members]
+
+        def called(word: str) -> set[str]:
+            return {name for name in every if name.lower() == word.lower()} or {name for name in every if word.lower() in name.lower()}
+
+        for part in parts:
+            if part == "sample":
+                of = sliced(members, EVERY, True)
+            elif part.isdigit():
+                of = [int(part)] if int(part) < len(teams) else []
+            else:
+                words = [called(word.strip()) for word in part.split("+")]
+                of = [at for at, team in enumerate(teams) if all(team & word for word in words)]
+            found.setdefault(part, set()).update(of)
+    unknown = [part for part, of in found.items() if not of]
+    if unknown or not parts:
+        sys.exit(f"--teams: no team has {', '.join(unknown) or 'no name'}")
+    return sorted(set().union(*found.values()))
+
+
+def unnamed(teams: str | None, states: str | None) -> str:
+    """What is missing of the two, and the ways to say it."""
+    missing = " and ".join(name for name, given in (("--teams", teams), ("--states", states)) if not given)
+    return missing and f"""nothing is solved that is not named: {missing} missing
+  --teams Zani,Stringmaster   every team that has or may wear it: a resonator, weapon, echo or echo set, by name
+  --teams Zani+Phoebe,412     the teams with both, and the team of that number
+  --teams sample | all        every {EVERY}th team and each loadout once | every team, for a landing or what reaches everybody
+  --states default | four | all | s6r5,s2r1mdps_mx
+whose teams the change can move: python tools/measure.py touched"""
+
+
+def replied(which: str, groups: list[list[str]]) -> tuple[list[list], float]:
+    """The answers to each group of requests, a group in one process, and the CPU time of all."""
+    share, spent = min(len(groups), os.process_cpu_count() or 1), []
+
+    def part(at: int) -> list[list]:
+        file, own = SCRATCH / f"requests_{which}_{at}.req", groups[at::share]
+        file.write_text("".join(f"{request}\n" for group in own for request in group), encoding="utf-8")
+        process = subprocess.Popen([str(TREE[which] / EXE), "solve", str(file)], cwd=TREE[which] / "engine", stdout=subprocess.PIPE, encoding="utf-8")
+        lines = iter(process.communicate()[0].splitlines())
+        spent.append(cpu_seconds(process))
+        file.unlink()
+        return [[json.loads(next(lines)) for _ in group] for group in own]
+
+    found = [None] * len(groups)
+    with ThreadPoolExecutor(share or 1) as pool:
+        for at, said in enumerate(pool.map(part, range(share))):
+            found[at::share] = said
+    return found, sum(spent)
+
+
+def solved_some(which: str, states: list[str], teams: list[int]) -> tuple[float, int]:
+    """Writes what the precompute would of these teams alone: the same solves, asked for as a page does."""
+    cat = catalog_json(which)
+    matrices = {loadout["id"]: loadout["resonator"]["matrix"] and loadout["resonator"]["name"] for loadout in cat["loadouts"]}
+    costs = costs_of(cat, states)
+    keys, groups = [], []
+    for at in (at for at in teams if at < len(cat["teams"])):
+        team, own = cat["teams"][at], []
+        for state in states or [f"{cost}{end}" for cost in costs for end in ("", "_mx")]:
+            on = [state.endswith("_mx") and matrices[member[0]] for member in team["members"]]
+            if any(on) or not state.endswith("_mx"):
+                cost, marks = costs[state.removesuffix("_mx")], ["m" if name else "" for name in on]
+                keys.append((state, f"t{at}|{cost}|{','.join(mark + '000000' for mark in marks)}", f"t{at}|{cost}|{''.join(mark + '0' for mark in marks)}"))
+                own.append(json.dumps({"team": team["members"], "filters": {"cost": cost, "matrix": sorted({name for name in on if name})},
+                                       "picks": None, "listed": team["shown"]}))
+        groups.append(own)
+    answers, cpu = replied(which, groups)
+    files, errors = {}, 0
+    for (state, key, picks), solve in zip(keys, itertools.chain(*answers)):
+        if "error" in solve:
+            sys.exit(f"{which}: {key}: {solve['error']}")
+        file = files.setdefault(state, {"picks": [], "solves": []})
+        file["solves"].append([key, solve])
+        file["picks"].append([picks, solve[0]])
+        errors += failed(solve)
+    OUT[which].mkdir(parents=True, exist_ok=True)
+    for state, file in files.items():
+        (OUT[which] / f"{state}.json").write_text(json.dumps(file), encoding="utf-8")
+    return cpu, errors
+
+
+def solved(built_exe: Path, which: str, states: list[str], features: list[str], teams: list[int] | None, asked: str) -> None:
+    """`asked` is what was named of the teams, for the report to say."""
     exe = Path(shutil.copy(built_exe, TREE[which] / EXE))
     if not is_of_its_tree(exe, which):
         sys.exit(f"{which}: {built_exe} is of other sources than the tree's: touch the files that changed, and again")
     shutil.rmtree(OUT[which], ignore_errors=True)
-    start = time.time()
+    start, wants = time.time(), features_of(TREE[which], features)
+    if teams is not None:
+        cpu, errors = solved_some(which, states, teams)
+        noted(which, cpu, time.time() - start, ",".join(sorted(wants)), teams, asked)
+        print(f"{which}: {errors} errors, {time.time() - start:.0f} s, cpu {cpu:.1f} s")
+        return
     named = ["--states", *states] if states else []
     process = subprocess.Popen([str(exe), "precompute", str(OUT[which]), *named], cwd=TREE[which] / "engine",
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
@@ -139,19 +277,32 @@ def solved(built_exe: Path, which: str, states: list[str], features: list[str]) 
     if process.returncode > 1:
         sys.exit(f"{which}: not solved")
     has = next((line.split(": ")[1] for line in said if line.startswith("features: ")), "")
-    wants = features_of(TREE[which], features)
     if set(filter(None, has.split(","))) != wants:
         sys.exit(f"{which}: {built_exe} has the features [{has}], not [{','.join(sorted(wants))}]: another build took its place")
-    (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": time.time() - start, "features": has}))
+    noted(which, cpu, time.time() - start, has, None, asked)
     print(f"{which}: {said[-1] if said else ''}, {time.time() - start:.0f} s, cpu {cpu:.1f} s")
 
 
-def base(commit: str | None, states: list[str], features: list[str]) -> None:
+def noted(which: str, cpu: float, wall: float, features: str, teams: list[int] | None, asked: str) -> None:
+    (SCRATCH / f"{which}.json").write_text(json.dumps({"cpu": cpu, "wall": wall, "features": features, "teams": teams, "asked": asked}))
+
+
+def covers(teams: list[int] | None, asked: str, every: int, states: list[str]) -> str:
+    """What was solved and what was not, so that nothing moved of a part is not read as of all."""
+    of = f"in {', '.join(states)}" if states else "in every state"
+    if teams is None:
+        return f"solved: all {every} teams, {of}"
+    return f"solved: {len(teams)} of {every} teams ({asked}), {of}. NOT solved, so nothing here is about them: the other {every - len(teams)}"
+
+
+def base(commit: str | None, states: list[str], features: list[str], asked: str) -> None:
     if commit:
         committed("base", commit)
     else:
         copied("base")
-    solved(built(TREE["base"], SCRATCH / "target", features), "base", states, features)
+    exe = built(TREE["base"], SCRATCH / "target", features)
+    shutil.copy(exe, TREE["base"] / EXE)
+    solved(exe, "base", states, features, chosen(asked, [catalog_json("base")]), asked)
 
 
 def keep() -> None:
@@ -221,30 +372,22 @@ def compared(states: list[str]) -> tuple[list, dict]:
     return sorted(rows, key=lambda row: -abs(row["moved"])), count
 
 
+def catalog_json(which: str) -> dict:
+    request = SCRATCH / f"catalog_{which}.req"
+    request.write_text('{"catalog":true}\n')
+    return json.loads(answered(which, "solve", request))
+
+
 def catalog_of(which: str) -> tuple[list, dict]:
     """A side's own teams, and how many rotations each loadout has at each sequence."""
-    request = SCRATCH / "catalog.req"
-    request.write_text('{"catalog":true}\n')
-    cat = json.loads(answered(which, "solve", request))
+    cat = catalog_json(which)
     return [team["members"] for team in cat["teams"]], {loadout["id"]: loadout["rotations"] for loadout in cat["loadouts"]}
 
 
 def whys(which: str, requests: list[str]) -> list[str | None]:
     """Of each request for one build, why its fight stops."""
-    share = max(1, os.cpu_count() or 1)
-
-    def part(at: int) -> list[str | None]:
-        file = SCRATCH / f"rotations_{which}_{at}.req"
-        file.write_text("".join(f"{request}\n" for request in requests[at::share]))
-        replies = [json.loads(line) for line in answered(which, "solve", file).splitlines()]
-        file.unlink()
-        return [reply["error"] if "error" in reply else best(reply)[8] if failed(reply) else None for reply in replies]
-
-    found = [None] * len(requests)
-    with ThreadPoolExecutor(share) as pool:
-        for at, said in enumerate(pool.map(part, range(share))):
-            found[at::share] = said
-    return found
+    replies = replied(which, [[request] for request in requests])[0]
+    return [reply["error"] if "error" in reply else best(reply)[8] if failed(reply) else None for reply, in replies]
 
 
 def turned(states: list[str]) -> tuple[int, list]:
@@ -279,7 +422,8 @@ def diff(top: int, features: list[str]) -> None:
     states = states_of("base")
     (SCRATCH / "catalog.json").unlink(missing_ok=True)
     copied("work")
-    solved(built(ROOT, ROOT / "engine" / "target", features), "work", states, features)
+    was = run_of("base")
+    solved(built(ROOT, ROOT / "engine" / "target", features), "work", states, features, was.get("teams"), was.get("asked", "all"))
     report(states, top)
 
 
@@ -289,7 +433,8 @@ def report(states: list[str], top: int, ends: int = 0, rotations: tuple[int, lis
     rows, count = compared(states)
     teams, of = catalog()
     up, down = [row for row in rows if row["moved"] > 0], [row for row in rows if row["moved"] < 0]
-    print(f"states: {', '.join(states)}")
+    was = run_of("base")
+    print(covers(was.get("teams"), was.get("asked", "all"), len(teams), states))
     has = [run_of(which).get("features") or "none" for which in ("base", "work")]
     if has != ["none", "none"]:
         print(f"features: {has[0]} -> {has[1]}")
@@ -445,7 +590,8 @@ def main() -> None:
     parser.add_argument("team", nargs="?")
     parser.add_argument("of", nargs="*", help="[name] [state]")
     parser.add_argument("--head", action="store_true")
-    parser.add_argument("--states", help="for `base`: all, or names with a comma between")
+    parser.add_argument("--teams", help="for `base`: names, numbers, sample or all, a comma between")
+    parser.add_argument("--states", help="for `base`: four, all, or names with a comma between")
     parser.add_argument("--features")
     parser.add_argument("--no-default-features", action="store_true")
     parser.add_argument("--keep", action="store_true")
@@ -457,14 +603,16 @@ def main() -> None:
         shutil.rmtree(SCRATCH, ignore_errors=True)
         print(f"deleted {SCRATCH}")
         return
-    if args.states and args.command != "base":
-        parser.error("--states is for `base`: the rest goes by what that solved")
+    if (args.teams or args.states) and args.command != "base":
+        parser.error("--teams and --states are for `base`: the rest goes by what that solved")
+    if args.command == "base" and (why := unnamed(args.teams, args.states)):
+        sys.exit(why)
     features = ["--no-default-features"] * args.no_default_features + (["--features", args.features] if args.features else [])
     if features and args.command not in ("base", "diff"):
         parser.error("--features is for `base` and `diff`: the rest goes by what those built")
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if args.command == "base":
-        base("HEAD" if args.head else args.team, [] if args.states == "all" else args.states.split(",") if args.states else list(STATES), features)
+        base("HEAD" if args.head else args.team, states_asked(args.states), features, args.teams)
     elif args.command == "diff":
         with open(args.to or os.devnull, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(Both(sys.stdout, file)):
             diff(args.top or 15, features)

@@ -50,8 +50,7 @@ in `src/engine/`:
 | `frames.rs` | a press as the game's data has it (`Play`), and the tables `build.rs` makes of them |
 | `height.rs` | how high a play has whoever makes it, and when they come down |
 | `buttons.rs` | each button's branches in the game's order, and the pick of the first that fits (`docs/engine/data.md` # button tables) |
-| `picks.rs` | what a kit with `by_table` is given by those tables, asked in place of its presses' own fields |
-| `shadow.rs` | with the feature `shadow`: asks those tables beside every pick of a fight and counts where the two differ |
+| `picks.rs` | what those tables give a fight, asked before the presses' own fields |
 | `mechanics.rs` | the game's own rules |
 | `fight.rs`, `run.rs`, `clock.rs`, `schedule.rs`, `valid.rs` | the fight and its clock |
 | `facts.rs` | what a question of the watch looked at, and what has changed since |
@@ -110,17 +109,36 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
 - `checked` is `quick` with the debug checks on, which no other profile has: an answer that was kept is asked again. after a change of what
   a press asks, of what a fight writes or of its clock, `cargo test --profile checked --test rated --test page`. `quick` alone is not
   enough there: an answer kept past a charge coming back fails five tests of `rated` in `checked` and none in `quick`
-- the features are in `Cargo.toml` too: the game's rules, the Tune Break plans (`docs/engine/rules.md` # switching one)
-  and `shadow`. a command builds those in `default` unless told otherwise
+- the features are in `Cargo.toml` too: the game's rules and the Tune Break plans (`docs/engine/rules.md` # switching one). a command builds those in `default` unless told otherwise
 - the requests of `solve` are `docs/engine/pages.md` # what a page asks
-- what a change moves in every team's solves: `python tools/solves.py`, whose top says how. `python tools/measure.py run` does
-  both sides of it in one call, with the tests and the count of instructions where asked
+- what a change moves in the teams' solves: `python tools/measure.py run`, which builds and solves both sides in one call, with the
+  tests and the count of instructions where asked. `tools/solves.py` is the same by hand, and follows up on it (`trace`, `pays`)
+- **nothing is solved that is not named**: `--teams` and `--states` are asked for, and `python tools/measure.py touched` reads the
+  change and says whose teams it can move. the top of `measure.py` says what both take
+
+  | when | teams | states | with |
+  | --- | --- | --- | --- |
+  | a step in between | those the change can move. `sample` where it reaches everybody: the engine, the generator, what kits share | `default`, or those it is about | the tests of what changed |
+  | a hand-back | the same | `four` | those tests, and `--count` where speed is in question |
+  | a landing, and the last step of a change that reaches everybody | `all` | `four` | the tests, `--count` |
+
+  - the report begins with what is solved and what is not, and with how many teams the change can reach, told by the two programs
+    themselves (`docs/engine/precompute.md` # kept solves). it names those of them that were not solved: 0 moved says nothing of them
+  - any change outside `src/resonators/`, `src/weapons/`, `src/echoes/` and `data/` reaches every team by that
+  - a solve is the same asked for alone or with all others. of a few teams it is asked for as a page asks, as older commits have to
+    answer too, and the program has no list of teams to take
+  - `--count` counts a sample of its own whatever `--teams` says: every 25th team and one for each loadout those leave out. a total
+    can only be held against one of the same teams, so it is not narrowed (`docs/engine/speed.md` # counted)
 - `measure.py` builds every copy of the repo in a small pool of warm folders, its slots, as the path decides what is compiled
   again: rustc's incremental files are worth nothing to the same tree in another folder, copied or linked. a build takes the
-  free slot whose last tree differs in the fewest files, so copies that measure at once each come back to their own
+  free slot whose last tree differs in the fewest files, so copies that measure at once each come back to their own. who waits
+  longest is next. the last line of a step says what it waited and what each part took
   - a slot's first build compiles the whole engine whatever it is given. only the crates it depends on are copied from
     another slot, which takes no time and little room and saves a fifth of that build. a copy of a whole slot is no faster
     than a cold build
+  - the tests are built with the program, in the same hold of a slot. apart, another copy's tree was in between and they compiled the
+    engine anew. they, and the answers of a tree, are kept with its program, so the same commit is built, tested and solved once
+  - a slot is not kept from step to step: it would stand idle while the step solves and tests
   - not one folder for all: cargo locks it for the length of a build. not a `target` for each copy, nor sccache, which leaves
     incremental crates out: both save those crates alone, and the first fills the disk. a slot grows to a few GB with its tests
   - a `target` shared through `CARGO_TARGET_DIR` takes one copy's program for another's, as cargo tells them apart by the

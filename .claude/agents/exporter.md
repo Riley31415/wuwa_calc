@@ -16,7 +16,8 @@ if it is not before you, then the `docs/extract/` doc of the data you touch, and
 - Build the export into a folder of your own (`-o bin_<task>`) and write only to a private copy of this repository
   (temp folder, named for the task). Keep to the writer you extend.
 - A new field goes into `engine/build/fields.rs`. Docs on both sides.
-- Measure with `python tools/measure.py run`: 0 moved unless the brief expects a change. Say what the export of
+- Measure with `python tools/measure.py run --teams <whose> --states <which>`: whose data changed, as `measure.py touched`
+  says, or `sample` where all of it did, and `--teams all --states four` once before the hand-back then. 0 moved unless the brief expects a change. Say what the export of
   everything took before and after.
 - Report what the game holds and where, the reader, counts before and after, what stays unread and why, the measure.
   You do not commit, stage or push.

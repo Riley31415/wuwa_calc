@@ -7,10 +7,11 @@
   up): if it is down, tell me to run its VS Code task. to restart a running one, end the python process on its port
 - an agent's brief says only what its definition (`.claude/agents/`) and this file do not: the goal, what is already
   ruled out, the files it is about, what to hand back
-- what a change moves is measured with `python tools/solves.py`, `base` before it and `diff` after it. the top of a
-  tool says its commands
-- a private copy is made and removed with `python tools/copies.py`; a whole measure is `python tools/measure.py run`,
-  never a script of your own that chains the tools
+- what a change moves is measured with `python tools/measure.py run --teams <whose> --states <which>`, never with a script
+  of your own that chains the tools. nothing is solved that is not named: `measure.py touched` says whose teams a change can
+  move. those in `default` for a step in between, those in `four` for a hand-back, `--teams all --states four` for a landing
+  and for the last step of what reaches everybody (docs/engine/overview.md # commands). the top of a tool says its commands
+- a private copy is made and removed with `python tools/copies.py`
 - a scratch build (a cargo `--target-dir`, a copy of the engine, generated answers made outside the repo) is deleted as
   soon as it is no longer needed, not only at the end
 - engine changes should be minimal, clean, optimized, and benchmarked for speed.

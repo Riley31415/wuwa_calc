@@ -22,6 +22,8 @@ did not change: each side has a target folder of its own, and both are built at 
 same to the instruction. Each process repeats the start of the program (the team list, the gear), so totals grow with --split
 while the difference stays: --split 1 is the one to quote a share by. A line is counted where it was written, also
 where it was inlined; a base line is found again in the tree by git's diff, and one that is only on one side is marked.
+Which teams it counts is always its own sample, whatever a measure solves (`measure.py run --teams`): a total is only to be held
+against another of the same teams, so the sample is not narrowed to what a change can move. --every N is another sample.
 It counts work, not time: the program and what copies memory for it, without what the system does, and with an allocator
 that costs next to nothing (tools/count/driver.rs). It runs on the processors it is started on, and leaves nothing running.
 
@@ -48,7 +50,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
-from solves import ROOT, SCRATCH as SOLVES, Both
+from solves import EVERY, ROOT, SCRATCH as SOLVES, Both, sliced
 
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_count" / SOLVES.name
 SIDES, OUT = SCRATCH / "sides.json", SCRATCH / "out"
@@ -64,7 +66,7 @@ DYNAMO_FILES = ("License.txt", "bin64/drrun.exe", "bin64/drconfiglib.dll", "bin6
 SHARED = SCRATCH.parent / "tools"
 RUNNER, TOOLS = SHARED / DYNAMO, SHARED / MADE_OF
 STATES = "default,default_mx,s6r5,s6r5_mx"
-EVERY, SPLIT = 25, 8
+SPLIT = 8
 BUILT_WITH = {**os.environ, "CARGO_PROFILE_SOLVE_DEBUG": "line-tables-only", "CARGO_PROFILE_SOLVE_STRIP": "none", "RUSTFLAGS": "-C target-cpu=x86-64-v3"}
 requests = ""
 
@@ -207,16 +209,8 @@ def teams_of(program: Path) -> dict[str, tuple[int, str]]:
     return {",".join(row[::2]): (at, " / ".join(row[1::2])) for at, row in enumerate(rows)}
 
 
-def sliced(teams: list[str], every: int | None) -> list[str]:
-    picked = teams[::every or EVERY]
-    if every:
-        return picked
-    loadouts = {team: set(team.replace("m", "").split(",")) for team in teams}
-    missing = set().union(*loadouts.values()) - set().union(*(loadouts[team] for team in picked))
-    while missing:
-        picked.append(max(teams, key=lambda team: len(loadouts[team] & missing)))
-        missing -= loadouts[picked[-1]]
-    return picked
+def slice_of(teams: list[str], every: int | None) -> list[str]:
+    return [teams[at] for at in sliced([set(team.replace("m", "").split(",")) for team in teams], every or EVERY, not every)]
 
 
 def planned(program: Path, teams: dict, picked: list[str], split: int) -> list[list[str]]:
@@ -385,7 +379,7 @@ def report(programs: dict[str, tuple[Side, Path]], plans: dict, every: int | Non
     both = [team for team in teams["base"] if team in teams["work"]]
     asked = f"{requests} every {every or 'default'}, {'a team each' if by_team else split}"
     if not {team for part in plans.get(asked, [[""]]) for team in part} <= set(both):
-        plans[asked] = planned(programs["base"][1], teams["base"], both if requests else sliced(both, every), len(both) if by_team else split)
+        plans[asked] = planned(programs["base"][1], teams["base"], both if requests else slice_of(both, every), len(both) if by_team else split)
     parts = plans[asked]
     counts = counted(programs, teams, parts)
     picked = [team for part in parts for team in part]

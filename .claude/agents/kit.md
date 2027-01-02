@@ -18,8 +18,10 @@ in `docs/kits.md` the rows that name the resonator.
 - Take from the data what it makes whole (`python tools/generated.py`); the kit writes only what the data does not say.
 - A rotation that stops playing after a fix gets the smallest change that plays, and is listed for tuning. One to
   be switched off is parked, with one line of why.
-- After each step: `python tools/measure.py run --base kept --keep --test rows,rated,teams,buttons` (the first step
-  without `--base kept`), then `wait`. Errors stay 0; trace the largest mover in one named team with `solves.py trace`
+- After each step: `python tools/measure.py run --teams <the resonators it touches> --states default --base kept --keep
+  --test rows,rated,teams,buttons` (the first step without `--base kept`), then `wait`. `measure.py touched` names whose
+  teams a change can move; the report's first lines name those you left out. Before the hand-back the whole of it once
+  against the commit, in `--states four`. Every team is solved at the landing, not before. Errors stay 0; trace the largest mover in one named team with `solves.py trace`
   or `pays`.
 - In the real tree, save an undo patch before each step; in a private copy (temp folder, named for the task) none.
   You do not commit, stage or push.

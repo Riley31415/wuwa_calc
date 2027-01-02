@@ -19,7 +19,7 @@ not public; `docs/` names its tools and docs by their path in it (`calc_export/`
 | `web/build/` | source checks, the line wrapper, and what makes and checks `web/dist/` |
 | `web/kept/` | each team's solves from the last precompute, to use again: not in git |
 | `web/dist/` | everything built, and the dev server's `logs/`: not in git |
-| `tools/` | the dev server, private copies to work in (`copies.py`), a whole measure of a change in one call (`measure.py`), what a change moves in the solves (`solves.py`), what it costs in instructions (`count.py`), the kits against the presses and pieces the data makes (`generated.py`), the resonators' previews and test page (`banners/`) and internal tools |
+| `tools/` | the dev server, private copies to work in (`copies.py`), a measure of a change in one call, on the teams it is asked for (`measure.py`), what a change moves in the solves (`solves.py`), what it costs in instructions (`count.py`), the kits against the presses and pieces the data makes (`generated.py`), the resonators' previews and test page (`banners/`) and internal tools |
 | `assets/` | `webp/` is what the site serves, `raw/` the originals |
 
 ## Docs
