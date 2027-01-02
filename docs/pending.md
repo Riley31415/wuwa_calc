@@ -130,7 +130,9 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   asks for a sequence (Rebecca's 1308403002, on her dodges, which are by hand too), a tick that pays only on the field (Iuno's 1410010103), and a gain "of its most"
   (Luuk's 1510001082), which has no word
 - Chisa's 1508800101 runs out into a drain of her first bar that goes on outside the saw (1508800102): a state her kit does not have yet
-- a buff that ends as another does (`ends` with `none` of a state) has no word, and is what most of the pieces left wait on, nearly always beside something else
+- what a buff's `ends` asks of a state is a word (`stays`, `docs/engine/fight.md` # asleep), but for a piece that writes more than one row of what it pays, and
+  for a tag that a skill or a play gives: those pieces still wait on it, nearly always beside something else
+- kits still write by hand that a state takes another with it (`lost_with_it`) where the other is not made by `.buff(id)`: `stays` can have those one by one
 - the gain of Zephyr Domain (Yangyang's 1402702008) is her kit's, with the cast: the game has it a frame behind the hit
 - montages an ability picks that are still no press (`// not picked, <montage>: <why>` in the generated file lists them), by what each waits for:
   - `moving` and `stick`: whether the stick is pushed as the press comes out, and which way. a fight has no stick: a kit says `moving: never`, and the

@@ -316,9 +316,50 @@ fn givers(asked: &Value) -> Option<String> {
     let rows: Vec<_> = of.iter().map(Value::to_string).filter(|row| named.contains(row)).collect();
     (!is_more && !rows.is_empty()).then(|| rows.join(", "))
 }
+// What ends a row, turned round: what has to be so for it to stay. What asks for the field is left out, as is a clause
+// that only all of its parts together end it by where one of them is not known.
+fn stays(v: &Value) -> String {
+    asks(&v["ends"].as_array().into_iter().flatten().filter_map(stayed).collect())
+}
+fn stayed(clause: &Value) -> Option<Value> {
+    let mut out = serde_json::Map::new();
+    for (kind, asked) in pairs(clause) {
+        let turned = match kind.as_str() {
+            "any" => "none",
+            "notAll" => "all",
+            "all" => "notAll",
+            "none" => "any",
+            _ => {
+                out.insert(kind.clone(), asked.clone());
+                continue;
+            }
+        };
+        let all = asked.as_array().unwrap();
+        let states: Vec<Value> = all.iter().filter(|one| !one.is_string()).cloned().collect();
+        if states.is_empty() || states.len() < all.len() && matches!(turned, "any" | "notAll") {
+            return None;
+        }
+        out.insert(turned.into(), states.into());
+    }
+    Some(out.into())
+}
+// Whether `stays` has all of a clause.
+fn is_stayed(clause: &Value) -> bool {
+    pairs(clause)
+        .filter(|(kind, _)| *kind != "of")
+        .all(|(_, asked)| asked.as_array().unwrap().iter().all(|one| !one.is_string() && givers(one).is_some()))
+}
 fn sleeps(v: &Value) -> String {
+    let waking = match v["waking"].as_str() {
+        Some("restarts") => "Restarts",
+        Some("atOnce") => "AtOnce",
+        _ => "RunsOn",
+    };
+    format!("Sleeps {{ needs: &[{}], waking: Waking::{waking} }}", asks(&v["works"]))
+}
+fn asks(clauses: &Value) -> String {
     let mut needs = Vec::new();
-    for clause in v["works"].as_array().into_iter().flatten() {
+    for clause in clauses.as_array().into_iter().flatten() {
         let of_giver = clause.get("of").is_some();
         let mut ask = |what: String| needs.push(format!("Ask {{ what: Asks::{what}, of_giver: {of_giver} }}"));
         fields::WORKS.check("a buff's works", clause);
@@ -345,12 +386,7 @@ fn sleeps(v: &Value) -> String {
             }
         }
     }
-    let waking = match v["waking"].as_str() {
-        Some("restarts") => "Restarts",
-        Some("atOnce") => "AtOnce",
-        _ => "RunsOn",
-    };
-    format!("Sleeps {{ needs: &[{}], waking: Waking::{waking} }}", needs.join(", "))
+    needs.join(", ")
 }
 fn line(of: &Value) -> String {
     let stat = of[0].as_str().unwrap();
@@ -376,7 +412,7 @@ fn buff(name: &str, v: &Value) -> String {
     let stats = stats.map_or("None".into(), |stats| format!("Some({stats})"));
     format!(
         "({}, Row {{ stats: {stats}, once: {is_once}, raises: {}, lasts: {}, keeps_time: {}, pauses: {}, stacks: {}, expires_by: {}, lost_on_swap: {}, period: {}, \
-         ticks_at_once: {}, cooldown: {}, extends: {}, sleeps: {}, strain: {}, strain_more: {}, status_now: {} }})",
+         ticks_at_once: {}, cooldown: {}, extends: {}, sleeps: {}, stays: &[{}], strain: {}, strain_more: {}, status_now: {} }})",
         row_id(name),
         list(v["raises"].as_array().into_iter().flatten().map(line)),
         or_none(exact(&v["seconds"])),
@@ -390,6 +426,7 @@ fn buff(name: &str, v: &Value) -> String {
         cooldown(v),
         or_none(exact(&v["extends"])),
         sleeps(v),
+        stays(v),
         number(v["strain"]["rates"].pointer("/0/1")),
         number(v["strainMore"]["adds"].pointer("/0/1")),
         list(v["statusNow"]["rates"].as_array().into_iter().flatten().map(|of| {

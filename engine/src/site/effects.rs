@@ -241,6 +241,7 @@ impl<'a> Effects<'a> {
             "lost_with_it": e.lost_with_it.iter().map(|of| json!(self.named(of))).collect::<Value>(),
             "barred_by": e.barred_by.map(|of| self.named(of)),
             "sleeps": e.sleeps.needs.iter().map(ask).collect::<Value>(),
+            "stays": e.stays.iter().map(ask).collect::<Value>(),
             "waking": match e.sleeps.waking {
                 Waking::RunsOn => Value::Null,
                 Waking::Restarts => json!("restarts"),

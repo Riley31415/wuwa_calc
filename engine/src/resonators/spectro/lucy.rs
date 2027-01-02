@@ -199,13 +199,16 @@ static COUNTERMEASURE_MARKER: Effect = Effect {
             Trigger::Applied(&[&HACK_SHIFTING]),
             Trigger::Not(&Trigger::Held(&LUCY_RESONATOR.effect)),
         ]),
-        takes: &[team(&COUNTERMEASURE_MARKER)],
         gives: &[own(&COUNTERMEASURE_AMP)],
         ..CHANGE
     }],
     ..BUFF
 };
-static COUNTERMEASURE_AMP: Effect = Effect { name: "Lucy: Countermeasure Program", ..B1511.buff(1511910101) };
+static COUNTERMEASURE_AMP: Effect = Effect {
+    name: "Lucy: Countermeasure Program",
+    at_loss: &[Change { takes: &[team(&COUNTERMEASURE_MARKER)], ..CHANGE }],
+    ..B1511.buff(1511910101)
+};
 
 const CRASH: Play = play(M1511, "damage 151107111").apart();
 static DATA_CRASH_COOLDOWN: Effect =

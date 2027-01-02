@@ -20,6 +20,7 @@ pub struct Row {
     cooldown: Time,
     extends: Time,
     sleeps: Sleeps,
+    stays: &'static [Ask],
     // Of Tune Break Boost, for a stack of Interfered, and the stacks more that are paid.
     strain: f64,
     strain_more: f64,
@@ -61,6 +62,7 @@ impl Table {
             per_stack: row.stacks > 1 && !row.once,
             lost_on_swap: row.lost_on_swap,
             sleeps: row.sleeps,
+            stays: row.stays,
             ..BUFF
         }
     }

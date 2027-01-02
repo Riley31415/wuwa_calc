@@ -2916,8 +2916,12 @@ impl<'a> Maker<'a> {
             // The rest is `awake`'s.
             "works" => true,
             "needs" => self.is_settled(clause, family),
-            // The rest of what ends it has no word.
-            _ => row["lostOnSwap"] == true && clause.get("of").is_none() || self.never_is(clause, family),
+            _ => {
+                let is_by_row = is_given && (row["stats"].is_array() || row["once"].is_object());
+                is_by_row && super::is_stayed(clause)
+                    || row["lostOnSwap"] == true && clause.get("of").is_none()
+                    || self.never_is(clause, family)
+            }
         };
         let open = |asked: &'static str| {
             let clauses = row[asked].as_array().into_iter().flatten().filter(move |clause| !is_said(asked, clause));

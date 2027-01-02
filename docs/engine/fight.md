@@ -338,7 +338,7 @@ client's, in its own units, and its rules are in the code reference's `docs/game
   ability does as the next Intro takes over: one that shoots its hits does so there
 
 # asleep
-what the game does with a buff as its holder leaves the field, or goes into a state it doesn't work in, is one of three,
+what the game does with a buff as its holder leaves the field, or goes into a state it doesn't work in, is one of four,
 and its row says which:
 
 | the row | the effect |
@@ -346,6 +346,7 @@ and its row says which:
 | asks for nothing | works on, wherever its holder is |
 | is removed (`lostOnSwap`, a removal tag) | `lost_on_swap`, `lost_at_cast`: gone, its time and stacks with it |
 | has a requirement (`works`) | `sleeps`: held and asleep, until what it asks for is so again |
+| has a removal requirement (`ends`) | `stays`: gone as it no longer holds, and not put up where it doesn't |
 
 - asleep (**C#** `ActiveBuffInternal.SetActivate`), its stats don't count, the states it stands for aren't held, its hooks
   and grants don't run and its ticks don't fire. its time runs on, its stacks stay, giving it again renews it, and
@@ -361,6 +362,9 @@ and its row says which:
   works, by them or by the team
 - `.buff(id)` takes it from the row, `.sleeps(id)` for an effect that writes the rest itself, `.works(id)` as the `when` of one
   part of an effect that does more than the row (`docs/engine/data.md` # buffs)
+- `stays` is a list of the same `Ask`s, which `.buff(id)` has from the row's `ends` turned round (`stays` in `build.rs`): `none` of a state is `Any` of its
+  rows, and so on. only what an effect of some kit names is in it, as in `needs`. what asks for the field is `lost_on_swap`'s. a piece that is worn for good
+  has none (`.worn()`). what the team holds stays while it does for one of them
 - it is asked where the answer can change alone: as someone takes or leaves the field, and as an effect is put up
   or lost that names a row one of them asks after (`Fight::settle`). what the team holds is one effect here and one a
   member in the game, so it is asked for whoever it would pay

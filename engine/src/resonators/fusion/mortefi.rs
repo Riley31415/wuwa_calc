@@ -36,15 +36,8 @@ static PASSIONATE_VARIATION: Action = Action {
 };
 
 const COORDINATED_ATTACK: Action = Action { node: Node::Liberation, ..ACTION };
-const GIVES_VIBRATO: &[Change] =
-    &[Change { when: Trigger::Team(&BURNING_RHAPSODY), gives: &[own(&VIBRATO)], ..CHANGE }];
-const MARCATO_DEF: Action = Action {
-    name: named("Liberation - Marcato"),
-    end_skill: Some(0),
-    field: true,
-    effect: Effect { at_hit: GIVES_VIBRATO, ..BUFF },
-    ..COORDINATED_ATTACK
-};
+const MARCATO_DEF: Action =
+    Action { name: named("Liberation - Marcato"), end_skill: Some(0), field: true, ..COORDINATED_ATTACK };
 static MARCATO: Action = Action { plays: &[play(M1204, "bullet 1204022002").apart()], ..MARCATO_DEF };
 static HEAVY_MARCATO_RIGHT: Action = Action { plays: &[play(M1204, "bullet 1204030007").apart()], ..MARCATO_DEF };
 static HEAVY_MARCATO_LEFT: Action = Action { plays: &[play(M1204, "bullet 1204030002").apart()], ..MARCATO_DEF };
@@ -53,18 +46,8 @@ static S1_MARCATO_LEFT: Action = Action { plays: &[play(M1204, "bullet 120402000
 static FUNERARY_MARCATO: Action = Action {
     name: named("Liberation - Marcato").note("S5 Funerary Quartet"),
     plays: &[play(M1204, "bullet 1204030008").apart()],
-    effect: Effect { at_hit: GIVES_VIBRATO, ..BUFF },
     ..COORDINATED_ATTACK
 };
-const MARCATOS: Trigger = Trigger::Action(&[
-    &MARCATO,
-    &HEAVY_MARCATO_RIGHT,
-    &HEAVY_MARCATO_LEFT,
-    &S1_MARCATO_RIGHT,
-    &S1_MARCATO_LEFT,
-    &FUNERARY_MARCATO,
-]);
-
 static PASSIONATE_TAIL: Effect = Effect {
     name: "Mortefi: Passionate Variation",
     rows: rows(&[buff(1204100003), buff(1204100004), buff(1204100005)]),
@@ -103,12 +86,6 @@ static BURNING_RHAPSODY: Effect = Effect {
     ..BUFF
 };
 
-static VIBRATO: Effect = Effect {
-    name: "Inherent: Rhythmic Vibrato",
-    duration: Duration::By(|f, _| f.left(f.team(), &BURNING_RHAPSODY)),
-    when: MARCATOS,
-    ..B1204.buff(1204090002)
-};
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1_GAP: Effect = Effect { rows: rows(&[buff(1204010002)]), duration: B1204.cooldown(1204010002), ..BUFF };

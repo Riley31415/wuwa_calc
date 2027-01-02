@@ -34,6 +34,11 @@ impl Fight {
     fn has_its(&self, h: &Held, who: usize) -> bool {
         self.has_all(h.effect.sleeps.needs, h.effect, h.layer, who)
     }
+    // The team's stays while it does for one of them.
+    fn stays(&self, h: &Held, on: usize) -> bool {
+        let stays = |who: usize| self.has_all(h.effect.stays, h.effect, h.layer, who);
+        h.effect.stays.is_empty() || if on == self.team() { (0..on).any(stays) } else { stays(on) }
+    }
     pub(super) fn has_all(&self, needs: &[Ask], effect: E, layer: usize, who: usize) -> bool {
         needs.iter().all(|Ask { what, of_giver }| {
             let who = if *of_giver { self.source_in(layer, effect).unwrap_or(who) } else { who };
@@ -66,7 +71,7 @@ impl Fight {
         self.on_field = to;
         if self.asks_of_field && self.settled_for != Some(to) {
             self.settled_for = Some(to);
-            self.settle(|sleeper| sleeper.sleeps.needs.iter().any(Ask::is_of_field));
+            self.settle(|sleeper| sleeper.asks_any(Ask::is_of_field));
         }
     }
     fn is_asked_after(&self, effect: E) -> bool {
@@ -74,14 +79,15 @@ impl Fight {
     }
     pub(super) fn stir_by(&mut self, effect: E) {
         if self.is_asked_after(effect) {
-            self.settle(|sleeper| sleeper.sleeps.needs.iter().any(|ask| ask.is_after(effect)));
+            self.settle(|sleeper| sleeper.asks_any(|ask| ask.is_after(effect)));
         }
     }
     // One just put up.
+    #[inline(never)]
     pub(super) fn lay_down(&mut self, on: usize, effect: E) {
-        self.asks_of_field |= effect.sleeps.needs.iter().any(Ask::is_of_field);
+        self.asks_of_field |= effect.asks_any(Ask::is_of_field);
         self.settled_for = self.settled_for.filter(|on| *on == self.on_field);
-        for row in effect.sleeps.needs.iter().flat_map(|need| need.rows()) {
+        for row in [effect.sleeps.needs, effect.stays].into_iter().flatten().flat_map(|ask| ask.rows()) {
             self.asked_marks |= marks(std::slice::from_ref(row));
             if !self.asked_after.contains(row) {
                 self.asked_after.push(*row);
@@ -89,6 +95,13 @@ impl Fight {
         }
         let is_it = |h: &Held| h.layer == self.layer && std::ptr::eq(h.effect, effect);
         let at = self.pools[on].held().iter().position(is_it).unwrap();
+        if !self.stays(&self.pools[on].held()[at], on) {
+            self.lose(on, effect);
+            return;
+        }
+        if effect.sleeps.needs.is_empty() {
+            return;
+        }
         if on == self.team() {
             debug_assert!(effect.sleeps.waking == Waking::RunsOn, "{}: each of them has its own ticks", effect.name);
             let whose = self.works_for(&self.pools[on].held()[at]);
@@ -116,12 +129,24 @@ impl Fight {
                 if self.pools[on].phases() & phase::SLEEPS == 0 {
                     continue;
                 }
-                for at in 0..self.pools[on].held().len() {
-                    let h = &self.pools[on].held()[at];
+                let mut next = 0;
+                while let Some(h) = self.pools[on].held().get(next) {
+                    let at = next;
+                    next += 1;
                     if h.phases & phase::SLEEPS == 0 || round == 0 && !may(h.effect) {
                         continue;
                     }
                     let h = *h;
+                    if !self.stays(&h, on) {
+                        // What hangs on it is settled as it goes, and may have gone from before it.
+                        if self.give_up(on, &h) {
+                            next = 0;
+                        }
+                        continue;
+                    }
+                    if h.effect.sleeps.needs.is_empty() {
+                        continue;
+                    }
                     if on == self.team() {
                         let whose = self.works_for(&h);
                         if h.phases / phase::FOR_FIRST != whose {
@@ -147,6 +172,14 @@ impl Fight {
             }
         }
         (self.who, self.layer) = (who, layer);
+    }
+    #[cold]
+    #[inline(never)]
+    fn give_up(&mut self, on: usize, h: &Held) -> bool {
+        let layer = std::mem::replace(&mut self.layer, h.layer);
+        self.revoke_on(on, h.effect);
+        self.layer = layer;
+        !self.pools[on].held().iter().any(|other| other.nth == h.nth)
     }
     // One of the team's. Where it works for all of them, nobody has to be told apart when it runs.
     fn wake_for(&mut self, at: usize, whose: u32) {

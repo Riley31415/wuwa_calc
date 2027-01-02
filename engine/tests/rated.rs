@@ -249,7 +249,7 @@ fn a_motion_stop_holds_a_buff_that_pauses_as_long_as_the_bullets_shot_under_it()
     assert!(HELD_BACK.get() > 50, "{} bullets", HELD_BACK.get());
 }
 
-static KEPT: Effect = B1308.buff(2002204606);
+static KEPT: Effect = Effect { stays: &[], ..B1308.buff(2002204606) };
 static PAUSED: Effect = B1403.buff(1403080001);
 static UNPAUSED: Effect = Effect { duration: Duration::Time(B1403.time(1403080001)), ..BUFF };
 // Given again while held, and held longer than one that runs on.

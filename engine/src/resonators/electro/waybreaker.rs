@@ -22,11 +22,7 @@ pieces!(7101);
 
 static EXPLORATION: Effect = Effect { name: "Waybreaker: Exploration Mode", ..B7101.buff(71010047) };
 static ANNIHILATION: Effect = Effect { name: "Waybreaker: Annihilation Mode", ..B7101.buff(71010048) };
-static IMPETUS_SURGE: Effect = Effect {
-    name: "Waybreaker: Impetus Surge",
-    lost_with_it: &[&HELIX_COUNT, &HEAVY_BOOM_READY],
-    ..B7101.buff(7101360002)
-};
+static IMPETUS_SURGE: Effect = Effect { name: "Waybreaker: Impetus Surge", ..B7101.buff(7101360002) };
 static HELIX_COUNT: Effect = Effect { name: "Waybreaker: Helix Turbine", ..B7101.buff(7101360008) };
 static HEAVY_BOOM_READY: Effect = Effect {
     name: "Waybreaker: Heavy Boom (ready)",

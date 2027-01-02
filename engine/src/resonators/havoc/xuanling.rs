@@ -200,14 +200,7 @@ static TONAL_SWITCH: Effect = Effect {
     }],
     ..BUFF
 };
-static TONAL_SWITCH_AMP: Effect = Effect {
-    name: "Xuanling: Outro",
-    duration: Duration::By(|f, _| match f.left(f.team(), &TONAL_SWITCH) {
-        Time::NONE => Time::frames(60 * 20),
-        left => left,
-    }),
-    ..B1610.buff(2002205004)
-};
+static TONAL_SWITCH_AMP: Effect = Effect { name: "Xuanling: Outro", ..B1610.buff(2002205004) };
 
 static INHERENT_2: Effect = Effect {
     name: "Inherent: One Life, One Blade",

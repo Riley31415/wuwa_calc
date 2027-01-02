@@ -233,12 +233,14 @@ const LIBERATED: Trigger = Trigger::Action(&[&CLEAR_AS_DAY, &LETTING_IT_GO]);
 static S2: Effect = Effect {
     name: "Lucilla S2: Slumbering Moonlight",
     rows: rows(&[buff(1109600201)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[LIBERATED, Trigger::Not(&IN_CHAFE)]),
-        gives: &[team(&SLUMBERING_ECHO)],
-        ..CHANGE
-    }],
-    at_end: &[Change { when: Trigger::All(&[LIBERATED, IN_CHAFE]), gives: &[team(&SLUMBERING_CHAFE)], ..CHANGE }],
+    at_end: &[
+        Change {
+            when: Trigger::All(&[Trigger::Action(&[&CLEAR_AS_DAY]), IN_ECHO]),
+            gives: &[team(&REMINISCING_ECHO)],
+            ..CHANGE
+        },
+        Change { when: Trigger::All(&[LIBERATED, IN_CHAFE]), gives: &[team(&SLUMBERING_CHAFE)], ..CHANGE },
+    ],
     ..PIECE
 };
 static SLUMBERING_CHAFE: Effect = Effect {
@@ -248,11 +250,12 @@ static SLUMBERING_CHAFE: Effect = Effect {
     stats: &[B1109.line(1109600206)],
     ..BUFF
 };
-static SLUMBERING_ECHO: Effect = Effect {
-    name: "Lucilla S2: Slumbering Moonlight (echo)",
-    rows: rows(&[buff(1109600205), buff(1109600208)]),
-    ..B1109.buff(1109600208)
+static REMINISCING_ECHO: Effect = Effect {
+    name: "Lucilla S2: Slumbering Moonlight (echo, in Reminiscence)",
+    at_loss: &[Change { gives: &[team(&SLUMBERING_ECHO)], ..CHANGE }],
+    ..B1109.buff(1109600205)
 };
+static SLUMBERING_ECHO: Effect = Effect { name: "Lucilla S2: Slumbering Moonlight (echo)", ..B1109.buff(1109600208) };
 static S4: Effect = Effect {
     name: "Lucilla S4: The Past Fades Into Silence",
     rows: rows(&[buff(1109600401)]),

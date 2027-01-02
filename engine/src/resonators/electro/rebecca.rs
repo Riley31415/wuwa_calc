@@ -324,7 +324,6 @@ static EDGERUNNER_BONDS: Effect = Effect {
         }),
         ..B1308.ticks(2002204609)
     }),
-    lost_with_it: &[&OVERLIMIT],
     ..B1308.buff(2002204602)
 };
 static OVERLIMIT: Effect = Effect { name: "Rebecca: Outro - Overlimit", lost_on_swap: true, ..B1308.buff(2002204606) };

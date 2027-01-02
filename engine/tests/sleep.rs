@@ -140,3 +140,19 @@ fn the_enemys_works_while_its_giver_has_what_it_asks() {
     f.set_field(Some(0));
     assert_eq!(works(&f), [true; 3]);
 }
+#[test]
+fn what_it_needs_to_stay_takes_it_along_for_good() {
+    static IN_FORM: Effect = Effect { stays: &[ask(Asks::Any(FORM))], rows: rows(&[buff(2)]), ..STEADY };
+    static WITH_THAT: Effect = Effect { stays: &[ask(Asks::Any(rows(&[buff(2)])))], ..STEADY };
+    let mut f = fight();
+    let up = |f: &Fight| [&IN_FORM, &WITH_THAT].map(|effect| f.stacks_of(effect));
+    f.apply(&IN_FORM, 1);
+    assert_eq!(up(&f), [0, 0]);
+    f.apply_on(f.team(), &GIVES_FORM, 1);
+    assert_eq!(up(&f), [0, 0]);
+    f.apply(&IN_FORM, 1);
+    f.apply(&WITH_THAT, 1);
+    assert_eq!(up(&f), [1, 1]);
+    f.revoke_on(f.team(), &GIVES_FORM);
+    assert_eq!(up(&f), [0, 0]);
+}

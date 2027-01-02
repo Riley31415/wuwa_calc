@@ -765,6 +765,7 @@ impl Fight {
         }
     }
     // Its time starting on game frame `from`.
+    #[inline(always)]
     pub(super) fn hold_from(&mut self, on: usize, effect: E, stacks: i32, from: i32) {
         let lasts = match effect.duration {
             Duration::Frames(frames) => Time::frames(frames),

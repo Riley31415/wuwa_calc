@@ -29,8 +29,7 @@ static DARK_SURGE: Effect = Effect {
 
 static UMBRA5_S5: Action = Action { form_of: Some(&UMBRA5), ..presses::UMBRA5_S5 };
 
-static INHERENT_1: Effect =
-    Effect { name: "Inherent: Metamorph", when: Trigger::Held(&DARK_SURGE), ..B1604.buff(1604002001).worn() };
+static INHERENT_1: Effect = pieces::INHERENT_1;
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S2: Effect = Effect {
@@ -50,11 +49,7 @@ static S3: Effect = Effect {
     ..PIECE
 };
 static S4: Effect = pieces::S4;
-static S6: Effect = Effect {
-    name: "Havoc Rover S6: Ebbing Undercurrent",
-    when: Trigger::Held(&DARK_SURGE),
-    ..B1604.buff(1604009001).worn()
-};
+static S6: Effect = pieces::S6;
 
 pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1604, "Havoc Rover") };
 

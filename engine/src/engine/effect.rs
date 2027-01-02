@@ -469,6 +469,8 @@ pub struct Effect {
     // What is given past its most is put there, where it is up already.
     pub spills: Option<E>,
     pub sleeps: Sleeps,
+    // All that has to be so for it to stay: without, it goes, and is not put up either.
+    pub stays: &'static [Ask],
     pub tick: Option<Tick>,
     pub id: Id,
 }
@@ -526,6 +528,7 @@ pub const BUFF: Effect = Effect {
     replaces: &[],
     spills: None,
     sleeps: SLEEPLESS,
+    stays: &[],
     tick: None,
     id: Id(AtomicU32::new(0)),
 };
@@ -582,7 +585,7 @@ const ID_BITS: u32 = 15;
 impl Effect {
     // For good, whatever its row lasts where a play holds it.
     pub const fn worn(self) -> Effect {
-        Effect { worn: true, duration: BUFF.duration, ..self }
+        Effect { worn: true, duration: BUFF.duration, stays: &[], ..self }
     }
     // Ticks off a field its owner has down, which a motion stop holds with them.
     pub const fn in_field(self) -> Effect {
@@ -602,6 +605,10 @@ impl Effect {
         let id = NEXT_ID.fetch_add(1, Relaxed);
         assert!(id < 1 << ID_BITS, "{}: more effects than an id can number", self.name);
         let _ = self.id.0.compare_exchange(0, id | self.phases_used() << ID_BITS, Relaxed, Relaxed);
+    }
+    #[inline]
+    pub(super) fn asks_any(&self, is_it: impl Fn(&Ask) -> bool) -> bool {
+        self.sleeps.needs.iter().any(&is_it) || self.stays.iter().any(&is_it)
     }
     pub fn constant(&self) -> bool {
         self.worn && !self.per_stack && matches!(self.when, Trigger::Always) && self.sleeps.needs.is_empty()
@@ -638,7 +645,7 @@ impl Effect {
             (phase::UNEVEN, self.tick.is_some_and(|tick| matches!(tick.every, Every::By(_) | Every::Frames(0)))),
             (phase::TYPE, self.retypes.is_some()),
             (phase::PAUSES, self.pauses || matches!(self.duration, Duration::Pausing(_))),
-            (phase::SLEEPS, !self.sleeps.needs.is_empty()),
+            (phase::SLEEPS, !self.sleeps.needs.is_empty() || !self.stays.is_empty()),
             (phase::GIVEN, self.asks_given || [self.at_hit, self.at_every_hit].iter().any(|all| asks_given(all))),
         ];
         bits.iter().filter(|(_, used)| *used).fold(0, |all, (bit, _)| all | bit)
