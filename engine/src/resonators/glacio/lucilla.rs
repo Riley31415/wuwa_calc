@@ -22,6 +22,7 @@ presses!(
     tag(293327046): Need::Least(Forte1, 150.0),
 );
 pieces!(1109);
+use self::CLIP_IT_HARD_CUT as HARD_CUT;
 
 const IN_ECHO: Trigger = Trigger::Held(&MODE_ECHO);
 const IN_CHAFE: Trigger = Trigger::Held(&MODE_CHAFE);
@@ -33,9 +34,7 @@ static REMINISCENCE: Effect = Effect {
     ..BUFF
 };
 
-const CHAFES: &[Bullet] = &[Bullet { at: At::Hit(1), at_hit: &[LAYS_CHAFE], ..BULLET }];
-static CLIP_IT: Action = Action { lacks: &[&REMINISCENCE], bullets: CHAFES, ..presses::CLIP_IT };
-static HARD_CUT: Action = Action { bullets: CHAFES, ..presses::CLIP_IT_HARD_CUT };
+static CLIP_IT: Action = Action { lacks: &[&REMINISCENCE], ..presses::CLIP_IT };
 
 // A Tune Break that cuts Letting It Go ends Reminiscence with it, so the state is asked here and not left to the order.
 static BA2: Action = Action { after: &[&BA1, &PLUNGE, &COMPENSATE, &SPOTLIGHT], ..presses::BA2 };

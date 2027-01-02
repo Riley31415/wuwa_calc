@@ -316,6 +316,13 @@ No dodge has a frame by hand: every play is the data's. What the data gives and 
   air, combat and near-death states, tags a skill holds ([engine/fight.md](engine/fight.md))
 
 ## Exporter gaps
+- a bullet of `launches` (`data/actions/`) has no frame from which a cut no longer loses it, as a hit's `commitFrame` is. a press that lays by one (`build/lays.rs`) gives it on its
+  own frame, lost to any cut before. the writer needs: the frame its parent is launched on, where that parent has no `DestroyOnSkillEnd`, and its own frame where it has one or there
+  is no parent. Hsin's Stages 1 and 2 (1311220102, 1311220203) are written by hand until then
+- Phoebe's 1506300030 (8 Spectro Frazzle by Dawn of Enlightenment without S1) has no giver in `data/`. the writer needs whatever gives it, a bullet, an ability or a passive, as S1's
+  1506300031 has one
+- `born.rows` of 1409 has passives that lay Erosion on a hit whose own bullet lays it too (1409302021, 1409302023) and one that asks nothing (1409302024). the writer needs to tell a
+  row that is still given at birth from one that stayed in the tables. the build goes by the bullet, and says so (`which lays it itself`)
 - a play's `ends` in `data/actions/` leaves out a way that asks something where another way to the same row asks nothing, though the other comes later: Denia's
   Stagecraft Entropy (1211400001, 1211400004) is there by 1211100013, at 253 of 1211051 and at 49 of 1211062, and not by 1211100011, which both plays give at their start
   and which clears the same tag (`BuffDefinition.RemoveBuffWithTags`, `CharacterBuffComponent.OnBuffAdded`) but needs its giver to lack 1211999500. the rule the writer needs
@@ -420,8 +427,9 @@ at the game's frame, Luuk's mid-air count, Qiuyuan's Flowing Panacea, Lucy's SQL
   kept chains, Zhezhi's "which montage", the place among others for Aero Rover and Lynae
 - what a kit still adds to a press that is otherwise whole, and the data has, by the word it wants (`python -I tools/generated.py gives list` has the
   row and the moment of each):
-  - a status that a hit, or a row the play gives, lays on the target (10011000 to 10061000): a press's gifts run over the kit's own effects and
-    never over `STATUSES`. Hiyuki, Ciaccona, Cartethyia, Phoebe, Suisui, Xuanling, Hsin, Denia, Spectro and Aero Rover, Lucilla
+  - a status that hangs on what has no word yet, or whose row nothing gives in the data: Spectro Rover's resonant forms (`AM_Skill02_SP`, `AM_Burst_SP` are
+    picked by a quest item, and the plain play by nothing), Phoebe's 1506300030, Hsin's 13111301 and Formshift, Xuanling's Feather Release, a
+    passive that answers a side's hit (Denia's Erosion Field) or counts them by victim (Qingxiao's 1413700201)
   - a heal of the play (`heals`), by hand as `own(&HEALS)`: Cantarella, Shorekeeper, Mornye, Lucielle, Verina, Baizhi, both Rovers, Danjin and others
   - a bar that a row gains which is given at a frame or on a hit (Baizhi's 1103200005, Calcharo's 1301900003, Hsin's 1311001002, Ciaccona's
     1407900000), or that is under a state (`gainsIf`: Carlotta's 11070000104, Zani's 1507001018, Rebecca's 1308101008)

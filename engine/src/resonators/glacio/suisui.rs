@@ -39,14 +39,11 @@ static SKY_OVER_WATER_SPENT: Effect = Effect {
     ..BUFF
 };
 const ENTERS_DRIZZLE: Effect = Effect {
-    at_hit: &[
-        Change { gives: &[enemy(&CHAFE)], ..CHANGE },
-        Change {
-            when: Trigger::Not(&Trigger::Held(&ENRICHMENT_COOLDOWN)),
-            gives: &[team(&ENRICHMENT).n(2), own(&ENRICHMENT_COOLDOWN)],
-            ..CHANGE
-        },
-    ],
+    at_hit: &[Change {
+        when: Trigger::Not(&Trigger::Held(&ENRICHMENT_COOLDOWN)),
+        gives: &[team(&ENRICHMENT).n(2), own(&ENRICHMENT_COOLDOWN)],
+        ..CHANGE
+    }],
     ..BUFF
 };
 // The game asks for it as the bullet comes out and starts it on the hit, as long after either cast.
@@ -56,10 +53,8 @@ static AWAKENING_SPRING: Action = Action { effect: ENTERS_DRIZZLE, ..presses::AW
 static AWAKENING_SPRING_SKY_OVER_WATER: Action =
     Action { name: noted("Sky Over Water"), effect: SPENDS_SKY_OVER_WATER, ..presses::AWAKENING_SPRING_WITH_FORTE1 };
 
-const LAYS_CHAFE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BUFF };
-static DRIZZLE_STANCE4: Action = Action { effect: LAYS_CHAFE, ..presses::DRIZZLE_STANCE4 };
 static DRIZZLE_STANCE4_S3: Action =
-    Action { form_of: Some(&DRIZZLE_STANCE4), input_priority: 5, effect: LAYS_CHAFE, ..presses::DRIZZLE_STANCE4_S3 };
+    Action { form_of: Some(&DRIZZLE_STANCE4), input_priority: 5, ..presses::DRIZZLE_STANCE4_S3 };
 
 static SONG_OF_THOROUGHFARE: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&CEASELESS_LANDSCAPE)], ..CHANGE }], ..BUFF },

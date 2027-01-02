@@ -296,6 +296,10 @@ impl Kit {
         let presses = self.items.iter().filter(|item| item.is_static && item.kind == "Action");
         presses.flat_map(|item| keys(item).into_iter().map(|key| (key, item.name.as_str()))).collect()
     }
+    // Whether a row is written anywhere in it: `buff(..)`, `passive(..)`.
+    pub fn names_row(&self, row: &str) -> bool {
+        self.code.contains(row)
+    }
     // Whether a play is written anywhere in it.
     pub fn names_play(&self, key: &str) -> bool {
         self.written.iter().any(|said| said == key)

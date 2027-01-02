@@ -56,88 +56,48 @@ static DARK_CORE: Effect = Effect {
 };
 const LAST_HIT: Trigger = Trigger::If(Fight::last_hit);
 
-const fn lay_gap(name: &'static str, rows: Rows) -> Effect {
-    Effect { name, rows, duration: P1211.cooldown_of(rows), ..BUFF }
-}
-fn lay_every_2s(f: &mut Fight, gap: E, n: i32) {
-    if f.is_held(gap) {
-        return;
-    }
-    f.apply(gap, 1);
-    if f.is_held(&MODE_BURST) {
-        f.apply_on(f.enemy(), &BURST, n);
-    } else {
-        lay_shifting(f, &STRAIN_SHIFTING);
-    }
-}
-// On a bullet of its own behind each hit.
-const fn laid(lay: Hook) -> Bullet {
-    Bullet { at: At::BehindEach(5), element: NONE, kind: NONE, subtype: NONE, on_hit: Some(lay), ..BULLET }
-}
-static STAGECRAFT_3_GAP: Effect =
-    lay_gap("Denia: Stagecraft Form Stage 3 (lay cooldown)", rows(&[passive(1211703016), passive(1211703026)]));
-static STAGECRAFT_4_GAP: Effect =
-    lay_gap("Denia: Stagecraft Form Stage 4 (lay cooldown)", rows(&[passive(1211703018), passive(1211703028)]));
-static BREAKDOWN_3_GAP: Effect =
-    lay_gap("Denia: Breakdown Form Stage 3 (lay cooldown)", rows(&[passive(1211703015), passive(1211703025)]));
-static BREAKDOWN_4_GAP: Effect =
-    lay_gap("Denia: Breakdown Form Stage 4 (lay cooldown)", rows(&[passive(1211703017), passive(1211703027)]));
-static MIDAIR_3_GAP: Effect =
-    lay_gap("Denia: Mid-air Breakdown Form Stage 3 (lay cooldown)", rows(&[passive(1211703115), passive(1211703125)]));
-static MIDAIR_4_GAP: Effect =
-    lay_gap("Denia: Mid-air Breakdown Form Stage 4 (lay cooldown)", rows(&[passive(1211703117), passive(1211703127)]));
-static FINAL_ACT_STAGECRAFT_GAP: Effect =
-    lay_gap("Denia: Final Act - Stagecraft Form (lay cooldown)", rows(&[passive(1211703013), passive(1211703023)]));
-static FINAL_ACT_BREAKDOWN_GAP: Effect =
-    lay_gap("Denia: Final Act - Breakdown Form (lay cooldown)", rows(&[passive(1211703014), passive(1211703024)]));
-static EROSION_FIELD_GAP: Effect =
-    lay_gap("Denia: Erosion Field (lay cooldown)", rows(&[passive(1211703019), passive(1211703029)]));
-static ITS_BEEN_A_WHILE_GAP: Effect =
-    lay_gap("Denia: It's Been A While! (lay cooldown)", rows(&[passive(1211703011), passive(1211703021)]));
-static KNOCK_KNOCK_GAP: Effect =
-    lay_gap("Denia: Knock Knock (lay cooldown)", rows(&[passive(1211703012), passive(1211703022)]));
-const LAY_BREAKDOWN_3: Hook = |f| lay_every_2s(f, &BREAKDOWN_3_GAP, 1);
-const LAY_MIDAIR_3: Hook = |f| lay_every_2s(f, &MIDAIR_3_GAP, 1);
-const LAY_EROSION_FIELD: Hook = |f| lay_every_2s(f, &EROSION_FIELD_GAP, 2);
-
-static BA3: Action = Action { bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_3_GAP, 1))], ..presses::BA3 };
-static BA4: Action = Action { bullets: &[laid(|f| lay_every_2s(f, &STAGECRAFT_4_GAP, 1))], ..presses::BA4 };
-
-static BREAKDOWN_FORM3: Action = Action { bullets: &[laid(LAY_BREAKDOWN_3)], ..presses::BREAKDOWN_FORM3 };
-static BREAKDOWN_FORM4: Action =
-    Action { bullets: &[laid(|f| lay_every_2s(f, &BREAKDOWN_4_GAP, 1))], ..presses::BREAKDOWN_FORM4 };
-static BREAKDOWN_FORM_MA3: Action = Action { bullets: &[laid(LAY_MIDAIR_3)], ..presses::BREAKDOWN_FORM_MA3 };
-static BREAKDOWN_FORM_MA4: Action =
-    Action { bullets: &[laid(|f| lay_every_2s(f, &MIDAIR_4_GAP, 1))], ..presses::BREAKDOWN_FORM_MA4 };
-static BREAKDOWN_FORM_DC: Action = Action { bullets: &[laid(LAY_BREAKDOWN_3)], ..presses::BREAKDOWN_FORM_DC };
-static BREAKDOWN_FORM_DC_MID_AIR: Action =
-    Action { bullets: &[laid(LAY_MIDAIR_3)], ..presses::BREAKDOWN_FORM_DC_MID_AIR };
-
 static BUBBLES_AND_BAITS: Action =
     Action { plays: presses::BUBBLES_AND_BAITS_WITH_DARK_CORE.plays, ..presses::BUBBLES_AND_BAITS };
 
-static FINAL_ACT_STAGECRAFT_FORM: Action = Action {
-    bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_STAGECRAFT_GAP, 2))],
-    ..presses::FINAL_ACT_STAGECRAFT_FORM
-};
 static FINAL_ACT_BREAKDOWN_FORM: Action = Action {
     ways: &[&FINAL_ACT_BREAKDOWN_FORM_WITHOUT_STAGECRAFT_FORM],
     plays: &[presses::FINAL_ACT_BREAKDOWN_FORM.plays[0].first_hits(4)],
-    bullets: &[laid(|f| lay_every_2s(f, &FINAL_ACT_BREAKDOWN_GAP, 2))],
     empties: &[Forte1, Forte2],
     effect: Effect { on_cast: Some(|f| f.cancel(&[&EROSION_FIELD])), ..BUFF },
     ..presses::FINAL_ACT_BREAKDOWN_FORM
 };
+static EROSION_FIELD_GAP: Effect = Effect {
+    name: "Denia: Erosion Field (lay cooldown)",
+    rows: rows(&[passive(1211703019), passive(1211703029)]),
+    duration: P1211.cooldown(1211703019),
+    ..BUFF
+};
+const FIELD_LAYS: Trigger = Trigger::Not(&Trigger::Held(&EROSION_FIELD_GAP));
+const LAYS_ON_THE_FIELD: Effect = Effect {
+    at_hit: &[
+        Change {
+            when: Trigger::All(&[IN_BURST, FIELD_LAYS]),
+            gives: &[own(&EROSION_FIELD_GAP), enemy(&BURST).n(2)],
+            ..CHANGE
+        },
+        Change {
+            when: Trigger::All(&[Trigger::Held(&MODE_STRAIN), FIELD_LAYS]),
+            gives: &[own(&EROSION_FIELD_GAP), enemy(&STRAIN_SHIFTING)],
+            ..CHANGE
+        },
+    ],
+    ..BUFF
+};
 static EROSION_FIELD: Action = Action {
     name: named("Forte - Erosion Field"),
     node: Node::Forte,
-    bullets: &[laid(LAY_EROSION_FIELD)],
+    effect: LAYS_ON_THE_FIELD,
     ..presses::BULLET_1211990001
 };
 static EROSION_FIELD_S4: Action = Action {
     name: named("Forte - Erosion Field"),
     node: Node::Forte,
-    bullets: &[laid(LAY_EROSION_FIELD)],
+    effect: LAYS_ON_THE_FIELD,
     form_of: Some(&EROSION_FIELD),
     ..presses::BULLET_1211990002
 };
@@ -151,10 +111,6 @@ static EROSION_BURST: Action = Action {
     ..ACTION
 };
 
-static ITS_BEEN_A_WHILE: Action =
-    Action { bullets: &[laid(|f| lay_every_2s(f, &ITS_BEEN_A_WHILE_GAP, 2))], ..presses::ITS_BEEN_A_WHILE };
-static KNOCK_KNOCK: Action =
-    Action { bullets: &[laid(|f| lay_every_2s(f, &KNOCK_KNOCK_GAP, 2))], ..presses::KNOCK_KNOCK };
 static UNFINISHED_LIES: Action = presses::UNFINISHED_LIES;
 
 const IN_BURST: Trigger = Trigger::Held(&MODE_BURST);

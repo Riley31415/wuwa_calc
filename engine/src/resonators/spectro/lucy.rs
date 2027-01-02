@@ -27,8 +27,6 @@ presses!(
 );
 pieces!(1511);
 
-const HACKS: Bullet = Bullet { on_hit: Some(|f| lay_shifting(f, &HACK_SHIFTING)), ..BULLET };
-
 static ALGORITHM_COMPACTION: Effect =
     Effect { rows: rows(&[buff(1511200100)]), lost_with_it: &[&OLD_NET_READY], ..BUFF };
 static COMPACTION_SPECTRO: Effect = Effect { name: "Lucy: Algorithm Compaction", ..B1511.buff(1511200008) };
@@ -71,15 +69,6 @@ static ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING: Action = Action {
     form_of: Some(&ALGORITHM_COMPACTION_PLUNGE),
     ..presses::ALGORITHM_COMPACTION_PLUNGE_AFTER_SINGLE_THREADING
 };
-const HACKS_ON_HITS: &[Bullet] = &[
-    Bullet { at: At::Hit(1), ..HACKS },
-    Bullet { at: At::Hit(2), ..HACKS },
-    Bullet { at: At::Hit(3), ..HACKS },
-    Bullet { at: At::Hit(4), ..HACKS },
-];
-static MULTI_THREADING: Action = Action { bullets: HACKS_ON_HITS, ..presses::MULTI_THREADING };
-static PAYLOAD: Action =
-    Action { bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }], ..presses::PAYLOAD };
 static OVERRIDE_COOLDOWN: Cooldown = K1511.cooldown(1511400);
 // Up while Deadlock would bring Old Net Deep Dive on before the Liberation's cooldown is over, less the frames the
 // player takes to see it gone.
@@ -94,7 +83,6 @@ static TOO_EARLY_FOR_OLD_NET: Effect = Effect {
 const DEADLOCK_START: i32 = play(M1511, "1511200 AM_Skill4_Start").end_skill;
 static DEADLOCK: Action = Action {
     plays: &[play(M1511, "1511200 AM_Skill4_Start"), play(M1511, "1511200 AM_Skill05").later(DEADLOCK_START)],
-    bullets: &[Bullet { at: At::Hit(1), ..HACKS }, Bullet { at: At::Hit(2), ..HACKS }],
     effect: Effect {
         at_cast: &[Change {
             when: Trigger::Not(&Trigger::Held(&ALGORITHM_COMPACTION)),

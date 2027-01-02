@@ -51,23 +51,16 @@ static GAVEL_READY: Effect = Effect {
     ..UNTIL_SWAP
 };
 
-const STRAIN: Effect = Effect { on_hit: Some(|f| lay_shifting(f, &STRAIN_SHIFTING)), ..BUFF };
-
 static DC_MID_AIR: Action = Action { name: noted("Mid-Air"), ..presses::DC_MID_AIR };
 
-static RESECTION2: Action = Action { effect: STRAIN, ..presses::RESECTION2 };
-static RESECTION3: Action = Action { effect: STRAIN, ..presses::RESECTION3 };
 static PLUNGE: Action = Action { name: named("Such is Light Plunge"), ..presses::MA4 };
 const MIDAIR_CYCLE: &[&Action] = &[&MA1, &DISSECTION2, &DISSECTION3, &RESECTION2, &RESECTION3];
 
 static GOLDEN_REFLUX_COOLDOWN: Cooldown =
     Cooldown { upgrade: Some((&S5, Time::frames(60 * 6), 3)), ..K1510.cooldown(1510601) };
-static GOLDEN_REFLUX: Action =
-    Action { shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN), effect: STRAIN, ..presses::GOLDEN_REFLUX };
-static RING: Action = Action { effect: STRAIN, ..presses::RING };
-static BREACH: Action = Action { effect: STRAIN, ..presses::BREACH };
+static GOLDEN_REFLUX: Action = Action { shared_cooldown: Some(&GOLDEN_REFLUX_COOLDOWN), ..presses::GOLDEN_REFLUX };
 const GLARE_THROWN: Play = play(M1510, "1510304 AM_Weapon02_Skill02").first_hits(1);
-static GLARE: Action = Action { plays: &[GLARE_THROWN], effect: STRAIN, ..presses::GLARE };
+static GLARE: Action = Action { plays: &[GLARE_THROWN], ..presses::GLARE };
 static GAVEL_OF_EARTHSHAKER: Action = Action {
     effect: Effect {
         on_cast: Some(|f| f.add_stamina(STAMINA_MAX)),
@@ -86,7 +79,6 @@ static ICHOR_DEPOSIT: Action = Action {
 const AUREOLES: &[&Action] = &[&RING, &BREACH, &GLARE];
 const AUREATE: Trigger = Trigger::Action(&[&RING, &BREACH, &GLARE, &GAVEL_OF_EARTHSHAKER, &ICHOR_DEPOSIT]);
 
-static BEFORE_INJECTION_OF_DAWN: Action = Action { effect: STRAIN, ..presses::BEFORE_INJECTION_OF_DAWN };
 static MIDAIR_BREAK: Action = Action {
     end_position: Midair,
     anim_priority: &[(0, 11), (90, 0)],

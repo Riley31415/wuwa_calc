@@ -100,11 +100,7 @@ const RECALL: Bullet = Bullet {
 static PLUNGE: Action = Action { bullets: &[RECALL], ..presses::PLUNGE };
 static BA4: Action = Action {
     bullets: &[
-        Bullet {
-            at: At::Hit(4),
-            at_hit: &[Change { takes: &[own(&SWORD_OF_DIVINITY)], gives: &[enemy(&EROSION)], ..CHANGE }],
-            ..BULLET
-        },
+        Bullet { at: At::Hit(4), at_hit: &[Change { takes: &[own(&SWORD_OF_DIVINITY)], ..CHANGE }], ..BULLET },
         Bullet {
             at: At::Frame(48),
             commit: Some(12),
@@ -116,11 +112,7 @@ static BA4: Action = Action {
 };
 static SWORD_TO_BEAR_THEIR_NAMES: Action = Action {
     bullets: &[
-        Bullet {
-            at: At::Hit(4),
-            at_hit: &[Change { takes: &[own(&SWORD_OF_VIRTUE)], gives: &[enemy(&EROSION).n(2)], ..CHANGE }],
-            ..BULLET
-        },
+        Bullet { at: At::Hit(4), at_hit: &[Change { takes: &[own(&SWORD_OF_VIRTUE)], ..CHANGE }], ..BULLET },
         Bullet {
             at: At::Frame(46),
             commit: Some(4),
@@ -133,11 +125,7 @@ static SWORD_TO_BEAR_THEIR_NAMES: Action = Action {
 static SWORD_TO_MARK_TIDES_TRACE: Action = Action {
     bullets: &[
         Bullet { at: At::Frame(60), commit: Some(35), at_hit: TAKES_DISCORD, ..MARK },
-        Bullet {
-            at: At::Hit(4),
-            at_hit: &[Change { gives: &[enemy(&EROSION).n(2), own(&SWORD_OF_DISCORD)], ..CHANGE }],
-            ..BULLET
-        },
+        Bullet { at: At::Hit(4), at_hit: &[Change { gives: &[own(&SWORD_OF_DISCORD)], ..CHANGE }], ..BULLET },
     ],
     ..presses::SWORD_TO_MARK_TIDES_TRACE
 };

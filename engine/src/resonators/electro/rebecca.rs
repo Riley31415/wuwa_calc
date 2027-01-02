@@ -59,18 +59,7 @@ static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action { shared_cooldown: Some(&SKILL_COOLDOWN), ..presses::ITS_BIG_BOOMIN_TIME };
 static COME_N_GET_ME: Action = Action { shared_cooldown: Some(&SKILL_COOLDOWN), ..presses::COME_N_GET_ME };
 
-const fn hack_cooldown(rows: Rows) -> Effect {
-    Effect { rows, duration: P1308.cooldown_of(rows), ..BUFF }
-}
-fn hack_every_3s(f: &mut Fight, cooldown: E) {
-    if !f.is_held(cooldown) {
-        f.apply(cooldown, 1);
-        lay_shifting(f, &HACK_SHIFTING);
-    }
-}
 const FORTY_HOT_HAND: &[(Kind, f64)] = &[(Forte2, 40.0)];
-static RAT_TAT_TAT_COOLDOWN: Effect =
-    Effect { name: "Rebecca: Rat-tat-tat! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700017)])) };
 static RAT_TAT_TAT_HUNTRESS: Action = Action {
     bullets: &[Bullet {
         at: At::Hit(5),
@@ -78,11 +67,8 @@ static RAT_TAT_TAT_HUNTRESS: Action = Action {
         at_hit: &[Change { when: Trigger::Held(&S6), plays: &[&RAT_TAT_TAT_STRIKE], ..CHANGE }],
         ..BULLET
     }],
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &RAT_TAT_TAT_COOLDOWN)), ..BUFF },
     ..presses::RAT_TAT_TAT_HUNTRESS
 };
-static BANG_BANG_BANG_COOLDOWN: Effect =
-    Effect { name: "Rebecca: Bang-bang-bang! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700018)])) };
 static BANG_BANG_BANG_GUTS: Action = Action {
     bullets: &[Bullet {
         at: At::Hit(1),
@@ -90,7 +76,6 @@ static BANG_BANG_BANG_GUTS: Action = Action {
         at_hit: &[Change { when: Trigger::Held(&S6), plays: &[&BANG_BANG_BANG_STRIKE], ..CHANGE }],
         ..BULLET
     }],
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &BANG_BANG_BANG_COOLDOWN)), ..BUFF },
     ..presses::BANG_BANG_BANG_GUTS
 };
 
@@ -150,34 +135,29 @@ static VOLLEY3: Action = Action {
     bullets: &shots([0, 12, 24, 36, 48, 60, 72, 84, 96, 108], hmg_shot("bullet 1308203002")),
     ..volley(109)
 };
-static BOOM_COOLDOWN: Effect =
-    Effect { name: "Rebecca: BOOM! Fireworks! (Hack cooldown)", ..hack_cooldown(rows(&[passive(1308700019)])) };
+static BOOM_COOLDOWN: Effect = Effect {
+    name: "Rebecca: BOOM! Fireworks! (Hack cooldown)",
+    rows: rows(&[passive(1308700019)]),
+    duration: P1308.cooldown(1308700019),
+    ..BUFF
+};
 const BOOM_FIREWORKS_DEF: Action = Action {
     plays: &[play(M1308, "1308302 AM_BurstAttack_Ex")],
     holds: &[&MK31_HMG],
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &BOOM_COOLDOWN)), ..BUFF },
+    effect: Effect {
+        at_hit: &[Change {
+            when: Trigger::Not(&Trigger::Held(&BOOM_COOLDOWN)),
+            gives: &[own(&BOOM_COOLDOWN), enemy(&HACK_SHIFTING)],
+            ..CHANGE
+        }],
+        ..BUFF
+    },
     ..REBECCA_ACTION
 };
 static BOOM_FIREWORKS: Action = Action { input: Input::Auto, after: &[&VOLLEY3], ..BOOM_FIREWORKS_DEF };
 static BOOM_FIREWORKS_EARLY: Action =
     Action { input: Input::LiberationHold, form_of: Some(&BOOM_FIREWORKS), ..BOOM_FIREWORKS_DEF };
 
-static YO_COOLDOWN: Effect = Effect {
-    name: "Rebecca: Yo, It's Big Boomin' Time! (Hack cooldown)",
-    ..hack_cooldown(rows(&[passive(1308700016)]))
-};
-static YO_ITS_BIG_BOOMIN_TIME: Action = Action {
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &YO_COOLDOWN)), ..BUFF },
-    ..presses::YO_ITS_BIG_BOOMIN_TIME
-};
-static HEY_COOLDOWN: Effect = Effect {
-    name: "Rebecca: Hey, Leadhead, Come 'n' Get Me! (Hack cooldown)",
-    ..hack_cooldown(rows(&[passive(1308700015)]))
-};
-static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
-    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
-    ..presses::HEY_LEADHEAD_COME_N_GET_ME
-};
 static COMIN_IN_HOT_HUNTRESS: Action = Action { name: named("Comin' in Hot!: Huntress"), ..presses::BA };
 
 static STREET_SMARTS: Effect = Effect {

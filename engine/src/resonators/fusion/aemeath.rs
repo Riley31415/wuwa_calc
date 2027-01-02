@@ -1,5 +1,4 @@
 use crate::buffs::B1210;
-use crate::cooldowns::P1210;
 use crate::echoes::lahairoi::{SIGILLUM, SIGILLUM_MAINSLOT, TRAILBLAZING_STAR};
 use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::substats::{Sub, high_subs, substats};
@@ -47,51 +46,17 @@ static SERAPHIC_DUO: Effect = Effect {
 const GIVES_DUO: Effect = Effect { at_cast: &[Change { gives: &[own(&SERAPHIC_DUO)], ..CHANGE }], ..BUFF };
 
 const EVENT: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
-fn lays(f: &mut Fight) {
-    if f.is_held(&MODE_BURST) {
-        f.apply_on(f.enemy(), &BURST, 1);
-    } else {
-        lay_shifting(f, &RUPTURE_SHIFTING);
-    }
-}
-const fn lay_cooldown(rows: Rows) -> Effect {
-    Effect { name: "Aemeath: lay cooldown", rows, duration: P1210.cooldown_of(rows), ..BUFF }
-}
-static LAY_COOLDOWNS: [(&Action, Effect); 8] = [
-    (&BA3, lay_cooldown(rows(&[passive(1210073001), passive(1210073101)]))),
-    (&BA4, lay_cooldown(rows(&[passive(1210073002), passive(1210073102)]))),
-    (&MECH3, lay_cooldown(rows(&[passive(1210073003), passive(1210073103)]))),
-    (&MECH4, lay_cooldown(rows(&[passive(1210073004), passive(1210073104)]))),
-    (&ARMAMENT_MERGE, lay_cooldown(rows(&[passive(1210073007), passive(1210073107)]))),
-    (&CALL_OF_DAWN, lay_cooldown(rows(&[passive(1210073006), passive(1210073106)]))),
-    (&SONGS_ACROSS_THE_UNIVERSE, lay_cooldown(rows(&[passive(1210073005), passive(1210073105)]))),
-    (&DEBUT_OF_METEORIC_RADIANCE, lay_cooldown(rows(&[passive(1210073015), passive(1210073115)]))),
-];
-const LAYS: &[Bullet] = &[Bullet {
-    at: At::BehindEach(5),
-    on_hit: Some(|f| {
-        let own = LAY_COOLDOWNS.iter().find(|(skill, _)| f.runs(skill));
-        if let Some((_, cooldown)) = own.filter(|(_, cooldown)| !f.is_held(cooldown)) {
-            f.apply(cooldown, 1);
-            lays(f);
-        }
-    }),
-    ..EVENT
-}];
-
 static BA1: Action = Action { lacks: &[&FINALE_ENDING], ..presses::BA1 };
-static BA3: Action = Action { bullets: LAYS, ..presses::BA3 };
-static BA4: Action = Action { bullets: LAYS, effect: GIVES_DUO, ..presses::BA4 };
+static BA4: Action = Action { effect: GIVES_DUO, ..presses::BA4 };
 const CHARGING: Action =
     Action { name: named("Charge"), input: Input::BasicHold, cast_position: Grounded, ..AEMEATH_ACTION };
 static CHARGE: Action = Action { plays: &[play(M1210, "12101005 AM_AttackL01")], holds: &[&AEMEATH_FORM], ..CHARGING };
 
 static MECH3: Action = Action {
     after: &[&MECH2, &AEMEATH_CHARGED_II, &MECH_CHARGED_II, &DEBUT_OF_METEORIC_RADIANCE, &TUNE_BREAK],
-    bullets: LAYS,
     ..presses::MECH3
 };
-static MECH4: Action = Action { end_position: Grounded, bullets: LAYS, effect: GIVES_DUO, ..presses::MECH4 };
+static MECH4: Action = Action { end_position: Grounded, effect: GIVES_DUO, ..presses::MECH4 };
 static MECH_CHARGE: Action =
     Action { plays: &[play(M1210, "12102006 AM_AttackL01_GD")], holds: &[&MECH_FORM], ..CHARGING };
 static MECH_PLUNGE: Action = Action { end_position: Grounded, ..presses::MECH_PLUNGE };
@@ -108,7 +73,6 @@ static MECH_PLUNGE_FORM_SWITCH: Action = Action {
 };
 static MECH3_FORM_SWITCH: Action = Action {
     name: named("Mech").stage(3).note("Form Switch"),
-    bullets: LAYS,
     end_position: Midair,
     effect: SWITCH_TO_MECH,
     ..presses::MECH3_BY_SKILL
@@ -137,19 +101,13 @@ static BA2_FORM_SWITCH: Action = Action {
 static BA3_FORM_SWITCH: Action = Action {
     name: named("Aemeath").stage(3).note("Form Switch"),
     after: &[&DEBUT_OF_METEORIC_RADIANCE],
-    bullets: LAYS,
     effect: SWITCH_TO_AEMEATH,
     ..presses::BA3_BY_SKILL
 };
 
-static ARMAMENT_MERGE: Action =
-    Action { bullets: LAYS, effect: Effect { at_cast: &[TO_MECH], ..BUFF }, ..presses::ARMAMENT_MERGE };
-static CALL_OF_DAWN: Action = Action {
-    end_position: Grounded,
-    bullets: LAYS,
-    effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF },
-    ..presses::CALL_OF_DAWN
-};
+static ARMAMENT_MERGE: Action = Action { effect: Effect { at_cast: &[TO_MECH], ..BUFF }, ..presses::ARMAMENT_MERGE };
+static CALL_OF_DAWN: Action =
+    Action { end_position: Grounded, effect: Effect { at_cast: &[TO_AEMEATH], ..BUFF }, ..presses::CALL_OF_DAWN };
 
 const IN_STARDUST: Trigger = Trigger::Held(&STARDUST_RESONANCE);
 const DUET_FLUMES: &[Change] = &[
@@ -309,10 +267,8 @@ static INSTANT_RESPONSE: Effect = Effect {
 };
 
 const GIVES_STARLUME: Effect = Effect { at_cast: &[Change { gives: &[own(&STARLUME)], ..CHANGE }], ..BUFF };
-static SONGS_ACROSS_THE_UNIVERSE: Action =
-    Action { bullets: LAYS, effect: GIVES_STARLUME, ..presses::SONGS_ACROSS_THE_UNIVERSE };
-static DEBUT_OF_METEORIC_RADIANCE: Action =
-    Action { bullets: LAYS, effect: GIVES_STARLUME, ..presses::DEBUT_OF_METEORIC_RADIANCE };
+static SONGS_ACROSS_THE_UNIVERSE: Action = Action { effect: GIVES_STARLUME, ..presses::SONGS_ACROSS_THE_UNIVERSE };
+static DEBUT_OF_METEORIC_RADIANCE: Action = Action { effect: GIVES_STARLUME, ..presses::DEBUT_OF_METEORIC_RADIANCE };
 static STARLUME: Effect = Effect {
     name: "Aemeath: Starlume Acceleration",
     rows: rows(&[buff(1210021015), buff(1210021016)]),
@@ -430,7 +386,7 @@ static BETWEEN_THE_STARS_BURST: Effect = Effect {
 
 static MODE_RUPTURE: Effect = Effect {
     name: "Resonance Mode - Tune Rupture",
-    rows: rows(&[passive(1210072051), passive(1210072052)]),
+    rows: rows(&[buff(1001009001), passive(1210072051), passive(1210072052)]),
     at_start: &[Change { gives: &[enemy(&TUNE_SHIFTABLE)], ..CHANGE }],
     every_hit: Some(|f| {
         if broke_into(f, &RUPTURE_INTERFERED) {

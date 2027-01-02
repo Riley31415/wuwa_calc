@@ -93,20 +93,13 @@ static TO_WHERE_LIGHT_SHINES: Action = Action {
 static TO_WHERE_LIGHT_SHINES_TELEPORT: Action =
     Action { name: noted("Teleport"), ..presses::TO_WHERE_LIGHT_SHINES_MID_AIR };
 
-const FRAZZLES: &[Bullet] =
-    &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE)], ..CHANGE }], ..BULLET }];
-static ABSOLUTION_LITANY: Action = Action { bullets: FRAZZLES, ..presses::ABSOLUTION_LITANY };
-static UTTER_CONFESSION: Action = Action { bullets: FRAZZLES, ..presses::UTTER_CONFESSION };
-
 const AGAINST_FRAZZLE: Effect = Effect { stats: &[B1506.line(1506200116)], when: Trigger::Enemy(&FRAZZLE), ..BUFF };
 static STARFLASH: Action = Action { name: noted("Absolution"), effect: AGAINST_FRAZZLE, ..presses::STARFLASH };
 static STARFLASH_S3: Action =
     Action { name: noted("S3 Absolution"), effect: AGAINST_FRAZZLE, ..presses::STARFLASH_WITH_ABSOLUTION };
-const CONFESSION_LANDS: Bullet =
-    Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&FRAZZLE).n(5)], ..CHANGE }], ..BULLET };
 static STARFLASH_CONFESSION: Action = Action {
     name: noted("Confession"),
-    bullets: &[Bullet { at: At::Effect(Forte2), ..BULLET }, CONFESSION_LANDS],
+    bullets: &[Bullet { at: At::Effect(Forte2), ..BULLET }],
     ..presses::STARFLASH_1506013
 };
 static STARFLASH_CONFESSION_S3: Action = Action {
@@ -142,18 +135,18 @@ static FREE_STARFLASH_CONFESSION: Action = Action {
     form_of: None,
     input: Input::None,
     cast: Cast::None,
-    bullets: &[CONFESSION_LANDS],
+    bullets: &[],
     ..presses::STARFLASH_1506013_WITH_S3
 };
 
+// Row 1506300030, which nothing in the data gives.
 const DAWN_HIT: Bullet = Bullet {
     at: At::Hit(1),
-    on_hit: Some(|f| {
-        if f.is_held(&CONFESSION) {
-            let frazzle = if f.is_held(&S1) { f.enemy_max(&FRAZZLE) } else { 8 };
-            f.apply_on(f.enemy(), &FRAZZLE, frazzle);
-        }
-    }),
+    at_hit: &[Change {
+        when: Trigger::All(&[Trigger::Held(&CONFESSION), Trigger::Not(&Trigger::Held(&S1))]),
+        gives: &[enemy(&FRAZZLE).n(8)],
+        ..CHANGE
+    }],
     ..BULLET
 };
 const DAWN_ABSOLUTION_S1_HIT: Hit = play(M1506, "1506200 AM_Burst 65bec1d9 共鸣1").hits[0];
@@ -162,14 +155,18 @@ static DAWN_OF_ENLIGHTENMENT_ABSOLUTION: Action = Action {
     name: noted("Absolution"),
     input_priority: 2,
     lacks: &[&S1],
-    bullets: &[DAWN_HIT],
     ..presses::DAWN_OF_ENLIGHTENMENT_WITH_ABSOLUTION
 };
 static DAWN_OF_ENLIGHTENMENT_ABSOLUTION_S1: Action = Action {
     name: noted("Absolution S1"),
     input_priority: 2,
     holds: &[&ABSOLUTION, &S1],
-    bullets: &[Bullet { mv: Some(DAWN_ABSOLUTION_S1_HIT.mv), gives: DAWN_ABSOLUTION_S1_HIT.gives, ..DAWN_HIT }],
+    bullets: &[Bullet {
+        mv: Some(DAWN_ABSOLUTION_S1_HIT.mv),
+        gives: DAWN_ABSOLUTION_S1_HIT.gives,
+        at: At::Hit(1),
+        ..BULLET
+    }],
     ..presses::DAWN_OF_ENLIGHTENMENT_WITH_ABSOLUTION
 };
 static DAWN_OF_ENLIGHTENMENT_CONFESSION: Action = Action {
@@ -182,7 +179,7 @@ static DAWN_OF_ENLIGHTENMENT_CONFESSION: Action = Action {
     ..presses::DAWN_OF_ENLIGHTENMENT
 };
 static DAWN_OF_ENLIGHTENMENT_WITH_CONFESSION: Action =
-    Action { name: noted("Confession S1"), bullets: &[DAWN_HIT], ..presses::DAWN_OF_ENLIGHTENMENT_WITH_CONFESSION };
+    Action { name: noted("Confession S1"), ..presses::DAWN_OF_ENLIGHTENMENT_WITH_CONFESSION };
 static DAWN_RESOLVER: Action = Action {
     name: named("Liberation Resolver"),
     input: Input::Liberation,

@@ -25,7 +25,6 @@ static GLACIO_BITE: Effect = Effect {
     max_stacks: 10,
     ..BUFF
 };
-const LAYS_CHAFE: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BULLET };
 fn frostbind(f: &mut Fight) {
     if f.enemy_stacks(&GLACIO_BITE) >= 10 {
         f.consume(&GLACIO_BITE, 10);
@@ -46,14 +45,8 @@ static IAI_STANCE: Effect = Effect {
     ..BUFF
 };
 
-static BA3: Action = Action { bullets: &[Bullet { at: At::Hit(6), ..LAYS_CHAFE }], ..presses::BA3 };
-static FROST_SPLINTER_PRESENT_SELF: Action = Action {
-    bullets: &[
-        Bullet { at: At::Hit(3), at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BULLET },
-        Bullet { at: At::Effect(Forte1), ..BULLET },
-    ],
-    ..presses::FROST_SPLINTER_PRESENT_SELF
-};
+static FROST_SPLINTER_PRESENT_SELF: Action =
+    Action { bullets: &[Bullet { at: At::Effect(Forte1), ..BULLET }], ..presses::FROST_SPLINTER_PRESENT_SELF };
 
 static FORECLAIMED_SELF1: Action = Action {
     input_priority: 5,
@@ -74,43 +67,21 @@ static FORECLAIMED_SELF2: Action = Action {
     }],
     ..presses::FORECLAIMED_SELF2
 };
-static FORECLAIMED_SELF3: Action = Action {
-    input_priority: 6,
-    holds: &[&FORECLAIMED_SELF],
-    bullets: &[Bullet { at: At::Hit(5), ..LAYS_CHAFE }],
-    ..presses::FORECLAIMED_SELF3
-};
-static FORECLAIMED_SELF4: Action = Action {
-    input_priority: 6,
-    holds: &[&FORECLAIMED_SELF],
-    bullets: &[Bullet { at: At::Hit(5), ..LAYS_CHAFE }],
-    ..presses::FORECLAIMED_SELF4
-};
-static FORECLAIMED_SELF5: Action = Action {
-    input_priority: 6,
-    holds: &[&FORECLAIMED_SELF],
-    bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }],
-    ..presses::FORECLAIMED_SELF5
-};
-static FORECLAIMED_SELF_MA2: Action =
-    Action { bullets: &[Bullet { at: At::Hit(4), ..LAYS_CHAFE }], ..presses::FORECLAIMED_SELF_MA2 };
-static FORECLAIMED_SELF_PLUNGE: Action =
-    Action { bullets: &[Bullet { at: At::Hit(1), ..LAYS_CHAFE }], ..presses::FORECLAIMED_SELF_PLUNGE };
+static FORECLAIMED_SELF3: Action =
+    Action { input_priority: 6, holds: &[&FORECLAIMED_SELF], ..presses::FORECLAIMED_SELF3 };
+static FORECLAIMED_SELF4: Action =
+    Action { input_priority: 6, holds: &[&FORECLAIMED_SELF], ..presses::FORECLAIMED_SELF4 };
+static FORECLAIMED_SELF5: Action =
+    Action { input_priority: 6, holds: &[&FORECLAIMED_SELF], ..presses::FORECLAIMED_SELF5 };
 static BITTERFROST: Action = Action {
     casts: &[(Forte3, -3.0)],
-    bullets: &[Bullet { at: At::Hit(9), ..LAYS_CHAFE }],
     effect: Effect { at_cast: &[Change { at: 150, gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }], ..BUFF },
     ..presses::BITTERFROST_FORECLAIMED_SELF
 };
 
 static INWARD_VISION: Action = Action {
     empties: &[Forte3],
-    bullets: &[Bullet {
-        at: At::Hit(1),
-        at_hit: &[Change { gives: &[enemy(&CHAFE).n(4)], ..CHANGE }],
-        on_hit: Some(frostbind),
-        ..BULLET
-    }],
+    bullets: &[Bullet { at: At::Hit(1), on_hit: Some(frostbind), ..BULLET }],
     effect: Effect { at_cast: &[Change { gives: &[own(&FROSTHARDEN_IAI).n(3)], ..CHANGE }], ..BUFF },
     ..presses::INWARD_VISION
 };
@@ -140,16 +111,10 @@ static BLADE_LIBERATION_1108131: Action = Action {
     ..presses::BLADE_LIBERATION_1108131
 };
 
-const FROSTEDGE_HIT: Bullet = Bullet { at: At::Hit(1), ..LAYS_CHAFE };
 const SPENDS_BLESSING: Effect = Effect { at_cast: &[Change { takes: &[team(&HIYUKI_OUTRO)], ..CHANGE }], ..BUFF };
-static INTRO: Action =
-    Action { name: noted("Present Self"), bullets: &[FROSTEDGE_HIT], effect: SPENDS_BLESSING, ..presses::FROSTEDGE };
-static FORECLAIMED_INTRO: Action = Action {
-    name: noted("Foreclaimed Self"),
-    bullets: &[FROSTEDGE_HIT],
-    effect: SPENDS_BLESSING,
-    ..presses::FROSTEDGE_1108202
-};
+static INTRO: Action = Action { name: noted("Present Self"), effect: SPENDS_BLESSING, ..presses::FROSTEDGE };
+static FORECLAIMED_INTRO: Action =
+    Action { name: noted("Foreclaimed Self"), effect: SPENDS_BLESSING, ..presses::FROSTEDGE_1108202 };
 
 const IAI_HIT: Bullet = Bullet {
     at: At::Hit(1),

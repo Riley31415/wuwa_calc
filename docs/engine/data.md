@@ -38,7 +38,7 @@ edited by hand. Two ways in:
 - a Forte cap there is 0 where no play fills or spends the gauge. a kit that counts a gauge in units of its own, or
   leaves one out, gives its three caps as `max_forte: Some(..)`
 - a play's hits bring their element, damage type, subtype and scaling, one each. a cast gives none: a hit the kit writes
-  by hand (`At::Frame`, `At::BehindEach`) needs them on its bullet or on its action. an action's also stand over its
+  by hand (`At::Frame`) needs them on its bullet or on its action. an action's also stand over its
   plays', and a bullet's over its action's. a hit that deals damage and lacks one stops the program with the action's
   name
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
@@ -183,6 +183,15 @@ the site has them from the catalog (`fight`), so none is written twice.
   press of the kit gives that state itself or by a press it queues (`<handle> gives by hand what its plays do`)
 - those gives stand in a field of their own (`Action.gifts`), so a kit's press built on `presses::<handle>` keeps them beside whatever
   `effect` and `bullets` it writes, its own changes first (`Press::new` joins them). one that writes `gifts` replaces them
+- a press lays the Negative Statuses and the Shiftings its plays lay (`STATUSES`, `build/lays.rs`), in the same field: with the hit that gives the row
+  to its target, or a row that does nothing but lead to it, and where a bullet with no hit of its own gives it, on the frame it is launched
+  (a cut before that frame loses it: one that another bullet launches past the cut is the kit's to write, `docs/pending.md` # Exporter gaps)
+- so does what is worn from birth and answers a hit of hers (`born.rows`, and `born.branches` under the mode, which the kit names by one of the
+  branch's rows): on each hit that it asks for by skill or damage row, in the hit itself, as the passive's action runs in the call that sets it off
+  (`CharacterPassiveSkillComponent`). its cooldown is a state of the press file's own, `PRESS_<id>_COOLDOWN`
+- a status stays the kit's where the kit lays it on that press itself (`gives by hand what its plays do`) and where it names the worn row. it is told,
+  `<status> not laid …`, where what it asks has no word here, where only some of a press's forms lay it, for a bullet that lasts or lands behind the
+  press, and for a worn row that answers a hit which lays the status itself: an older way to lay the same. no status is made on a side
 - a montage that is a way of its press gives and takes for itself: where that differs from what its press does, it has `gifts` of its own in place of
   that one's. one that gives nothing where its press gives is told, as no gifts is its press's. the frames of a play that counts from its own first are
   moved by where it comes in the press

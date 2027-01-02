@@ -14,7 +14,6 @@ pieces!(1407);
 use self::BA1_1407021 as MA1;
 
 const CIACCONA_ACTION: Action = Action { renames: &[(Forte3, Kind::None)], ..ACTION };
-const ERODES: Bullet = Bullet { at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET };
 
 presses!(
     1407,
@@ -50,19 +49,13 @@ static BA4: Action = Action {
     ways: &[&BA4_MICROPHONE, &BA4_DRUM, &BA4_WITH_S6, &BA4_MICROPHONE_WITH_S6, &BA4_DRUM_WITH_S6],
     lacks: &[&MICROPHONE, &DRUM],
     casts: &[(Forte1, 1.0), (Energy, 0.0)],
-    bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<67>()],
+    bullets: &[solo_concert::<67>()],
     ..presses::BA4
 };
-static BA4_MICROPHONE: Action = Action {
-    casts: &[(Forte1, 1.0), (Energy, 0.0)],
-    bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<87>()],
-    ..presses::BA4_WITH_MICROPHONE
-};
-static BA4_DRUM: Action = Action {
-    casts: &[(Forte1, 1.0), (Energy, 0.0)],
-    bullets: &[Bullet { at: At::Hit(4), ..ERODES }, solo_concert::<76>()],
-    ..presses::BA4_WITH_DRUM
-};
+static BA4_MICROPHONE: Action =
+    Action { casts: &[(Forte1, 1.0), (Energy, 0.0)], bullets: &[solo_concert::<87>()], ..presses::BA4_WITH_MICROPHONE };
+static BA4_DRUM: Action =
+    Action { casts: &[(Forte1, 1.0), (Energy, 0.0)], bullets: &[solo_concert::<76>()], ..presses::BA4_WITH_DRUM };
 static BA4_WITH_S6: Action =
     Action { lacks: &[&MICROPHONE, &DRUM], form_of: Some(&BA4), inherits: true, ..presses::BA4_WITH_S6 };
 static BA4_MICROPHONE_WITH_S6: Action = Action {
@@ -105,18 +98,9 @@ static BA4_DRUM_WITH_S6: Action = Action {
 //     ..AIMED
 // };
 static SKILL_COOLDOWN: Cooldown = Cooldown { upgrade: K1407.upgrade(&S3, 1407104), ..K1407.cooldown(1407101) };
-static HARMONIC_ALLEGRO: Action = Action {
-    after: &[],
-    after_casts: &[],
-    shared_cooldown: Some(&SKILL_COOLDOWN),
-    bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
-    ..presses::HARMONIC_ALLEGRO
-};
-static QUADRUPLE_DOWNBEAT: Action = Action {
-    casts: &[(Forte1, -3.0)],
-    bullets: &[Bullet { at: At::Hit(11), ..ERODES }],
-    ..presses::QUADRUPLE_DOWNBEAT
-};
+static HARMONIC_ALLEGRO: Action =
+    Action { after: &[], after_casts: &[], shared_cooldown: Some(&SKILL_COOLDOWN), ..presses::HARMONIC_ALLEGRO };
+static QUADRUPLE_DOWNBEAT: Action = Action { casts: &[(Forte1, -3.0)], ..presses::QUADRUPLE_DOWNBEAT };
 
 const SONG_TICK: Hit = play(M1407, "bullet 1407200010").hits[0];
 const fn cadenza(tonic: Hook, last: Hook) -> [Bullet; 21] {
@@ -176,7 +160,7 @@ fn end_recital(f: &mut Fight) {
 }
 static ROAMING_WITH_THE_WIND: Action = Action {
     casts: &[(Forte1, 1.0)],
-    bullets: &[Bullet { at: At::Hit(1), ..ERODES }],
+    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&EROSION)], ..CHANGE }], ..BULLET }],
     ..presses::ROAMING_WITH_THE_WIND
 };
 static TUNE_BREAK: Action =

@@ -31,6 +31,7 @@ presses!(
     tag(1789841994): own,
 );
 pieces!(1311);
+use self::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM as STILLING_ALL_HORIZONS;
 
 static ANSWERING_FORM: Effect =
     Effect { name: "Hsin: Answering Form", rows: rows(&[buff(1311001301)]), ..B1311.buff(1311001301) };
@@ -74,11 +75,6 @@ const FLARE_1: Option<Hook> = Some(|f| {
         f.apply_on(f.enemy(), &FLARE, 1);
     }
 });
-const FLARE_5: Option<Hook> = Some(|f| {
-    if f.is_held(&MODE_FLARE) {
-        f.apply_on(f.enemy(), &FLARE, 5);
-    }
-});
 
 static REIGN_AT_EASE_PLUNGE: Action = Action { name: named("Answering Form Plunge"), ..presses::REIGN_AT_EASE_PLUNGE };
 static REIGN_AT_EASE_HA_PLUNGE: Action = Action {
@@ -102,7 +98,6 @@ static PROTECTOR_SPENT: Effect = Effect {
 static REALM_WANDERER: Action = Action { casts: &[(Forte1, -10000.0)], ..presses::REALM_WANDERER };
 static REALM_PROTECTOR: Action = Action {
     lacks: &[&ILLUMINING_FORM, &PROTECTOR_SPENT],
-    bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_1, ..BULLET }],
     casts: &[(Forte1, -10000.0)],
     ..presses::REALM_WANDERER_WITHOUT_ILLUMINING_FORM
 };
@@ -187,6 +182,7 @@ fn detonate_heart(f: &mut Fight, thunder: &'static Action) {
 
 static PILLAR_CHARGES: Effect =
     Effect { name: "Hsin: Pillars Aligned Flare Charges", rows: rows(&[buff(1311400021)]), max_stacks: 5, ..BUFF };
+// The strikes of these fly on past a cut, and launch the Flare's bullet (1311220102, 1311220203) a frame behind their hit.
 const PILLAR_FLARE: Bullet = Bullet {
     at: At::Hit(1),
     on_hit: Some(|f| {
@@ -196,13 +192,8 @@ const PILLAR_FLARE: Bullet = Bullet {
     }),
     ..BULLET
 };
-static PILLARS_ALIGNED_SKILL: Action =
-    Action { bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_5, ..BULLET }], ..presses::PILLARS_ALIGNED_SKILL };
 static PILLARS_ALIGNED1: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED1 };
 static PILLARS_ALIGNED2: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED2 };
-static PILLARS_ALIGNED3: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED3 };
-static PILLARS_ALIGNED4: Action =
-    Action { bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }], ..presses::PILLARS_ALIGNED4 };
 static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
 static STILLING_SPENT: Effect = Effect {
@@ -210,10 +201,6 @@ static STILLING_SPENT: Effect = Effect {
     rows: rows(&[buff(1311400008)]),
     duration: B1311.lasts(1311400008),
     ..BUFF
-};
-static STILLING_ALL_HORIZONS: Action = Action {
-    bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
-    ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 
 static INVOKED_FORM_ILLUMINING: Action = Action {
@@ -430,6 +417,7 @@ static MODE_FLARE: Effect = Effect {
             f.apply_on(f.team(), &HEART_OF_THUNDER, 50 - held);
         }
     }),
+    asks_given: true,
     every_hit: Some(|f| {
         let rage = f.applied(&RAGE);
         if rage > 0 {

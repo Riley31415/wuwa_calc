@@ -39,14 +39,6 @@ static BLOOMS: Effect = Effect { rows: rows(&[buff(1610001011)]), max_stacks: 4,
 // The last Basic's stage of either stance, which a stance switch hands to the other's.
 static STRING_STAGE: Effect = Effect { rows: rows(&[buff(1610001001)]), max_stacks: 4, ..BUFF };
 
-const LAST_STAGE_BANE: Bullet = Bullet {
-    at: At::Hit(3),
-    at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&S3)), gives: &[enemy(&HAVOC_BANE)], ..CHANGE }],
-    ..BULLET
-};
-static BA4: Action = Action { bullets: &[LAST_STAGE_BANE], ..presses::BA4 };
-static FEATHER_SWORD_STANCE4: Action = Action { bullets: &[LAST_STAGE_BANE], ..presses::FEATHER_SWORD_STANCE4 };
-
 const TO_FEATHER: Change = Change { gives: &[own(&FEATHER_STANCE)], ..CHANGE };
 static FEATHER_SWORD_STANCE1_BY_SKILL: Action =
     Action { effect: Effect { at_cast: &[TO_FEATHER], ..BUFF }, ..presses::FEATHER_SWORD_STANCE1_BY_SKILL };
@@ -84,20 +76,7 @@ static SWORD_STANCE_FLOW_FEATHER: Action = Action {
     ..presses::SWORD_STANCE_FLOW_FEATHER
 };
 
-const HEAVY_BANE: Bullet = Bullet {
-    element: NONE,
-    kind: NONE,
-    subtype: NONE,
-    on_hit: Some(|f| {
-        let bane = if f.is_held(&S3) { 3 } else { 2 };
-        f.apply_on(f.enemy(), &HAVOC_BANE, bane);
-    }),
-    ..BULLET
-};
-static HA: Action =
-    Action { casts: &[(Forte2, -2.0)], bullets: &[Bullet { at: At::Frame(46), ..HEAVY_BANE }], ..presses::HA };
-static FEATHER_SWORD_STANCE_HA: Action =
-    Action { bullets: &[Bullet { at: At::Frame(34), ..HEAVY_BANE }], ..presses::FEATHER_SWORD_STANCE_HA };
+static HA: Action = Action { casts: &[(Forte2, -2.0)], ..presses::HA };
 static FEATHER_FALL: Action = Action { casts: &[(Forte2, -2.0)], ..presses::FEATHER_FALL };
 static HAVOC_IN_BLOOM_DC1: Action = Action { form_of: Some(&HAVOC_IN_BLOOM1), ..presses::HAVOC_IN_BLOOM_DC1 };
 static HAVOC_IN_BLOOM_DC2: Action = Action { form_of: Some(&HAVOC_IN_BLOOM2), ..presses::HAVOC_IN_BLOOM_DC2 };
@@ -135,11 +114,7 @@ static SHADOW_WITHERED_WOOD: Action = Action {
     ..XUANLING_ACTION
 };
 
-static SKYBOUND_FEATHER: Action = Action {
-    casts: &[(Forte2, 1.0)],
-    bullets: &[Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&HAVOC_BANE)], ..CHANGE }], ..BULLET }],
-    ..presses::SKYBOUND_FEATHER
-};
+static SKYBOUND_FEATHER: Action = Action { casts: &[(Forte2, 1.0)], ..presses::SKYBOUND_FEATHER };
 static AS_THE_WIND_WILLS: Action = presses::AS_THE_WIND_WILLS;
 static BREAK: Action = tune_break(90, 70, SWORD_BREAK);
 
@@ -252,8 +227,6 @@ static S2: Effect = Effect {
     ..B1610.buff(1610007206).worn()
 };
 static S3: Effect = Effect {
-    // The heavies' come from a bullet of their own, whose hits count as hers: `HEAVY_BANE`.
-    at_cast: &[],
     on_hit: Some(|f| {
         if f.runs_any(&[&SKYBOUND_FEATHER, &SWORD_STANCE_FLOW_AZURE, &SWORD_STANCE_FLOW_FEATHER]) {
             f.raise_max(&HAVOC_BANE, 3);

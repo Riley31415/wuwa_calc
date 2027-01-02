@@ -508,8 +508,7 @@ its frames, never edited by hand:
   MV at level 10, element, damage type, subtype, scaling, Energy, Concerto, off-tune and Forte. the kit writes the
   conditions and hooks. a key the file lacks fails the build
 - `bullets` lists only what the kit adds: `Bullet { at: At::Hit(2), at_hit: ..., ..BULLET }` puts the effect on the
-  play's second hit (`-1` the last), and a number written there stands over the file's. `At::BehindEach(n)` is a bullet
-  n frames behind each of the others
+  play's second hit (`-1` the last), and a number written there stands over the file's.
 - a play that hits otherwise in some state has its own key, with the tag behind it (`"1511003 AM_Attack03 极限闪避反击"`,
   Lucy's dodge counter): point the action at that key before writing numbers over the plain one
 - a press of several montages lists them in order in `plays`: priority runs on from one

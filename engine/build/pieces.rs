@@ -8,6 +8,8 @@ use super::pairs;
 use super::sides::{self, Fired, Side};
 use takes::{is_handed_on, written};
 
+#[path = "lays.rs"]
+mod lays;
 #[path = "takes.rs"]
 mod takes;
 #[path = "terms.rs"]
@@ -820,6 +822,7 @@ impl<'a> Maker<'a> {
                 }
             }
         }
+        self.lays(made, &mut out, &mut told);
         self.takes(made, &mut out, &mut told);
         // One that turns all there are of a state into as many comes after what gives it.
         for of in out.values_mut() {
@@ -2471,16 +2474,9 @@ impl<'a> Maker<'a> {
             return;
         }
         if side != "at_start" && !(row["cooldown"].is_null() && row["cooldownPerTarget"].is_null()) {
-            let cooldown = format!("{name}_{id}_COOLDOWN");
-            let (kind, of) =
-                if table == "buffs" { ("buff", "crate::buffs::B") } else { ("passive", "crate::cooldowns::P") };
-            let code = format!("rows: rows(&[{kind}({id})]), duration: {of}{}.cooldown({id}), ..BUFF", self.of.id);
+            let cooldown = self.cooldown(name, id, if table == "buffs" { "buff" } else { "passive" });
             when.push(format!("Trigger::Not(&Trigger::Held(&{cooldown}))"));
             let gift = format!("own(&{cooldown})");
-            // One and the same for every way that sets it off.
-            if self.out.iter().all(|piece| piece.name != cooldown) {
-                self.out.push(Piece { name: cooldown, code, unsaid: vec![], is_idle: false, left: vec![] });
-            }
             // It runs from the answer, whatever of it comes to something, and keeps none of it out.
             match &mut acts[..] {
                 [one] if one.asks.is_empty() => one.gives.insert(0, gift),
@@ -2533,6 +2529,16 @@ impl<'a> Maker<'a> {
         to.pays.push((id.to_string(), all_of([when, &asks, &awake, &own].concat()), self.sleeps(row)));
         self.write(id);
         self.write(format!("{id} stats"));
+    }
+    // The effect that is there while a row or a passive waits, one and the same for every way that sets it off.
+    fn cooldown(&mut self, of: &str, id: i64, kind: &str) -> String {
+        let name = format!("{of}_{id}_COOLDOWN");
+        let table = if kind == "buff" { "crate::buffs::B" } else { "crate::cooldowns::P" };
+        let code = format!("rows: rows(&[{kind}({id})]), duration: {table}{}.cooldown({id}), ..BUFF", self.of.id);
+        if self.out.iter().all(|piece| piece.name != name) {
+            self.out.push(Piece { name: name.clone(), code, unsaid: vec![], is_idle: false, left: vec![] });
+        }
+        name
     }
     // What is left as a fight starts of what the last one's end sets off: whatever has a time has run out.
     fn before(&mut self, id: i64, row: &Value, node: &Node, deep: u8, acts: &mut Vec<Act>, unsaid: &mut Vec<String>) {

@@ -130,9 +130,8 @@ A `Press` is what a fight plays. `Press::new` makes it of the game's rows (`play
   nor the kit have, such as a hit's element or a press's input, panics there
 - of several plays, its length, window and blocks are the last one's, its cast, input, cooldown and priority the first
   one's. a later part's `anim_priority` stands over the earlier ones' from its first frame on (`Press::levels`)
-- a `Bullet` writes on one of the rows' hits (`At::Hit`), or adds one of its own (`At::Frame`), one behind each other
-  (`At::BehindEach`), or a bar that a frame of the rows moves (`At::Effect`), which is no hit: nothing that hears
-  hits is asked, `f.hit()` is none, no count of the hits has it, and only the `at_hit` and `on_hit` written on that bullet run. a hit's tags are the bullet's, else
+- a `Bullet` writes on one of the rows' hits (`At::Hit`), or adds one of its own (`At::Frame`), or a bar
+  that a frame of the rows moves (`At::Effect`), which is no hit: nothing that hears hits is asked, `f.hit()` is none, no count of the hits has it, and only the `at_hit` and `on_hit` written on that bullet run. a hit's tags are the bullet's, else
   the action's, else the row's
 - worked out where neither has it: an Outro costs a full Concerto and needs what it costs, a press that costs stamina
   needs 2, a dodge counter follows a perfect dodge at `input_priority` 10, an Intro ends on the ground

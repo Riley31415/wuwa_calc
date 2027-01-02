@@ -50,8 +50,6 @@ pub enum At {
     Hit(i32),
     // The next frame of a kind in the data's effects, with its amount: a bullet that deals nothing.
     Effect(Kind),
-    // One this many frames behind every other bullet, committed with it.
-    BehindEach(i32),
 }
 #[derive(Clone, Copy)]
 pub struct Bullet {
@@ -841,7 +839,6 @@ impl Press {
         let mut used: Vec<Kind> = Vec::new();
         for b in a.bullets {
             let own = match b.at {
-                At::BehindEach(_) => continue,
                 At::Hit(n) => {
                     let nth = if n > 0 { n as usize - 1 } else { (data as i32 + n) as usize };
                     shots[nth].word = tags(b, hits[nth]);
@@ -880,18 +877,6 @@ impl Press {
             "{}: neither the data nor its kit has a hit's element, type and scaling",
             a.name()
         );
-        for b in a.bullets {
-            let At::BehindEach(frames) = b.at else { continue };
-            let word = word(b.element, b.kind, b.subtype);
-            let behind = |s: &Shot| Shot {
-                at_hit: b.at_hit,
-                on_hit: b.on_hit,
-                every_hit: b.every_hit,
-                ..shot(s.at + frames, s.commit, b.mv.unwrap_or(0.0), Bars::of(b.gives), word)
-            };
-            shots = shots.into_iter().flat_map(|s| [behind(&s), s].into_iter().rev()).collect();
-            shots.sort_by_key(|s| s.at);
-        }
         // One for all of its hits.
         let scaling = shots.iter().map(|s| s.scaling).find(|&s| s != Scaling::None).unwrap_or_default();
         shots.iter_mut().for_each(|s| s.word |= scaling.hit());
