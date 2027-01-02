@@ -256,7 +256,6 @@ pub static CIACCONA_RESONATOR: Resonator = Resonator {
     }),
     // matrix: Some(&MATRIX),
     max_forte: Some([3.0, 0.0, 0.0]),
-    by_table: true,
     ..resonator!(1407, "Ciaccona")
 };
 

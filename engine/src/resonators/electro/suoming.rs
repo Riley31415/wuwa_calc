@@ -267,7 +267,6 @@ pub static SUOMING_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    by_table: true,
     ..resonator!(1312, "Suoming")
 };
 

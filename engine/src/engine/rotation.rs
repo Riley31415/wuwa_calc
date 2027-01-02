@@ -561,7 +561,7 @@ impl Fight {
         let marker = |input| {
             let own = self.last_own.map(|row| &self.rows[row]).filter(|row| row.who == who);
             let last = own.map_or_else(|| self.intro(who, view), |row| Some(row.press));
-            self.pick(who, input, View { after: last.map(|p| p.action.root().press()), ..view })
+            self.pick(who, input, View { after: last.map(|p| p.root.press()), ..view })
         };
         let press = match step.does {
             Does::Press(a) => match self.resolved(a, view, seen) {

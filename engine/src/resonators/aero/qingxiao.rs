@@ -269,7 +269,6 @@ pub static QINGXIAO_RESONATOR: Resonator = Resonator {
         }],
         ..PIECE
     },
-    by_table: true,
     ..resonator!(1413, "Qingxiao")
 };
 

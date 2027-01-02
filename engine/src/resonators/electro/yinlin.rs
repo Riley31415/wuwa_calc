@@ -193,7 +193,6 @@ pub static YINLIN_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    by_table: true,
     ..resonator!(1302, "Yinlin")
 };
 

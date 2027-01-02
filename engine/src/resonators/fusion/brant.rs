@@ -33,6 +33,7 @@ presses!(
     tag(-822413300): never,
     tag(1744128763): never,
     tag(1794461620): never,
+    tag(1748929007): own,
     tag(-123237829): Need::Least(Forte1, 10000.0)
 );
 pieces!(1206);

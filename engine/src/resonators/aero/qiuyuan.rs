@@ -189,7 +189,6 @@ pub static QIUYUAN_RESONATOR: Resonator = Resonator {
         ],
         ..PIECE
     },
-    by_table: true,
     ..resonator!(1411, "Qiuyuan")
 };
 

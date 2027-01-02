@@ -301,7 +301,6 @@ static SIGRIKA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([2.0, 100.0, 0.0]),
-    by_table: true,
     ..resonator!(1412, "Sigrika")
 };
 

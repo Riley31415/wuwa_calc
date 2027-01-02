@@ -14,7 +14,7 @@ name = "phrololab"
 test = false
 
 [features]
-# Each a constant of `rules` in `src/engine/mod.rs`, but for `shadow`: `default` names those that are on.
+# Each a constant of `rules` in `src/engine/mod.rs`: `default` names those that are on.
 default = ["break-plan"]
 # When to Tune Break is planned ahead: `src/solve/breakplan.rs`.
 break-plan = []
@@ -24,8 +24,6 @@ swap-cooldown = []
 fade = []
 refusing-branches = []
 held-swap-in = []
-# Asks the button tables beside every pick, and counts where the two differ: `src/engine/shadow.rs`.
-shadow = []
 
 [dependencies]
 serde_json = "1"

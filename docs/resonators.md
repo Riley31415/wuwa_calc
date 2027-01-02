@@ -115,14 +115,14 @@ a kit with both lines has its Outro too, by the name of its text (`WINDCALLING_T
 - those still by hand are listed in `docs/pending.md` # Toward the full export
 
 ## picking by the tables
-`by_table: true` in `resonator!` lets the button tables (`docs/engine/data.md` # button tables) say which press a button gives, in place of
-the presses' `after`, `holds`, `lacks`, `needs`, `cast_position` and `input_priority`. the fields stay written: they answer where the
-tables do not, and part several presses of one skill on one input, where both have to hold.
-- to switch a kit: run the shadow check, and explain each of its lines from the game. the table is right (the kit follows and the move is
-  named), a join is missing, or it is a rule that is off. then the switch, and `solves.py diff`
+the button tables (`docs/engine/data.md` # button tables) say which press a button gives, before the presses' `after`, `holds`, `lacks`,
+`needs`, `cast_position` and `input_priority`. the fields stay written: they answer where the tables do not, and part several presses of
+one skill on one input, where both have to hold. which those are is in `docs/pending.md` # Button tables.
 - a fight that stops with `hangs on <tag>, which neither the data nor the kit says` wants the giver found or a join. a join
   is written only where a rotation reaches it
-- a kit that is not switched has its reason in `docs/pending.md` # Button tables
+- what an ability picks by a value of its own (a blackboard) reaches the tables as a state the kit gives at the cast, whose `rows` name the
+  tag: Iuno's `KEEPS_MOONBOW1` and `_2`
+- a hold that goes on by itself through several stages of one skill has those stages on `Input::Auto`: no button gives them (Jianxin's shocks)
 
 ## sequences and inherents made from the data
 a kit with a `pieces!` line has its sequences and inherents from `data/`, by the names `resonator!` takes: `S1` to `S6`, `INHERENT_1` and

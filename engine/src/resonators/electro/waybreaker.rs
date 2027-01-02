@@ -355,7 +355,6 @@ pub static WAYBREAKER_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS0,
     max_forte: Some([ARCFLASH_FULL, 0.0, 0.0]),
     effect: Effect { name: "Waybreaker", at_start: &[Change { gives: &[own(&EXPLORATION)], ..CHANGE }], ..PIECE },
-    by_table: true,
     ..resonator!(7101, "Waybreaker")
 };
 

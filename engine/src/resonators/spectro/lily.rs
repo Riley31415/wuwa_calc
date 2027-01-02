@@ -302,7 +302,6 @@ pub static LILY_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([300.0, 300.0, 0.0]),
-    by_table: true,
     ..resonator!(1512, "Lily")
 };
 

@@ -6,6 +6,7 @@ edited by hand. Two ways in:
 | --- | --- | --- |
 | `actions/<resonator id>.json`, `buffs/<resonator id>.json`, `passives/<resonator id>.json`, `bullets/<resonator id>.json` | `build.rs`, into Rust tables: `M1310` (its plays) and `K1310` (its skills), `B1310`, `P1310`, `F1310` | at compile time |
 | `rows` and `passives` of each entry in `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `build.rs`, into the same tables by the entry's id: `B8`, `B6000052`, `B21010016`, `P30` | at compile time |
+| the rows of `buffs/` with a status's handler (`effect`), those they name and those that change a status's period | `build.rs` (`statuses`), into `STATUSES`, and what each hands its handler into `HANDED` | at compile time |
 | `rows` of each token in `gear/tokens.json` | `build.rs`, into a table by the token's id: `T9`. `gear/matrix.json`, which cycle offers which, is read by nothing | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
 | `actions/`, `inputs/`, `names/`, `tags/`, `buffs/` of a resonator, and its Forte caps | `build.rs` (`build/presses.rs`), into the presses of a kit with `presses!`: # presses | at compile time |
@@ -210,9 +211,8 @@ edited by hand. Two ways in:
 
 # button tables
 `build/tables.rs` makes `Resonator::buttons` (`src/engine/buttons.rs`) from `data/inputs/` and `data/tags/`: for each
-event of a button its branches in the game's order, each a row of bits it needs and bits it needs off. a kit with
-`by_table` (`docs/resonators.md` # picking by the tables) takes its presses through them (`src/engine/picks.rs`). for the others they
-stand beside the presses' own fields, and the shadow check holds the two against each other
+event of a button its branches in the game's order, each a row of bits it needs and bits it needs off. every kit's
+presses come from them (`src/engine/picks.rs`, `docs/resonators.md` # picking by the tables)
 - a bit is the stand, the window, the skill's end, how long the button was down, or a tag, a count, a bar, a stage. a
   resonator's fit one `Word`, and the build stops where they do not
 - who puts a bit up: a play over its frames (`Buttons::plays`), or a `Giver`: an effect of the kit, a bar, a stage, a
@@ -230,10 +230,13 @@ stand beside the presses' own fields, and the shadow check holds the two against
 - `OUT_DIR/buttons/<id>.txt` lists what each resonator's tables ask that nothing answers, with the branches
 - a skill no branch gives has no row: it is cast by the ability of the skill in front, as a charge let go is, or by a
   summon
-- a cooldown is no part of the pick: the button gives its press, which is then refused
+- a cooldown is no part of the pick: the button gives its press, which is then refused. where a branch itself asks for the tag of its press's
+  cooldown and the button gives nothing else, the press counts as given too (`waits_alone`), so that a watch waits it out as any other
+- what stands behind a tag runs out on the game's clock, as an effect does, and a play's frames go by the real one: a buff of 2 s outlasts a
+  Tune Break put in. that break is a press among them: it says where she stands behind it, and ends what it cuts
 - a held button gives twice: as it goes down and once it was down long enough. what it gives as it goes down counts against the hold
   only where that skill is a charge with nothing of its own (`Buttons::charges`)
-- where a table does not answer, a switched kit's own fields do (`given()` returns `None`): a press no branch names, the first of a
+- where a table does not answer, the press's own fields do (`given()` returns `None`): a press no branch names, the first of a
   fight, one asked for a moment to come, a branch that gives nothing (`refusing-branches`, `docs/engine/rules.md`), and a hold whose button gives a press of its own as it goes down
 - a branch that hangs on a condition or tag nobody answers is no refusal: a fight that reaches it stops with the press and what it hangs on
 - the walk is kept through one frame's asks (`Walks`), and a watch's answer until something it looked at changes
@@ -244,9 +247,6 @@ stand beside the presses' own fields, and the shadow check holds the two against
 - what does not hang on the fight is worked out once a press: what a play has up by its frames (`Stretch`), and what each button comes down
   to there (`Rest`), the rows that can still fit with only the bits left to ask. a new kind of giver goes in `is_up`, and in `turns_in`
   where time alone turns it
-- the check: `cargo build --profile solve --features shadow`, then a `precompute` with `SHADOW=<file>`. a line of the
-  file is a kind of disagreement: how often, whether cast or only asked, who lets it out, the press, the event and row,
-  what the table gives, why, and the first of them. `U` lines are the presses that hang on what nobody answers
 
 # pieces
 `pieces!(<id>)` in a kit file (`docs/resonators.md` # sequences and inherents made from the data) brings in `OUT_DIR/pieces/<id>.rs`, which

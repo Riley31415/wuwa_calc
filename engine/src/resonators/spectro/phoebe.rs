@@ -278,7 +278,6 @@ static PHOEBE_RESONATOR: Resonator = Resonator {
     matrix: Some(&MATRIX),
     effect: Effect { name: "Phoebe", at_hit: &[REFRACTS], ..PIECE },
     max_forte: Some([0.0, 60.0, 0.0]),
-    by_table: true,
     ..resonator!(1506, "Phoebe")
 };
 

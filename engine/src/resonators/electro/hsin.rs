@@ -659,7 +659,6 @@ pub static HSIN_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    by_table: true,
     ..resonator!(1311, "Hsin")
 };
 

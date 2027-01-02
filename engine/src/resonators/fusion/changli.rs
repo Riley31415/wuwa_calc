@@ -103,7 +103,6 @@ pub static CHANGLI_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    by_table: true,
     ..resonator!(1205, "Changli")
 };
 

@@ -367,7 +367,7 @@ impl Fight {
                 return Some(Wait::real(ready - cast_at, Reason::SwapCooldown));
             }
             let opens = self.swap_in_now(self.next).filter(|_| !self.members[self.next].stands_at(cast_at))?;
-            return self.cooldown(self.next, opens.action.root().press(), now);
+            return self.cooldown(self.next, opens.root.press(), now);
         }
         self.cooldown(self.next, self.intro(self.next, self.view(self.next))?, now)
     }
@@ -377,7 +377,7 @@ impl Fight {
             self.stamina.leave(self.clock.game_of(real));
         }
         let own = self.last_own.map(|row| &self.rows[row]).filter(|row| row.who == self.active);
-        let arrived = own.is_some_and(|row| row.press.action.root().press().cast == Cast::Intro);
+        let arrived = own.is_some_and(|row| row.press.root.press().cast == Cast::Intro);
         let m = &mut self.members[self.active];
         m.fades = m.ends_at > real;
         m.swap_ready_at = if arrived { -NEVER } else { real + SWAP_COOLDOWN.due() };
@@ -518,7 +518,7 @@ impl Fight {
         let of = self.members[who].moves.on(Input::Auto).iter();
         let mut of = of.filter(|a| a.action.begun != Begun::No && Self::follows(Some(p), a)).peekable();
         let is_for_it = p.shots.is_empty() && of.peek().is_some();
-        is_for_it && !of.any(|a| written.is_some_and(|by| std::ptr::eq(by, a.action.root())))
+        is_for_it && !of.any(|a| written.is_some_and(|by| std::ptr::eq(by, a.root)))
     }
     fn set_clock(&mut self, real: i32) {
         self.clock.set(real);
@@ -592,14 +592,12 @@ impl Fight {
         if arriving && p.cast != Cast::Intro && !neutral {
             let stood = if self.in_start { Position::Grounded } else { view.position.or(Position::Grounded) };
             let wanted = self.swap_in(who, stood);
-            if !wanted.is_some_and(|want| p.is(want.action.root())) {
+            if !wanted.is_some_and(|want| p.is(want.root)) {
                 self.fail(|f| format!("{}: {} opens no swap-in there", f.name(who), p.name));
                 return false;
             }
             view.opening = true;
         }
-        #[cfg(feature = "shadow")]
-        self.shadow_cast(p, who, view);
         self.members[who].chain_kept = None;
         let visit = self.members[who].visit;
         if p.input == Input::Intro && visit.is_some_and(|c| !c.intros.iter().any(|i| std::ptr::eq(*i, p))) {
@@ -1215,7 +1213,7 @@ impl Fight {
             Some(Found::Press(next)) if next.input == w.next.input => next,
             _ => w.next,
         };
-        let same = |p: P| std::ptr::eq(p.action.root(), next.action.root());
+        let same = |p: P| std::ptr::eq(p.root, next.root);
         let given = if self.valid_by(next, owner, view, &seen) {
             Some(next)
         } else if self.members[owner].moves.on(next.input).iter().any(|p| same(p)) {

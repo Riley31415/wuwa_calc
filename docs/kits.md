@@ -191,6 +191,8 @@ the kit does what the code does, but where a row says it follows the text: these
 | Danjin | Crimson Light's 10 Ruby Blossom and 8 Concerto come with each of its two stages, from their own effects |
 | Havoc Rover | with S5, Umbra: Basic Attack 5 in Dark Surge is another skill (1604012): its 50% more is a hit of its own on 49, and the press ends on 66, not 61 |
 | Hiyuki | with three marks a held Basic gives Bitterfrost in the air as on the ground (`BP_Input_Feixue`, 攻击长按), and Iai's cast already gives its mark: Foreclaimed Self 3 can't be held after it |
+| Hiyuki | no Iai (1108122) behind a Tune Break that cut her flash: every branch above it in `BP_Input_Feixue`'s Basic press (1108102 to 1108105) is shut by tag 1110335489 alone, which the montages of 1108121 and 1108123 have up while they play. the generator's `after` lets it through |
+| Hiyuki | the Liberation her charge begins (1108131) has no cooldown of its own: 1108131, 1108134 and 1108135 share `cooldownGroup` 1108131, which the charge (1108132) asks for by tag -1759440971. the kit spends it as the charge begins |
 | Hiyuki | Blade Liberation's charged form puts up 1108101304, the blades' Multiplier, as many times as it takes blades (`AM_Burst02_Xuli`'s notifies, one each on three frames): `gives.at` has all three on its last frame under tag 2100525778, so the kit counts the blades by hand |
 | Jinhsi | the mid-air Incarnation - Heavy Attack deals Basic Attack DMG (1304106001 and 1304106002 are `Auto`), which the text does not say |
 | Jiyan | S5 adds 120 points to the Outro lance's multiplier, for 433.40% (bullet 1404009015): x1.38, where the text's "gains an additional DMG Multiplier of 120%" can be read as x2.20 |
@@ -307,14 +309,16 @@ and sends no attributes with it. Whether the server keeps a snapshot of its own 
 ## statuses
 The enemy's status rows are buffs 10011000 (Glacio Chafe), 10021000 (Fusion Burst), 10031000 (Electro Flare), 10041000
 (Aero Erosion), 10051000 (Spectro Frazzle) and 10061000 (Havoc Bane): every ladder, cap, length and period in
-`mechanics.rs` matches them. What they trigger runs on the server (the C# `Abnormal*` effects are empty), so the rest is
-read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
+`mechanics.rs` is read from them. What they trigger runs on the server (the C# `Abnormal*` effects are empty, but for Electro
+Flare's), so the rest is read from the rows, `BaseBuffComponent` and the glossary (Term850008-850013).
 
 | status | gap |
 |---|---|
 | Glacio Chafe | the freeze at its cap is read as 4s at 10 stacks up to 5.5s at 13, the row's second parameter: Term850010 has it grow with the stacks, where its buff 10011001 is a flat 2s. every target is taken to freeze: no monster asset or config table was found granting immunity |
 | Glacio Chafe | stacks laid together deal a rung each. where they overshoot the cap, one rung too many is paid |
-| Fusion Burst | the 0.2s cooldown (`ExtraEffectCD`) isn't modelled: no S0R1 team reaches the cap twice within 344 frames |
+| Fusion Burst | that it goes off as it reaches its cap is its text's: "upon reaching 10 stacks, Fusion Burst explodes". its row only shows all stacks cleared by an application that finds it full (`BClearStackOnOverflow`), and the handler that sets it off is the server's, unread |
+| Fusion Burst | that one which is full within its 0.2s cooldown stays so until the next is given: what the server does then isn't in the client |
+| Spectro Frazzle, Aero Erosion | a changed period counts at once here. the client's timer gives the beat that runs, and the one after, the old length (`ActiveBuffInternal.PeriodCallback`), but an enemy's runs on the server |
 
 ## echoes and sonatas
 | echo or set | gap |

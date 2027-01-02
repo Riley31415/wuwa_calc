@@ -5,6 +5,7 @@ use phrololab::engine::action::{ACTION, Action, INPUT_PRECISION, TAP};
 use phrololab::engine::buttons::{
     Bit, Buff, Buttons, Event, Giver, Gives, Kept, Known, Met, Row, Standing, Step, Word, events, first, skills,
 };
+use phrololab::engine::clock::Clock;
 use phrololab::engine::frames::{M1206, Play, play};
 use phrololab::engine::resonator::Resonator;
 use phrololab::engine::rotation::{Does, Word as Written};
@@ -94,7 +95,7 @@ fn a_kept_tag_adds_up_until_a_play_takes_it() {
         Kept { buffs: &[Buff { born: true, ..BUFF }], steps: &[("12 AM_Flip midair", &[step(54, 0, false)])] };
     let after = |of: &'static Kept, times: i32, p, by: i32| {
         let mut standing = Standing::new(of);
-        (0..times).for_each(|nth| standing.plays(p, nth * 100, by, &[]));
+        (0..times).for_each(|nth| standing.plays(&Clock::default(), p, nth * 100, by, &[]));
         count(&standing)
     };
     let (whole, part) = (WHOLE.press(), PART.press());
@@ -114,12 +115,12 @@ fn a_tag_comes_from_a_buff_that_runs_out_and_ends_by_what_plays() {
     };
     let by = |frame: i32| {
         let mut standing = Standing::new(&LINKED);
-        standing.plays(WHOLE.press(), 100, frame, &[12]);
+        standing.plays(&Clock::default(), WHOLE.press(), 100, frame, &[12]);
         standing
     };
     assert_eq!([59, 60, 89, 90].map(|frame| count(&by(frame))), [0, 1, 1, 0]);
     let mut other = by(60);
-    other.stands_by(160, &[13]);
+    other.stands_by(&Clock::default(), 160, &[13]);
     assert_eq!(count(&other), 0, "another skill ends it");
 }
 

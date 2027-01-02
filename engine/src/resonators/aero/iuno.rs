@@ -10,6 +10,7 @@ use crate::engine::prelude::*;
 use crate::resonators::aero::cartethyia::CARTETHYIA_RESONATOR;
 use crate::resonators::aero::ciaccona::CIACCONA_RESONATOR;
 use crate::resonators::aero::rover_aero::ROVER_AERO_RESONATOR;
+use crate::resonators::shared::{PLAYS_ANOTHER, WHILE_IT_PLAYS};
 use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, NO_SET, five, mixed};
 use crate::weapons::battlepass::{AETHER_STRIKE, STONARD};
 use crate::weapons::gauntlet::{IUNO_SIG, VERITYS_HANDLE};
@@ -149,6 +150,9 @@ static S1: Effect = Effect {
 };
 static S2: Effect = pieces::S2;
 const MOONBOWS: [&Action; 4] = [&MOONBOW1, &MOONBOW2, &MOONBOW3, &MOONBOW_DC];
+const KEPT: Effect = Effect { duration: WHILE_IT_PLAYS, lost_at_cast: PLAYS_ANOTHER, ..BUFF };
+static KEEPS_MOONBOW1: Effect = Effect { name: "Iuno S3: After Moonbow 1", rows: rows(&[tag(426563666)]), ..KEPT };
+static KEEPS_MOONBOW2: Effect = Effect { name: "Iuno S3: After Moonbow 2", rows: rows(&[tag(629802119)]), ..KEPT };
 static S3: Effect = Effect {
     name: "Iuno S3: I Drink Deep of Their Forgetting",
     on_cast: Some(|f| {
@@ -157,6 +161,11 @@ static S3: Effect = Effect {
         }
         if let Some(stage) = MOONBOWS.into_iter().find(|a| f.after(a)) {
             f.chain_as(stage.press());
+            if std::ptr::eq(stage, &MOONBOW1) {
+                f.apply(&KEEPS_MOONBOW1, 1);
+            } else if !std::ptr::eq(stage, &MOONBOW3) {
+                f.apply(&KEEPS_MOONBOW2, 1);
+            }
         }
     }),
     when: Trigger::All(&[

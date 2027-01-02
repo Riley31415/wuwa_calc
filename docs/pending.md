@@ -22,7 +22,7 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
   that only an ability's code reads has nothing to be made from
 - kit against game, found and not yet settled: what Camellya's Perennial takes and gives, the Concerto of Aalto's
   Flower in the Mist at its cast, Sanhua's S5 ice burst, the talent of Denia's Final Act in Breakdown Form, how long Zani's
-  Nightfall stays unlocked (buffs 1507002003 and 1507002011 last until it is cast, the kit has it through the chain and a dodge alone)
+  Nightfall stays unlocked (buff 1507002011 lasts until it is cast or Inferno Mode ends. the press still asks for the chain or a dodge)
 
 - the chains for a swap-in in mid-air, which only who comes in behind Jingran needs, are the first that work and not searched for the best
 - rotations to tune, which now wait for a window the game makes them wait for: Anna's own damage ones (Finale and Overture are pressed once
@@ -84,12 +84,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
     `RemoveTagExistAny`, which `BaseBuffComponent.CheckRemove` asks)
   - by that code his Forte's third (1510112) readies an Aureole too where it is the third mid-air Basic. the kit's does not, and no rotation does it
 - an ask of `stamina != 0` is read as false, so Qingxiao's Heavy 1413070 is not made (`"stamina"` in `presses.rs` and `tables.rs`; k6 k)
-- Brant's third grapple 1206030, open again after a dodge in the air cuts 1206010002, is still missing from the button tables on some casts, though
-  they follow what a buff's early end gives now (`cutShort` of `buffs/`). the kit has it
 - they follow a tag through the montages a kit's press names alone: Brant's second grapple is written from its second section, so what the first
   clears as it starts (12060080019) stays up in them, and the first grapple out of To the Horizon reads as the second (what parts
   on 1206010). whether the kit is right to leave the first section out was not checked
-- where the tables and the kits still part, seen by the shadow check and not traced to the end, each the kit's to look at first: Brant's 1206040, pressed on
+- where the tables and the kits' own fields part, not traced to the end, each the kit's to look at first: Brant's 1206040, pressed on
   the last frame that 1206006002, a buff of 1206030, still shuts it; Anna's 1213112, which the tables give where the kit's `lacks` refuses it (1213104
   and 1213003 likewise), and her 1213101, asked after Waltz 2's window opens and before Overture's tag is on; Hiyuki's 1108121, which the tables give
   again after itself where the engine gives a plain dodge
@@ -174,21 +172,35 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the two rules still off: `refusing-branches`, measured, which waits for the rotations it stops (`docs/engine/rules.md` # refusing branches), and a
   held button's own press coming out before the hold, which is not written: today the hold's own fields answer there
 - they cost the precompute a few percent more instructions than the fields did, spread over the walks with no line that stands out
-  (`docs/engine/speed.md` # the button tables' cost). while both stand beside each other a press of a skill that others share is asked both ways
-- the kits still on their own fields:
-  - Luuk: his count of mid-air Basics (1510001018, below) is not whole
-  - Roccia: her Inspiration tags are ended by a buff that judges her position (1606009911), which nothing exports
-  - Zani: tag -217014885 has a born row, 1507002003, that would hold it always, and the tables then give Nightfall in every place. what
-    keeps that row from working is not found
-  - Iuno: tags 426563666 and 629802119 come of Arc Beyond the Edge by which Basic she made last, a value on a blackboard with no word here.
-    her rotations reach it
-  - Jianxin: one skill, 1405007, is three presses of the kit
-  - Chisa: several presses of one skill (1508423, 1508004, 1508404) told apart by tag 1812379303, and branches that give nothing
-  - Brant: a hold behind the press its button gives first, and tag -65448451 after a dodge
-  - Hiyuki: her held Liberation (1108132) asks for the cooldown of the skill it begins (1108131). the tables ask that too, but a watch only waits for
-    the cooldown of the press itself, and finds no frame to cut on
+  (`docs/engine/speed.md` # the button tables' cost). a press of a skill that others share is asked both ways
+- where a press's own fields still choose, and what each waits for:
+  - several presses of one skill on one input: 298 groups in 53 kits. a table ends at a skill, and which montage of it plays is in
+    `data/actions/` (`when` of a variant, `picks`, the `midair` of a key). `presses!` makes fields of that (`ways`): the generator would have to
+    write it as bits beside the rows, and a press the kit parts by hand (Iuno's Enhanced Moonbows, Cartethyia's swords) needs its state named
+  - a press no branch names: 39 in 13 kits. the stages of a hold under way (Roccia, Galbrena, Chisa), the buttons of a summon or a second body
+    (Phrolova's Hecate, Waybreaker, Rebecca, Ciaccona), what is no skill (Electro Rover's parry stance, Aalto's dash, Lingyang's dismount),
+    and Aemeath's and Qingxiao's. `inputs/` has each character's own input blueprint and not who takes the buttons over while an ability runs:
+    the export's. the plain jump, a command, needs nothing of it
+  - the first press of a visit: its branches are in the tables (`Swap in`), and the engine does not ask them yet
+  - an answer about a moment to come: whether a Tune Break leaves the next press valid (`break_ready`), where a cut stands (`next_standing`), a
+    rested start (`schedule.rs`), a dodge or jump behind a press cut to nothing (`marker`). the tables are asked about now alone: they would have
+    to take what plays, and which frame of it, from the `View`
+- the generator puts a Tune Break and the presses before the flash in the `after` of Hiyuki's `IAI_OTHERWISE`, as it does not see that the branches
+  above 1108122 shut it there: the kit says the flash alone
+- three kits answer a tag with a state made by hand, to be replaced by the game's own rows:
+  - Roccia: `BEYOND_IMAGINATION` for tag 1459704896 (buffs 1606009901 and 1606009908). what ends them, 1606009911, judges her position, which
+    nothing exports: the export's
+  - Zani: `NIGHTFALL_UNLOCKED` for tag -217014885, given by Dawning as buff 1507002011. the tag's other row, 1507002003, counts as born in the
+    export, as no recording has anything that gives it. born, it would hold Nightfall open always and leave 1507002011 nothing to do: the export's
+  - Iuno: `KEEPS_MOONBOW1` and `_2` for tags 426563666 and 629802119. `GA_Skill03_Younuo` gives one by which Basic she made last, a value on its
+    blackboard, which no file of `data/` has: waits for the abilities' own steps
+- rotations to retire or write anew: the first of `BRANT_MDPS` (`main_dps`), which stops in Shorekeeper / Sanhua, Buling / Sanhua, Lucielle / Sanhua,
+  Shorekeeper / Lupa, Baizhi / Lupa and Lucielle / Lupa. he waits for Dragon of Dirge's cooldown between his third grapple and the dodge. the
+  grapple gives 1206010002 for 2 s, and a dodge within them turns it into 1206010003, which opens the grapple again: by then it has run out.
+  no team's best build played it there
+- Brant's tag -65448451 has no answer, and only his release 1206011 asks for it, which the kit has no press for. his dodge ban is `own`, as Hsin's
 - Hsin's `tag(1748929007): own` leaves out that a perfect dodge lifts the ban
-- once every kit is switched: the condition fields that only repeat the tables go
+- once those four have their answer in the tables: the condition fields go
 
 ## The exporter's (the export tools)
 - in `data/` and read by no generator yet (`left` in `engine/build/fields.rs`): the triggers and deeds of `buffs/` and `passives/` that `pieces!`
@@ -262,7 +274,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a skill that only hands on and adds nothing (Ciaccona's 1407100) is left out of the press it leads to, and with it its own cast priority. that one is right to go: 1407100 is of
   `GroupId` 2, and `BaseSkillComponent.DoCheckInterrupt` weighs only those of group 1 against what plays. `GA_Xiakong_Skill` then asks that what plays is below 4 on the ground and 7 in
   the air, which are the priorities of what it begins. all it adds is that at the same level an open window does not let it out, and no play of hers has one open at 4 or 7.
-- `Play::asked_at` in `frames.rs` is used by no kit, since a hit has its `launchFrame`: it can go, with its row in `docs/engine/fight.md`
 - a row a bullet without damage gives by its hit (Xuanling's 1610007303 by 161002106) is made as a give on a frame, which sets off nothing that waits for a hit
 - Phrolova's commands are made from `hands` of 1608301. off the field Hecate's are sent by ticks of the ability, which no press stands for: by hand (`HECATE_1`, `STRINGS`).
 - what a tick gives by `Fire::Change` or `Fire::Now` is not seen by what asks who inflicts it, and nothing asks of any that does today (`docs/engine/fight.md` # sides of a press)
@@ -318,8 +329,18 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - whether the input gives another press that would come out (`Fight::misfires`) is asked as a quiet stretch begins and taken for all of it, though
   the press before lets that one out from some frame on (`Press::opens_to`). asked for each frame a buffered or a held press might come out
   on another one. what that moves was not measured
+- the statuses' late period: a changed period (Phoebe's on Spectro Frazzle, Cartethyia's on Aero Erosion) counts at once in the engine, and one
+  beat later in the client's own timer. whether the server's is late too is not known ([kits.md](kits.md) # statuses)
+- two things of the statuses that only the server's handlers decide, so open until those can be seen: whether stacks of Glacio Chafe laid
+  together deal once each, and what a Fusion Burst that is full within its cooldown does (kits.md # statuses, how each is taken now)
+- `SHIMMER`'s 9s, and `EMBER`'s cap and tick, are still typed by hand in `mechanics.rs`, where the other statuses take theirs from `STATUSES`
+- a task of its own: a row with `keepsTime` keeps its time when it is given again, and the engine starts every effect's again. 37 rows of
+  `data/buffs/` have it, and the engine's source names 16 of them
 
 ## Housekeeping
+- for when `picks.rs` is opened for the folder move: the bits of the asks that are so are folded by hand in `stretches` (273 to 276), `button` (315 to 318 and 335 to 338) and
+  `charging` (885 to 887), which one `Buttons::bits(is)` can say, and the `same` closure of `reads` (712) is `view.after == m.last_press`, as `Press` is equal by its address. on the
+  tables before those it counted +0.22% in one build and -0.11% in another, none of it on its own lines: count it again there
 - the tests agents run again and again: have them streamlined
 - docs written before the rule against data tables and version-bound values still hold some: move those to the tool
   and command that exports them
@@ -334,8 +355,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the main chat coordinates and agents code, each in a private copy; an agent hands back a report and lands only once the main chat has
   accepted it. Before each commit the main chat checks that the changed files match the report, that the diff names no private repository, and
   the formatting of `engine/`
-- a change is measured on four states (`default`, `default_mx`, `s6r5`, `s6r5_mx`); `--states all` is every one. The cpu line and `--count`
-  are the speed checks: no separate speed race while they stay within bounds
+- a change is measured on the teams it can move, and the main chat measures a landing with `--teams all --states four`
+  ([overview.md](engine/overview.md) # commands). The cpu line of such a run and `--count` are the speed checks: no separate speed race while they stay within bounds
 - what is correct to the game but changes how teams play goes in as a cargo feature, off by default
 - nothing that reads game files runs beside another such run, and the disk stays under 80% active time
 

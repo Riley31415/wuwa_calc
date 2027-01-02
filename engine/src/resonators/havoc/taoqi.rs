@@ -118,7 +118,7 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
-pub static TAOQI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1601, "Taoqi") };
+pub static TAOQI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1601, "Taoqi") };
 
 pub static TAOQI: Loadout = Loadout {
     id: 16011,

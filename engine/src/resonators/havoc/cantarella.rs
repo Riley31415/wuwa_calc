@@ -267,8 +267,7 @@ static MATRIX: Effect = Effect {
     stats: matrix_stats!(B1607.line(9102000101).1),
     ..PIECE
 };
-static CANTARELLA_RESONATOR: Resonator =
-    Resonator { matrix: Some(&MATRIX), by_table: true, ..resonator!(1607, "Cantarella") };
+static CANTARELLA_RESONATOR: Resonator = Resonator { matrix: Some(&MATRIX), ..resonator!(1607, "Cantarella") };
 
 pub static CANTARELLA: Loadout = Loadout {
     id: 16071,

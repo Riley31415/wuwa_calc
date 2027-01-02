@@ -272,7 +272,6 @@ pub static LUCY_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     matrix: Some(&MATRIX),
-    by_table: true,
     ..resonator!(1511, "Lucy")
 };
 

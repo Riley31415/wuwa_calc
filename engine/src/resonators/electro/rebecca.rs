@@ -524,7 +524,6 @@ pub static REBECCA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([12000.0, FULL_HOT_HAND, 0.0]),
-    by_table: true,
     ..resonator!(1308, "Rebecca")
 };
 

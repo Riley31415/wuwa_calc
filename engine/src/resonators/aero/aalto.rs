@@ -201,7 +201,7 @@ static S6: Effect = Effect {
 };
 
 pub static AALTO_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, max_forte: Some([6.0, 0.0, 0.0]), by_table: true, ..resonator!(1403, "Aalto") };
+    Resonator { tier: Rarity::FreeS6, max_forte: Some([6.0, 0.0, 0.0]), ..resonator!(1403, "Aalto") };
 
 pub static AALTO: Loadout = Loadout {
     id: 14031,

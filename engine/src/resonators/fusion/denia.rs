@@ -429,7 +429,6 @@ pub static DENIA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([100.0, 100.0, 0.0]),
-    by_table: true,
     ..resonator!(1211, "Denia")
 };
 

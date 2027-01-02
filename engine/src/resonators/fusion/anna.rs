@@ -305,7 +305,7 @@ static S6: Effect = pieces::S6;
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };
 
-pub static ANNA_RESONATOR: Resonator = Resonator { by_table: true, ..resonator!(1213, "Anna") };
+pub static ANNA_RESONATOR: Resonator = resonator!(1213, "Anna");
 
 const ANNA_SUBDPS: Loadout = Loadout {
     resonator: &ANNA_RESONATOR,

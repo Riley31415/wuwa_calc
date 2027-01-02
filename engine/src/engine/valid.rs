@@ -78,8 +78,6 @@ impl Fight {
         }
     }
     pub fn verdict(&self, p: P, who: usize, view: View) -> Verdict {
-        #[cfg(feature = "shadow")]
-        self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
         let given = if self.reads(who, p.input, view) { self.given(p, who, view, &Walks::default()) } else { None };
         match given {
             Some(true) => Verdict::Met,
@@ -98,7 +96,7 @@ impl Fight {
             return own;
         }
         let above = self.members[who].moves.on(p.input).iter().take_while(|r| r.input_priority > p.input_priority);
-        let mut over = above.filter(|r| !std::ptr::eq(r.action.root(), p.action.root()));
+        let mut over = above.filter(|r| !std::ptr::eq(r.root, p.root));
         match over.find(|r| self.conditions(r, who, view) == Verdict::Met) {
             Some(by) if by.chained || ![Position::Any, p.action.cast_position].contains(&by.action.cast_position) => {
                 Verdict::Missed
@@ -111,8 +109,6 @@ impl Fight {
         self.valid_by(p, who, view, &Walks::default())
     }
     pub(super) fn valid_by(&self, p: P, who: usize, view: View, seen: &Walks) -> bool {
-        #[cfg(feature = "shadow")]
-        self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
         let given = if self.reads(who, p.input, view) { self.given(p, who, view, seen) } else { None };
         given.unwrap_or_else(|| self.verdict_of(p, who, view) == Verdict::Met)
     }
@@ -129,8 +125,6 @@ impl Fight {
     pub(super) fn first_ready<'a>(&self, who: usize, of: impl Iterator<Item = &'a P>, view: View) -> Option<P> {
         let mut first = None;
         for &p in of {
-            #[cfg(feature = "shadow")]
-            self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
             if self.verdict_of(p, who, view) == Verdict::Met {
                 if self.ready(p, who) {
                     return Some(p);

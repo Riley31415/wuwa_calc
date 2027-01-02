@@ -268,7 +268,7 @@ static S6: Effect = pieces::S6;
 // };
 
 pub static BAIZHI_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, max_forte: Some([4.0, 0.0, 0.0]), by_table: true, ..resonator!(1103, "Baizhi") };
+    Resonator { tier: Rarity::FreeS6, max_forte: Some([4.0, 0.0, 0.0]), ..resonator!(1103, "Baizhi") };
 
 pub static BAIZHI: Loadout = Loadout {
     id: 11031,

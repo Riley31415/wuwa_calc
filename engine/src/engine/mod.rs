@@ -17,8 +17,6 @@ mod room;
 pub mod rotation;
 pub mod run;
 pub mod schedule;
-#[cfg(feature = "shadow")]
-pub mod shadow;
 pub mod sleep;
 pub mod stamina;
 pub mod stats;

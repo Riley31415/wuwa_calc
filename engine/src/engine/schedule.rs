@@ -256,13 +256,13 @@ impl<'a> Schedule<'a> {
         if self.f.members[who].stands_at(self.f.free_at()) {
             return self.over_last_press(who, lists);
         }
-        let want = self.f.swap_in_now(who).map(|p| p.action.root());
+        let want = self.f.swap_in_now(who).map(|p| p.root);
         let opens = |c: &Chain| c.opens.is_some_and(|a| want.is_some_and(|w| std::ptr::eq(a, w)));
         self.choose(who, lists, opens, "the press they swap in on")
     }
     // Back while their last press plays on: a chain whose press can end it.
     fn over_last_press(&mut self, who: usize, lists: &[&'static Chains]) -> Going<&'static Chain> {
-        let usual = self.f.swap_in_now(who).map(|p| p.action.root());
+        let usual = self.f.swap_in_now(who).map(|p| p.root);
         let chains = || lists.iter().flat_map(|list| list.iter().copied());
         let f = &mut *self.f;
         let acting = std::mem::replace(&mut f.active, who);
@@ -274,7 +274,7 @@ impl<'a> Schedule<'a> {
         let open: Vec<&'static Chain> = chains().filter(open).collect();
         let swap_ins = f.members[who].moves.on(Input::SwapIn);
         let is = |c: &&&'static Chain, root| c.opens.is_some_and(|a| std::ptr::eq(a, root));
-        let other = open.iter().find(|c| !swap_ins.iter().any(|p| is(c, p.action.root())));
+        let other = open.iter().find(|c| !swap_ins.iter().any(|p| is(c, p.root)));
         let chosen = other.or_else(|| open.iter().find(|c| usual.is_some_and(|root| is(c, root)))).or(open.first());
         let chosen = chosen.copied().or(if chains().count() == 1 { chains().next() } else { None });
         f.active = acting;

@@ -16,7 +16,7 @@ presses!(
     1507,
     tag(187784447): [INFERNO_MODE, Need::Least(Forte2, 30.0)],
     forte2: Forte2,
-    tag(-217014885): never,
+    tag(-217014885): NIGHTFALL_UNLOCKED,
     tag(-1915934298): own,
     tag(1271021040): !LAST_STAND_LOCKED,
     tag(1711542439): never,
@@ -33,9 +33,11 @@ static INFERNO_MODE: Effect = Effect {
     name: "Zani: Inferno Mode",
     rows: rows(&[buff(1507501005)]),
     duration: B1507.lasts(1507501005),
-    lost_with_it: &[&CLOCK_OUT_REFILL],
+    lost_with_it: &[&CLOCK_OUT_REFILL, &NIGHTFALL_UNLOCKED],
     ..BUFF
 };
+static NIGHTFALL_UNLOCKED: Effect =
+    Effect { name: "Zani: Nightfall Unlocked", rows: rows(&[buff(1507002011)]), ..BUFF };
 static LAST_STAND_LOCKED: Effect = Effect {
     name: "Zani: The Last Stand Locked",
     rows: rows(&[buff(1507501011)]),

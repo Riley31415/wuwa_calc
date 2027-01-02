@@ -56,8 +56,7 @@ static S6: Effect = Effect {
     ..B1604.buff(1604009001).worn()
 };
 
-pub static ROVER_HAVOC_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1604, "Havoc Rover") };
+pub static ROVER_HAVOC_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1604, "Havoc Rover") };
 
 static OUTRO_OR_SWAP: Action = Action {
     name: named("Outro Or Swap Resolver"),

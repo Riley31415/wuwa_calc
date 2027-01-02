@@ -835,7 +835,7 @@ impl Fight {
             self.apply_on(on, record, 1);
         }
         // Every press of a multi-press echo is that one echo, and a kit's own counts by its press.
-        let cast = self.press.action.root();
+        let cast = self.press.root;
         let same = |of: &'static Action| match (of.mainslot, cast.mainslot) {
             (Some(of), Some(cast)) => std::ptr::eq(of, cast),
             _ => std::ptr::eq(of, cast),

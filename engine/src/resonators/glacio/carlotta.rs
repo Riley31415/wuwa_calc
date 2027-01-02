@@ -217,7 +217,6 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
     },
     matrix: Some(&MATRIX),
     max_forte: Some([6.0, 120.0, 4.0]),
-    by_table: true,
     ..resonator!(1107, "Carlotta")
 };
 

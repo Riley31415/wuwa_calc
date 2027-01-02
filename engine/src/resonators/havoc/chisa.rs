@@ -19,6 +19,7 @@ presses!(
     tag(-1067138566): never,
     tag(-1699857920): own,
     tag(-1866785102): never,
+    tag(1812379303): [Need::Least(Forte1, 100.0), !CHAINSAW_MODE],
     ..CHISA_ACTION
 );
 

@@ -80,6 +80,8 @@ struct Asked {
     // Another press of the kit's on that input is the same skill: its own fields say which it is, and that none of these is.
     has_twin: bool,
     over: Vec<P>,
+    // Its button asks that its own cooldown is back.
+    waits: bool,
     // What it does to each of the buffs that presses leave behind.
     kept: Vec<Plan>,
 }
@@ -112,22 +114,21 @@ impl Walks {
     }
 }
 impl Walk {
-    fn gives<'a>(&self, asked: &'static Asked, asker: impl FnOnce() -> Asker<'a>) -> Option<bool> {
-        if self.gives & asked.marks != 0 {
-            return Some(true);
+    fn says(&self, asked: &'static Asked) -> Option<bool> {
+        if self.is_refused && !rules::REFUSING_BRANCHES && self.gives & asked.marks == 0 {
+            return None;
         }
-        // Let go of while the hold's own skill plays, on any frame of it.
-        if let Some(charge) = self.charge {
-            let asker = asker();
-            let gives = |stretch: &Stretch| {
-                let asker = Asker { holds: Some((stretch.of, stretch.from)), ..asker };
-                let at = &mut stretch.on(asked.button, asker.position == Position::Midair);
-                let row = first(asked.button.lists[1].1, at, |nth| asker.is_up(1 << nth));
-                matches!(row, Some(row) if matches!(row.gives, Gives::Skill(skill) if asked.skills.contains(&skill)))
-            };
-            return Some(charge.iter().any(gives));
-        }
-        if self.is_refused && !rules::REFUSING_BRANCHES { None } else { self.gives_plainly(asked) }
+        self.gives_plainly(asked)
+    }
+    // Let go of while the hold's own skill plays, on any frame of it.
+    #[inline(never)]
+    fn lets_go(charge: &[Stretch], asked: &'static Asked, asker: &Asker) -> bool {
+        charge.iter().any(|stretch| {
+            let asker = Asker { holds: Some((stretch.of, stretch.from)), ..*asker };
+            let at = &mut stretch.on(asked.button, asker.position == Position::Midair);
+            let row = first(asked.button.lists[1].1, at, |nth| asker.is_up(1 << nth));
+            matches!(row, Some(row) if matches!(row.gives, Gives::Skill(skill) if asked.skills.contains(&skill)))
+        })
     }
     // The game plays first what the button gives as it goes down, which is not modelled: its own fields say.
     fn gives_plainly(&self, asked: &Asked) -> Option<bool> {
@@ -209,14 +210,27 @@ struct Left {
     asked: (usize, bool),
     current: Standing,
     now: Vec<u32>,
-    // The frame that can change it, and that which can change how many stand.
+    // The frame that can change it, and that which can change how many stand, and when one of either runs out on the game's clock.
     turns: i32,
     counts: i32,
+    over: i32,
+    counts_over: i32,
 }
 impl Left {
     fn new(of: &'static Kept) -> Left {
         let (standing, current) = (Standing::none(of), Standing::none(of));
-        Left { done: 0, standing, open: None, asked: (0, false), current, now: Vec::new(), turns: 0, counts: 0 }
+        Left {
+            done: 0,
+            standing,
+            open: None,
+            asked: (0, false),
+            current,
+            now: Vec::new(),
+            turns: 0,
+            counts: 0,
+            over: 0,
+            counts_over: 0,
+        }
     }
 }
 // Worked out again from the fight's rows where it is not there, so a copy of the fight goes without.
@@ -353,13 +367,18 @@ fn asks(of: &'static Buttons, p: P, on: &[P]) -> Asked {
     let button = button(of, Some(p.input), p.hold);
     let is_own = |row: &Row| matches!(row.gives, Gives::Skill(skill) if own.contains(&skill));
     let is_twin = |r: &&P| !std::ptr::eq(**r, p) && skills_of(r).iter().any(|skill| own.contains(skill));
-    let is_over = |r: &&P| r.input_priority > p.input_priority && !std::ptr::eq(r.action.root(), p.action.root());
+    let is_over = |r: &&P| r.input_priority > p.input_priority && !std::ptr::eq(r.root, p.root);
     let over: Vec<P> = on.iter().filter(is_twin).filter(is_over).copied().collect();
     Asked {
         button,
         is_there: button.lists.iter().any(|(_, rows)| rows.iter().any(is_own)),
         has_twin: on.iter().any(|r| is_twin(&r)) && (p.conditions || !over.is_empty()),
         over,
+        waits: p.cooldown.is_some_and(|own| {
+            let is_own = |giver: &Giver| matches!(giver, Giver::Spent(by) if by.press().cooldown.is_some_and(|of| of.key == own.key));
+            let asks = of.asks.iter().enumerate().filter(|(nth, _)| button.turning & 1 << nth != 0);
+            asks.flat_map(|(_, ask)| ask.by).any(is_own)
+        }),
         kept: of.kept.iter().map(|kept| planned(kept, p)).collect(),
         marks: own.iter().fold(0, |all, &skill| all | mark(of, skill)),
         skills: own,
@@ -508,7 +527,7 @@ impl Fight {
         p.near.asked.of(of, || asks(of, p, self.members[who].moves.on(p.input)))
     }
     // The press playing, if any, and which of its frames this is.
-    pub(super) fn plays_now(&self, who: usize) -> Option<(P, i32)> {
+    fn plays_now(&self, who: usize) -> Option<(P, i32)> {
         let m = &self.members[who];
         m.last_press?;
         // A Tune Break the engine puts in is not noted as what she plays, and a summon plays beside the skill it is cast in.
@@ -576,18 +595,29 @@ impl Fight {
             Some((skill, frame)) => {
                 let now = [skill, place(stands == Position::Midair)];
                 let mut standing = left.current.clone();
-                standing.plays_skill(skill, self.clock.real, frame, &now);
+                standing.plays_skill(&self.clock, skill, self.clock.real, frame, &now);
                 standing.count(of, &now, |bar| self.bar(who, bar))
             }
             None => left.current.count(of, &left.now, |bar| self.bar(who, bar)),
         };
         self.with_left(who, nth, stands, |left| {
-            self.turns_at(if holds.is_some() { left.turns } else { left.counts });
+            self.turns_at(if holds.is_some() {
+                self.turns_of(left)
+            } else {
+                left.counts.min(self.due(left.counts_over))
+            });
             on(left)
         })
     }
     fn turns_at(&self, at: i32) {
         self.left.turns_at.set(self.left.turns_at.get().min(at));
+    }
+    // The frame that game time is, which a time stop can move.
+    fn due(&self, over: i32) -> i32 {
+        if over == i32::MAX { over } else { self.clock.real_of(over) }
+    }
+    fn turns_of(&self, left: &Left) -> i32 {
+        left.turns.min(self.due(left.over))
     }
     fn with_left<R>(&self, who: usize, nth: usize, stands: Position, of: impl FnOnce(&Left) -> R) -> R {
         let mut all = self.left.all.borrow_mut();
@@ -602,29 +632,30 @@ impl Fight {
         let in_air = stands == Position::Midair;
         let real = self.clock.real;
         let asked = (self.pressed(), in_air);
-        if left.asked != asked || real >= left.turns {
+        if left.asked != asked || real >= left.turns || self.clock.game >= left.over {
             self.settle_left(who, nth, left);
             left.asked = asked;
             left.current.takes_after(&left.standing);
             left.now.clear();
-            (left.turns, left.counts) = (i32::MAX, i32::MAX);
+            (left.turns, left.counts, left.counts_over) = (i32::MAX, i32::MAX, i32::MAX);
             if let Some((row, air)) = left.open {
                 let (p, by) = (row.press, real - row.at);
                 let of = self.asks_of(who, p);
-                left.now.extend(of.skills.iter().copied().chain([place(air)]));
-                let counts = left.current.plays_on(&of.kept[nth], row.at, by, &left.now);
-                let frames = of.kept[nth].frames();
-                let next = frames.chain([p.end_skill]).filter(|&frame| frame > by && frame < NEVER).min();
-                left.turns = next.map_or(i32::MAX, |frame| row.at + frame);
-                left.counts = counts.min(left.turns);
+                left.now.extend_from_slice(of.skills);
+                left.now.push(place(air));
+                let (counts, over) = left.current.plays_on(&self.clock, &of.kept[nth], row.at, by, &left.now);
+                let end = if p.end_skill > by { p.end_skill } else { NEVER };
+                let next = of.kept[nth].frames().find(|&frame| frame > by).map_or(end, |frame| frame.min(end));
+                left.turns = if next < NEVER { row.at + next } else { i32::MAX };
+                (left.counts, left.counts_over) = (counts.min(left.turns), over);
                 left.now.clear();
                 if p.end_skill <= 0 || by < p.end_skill {
                     left.now.extend(of.skills);
                 }
             }
             left.now.push(place(in_air));
-            left.current.stands_by(real, &left.now);
-            left.turns = left.turns.min(left.current.next_over());
+            left.current.stands_by(&self.clock, real, &left.now);
+            left.over = left.current.next_over();
         }
         of(left)
     }
@@ -639,14 +670,16 @@ impl Fight {
             left.standing.is_new();
             left.open = None;
         }
-        let own = |row: &&Played| !row.triggered && row.press.pace != Pace::Summon;
+        let own =
+            |row: &&Played| (!row.triggered || row.press.cast == Cast::TuneBreak) && row.press.pace != Pace::Summon;
         for row in self.rows[from.unwrap_or(left.done)..].iter().filter(own) {
             let mut stood = false;
             if let Some((last, air)) = left.open.take() {
                 let of = self.asks_of(who, last.press);
                 left.now.clear();
-                left.now.extend(of.skills.iter().copied().chain([place(air)]));
-                left.standing.plays_on(&of.kept[nth], last.at, row.at - last.at, &left.now);
+                left.now.extend_from_slice(of.skills);
+                left.now.push(place(air));
+                left.standing.plays_on(&self.clock, &of.kept[nth], last.at, row.at - last.at, &left.now);
                 let flies = air && row.at - last.at < last.press.lands;
                 stood = last.press.end_position.or(if flies { Position::Midair } else { Position::Grounded })
                     == Position::Midair;
@@ -655,11 +688,6 @@ impl Fight {
             left.open = Some((Open { press: row.press, at: row.at }, air));
         }
         left.done = self.rows.len();
-    }
-    #[cfg(feature = "shadow")]
-    pub(super) fn stage_opens(&self, who: usize, (skill, next): (u32, u32), from: i32, to: i32) -> bool {
-        let of = self.members[who].resonator.buttons;
-        self.stage_since(who, (mark(of, skill), mark(of, next)), to).is_some_and(|at| self.clock.real - at >= from)
     }
     // When the first of two stages was cast, less than so long ago, where the second has not been since.
     fn stage_since(&self, who: usize, (skill, next): (Word, Word), within: i32) -> Option<i32> {
@@ -678,7 +706,7 @@ impl Fight {
     // Whether her presses on an input come by the button there: none where their own fields say, as of a moment to come.
     pub(super) fn reads(&self, who: usize, input: Input, view: View) -> bool {
         let m = &self.members[who];
-        if !m.resonator.by_table || events(input).is_empty() {
+        if events(input).is_empty() {
             return false;
         }
         let same = |a: Option<P>, b: Option<P>| a.map(address) == b.map(address);
@@ -699,7 +727,21 @@ impl Fight {
             }
             _ => self.gives_with(asked, p, who, view, 0, seen),
         }?;
+        let gives = gives || asked.waits && !view.paid && self.waits_alone(asked, p, who, view, seen);
         Some(gives && (!asked.has_twin || self.is_own(asked, p, who, view)))
+    }
+    // Nothing comes of the button but for its cooldown, which is waited out: an answer of its own, as of one without.
+    #[cold]
+    #[inline(never)]
+    fn waits_alone(&self, asked: &'static Asked, p: P, who: usize, view: View, seen: &Walks) -> bool {
+        if self.ready(p, who) {
+            return false;
+        }
+        let gives = match seen.of(asked.button, 0) {
+            Ok(walk) => walk.gives,
+            Err(_) => self.asker(asked, p, who, view, 0).walk().gives,
+        };
+        gives == 0 && self.gives_with(asked, p, who, View { paid: true, ..view }, 0, seen) == Some(true)
     }
     // By its own fields, it and no other press of the same skill before it.
     fn is_own(&self, asked: &Asked, p: P, who: usize, view: View) -> bool {
@@ -722,7 +764,7 @@ impl Fight {
     pub(super) fn hangs_on(&self, p: P, who: usize) -> Option<&'static str> {
         let resonator = self.members[who].resonator;
         let unknown = self.asks_of(who, p).button.unknown;
-        (resonator.by_table && unknown != 0).then(|| resonator.buttons.asks[unknown.trailing_zeros() as usize].name)
+        (unknown != 0).then(|| resonator.buttons.asks[unknown.trailing_zeros() as usize].name)
     }
     // The player has the stick as the press wants it.
     fn gives_with(
@@ -744,19 +786,30 @@ impl Fight {
             of => of,
         }
     }
+    fn asker(&self, asked: &'static Asked, p: P, who: usize, view: View, guess: Word) -> Asker<'_> {
+        let paid = if view.paid { p.cooldown.map(|of| of.key) } else { None };
+        let asks = self.members[who].resonator.buttons.asks;
+        Asker { f: self, who, asks, button: asked.button, position: view.position, paid, guess, holds: None }
+    }
     // With these bits up of those that no giver answers. None where a rule that is off has the say: a branch that gives
     // nothing, or a held button's own press before its hold.
     fn gives(&self, asked: &'static Asked, p: P, who: usize, view: View, guess: Word, seen: &Walks) -> Option<bool> {
-        let paid = if view.paid { p.cooldown.map(|of| of.key) } else { None };
-        let asker = || {
-            let asks = self.members[who].resonator.buttons.asks;
-            Asker { f: self, who, asks, button: asked.button, position: view.position, paid, guess, holds: None }
+        let own;
+        let asks = || self.asker(asked, p, who, view, guess).walk();
+        let is_paid = view.paid && p.cooldown.is_some();
+        let walk = match if is_paid { Err(None) } else { seen.of(asked.button, guess) } {
+            Ok(walk) => walk,
+            Err(Some(slot)) => slot.get_or_init(asks),
+            Err(None) => {
+                own = asks();
+                &own
+            }
         };
-        let kept = if paid.is_some() { Err(None) } else { seen.of(asked.button, guess) };
-        match kept {
-            Ok(walk) => walk.gives(asked, asker),
-            Err(Some(slot)) => slot.get_or_init(|| asker().walk()).gives(asked, asker),
-            Err(None) => asker().walk().gives(asked, asker),
+        match walk.charge {
+            Some(charge) if walk.gives & asked.marks == 0 => {
+                Some(Walk::lets_go(charge, asked, &self.asker(asked, p, who, view, guess)))
+            }
+            _ => walk.says(asked),
         }
     }
     // The first press of an input that its button gives, off cooldown before one that is not.
@@ -780,15 +833,12 @@ impl Fight {
                 last = walk.map(|walk| (walk.button, walk.gives | walk.pressed));
             }
             if asked.is_there
+                && !asked.waits
                 && let Some((_, gives)) = last
                 && gives & asked.marks == 0
             {
-                #[cfg(feature = "shadow")]
-                self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
                 continue;
             }
-            #[cfg(feature = "shadow")]
-            self.shadow_ask(p, who, view, self.verdict_of(p, who, view) == Verdict::Met);
             let given = self.given_as(asked, p, who, view, seen);
             if given.unwrap_or_else(|| self.verdict_of(p, who, view) == Verdict::Met) {
                 if self.ready(p, who) {
@@ -802,9 +852,6 @@ impl Fight {
     // How long what a press's button asks of her presses stays as it is, or what any does.
     pub(super) fn turns_in(&self, who: usize, p: Option<P>) -> i32 {
         let m = &self.members[who];
-        if !m.resonator.by_table {
-            return NEVER;
-        }
         let real = self.clock.real;
         let of = m.resonator.buttons;
         let every = || {
@@ -824,7 +871,7 @@ impl Fight {
             }
         }
         for &nth in &rest.kept {
-            at = at.min(self.with_left(who, nth, m.position, |left| left.turns));
+            at = at.min(self.with_left(who, nth, m.position, |left| self.turns_of(left)));
         }
         if at == i32::MAX { NEVER } else { at - real }
     }

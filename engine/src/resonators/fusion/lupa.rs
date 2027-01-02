@@ -248,7 +248,6 @@ pub static LUPA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([10000.0, 2.0, 0.0]),
-    by_table: true,
     ..resonator!(1207, "Lupa")
 };
 

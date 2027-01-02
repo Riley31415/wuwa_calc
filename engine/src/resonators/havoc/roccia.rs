@@ -18,6 +18,7 @@ presses!(
     tag(-2001937917): never,
     tag(673140718): never,
     skill(1606005): never,
+    tag(1459704896): BEYOND_IMAGINATION,
 );
 pieces!(1606);
 

@@ -12,7 +12,7 @@ and S6R5 (2,661) and picked no other build:
 | --- | --- |
 | `stamina` | the stamina bar (`engine/stamina.rs`), with every cost, gain and drain a kit or `data/` has |
 | `swap-cooldown` | nobody is swapped back to within 60 frames of leaving, unless their Intro was the last press they made |
-| `refusing-branches` | a branch of a button that gives nothing while it fits shuts what stands below it. only for kits with `by_table`, and not in the figure above: alone it stops rotations (# refusing branches) |
+| `refusing-branches` | a branch of a button that gives nothing while it fits shuts what stands below it. not in the figure above: alone it stops rotations (# refusing branches) |
 | `held-swap-in` | whoever comes in under another's motion stop is held until it ends. not in the figure above: it moves a few teams (# a held swap-in) |
 | `fade` | whoever leaves with a move still playing stays there 18 frames longer (`DESPAWN_TIME`) |
 
@@ -23,7 +23,7 @@ and S6R5 (2,661) and picked no other build:
 - a kit writes its stamina as it always did: it does nothing until the feature is on
 
 # refusing branches
-what `refusing-branches` moves (`python tools/solves.py diff --features refusing-branches`), by the branch that does it. it stays off until the
+what `refusing-branches` moves (`python tools/measure.py run --teams all --states four --features refusing-branches`), by the branch that does it. it stays off until the
 rotations it stops are written anew, or the bit behind the branch is found to be wrong:
 - Aemeath's Basic 1 straight out of Finale (12101202), in all her teams: while Finale's next-attack window is open `BP_Input_Aimisi_2`, 攻击按下, gives
   nothing, as it leaves out Heavenfall Edict's own tag (大招变身, 12101201) but not Finale's. Basic 1 is let go of, once the window is over
@@ -49,7 +49,7 @@ a motion stop pauses every other resonator, benched ones too, and nothing of com
 
 on the site's teams it only moves those where Zhezhi leaves for Jinhsi inside the stop of Creation's Zenith, which outlasts that
 of Loong's Halo by 3 frames: the rest of the Intro and all behind it come that much later
-(`python tools/solves.py diff --features held-swap-in`). every other swap under a standing stop is into an Intro whose own lasts longer
+(`python tools/measure.py run --teams all --states four --features held-swap-in`). every other swap under a standing stop is into an Intro whose own lasts longer
 
 # what is switched on
 a feature that `default` names, for what a build may do without:
@@ -69,12 +69,12 @@ a feature that `default` names, for what a build may do without:
 - for one build: `--features stamina,fade`, on any cargo command. for the site, the dev server, the precompute and the
   tests at once: its name in `default`, as they all build what that says. a build without one that is there:
   `--no-default-features`, with the others named
-- what one is worth: `python tools/solves.py base`, then `diff --features <rule>`, or `diff --no-default-features` for what
-  is on: no source is edited
+- what one is worth: `python tools/measure.py run --base tree --teams <whose> --states <which> --features <rule>`, or
+  `--no-default-features` for what is on: no source is edited
 - the code asks a feature in one place, `rules` in `engine/src/engine/mod.rs`, which makes a constant of each: a call site
   is a plain `if rules::STAMINA`, so both ways are compiled whichever is built, and a rule that is off leaves no code. its
   numbers (how long a cooldown is) stay constants beside what uses them. a `#[cfg(feature)]` is for what is only wanted in
-  one build, as `shadow.rs` is: with one, the other way is not looked at until someone builds it
+  one build: with one, the other way is not looked at until someone builds it
 - a feature holds for every team. what only some teams use is told as the fight goes: `docs/engine/speed.md` # a team pays
   only for what it uses
 - the state of a rule stays in the fight either way (`Fight::stamina`, `Member::swap_ready_at`, `Member::fades`)
@@ -86,7 +86,7 @@ a feature that `default` names, for what a build may do without:
 - cargo keeps the crate as each set has it beside the others in one target folder: the first build of a set is a whole
   one, going back to one that was built only links the program again. each adds hundreds of MB to the folder
 - the program itself has one place there whatever its features, and is the last that was asked for: copy it before
-  another build. `solves.py` does, and stops where the program has other features or other sources than its tree
+  another build. `solves.py` does, and stops where the program has other sources than its tree, or with `--teams all` other features
 - the features are part of what a team's kept solves are named by (`docs/engine/precompute.md` # kept solves), so turning one
   on solves every team again
 

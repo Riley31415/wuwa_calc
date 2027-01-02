@@ -295,7 +295,6 @@ pub static BULING_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([4.0, 0.0, 0.0]),
-    by_table: true,
     ..resonator!(1307, "Buling")
 };
 

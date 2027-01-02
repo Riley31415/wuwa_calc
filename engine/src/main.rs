@@ -60,8 +60,6 @@ fn main() {
         return;
     }
     let code = run(&args);
-    #[cfg(feature = "shadow")]
-    phrololab::engine::shadow::write();
     process::exit(code);
 }
 fn run(args: &[String]) -> i32 {

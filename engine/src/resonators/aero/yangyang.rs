@@ -16,8 +16,7 @@ presses!(
 pieces!(1402);
 
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
-pub static YANGYANG_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1402, "Yangyang") };
+pub static YANGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1402, "Yangyang") };
 
 pub static YANGYANG: Loadout = Loadout {
     id: 14021,

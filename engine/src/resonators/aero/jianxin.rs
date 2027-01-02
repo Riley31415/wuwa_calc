@@ -112,28 +112,28 @@ static PRIMORDIAL_CHI_SPIRAL: Action = Action {
 // };
 static MINOR_SHOCK: Action = Action {
     name: named("Minor Zhoutian: Shock"),
+    input: Input::Auto,
     plays: &[SPIRAL.during(99, 113)],
     bullets: &[ON_CONCERTO[0], shield(12)],
-    input_priority: 2,
     after: &[&PRIMORDIAL_CHI_SPIRAL],
     holds: &[&ZHOUTIAN_PROGRESS],
     ..RING
 };
 static INNER_SHOCK: Action = Action {
     name: named("Major Zhoutian (Inner): Shock"),
+    input: Input::Auto,
     plays: &[SPIRAL.during(113, 241)],
     bullets: &[ON_CONCERTO[0], shield(127)],
-    input_priority: 4,
     after: &[&MINOR_SHOCK],
     holds: &[&ZHOUTIAN_PROGRESS],
     ..RING
 };
 static OUTER_SHOCK: Action = Action {
     name: named("Major Zhoutian (Outer): Shock"),
+    input: Input::Auto,
     plays: &[SPIRAL.from(241)],
     bullets: &[ON_CONCERTO[0], shield(61)],
     chain_frame: Some(62),
-    input_priority: 5,
     after: &[&INNER_SHOCK],
     holds: &[&ZHOUTIAN_PROGRESS],
     ..RING

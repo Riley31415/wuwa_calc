@@ -1,4 +1,5 @@
 use super::action::{Action, NEVER, P};
+use super::clock::Clock;
 use super::effect::E;
 use super::frames::{Kind, Play};
 use super::resonator::{AIR_DODGE, GROUND_DODGE, PERFECT_DODGE};
@@ -182,7 +183,7 @@ fn of_skill<T>(list: &'static [(&'static str, &'static [T])], skill: u32) -> Opt
     let is = |key: &str| key.split(' ').next().and_then(|of| of.parse().ok()) == Some(skill);
     list.iter().find(|(key, _)| is(key)).map(|(_, has)| *has)
 }
-// How many of each buff of a `Kept` are up, and until when.
+// How many of each buff of a `Kept` are up, and until when: on the game's clock, as a play's frames are on the real one.
 #[derive(Clone)]
 pub struct Standing {
     of: &'static Kept,
@@ -193,6 +194,8 @@ pub struct Standing {
     by_bar: Word,
     // None that stands runs out before.
     lasts: i32,
+    // One of them can run out at all: else no time is asked for.
+    timed: bool,
 }
 impl Standing {
     pub fn new(of: &'static Kept) -> Standing {
@@ -202,7 +205,8 @@ impl Standing {
     }
     // Before `is_new`.
     pub fn none(of: &'static Kept) -> Standing {
-        Standing { of, up: Vec::new(), on: 0, by_bar: 0, lasts: i32::MAX }
+        let timed = of.buffs.iter().any(|buff| buff.lasts < i32::MAX);
+        Standing { of, up: Vec::new(), on: 0, by_bar: 0, lasts: i32::MAX, timed }
     }
     // As before any press.
     pub fn is_new(&mut self) {
@@ -275,8 +279,12 @@ impl Standing {
         }
         self.lasts = self.next_over();
     }
+    fn time(&self, clock: &Clock, at: i32) -> i32 {
+        if self.timed { clock.game_of(at) } else { at }
+    }
     // Ends what does not outlast what plays now.
-    pub fn stands_by(&mut self, at: i32, skills: &[u32]) {
+    pub fn stands_by(&mut self, clock: &Clock, at: i32, skills: &[u32]) {
+        let at = self.time(clock, at);
         self.runs_to(at, skills);
         let mut from = 0;
         let ends = |of: &Standing, nth: usize| {
@@ -288,28 +296,35 @@ impl Standing {
         }
     }
     // A press cast at `at`, by a frame of it, with the skills it stands for.
-    pub fn plays(&mut self, p: P, at: i32, by: i32, skills: &[u32]) {
-        self.plays_on(&planned(self.of, p), at, by, skills);
+    pub fn plays(&mut self, clock: &Clock, p: P, at: i32, by: i32, skills: &[u32]) {
+        self.plays_on(clock, &planned(self.of, p), at, by, skills);
     }
-    // The frame on which what stands turns, were it to go on: what comes only by its end there comes by any later one too.
-    pub fn plays_on(&mut self, planned: &Plan, at: i32, by: i32, skills: &[u32]) -> i32 {
-        self.stands_by(at, skills);
-        planned.0.iter().take_while(|of| of.frame < by).for_each(|of| self.goes(of.frame, of.step, at, skills));
-        self.runs_to(at + by, skills);
+    // The frame on which what stands turns, were it to go on, and when what stands runs out: what comes only by its end there
+    // comes by any later one too.
+    pub fn plays_on(&mut self, clock: &Clock, planned: &Plan, at: i32, by: i32, skills: &[u32]) -> (i32, i32) {
+        self.stands_by(clock, at, skills);
+        let now = self.time(clock, at + by);
+        planned.0.iter().take_while(|of| of.frame < by).for_each(|of| {
+            self.goes(of.step, self.time(clock, at + of.frame), skills);
+        });
+        self.runs_to(now, skills);
         let turns = self.next_over();
         if planned.0.last().is_none_or(|of| of.frame < by) {
-            return turns;
+            return (i32::MAX, turns);
         }
         // As it stands on its last frame: what comes then, and what comes as it ends.
-        planned.1.iter().filter(|of| of.comes_on(by)).for_each(|of| self.goes(by, of.step, at, skills));
-        self.runs_to(at + by, skills);
+        planned.1.iter().filter(|of| of.comes_on(by)).for_each(|of| self.goes(of.step, now, skills));
+        self.runs_to(now, skills);
         let is_now = planned.0.iter().any(|of| of.frame == by);
         let next = planned.0.iter().find(|of| of.frame > by).map_or(i32::MAX, |of| at.saturating_add(of.frame));
-        next.min(if is_now { self.next_over() } else { turns })
+        (next, if is_now { self.next_over() } else { turns })
     }
-    // The next frame on which one that stands runs out.
+    // When the next that stands runs out.
     pub fn next_over(&self) -> i32 {
         let mut next = i32::MAX;
+        if !self.timed {
+            return next;
+        }
         self.find_on(|nth| {
             next = next.min(self.up[nth].1);
             false
@@ -321,20 +336,20 @@ impl Standing {
         (self.on, self.by_bar, self.lasts) = (other.on, other.by_bar, other.lasts);
     }
     // A skill begun at `at`, by a frame of it.
-    pub fn plays_skill(&mut self, skill: u32, at: i32, by: i32, skills: &[u32]) {
-        self.stands_by(at, skills);
+    pub fn plays_skill(&mut self, clock: &Clock, skill: u32, at: i32, by: i32, skills: &[u32]) {
+        self.stands_by(clock, at, skills);
         let steps = of_skill(self.of.steps, skill).unwrap_or(&[]).iter().filter(|step| step.at <= by);
         let mut steps: Vec<Step> = steps.copied().collect();
         steps.sort_by_key(|step| step.at);
-        steps.into_iter().for_each(|step| self.goes(step.at, step, at, skills));
-        self.runs_to(at + by, skills);
+        steps.into_iter().for_each(|step| self.goes(step, self.time(clock, at + step.at), skills));
+        self.runs_to(self.time(clock, at + by), skills);
     }
-    fn goes(&mut self, frame: i32, Step { buff, adds, when, .. }: Step, at: i32, skills: &[u32]) {
-        self.runs_to(at + frame, skills);
+    fn goes(&mut self, Step { buff, adds, when, .. }: Step, at: i32, skills: &[u32]) {
+        self.runs_to(at, skills);
         if when.iter().any(|met| !self.is_met(met, skills)) {
             return;
         }
-        if adds { self.give(buff, at + frame, skills, 0) } else { self.take(buff, at + frame, skills, 0) }
+        if adds { self.give(buff, at, skills, 0) } else { self.take(buff, at, skills, 0) }
     }
     // How many of these stand, by what each bar has.
     pub fn count(&self, of: Word, skills: &[u32], bar: impl Fn(Kind) -> f64) -> i32 {
@@ -440,7 +455,7 @@ impl Buttons {
 }
 // What the data calls a press the engine makes itself.
 fn stands_for(p: P) -> Option<&'static str> {
-    let is = |of: &'static Action| std::ptr::eq(p.action.root(), of);
+    let is = |of: &'static Action| std::ptr::eq(p.root, of);
     match p.cast {
         Cast::TuneBreak => Some("break"),
         _ if is(&GROUND_DODGE) => Some("100001"),

@@ -540,7 +540,6 @@ pub static PHROLOVA_RESONATOR: Resonator = Resonator {
     sent_off: Some(|f| end_maestro(f, true)),
     // matrix: Some(&MATRIX),
     max_forte: Some([6.0, 0.0, 0.0]),
-    by_table: true,
     ..resonator!(1608, "Phrolova")
 };
 

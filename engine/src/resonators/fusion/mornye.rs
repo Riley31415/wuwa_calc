@@ -281,7 +281,6 @@ pub static MORNYE_RESONATOR: Resonator = Resonator {
         }),
         ..PIECE
     },
-    by_table: true,
     ..resonator!(1209, "Mornye")
 };
 

@@ -39,8 +39,7 @@ static S6: Effect = Effect {
 };
 static LOST_LAMB: Effect = Effect { name: "Encore S6: Lost Lamb", ..B1203.buff(1203906002) };
 
-pub static ENCORE_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS0, by_table: true, ..resonator!(1203, "Encore") };
+pub static ENCORE_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1203, "Encore") };
 
 pub static ENCORE: Loadout = Loadout {
     id: 12031,

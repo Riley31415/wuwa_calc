@@ -133,8 +133,12 @@ static BLADE_LIBERATION_HOLD: Action = Action {
     },
     ..ACTION
 };
-static BLADE_LIBERATION_1108131: Action =
-    Action { empties: &[Forte3], shared_cooldown: None, ..presses::BLADE_LIBERATION_1108131 };
+static BLADE_LIBERATION_1108131: Action = Action {
+    empties: &[Forte3],
+    cooldown: Some(Time::NONE),
+    shared_cooldown: None,
+    ..presses::BLADE_LIBERATION_1108131
+};
 
 const FROSTEDGE_HIT: Bullet = Bullet { at: At::Hit(1), ..LAYS_CHAFE };
 const SPENDS_BLESSING: Effect = Effect { at_cast: &[Change { takes: &[team(&HIYUKI_OUTRO)], ..CHANGE }], ..BUFF };
@@ -172,6 +176,9 @@ static IAI: Action =
     Action { after: AFTER_FLASH, input_priority: 7, bullets: &[IAI_HIT], effect: FROSTHARDENS, ..presses::IAI };
 static IAI_MA: Action =
     Action { after: AFTER_FLASH, input_priority: 7, bullets: &[IAI_HIT], effect: FROSTHARDENS, ..presses::IAI_MA };
+// Its montage for a first Iai, which the game takes behind the flash alone: the bit it asks is over where a Tune Break cuts in.
+static IAI_OTHERWISE: Action = Action { after: AFTER_FLASH, ..presses::IAI_OTHERWISE };
+static IAI_MA_OTHERWISE: Action = Action { after: AFTER_FLASH, ..presses::IAI_MA_OTHERWISE };
 const FULL_FROSTHEART: &[Need] = &[Need::Least(Forte2, 100.0)];
 const FLASH: Action = Action {
     name: named("Iai Stance"),

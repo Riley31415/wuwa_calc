@@ -381,6 +381,10 @@ impl Action {
         }
         a
     }
+    // One of 64, by its address.
+    fn bit(&'static self) -> u64 {
+        1 << (std::ptr::from_ref(self).addr() / align_of::<Action>() % 64)
+    }
     // Whether this press is `other` or a form of it.
     pub fn is(&'static self, other: &'static Action) -> bool {
         let mut a = Some(self);
@@ -444,6 +448,9 @@ pub struct Picked {
 pub struct Press {
     pub near: Near,
     pub action: &'static Action,
+    pub root: &'static Action,
+    // The bits of its action and of all that is a form of, which pass over most of what it is not.
+    forms: u64,
     // The action's own, with what its plays give.
     pub effect: E,
     // Its title after its cast.
@@ -653,6 +660,8 @@ impl Press {
         Press {
             near: Near::default(),
             action: a,
+            root: a.root(),
+            forms: std::iter::successors(Some(a), |of| of.form_of).fold(0, |all, of| all | of.bit()),
             effect,
             phases: effect.phases_used(),
             name: format!("{prefix}{title}"),
@@ -865,7 +874,7 @@ impl Press {
     }
 
     pub fn is(&self, action: &'static Action) -> bool {
-        self.action.is(action)
+        self.forms & action.bit() != 0 && self.action.is(action)
     }
     // One for all of its hits.
     pub fn scaling(&self) -> Scaling {
@@ -887,8 +896,9 @@ impl Press {
     }
     // The next frame it may give way to something else from.
     pub fn level_ends(&self, frame: i32) -> i32 {
-        let turns = self.anim_priority.iter().map(|(from, _)| *from).chain([self.chain_frame, self.end_skill]);
-        turns.filter(|&at| at > frame).min().unwrap_or(NEVER)
+        let next = |first: i32, at: i32| if at > frame && at < first { at } else { first };
+        let levels = self.anim_priority.iter().fold(NEVER, |first, &(from, _)| next(first, from));
+        next(next(levels, self.chain_frame), self.end_skill)
     }
     pub fn blocked_until(&self, next: &Press) -> i32 {
         let mut out = 0;

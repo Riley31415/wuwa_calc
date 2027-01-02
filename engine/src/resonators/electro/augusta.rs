@@ -245,7 +245,6 @@ pub static AUGUSTA_RESONATOR: Resonator = Resonator {
         ..PIECE
     },
     max_forte: Some([650.0, 5000.0, 2.0]),
-    by_table: true,
     ..resonator!(1306, "Augusta")
 };
 

@@ -587,7 +587,6 @@ pub static AEMEATH_RESONATOR: Resonator = Resonator {
     forms: &[(&MECH_FORM, Body::FemaleZ2)],
     effect: Effect { name: "Aemeath", at_start: &[Change { gives: &[own(&AEMEATH_FORM)], ..CHANGE }], ..PIECE },
     max_forte: Some([0.0, 20000.0, 4.0]),
-    by_table: true,
     ..resonator!(1210, "Aemeath")
 };
 

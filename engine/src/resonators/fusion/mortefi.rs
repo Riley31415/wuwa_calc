@@ -128,8 +128,7 @@ static S2: Effect = pieces::S2;
 static S4: Effect = pieces::S4;
 static S5: Effect = pieces::S5;
 
-pub static MORTEFI_RESONATOR: Resonator =
-    Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1204, "Mortefi") };
+pub static MORTEFI_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1204, "Mortefi") };
 
 pub static MORTEFI: Loadout = Loadout {
     id: 12041,

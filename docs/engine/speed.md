@@ -65,6 +65,7 @@ then compare byte for byte what the two write (the commands: `docs/engine/overvi
 A difference of 1 or 2% that a race can't place is found by counting instructions, which come out the same each time: `python
 tools/count.py base` before the change, `diff` after it. its top says how it is run and what it needs. it solves a slice of the
 teams in four states under DynamoRIO, built as the precompute builds, and holds the two sides against each other by source line.
+the slice is the same whatever teams `measure.py run --teams` solves beside it.
 `--requests <file>` counts what a page asks in their place: the slice compares nothing, so what a comparison spends beside its
 fights hardly shows in it.
 - it counts work, not time: what a memory access or a real mispredicted branch costs is still the race's to say
@@ -271,7 +272,7 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   the last is what stands. the two profiles want opposite things of the inlining, so a change to those functions is raced
   in both: `solve` has 16 code units and `release`, which the page's WASM is built with, one. a plain `#[inline]` on
   `collect` and `run_ticks` gave +3.8% and +1.1%. one fight by `bench` said nothing: its pairs were 7 to 16% apart
-- the button tables (`docs/engine/data.md` # button tables) in place of the fields they repeat, for the kits with `by_table`: +21% instructions
+- the button tables (`docs/engine/data.md` # button tables) in place of the fields they repeat, for the kits that were on them then: +21% instructions
   as first written, +3.2% on top of the kept answers (# counted, one process). what brought it down, most first:
   - what a button comes down to is kept for each stretch of a play, and the tables are found by the resonator's place, not by its address
   - a press that shares its skill is asked by its own fields only against the others of it that come before it
@@ -288,6 +289,9 @@ Rust 1.98.1. two of the steps were still in that were taken back later. the leas
   for all tags whose buffs hang together (nine of hers in two, `buttons::Kept`) took 4.8% off her teams, just under 0.5% off the slice and next to
   nothing off the others. most of the rest is the walk of her branches. a bit kept for each held tag was thought of and not built: a walk asks for a tag
   once, so it saves no more than that one look, and every layer would have to keep it
+- the last eight kits on the button tables, +0.6%, and what paid for it, -0.4% in all: a press keeps its root and a bit for each action it is a form
+  of, so most of what it is asked to be and is not is passed over without a walk (`Press::is`), `level_ends` and the tags' buffs go without chained
+  iterators, a walk's answer is read without what it would take to walk again, and a tag none of whose buffs runs out asks for no time
 - a frame that moves a bar is no hit, so no effect is run for it, and what asks after a status runs only where one was given (-1.0%)
 
 # where to read what was done
@@ -311,6 +315,8 @@ taken back or turned down, so nobody tries them again without a new reason:
 | effects that the press alone decides on asked once, not once a layer | no gain: 1.3% more CPU on the whole precompute | [damage.md](damage.md) |
 | remembering what effects that aren't steady pay | 2 to 3% on one thread, 0 to 2% on a page, for 288 lines over 32 files and a rule every kit would have to follow | [damage.md](damage.md) |
 | function hooks that say when they apply | 3 to 4% on one thread, for 74 files and four new triggers | [fight.md](fight.md) |
+| the phases of what a pool holds in a list of their own, beside `held` | slower: +3.6% instructions walked with `zip`, +6.1% by index | |
+| `Cast` and `Held` among the triggers that `Trigger::met` answers in place | slower than with `Always`, `Never` and `Stacks` alone: +1.1% instructions with `Cast`, +0.6% with `Held` or with both | |
 
 # what holds in every part
 - **a rule is built in, not remembered.** a new field of `Fight` starts afresh by itself (`keeps_room!`), a `Pool`
