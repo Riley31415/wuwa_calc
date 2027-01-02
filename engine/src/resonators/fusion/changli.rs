@@ -61,28 +61,7 @@ static INHERENT_2: Effect = Effect {
 static FIERY_FEATHER: Effect =
     Effect { name: "Changli: Fiery Feather", when: Trigger::Action(&[&FLAMING_SACRIFICE]), ..B1205.buff(1205301001) };
 
-static S1: Effect = Effect {
-    name: "Changli S1: Hidden Thoughts",
-    rows: rows(&[buff(1205900102)]),
-    stats: &[B1205.line(1205900102)],
-    when: Trigger::Action(&[&CAPTURE, &CONQUEST, &CHARGE, &FLAMING_SACRIFICE]),
-    ..PIECE
-};
 static S2: Effect = pieces::S2;
-static S3: Effect = Effect {
-    name: "Changli S3: Learned Secrets",
-    rows: rows(&[buff(1205900301)]),
-    stats: &[B1205.line(1205900301)],
-    when: Trigger::Action(&[&RADIANCE_OF_FEALTY]),
-    ..PIECE
-};
-static S5: Effect = Effect {
-    name: "Changli S5: Sacrificed Gains",
-    rows: rows(&[sequence(5), buff(1205900501)]),
-    stats: &[B1205.line(sequence(5)), B1205.line(1205900501)],
-    when: Trigger::Action(&[&FLAMING_SACRIFICE]),
-    ..PIECE
-};
 
 static MATRIX: Effect = Effect {
     name: "Changli: Matrix Buff",

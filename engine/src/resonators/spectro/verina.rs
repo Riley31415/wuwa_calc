@@ -128,30 +128,6 @@ static S4: Effect = Effect {
     ..PIECE
 };
 static S4_TEAM: Effect = Effect { name: "Verina S4: Blossoming Embrace", ..B1503.buff(1503904002) };
-static S5: Effect = Effect { name: "Verina S5: Miraculous Blooms", ..PIECE };
-static S6: Effect = Effect {
-    name: "Verina S6: Joyous Harvest",
-    rows: rows(&[buff(1503906001), buff(1503906002), buff(1503906004), buff(1503906008)]),
-    at_hit: &[Change {
-        when: Trigger::Any(&[
-            Trigger::Bullet(&STARFLOWER_BLOOMS_HA_1503609, 0),
-            Trigger::Bullet(&STARFLOWER_BLOOMS_MA1, 0),
-            Trigger::Bullet(&STARFLOWER_BLOOMS2, 0),
-            Trigger::Bullet(&STARFLOWER_BLOOMS3, 0),
-        ]),
-        plays: &[&PHOTOSYNTHESIS_TICK_S6],
-        ..CHANGE
-    }],
-    pays: &[
-        Pay { when: Trigger::Action(&[&STARFLOWER_BLOOMS_HA_1503609]), stats: &[B1503.line(1503906004)], ..PAY },
-        Pay {
-            when: Trigger::Action(&[&STARFLOWER_BLOOMS_MA1, &STARFLOWER_BLOOMS2, &STARFLOWER_BLOOMS3]),
-            stats: &[B1503.line(1503906008)],
-            ..PAY
-        },
-    ],
-    ..PIECE
-};
 
 pub static VERINA_RESONATOR: Resonator = Resonator {
     tier: Rarity::FreeS0,

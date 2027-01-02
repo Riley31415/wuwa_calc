@@ -454,13 +454,6 @@ static S3: Effect = Effect {
     ..PIECE
 };
 static S4: Effect = Effect { name: "Rebecca S4: Got Ya Covered!", ..PIECE };
-static S5: Effect = Effect {
-    name: "Rebecca S5: Dreamin' on the Edge",
-    rows: rows(&[buff(1308905001)]),
-    grants: &[Change { when: Trigger::Inflicts(&[&HACK_SHIFTING]), gives: &[own(&DREAMIN_ON_THE_EDGE)], ..CHANGE }],
-    ..PIECE
-};
-static DREAMIN_ON_THE_EDGE: Effect = Effect { name: "Rebecca S5: Dreamin' on the Edge", ..B1308.buff(1308905002) };
 static S6: Effect = Effect {
     name: "Rebecca S6: Maybe, Just Maybe...",
     rows: rows(&[buff(1308906001)]),

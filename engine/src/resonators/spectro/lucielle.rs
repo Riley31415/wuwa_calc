@@ -419,16 +419,6 @@ static S3: Effect = Effect {
     ..PIECE
 };
 static S4: Effect = pieces::S4;
-const WAVE_CRASHERS: Trigger = Trigger::Action(&[&WAVE_CHASER1, &WAVE_CHASER2, &WAVE_CHASER3]);
-static S5: Effect = Effect {
-    name: "Lucielle S5: Unspoken Understanding",
-    rows: rows(&[buff(1513822001), buff(1513822002)]),
-    converts: &[
-        Convert { when: WAVE_CRASHERS, ..per_er(0.5, 80.0, (CritRate, ANY)) },
-        Convert { when: WAVE_CRASHERS, ..per_er(0.25, 40.0, (DmgBonus, SPECTRO)) },
-    ],
-    ..PIECE
-};
 static S6: Effect = pieces::S6;
 
 static INHERENT_1: Effect = pieces::INHERENT_1;

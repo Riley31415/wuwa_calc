@@ -202,12 +202,13 @@ impl<'a> Effects<'a> {
             "duration": match e.duration {
                 Duration::Frames(0) => Value::Null,
                 Duration::Frames(n) => number(f64::from(n) / 60.0),
-                Duration::Time(time) if !time.is_some() => Value::Null,
-                Duration::Time(time) => seconds(time),
+                Duration::Time(time) | Duration::Kept(time) | Duration::Pausing(time) => {
+                    if time.is_some() { seconds(time) } else { Value::Null }
+                }
                 Duration::By(_) => json!("fn"),
             },
             "expires_by": e.expires_by,
-            "pauses": e.pauses,
+            "pauses": e.phases() & phase::PAUSES != 0,
             "stats": lines(e.stats),
             "when": self.trigger(&e.when),
             "per_stack": e.per_stack && !e.stats.is_empty(),

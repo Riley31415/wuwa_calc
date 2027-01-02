@@ -27,6 +27,7 @@ presses!(
     tag(-1294697473): own,
     tag(1043967752): own,
     tag(-1311475092): own,
+    [hp, of its most, <=, 0.6]: always,
 );
 pieces!(1602);
 
@@ -76,26 +77,6 @@ static INHERENT_1: Effect = Effect {
 
 static S1: Effect = pieces::S1;
 static S1_STACKS: Effect = Effect { name: "Danjin S1: Crimson Heart of Justice", ..B1602.buff(1602310502) };
-static S2: Effect = Effect {
-    name: "Danjin S2: Dusted Mirror",
-    when: Trigger::Enemy(&INCINERATING_WILL),
-    ..B1602.buff(1602310301).worn()
-};
-static S4: Effect = Effect {
-    name: "Danjin S4: Solitary Carnation",
-    rows: rows(&[buff(1602310504), buff(1602310505)]),
-    when: Trigger::Any(&[
-        Trigger::Action(&[&CHAOSCLEAVE, &FULL_ENERGY_CHAOSCLEAVE, &SCATTERBLOOM, &FULL_ENERGY_SCATTERBLOOM]),
-        Trigger::If(|f| f.forte(1) >= 60.0),
-    ]),
-    ..B1602.buff(1602310505).worn()
-};
-static S5: Effect = Effect {
-    name: "Danjin S5: Reigning Blade",
-    rows: rows(&[buff(1602310604), buff(1602310605)]),
-    stats: &[(DmgBonus, 15.0, HAVOC), B1602.line(1602310605)],
-    ..PIECE
-};
 
 static DANJIN_BREAK: Action = tune_break(91, 70, SWORD_BREAK);
 pub static DANJIN_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS6, ..resonator!(1602, "Danjin") };

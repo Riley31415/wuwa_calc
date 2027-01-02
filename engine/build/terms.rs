@@ -152,7 +152,7 @@ impl Maker<'_> {
                 }
             }
             for (row, frames) in self.rows_of(play) {
-                match self.left_by(row, play, &frames) {
+                match self.left_by(row, key, play, &frames) {
                     Ok(None) => (),
                     Ok(Some((Act { asks, gains, moves, .. }, frames))) => {
                         let hits = frames.iter().filter_map(|frame| self.hit_on(press, key, &json!(frame)));
@@ -185,12 +185,14 @@ impl Maker<'_> {
     }
     // What a row with no state in the kit does to the bars as it runs out, and the hits that bring it. One that lasts a
     // frame does it with its hit, and not again while a state it leaves beside it refuses the next.
-    fn left_by(&self, row: i64, play: &Value, frames: &[i64]) -> Result<Option<(Act, Vec<i64>)>, String> {
+    fn left_by(&self, row: i64, key: &str, play: &Value, frames: &[i64]) -> Result<Option<(Act, Vec<i64>)>, String> {
         let of = &self.of.buffs[row.to_string()];
         let left: Vec<i64> = ids(&of["runsOut"]).into_iter().map(|(id, _)| id).collect();
         let gains_of = |id: &i64| self.of.buffs[id.to_string()]["gains"].as_array().into_iter().flatten();
         let is_counted = |gain: &Value| gain[0].as_str().and_then(kind).is_some_and(|bar| self.bar_of(bar) != "None");
-        let moving: Vec<i64> = left.iter().copied().filter(|id| gains_of(id).any(is_counted)).collect();
+        // A play's own gains can have it, as its cast empties a bar.
+        let is_left = |gain: &Value| is_counted(gain) && !(frames.is_empty() && self.is_gained(key, gain, 0));
+        let moving: Vec<i64> = left.iter().copied().filter(|id| gains_of(id).any(is_left)).collect();
         if moving.is_empty() || self.standing(&[format!("buff({row})")]).is_some() {
             return Ok(None);
         }
@@ -348,6 +350,19 @@ impl Maker<'_> {
         self.by_how_full(asked.as_array()?)
     }
     pub(super) fn by_how_full(&self, asked: &[Value]) -> Option<String> {
+        if let [bar, of, sign, share] = asked
+            && *of == "of its most"
+        {
+            let gauge = kind(bar.as_str()?)?;
+            let nth = gauge.strip_prefix("Forte")?.parse::<usize>().ok()?;
+            let bar = self.kit.bar(gauge);
+            let most = self.kit.most_of(&bar).or(self.of.caps[nth - 1].as_f64())? * share.as_f64()?;
+            return Some(format!(
+                "Trigger::If(|f| f.forte({}) {} {most:?})",
+                bar.strip_prefix("Forte")?,
+                sign.as_str()?
+            ));
+        }
         let [bar, sign, n] = asked else { return None };
         let bar = self.kit.bar(kind(bar.as_str()?)?).strip_prefix("Forte")?.to_string();
         Some(format!("Trigger::If(|f| f.forte({bar}) {} {:?})", sign.as_str()?, n.as_f64()?))

@@ -327,12 +327,6 @@ static INHERENT_1: Effect = Effect {
     }),
     ..PIECE
 };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Ephemeral Realm",
-    rows: rows(&[buff(1108501201)]),
-    at_start: &[Change { gives: &[own(&SNOWFORGED_BLADE)], ..CHANGE }],
-    ..PIECE
-};
 
 static SPRINGLESS_1: Effect =
     Effect { name: "Hiyuki S1: Springless (Stage 1)", rows: rows(&[buff(1108501301)]), ..BUFF };
@@ -387,12 +381,6 @@ static S3: Effect = Effect {
 };
 const ANY_SKILL: Trigger = Trigger::Action(&[&PRESENT_SELF_SKILL, &JADE_CLEAVE, &PETALFALL]);
 static LIKE_REEDS_ON_TIDES: Effect = Effect { name: "Hiyuki S4: Like Reeds on Tides", ..B1108.buff(1108501603) };
-static S4: Effect = Effect {
-    name: "Hiyuki S4: Like Reeds on Tides",
-    rows: rows(&[buff(1108501601), buff(1108501610)]),
-    at_cast: &[Change { when: ANY_SKILL, gives: &[team(&LIKE_REEDS_ON_TIDES), own(&HEALS)], ..CHANGE }],
-    ..PIECE
-};
 static S6: Effect = pieces::S6;
 static NIGHT_WITHOUT_END: Effect =
     Effect { name: "Hiyuki S6: Into a Night Without End (Glacio Bite)", ..B1108.buff(1108501811) };

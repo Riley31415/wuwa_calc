@@ -251,15 +251,6 @@ fn bank_minor(f: &mut Fight, minor: E, other: E) {
     }
 }
 
-static INHERENT_1: Effect = Effect { name: "Inherent: Time Arrives, Evil Declines", ..PIECE };
-
-static S1: Effect = Effect {
-    name: "Buling S1",
-    rows: rows(&[buff(13078000201)]),
-    stats: &[B1307.line(13078000201)],
-    when: Trigger::Action(&[&HARMONY, &ARRAY_PULLS]),
-    ..PIECE
-};
 static S2_COOLDOWN: Effect = Effect { rows: rows(&[passive(1307073)]), duration: P1307.cooldown(1307073), ..BUFF };
 static S2: Effect = Effect {
     name: "Buling S2",

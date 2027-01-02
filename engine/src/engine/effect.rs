@@ -297,6 +297,10 @@ pub const AT_ONCE: Time = Time::units(120);
 pub enum Duration {
     Frames(i32),
     Time(Time),
+    // A buff row's own, where given again while held it runs on with the time it had.
+    Kept(Time),
+    // One that `pauses`.
+    Pausing(Time),
     // By the stacks it is put up to; none where it gives none.
     By(fn(&Fight, i32) -> Time),
 }
@@ -415,7 +419,8 @@ pub struct Effect {
     pub duration: Duration,
     // How many stacks go as its time runs out, which starts again for the rest; 0: all of them.
     pub expires_by: i32,
-    // Its time stands still while a motion stop holds its holder, as the row's `BDurationAffectedByBulletTime` says.
+    // Its time stands still while a motion stop holds its holder, as the row's `BDurationAffectedByBulletTime` says. One
+    // that lasts as its row says has it from there.
     pub pauses: bool,
     // Read on every hit; a worn one's are constant unless `when` or `per_stack` says otherwise.
     pub stats: &'static [StatLine],
@@ -630,7 +635,7 @@ impl Effect {
             (phase::TICK, self.tick.is_some()),
             (phase::UNEVEN, self.tick.is_some_and(|tick| matches!(tick.every, Every::By(_) | Every::Frames(0)))),
             (phase::TYPE, self.retypes.is_some()),
-            (phase::PAUSES, self.pauses),
+            (phase::PAUSES, self.pauses || matches!(self.duration, Duration::Pausing(_))),
             (phase::SLEEPS, !self.sleeps.needs.is_empty()),
             (phase::GIVEN, self.asks_given || [self.at_hit, self.at_every_hit].iter().any(|all| asks_given(all))),
         ];

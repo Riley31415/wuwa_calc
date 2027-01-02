@@ -293,14 +293,7 @@ static INHERENT_2: Effect = Effect {
 
 static S2: Effect = pieces::S2;
 static BLOODBATHED_S2: Effect = Effect { name: "Anna S2: New Moon Eclipsed", ..B1213.buff(1213604004) };
-static S3: Effect = Effect {
-    name: "Anna S3: Full Moon Crowned",
-    rows: rows(&[sequence(3), buff(1213604008)]),
-    at_cast: &[Change { when: Trigger::Action(&[&FINALE]), gives: &[own(&BLOODTHIRST).n(20)], ..CHANGE }],
-    stats: &[B1213.line(sequence(3))],
-    when: Trigger::Action(&[&ECLIPSE, &EVERNIGHT]),
-    ..PIECE
-};
+static S3: Effect = pieces::S3;
 static S6: Effect = pieces::S6;
 static EVERNIGHT_REVELRY_AMP: Effect =
     Effect { name: "Anna S6: Evernight Revelry (Bloodbathed)", ..B1213.buff(1213604012) };

@@ -116,6 +116,10 @@ const FORTE_HEAVIES: Trigger = Trigger::Action(&[&STARDOME_MEANDER, &SOUL_RAID])
 const fn per_hp(per: f64, to: (Stat, Tag)) -> Convert {
     Convert { from: BaseHp, step: 1000.0, per, most: 50.0 * per, to, ..CONVERT }
 }
+// The Essence left is gone with the state her Liberation puts her in.
+const LOSES_ESSENCE: &[Change] = &[Change { moves: &[BarMove::Set(Forte2, 0.0)], ..CHANGE }];
+static LIBERATION_STATE: Effect =
+    Effect { name: "Jingran: Liberation", at_lapse: LOSES_ESSENCE, at_loss: LOSES_ESSENCE, ..B1212.buff(1212900700) };
 static NETHER_TO_LIGHT: Effect = Effect {
     name: "Jingran: Nether to Light",
     rows: rows(&[buff(1212900750), buff(1212900752), buff(1212900754)]),
@@ -257,17 +261,6 @@ static S3: Effect = Effect {
 static WHERE_REALITY_MEETS: Effect = Effect {
     name: "Jingran S4: Where Reality Meets Illusion, Where Living Meet Dead",
     ..buffs!(B1212, 1212900403, 1212900404, 1212900405, 1212900406, 1212900407, 1212900408)
-};
-static S4: Effect = Effect {
-    name: "Jingran S4: Where Reality Meets Illusion, Where Living Meet Dead",
-    rows: rows(&[buff(1212900402)]),
-    asks_given: true,
-    every_hit: Some(|f| {
-        if f.applied(&SHIELD) > 0 {
-            f.apply_on(f.team(), &WHERE_REALITY_MEETS, 1);
-        }
-    }),
-    ..PIECE
 };
 static S5: Effect = pieces::S5;
 static PARADE_GAP: Effect = Effect { rows: rows(&[passive(1212000023)]), duration: P1212.cooldown(1212000023), ..BUFF };

@@ -15,29 +15,8 @@ static RAVING: Effect =
     Effect { name: "Encore: Cosmos Rave", rows: rows(&[buff(1203001001)]), duration: B1203.lasts(1203001001), ..BUFF };
 static WOOLY_STRIKE: Action = Action { name: named("Wooly Strike"), ..presses::WOOLIES };
 
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Angry Cosmos",
-    rows: rows(&[buff(1203802001), buff(1203802002), buff(1203802003)]),
-    pays: &[
-        Pay { when: Trigger::Held(&RAVING), stats: &[B1203.line(1203802003)], ..PAY },
-        Pay {
-            when: Trigger::All(&[Trigger::Not(&Trigger::Held(&RAVING)), Trigger::Action(&[&COSMOS_RUPTURE])]),
-            stats: &[B1203.line(1203802002)],
-            ..PAY
-        },
-    ],
-    ..PIECE
-};
-
 static S1_STACKS: Effect = Effect { name: "Encore S1: Wooly's Fairy Tale", ..B1203.buff(1203901002) };
 static S4_TEAM: Effect = Effect { name: "Encore S4: Adventure? Let's go!", ..B1203.buff(1203904002) };
-static S6: Effect = Effect {
-    name: "Encore S6",
-    rows: rows(&[buff(1203906001)]),
-    after_hit: &[Change { when: Trigger::Held(&RAVING), gives: &[own(&LOST_LAMB)], ..CHANGE }],
-    ..PIECE
-};
-static LOST_LAMB: Effect = Effect { name: "Encore S6: Lost Lamb", ..B1203.buff(1203906002) };
 
 pub static ENCORE_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1203, "Encore") };
 

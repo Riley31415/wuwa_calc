@@ -217,26 +217,6 @@ static TONAL_SWITCH_AMP: Effect = Effect {
     ..B1610.buff(2002205004)
 };
 
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Unbroken Vow",
-    rows: rows(&[
-        buff(1610006011),
-        buff(1610006012),
-        buff(1610006013),
-        buff(1610006014),
-        buff(1610006015),
-        buff(1610006016),
-    ]),
-    pays: &[
-        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 1), stats: &[B1610.line(1610006011)], ..PAY },
-        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 2), stats: &[B1610.line(1610006012)], ..PAY },
-        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 3), stats: &[B1610.line(1610006013)], ..PAY },
-        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 4), stats: &[B1610.line(1610006014)], ..PAY },
-        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) == 5), stats: &[B1610.line(1610006015)], ..PAY },
-        Pay { when: Trigger::If(|f| f.enemy_stacks(&HAVOC_BANE) >= 6), stats: &[B1610.line(1610006016)], ..PAY },
-    ],
-    ..PIECE
-};
 static INHERENT_2: Effect = Effect {
     name: "Inherent: One Life, One Blade",
     rows: rows(&[buff(1610006101), passive(1610006101)]),

@@ -233,33 +233,6 @@ static TRUEST_WISHES: Effect = Effect {
     }],
     ..BUFF
 };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Wind's Indelible Imprint",
-    rows: rows(&[
-        buff(1409302101),
-        buff(1409302201),
-        buff(1409302301),
-        buff(1409302401),
-        buff(1409302501),
-        buff(1409302601),
-    ]),
-    apply: Some(|f, row| {
-        const BY_STACKS: [StatLine; 6] = [
-            B1409.line(1409302101),
-            B1409.line(1409302201),
-            B1409.line(1409302301),
-            B1409.line(1409302401),
-            B1409.line(1409302501),
-            B1409.line(1409302601),
-        ];
-        let held = f.enemy_stacks(&EROSION) as usize;
-        if held > 0 {
-            let (kind, amount, on) = BY_STACKS[held.min(6) - 1];
-            row.add(kind, amount, on);
-        }
-    }),
-    ..PIECE
-};
 static CARTETHYIA_OUTRO: Effect = Effect {
     name: "Cartethyia: Outro",
     when: Trigger::All(&[
@@ -292,10 +265,6 @@ static CONVICTION_REACHED: Effect = Effect {
 const AS_FLEURDELYS: Trigger = Trigger::Any(&[Trigger::Held(&MANIFEST), Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL])]);
 static CROWN_OF_FATE: Effect = Effect {
     name: "Cartethyia S1: Crown Destined by Fate",
-    duration: Duration::By(|f, _| match f.left(f.who, &CROWN_OF_FATE) {
-        Time::NONE => Time::frames(60 * 15),
-        left => left,
-    }),
     when: AS_FLEURDELYS,
     lost_at_end: Trigger::Action(&[&BLADE_OF_HOWLING_SQUALL]),
     ..B1409.buff(1409401008)

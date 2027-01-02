@@ -180,11 +180,7 @@ static INHERENT_2: Effect = pieces::INHERENT_2;
 static S2: Effect =
     Effect { name: "Aalto S2: Mistweaver's Debut", when: Trigger::Held(&MIST_AVATAR), ..B1403.buff(1403901011).worn() };
 static S3: Effect = pieces::S3;
-static S4: Effect = Effect {
-    name: "Aalto S4: Blake Bloom for Finale",
-    when: Trigger::Action(&[&SHIFT_TRICK, &MIST_BULLET]),
-    ..B1403.buff(1403904020).worn()
-};
+static S4: Effect = pieces::S4;
 static S5: Effect = Effect {
     name: "Aalto S5: Applause of the Lost",
     rows: rows(&[buff(1403905001)]),

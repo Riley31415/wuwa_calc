@@ -129,8 +129,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - stamina that a kit still gives by hand, by why: a cost a play has only without a sequence (`gainsIf`, Sanhua's 1102011001), a row a play gives that
   asks for a sequence (Rebecca's 1308403002, on her dodges, which are by hand too), a tick that pays only on the field (Iuno's 1410010103), and a gain "of its most"
   (Luuk's 1510001082), which has no word
-- rows that run out into a bar and that no effect of the kit names, told by the generator and not looked into: Galbrena's 1208003313, Jingran's 1212900700,
-  Chisa's 1508800101, Lynae's 15090000112
+- Chisa's 1508800101 runs out into a drain of her first bar that goes on outside the saw (1508800102): a state her kit does not have yet
+- a buff that ends as another does (`ends` with `none` of a state) has no word, and is what most of the pieces left wait on, nearly always beside something else
 - the gain of a row that a hit gives and that lasts one frame comes with its hit, a frame ahead of the game (Yangyang's 1402702008): the exact frame, kept
   through a cut, needs a bullet a frame behind the hit and committed with it, made in `build/presses.rs`
 - montages an ability picks that are still no press (`// not picked, <montage>: <why>` in the generated file lists them), by what each waits for:
@@ -298,6 +298,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   air, combat and near-death states, tags a skill holds ([engine/fight.md](engine/fight.md))
 
 ## Exporter gaps
+- a play's `ends` in `data/actions/` names one of the rows that clear a tag, not the first: Denia's Stagecraft Entropy (1211400001, 1211400004) goes by
+  1211100013 at 253 of 1211051 and at 49 of 1211062, where 1211100011, which both give at their start, clears the same tag (`BuffDefinition.RemoveBuffWithTags`)
 - moves to a target that is looked for as the notify runs, bullets on a spline and bullets that follow an echo are played as if they did not: `frames.exe <build> all --unsure`
   lists them, on live and on beta
 - a mech's plunge has no landing frame

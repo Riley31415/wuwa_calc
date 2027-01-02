@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::sync::LazyLock;
 
+use phrololab::buffs::{B1308, B1403};
 use phrololab::engine::action::Made;
 use phrololab::engine::fight::Part;
 use phrololab::engine::fight::Played;
@@ -246,6 +247,50 @@ fn a_motion_stop_holds_a_buff_that_pauses_as_long_as_the_bullets_shot_under_it()
         let _ = run_team(&armed(&any_team(&mut dice), &PROBED, 0, 0), false);
     }
     assert!(HELD_BACK.get() > 50, "{} bullets", HELD_BACK.get());
+}
+
+static KEPT: Effect = B1308.buff(2002204606);
+static PAUSED: Effect = B1403.buff(1403080001);
+static UNPAUSED: Effect = Effect { duration: Duration::Time(B1403.time(1403080001)), ..BUFF };
+// Given again while held, and held longer than one that runs on.
+thread_local!(static CLOCKS: Cell<[usize; 2]> = const { Cell::new([0; 2]) });
+fn tell(nth: usize) {
+    let mut seen = CLOCKS.get();
+    seen[nth] += 1;
+    CLOCKS.set(seen);
+}
+static CLOCKED: Weapons = LazyLock::new(|| {
+    const CLOCKS_BOTH: Effect = Effect {
+        on_cast: Some(|f| {
+            let (was, left) = (f.is_held(&KEPT), f.left(f.who, &KEPT));
+            f.apply(&KEPT, 1);
+            if was {
+                assert!(f.left(f.who, &KEPT) == left, "{}: its time starts over", f.press.name);
+                tell(0);
+            }
+            if !f.is_held(&PAUSED) && !f.is_held(&UNPAUSED) {
+                f.apply(&PAUSED, 1);
+                f.apply(&UNPAUSED, 1);
+            }
+        }),
+        on_hit: Some(|f| {
+            if f.is_held(&PAUSED) && f.left(f.who, &PAUSED) > f.left(f.who, &UNPAUSED) {
+                tell(1);
+            }
+            assert!(f.is_held(&PAUSED) || !f.is_held(&UNPAUSED), "{}: it ran out first", f.press.name);
+        }),
+        ..PIECE
+    };
+    weapon(Rarity::Limited, 21010074, [CLOCKS_BOTH; 5])
+});
+static CLOCKEDS: [&Weapons; 1] = [&CLOCKED];
+#[test]
+fn a_rows_time_runs_as_its_row_says() {
+    let mut dice = Dice(0x510e527fade682d1);
+    for _ in 0..400 {
+        let _ = run_team(&armed(&any_team(&mut dice), &CLOCKEDS, 0, 0), false);
+    }
+    assert!(CLOCKS.get().iter().all(|&n| n > 50), "{:?}", CLOCKS.get());
 }
 
 static ON_ITS_FRAME: Effect = BUFF;

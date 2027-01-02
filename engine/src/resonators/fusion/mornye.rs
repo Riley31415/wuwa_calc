@@ -215,36 +215,6 @@ static INTERFERED_MARKER: Effect = Effect {
     ..BUFF
 };
 
-static ANALYSIS_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600001)]), duration: B1209.cooldown(1209600001), ..BUFF };
-static CONVERGENCE_COOLDOWN: Effect =
-    Effect { rows: rows(&[buff(1209600002)]), duration: B1209.cooldown(1209600002), ..BUFF };
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Blueprint",
-    rows: rows(&[buff(1209600010), buff(1209600001), buff(1209600002), buff(1209600003)]),
-    stats: &[B1209.line(1209600010)],
-    at_cast: &[
-        Change {
-            when: Trigger::All(&[
-                Trigger::Action(&[&WIDE_FIELD_OBSERVATION_MODE_MA3]),
-                Trigger::Not(&Trigger::Held(&ANALYSIS_COOLDOWN)),
-            ]),
-            gives: &[own(&ANALYSIS_COOLDOWN)],
-            gains: &[(Concerto, 2000.0)],
-            ..CHANGE
-        },
-        Change {
-            when: Trigger::All(&[
-                Trigger::Action(&[&CONVERGENCE]),
-                Trigger::Not(&Trigger::Held(&CONVERGENCE_COOLDOWN)),
-            ]),
-            gives: &[own(&CONVERGENCE_COOLDOWN)],
-            gains: &[(Concerto, 2000.0)],
-            ..CHANGE
-        },
-    ],
-    ..PIECE
-};
 static INHERENT_2: Effect = Effect { name: "Inherent: Boundedness", ..PIECE };
 
 static S1: Effect = Effect {

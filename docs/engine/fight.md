@@ -410,8 +410,9 @@ and its row says which:
   `BaseBuffComponent.RemoveBuffWhenTimeout`): 0, stored on most, drops every stack, what a buff does here; a row without
   the field has 1, and loses one stack as the rest start their whole time again, from the frame that acted on it
   (`SetDuration`): `expires_by: 1`
-- giving a buff again starts its time again, unless its row's `StackDurationRefreshPolicy` is 1: then its `Duration::By`
-  returns what is `left` (Cartethyia S1)
+- giving a buff again starts its time again, unless its row's `StackDurationRefreshPolicy` is 1 (`keepsTime` in `data/buffs/`): then it is
+  `Duration::Kept` and runs on from its first stack, whoever holds it (`BaseBuffComponent.OnBuffStackIncreased`). `.buff(id)` and `.lasts(id)` have it from
+  the row
 - a buff's tick clock is read with `f.progress(&held)`, the time since it last ticked: what is held only says since
   when, as nothing moves it on from frame to frame. a tick's own hooks find every clock where the stride it came in ends
 - how long an `Every::By` tick takes can turn on what else is held. so while one is held (`phase::UNEVEN`), the clock
@@ -454,11 +455,11 @@ and its row says which:
     the pause is on them (`PawnTimeScaleComponent.AddPauseLock`): here it plays, as bullets do. so does the press of
     whoever comes in under it, unless `held-swap-in` is on (`docs/engine/rules.md` # a held swap-in)
 - a buff's own clock (a regen, a drain, a status, a stack timer) and its duration run on the game timer through a motion
-  stop, whoever holds the buff, unless its row has `BDurationAffectedByBulletTime`: then it is
-  `pauses: true`, and stands still while a motion stop holds its holder (`ActiveBuffInternal.OnTimeScaleChanged`:
+  stop, whoever holds the buff, unless its row has `BDurationAffectedByBulletTime`
+  (`pauses` in `data/buffs/`): then it is `Duration::Pausing`, or `pauses: true` where its time is by a function, and stands still while a motion stop holds its holder (`ActiveBuffInternal.OnTimeScaleChanged`:
   `GetTimeScale` in place of `GetLogicTimeScale`). whoever stops motion is not held, nor is one who has left the field
-  (`RoleTeamComponent.GoDown`). 54 of the game's 29,378 rows have it, and of those the kits import only Xiangli Yao's
-  S3 (1305073002) and Aalto's Gate (1403080001), where it changes no answer and is left out. the team's and the
+  (`RoleTeamComponent.GoDown`). Taoqi's Rocksteady Shield (1601030002) has it too
+  and runs on here, as her shields are converted by a tick set to its whole time. the team's and the
   enemy's buffs are never held here. a cooldown's wait runs on the game timer; an animation hold (Hecate) on the real
   one. what is queued for the field (`f.queue_on_field()`, the auto Tune Break) waits for the press
   playing to end, and the Tune Break never comes out while a time stop stands; one still to come doesn't hold it

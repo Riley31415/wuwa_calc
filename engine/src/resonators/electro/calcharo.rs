@@ -151,17 +151,6 @@ static S1: Effect = Effect {
     }],
     ..pieces::S1
 };
-static ZERO_SUM_GAME: Effect = Effect { name: "Calcharo S2: Zero-Sum Game", ..B1301.buff(1301600013) };
-static S2: Effect = Effect {
-    name: "Calcharo S2: Zero-Sum Game",
-    rows: rows(&[buff(1301600003)]),
-    at_end: &[Change {
-        when: Trigger::Action(&[&WANTED_OUTLAW, &NECESSARY_MEANS]),
-        gives: &[own(&ZERO_SUM_GAME)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 static DARK_ALLIANCE: Effect = Effect { name: "Calcharo S4: Dark Alliance", ..B1301.buff(1301600007) };
 static S4: Effect = Effect {
     name: "Calcharo S4: Dark Alliance",

@@ -739,7 +739,11 @@ impl Fight {
         let held = self.stacks_on(on, effect);
         let max = if on == self.enemy() { self.enemy_max(effect) } else { effect.max_stacks };
         let stacks = (held + n).min(max);
-        self.hold_from(on, effect, stacks, self.clock.game);
+        if held > 0 && matches!(effect.duration, Duration::Kept(_)) {
+            self.set_on(on, effect, stacks, None);
+        } else {
+            self.hold_from(on, effect, stacks, self.clock.game);
+        }
         if held + n > max && held > 0 {
             self.spill(on, effect, held + n - max);
             if held >= max && !effect.at_full.is_empty() {
@@ -761,7 +765,7 @@ impl Fight {
     pub(super) fn hold_from(&mut self, on: usize, effect: E, stacks: i32, from: i32) {
         let lasts = match effect.duration {
             Duration::Frames(frames) => Time::frames(frames),
-            Duration::Time(time) => time,
+            Duration::Time(time) | Duration::Kept(time) | Duration::Pausing(time) => time,
             Duration::By(time) => time(self, stacks),
         };
         let expires = lasts.is_some().then(|| Time::frames(from) + lasts);

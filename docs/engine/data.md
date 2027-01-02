@@ -277,10 +277,23 @@ presses come from them (`src/engine/picks.rs`, `docs/resonators.md` # picking by
   effect are given once
 - a row of a node that another of its rows gives for a time (Jiyan's second inherent) is not worn: the game puts it on as she is made, so it
   is over before a fight
+- a row with another `with` it has that one too. of the rows only an inherent's text ties to it (`byText`), one that pays what the rows the tables name
+  pay already is no part of it: nothing says she is given both (Cartethyia's second inherent)
+- a bullet of a row of the node's that a play shoots with the node alone (`bullets.with`, `launches`) is played on its frame by the presses that are the play
+  without it (Verina's S6, in the air)
 - of a row that some presses give for the node alone, the piece has those: a press that gives it to anyone has it as its own gift (Flux Moonbow, beside
   what Iuno's S6 adds)
 - an effect of the kit that takes its `rows` from `..pieces::<piece>` stands for those rows as one that names them does
 - `when` by a skill is the kit's presses of that skill
+- and asked of a hit, the side presses that no other skill's press fires, as a bullet's hit is its skill's (Buling's S1)
+- a tag that only skills have, in `works` or `needs`, is the presses of those skills
+- life `of its most`, hers or a target's, is full in a fight: `>` is always so and `<` never, unless the kit joins it (`[hp, of its most, <=, 0.6]: always`, Danjin's S5). a Forte
+  bar's share is asked of the bar
+- a row given while a bar stands somewhere (`whileThere`), or for as long as a play runs (`gives.while`, or `held` over all its hits), is no buff: the piece pays
+  what it pays, where the bar stands there or on that press
+- a row set off by the tag of being in a fight is `at_start`
+- a shield the team puts up (`on` `shield`) is `at_every_hit`, asked by `Applied` on `SHIELD`
+- a hit that only heals has no press: what plays it gives `HEALS`
 - a row that is only given with one of its own (`needs`), and that an effect of the kit names, is the kit's to give: said by both it would be
   given twice. a piece names in `rows` what it is made of and wears, never a buff it gives, or the presses would take that as always held
 - a state asked for that has no word counts as one she is not in: what wants it does nothing, what wants it gone is as if it did not ask
@@ -342,8 +355,8 @@ static S5: Effect = Effect { name: "Sanhua S5: Unraveling Fate", when: BURSTS, .
 - `.line(id)` is a row's stat alone, for a `Pay`, or beside a stat the import lacks. a row of several stats fails the
   build there. `.line(id).1` is its number, where the kit gives it a tag of its own (one the import has no word for, so
   left off the row) or takes one row's from another's
-- `.lasts(id)` is how long a row lasts and nothing else, for an effect that writes the rest itself:
-  `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.time(id)` is the same as
+- `.lasts(id)` is how long a row lasts and how that time runs (`keepsTime`, `pauses`: `docs/engine/fight.md` # timers), and nothing else, for
+  an effect that writes the rest itself: `duration: B1105.lasts(1105040011)`. a row that is there for good fails the build there. `.time(id)` is the same as
   a `Time`, and
   `.lasts_in_turn(&[ids])` the time of rows that follow one another
 - `.sleeps(id)` is what a row needs to work and nothing else, and `.works(id)` the same as a `Trigger`. of a row's

@@ -80,7 +80,7 @@ const RUINS_PAYS: Trigger = Trigger::All(&[
     Trigger::Not(&Trigger::Deals(&[1305053101, 1305053201])),
 ]);
 static RUINS_SPENT: Effect =
-    Effect { name: "Xiangli Yao S3: Ruins of Ancient", pauses: true, when: RUINS_PAYS, ..B1305.buff(1305073002) };
+    Effect { name: "Xiangli Yao S3: Ruins of Ancient", when: RUINS_PAYS, ..B1305.buff(1305073002) };
 static S6: Effect = pieces::S6;
 
 static MATRIX: Effect = Effect {

@@ -76,38 +76,9 @@ static GLACIER: Effect = Effect {
     ..BUFF
 };
 
-static AVALANCHE: Effect = Effect { name: "Inherent: Avalanche", when: BURSTS, ..B1102.buff(1102952002) };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Avalanche",
-    rows: rows(&[buff(1102952001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&BA5]), gives: &[own(&AVALANCHE)], ..CHANGE }],
-    ..PIECE
-};
-
 static S1: Effect = pieces::S1;
 static S3: Effect =
     Effect { name: "Sanhua S3: Anomalous Vision", stats: &[(DmgBonus, 24.5, ANY)], ..B1102.buff(1102903001).worn() };
-static S4: Effect = Effect {
-    name: "Sanhua S4: Blade Mastery",
-    rows: rows(&[buff(1102904001)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&GLACIAL_GAZE]),
-        gives: &[own(&S4_WINDOW).n(2)],
-        gains: &[(Energy, 1000.0)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static S4_WINDOW: Effect = Effect {
-    name: "Sanhua S4: Blade Mastery",
-    rows: rows(&[buff(1102904003)]),
-    max_stacks: 2,
-    duration: B1102.lasts(1102904003),
-    stats: &[(DmgBonus, 120.0, ANY)],
-    when: Trigger::Action(&[&DETONATE]),
-    after_hit: &[Change { when: Trigger::Action(&[&DETONATE]), takes: &[own(&S4_WINDOW).n(1)], ..CHANGE }],
-    ..BUFF
-};
 static S5: Effect = Effect {
     name: "Sanhua S5: Unraveling Fate",
     when: BURSTS,

@@ -236,14 +236,16 @@ fn worn(nodes: &Value, part: &str, buffs: &Value) -> Vec<i64> {
     all.iter().copied().filter(|id| !is_over(*id)).collect()
 }
 
-// The rows of a node: those the tables name, of those its text or a note alone does the ones she has for good, and what comes with them.
+// The rows of a node: those the tables name, of those its text or a note alone does the ones she has for good that pay what none
+// of the named does, and what comes with them.
 fn family(nodes: &Value, part: &str, buffs: &Value) -> Vec<i64> {
     let of = |rows: &Value| ids(rows).into_iter().map(|(id, _)| id).collect::<Vec<_>>();
     let with_theirs = |mut all: Vec<i64>| {
         let mut at = 0;
         while at < all.len() {
-            let along = of(&buffs[all[at].to_string()]["also"]);
-            all.extend(along.into_iter().filter(|id| !all.contains(id)).collect::<Vec<_>>());
+            let row = &buffs[all[at].to_string()];
+            let along = ["also", "with"].iter().flat_map(|field| of(&row[*field]));
+            all.extend(along.filter(|id| !all.contains(id)).collect::<Vec<_>>());
             at += 1;
         }
         all
@@ -255,7 +257,11 @@ fn family(nodes: &Value, part: &str, buffs: &Value) -> Vec<i64> {
         born.contains(id) || !is_passing && pairs(row).any(|(field, _)| STAYS.contains(&field.as_str()))
     };
     let known = [&nodes[part]["byText"], &nodes[part]["noted"]].into_iter().flat_map(of);
-    let known = known.filter(|id| !named.contains(id) && is_for_good(id) && !asks_for(buffs, *id, &named, 3));
+    let pays = |id: &i64| buffs[id.to_string()]["stats"].as_array().map_or(&[][..], Vec::as_slice);
+    let is_paid =
+        |id: &i64| !pays(id).is_empty() && pays(id).iter().all(|stat| named.iter().any(|of| pays(of).contains(stat)));
+    let known =
+        known.filter(|id| !named.contains(id) && is_for_good(id) && !is_paid(id) && !asks_for(buffs, *id, &named, 3));
     with_theirs(named.iter().copied().chain(known).collect())
 }
 
@@ -723,7 +729,7 @@ impl<'a> Maker<'a> {
         for effect in kit.declared("Effect") {
             let given = format!("(&super::{effect})");
             // What the pieces give it on, `None` where one names no press for it.
-            let changes = self.out.iter().flat_map(|piece| piece.code.split("Change {"));
+            let changes = self.out.iter().flat_map(|piece| in_the_fight(&piece.code));
             let by_pieces: Option<Vec<String>> = changes
                 .filter(|change| lists(change, "gives").any(|list| list.contains(&given)))
                 .map(|change| {
@@ -1002,7 +1008,6 @@ impl<'a> Maker<'a> {
                         asks.push("Trigger::Active".into());
                     }
                     asks.extend(all.into_iter().filter(|ask| !asks.contains(ask)).collect::<Vec<_>>());
-                    asks.extend(unless_held(&buffs[id.to_string()], on, effect));
                 }
                 for (press, n) in presses {
                     let n = (n * each).min(most);
@@ -1150,8 +1155,7 @@ impl<'a> Maker<'a> {
                     why.push(format!("{id} gives {given} as many as {many}"));
                     continue;
                 }
-                let Some(mut all) = self.needs(given, on, &node, why) else { continue };
-                all.extend(unless_held(&buffs[given.to_string()], on, effect));
+                let Some(all) = self.needs(given, on, &node, why) else { continue };
                 asks.extend(all.into_iter().filter(|ask| !asks.contains(ask)).collect::<Vec<_>>());
                 let mut act = Act { asks, keeps: is_kept, ..Act::default() };
                 let many = if is_kept { EACH.into() } else { so_many(row, n.min(most)) };
@@ -1272,6 +1276,7 @@ impl<'a> Maker<'a> {
                 self.leave(id, "nothing a fight counts");
             }
         }
+        is_answered |= self.fired_with(&Node { part, name, family: &family }, &mut parts);
         let gated = self.gated(&family);
         for id in gated.iter().copied() {
             is_answered = true;
@@ -1546,6 +1551,46 @@ impl<'a> Maker<'a> {
         let is_ours = |asked: &Value| self.is_met(&Value::Array(vec![asked.clone()]), family) == Some(true);
         let asks = |key: &String| self.of.plays[key]["when"].as_array().into_iter().flatten().any(is_ours);
         self.there.iter().filter(|of| of.plays.iter().any(asks)).map(|of| of.name.as_str()).collect()
+    }
+    // The bullets of its rows that a play has with this node alone, for the presses that are the play without it.
+    fn fired_with(&mut self, node: &Node, to: &mut Parts) -> bool {
+        let (plays, before) = (self.of.plays, to.changes.len());
+        let is_a_rows = |bullet: i64| {
+            let shot = Value::from(vec![Value::from("bullet"), bullet.into()]);
+            let plays =
+                |id: &i64| self.of.buffs[id.to_string()]["plays"].as_array().is_some_and(|all| all.contains(&shot));
+            node.family.iter().any(plays)
+        };
+        let with = ids(&self.of.nodes[node.part]["bullets"]["with"]);
+        for bullet in with.into_iter().map(|(bullet, _)| bullet).filter(|bullet| is_a_rows(*bullet)).collect::<Vec<_>>()
+        {
+            let mut at: BTreeMap<i64, BTreeSet<&str>> = BTreeMap::new();
+            for (key, play) in pairs(plays) {
+                let (ours, rest): (Vec<_>, Vec<_>) = (play["when"].as_array().into_iter().flatten().cloned())
+                    .partition(|asked| self.is_met(&serde_json::json!([asked]), node.family) == Some(true));
+                let montage = |key: &str| key.split(' ').take(2).map(String::from).collect::<Vec<_>>();
+                let is_without = |of: &String| {
+                    let when = plays[of]["when"].as_array().map_or(&[][..], Vec::as_slice);
+                    montage(of) == montage(key) && when == rest
+                };
+                let fired = play["launches"].as_array().into_iter().flatten().filter(|of| of[1] == bullet);
+                for frame in fired.filter(|_| !ours.is_empty()).filter_map(|of| of[0].as_i64()) {
+                    let there = self.there.iter().filter(|of| !of.plays.contains(key));
+                    let of = there.filter_map(|of| Some((of, of.plays.iter().find(|of| is_without(of))?)));
+                    let of = of.filter_map(|(of, key)| Some((self.comes_at(key)? + frame, of.name.as_str())));
+                    of.for_each(|(frame, press)| {
+                        at.entry(frame).or_default().insert(press);
+                    });
+                }
+            }
+            for (frame, presses) in at {
+                let asked: Vec<_> = ["press"].into_iter().chain(presses).collect();
+                let played = serde_json::json!([["bullet", bullet]]);
+                let gift = serde_json::json!({ "on": "cast", "at": frame, "when": [asked], "plays": played });
+                self.answer(bullet, &gift, "buffs", &[], node, to);
+            }
+        }
+        to.changes.len() > before
     }
     // The buff of this piece's that a montage with a rate of its own asks for, where the skills of the rate have one.
     fn state_of(&self, when: &Value, others: &BTreeSet<i64>) -> Option<i64> {
@@ -1852,10 +1897,19 @@ impl<'a> Maker<'a> {
             for _ in gives["end"].as_array().into_iter().flatten().filter(|of| **of == id) {
                 add(Some(At::End), String::new());
             }
+            if mentions(&gives["while"], &[id]) {
+                let lasts = self.of.buffs[id.to_string()]["seconds"].as_f64();
+                let outlasts =
+                    lasts.is_none_or(|of| i64::from(super::frames_in(of)) >= play["endSkill"].as_i64().unwrap_or(0));
+                let is_whole = at_cast.as_ref() == Some(&At::Cast) && outlasts;
+                add(is_whole.then_some(At::Along), "while it plays".into());
+            }
             for of in gives["held"].as_array().into_iter().flatten().filter(|of| of[2] == id) {
+                let hits = play["hits"].as_array().into_iter().flatten().map(|hit| hit["hitFrame"].as_i64());
+                let has_hits = || hits.clone().next().is_some() && hits.clone().all(|at| at < of[1].as_i64());
                 let is_whole = at_cast.as_ref().is_none_or(|at| *at == At::Cast)
                     && of[0] == starts
-                    && of[1].as_i64() >= play["endSkill"].as_i64()
+                    && (of[1].as_i64() >= play["endSkill"].as_i64() || has_hits())
                     && of.get(3).is_none();
                 add(is_whole.then_some(At::Along), format!("from {} to {}", of[0], of[1]));
             }
@@ -2160,8 +2214,9 @@ impl<'a> Maker<'a> {
                     gift
                 }
                 At::Along => {
-                    self.seen.insert(id);
-                    to.unsaid.push(format!("{id} while {} play", asked.len() - 1));
+                    let when = self.when(&serde_json::json!([asked]), "cast", family, &mut to.unsaid);
+                    let known = ["stats", "when", "works", "needs", "seconds"];
+                    self.along(id, &when, &known, &Node { part, name, family }, to);
                     continue;
                 }
             };
@@ -2211,6 +2266,9 @@ impl<'a> Maker<'a> {
             ) || matches!(field.as_str(), "overflows" | "emptiedBySpill" | "runsOut" | "cutShort")
                 && to.is_given
                 || field == "attributes" && row[field].as_array().unwrap().iter().all(is_hers_to_take)
+                || field == "with" && ids(&row[field]).iter().all(|(id, _)| family.contains(id))
+                || field == "whileThere" && row["on"] == "bar"
+                || field == "keepsTime" && to.is_given
                 || ANSWERS.contains(&field.as_str());
             if !is_known && !matches!(field.as_str(), "starts" | "spends") {
                 to.unsaid.push(format!("{id} `{field}`"));
@@ -2353,7 +2411,7 @@ impl<'a> Maker<'a> {
         let side = match on {
             "cast" | "outro" | "intro" | "echo" if by_all => "at_every_cast",
             "cast" | "outro" | "intro" | "echo" => "at_cast",
-            "hit" | "damage" | "inflicts" if by_all => "at_every_hit",
+            "hit" | "damage" | "inflicts" | "shield" if by_all => "at_every_hit",
             "inflicts" => "grants",
             "hit" | "damage" => "after_hit",
             "lands" => "at_hit",
@@ -2361,7 +2419,10 @@ impl<'a> Maker<'a> {
             "tick" if table == "buffs" => "tick",
             // The last one is behind it.
             "fight ends" | "fight begins" => "at_start",
-            "untag" if row["about"] == serde_json::json!([IN_FIGHT]) => "at_start",
+            "tag" | "untag" if row["about"] == serde_json::json!([IN_FIGHT]) => "at_start",
+            "bar" if row["whileThere"] == true && row["by"].is_null() => {
+                return self.along_a_bar(id, row, awake, node, to);
+            }
             _ => {
                 to.unsaid.push(format!("{id} on `{on}`"));
                 return;
@@ -2389,12 +2450,13 @@ impl<'a> Maker<'a> {
         } else if !row["about"].is_null() && side != "at_start" {
             to.unsaid.push(format!("{id} `about`"));
         }
+        when.extend((on == "shield").then(|| "Trigger::Applied(&[&crate::engine::mechanics::SHIELD])".into()));
         let own_cast = [("outro", "Outro"), ("intro", "Intro"), ("echo", "Echo")].into_iter().find(|(of, _)| *of == on);
         when.extend(own_cast.map(|(_, cast)| format!("Trigger::Cast(&[Cast::{cast}])")));
         let mut acts = Vec::new();
         let node = Node { part, name, family: &[family, &[id]].concat() };
         let doer = if by_all { Holder::Actor } else { Holder::Own };
-        if side == "at_start" && on != "fight begins" {
+        if side == "at_start" && !["fight begins", "tag"].contains(&on) {
             for (taken, _) in ids(&row["takes"]) {
                 self.leave(format!("{id} takes {taken}"), "before the fight");
             }
@@ -2408,7 +2470,7 @@ impl<'a> Maker<'a> {
         if acts.is_empty() {
             return;
         }
-        if !row["cooldown"].is_null() || !row["cooldownPerTarget"].is_null() {
+        if side != "at_start" && !(row["cooldown"].is_null() && row["cooldownPerTarget"].is_null()) {
             let cooldown = format!("{name}_{id}_COOLDOWN");
             let (kind, of) =
                 if table == "buffs" { ("buff", "crate::buffs::B") } else { ("passive", "crate::cooldowns::P") };
@@ -2441,6 +2503,36 @@ impl<'a> Maker<'a> {
         let puts_up = |act: &Act| side == "after_hit" && act.gives.iter().any(is_status);
         let side_of = |act: &Act| if puts_up(act) { "at_hit" } else { side };
         to.changes.extend(acts.iter().map(|act| (side_of(act), code(act), None)));
+    }
+    // What a row gives for as long as a bar stands somewhere pays where it does.
+    fn along_a_bar(&mut self, id: i64, row: &Value, awake: &[String], node: &Node, to: &mut Parts) {
+        let mut when = self.when(&row["when"], "", node.family, &mut to.unsaid);
+        when.extend(awake.iter().cloned());
+        for (given, _) in ids(&row["gives"]) {
+            self.write(format!("{id} gives {given}"));
+            self.along(given, &when, &["stats", "when", "works", "needs"], node, to);
+        }
+    }
+    // A buff that is there just as long as what it pays by, as more of what the piece pays.
+    fn along(&mut self, id: i64, when: &[String], known: &[&str], node: &Node, to: &mut Parts) {
+        let row = &self.of.buffs[id.to_string()];
+        self.seen.insert(id);
+        if self.is_idle(id) {
+            return self.leave(id, "nothing goes by it");
+        }
+        if !pairs(row).all(|(field, _)| known.contains(&field.as_str())) || paid(row).is_empty() {
+            to.unsaid.push(format!("{id} while it is there"));
+            return;
+        }
+        let asks = self.needs(id, Holder::Own, node, &mut to.unsaid);
+        let Some((asks, awake)) = asks.zip(self.awake(id, row, node, &mut to.unsaid)) else {
+            return self.leave(id, "never so in a fight");
+        };
+        let own = self.when(&row["when"], "", node.family, &mut to.unsaid);
+        to.rows.push(format!("buff({id})"));
+        to.pays.push((id.to_string(), all_of([when, &asks, &awake, &own].concat()), self.sleeps(row)));
+        self.write(id);
+        self.write(format!("{id} stats"));
     }
     // What is left as a fight starts of what the last one's end sets off: whatever has a time has run out.
     fn before(&mut self, id: i64, row: &Value, node: &Node, deep: u8, acts: &mut Vec<Act>, unsaid: &mut Vec<String>) {
@@ -2534,6 +2626,11 @@ impl<'a> Maker<'a> {
             match itself.or_else(|| built.next()) {
                 Some(press) => {
                     own.plays.push(format!("&super::{press}"));
+                    self.write(format!("{id} plays"));
+                }
+                // A heal has no press: it is what answers to one that counts.
+                None if self.only_heals(&key) => {
+                    own.gives.push("own(&crate::engine::mechanics::HEALS)".into());
                     self.write(format!("{id} plays"));
                 }
                 None => unsaid.push(format!("{id} plays {key}")),
@@ -2635,7 +2732,8 @@ impl<'a> Maker<'a> {
             }
             let n = n * of["starts"].as_i64().unwrap_or(1);
             // What a piece says it pays by, none gives.
-            if let Some(piece) = self.standing(&[format!("buff({given})")]).filter(|of| is_node(of)) {
+            let standing = self.standing(&[format!("buff({given})")]).filter(|of| is_node(of) && !self.alone);
+            if let Some(piece) = standing {
                 unsaid.push(format!("{given}, which {piece} has"));
                 continue;
             }
@@ -2754,6 +2852,10 @@ impl<'a> Maker<'a> {
         } else {
             [&one["buffs"], &one["elsewhere"]].into_iter().flat_map(ids).map(|(of, _)| of).collect()
         };
+        // One that a skill has for as long as it runs.
+        if let Some(skills) = one["skills"].as_array().filter(|_| word == "Held" && pairs(one).count() == 2) {
+            return self.asked(&[vec!["skill".into()], skills.clone()].concat(), "", node.family).ok();
+        }
         if is_more || of.is_empty() {
             return None;
         }
@@ -3057,6 +3159,10 @@ impl<'a> Maker<'a> {
             let of = (!of.is_empty()).then(|| any_of(of)).ok_or_else(text)?;
             Ok(if is { of } else { format!("Trigger::Not(&{of})") })
         };
+        // A shield put up, and not one that changes.
+        if on == "shield" && *asked == [Value::from("value"), "UpdateType".into(), "==".into(), 0.into()] {
+            return Ok("Trigger::Always".into());
+        }
         // Some damage or more, some life or more.
         if on != "cast" && asked[0] == "value" && asked[1] == "DamageValue" && asked[2] == ">=" && asked[3] == 1 {
             return Ok("Trigger::Always".into());
@@ -3066,7 +3172,12 @@ impl<'a> Maker<'a> {
             return Ok(NEVER_SO.into());
         }
         match if is_target { asked[1].as_str() } else { asked[0].as_str() }.unwrap_or_default() {
-            "hp" if asked.ends_with(&[">".into(), 0.into()]) => Ok("Trigger::Always".into()),
+            // A fight has no life that runs low: the kit says where hers does.
+            "hp" => match asked[asked.len() - 2].as_str() {
+                Some(">" | ">=") => Ok("Trigger::Always".into()),
+                Some("<" | "<=") => Ok(NEVER_SO.into()),
+                _ => Err(text()),
+            },
             "buff" if asked.len() == 4 + usize::from(is_target) => {
                 let [.., row, sign, n] = asked else { return Err(text()) };
                 let (sign, n) = sign.as_str().zip(n.as_i64()).ok_or_else(text)?;
@@ -3096,12 +3207,14 @@ impl<'a> Maker<'a> {
                     .map_err(|_| text()),
                 _ => Err(text()),
             },
-            "stacks" if asked.len() == 4 && !is_target => {
+            "stacks" if asked.len() == 4 + usize::from(is_target) => {
+                let asked = &asked[usize::from(is_target)..];
                 let of_row = asked[1].as_i64().unwrap_or_default();
                 let (least, most) = asked[2].as_i64().zip(asked[3].as_i64()).ok_or_else(text)?;
                 let row = [format!("buff({of_row})")];
                 let (of, on, held) = match (status(of_row), self.standing(&row)) {
                     (Some(of), _) => (of, "enemy_stacks", "Enemy"),
+                    (_, Some(of)) if is_target => (of, "enemy_stacks", "Enemy"),
                     (_, Some(of)) if self.kit.is_on_team(of.trim_start_matches("super::")) => {
                         (of, "team_stacks", "Team")
                     }
@@ -3128,7 +3241,10 @@ impl<'a> Maker<'a> {
             }
             _ if is_target => Err(text()),
             "skill" => {
-                let presses: BTreeSet<&str> = numbers().flat_map(|skill| self.unrated(skill)).collect();
+                let mut presses: BTreeSet<&str> = numbers().flat_map(|skill| self.unrated(skill)).collect();
+                if on != "cast" && !presses.is_empty() {
+                    presses.extend(self.shot_by(&numbers().collect::<Vec<_>>()));
+                }
                 if presses.is_empty() && numbers().any(|skill| self.presses(skill).next().is_some()) {
                     return Ok(NEVER_SO.into());
                 }
@@ -3258,6 +3374,10 @@ impl<'a> Maker<'a> {
             Join::Own | Join::Grounded | Join::Least(..) | Join::Most(..) | Join::Skill(_) => None,
         }
     }
+    fn only_heals(&self, key: &str) -> bool {
+        let hits = self.of.plays[key]["hits"].as_array().map_or(&[][..], Vec::as_slice);
+        !hits.is_empty() && hits.iter().all(|hit| hit["heals"] == true)
+    }
     // The plays of a skill that hit.
     fn dealing(&self, skill: i64) -> impl Iterator<Item = &'a String> {
         let hits = |play: &Value| play["hits"].as_array().is_some_and(|hits| !hits.is_empty());
@@ -3276,6 +3396,31 @@ impl<'a> Maker<'a> {
     fn unrated(&self, skill: i64) -> impl Iterator<Item = &str> {
         let is_rated = self.presses(skill).any(|press| self.rated.contains(press));
         self.presses(skill).filter(move |_| !is_rated)
+    }
+    // The side presses that no other skill's press fires: a bullet's hit is its skill's.
+    fn shot_by(&self, skills: &[i64]) -> Vec<&'a str> {
+        let is_theirs = |side: &Side| {
+            let by = side.fired.iter().flat_map(|fired| {
+                let is_by = |key: &str| {
+                    key.strip_prefix(&fired.by).is_some_and(|rest| matches!(rest.chars().next(), None | Some(' ')))
+                };
+                let has = |key: &str| {
+                    let when = self.of.plays[key]["when"].as_array();
+                    fired.asks.iter().all(|ask| when.is_some_and(|when| when.contains(ask)))
+                };
+                let is_told = pairs(self.of.plays).any(|(key, _)| is_by(key) && has(key));
+                self.there
+                    .iter()
+                    .filter(move |there| there.plays.iter().any(|key| is_by(key) && (has(key) || !is_told)))
+            });
+            let by: BTreeSet<i64> = by.map(|there| there.skill).collect();
+            !by.is_empty() && by.iter().all(|skill| skills.contains(skill))
+        };
+        let built = self.kit.built_on();
+        built
+            .filter(|(of, _)| self.sides.iter().any(|side| side.handle == *of && is_theirs(side)))
+            .map(|(_, press)| press)
+            .collect()
     }
     fn actions(&self, of: BTreeSet<&str>) -> Option<String> {
         let named: Vec<String> = of.iter().map(|press| format!("&super::{press}")).collect();
@@ -3332,6 +3477,18 @@ fn lists<'a>(code: &'a str, field: &str) -> impl Iterator<Item = &'a str> {
         .collect::<Vec<_>>()
         .into_iter()
 }
+// The changes of a code, less those it makes before any press.
+fn in_the_fight(code: &str) -> impl Iterator<Item = &str> {
+    let mut parts = code.split("Change {");
+    let is_start = |head: &str| head.ends_with("at_start: &[");
+    let mut starts = parts.next().is_some_and(is_start);
+    parts.filter(move |part| {
+        let tail = part.split_once("..CHANGE }").map_or("", |(_, tail)| tail);
+        let was = starts;
+        starts = if tail.contains("&[") { is_start(tail) } else { was };
+        !was
+    })
+}
 fn so_many(row: &Value, n: i64) -> String {
     match n {
         _ if is_turn(row) => EACH.into(),
@@ -3386,11 +3543,6 @@ fn mentions(of: &Value, ids: &[i64]) -> bool {
 fn short(clause: &Value) -> String {
     let text = clause.to_string().replace('"', "");
     if text.chars().count() > 160 { text.chars().take(157).collect::<String>() + "..." } else { text }
-}
-// Given again while it is held, a row may run on with the time it had.
-fn unless_held(row: &Value, on: Holder, effect: &str) -> Option<String> {
-    let runs_on = row["keepsTime"] == true && row["stacks"].is_null() && row["team"] != true && on == Holder::Own;
-    runs_on.then(|| format!("Trigger::Not(&Trigger::Held(&super::{effect}))"))
 }
 // What is asked of one or of the other, without an ask that is turned round between two that are the same but for it.
 fn either_way(mut all: BTreeSet<Vec<String>>) -> BTreeSet<Vec<String>> {

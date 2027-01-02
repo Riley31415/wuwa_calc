@@ -175,19 +175,6 @@ static MATRIX: Effect = Effect {
 };
 
 const ON_INTRO: Trigger = Trigger::Action(&[&EVERBLOOMING]);
-static SOMEWHERE_NO_ONE_TRAVELLED: Effect =
-    Effect { name: "Camellya S1: Somewhere No One Travelled", ..B1603.buff(1603803003) };
-static S1_COOLDOWN: Effect = Effect { rows: rows(&[buff(1603803005)]), duration: B1603.lasts(1603803005), ..BUFF };
-static S1: Effect = Effect {
-    name: "Camellya S1: Somewhere No One Travelled",
-    rows: rows(&[buff(1603803001), buff(1603700001)]),
-    at_cast: &[Change {
-        when: Trigger::All(&[ON_INTRO, Trigger::Not(&Trigger::Held(&S1_COOLDOWN))]),
-        gives: &[own(&SOMEWHERE_NO_ONE_TRAVELLED), own(&S1_COOLDOWN)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
 static S5: Effect = Effect {
     name: "Camellya S5: Infinity Held in Your Palm",
     rows: rows(&[sequence(5)]),

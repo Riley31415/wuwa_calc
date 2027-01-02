@@ -95,21 +95,8 @@ static INHERENT_1: Effect = Effect {
 static INHERENT_2: Effect = pieces::INHERENT_2;
 
 static S1: Effect = pieces::S1;
-static S2: Effect = Effect {
-    name: "Taoqi S2: Silent Strength",
-    when: Trigger::Action(&[&UNMOVABLE]),
-    ..buffs!(B1601, 1601906011, 1601906012).worn()
-};
 static S3: Effect = pieces::S3;
 static S4: Effect = pieces::S4;
-const TIMED_COUNTERS: Trigger = Trigger::Action(&[&TIMED_COUNTERS1, &TIMED_COUNTERS2, &TIMED_COUNTERS3]);
-static S5: Effect = Effect {
-    name: "Taoqi S5: Benevolent Guardian",
-    rows: rows(&[buff(1601905002), buff(1601905003), buff(1601905004)]),
-    when: TIMED_COUNTERS,
-    after_hit: &[Change { when: TIMED_COUNTERS, gains: &[(Energy, 2000.0)], ..CHANGE }],
-    ..B1601.buff(1601905002).worn()
-};
 static S6: Effect = Effect {
     name: "Taoqi S6: Defender of Peace",
     rows: rows(&[buff(1601030029), buff(1601030028)]),

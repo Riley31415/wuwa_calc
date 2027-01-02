@@ -222,12 +222,6 @@ const SKILLS: Trigger = Trigger::Action(&[
     &PERCEPTION_DRAIN_MID_AIR,
 ]);
 const ON_LIBERATION: Trigger = Trigger::Action(&[&FLOWING_SUFFOCATION]);
-static S1: Effect = Effect {
-    name: "Cantarella S1: Embrace the Endless Waves",
-    rows: rows(&[sequence(1), buff(1607100107)]),
-    at_cast: &[Change { when: SKILLS, gains: &[(Forte1, 1.0)], ..CHANGE }],
-    ..PIECE
-};
 static S2: Effect = Effect {
     name: "Cantarella S2: Surrender to the Illusive Reverie",
     rows: rows(&[sequence(2), buff(1607210101)]),

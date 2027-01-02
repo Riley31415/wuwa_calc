@@ -110,25 +110,6 @@ static S2: Effect = Effect {
     ..PIECE
 };
 static VERSATILITY: Effect = Effect { name: "Jiyan S2: Versatility", ..B1404.buff(1404902003) };
-static S3: Effect = Effect {
-    name: "Jiyan S3: Spectation",
-    rows: rows(&[buff(1404903002)]),
-    at_cast: &[Change {
-        when: Trigger::Action(&[&WINDQUELLER, &PRELUDE, &FINALE, &TACTICAL_STRIKE]),
-        gives: &[own(&SPECTATION)],
-        ..CHANGE
-    }],
-    ..PIECE
-};
-static SPECTATION: Effect = Effect { name: "Jiyan S3: Spectation", ..buffs!(B1404, 1404903003, 1404903004) };
-static S5: Effect = Effect {
-    name: "Jiyan S5: Resolution",
-    rows: rows(&[buff(1404905001), buff(1404905002)]),
-    at_cast: &[Change { when: ON_INTRO, gives: &[own(&RESOLUTION).n(15)], ..CHANGE }],
-    after_hit: &[Change { gives: &[own(&RESOLUTION)], ..CHANGE }],
-    ..PIECE
-};
-static RESOLUTION: Effect = Effect { name: "Jiyan S5: Resolution", ..B1404.buff(1404905003) };
 static S6: Effect = Effect {
     name: "Jiyan S6: Fortitude",
     rows: rows(&[buff(1404906001)]),

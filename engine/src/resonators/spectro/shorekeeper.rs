@@ -217,13 +217,6 @@ static S4: Effect = Effect {
     ..B1505.buff(1505402143).worn()
 };
 static S5: Effect = pieces::S5;
-static S6: Effect = Effect {
-    name: "Shorekeeper S6: To the New World",
-    rows: rows(&[sequence(6), buff(1505402142)]),
-    stats: &[B1505.line(sequence(6)), B1505.line(1505402142)],
-    when: Trigger::Action(&[&DISCERNMENT]),
-    ..PIECE
-};
 
 pub static SHOREKEEPER_RESONATOR: Resonator = Resonator {
     effect: Effect {

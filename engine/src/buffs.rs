@@ -10,6 +10,8 @@ pub struct Row {
     // Each by a share of all of it, whatever its source.
     raises: &'static [StatLine],
     lasts: Time,
+    keeps_time: bool,
+    pauses: bool,
     stacks: i32,
     expires_by: i32,
     lost_on_swap: bool,
@@ -29,6 +31,14 @@ impl Row {
     const fn pays(&self) -> &'static [StatLine] {
         self.stats.expect("a buff that pays by more than its own stats")
     }
+    const fn duration(&self) -> Duration {
+        match (self.keeps_time, self.pauses) {
+            (false, false) => Duration::Time(self.lasts),
+            (true, false) => Duration::Kept(self.lasts),
+            (false, true) => Duration::Pausing(self.lasts),
+            (true, true) => panic!("a buff that keeps its time and pauses too"),
+        }
+    }
 }
 
 // A resonator's buffs or a piece's, by row: a buff's number, or a `sequence`.
@@ -45,7 +55,7 @@ impl Table {
         Effect {
             rows: std::slice::from_ref(id),
             max_stacks: row.stacks,
-            duration: Duration::Time(row.lasts),
+            duration: row.duration(),
             expires_by: row.expires_by,
             stats: row.pays(),
             per_stack: row.stacks > 1 && !row.once,
@@ -79,7 +89,8 @@ impl Table {
         raises[0].1 / 100.0
     }
     pub const fn lasts(self, id: u64) -> Duration {
-        Duration::Time(self.time(id))
+        assert!(self.at(id).1.lasts.is_some(), "a buff for good");
+        self.at(id).1.duration()
     }
     // All of them, one after another.
     pub const fn lasts_in_turn(self, ids: &[u64]) -> Duration {

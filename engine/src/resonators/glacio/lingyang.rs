@@ -62,7 +62,11 @@ static FURIOUS_READY: Effect = Effect {
     duration: B1104.lasts(1104044001),
     ..BUFF
 };
-static LIONS_VIGOR: Effect = Effect { name: "Lingyang: Lion's Vigor", ..B1104.buff(1104101050) };
+static LIONS_VIGOR: Effect = Effect {
+    name: "Lingyang: Lion's Vigor",
+    rows: rows(&[buff(1104101050), buff(1104101049)]),
+    ..B1104.buff(1104101050)
+};
 
 static STRIVE: Action = Action {
     effect: Effect {
@@ -139,19 +143,6 @@ static MOUNTAIN_ROAMER_AFTER_FERAL_GYRATE_1104034_WITH_DILIGENT_WINDOW: Action =
 static INHERENT_2: Effect = Effect { name: "Inherent: Diligent Practice", ..PIECE };
 
 static S1: Effect = pieces::S1;
-static S3: Effect = Effect {
-    name: "Lingyang S3: Jaw-Dropping Feats, Loud and Wide",
-    when: Trigger::Held(&LIONS_VIGOR),
-    ..buffs!(B1104, 1104003001, 1104003002).worn()
-};
-static IMMORTALS_BOW: Effect =
-    Effect { name: "Lingyang S4: Immortals Bow, in Reverence Flawed", ..B1104.buff(1104004002) };
-static S4: Effect = Effect {
-    name: "Lingyang S4: Immortals Bow, in Reverence Flawed",
-    rows: rows(&[buff(1104004001)]),
-    at_cast: &[Change { when: Trigger::Action(&[&FROSTY_MARKS]), gives: &[team(&IMMORTALS_BOW)], ..CHANGE }],
-    ..PIECE
-};
 
 static LINGYANG_BREAK: Action = tune_break(94, 70, &[break_hit(72, 72, 160000.0)]);
 pub static LINGYANG_RESONATOR: Resonator = Resonator { tier: Rarity::FreeS0, ..resonator!(1104, "Lingyang") };
