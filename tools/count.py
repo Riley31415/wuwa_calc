@@ -53,7 +53,7 @@ from typing import NamedTuple
 from solves import EVERY, ROOT, SCRATCH as SOLVES, Both, sliced
 
 SCRATCH = Path(tempfile.gettempdir()) / "phrololab_count" / SOLVES.name
-SIDES, OUT = SCRATCH / "sides.json", SCRATCH / "out"
+SIDES, OUT, COUNTS = SCRATCH / "sides.json", SCRATCH / "out", SCRATCH / "counts"
 # An example is built with the crate and asks it through what is public, so neither side needs the engine changed.
 DRIVER = "engine/examples/count.rs"
 OWN = ROOT / "tools" / "count"
@@ -250,44 +250,53 @@ def lines_of(file: Path, slot: str) -> Counter:
     return found
 
 
+@contextlib.contextmanager
+def made_once(file: Path, doing: str):
+    """measure.py puts its own here, as its counts are for every copy."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    yield
+
+
 def counted(programs: dict[str, tuple[Side, Path]], teams: dict[str, dict], parts: list[list[str]]) -> dict[str, dict]:
-    kept, todo = {}, {}
-    for side, ((slot, *_), program) in programs.items():
-        of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, MADE_OF, STATES, parts, requests and "ask"]).encode()).hexdigest()
-        kept[side] = SCRATCH / "counts" / f"{of[:20]}.json"
-        if not kept[side].is_file():
-            todo[side] = kept[side]
-    if todo:
-        shutil.rmtree(OUT, ignore_errors=True)
-        OUT.mkdir(parents=True)
-        if requests:
-            shutil.copyfile(requests, OUT / "requests")
-        asked = ["ask", str(OUT / "requests")] if requests else ["solve", STATES]
+    shutil.rmtree(OUT, ignore_errors=True)
+    OUT.mkdir(parents=True)
+    if requests:
+        shutil.copyfile(requests, OUT / "requests")
+    asked = ["ask", str(OUT / "requests")] if requests else ["solve", STATES]
 
-        def count(side: str, at: int) -> None:
-            program, of = programs[side][1], OUT / f"{side}{at}"
-            done = ran([str(RUNNER / "bin64" / "drrun.exe"), "-quiet", "-disable_traces", "-c", str(TOOLS / "client.dll"), f"{of}.blocks", "--",
-                        str(program), *asked, *(str(teams[side][team][0]) for team in parts[at])], "not counted", env={**os.environ, "DYNAMORIO_CONFIGDIR": str(OUT)})
-            Path(f"{of}.answers").write_bytes(done.stdout)
-            ran([str(TOOLS / "lines.exe"), str(program.with_suffix(".pdb")), program.name, f"{of}.blocks", f"{of}.lines"], "the lines were not read")
-            Path(f"{of}.blocks").unlink()
+    def count(side: str, at: int) -> None:
+        program, of = programs[side][1], OUT / f"{side}{at}"
+        done = ran([str(RUNNER / "bin64" / "drrun.exe"), "-quiet", "-disable_traces", "-c", str(TOOLS / "client.dll"), f"{of}.blocks", "--",
+                    str(program), *asked, *(str(teams[side][team][0]) for team in parts[at])], "not counted", env={**os.environ, "DYNAMORIO_CONFIGDIR": str(OUT)})
+        Path(f"{of}.answers").write_bytes(done.stdout)
+        ran([str(TOOLS / "lines.exe"), str(program.with_suffix(".pdb")), program.name, f"{of}.blocks", f"{of}.lines"], "the lines were not read")
+        Path(f"{of}.blocks").unlink()
 
-        with ThreadPoolExecutor(processors()) as pool:
-            list(pool.map(count, *zip(*((side, at) for at in range(len(parts)) for side in todo))))
-        for side, file in todo.items():
-            lines, by_part, answers = Counter(), [], {}
-            for at in range(len(parts)):
-                own = lines_of(OUT / f"{side}{at}.lines", programs[side][0].slot)
-                lines.update(own)
-                by_part.append(sum(own.values()))
-                for line in (OUT / f"{side}{at}.answers").read_text(encoding="utf-8").splitlines():
-                    place, answer = line.split("\t", 1)
-                    answers.setdefault(place, hashlib.sha256()).update(answer.encode())
-            file.parent.mkdir(exist_ok=True)
-            file.write_text(json.dumps({"lines": [[*key, count] for key, count in lines.items()], "parts": by_part,
-                                        "answers": {place: of.hexdigest() for place, of in answers.items()}}))
-        shutil.rmtree(OUT)
-    return {side: json.loads(file.read_text()) for side, file in kept.items()}
+    def count_of(side: str) -> dict:
+        (slot, *_), program = programs[side]
+        of = hashlib.sha256(json.dumps([hashlib.sha256(program.read_bytes()).hexdigest(), slot, MADE_OF, DYNAMO, STATES, parts, requests and "ask"]).encode())
+        kept = COUNTS / f"{of.hexdigest()[:20]}.json"
+        with made_once(kept, "counting"):
+            if not kept.is_file():
+                list(pool.map(count, [side] * len(parts), range(len(parts))))
+                lines, by_part, answers = Counter(), [], {}
+                for at in range(len(parts)):
+                    own = lines_of(OUT / f"{side}{at}.lines", slot)
+                    lines.update(own)
+                    by_part.append(sum(own.values()))
+                    for line in (OUT / f"{side}{at}.answers").read_text(encoding="utf-8").splitlines():
+                        place, answer = line.split("\t", 1)
+                        answers.setdefault(place, hashlib.sha256()).update(answer.encode())
+                half = kept.with_suffix(".half")
+                half.write_text(json.dumps({"lines": [[*key, count] for key, count in lines.items()], "parts": by_part,
+                                            "answers": {place: of.hexdigest() for place, of in answers.items()}}))
+                half.replace(kept)
+            return json.loads(kept.read_text())
+
+    with ThreadPoolExecutor(processors()) as pool, ThreadPoolExecutor(len(programs)) as both:
+        counts = dict(zip(programs, both.map(count_of, programs)))
+    shutil.rmtree(OUT)
+    return counts
 
 
 def moved_to(was: Path, now: Path) -> dict[int, int | None]:

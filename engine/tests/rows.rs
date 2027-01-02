@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
+use std::{env, fs};
 
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use quote::ToTokens;
@@ -12,6 +12,10 @@ use syn::{BinOp, Expr, Item, Lit, Member, Type};
 mod seconds;
 const FRAME: i32 = 100;
 
+// By the folder a test runs in and what it is told, as its build's folder may hold another tree by then.
+fn generated(folder: &str) -> PathBuf {
+    env::var("OUT_DIR").map_or(env!("OUT_DIR").into(), PathBuf::from).join(folder)
+}
 fn files_in(path: &Path) -> Vec<PathBuf> {
     let entries = fs::read_dir(path).unwrap().map(|file| file.unwrap().path());
     entries.flat_map(|at| if at.is_dir() { files_in(&at) } else { vec![at] }).collect()
@@ -40,7 +44,7 @@ fn imported(code: TokenStream) -> HashMap<String, Value> {
     named_in(code).into_iter().flat_map(rows).collect()
 }
 fn read(file: &str) -> Map<String, Value> {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data").join(file);
+    let file = Path::new("../data").join(file);
     serde_json::from_str(&fs::read_to_string(file).unwrap_or("{}".into())).unwrap()
 }
 static GEAR: LazyLock<Map<String, Value>> =
@@ -359,7 +363,7 @@ fn of_item(item: &Item) -> Option<(String, &Expr)> {
 #[test]
 fn every_gear_says_what_it_stands_for() {
     let mut wrong = Vec::new();
-    for path in files_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/resonators")) {
+    for path in files_in(Path::new("src/resonators")) {
         let file = syn::parse_file(&fs::read_to_string(&path).unwrap()).unwrap();
         let (imported, items) = (imported(file.to_token_stream()), file.items);
         let named = |item: &Item| match item {
@@ -390,7 +394,7 @@ fn every_gear_says_what_it_stands_for() {
 
 #[test]
 fn no_kit_writes_a_press_the_data_has_whole() {
-    let files = files_in(&Path::new(env!("OUT_DIR")).join("presses"));
+    let files = files_in(&generated("presses"));
     assert!(!files.is_empty());
     let mut wrong = Vec::new();
     for path in files {
@@ -404,7 +408,7 @@ fn no_kit_writes_a_press_the_data_has_whole() {
 // Without the `$` of a macro's names, so that they read as any, and without what it repeats.
 #[test]
 fn no_piece_drops_a_row_without_a_word() {
-    let made = files_in(&Path::new(env!("OUT_DIR")).join("pieces"));
+    let made = files_in(&generated("pieces"));
     assert!(!made.is_empty(), "no pieces to read");
     let dropped = |at: &PathBuf| {
         let code = fs::read_to_string(at).unwrap();
@@ -455,7 +459,7 @@ fn declared(word: &str, code: TokenStream) -> Vec<(String, TokenStream, TokenStr
 #[test]
 fn every_piece_reads_its_times() {
     let (mut wrong, mut read) = (Vec::new(), 0);
-    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let source = Path::new("src");
     for path in ["weapons", "echoes"].iter().flat_map(|of| files_in(&source.join(of))) {
         let code = plain(fs::read_to_string(&path).unwrap().parse().unwrap());
         let imported = imported(code.clone());

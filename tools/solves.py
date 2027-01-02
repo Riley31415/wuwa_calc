@@ -390,7 +390,7 @@ def whys(which: str, requests: list[str]) -> list[str | None]:
     return [reply["error"] if "error" in reply else best(reply)[8] if failed(reply) else None for reply, in replies]
 
 
-def turned(states: list[str]) -> tuple[int, list]:
+def turned(states: list[str], whys=whys) -> tuple[int, list]:
     """How many rotations both sides have, and those that only one of them can play."""
     (teams, had), (teams_now, has) = catalog_of("base"), catalog_of("work")
     asked, requests = [], []

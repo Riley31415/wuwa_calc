@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 use std::fs;
-use std::path::Path;
 
 use phrololab::engine::height::{LEVEL, Moving, STANDING, Stance};
 use phrololab::engine::prelude::*;
@@ -116,7 +115,7 @@ fn a_held_press_comes_out_as_its_resonators_own_blueprint_times_it() {
     let buttons = [(Input::BasicHold, "Basic"), (Input::SkillHold, "Skill"), (Input::LiberationHold, "Liberation")];
     let mut lengths = HashSet::new();
     for of in LOADOUTS.iter().map(|l| l.resonator) {
-        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../data/inputs/{}.json", of.id));
+        let file = format!("../data/inputs/{}.json", of.id);
         let Ok(text) = fs::read_to_string(file) else { continue };
         let inputs: Value = serde_json::from_str(&text).unwrap();
         let blueprints: Vec<&Value> = inputs.as_object().unwrap().values().collect();

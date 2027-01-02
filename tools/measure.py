@@ -37,7 +37,8 @@ report.txt and the full solves_<step>.txt and count_<step>.txt, and what the cop
 (slot_<n>) and the last programs made in them. So as many builds run at once as there are slots, and who waits longest is next. A build
 takes the free slot whose last tree is nearest to its own, so only what differs compiles again, and a slot used for the
 first time has the crates the engine depends on from another. A tree that was built once in any of them, as the commit that
-many start from, is not built again: two that want the same one make it once, and its tests and its answers are kept with it.
+many start from, is not built again: two that want the same one make it once, and its tests are kept with it. So are its answers,
+by team and state, and its counts: a run solves and counts only what none has, and has no CPU time (nan) where it did not solve all.
 The tests are built with the program, as another build in that folder would have them compile all of it again.
 The tests have the `solve` build, not `checked`'s debug checks (docs/engine/overview.md # commands). The last line of a step is where its time went, with the processor time of each part. It needs Windows."""
 import argparse
@@ -45,6 +46,7 @@ import contextlib
 import ctypes
 import hashlib
 import json
+import math
 import msvcrt
 import os
 import re
@@ -64,7 +66,8 @@ from solves import ROOT, TREE, Both
 SCRATCH = count.SCRATCH.parent.parent / "phrololab_measure"
 OWN = SCRATCH / solves.SCRATCH.name
 PROGRAMS, PROGRAMS_KEPT = SCRATCH / "programs", 16
-ANSWERS, ANSWERS_KEPT = SCRATCH / "answers", 60
+# of each program a file
+ANSWERS, COUNTS, ANSWERS_KEPT = SCRATCH / "answers", SCRATCH / "counts", 60
 # a file for each that waits for a slot, named by since when, and locked as long as it does
 QUEUE = SCRATCH / "queue"
 # a byte for each slot, one for the old programs' removal, then one for each program that may be made
@@ -146,6 +149,10 @@ def watched() -> None:
 def hashed(tree: Path, features: list[str]) -> str:
     of = hashlib.sha256(json.dumps([features, count.MADE_OF]).encode() + (count.OWN / "driver.rs").read_bytes())
     of.update(count.ran(["rustc", "-V"], "rustc").stdout)
+    script = b"".join(path.read_bytes() for path in (*(tree / "engine").glob("build.rs"), *(tree / "engine" / "build").rglob("*.rs")))
+    read = {name.decode() for name in re.findall(rb'env::var(?:_os)?\("(\w+)"', script)}
+    told = {name: text for name, text in os.environ.items() if name in read or re.match("CARGO_(BUILD|PROFILE|TARGET|ENCODED|INCREMENTAL)|RUSTC", name)}
+    of.update(json.dumps(told, sort_keys=True).encode() if told else b"")
     for path in sorted(path for folder in ("engine", "data") for path in (tree / folder).rglob("*") if path.is_file()):
         of.update(f"{path.relative_to(tree).as_posix()} {path.stat().st_size}\n".encode() + path.read_bytes())
     return of.hexdigest()[:16]
@@ -155,6 +162,16 @@ def timed() -> None:
     now(phase[0])
     print("time: " + ", ".join(f"{at} {wall:.0f} s{f' (cpu {cpu:.0f})' if cpu >= 1 else ''}" for at, (wall, cpu) in spent.items() if wall >= 1))
     spent.clear()
+
+
+def files_of(tree: Path) -> dict[str, bytes]:
+    return {path.relative_to(tree).as_posix(): path.read_bytes() for folder in ("engine", "data") for path in (tree / folder).rglob("*") if path.is_file()}
+
+
+def laid(which: str, files: dict[str, bytes]) -> None:
+    """The tree of a side. Only what differs from the last one there is written, as hundreds of new files take the disk minutes under load."""
+    (solves.SCRATCH / f"{which}.json").unlink(missing_ok=True)
+    count.put(TREE[which], files)
 
 
 def slot(at: int) -> count.Side:
@@ -212,7 +229,7 @@ def queued():
 @contextlib.contextmanager
 def building(tree: Path, features: list[str]):
     """A slot that no other build has, with this tree in it."""
-    files = {path.relative_to(tree).as_posix(): path.read_bytes() for folder in ("engine", "data") for path in (tree / folder).rglob("*") if path.is_file()}
+    files = files_of(tree)
     sums, waits = {name: zlib.crc32(text) for name, text in files.items()} | {"with": " ".join(features)}, False
     queue = contextlib.ExitStack()
     with queue:
@@ -253,6 +270,18 @@ def removed(folder: Path, most: int) -> None:
                 shutil.rmtree(Path(old.path).rename(f"{old.path}~"), ignore_errors=True)
 
 
+@contextlib.contextmanager
+def made_once(file: Path, doing: str):
+    """Nobody else makes this file meanwhile. Its maker writes it elsewhere and moves it there, so a run that is ended leaves no half."""
+    with held(file.parent / "locks", float("inf"), f"waiting, as the same is made already: {doing}", int(file.stem[:7], 16)):
+        now(doing)
+        yield
+        os.utime(file)
+    with contextlib.suppress(OSError):
+        for old in sorted(file.parent.glob("*.json"), key=os.path.getmtime)[:-ANSWERS_KEPT]:
+            old.unlink()
+
+
 def tests_built(build: count.Side, names: list[str], features: list[str], to: Path) -> None:
     now("building the tests")
     said = cargo(build, "test", "--no-run", "--message-format=json", *(arg for name in names for arg in ("--test", name)), *features)
@@ -260,6 +289,8 @@ def tests_built(build: count.Side, names: list[str], features: list[str], to: Pa
     for line in map(json.loads, said.splitlines()):
         if line.get("executable") and "test" in line["target"]["kind"]:
             half = Path(shutil.copy(line["executable"], to / f"{line['target']['name']}.{os.getpid()}"))
+            if str(build.tree / "engine").encode() in half.read_bytes():
+                print(f"test {half.stem} reads files where it was built, where another tree may be by now: have it read from the folder it runs in")
             half.replace(half.with_suffix(".exe"))
 
 
@@ -301,30 +332,73 @@ def program(which: str, features: list[str], names: list[str] = ()) -> count.Sid
     return kept
 
 
-def solved(which: str, side: count.Side, states: list[str], features: list[str], teams: list[int] | None, said: str, before: dict) -> None:
-    built, note = side.target / "solve" / solves.EXE, solves.SCRATCH / f"{which}.json"
-    asked = {"of": side.tree.name, "states": states, "teams": teams}
-    kept = ANSWERS / f"{side.tree.name}_{hashlib.sha256(json.dumps([states, teams]).encode()).hexdigest()[:16]}"
-    if all(before.get(key) == value for key, value in asked.items()) and solves.states_of(which):
-        shutil.copy(built, TREE[which] / solves.EXE)
-        note.write_text(json.dumps({**before, "asked": said}))
-        print(f"{which}: solved before")
-        return
-    now(f"solving {which}")
-    if kept.is_dir():
-        shutil.copy(built, TREE[which] / solves.EXE)
-        shutil.rmtree(solves.OUT[which], ignore_errors=True)
-        shutil.copytree(kept, solves.OUT[which])
-        (solves.OUT[which] / "note").replace(note)
-        os.utime(kept)
-        print(f"{which}: these sources were solved before")
-    else:
-        solves.solved(built, which, states, features, teams, said)
-        with count.whole(kept) as made:
-            shutil.copytree(solves.OUT[which], made, dirs_exist_ok=True)
-            shutil.copy(note, made / "note")
-        removed(ANSWERS, ANSWERS_KEPT)
-    note.write_text(json.dumps({**json.loads(note.read_text()), **asked, "asked": said}))
+def answers_of(which: str, states: list[str], teams: list[int]) -> dict:
+    """By state and team, its solve and its pick, each with its key. None of a team that has no Matrix for the state."""
+    found = {}
+    for state in states:
+        path = solves.OUT[which] / f"{state}.json"
+        file = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"solves": [], "picks": []}
+        rows = {solve[0][1:].split("|")[0]: [solve, pick] for solve, pick in zip(file["solves"], file["picks"], strict=True)}
+        found[state] = {str(team): rows.get(str(team)) for team in teams}
+    return found
+
+
+def has_error(answer: list | None) -> bool:
+    return answer is not None and any(len(row) > 8 and row[8] for row in answer[0][1][2])
+
+
+@contextlib.contextmanager
+def known_of(side: count.Side, doing: str):
+    """What runs have kept of a program, asked as solves.py asks it now. It is written again where it was changed."""
+    of = hashlib.sha256(side.tree.name.encode() + Path(solves.__file__).read_bytes()).hexdigest()[:16]
+    kept = ANSWERS / f"{of}.json"
+    with made_once(kept, doing):
+        was = kept.read_text(encoding="utf-8") if kept.is_file() else '{"cpu": {}, "answers": {}, "whys": {}}'
+        known = json.loads(was)
+        yield known
+        if (has := json.dumps(known)) != was:
+            half = kept.with_suffix(".half")
+            half.write_text(has, encoding="utf-8")
+            half.replace(kept)
+
+
+def whys(side: count.Side, which: str, requests: list[str]) -> list[str | None]:
+    names = [hashlib.sha256(request.encode()).hexdigest()[:16] for request in requests]
+    with known_of(side, f"trying rotations of {which}") as known:
+        lacks = [at for at, name in enumerate(names) if name not in known["whys"]]
+        known["whys"] |= zip([names[at] for at in lacks], solves.whys(which, [requests[at] for at in lacks]) if lacks else [])
+        return [known["whys"][name] for name in names]
+
+
+def solved(which: str, side: count.Side, states: list[str], features: list[str], teams: list[int] | None, said: str) -> None:
+    """Solves what no run has of this program. A team with an error is never kept, so what it says of it is said each time."""
+    built, cat = side.target / "solve" / solves.EXE, solves.catalog_json(which)
+    every = range(len(cat["teams"]))
+    states = sorted(states or [f"{cost}{end}" for cost in solves.costs_of(cat, states) for end in ("", "_mx")])
+    places = [at for at in (every if teams is None else teams) if at in every]
+    asked = json.dumps([states, places])
+    with known_of(side, f"solving {which}") as known:
+        found = {state: dict(known["answers"].get(state, {})) for state in states}
+        lacks = [at for at in places if any(str(at) not in found[state] for state in states)]
+        if lacks:
+            states_lacked = [state for state in states if any(str(at) not in found[state] for at in lacks)]
+            solves.solved(built, which, states_lacked, features, None if len(lacks) == len(every) else lacks, said)
+            if (states_lacked, lacks) == (states, places):
+                known["cpu"][asked] = solves.run_of(which)["cpu"]
+            for state, new in answers_of(which, states_lacked, lacks).items():
+                found[state] |= new
+                known["answers"][state] = {at: answer for at, answer in found[state].items() if not has_error(answer)}
+    if len(lacks) < len(places):
+        print(f"{which}: {len(places) - len(lacks)} of {len(places)} teams of these sources were solved before")
+    shutil.rmtree(solves.OUT[which], ignore_errors=True)
+    solves.OUT[which].mkdir(parents=True)
+    for state, of in found.items():
+        rows = [of[str(at)] for at in places if of[str(at)]]
+        if rows:
+            (solves.OUT[which] / f"{state}.json").write_text(json.dumps({"picks": [pick for _, pick in rows], "solves": [solve for solve, _ in rows]}), encoding="utf-8")
+    solves.noted(which, known["cpu"].get(asked, math.nan), 0, ",".join(sorted(solves.features_of(TREE[which], features))), teams, said)
+    note = solves.SCRATCH / f"{which}.json"
+    note.write_text(json.dumps({**json.loads(note.read_text()), "with": features}))
 
 
 def noted(which: str) -> dict:
@@ -340,10 +414,11 @@ def applied(patch: Path, tree: Path) -> None:
 
 
 def tests(side: count.Side, names: list[str], only: str) -> bool:
-    good = True
+    good, generated = True, next((side.target / "solve" / "build").glob("phrololab-*/out"))
     for exe in [side.tree / "tests" / f"{name}.exe" for name in names]:
         now(f"testing {exe.stem}")
-        done = subprocess.run([str(exe), *([only] if only else [])], cwd=TREE["work"] / "engine", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        done = subprocess.run([str(exe), *([only] if only else [])], cwd=TREE["work"] / "engine", env={**os.environ, "OUT_DIR": str(generated)},
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         lines = done.stdout.decode("utf-8", "replace").splitlines()
         print(f"test {exe.stem}: {next((line.removeprefix('test result: ') for line in reversed(lines) if line.startswith('test result: ')), f'ended with {done.returncode}')}")
         if done.returncode:
@@ -455,16 +530,13 @@ def spelled(args: argparse.Namespace) -> None:
 
 def touched(args: argparse.Namespace) -> str:
     """What the files that differ say of whose teams can move, and what to ask for."""
-    def read(tree: Path) -> dict[str, bytes]:
-        return {path.relative_to(tree).as_posix(): path.read_bytes() for folder in ("engine", "data") for path in (tree / folder).rglob("*") if path.is_file()}
-
-    was = read(TREE["base"]) if args.base == "kept" else count.sources(None if args.base == "tree" else args.base)
+    was = files_of(TREE["base"]) if args.base == "kept" else count.sources(None if args.base == "tree" else args.base)
     if args.patch:
         with tempfile.TemporaryDirectory() as made:
             count.put(Path(made), was)
             for patch in args.patch:
                 applied(patch, Path(made))
-            has = read(Path(made))
+            has = files_of(Path(made))
     else:
         has = count.sources(None)
     # git may have kept a file with other ends of its lines than it is checked out with
@@ -504,6 +576,7 @@ def touched(args: argparse.Namespace) -> str:
 def counted(sides: dict[str, count.Side], every: int | None, to: Path) -> None:
     now("counting")
     count.SCRATCH.mkdir(parents=True, exist_ok=True)
+    count.COUNTS, count.made_once = COUNTS, made_once
     count.ready()
     plans = json.loads((OWN / "plans.json").read_text()) if (OWN / "plans.json").is_file() else {}
     with open(to, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(file):
@@ -527,10 +600,11 @@ def step(name: str, args: argparse.Namespace, states: list[str], before: dict) -
     print(reached(sides, teams), flush=True)
     if names:
         good = tests(sides["work"], names, "")
-    solved("base", sides["base"], states, before.get("with", []), teams, args.teams, before)
-    solved("work", sides["work"], states, features, teams, args.teams, {})
+    solved("base", sides["base"], states, before.get("with", []), teams, args.teams)
+    solved("work", sides["work"], states, features, teams, args.teams)
     (solves.SCRATCH / "catalog.json").unlink(missing_ok=True)
-    full, rotations = OWN / f"solves_{name}.txt", solves.turned(solves.states_of("base"))
+    full, rotations = OWN / f"solves_{name}.txt", solves.turned(solves.states_of("base"), lambda which, requests: whys(sides[which], which, requests))
+    now("comparing")
     with open(full, "w", encoding="utf-8", newline="\n") as file, contextlib.redirect_stdout(file):
         solves.report(solves.states_of("base"), 1000, 0, rotations)
     solves.report(solves.states_of("base"), 0, 3, rotations)
@@ -548,18 +622,18 @@ def run(args: argparse.Namespace) -> bool:
     if args.base == "kept":
         solves.run_of("base")
     elif args.base == "tree":
-        solves.copied("base")
+        laid("base", count.sources(None))
     else:
-        solves.committed("base", args.base)
+        laid("base", count.sources(args.base))
     good, steps = True, args.patch or [None]
     for at, patch in enumerate(steps, 1):
         name = f"{at}_{patch.stem}" if patch else "tree"
         print(f"{'' if at == 1 else '\n'}== {args.base if at == 1 else steps[at - 2].stem} -> {patch or 'the tree'}{' '.join(['', *args.with_features])}", flush=True)
         if patch:
-            solves.copied("work", TREE["base"])
+            laid("work", files_of(TREE["base"]))
             applied(patch, TREE["work"])
         else:
-            solves.copied("work")
+            laid("work", count.sources(None))
         good &= step(name, args, states, before if args.base == "kept" else {**before, "with": []})
         if args.keep or at < len(steps):
             solves.keep()
@@ -585,7 +659,7 @@ def running(args: argparse.Namespace) -> None:
             good, said = False, ""
             try:
                 if args.command == "test":
-                    solves.copied("work")
+                    laid("work", count.sources(None))
                     names = args.of[0].split(",")
                     good = tests(program("work", args.with_features, names), names, " ".join(args.of[1:]))
                     timed()
@@ -633,7 +707,7 @@ def clean(shared: bool) -> None:
         for lock, at in [(LOCKS, int(build.name.removeprefix("slot_"))) for build in builds] if shared else [(RUNNING, 0)]:
             if not locks.enter_context(held(lock, 0, at=at)):
                 sys.exit("a build or a run is using it: python tools/measure.py stop")
-        gone = [*builds, PROGRAMS, ANSWERS] if shared else [OWN, solves.SCRATCH, count.SCRATCH]
+        gone = [*builds, PROGRAMS, ANSWERS, COUNTS] if shared else [OWN, solves.SCRATCH, count.SCRATCH]
     for folder in gone:
         shutil.rmtree(folder, ignore_errors=True)
         print(f"{'deleted' if not folder.exists() else 'not all deleted:'} {folder}")
