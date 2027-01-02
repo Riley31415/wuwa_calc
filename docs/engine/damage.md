@@ -21,7 +21,7 @@ A percent is written as itself (20.0 is 20%), a motion value in hundredths of on
 | `Amp9`, `Amp3203` and the like | an amplify by a key of the game's (its row's `amps`), a factor for each key: what has one key adds up. `AmpStrain` is Tune Strain's, which has no row |
 | `DamageReduce`, `MatrixEqualizer` | a factor each. `DamageReduce` below 0 raises the damage. `MatrixEqualizer` is ours: it takes the token everybody has in the Matrix (`matrix_stats!`) out again, so that a team with a Matrix Buff compares with one without |
 | `AddMv`, `MulMv` | added to the motion value, then what that is raised by. several `MulMv` add up |
-| `ResIgnore`, `ResReduce` | off the enemy's RES. it has 20% of every element, as a `ResReduce` of -20 (`BASE_RESISTANCE`) |
+| `ResIgnore`, `ResReduce` | off the enemy's RES. what it has of every element is a `ResReduce` below 0 (`BASE_RESISTANCE`) |
 | `DefReduce`, `DefPen`, `DefIgnore` | off the enemy's DEF |
 | `TBB` | Tune Break Boost: a factor of hits that scale as `Tune` or `Concord` |
 | `OfftuneBuildup`, `OfftuneMult`, `HitEnergyMult`, `ER` | no damage: `docs/engine/fight.md` # gauges |
@@ -90,7 +90,7 @@ average = ceiled(plain) * (1 - rate) + ceiled(plain * crit) * rate      with the
 
 | | a hit on ATK, HP or DEF | `Dot` | `Tune` | `Concord` |
 | --- | --- | --- | --- | --- |
-| stat | its own | 3674 | 10027 | 10027 |
+| stat | its own | `DOT` | `TUNE` | `TUNE` |
 | amp | `Amp` | on its subtype alone | none | none |
 | bonus | `DmgBonus` | none | none | none |
 | boost | none | none | `TBB` | `TBB` |
@@ -104,8 +104,8 @@ average = ceiled(plain) * (1 - rate) + ceiled(plain * crit) * rate      with the
 
 - `Fixed` deals its motion value over 100 and nothing more. `None` deals nothing
 - res: with x the RES left, `1 - x / 2` below 0, `1 - x` below 0.8, else `1 / (1 + 5x)`
-- def: `1520 / (1520 + left)`. left is the enemy's 1592 less `DefReduce`, floored, less `DefPen` of the 1592, times `1 -
-  DefIgnore`
+- def: `OWN_DEF / (OWN_DEF + left)`. left is `ENEMY_DEF` less `DefReduce`, floored, less `DefPen` of `ENEMY_DEF`, times `1 -
+  DefIgnore`. these, `DOT` and `TUNE` are in `levels.rs` (`docs/engine/data.md` # levels)
 - reduce is `1 - DamageReduce`, 0 at least. matrix is `1 / (1 + MatrixEqualizer)`
 - a `CritDmg` of 0 is worth no Crit at all
 - a hit is rounded once, up, as all of it is multiplied (`Calculation.CalculateFormula`: `Math.Ceiling`, for every kind

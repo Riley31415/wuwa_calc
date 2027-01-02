@@ -94,12 +94,7 @@ macro_rules! pieces {
 }
 pub(crate) use pieces;
 // What every resonator has of its own.
-pub const INNATE: &[StatLine] = &[
-    (Stat::CritRate, 5.0, ANY),
-    (Stat::CritDmg, 150.0, ANY),
-    (Stat::ER, 100.0, ANY),
-    (Stat::OfftuneBuildup, 100.0, ANY),
-];
+pub use super::levels::INNATE;
 
 pub struct Weapon {
     // Its refinement, 1 to 5.

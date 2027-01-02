@@ -2,6 +2,7 @@ use super::action::{ACTION, Action, At, BLOCKS, BULLET, Blocks, Bullet, Need, P}
 use super::effect::*;
 use super::fight::Fight;
 use super::frames::Kind;
+use super::levels::ENEMY;
 use super::resonator::is_plain_dodge;
 use super::rotation::{Does, STEP, Step};
 use super::run::Watch;
@@ -227,7 +228,7 @@ impl Fight {
 }
 
 pub const MAX_OFFTUNE: f64 = 392_000.0;
-const RES: f64 = -20.0;
+const RES: f64 = -ENEMY.res;
 
 pub static BASE_RESISTANCE: Effect = Effect {
     name: "Base Resistance",

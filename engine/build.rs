@@ -328,12 +328,24 @@ fn sleeps(v: &Value) -> String {
     };
     format!("Sleeps {{ needs: &[{}], waking: Waking::{waking} }}", needs.join(", "))
 }
+fn line(of: &Value) -> String {
+    let stat = of[0].as_str().unwrap();
+    format!("(Stat::{stat}, {}, {})", number(of.get(1)), tag(of.get(2).unwrap_or(&Value::Null)))
+}
+// What goes by level alone: `engine/levels.rs`.
+fn levels() {
+    let of = data("levels.json");
+    let all = |name: &str| of[name].as_array().unwrap().iter();
+    let by_level = |to: &str, name: &str| {
+        let levels: Vec<_> = all(name).map(|v| number(Some(v))).collect();
+        format!("pub const {to}: [f64; {}] = [{}];\n", levels.len(), levels.join(", "))
+    };
+    let innate = format!("pub const INNATE: &[StatLine] = {};\n", list(all("innate").map(line)));
+    let out = innate + &by_level("STATUS", "status") + &by_level("DEF_GROWTH", "enemyDef");
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("levels.rs"), out).unwrap();
+}
 fn buff(name: &str, v: &Value) -> String {
     // None: it pays by what the file has beside, or was not read.
-    let line = |s: &Value| {
-        let of = s[0].as_str().unwrap();
-        format!("(Stat::{of}, {}, {})", number(s.get(1)), tag(s.get(2).unwrap_or(&Value::Null)))
-    };
     let is_once = v["once"].is_object();
     let stats = if is_once { &v["once"]["stats"] } else { &v["stats"] };
     let stats = stats.as_array().map(|stats| list(stats.iter().map(line)));
@@ -985,6 +997,7 @@ fn main() {
     let plays: Tables = resonators("actions", &fields::PLAY);
     let plays: Tables = plays.into_iter().map(|(id, plays)| (id, with_late_gains(plays))).collect();
     echo_casts();
+    levels();
     let (buffs, gears) = (resonators("buffs", &fields::BUFF), gear("rows", &fields::BUFF));
     let (passives, others) = (resonators("passives", &fields::PASSIVE), gear("passives", &fields::PASSIVE));
     let bullets = resonators("bullets", &fields::BULLET);

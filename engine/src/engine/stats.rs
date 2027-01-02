@@ -1,5 +1,6 @@
 use super::effect::{Convert, Effect};
 use super::fight::Fight;
+use super::levels::{DOT, ENEMY_DEF, OWN_DEF, TUNE};
 use super::totals::Together;
 use std::ops::Range;
 
@@ -489,11 +490,6 @@ pub enum Scaling {
     // Tune with the enemy's DEF left out.
     Concord,
 }
-
-const DOT: f64 = 3674.0;
-const TUNE: f64 = 10027.0;
-const OWN_DEF: f64 = 1520.0;
-const ENEMY_DEF: f64 = 1592.0;
 
 pub type Converts = Vec<(&'static Convert, f64)>;
 pub fn same_converts(a: &[(&Convert, f64)], b: &[(&Convert, f64)]) -> bool {

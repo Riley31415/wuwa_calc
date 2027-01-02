@@ -1,4 +1,4 @@
-# Frames: actions/, bullets/ and resonators.json
+# Frames: actions/, bullets/, resonators.json and levels.json
 
 What `data/actions/<resonator id>.json`, `data/bullets/<resonator id>.json` and `data/resonators.json` hold. The
 data export writes them: how, and how it holds them against the kits, is its `docs/calc/actions.md`. The rules behind the frames are the
@@ -205,6 +205,17 @@ talents, every skill tree node's bonus summed, from `configkit.json`.
 - The element is the property row's `ElementPropertyType`: a mech's RoleInfo has its pilot's
 - The client gets a role's stats from the server and shows no rounding, so they are base × ratio, unrounded. A mech's
   are floored, as **C#** `MechaAttributeData.MulRatio` does
+
+## What goes by level alone
+
+`data/levels.json` has, each list from level 1:
+
+- `innate`: the Crit, Crit DMG, ER and Off-Tune Buildup Rate that a resonator has of its own, of its `BaseProperty` row. All have the same:
+  one that differs stops the export
+- `status`: the base of a Negative Status's damage, one for all of them (`AbnormalDamageConfig`)
+- `enemyDef`: what percent of its base DEF an enemy has (`MonsterPropertyGrowth`, the curve 0, which is that of every monster that names none)
+
+An enemy's base DEF and RES are of its own `BaseProperty` row, so which enemy is the calculator's to choose.
 
 ## Dodges, jumps and transforms
 

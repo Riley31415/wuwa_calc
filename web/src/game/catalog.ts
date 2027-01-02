@@ -98,11 +98,14 @@ interface Catalog {
   kitless: RawResonator[];
   teams: { members: [id: number, main: boolean][]; shown: boolean }[];
   mains: RawMain[];
+  // What the engine deals by, whoever fights.
+  fight: { level: number; ownDef: number; enemyDef: number; maxOfftune: number; dot: number; tune: number };
 }
 
 const FALLBACK_HUE = "#ff0000";
 const catalog = await readCatalogFile<Catalog>();
 export const engineStamp = catalog.stamp;
+export const fight = catalog.fight;
 
 export const keyOf = (stat: number, tag: number): StatKey => stat | tag << 6;
 const linesOf = (stats: RawLine[]): StatLine[] => stats.map(([stat, value, tag]) => [keyOf(stat, tag), value]);

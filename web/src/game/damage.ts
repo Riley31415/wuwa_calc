@@ -1,11 +1,12 @@
+import { fight } from "./catalog.js";
 import { EnemyStat, KEYED, Stat } from "./stats.js";
 import type { Scaling } from "./stats.js";
 
-export const RESONATOR_LEVEL = 90;
-export const ENEMY_DEF = 1592, OWN_DEF = 800 + 8 * RESONATOR_LEVEL;
-export const ENEMY_MAX_OFFTUNE = 392_000;
-// At the resonator's level.
-export const DOT_CONSTANT = 3674, TUNE_CONSTANT = 10027;
+export const {
+  level: RESONATOR_LEVEL, enemyDef: ENEMY_DEF, ownDef: OWN_DEF, maxOfftune: ENEMY_MAX_OFFTUNE,
+  // At the resonator's level.
+  dot: DOT_CONSTANT, tune: TUNE_CONSTANT,
+} = fight;
 
 // What a hit is paid of each stat, then the part of its Damage Bonus that came for Basic.
 export type StatRow = readonly number[];

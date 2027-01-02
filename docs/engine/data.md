@@ -9,6 +9,7 @@ edited by hand. Two ways in:
 | the rows of `buffs/` with a status's handler (`effect`), those they name and those that change a status's period | `build.rs` (`statuses`), into `STATUSES`, and what each hands its handler into `HANDED` | at compile time |
 | `rows` of each token in `gear/tokens.json` | `build.rs`, into a table by the token's id: `T9`. `gear/matrix.json`, which cycle offers which, is read by nothing | at compile time |
 | `resonators.json`, `gear/echoes.json`, `gear/sonatas.json`, `gear/weapons.json` | `src/gear.rs`, embedded in the program as they are | a file whole, the first time any of it is used |
+| `levels.json` | `build.rs`, into what `src/engine/levels.rs` has: # levels | at compile time |
 | `actions/`, `inputs/`, `names/`, `tags/`, `buffs/` of a resonator, and its Forte caps | `build.rs` (`build/presses.rs`), into the presses of a kit with `presses!`: # presses | at compile time |
 
 - a kit names a table's row with `play(M1310, "...")` and `B1310.buff(...)`. both are looked up while compiling, so a
@@ -43,6 +44,21 @@ edited by hand. Two ways in:
   plays', and a bullet's over its action's. a hit that deals damage and lacks one stops the program with the action's
   name
 - a play that deals another type in some state has its own key: name that one, not a `kind` (Camellya's Pruning)
+
+# levels
+`data/levels.json` has what goes by level alone: what every resonator has of its own (`INNATE`), the base of a Negative Status
+and how an enemy's DEF grows. `src/engine/levels.rs` takes them at the two levels of a fight, and it is the one place for what the
+game does not settle:
+
+- `ENEMY` is our choice of enemy: its level, its base DEF and its RES. the game has DEF and RES by each enemy. this base DEF is
+  the most common, and this RES is common among bosses, to all but their own element
+- `OWN_DEF` is a formula of the client's code (`Calculation.CalculateHurt`), in no table
+- `TUNE`, the base of a Tune Break, is by hand: no source of it is found. it is not in `Calculation`, nor a row of the tables of
+  attributes and of a status's base. a search of the config tables for its number is not whole (`docs/pending.md` # exporter gaps)
+- `MAX_OFFTUNE` (`mechanics.rs`) is by hand too. a parameter of the game's, `WeaknessDamageBaseValue`, has the same number,
+  but its name speaks of damage and nothing in the client reads it, and no enemy's own row has a maximum as high
+
+the site has them from the catalog (`fight`), so none is written twice.
 
 # presses
 `presses!(<id>)` in a kit file (`docs/resonators.md` # presses made from the data) brings in `OUT_DIR/presses/<id>.rs`, which `build.rs` writes:

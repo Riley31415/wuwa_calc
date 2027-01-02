@@ -6,6 +6,8 @@ use crate::echoes::mainstats::Main;
 use crate::echoes::substats::{ALL, Spread};
 use crate::engine::action::Action;
 use crate::engine::effect::{Change, E, Effect};
+use crate::engine::levels::{DOT, ENEMY_DEF, OWN_DEF, RESONATOR_LEVEL, TUNE};
+use crate::engine::mechanics::MAX_OFFTUNE;
 use crate::engine::resonator::{INNATE, Resonator};
 use crate::engine::stats::StatLine;
 use crate::gear::{Weapons, echo_id, sonata_id};
@@ -156,5 +158,8 @@ pub fn catalog() -> Value {
         "mains": Main::ALL.iter().map(main).collect::<Value>(),
         "costs": COSTS.iter().map(|c| json!({ "name": c.name, "mainOnly": c.main_only })).collect::<Value>(),
         "defaultCost": DEFAULT_COST.name,
+        "fight": {
+            "level": RESONATOR_LEVEL, "ownDef": OWN_DEF, "enemyDef": ENEMY_DEF, "maxOfftune": MAX_OFFTUNE, "dot": DOT, "tune": TUNE,
+        },
     })
 }

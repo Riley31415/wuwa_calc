@@ -315,6 +315,16 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - what `ends` has by a passive that only the server runs and nothing found gives (`server` is `open`) the generator leaves out: so far Hsin's 1311400025 ([kits.md](kits.md) # open), and a
   buff that only the rule gives (Hiyuki's 1108501406, which would take her Frostheart a second time in one cast). Hsin's other
   `open` passives are the kit's by its text, so a take by one of them would be left out too
+- two rows that a weapon's bullet gives are in no file: 110058107 (Hundredfold Artifice) and 110048131 (Self No More), on the enemy. a weapon's row fires the
+  bullet, and the export of the weapons does not follow a bullet to what it gives. their numbers stay by hand. `kitbuild <build> weapons` has to
+  read those bullets from the game's files and add what they give, and then the `gear` writer runs
+- nobody writes `data/gear/weapons.json` until the weapons' effects are generated: the exporter now writes every row of a weapon whole, and
+  `tests/rows.rs` fails where an effect by hand writes a stat its file has. the exporter's `weapons` writer runs only where it is named, `gear` leaves it out
+- by hand with no source: the base of a Tune Break, and the most Off-Tune an enemy holds (`docs/engine/data.md` # levels). the config tables were searched for the
+  first one's bytes, and what was opened of the hits are ids and one motion value (`db_property`, `db_damage`, `db_creature_gen_group`, `db_function`). still
+  to look at: the hits in `db_blueprint`, `db_cook`, `db_cycle_tower`, `db_drop`, `db_exchangereward`, `db_quest` and `db_subtitle_text`, the files that
+  sort before `db_adventure_detect` (capitals first), whose result was lost, and those left out for their size (`db_level_entity`,
+  `db_entity_skill_preload`, `db_bullet_preload`, `db_EntityVoxelInfo`, `db_ui_prefabRichTextData`)
 
 ## Engine
 - a summon is cast on the frame the press before it is cut into the press past it, and only that one is asked what the press before refuses. so
@@ -344,6 +354,10 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the tests agents run again and again: have them streamlined
 - docs written before the rule against data tables and version-bound values still hold some: move those to the tool
   and command that exports them
+- what `kits` prints of an effect leaves some of its fields out: `slots` (`site/kits.rs`) and `fields` (`site/effects.rs`) both lack
+  `at_full`, `at_lapse`, `at_loss`, `asks_given`, `replaces` and `spills`, and `slots` also `sleeps`. so `tools/generated.py compare`
+  and `pieces` see no difference there. filling them in is a step of its own, as it may show differences that are real. taking
+  `Effect` apart without `..` there has the compiler name the next one left out
 
 ## Waiting on something outside the repo
 - the data is one game version behind the newest export
