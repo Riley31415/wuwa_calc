@@ -322,7 +322,8 @@ client's, in its own units, and its rules are in the code reference's `docs/game
   where the press stops it, below 0 for a drain. `midair` keeps a span to a press
   that leaves the member in mid-air. where several are on, the lowest counts
 - `stamina_gains` is `(frame, amount)` gains and spends after the cast. their next press ends both lists, as it ends the
-  buffs behind them. a hook moves the bar with `f.add_stamina()`
+  buffs behind them. a `Change`'s `gains` of `Stamina` go on the bar at once, whosever change it is, and a hook moves it with
+  `f.add_stamina()`
 - mid-air regenerates like the ground: only a kit's own presses stop it there
 - a dodge costs 2000 and a successful one gives nothing back
 - the watch reads ahead (`docs/engine/transitions.md` # the watch) only while the bar stands at `STAMINA_TO_GLIDE` or

@@ -15,8 +15,6 @@ presses!(
 );
 pieces!(1402);
 
-static ZEPHYR_DOMAIN: Action = Action { casts: &[(Forte1, 1.0)], ..presses::ZEPHYR_DOMAIN };
-
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
 pub static YANGYANG_RESONATOR: Resonator =
     Resonator { tier: Rarity::FreeS6, by_table: true, ..resonator!(1402, "Yangyang") };

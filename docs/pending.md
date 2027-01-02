@@ -128,6 +128,13 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a hit does not know its bullet, so a row that asks for one is told by the presses where only that bullet deals its damage row. a word for it is `bullet`
   on `Hit` and `Shot`, set where some row of the resonator asks, and a `Trigger` beside `Deals`. it waits for Chixia's kit: her S1 (1202951013) is the one
   row that needs it. of the others whose bullet deals a row beside another, Mortefi's S5 (1204050001) is told by its press, and Changli's 1205400002 has no giver
+- stamina that a kit still gives by hand, by why: a cost a play has only without a sequence (`gainsIf`, Sanhua's 1102011001), a row a play gives that
+  asks for a sequence (Rebecca's 1308403002, on her dodges, which are by hand too), a tick that pays only on the field (Iuno's 1410010103), and a gain "of its most"
+  (Luuk's 1510001082), which has no word
+- rows that run out into a bar and that no effect of the kit names, told by the generator and not looked into: Galbrena's 1208003313, Jingran's 1212900700,
+  Chisa's 1508800101, Lynae's 15090000112
+- the gain of a row that a hit gives and that lasts one frame comes with its hit, a frame ahead of the game (Yangyang's 1402702008): the exact frame, kept
+  through a cut, needs a bullet a frame behind the hit and committed with it, made in `build/presses.rs`
 - montages an ability picks that are still no press (`// not picked, <montage>: <why>` in the generated file lists them), by what each waits for:
   - `moving` and `stick`: whether the stick is pushed as the press comes out, and which way. a fight has no stick: a kit says `moving: never`, and the
     montages for standing are the press's (Carlotta). Chisa's 1508005 is left, as `moving` there would say the same of her dodges: its montage for the

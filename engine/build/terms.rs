@@ -2,9 +2,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde_json::{Value, json};
 
-use super::super::kind;
+use super::super::{frames_in, kind};
 use super::takes::{ALWAYS_SO, written};
-use super::{Act, At, GIVING, Gifts, Maker, NEVER_SO, Taken, any_of, mentions, pairs, short, tag_of};
+use super::{Act, At, GIVING, Gifts, Maker, NEVER_SO, Taken, any_of, ids, mentions, pairs, short, tag_of};
 
 // What a play gains by a row that asks for a state, and the plain gain of the play it comes in place of.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -151,9 +151,92 @@ impl Maker<'_> {
                     Err(why) => _ = whys.insert(why),
                 }
             }
+            for (row, frames) in self.rows_of(play) {
+                match self.left_by(row, play, &frames) {
+                    Ok(None) => (),
+                    Ok(Some((Act { asks, gains, moves, .. }, frames))) => {
+                        let hits = frames.iter().filter_map(|frame| self.hit_on(press, key, &json!(frame)));
+                        out.extend(hits.map(|nth| {
+                            let (asks, gains, moves) = (asks.clone(), gains.clone(), moves.clone());
+                            Term { at: At::Hit(nth, false), asks, gains, moves, instead: Vec::new() }
+                        }));
+                    }
+                    Err(why) => _ = whys.insert(format!("{row} as it runs out: {why}")),
+                }
+            }
         }
         out.sort();
         (out, whys)
+    }
+    // The rows a play gives her, each with the frames of the hits that do: none where it comes otherwise.
+    fn rows_of(&self, play: &Value) -> BTreeMap<i64, Vec<i64>> {
+        let mut out = BTreeMap::<i64, Vec<i64>>::new();
+        for hit in play["hits"].as_array().into_iter().flatten() {
+            let Some(frame) = hit["hitFrame"].as_i64() else { continue };
+            for (row, _) in ["self", "once"].iter().flat_map(|to| ids(&hit["gives"][*to])) {
+                out.entry(row).or_default().push(frame);
+            }
+        }
+        let later = play["gives"]["at"].as_array().into_iter().flatten().filter_map(|of| of[1].as_i64());
+        for row in ids(&play["gives"]["start"]).into_iter().map(|(row, _)| row).chain(later) {
+            out.entry(row).or_default().clear();
+        }
+        out
+    }
+    // What a row with no state in the kit does to the bars as it runs out, and the hits that bring it. One that lasts a
+    // frame does it with its hit, and not again while a state it leaves beside it refuses the next.
+    fn left_by(&self, row: i64, play: &Value, frames: &[i64]) -> Result<Option<(Act, Vec<i64>)>, String> {
+        let of = &self.of.buffs[row.to_string()];
+        let left: Vec<i64> = ids(&of["runsOut"]).into_iter().map(|(id, _)| id).collect();
+        let gains_of = |id: &i64| self.of.buffs[id.to_string()]["gains"].as_array().into_iter().flatten();
+        let is_counted = |gain: &Value| gain[0].as_str().and_then(kind).is_some_and(|bar| self.bar_of(bar) != "None");
+        let moving: Vec<i64> = left.iter().copied().filter(|id| gains_of(id).any(is_counted)).collect();
+        if moving.is_empty() || self.standing(&[format!("buff({row})")]).is_some() {
+            return Ok(None);
+        }
+        let told = || {
+            let gains: Vec<&Value> = moving.iter().flat_map(gains_of).collect();
+            format!("{} gains {}", short(&json!(moving)), short(&json!(gains)))
+        };
+        let lasts = |row: &Value, field: &str| row[field].as_f64().map(|seconds| i64::from(frames_in(seconds)));
+        if frames.is_empty() || lasts(of, "seconds") != Some(1) || !of["period"].is_null() {
+            return Err(told());
+        }
+        let (mut of, mut refused) = (of.clone(), 0);
+        for clause in of["needs"].as_array_mut().into_iter().flatten() {
+            let by: Vec<i64> = ids_of(&clause["none"]).collect();
+            let is_own = pairs(clause).all(|(field, _)| matches!(field.as_str(), "none" | "of"));
+            if !is_own || by.is_empty() || !by.iter().all(|id| left.contains(id)) {
+                continue;
+            }
+            for id in by {
+                let state = lasts(&self.of.buffs[id.to_string()], "seconds");
+                refused = refused.max(state.filter(|_| self.asks_of(id) == Ok(Vec::new())).ok_or_else(told)?);
+            }
+            *clause = json!({});
+        }
+        // No other cast finds it still refused.
+        if lasts(play, "cooldownSeconds").unwrap_or(0) < refused {
+            return Err(told());
+        }
+        let mut act = Act { asks: self.asks_in(row, &of)?, ..Act::default() };
+        for id in &moving {
+            let of = &self.of.buffs[id.to_string()];
+            if !pairs(of).all(|(field, _)| matches!(field.as_str(), "needs" | "gains")) || asks_a_node(of) {
+                return Err(told());
+            }
+            act.asks.extend(self.asks_of(*id)?);
+            for gain in gains_of(id) {
+                act.add(self.moved(gain, |bar| self.bar_of(bar)).ok_or_else(told)?);
+            }
+        }
+        let mut brings: Vec<i64> = Vec::new();
+        for &frame in frames {
+            if brings.last().is_none_or(|last| frame > last + refused) {
+                brings.push(frame);
+            }
+        }
+        Ok(Some((act, brings)))
     }
     // What a row does to a bar, as a change: nothing where the kit holds none of it, `None` where there is no word.
     pub(super) fn moved(&self, gain: &Value, bar: impl Fn(&str) -> String) -> Option<Act> {
@@ -198,8 +281,10 @@ impl Maker<'_> {
     }
     // What a row asks for that is not always so, as triggers that all have to hold.
     fn asks_of(&self, row: i64) -> Result<Vec<String>, String> {
+        self.asks_in(row, &self.of.buffs[row.to_string()])
+    }
+    fn asks_in(&self, row: i64, of: &Value) -> Result<Vec<String>, String> {
         let mut out = BTreeSet::new();
-        let of = &self.of.buffs[row.to_string()];
         // The game refuses a row that would end at once.
         for (clause, is_end) in [("needs", false), ("ends", true)]
             .iter()
@@ -267,6 +352,13 @@ impl Maker<'_> {
         let bar = self.kit.bar(kind(bar.as_str()?)?).strip_prefix("Forte")?.to_string();
         Some(format!("Trigger::If(|f| f.forte({bar}) {} {:?})", sign.as_str()?, n.as_f64()?))
     }
+}
+// The rows behind what is asked, where each is given by rows alone.
+fn ids_of(asked: &Value) -> impl Iterator<Item = i64> {
+    let asked: Vec<&Value> = asked.as_array().into_iter().flatten().collect();
+    let is_rows = |one: &&Value| pairs(one).all(|(field, _)| matches!(field.as_str(), "tag" | "buffs"));
+    let asked = if asked.iter().all(is_rows) { asked } else { Vec::new() };
+    asked.into_iter().flat_map(|one| ids(&one["buffs"])).map(|(id, _)| id)
 }
 // A sequence or an inherent pays what it adds to a play itself.
 fn asks_a_node(row: &Value) -> bool {

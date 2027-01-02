@@ -152,6 +152,10 @@ edited by hand. Two ways in:
   `build/terms.rs`). a bar it sets, or moves by another's amount, is a
   `BarMove` of that change. by the amount of a bar the kit does not have, it is told. one into a bar that holds nothing is left out, and a kit
   that counts something of its own in a bar the game uses for another thing renames the game's to `Kind::None` (Carlotta's Forte3)
+- what a row does to a bar as it runs out (`runsOut`, `left_by` in `build/terms.rs`) is the press's too, where a hit gives the row, it lasts one frame
+  and the kit has no state of it: the gain goes with that hit, a frame ahead of the game, so that a cut behind the hit does not lose it. where the row
+  leaves a state beside the gain that refuses the next such row, only the first hit brings it while that state lasts, and the skill's cooldown has to
+  outlast the state (Yangyang's 1402702008). any other such row that no effect of the kit names is told: `<row> as it runs out: ...`
 - gives of one frame stand in the order `gives.at` has them, as changes are made one after another: what asks for a count of a state is asked ahead
   of what raises it (Luuk's third mid-air Basic)
 - a span (`gives.held`, `Maker::spans_of`) gives its state at its first frame and takes it at its last, or as the press is cut. where its row leaves
