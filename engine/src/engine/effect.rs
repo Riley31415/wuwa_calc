@@ -71,10 +71,20 @@ impl Trigger {
             Trigger::Not(_) | Trigger::All(_) | Trigger::Any(_) => false,
         }
     }
+    // The plain ones are answered in place: a call for those costs more than the answer.
+    #[inline]
     pub fn met(&self, f: &Fight) -> bool {
         match *self {
             Trigger::Always => true,
             Trigger::Never => false,
+            Trigger::Stacks(n) => f.stacks >= n,
+            _ => self.met_by(f),
+        }
+    }
+    #[inline(never)]
+    fn met_by(&self, f: &Fight) -> bool {
+        match *self {
+            Trigger::Always | Trigger::Never | Trigger::Stacks(_) => unreachable!(),
             Trigger::Cast(casts) => casts.iter().any(|&c| f.casting(c)),
             Trigger::Action(actions) => actions.iter().any(|a| f.runs(a)),
             Trigger::Bullet(action, n) => f.runs(action) && f.on_bullet(n),
@@ -85,7 +95,6 @@ impl Trigger {
             Trigger::Held(g) => f.is_held(g),
             Trigger::Team(g) => f.works_on(f.team(), g),
             Trigger::Enemy(g) => f.works_on(f.enemy(), g),
-            Trigger::Stacks(n) => f.stacks >= n,
             Trigger::Active => f.is_active(),
             Trigger::Works(needs) => f.has_all(needs, f.effect, f.layer, f.who),
             Trigger::SwapOut => f.press.swap_out,
