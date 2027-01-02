@@ -84,6 +84,7 @@ taken as given about the fight or the player:
 | Lucilla | Perfect Focus always hits |
 | Lupa | Pack Hunt's Overlord/Calamity gate is always met |
 | Luuk | Aureole of Execution: Glare is thrown from 443 cm up (the data export's `overrides.json`), which sets when it lands: seen so in the running game (beta 4.0.3), wherever he began |
+| Mornye | S2's Crit. DMG for the team is at its cap (32%), and so is the DMG Bonus of her Interfered Marker (40%): both need 260% Energy Regen |
 | Qingxiao | the target is Overlord or Calamity Class |
 | Sigrika | S2's Divergent, gained out of combat, is held from the fight's start |
 | Suisui | the Outro always counts as 600 Floral Epistle; her Energy Regen effects are at their cap (260%) |

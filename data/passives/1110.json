@@ -18,6 +18,6 @@
   "1110100740": {"on": "intro", "by": "team", "when": [["outgoing", "buff", 1110100741, "==", 1]], "does": [{"to": "incoming", "gives": [1110100744, 1110100742, 1110100800, 1110100801]}, {"to": "outgoing", "takes": [[1110100741, 1]]}]},
   "1110100744": {"on": "inflicts stacks", "about": [10011000, 10021000, 10031000, 10041000, 10051000, 10061000, 10035000], "when": [["value", "OldStack", ">", "NewStack"]], "gives": [1110100743]},
   "1110100800": {"on": "inflicts", "about": [10011000, 10021000, 10031000, 10041000, 10051000, 10061000], "gives": [1110100743]},
-  "1110100801": {"on": "damage", "when": [["subtype", "AeroErosion", "ElectroFlare", "GlacioChafe", "FusionBurst", "SpectroFrazzle", 1006]], "gives": [1110100743]},
+  "1110100801": {"on": "damage", "when": [["subtype", "AeroErosion", "ElectroFlare", "GlacioChafe", "FusionBurst", "SpectroFrazzle", "HavocBane"]], "gives": [1110100743]},
   "1110100802": {"on": "refused", "about": [10051000], "to": "attacker", "gives": [1110100743], "unnamed": true}
 }

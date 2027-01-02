@@ -66,7 +66,7 @@
   "1209500001": {"stats": [["Amp", 25]], "seconds": 30, "team": true, "unnamed": true},
   "1209500002": {"stats": [["TBB", 40]], "seconds": 30, "team": true, "unnamed": true},
   "1209500003": {"stats": [["TBB", 25]], "seconds": 30, "works": [{"any": [{"tag": "角色.R2T1MoneMd10011.共鸣链.共鸣2", "node": "S2", "buffs": [1209700020]}], "of": "giver"}], "team": true, "unnamed": true},
-  "1209500004": {"stats": [["TBB", 0.25, "Rupture"]], "seconds": 30, "works": [{"any": [{"tag": "角色.R2T1MoneMd10011.共鸣链.共鸣2", "node": "S2", "buffs": [1209700020]}], "of": "giver"}], "team": true, "unnamed": true},
+  "1209500004": {"stats": [["TBB", 25, "Rupture"]], "seconds": 30, "works": [{"any": [{"tag": "角色.R2T1MoneMd10011.共鸣链.共鸣2", "node": "S2", "buffs": [1209700020]}], "of": "giver"}], "team": true, "unnamed": true},
   "1209600001": {"stats": [], "cooldown": 20, "on": "cast", "gives": [1209600003], "when": [["skill", 1209009]]},
   "1209600002": {"stats": [], "cooldown": 20, "on": "cast", "gives": [1209600003], "when": [["skill", 1209400]]},
   "1209600003": {"gains": [["concerto", 2000]]},
