@@ -221,6 +221,12 @@ held. `reset_cooldown` gives charges back, `reduce_cooldown` brings the next one
 - whoever gives a status is seen however it is given, as the game's `BuffInstigatorTrigger` sees it. there is no hit then (`f.hit()` is none, and no press where
   it comes on a frame), so an `asks_given` hook keeps what it does on any hit behind `f.hit()`. a tick whose
   statuses others ask of is a `Fire::Do`: a moment of its own, seen as its holder's. `Fire::Now`, `Fire::Change` and a hook of the clock are not asked about
+- what a hook reads of itself (`Running`: its holder, effect, stacks and layer) is another's only inside `Fight::as_running`, which puts all of it back:
+  the caller names what differs. kits have `f.as_member` for another resonator and `f.as_gear` for what another effect gives
+- three moments see more, or less, than they should. no kit asks it of them yet; the first that does has the engine changed for it:
+  - what answers a heal or an HP loss given in a hit still has that hit's bullet number, beside the heal's own press: `f.hit()` there panics
+  - what a `Change` gives on a frame, or a `Fire::Do` does, sees the press that landed last (`f.press`, `f.cast_at`); only what answers it sees none
+  - a `Fire::Do` runs as no effect, so what it puts up is its holder's, not that of whoever put up the ticking buff
 - `grants` that ask nothing inflicted run right after `at_cast`: kits no longer write them, weapons and echoes still do
 - cast: stance switches, spends on cast, Outro handoffs (# handoffs), `respond_to_unison`. a cast has no type: never ask
   `is_type()` or `Trigger::Type` there. a press with no bullets is a cast alone: none of the hit's hooks run for it, so

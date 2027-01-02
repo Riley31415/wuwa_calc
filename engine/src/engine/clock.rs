@@ -314,7 +314,7 @@ impl Fight {
                 if is_lost && !effect.at_lapse.is_empty() {
                     let game = std::mem::replace(&mut self.clock.game, expires.due());
                     self.change_as(on, effect, effect.at_lapse);
-                    (self.clock.game, self.layer) = (game, layer);
+                    self.clock.game = game;
                 }
             }
         }

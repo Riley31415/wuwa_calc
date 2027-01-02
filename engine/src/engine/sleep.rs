@@ -1,5 +1,5 @@
 use super::effect::{AT_ONCE, Ask, Asks, E, Held, Rows, Waking, phase};
-use super::fight::Fight;
+use super::fight::{Fight, Running};
 use super::layers::FIGHT;
 use super::time::Time;
 
@@ -122,7 +122,6 @@ impl Fight {
     }
     // Puts to sleep and wakes whatever now has to: first of those that may, then of all where one did.
     fn settle(&mut self, may: impl Fn(E) -> bool) {
-        let (who, layer) = (self.who, self.layer);
         for round in 0..MOST_ROUNDS {
             let mut is_settled = true;
             for on in 0..self.pools.len() {
@@ -171,14 +170,11 @@ impl Fight {
                 break;
             }
         }
-        (self.who, self.layer) = (who, layer);
     }
     #[cold]
     #[inline(never)]
     fn give_up(&mut self, on: usize, h: &Held) -> bool {
-        let layer = std::mem::replace(&mut self.layer, h.layer);
-        self.revoke_on(on, h.effect);
-        self.layer = layer;
+        self.as_running(Running { layer: h.layer, ..self.running() }, |f| f.revoke_on(on, h.effect));
         !self.pools[on].held().iter().any(|other| other.nth == h.nth)
     }
     // One of the team's. Where it works for all of them, nobody has to be told apart when it runs.
@@ -190,20 +186,22 @@ impl Fight {
     fn wake(&mut self, on: usize, at: usize) {
         let mut h = self.pools[on].held()[at];
         if let Some(tick) = &h.effect.tick {
-            (self.who, self.layer) = (if on < self.team() { on } else { self.active }, h.layer);
-            let now = Time::frames(self.ticks_ran_to());
-            let mut every = self.tick_span(tick, h.ticks);
-            if h.effect.sleeps.waking == Waking::RunsOn {
-                while every.is_some() && now - h.clock_from >= every {
-                    h.clock_from += every;
-                    h.ticks += 1;
-                    every = self.tick_span(tick, h.ticks);
+            let who = if on < self.team() { on } else { self.active };
+            self.as_running(Running { who, layer: h.layer, ..self.running() }, |f| {
+                let now = Time::frames(f.ticks_ran_to());
+                let mut every = f.tick_span(tick, h.ticks);
+                if h.effect.sleeps.waking == Waking::RunsOn {
+                    while every.is_some() && now - h.clock_from >= every {
+                        h.clock_from += every;
+                        h.ticks += 1;
+                        every = f.tick_span(tick, h.ticks);
+                    }
+                } else {
+                    let is_at_once = h.effect.sleeps.waking == Waking::AtOnce;
+                    let next = if is_at_once { AT_ONCE } else { f.tick_span(tick, 1) };
+                    h.clock_from = now + next - every;
                 }
-            } else {
-                let is_at_once = h.effect.sleeps.waking == Waking::AtOnce;
-                let next = if is_at_once { AT_ONCE } else { self.tick_span(tick, 1) };
-                h.clock_from = now + next - every;
-            }
+            });
             self.pools[on].set_clock(at, h);
         }
         self.pools[on].wake(at, 0, &mut self.changed);

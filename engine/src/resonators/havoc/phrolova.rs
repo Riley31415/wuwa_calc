@@ -391,8 +391,7 @@ fn hecate_next(f: &mut Fight, ended: i32, behind: bool) {
         (enhanced, PLAYING_HECATE_1, &HECATE_1)
     };
     set_queue(f, left, playing);
-    f.effect = &MAESTRO;
-    if behind { f.queue_behind_next(f.who, next) } else { f.queue(next) }
+    f.as_gear(&MAESTRO, |f| if behind { f.queue_behind_next(f.who, next) } else { f.queue(next) });
 }
 fn queue_enhanced(f: &mut Fight, n: i32, behind: bool) {
     let queue = f.stacks_of(&HECATE_QUEUE);
@@ -414,8 +413,7 @@ fn start_maestro(f: &mut Fight) {
     set_notes(f, notes | (10 * ECHO_CHANCE));
     cancel_moves(f);
     set_queue(f, 0, ENTERING);
-    f.effect = &MAESTRO;
-    f.queue(&HECATE_ENTERS);
+    f.as_gear(&MAESTRO, |f| f.queue(&HECATE_ENTERS));
 }
 fn end_maestro(f: &mut Fight, keeps_hits: bool) {
     if !f.is_held(&MAESTRO) {

@@ -1246,10 +1246,8 @@ impl Fight {
     }
     #[cfg(debug_assertions)]
     fn ask_again(&mut self, w: &Watch, now: i32) {
-        let who = std::mem::replace(&mut self.who, w.owner);
-        let is = self.coming(w, now);
-        let breaks = if w.takes_break { self.break_for(w.press) } else { None };
-        self.who = who;
+        let (is, breaks) =
+            self.as_member(w.owner, |f| (f.coming(w, now), if w.takes_break { f.break_for(w.press) } else { None }));
         let same = |a: Option<P>, b: Option<P>| a.map(std::ptr::from_ref) == b.map(std::ptr::from_ref);
         assert!(
             same(Some(is.next), Some(w.next))

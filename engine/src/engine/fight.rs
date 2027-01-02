@@ -383,6 +383,14 @@ pub struct Fight {
     pub(super) asked_marks: u64,
 }
 const NOBODY: u8 = u8::MAX;
+// What the running hook is: whose, of which effect with how many stacks, and in which layer.
+#[derive(Clone, Copy)]
+pub(super) struct Running {
+    pub(super) who: usize,
+    pub(super) effect: E,
+    pub(super) stacks: i32,
+    pub(super) layer: usize,
+}
 keeps_room!(
     Fight: clock, timed, rows, hits, alike, converts, handed, at_handoff, behind, layers, queued, hooks, gone, ticked, landing, counts, raises,
     echoes, asked_after, changed; each of pools
@@ -700,16 +708,12 @@ impl Fight {
     #[cold]
     pub(super) fn change_as(&mut self, on: usize, effect: E, changes: &'static [Change]) {
         let who = if on < self.members.len() { on } else { self.who };
-        let running = (std::mem::replace(&mut self.who, who), std::mem::replace(&mut self.effect, effect));
-        self.change(changes);
-        (self.who, self.effect) = running;
+        self.as_running(Running { who, effect, ..self.running() }, |f| f.change(changes));
     }
     // It is of who laid the one that spills, whoever ends its cap.
     fn spill(&mut self, on: usize, effect: E, over: i32) {
         let Some(to) = effect.spills else { return };
-        let running = std::mem::replace(&mut self.effect, effect);
-        self.apply_on(on, to, over);
-        self.effect = running;
+        self.as_running(Running { effect, ..self.running() }, |f| f.apply_on(on, to, over));
     }
     pub fn enemy_max(&self, effect: E) -> i32 {
         effect.max_stacks
@@ -916,12 +920,11 @@ impl Fight {
         if self.layers.is_out(layer) {
             return;
         }
-        (self.effect, self.layer) = (by.unwrap_or(&NOTHING), layer);
-        match c.then {
-            Trigger::Always => self.make(c),
-            _ => self.change_where(&c.then, |f| f.make(c)),
-        }
-        self.layer = FIGHT;
+        let effect = by.unwrap_or(&NOTHING);
+        self.as_running(Running { effect, layer, ..self.running() }, |f| match c.then {
+            Trigger::Always => f.make(c),
+            _ => f.change_where(&c.then, |f| f.make(c)),
+        });
     }
     #[cold]
     fn move_bars(&mut self, moves: &[BarMove]) {
@@ -1000,10 +1003,9 @@ impl Fight {
         let handed = self.handed.change(&mut self.changed, Facts::HANDED);
         let handed: Vec<_> = handed.extract_if(.., |(on, ..)| (*on != Holder::Next) == qte).collect();
         for (on, effect, layer) in handed {
-            self.layer = layer;
-            self.put(if on == Holder::QteTeam { self.team() } else { self.who }, effect, 1);
+            let on = if on == Holder::QteTeam { self.team() } else { self.who };
+            self.as_running(Running { layer, ..self.running() }, |f| f.put(on, effect, 1));
         }
-        self.layer = FIGHT;
         if qte {
             let now = self.clock.real;
             self.queued.extend(self.at_handoff.drain(..).map(|t| Timed { due: now, ..t }));
@@ -1073,19 +1075,27 @@ impl Fight {
             None => self.as_member(who, hook),
         }
     }
-    pub fn as_member<T>(&mut self, who: usize, run: impl FnOnce(&mut Fight) -> T) -> T {
-        let was = std::mem::replace(&mut self.who, who);
+    pub(super) fn running(&self) -> Running {
+        Running { who: self.who, effect: self.effect, stacks: self.stacks, layer: self.layer }
+    }
+    fn set_running(&mut self, Running { who, effect, stacks, layer }: Running) {
+        (self.who, self.effect, self.stacks, self.layer) = (who, effect, stacks, layer);
+    }
+    // Runs as that hook: a caller names what is another's, and has all of it back after.
+    #[inline(always)]
+    pub(super) fn as_running<T>(&mut self, is: Running, run: impl FnOnce(&mut Fight) -> T) -> T {
+        let was = self.running();
+        self.set_running(is);
         let out = run(self);
-        self.who = was;
+        self.set_running(was);
         out
+    }
+    pub fn as_member<T>(&mut self, who: usize, run: impl FnOnce(&mut Fight) -> T) -> T {
+        self.as_running(Running { who, ..self.running() }, run)
     }
     // What it puts up is this effect's.
     pub fn as_gear<T>(&mut self, effect: E, run: impl FnOnce(&mut Fight) -> T) -> T {
-        let was = (self.effect, self.stacks);
-        (self.effect, self.stacks) = (effect, self.stacks_of(effect));
-        let out = run(self);
-        (self.effect, self.stacks) = was;
-        out
+        self.as_running(Running { effect, stacks: self.stacks_of(effect), ..self.running() }, run)
     }
     // Whatever of these presses is still to land never does.
     pub fn cancel(&mut self, presses: &[&'static Action]) {
@@ -1168,17 +1178,18 @@ impl Fight {
         let was = std::mem::replace(&mut self.press, action.press());
         let counts = std::mem::take(&mut self.counts);
         self.apply(effect, 1);
-        let by = self.effect;
         let from = self.collect(&[self.who], phase::CAST | phase::INFLICT);
-        for h in self.hooks.split_off(from) {
-            self.layer = h.layer;
-            if self.is_held(h.effect) {
-                self.effect = h.effect;
-                h.effect.grant(self, false);
-                h.effect.grant(self, true);
+        self.as_running(self.running(), |f| {
+            for i in from..f.hooks.len() {
+                let h = f.hooks[i];
+                f.take_up(&h);
+                if f.is_held(h.effect) {
+                    h.effect.grant(f, false);
+                    h.effect.grant(f, true);
+                }
             }
-        }
-        (self.effect, self.layer) = (by, FIGHT);
+        });
+        self.hooks.truncate(from);
         (self.press, self.counts) = (was, counts);
     }
 }

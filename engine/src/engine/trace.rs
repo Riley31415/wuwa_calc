@@ -1,6 +1,6 @@
 use super::action::Timing;
 use super::effect::{E, Held, Rows, Shows};
-use super::fight::{Fight, Part, Wait};
+use super::fight::{Fight, Part, Running, Wait};
 use super::frames::Kind;
 use super::gauges::Bars;
 use super::stats::*;
@@ -202,12 +202,10 @@ impl Fight {
         let triggered = self.triggered || by.is_some();
         let by = by.filter(|effect| !effect.name.is_empty() || trace.last_press_with.contains_key(effect));
         let by = by.map(|effect| {
-            let was = std::mem::replace(&mut self.effect, effect);
-            let mut source = self.source();
+            let mut source = self.as_running(Running { effect, ..self.running() }, |f| f.source());
             if !effect.name.is_empty() {
                 source.name = Name::Plain(effect.name);
             }
-            self.effect = was;
             (source, effect)
         });
         let (active, game) = (self.is_active(), self.clock.game);
