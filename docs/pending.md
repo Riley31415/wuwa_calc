@@ -348,6 +348,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a press that can never happen needs no row; summoned and off-field actions that can be triggered keep theirs. What to avoid is a row only an
   event has
 - a rotation that asks for a press the game would not allow stops the fight, or fails at compile time; the branches that can be made are made
+- the engine's states are the game's own tags, under the game's names, and what refuses or allows a press is the game's handler for that tag, translated: no window or block written from a tag's name or from a number measured by hand. Our own code translates the client's handlers and reads the export; what is custom goes as the export and a handler replace it. The perfect dodge's no-dodge window is the first case: it was read off a marker tag nothing was found to read, while the tag that does block the Dodge input (战斗状态.输入限制.禁止闪避) is another
 - open: whether `llm` is squashed as it merges into `main`, or regrouped into a few commits by topic before
 
 ## Taken while the owner was away, each by the game's data against the kit
