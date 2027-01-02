@@ -131,8 +131,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   (Luuk's 1510001082), which has no word
 - Chisa's 1508800101 runs out into a drain of her first bar that goes on outside the saw (1508800102): a state her kit does not have yet
 - a buff that ends as another does (`ends` with `none` of a state) has no word, and is what most of the pieces left wait on, nearly always beside something else
-- the gain of a row that a hit gives and that lasts one frame comes with its hit, a frame ahead of the game (Yangyang's 1402702008): the exact frame, kept
-  through a cut, needs a bullet a frame behind the hit and committed with it, made in `build/presses.rs`
+- the gain of Zephyr Domain (Yangyang's 1402702008) is her kit's, with the cast: the game has it a frame behind the hit
 - montages an ability picks that are still no press (`// not picked, <montage>: <why>` in the generated file lists them), by what each waits for:
   - `moving` and `stick`: whether the stick is pushed as the press comes out, and which way. a fight has no stick: a kit says `moving: never`, and the
     montages for standing are the press's (Carlotta). Chisa's 1508005 is left, as `moving` there would say the same of her dodges: its montage for the
@@ -315,8 +314,11 @@ No dodge has a frame by hand: every play is the data's. What the data gives and 
   air, combat and near-death states, tags a skill holds ([engine/fight.md](engine/fight.md))
 
 ## Exporter gaps
-- a play's `ends` in `data/actions/` names one of the rows that clear a tag, not the first: Denia's Stagecraft Entropy (1211400001, 1211400004) goes by
-  1211100013 at 253 of 1211051 and at 49 of 1211062, where 1211100011, which both give at their start, clears the same tag (`BuffDefinition.RemoveBuffWithTags`)
+- a play's `ends` in `data/actions/` leaves out a way that asks something where another way to the same row asks nothing, though the other comes later: Denia's
+  Stagecraft Entropy (1211400001, 1211400004) is there by 1211100013, at 253 of 1211051 and at 49 of 1211062, and not by 1211100011, which both plays give at their start
+  and which clears the same tag (`BuffDefinition.RemoveBuffWithTags`, `CharacterBuffComponent.OnBuffAdded`) but needs its giver to lack 1211999500. the rule the writer needs
+  (`actions/Ends.cs`, where a way with no `when` is noted in `met` without its moment): a way that asks nothing stands for those that come with it or after it, and one
+  that asks and comes sooner is written too, with its `when`, ahead of it. the engine has the clears of each from the same list, so it then ends the state at the first
 - moves to a target that is looked for as the notify runs, bullets on a spline and bullets that follow an echo are played as if they did not: `frames.exe <build> all --unsure`
   lists them, on live and on beta
 - a mech's plunge has no landing frame
