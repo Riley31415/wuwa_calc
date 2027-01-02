@@ -85,6 +85,19 @@ impl Fight {
         self.run_own(at);
         self.run_from(from, at);
     }
+    // The same on a hit, without the pools that have nothing for its damage row.
+    fn run_hit(&mut self) {
+        let damage = self.hit().map_or(0, |hit| hit.damage);
+        let (mut on, mut most) = ([0; 3], 0);
+        for pool in self.reached() {
+            if self.pools[pool].answers(damage) {
+                (on[most], most) = (pool, most + 1);
+            }
+        }
+        let from = self.collect(&on[..most], phase::HIT);
+        self.run_own(phase::HIT);
+        self.run_from(from, phase::HIT);
+    }
     // Everybody's, on or off field: a member's own as themselves, the team's and the enemy's as whoever acts.
     fn run_everywhere(&mut self, at: u32) {
         self.run_own(at);
@@ -186,7 +199,7 @@ impl Fight {
     }
     fn hit_side(&mut self) {
         self.in_hit = true;
-        self.run_phase(phase::HIT);
+        self.run_hit();
         self.run_everywhere(phase::EVERY_HIT);
         self.run_phase(phase::INFLICT);
         self.in_hit = false;

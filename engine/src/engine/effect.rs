@@ -5,7 +5,7 @@ use super::frames::Kind;
 use super::layers::{FIGHT, Layers};
 use super::resonator::Resonator;
 use super::room::keeps_room;
-use super::sleep::marks;
+use super::sleep::{mark, marks};
 use super::stats::*;
 use super::time::Time;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -610,6 +610,17 @@ impl Effect {
     pub(super) fn asks_any(&self, is_it: impl Fn(&Ask) -> bool) -> bool {
         self.sleeps.needs.iter().any(&is_it) || self.stays.iter().any(&is_it)
     }
+    // The marks of the damage rows whose hits it does something on: all, where it asks for more than a row.
+    fn answers(&self) -> u64 {
+        fn of(when: &Trigger) -> u64 {
+            match when {
+                Trigger::Deals(rows) => marks(rows),
+                Trigger::All(all) => all.iter().fold(!0, |left, when| left & of(when)),
+                _ => !0,
+            }
+        }
+        if self.on_hit.is_some() { !0 } else { self.at_hit.iter().fold(0, |all, change| all | of(&change.when)) }
+    }
     pub fn constant(&self) -> bool {
         self.worn && !self.per_stack && matches!(self.when, Trigger::Always) && self.sleeps.needs.is_empty()
     }
@@ -801,6 +812,8 @@ pub struct Pool {
     places: Vec<Place>,
     // Every phase something held runs in.
     phases: u32,
+    // Of the damage rows that something put up so far does something on a hit of.
+    answers: u64,
     puts: u32,
     constant_changes: u32,
     steady_changes: u32,
@@ -872,6 +885,9 @@ impl Pool {
     }
     fn set_expires(&mut self, at: usize, expires: Time, changed: &mut Changes) {
         let was = std::mem::replace(&mut self.held[at].expires, expires);
+        if was == expires {
+            return;
+        }
         // Only sooner is told of: whoever goes by it looks again on the frame it was to run out.
         if expires < was {
             changed.tell(self.held[at].effect);
@@ -894,6 +910,9 @@ impl Pool {
     }
     pub fn phases(&self) -> u32 {
         self.phases
+    }
+    pub(super) fn answers(&self, damage: u64) -> bool {
+        self.answers & mark(damage) != 0
     }
     pub(super) fn set_clock(&mut self, at: usize, Held { clock_from, ticks, .. }: Held) {
         (self.held[at].clock_from, self.held[at].ticks) = (clock_from, ticks);
@@ -975,6 +994,9 @@ impl Pool {
             let mut held = Held { nth: self.puts, layer, clock_from, ..Held::new(effect, stacks) };
             held.phases = held.awake();
             self.phases |= held.phases;
+            if held.phases & phase::HIT != 0 {
+                self.answers |= effect.answers();
+            }
             self.held.push(held);
             self.marks.push(marks(effect.rows));
             self.held.len() - 1

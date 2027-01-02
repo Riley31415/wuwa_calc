@@ -8,7 +8,10 @@ const MOST_ROUNDS: usize = 8;
 
 // A bit for each row, which others share: to pass by most that are not among some without comparing them.
 pub(super) fn marks(rows: Rows) -> u64 {
-    rows.iter().fold(0, |all, row| all | 1 << (row % 64))
+    rows.iter().fold(0, |all, row| all | mark(*row))
+}
+pub(super) fn mark(row: u64) -> u64 {
+    1 << (row % 64)
 }
 
 impl Ask {
