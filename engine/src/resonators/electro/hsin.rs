@@ -628,7 +628,6 @@ static S6: Effect = Effect {
     ..PIECE
 };
 
-static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1311, "13112904 AM_Move_B_Air")], ..AIR };
 pub static HSIN_RESONATOR: Resonator = Resonator {
     tier: Rarity::Limited,
     effect: Effect {

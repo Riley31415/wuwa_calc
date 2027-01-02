@@ -99,3 +99,22 @@ fn what_runs_out_and_what_is_lost_each_do_their_own_once() {
     f.run_ticks(122, 125, 0, 122);
     assert_eq!(held(&f), [0, 0, 1]);
 }
+
+#[test]
+fn one_of_each_goes_from_one_of_them_alone() {
+    let mut f = fight();
+    f.change(const { &[Change { gives: &[each(&AFTER)], ..CHANGE }] });
+    f.revoke_on(1, &AFTER);
+    assert_eq!([0, 1, 2].map(|on| f.stacks_on(on, &AFTER)), [1, 0, 1]);
+}
+#[test]
+fn a_glide_is_from_over_its_height_or_by_what_stands_in_for_it() {
+    let mut f = fight();
+    let glides = |f: &Fight, position, height| {
+        f.valid(GLIDE.press(), 0, View { position, height: Some(height), ..View::default() })
+    };
+    assert!(glides(&f, Position::Midair, 251));
+    assert!(!glides(&f, Position::Midair, 250) && !glides(&f, Position::Grounded, 251));
+    f.apply(&CAN_GLIDE, 1);
+    assert!(glides(&f, Position::Midair, 10));
+}

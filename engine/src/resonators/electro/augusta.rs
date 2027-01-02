@@ -96,7 +96,7 @@ static SUBLIME_IS_THE_SUN: Action = Action {
         sun(8),
         sun(9),
     ],
-    blocks: Blocks { swap: Some(SUN_END), jump: Some(SUN_END), ..BLOCKS },
+    blocks: [(Block::Swap, SUN_END), (Block::Key(Input::Jump), SUN_END), BLOCKS[2]],
     timestop: Some((0, SUN_END)),
     motion_stop: Some((0, SUN_END)),
     casts: &[(Forte3, -2.0)],

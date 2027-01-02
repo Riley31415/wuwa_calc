@@ -62,9 +62,8 @@ const DECONSTRUCT: Bullet =
     Bullet { at: At::Hit(1), at_hit: &[Change { gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }], ..BULLET };
 const NO_HIT: Bullet = Bullet { element: NONE, kind: NONE, subtype: NONE, ..BULLET };
 const SPEND_CRYSTAL: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte1, -1.0)], ..BULLET };
-const GAIN_CRYSTALS: Change =
-    Change { when: Trigger::Not(&Trigger::Held(&TWILIGHT_TANGO)), gains: &[(Forte1, 3.0)], ..CHANGE };
-const CRYSTALS_ON_CAST: Bullet = Bullet { at_hit: &[GAIN_CRYSTALS], ..NO_HIT };
+const NO_TANGO: Trigger = Trigger::Not(&Trigger::Held(&TWILIGHT_TANGO));
+const GAIN_CRYSTALS: Change = Change { when: NO_TANGO, gains: &[(Forte1, 3.0)], ..CHANGE };
 
 static BA2: Action =
     Action { bullets: &[Bullet { at: At::Frame(20), at_hit: &[GAIN_CRYSTALS], ..NO_HIT }], ..presses::BA2 };
@@ -130,31 +129,9 @@ static WINTERTIME_ARIA: Action = Action {
         DECONSTRUCT,
         Bullet { at: At::Hit(2), ..DECONSTRUCT },
         Bullet { at: At::Hit(3), ..DECONSTRUCT },
-        Bullet { at: At::Frame(29), ..CRYSTALS_ON_CAST },
+        Bullet { at: At::Frame(29), at_hit: &[GAIN_CRYSTALS], ..NO_HIT },
     ],
     ..presses::WINTERTIME_ARIA
-};
-static DODGED: Action = Action {
-    input_priority: 0,
-    chain_frame: Some(32),
-    end_skill: Some(47),
-    anim_priority: &[(0, 8), (32, 2)],
-    blocks: Blocks { dodge: Some(23), ..BLOCKS },
-    casts: &[(Stamina, -2000.0)],
-    bullets: &[CRYSTALS_ON_CAST],
-    ..PERFECT
-};
-static DODGED_FORWARD: Action = Action {
-    name: named("Forward"),
-    form_of: Some(&DODGED),
-    input_priority: 0,
-    chain_frame: Some(31),
-    end_skill: Some(52),
-    anim_priority: &[(0, 8), (31, 2)],
-    blocks: Blocks { dodge: Some(22), ..BLOCKS },
-    casts: &[(Stamina, -2000.0)],
-    bullets: &[CRYSTALS_ON_CAST],
-    ..PERFECT
 };
 static CLOSING_REMARK_HITS: Action = Action {
     bullets: &[Bullet {
@@ -211,7 +188,10 @@ pub static CARLOTTA_RESONATOR: Resonator = Resonator {
                 f.apply(&FINAL_BOW, 1);
             }
         }),
-        at_cast: &[Change { when: Trigger::Action(DEATH_KNELLS), gains: &[(Forte3, 1.0)], ..CHANGE }],
+        at_cast: &[
+            Change { when: Trigger::Action(DEATH_KNELLS), gains: &[(Forte3, 1.0)], ..CHANGE },
+            Change { when: Trigger::All(&[Trigger::Cast(&[Cast::PerfectDodge]), NO_TANGO]), ..GAIN_CRYSTALS },
+        ],
         at_hit: &[Change { when: Trigger::Action(DEATH_KNELLS), gives: &[enemy(&DECONSTRUCTION)], ..CHANGE }],
         ..PIECE
     },

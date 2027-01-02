@@ -17,6 +17,7 @@ presses!(
     tag(-1867735064): MECH_FORM,
     tag(225676701): MECH_FORM,
     tag(-1267021124): grounded,
+    tag(-354673116): always,
     tag(-544204870): STARDUST_RESONANCE,
     tag(247622984): never,
     tag(1510217976): INSTANT_RESPONSE,
@@ -36,7 +37,6 @@ static AEMEATH_FORM: Effect = Effect { name: "Aemeath: Aemeath Form", rows: rows
 static MECH_FORM: Effect = Effect { name: "Aemeath: Mech Form", rows: rows(&[buff(1210011001)]), ..BUFF };
 const TO_MECH: Change = Change { takes: &[own(&AEMEATH_FORM)], gives: &[own(&MECH_FORM)], ..CHANGE };
 const TO_AEMEATH: Change = Change { takes: &[own(&MECH_FORM)], gives: &[own(&AEMEATH_FORM)], ..CHANGE };
-const MECH: Action = Action { holds: &[&MECH_FORM], ..AEMEATH_ACTION };
 
 static SERAPHIC_DUO: Effect = Effect {
     name: "Aemeath: Seraphic Duo",
@@ -584,7 +584,6 @@ static MECH_BREAK: Action = Action {
     ..tune_break(94, 64, &[break_hit(4, 4, 17334.0), break_hit(48, 48, 22666.0), break_hit(74, 74, 120000.0)])
 };
 pub static AEMEATH_RESONATOR: Resonator = Resonator {
-    forms: &[(&MECH_FORM, Body::FemaleZ2)],
     effect: Effect { name: "Aemeath", at_start: &[Change { gives: &[own(&AEMEATH_FORM)], ..CHANGE }], ..PIECE },
     max_forte: Some([0.0, 20000.0, 4.0]),
     ..resonator!(1210, "Aemeath")

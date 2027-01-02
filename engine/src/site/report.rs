@@ -397,14 +397,10 @@ fn pressed(p: P) -> impl Say {
     let empties = [Kind::Forte1, Kind::Forte2, Kind::Forte3].map(|bar| p.empties.contains(&bar));
     let mut gives = p.gives;
     gives[Kind::Offtune] += gives[Kind::DirectOfftune];
-    let blocks = json!({
-        "arrival": p.arrival, "dodge": p.dodge, "echo": p.echo, "input": p.common, "jump": p.jump, "morph": p.morph,
-        "swap": p.swap, "tuneBreak": p.tune_break,
-    });
     json!({
         "animPriority": Each(p.anim_priority.iter().map(|&(from, priority)| [from, priority])),
-        "blockedCasts": Each(p.blocked_casts.iter().map(|&(cast, until)| json!([format!("{cast:?}"), until]))),
-        "blocks": blocks,
+        "blocks": Each(p.blocks.iter().map(|&(block, until)| json!([format!("{block:?}"), until]))),
+        "breakHidden": p.tune_break,
         "breakPoint": known(p.break_point),
         "bullets": Each(p.shots.iter().map(bullet)),
         "cast": format!("{:?}", p.cast),

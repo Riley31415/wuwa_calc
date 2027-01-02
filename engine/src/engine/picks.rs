@@ -609,7 +609,7 @@ impl Fight {
             on(left)
         })
     }
-    fn turns_at(&self, at: i32) {
+    pub(super) fn turns_at(&self, at: i32) {
         self.left.turns_at.set(self.left.turns_at.get().min(at));
     }
     // The frame that game time is, which a time stop can move.

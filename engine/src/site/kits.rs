@@ -54,8 +54,12 @@ pub fn number(n: f64) -> Value {
 fn known(frame: i32) -> Option<i32> {
     (frame < NEVER).then_some(frame)
 }
-fn casts(blocked: &[(Cast, i32)]) -> Value {
-    blocked.iter().map(|&(cast, until)| (format!("{cast:?}"), json!(until))).collect()
+fn blocks(p: P) -> Value {
+    p.blocks
+        .iter()
+        .map(|&(block, until)| (format!("{block:?}"), json!(until)))
+        .collect::<serde_json::Map<_, _>>()
+        .into()
 }
 fn span(of: (i32, i32)) -> Option<(i32, i32)> {
     (of.1 > 0).then_some(of)
@@ -69,11 +73,7 @@ fn action(p: P) -> Value {
         "endSkill": p.end_skill,
         "castPriority": p.cast_priority,
         "animPriority": p.anim_priority,
-        "blocks": {
-            "swap": p.swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
-            "casts": casts(&p.blocked_casts),
-            "morph": p.morph, "arrival": p.arrival,
-        },
+        "blocks": blocks(p),
         "timestop": span(p.timestop),
         "motionStop": span(p.motion_stop),
         "bullets": bullets.map(|s| json!({ "hitFrame": s.at, "commitFrame": s.commit, "mv": number(s.mv) }))
@@ -198,11 +198,8 @@ fn made(p: P, all: &[P]) -> Value {
         "castPriority": p.cast_priority,
         "animPriority": p.anim_priority,
         "clearsBreak": p.clears_break,
-        "blocks": {
-            "swap": p.swap, "input": p.common, "dodge": p.dodge, "jump": p.jump, "echo": p.echo,
-            "casts": casts(&p.blocked_casts),
-            "morph": p.morph, "arrival": p.arrival, "tuneBreak": p.tune_break,
-        },
+        "blocks": blocks(p),
+        "tuneBreakFrom": p.tune_break,
         "timestop": span(p.timestop),
         "motionStop": span(p.motion_stop),
     });
@@ -243,6 +240,7 @@ fn asked(p: P, r: &Resonator, all: &[P]) -> Value {
         let (e, sign, n) = match *of {
             StackNeed::Least(e, n) => (e, ">=", n),
             StackNeed::Most(e, n) => (e, "<=", n),
+            StackNeed::OrOver(e, n) => (e, "or over, cm", n),
         };
         json!({ "of": effects(&[e]), "sign": sign, "n": n })
     };
@@ -294,21 +292,6 @@ fn presses(moves: &Moves) -> Vec<P> {
 fn pressed(of: &[P], r: &Resonator, all: &[P]) -> Value {
     of.iter().map(|&p| asked(p, r, all)).collect()
 }
-fn dodges(moves: &Moves) -> Value {
-    let named = |p: &P| {
-        let kind = match p.cast {
-            Cast::GroundDodge => "ground",
-            Cast::AirDodge => "air",
-            Cast::PerfectDodge => "perfect",
-            _ => return None,
-        };
-        let way = if p.input_priority == -2 { "forward" } else { "back" };
-        let frames = json!({ "chain": known(p.chain_frame), "total": p.end_skill });
-        (p.end_skill > 0).then(|| (format!("{kind} {way}"), frames))
-    };
-    // The last of a name wins, as the plain one comes behind those of a form.
-    [Input::Dodge, Input::PerfectDodge].iter().flat_map(|&on| moves.on(on)).filter_map(named).collect()
-}
 
 // What a kit wears, what its Matrix is, and what each press does beside its hits, over all the effects those lead to.
 fn effects(r: &'static Resonator, all: &[P]) -> Value {
@@ -353,7 +336,6 @@ pub fn kits() -> Value {
             json!({
                 "name": r.name,
                 "actions": hits.filter(|p| p.shots.iter().any(|s| s.mv > 0.0)).map(action).collect::<Value>(),
-                "moves": dodges(&moves),
                 "presses": pressed(&all, r, &all),
                 "played": pressed(&unlisted, r, &all),
                 "maxForte": r.max_forte(),

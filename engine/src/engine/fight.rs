@@ -286,6 +286,8 @@ pub struct Fight {
     pub next_own_expiry: i32,
     // The next frame on which anybody may leave the ground or touch it.
     pub(super) next_stand: i32,
+    // Whether any of them may have what goes as she lands, `everybodys::LANDED`.
+    pub(super) lands_each: bool,
     pub timed: Vec<Timed>,
     pub steps: Steps,
     pub rows: Vec<Played>,
@@ -399,6 +401,7 @@ impl Fight {
             next_expiry: NEVER,
             next_own_expiry: NEVER,
             next_stand: NEVER,
+            lands_each: false,
             on_field: Some(0),
             no_swap_until: -NEVER,
             stood_until: -NEVER,
@@ -964,6 +967,7 @@ impl Fight {
                     let handed = self.handed.change(&mut self.changed, Facts::HANDED);
                     handed.extend((0..n).map(|_| (on, effect, self.layer)));
                 }
+                Holder::Each => self.give_each(effect, n),
                 _ => self.apply_on(self.holder(on), effect, n),
             }
         }
@@ -977,13 +981,18 @@ impl Fight {
             self.queue(action);
         }
     }
+    #[cold]
+    fn give_each(&mut self, effect: E, n: i32) {
+        self.lands_each = true;
+        (0..self.team()).for_each(|on| self.apply_on(on, effect, n));
+    }
     fn holder(&self, on: Holder) -> usize {
         match on {
             Holder::Own => self.who,
             Holder::Team => self.team(),
             Holder::Enemy => self.enemy(),
             Holder::Actor => self.active,
-            _ => unreachable!("a buff on its way to the next resonator can't be taken"),
+            _ => unreachable!("a buff on its way to the next resonator, or one of each, can't be taken"),
         }
     }
     pub(super) fn hand_over(&mut self, qte: bool) {

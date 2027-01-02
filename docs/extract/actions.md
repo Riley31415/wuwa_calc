@@ -79,12 +79,11 @@ One line a play of the export:
 - The export's `gauge1` to `gauge5` are written `forte1` to `forte5`. A play that needs a tag or a test has it at the
   end of its key: a gauge named as the kits do, a tag by its last part. One whose row is the same as another's of that
   montage, its order and damage rows too, is left out
-- The `holds` of a skill and the `blocks` of its play are merged. `swap`, `dodge`, `jump` and `echo` have a cutscene
-  camera's last frame too, as the export writes it: `docs/engine/transitions.md` # blocks
-- `blocks.casts` is what the tags that forbid a genre of skills refuse (战斗状态.技能限制.禁止E技能 and its siblings, **C#**
-  `BaseSkillComponent.IsSkillGenreForbidden`): the last frame of each, by the `cast` a play of that genre has. A montage's tag
-  stays past `endSkill`, to its own end or the start of the montage it hands on to. One that a buff puts on is not in it, as it outlives
-  the play: `calcdata actions --gaps` lists those
+- `blocks` are the tags that refuse a press, a play's and its skill's `holds` merged: by the game's name, the spans each stands, and `camera` for a
+  cutscene's. which handler asks for each is `docs/engine/transitions.md` # blocks. a montage's tag goes to its own end or the start of the montage it hands on
+  to. one that a buff puts on is not in it, as it outlives the play: `calcdata actions --gaps` lists those
+- `locks` are the rows nobody owns that put on the dodge lockout's tag; `actions/shared.json` has them, and what of everybody's jump, glide
+  and dodges no play says
 - An Outro gets no `clearsBreak`: **C#** `RoleQteComponent.UseExitSkill` casts it by an event as its resonator leaves.
   It is told by its genre (passive) and the stays-on-swap tag from frame 0, which no pressed move has together
 - `actor` names whose montage it is where not the resonator's own: a summon's, or that of a thing of hers with a skill table (Hecate)
@@ -198,7 +197,7 @@ frame 0, where a buff or a passive `plays` it. Both are also written where a kit
 
 `data/resonators.json` is written for every resonator, whichever are named: element, weapon type, body, maximum Energy,
 the maximum of each Forte gauge some play fills or spends (0 for the others, whose maximum stands for nothing), base
-stats at the highest level, how its `jump` takes it up to the top and its `airDodges` (back, then forward) move it, as `rise` and `fall` have it,
+stats at the highest level, how its `jump` takes it up to the top, as `rise` has it,
 half the height of its capsule and how high it steps (`halfHeight` and `stepHeight`, of the blueprint its model names), and
 talents, every skill tree node's bonus summed, from `configkit.json`.
 
@@ -223,9 +222,9 @@ An enemy's base DEF and RES are of its own `BaseProperty` row, so which enemy is
   presses kept until then are dropped (`TsAnimNotifyClearInputCache`). The first two are written only where they say more than
   `endSkill`: EndSkill alone ends nothing (`IsMainSkillReadyEnd`), so the window and the skill's tags may stand on past it, until
   the montage stops or another skill cuts it (`BaseSkillComponent.DoSkillEnd`). The engine reads none of the three yet
-- A dodge's NextAtt is the calculator's `chainFrame`, its EndSkill `endSkill`, its priority drops `animPriority`. The
-  calculator has the plain and successful dodges by body (`engine/src/engine/resonator.rs`), and a kit writes its own
-  only where it differs. the data export's `calc_export/engine/check.py <build> shared` compares them
+- A dodge's NextAtt is the calculator's `chainFrame`, its EndSkill `endSkill`, its priority drops `animPriority`.
+  The plays of 100001-100007 are everybody's dodges on that resonator's own model: `person` marks those of the person,
+  where a form has a model of its own. `docs/engine/transitions.md` # priority says what the engine makes of them
 - The frames before a mid-air press is valid after a jump are the calculator's assumption: no data times a take-off
 - A transform's `endSkill` is the export's `animFrames`, its `blocks.morph` the end of the refused input (the code reference's
   `docs/game/echoes.md` # the ends of a morph), and a stage with a next one has its window start as `chainFrame`

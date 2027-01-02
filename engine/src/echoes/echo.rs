@@ -11,11 +11,11 @@ pub const fn transform(end: i32, morph: Option<i32>) -> Action {
         None => 0,
     };
     let field = if end > arrival + STAND_UP { end } else { arrival + STAND_UP };
-    let morph = if morph.is_some() { morph } else { Some(end) };
+    let morph = if let Some(at) = morph { at } else { end };
     Action {
         end_skill: Some(end),
         field_frames: Some(field),
-        blocks: Blocks { morph, arrival: Some(arrival), ..BLOCKS },
+        blocks: [(Block::Morph, morph), (Block::Arrival, arrival), BLOCKS[2]],
         ..ECHO_CAST
     }
 }

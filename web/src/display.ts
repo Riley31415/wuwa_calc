@@ -42,7 +42,6 @@ const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 export const fmtExact = (v: number | string | null | undefined): string =>
   (typeof v === "number" ? exact.format(v) : String(v ?? ""));
 
-const BLOCKS = ["swap", "morph", "arrival", "input", "dodge", "jump", "echo", "tuneBreak"];
 export const FORTE_GAUGES = ["gauge:forte1", "gauge:forte2", "gauge:forte3"];
 
 export const clockAt = (frame: number): string => {
@@ -146,8 +145,8 @@ export const actionInfo = ({ press, type, source }: Snap): InfoEntry[] => {
   push("Break Point", frame(press.breakPoint));
   push("End Skill", frame(press.endSkill || null));
   push("Anim Priority", press.animPriority.map(([f, level]) => `${f}f: ${level}`).join(", "));
-  const blocks = BLOCKS.map((b): [string, number] => [b, press.blocks[b]!]).filter(([, until]) => until > 0);
-  push("Blocks", [...blocks, ...press.blockedCasts].map(([what, until]) => `${what} ${until}f`).join(", "));
+  const blocks = [...press.blocks, ["TuneBreak", press.breakHidden] as const].filter(([, until]) => until > 0);
+  push("Blocks", blocks.map(([what, until]) => `${what} ${until}f`).join(", "));
   push("Outro Buff", frame(press.outroBuff || null));
   push("Time Stop", spanText(press.timeStop));
   push("Motion Stop", spanText(press.motionStop));

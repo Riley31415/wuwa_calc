@@ -9,8 +9,8 @@ beside this.
   on encore or nanoka only support it: where one disagrees with the game, the game wins
 - what every resonator of the game is (element, weapon type, body, stats, talents, caps) comes from
   `data/resonators.json`, and a kit writes none of it: `docs/engine/data.md` # resonators
-- the body picks their plain dodge and perfect dodge. a buff that puts them in another model (Cartethyia's Manifest,
-  Aemeath's Mech) is a `forms` entry, never kit presses. a kit whose own montage changes a dodge (Mornye's forward
+- the plain and perfect dodges come from the data (`docs/engine/transitions.md`), for the model of a form too, by the
+  kit's `form(...)` join (Cartethyia's Manifest, Aemeath's Mech). a kit whose own montage changes a dodge (Mornye's forward
   dodge, Galbrena's back one) lists its own, built off `..GROUND`
 - everything is a `static` that names only what differs from a default: `Action { ..ACTION }`, `Bullet { ..BULLET }`,
   `Effect { ..BUFF }` (`..PIECE` for what is worn for good), `Resonator { ..RESONATOR }`, `Loadout { ..LOADOUT }`. a kit
@@ -275,7 +275,8 @@ an Outro has none: its tag lands once the character has left
   &[(Forte1, 30.0)], plays: &[&PING], ..CHANGE }`, done in that order. a list of
   them goes one after the other, each reading its `when` as its turn comes
   - `own(&X)` is the holder's: one stack to give, all of it to take, `.n(15)` fifteen, `.each()` one for every stack its
-    trigger asks was put up, or else one for every stack the change takes, and none where it takes none. elsewhere it is `team`, `enemy`, `next` and `qte` (`docs/engine/fight.md` # handoffs)
+    trigger asks was put up, or else one for every stack the change takes, and none where it takes none. elsewhere it is `team`, `each`
+    (one to each of the team, which each loses alone), `enemy`, `next` and `qte` (`docs/engine/fight.md` # handoffs)
   - which side each runs on, and the function beside it, is `docs/engine/fight.md` # sides of a press
 - one form for each thing the game does:
 
@@ -588,8 +589,8 @@ predictions for the game's own numbers once a client has them (`calcdata.exe act
   in the released kits
 - every hit lands at the end of the animation: each bullet is `at: At::Frame(60)`, no `commit`. a multi-hit press keeps
   one bullet per hit the text lists, all on frame 60; a summon echo's hits too (`commit: Some(0)`, as every summon)
-- a Liberation adds `timestop: Some((0, 60))`, `motion_stop: Some((0, 60))` and `blocks: Blocks { swap: Some(60),
-  ..BLOCKS }`; no other press gets either stop. one whose text says she "cannot be switched out" while casting it takes
+- a Liberation adds `timestop: Some((0, 60))`, `motion_stop: Some((0, 60))` and `blocks:
+  no_swap(60)`; no other press gets either stop. one whose text says she "cannot be switched out" while casting it takes
   the block too
 - set the usual `cast_priority` (# frames) only, never `anim_priority`
 - a predicted on-hit gain goes on a marker bullet at frame 60 (`element`, `kind` and `subtype` all `NONE`), so it banks

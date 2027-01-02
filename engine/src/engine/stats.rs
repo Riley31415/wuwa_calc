@@ -189,6 +189,7 @@ impl Payment<'_> {
     pub fn pay(&mut self, lines: &[StatLine], stacks: f64) {
         self.0.pay(lines, stacks);
     }
+    #[inline(always)]
     pub fn credit(&mut self, effect: &'static Effect, lines: impl FnOnce(&mut Payment)) {
         self.0.credit(effect, |row| lines(&mut Payment(row)));
     }
@@ -279,6 +280,7 @@ impl Row {
         self.of.iter().copied().enumerate().filter(|(_, value)| *value != 0.0).collect()
     }
     // All that `lines` adds is another effect's doing.
+    #[inline(always)]
     pub fn credit(&mut self, effect: &'static Effect, lines: impl FnOnce(&mut Row)) {
         let from = self.log.as_ref().map_or(0, Vec::len);
         lines(self);
@@ -384,21 +386,6 @@ impl Cast {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Body {
-    FemaleS,
-    FemaleM,
-    FemaleMS,
-    FemaleXL,
-    // Fleurdelys (Cartethyia's Manifest form)
-    FemaleZ,
-    // Aemeath's Mech
-    FemaleZ2,
-    MaleS,
-    MaleM,
-    MaleXL,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Input {
     Basic,
     BasicHold,
@@ -461,6 +448,16 @@ impl Input {
     }
     pub const fn held(self) -> bool {
         matches!(self, Input::BasicHold | Input::SkillHold | Input::LiberationHold)
+    }
+    // The button it is a press of.
+    pub const fn button(self) -> Input {
+        match self {
+            Input::BasicHold => Input::Basic,
+            Input::SkillHold => Input::Skill,
+            Input::LiberationHold => Input::Liberation,
+            Input::PerfectDodge => Input::Dodge,
+            input => input,
+        }
     }
     pub const fn dodges(self) -> bool {
         matches!(self, Input::Dodge | Input::PerfectDodge)

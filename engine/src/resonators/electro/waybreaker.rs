@@ -4,7 +4,6 @@ use crate::gear::{Loaded, Weapons, keep, only};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 
 const ARCFLASH_FULL: f64 = 10000.0;
-const DODGE_HOLD: i32 = 12;
 
 presses!(
     7101,
@@ -16,6 +15,7 @@ presses!(
     tag(1726713505): [Need::Least(Forte1, 10000.0), !THRESHOLD_SPENT],
     tag(868948779): THRESHOLD_SPENT,
     above(400): never,
+    unread("CustomMovementMode == 16"): always,
     skill(71012605): never,
 );
 pieces!(7101);
@@ -35,9 +35,6 @@ static HEAVY_BOOM_READY: Effect = Effect {
 };
 
 const FLOATING_DODGE: Play = play(M7101, "71011102 AM_FloatingMode_Dodge_B");
-static DODGED: Action = Action { input_priority: 0, plays: &[FLOATING_DODGE], ..GROUND };
-static DODGED_PERFECT: Action =
-    Action { input_priority: 0, plays: &[play(M7101, "71011110 AM_FloatingMode_LimiteDodge_B")], ..PERFECT };
 
 const HELD_HIT: Hit = play(M7101, "damage 71013301162").hits[0];
 const HELD_SHOT: Bullet = Bullet { mv: Some(HELD_HIT.mv), gives: HELD_HIT.gives, ..BULLET };
@@ -85,6 +82,8 @@ static BLADE_QUAKE: Action = Action { name: named("Blade Quake"), ..presses::BLA
 static KINETIC_RESET: Action = Action { name: named("Kinetic Reset"), ..presses::PREDATOR_MISSILE };
 
 const HELIX: Play = play(M7101, "71012605 AM_WipeoutMode_Attack07_Loop_03");
+// Of the Dodge button.
+const DODGE_HOLD: i32 = HELIX.holds[3];
 const HELIX_ACTION: Action = Action {
     node: Node::Forte,
     holds: &[&IMPETUS_SURGE],
@@ -106,10 +105,8 @@ static HELIX_START: Action = Action {
     name: named("Helix Turbine").note("Start"),
     cast: Cast::Heavy,
     input: Input::Dodge,
-    plays: &[FLOATING_DODGE.during(0, DODGE_HOLD), HELIX.later(DODGE_HOLD)],
+    plays: &[FLOATING_DODGE.during(0, DODGE_HOLD), HELIX.comes(DODGE_HOLD)],
     input_priority: 1,
-    casts: &[(Forte1, 250.0)],
-    stamina_gains: &[(DODGE_HOLD, -1501.0)],
     ..HELIX_ACTION
 };
 static HELIX_TURBINE: Action = Action {
@@ -138,13 +135,7 @@ static RESONANCE_BARRAGE: Action = Action {
 
 const SHOCK: Play = play(M7101, "71011117 AM_Mecha_Execute01");
 static FREQUENCY_SHOCK: Action = Action {
-    blocks: Blocks {
-        swap: Some(SHOCK.swap),
-        dodge: Some(SHOCK.dodge),
-        jump: Some(SHOCK.jump),
-        echo: Some(SHOCK.echo),
-        ..BLOCKS
-    },
+    blocks: [SHOCK.blocks[0], SHOCK.blocks[1], BLOCKS[2]],
     timestop: SHOCK.timestop,
     ..tune_break(
         121,

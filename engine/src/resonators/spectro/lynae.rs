@@ -52,7 +52,7 @@ static SPARK_COLLISION_LV3: Action = Action {
     casts: &[(Forte1, -120.0), (Forte2, 12000.0)],
     cast_priority: 4,
     anim_priority: &[(0, 4), (84, 5), (156, 1)],
-    blocks: Blocks { swap: Some(84), ..BLOCKS },
+    blocks: no_swap(84),
     bullets: &[Bullet { at: At::Hit(1), ..SPARK_LV3 }, Bullet { at: At::Hit(2), ..SPARK_LV3 }],
     effect: Effect { at_cast: &[Change { gives: &[own(&KALEIDOSCOPIC_PARADE)], ..CHANGE }], ..BUFF },
     ..LYNAE_ACTION

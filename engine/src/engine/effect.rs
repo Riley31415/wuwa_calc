@@ -110,6 +110,8 @@ impl Trigger {
 pub enum Holder {
     Own,
     Team,
+    // One each to all of the team, which each loses alone.
+    Each,
     Enemy,
     // Whoever is on the field, for a change on anybody's cast or hit.
     Actor,
@@ -154,7 +156,7 @@ macro_rules! holders {
         $(pub const fn $name(effect: E) -> Stacks { Stacks { effect, n: 0, on: Holder::$holder } })*
     };
 }
-holders! { own = Own, team = Team, enemy = Enemy, actor = Actor, next = Next, qte = Qte, qte_team = QteTeam }
+holders! { own = Own, team = Team, each = Each, enemy = Enemy, actor = Actor, next = Next, qte = Qte, qte_team = QteTeam }
 
 #[derive(Clone, Copy)]
 pub enum BarMove {
@@ -644,18 +646,20 @@ impl Effect {
 
     // `f.stacks` holds its stacks as the phase started.
     pub fn pay(&self, f: &Fight, row: &mut Row) {
-        let pay = |stats, when: &Trigger, per_stack: bool, row: &mut Row| {
+        // Inside the loops: most of what a hit is paid comes through here.
+        #[inline(always)]
+        fn pay(f: &Fight, row: &mut Row, stats: &[StatLine], when: &Trigger, per_stack: bool) {
             if when.met(f) {
                 row.pay(stats, if per_stack { f.stacks as f64 } else { 1.0 });
             }
-        };
+        }
         if !self.constant() {
-            pay(self.stats, &self.when, self.per_stack, row);
+            pay(f, row, self.stats, &self.when, self.per_stack);
         }
         for p in self.pays {
             match p.by {
-                Some(by) => row.credit(by, |row| pay(p.stats, &p.when, p.per_stack, row)),
-                None => pay(p.stats, &p.when, p.per_stack, row),
+                Some(by) => row.credit(by, |row| pay(f, row, p.stats, &p.when, p.per_stack)),
+                None => pay(f, row, p.stats, &p.when, p.per_stack),
             }
         }
         if let Some(apply) = self.apply {

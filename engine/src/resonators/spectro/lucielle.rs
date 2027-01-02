@@ -224,11 +224,8 @@ static CHAMBERED_RUPTURE: Action = Action {
     ..CHAMBERED_ROUND
 };
 
-static LUCIELLE_BREAK: Action = Action {
-    blocks: Blocks { swap: Some(96), ..BLOCKS },
-    timestop: Some((0, 96)),
-    ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)])
-};
+static LUCIELLE_BREAK: Action =
+    Action { blocks: no_swap(96), timestop: Some((0, 96)), ..tune_break(97, 70, &[break_hit(72, 72, 160000.0)]) };
 
 static FORGE_CLOCK: Effect = Effect {
     rows: rows(&[buff(1513105001), buff(1513101005), buff(1513111005), buff(1513102001), buff(1513102002)]),
@@ -422,7 +419,6 @@ static S4: Effect = pieces::S4;
 static S6: Effect = pieces::S6;
 
 static INHERENT_1: Effect = pieces::INHERENT_1;
-static AIR_DASH: Action = Action { input_priority: 0, plays: &[play(M1513, "1513701 AM_AirDash01")], ..AIR };
 pub static LUCIELLE_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Lucielle",

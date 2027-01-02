@@ -16,7 +16,7 @@ presses!(
     tag(328684835): MANIFEST,
     tag(-1450640201): S2,
     tag(48831218): S3,
-    tag(-1867735064): never,
+    tag(-1867735064): MANIFEST,
     above(1500): never,
     skill(1409053): never,
     skill(1409054): never,
@@ -338,7 +338,6 @@ static STORMS_WAKE: Effect = Effect {
 
 // static MATRIX: Effect = Effect { name: "Cartethyia: Matrix Buff", stats: matrix_stats!(25.0), ..PIECE };
 pub static CARTETHYIA_RESONATOR: Resonator = Resonator {
-    forms: &[(&MANIFEST, Body::FemaleZ)],
     effect: Effect {
         name: "Cartethyia",
         on_cast: Some(|f| {

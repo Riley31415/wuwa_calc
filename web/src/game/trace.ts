@@ -38,8 +38,8 @@ interface RawPress {
   endSkill: number;
   opensAt: number;
   cutFrame: number;
-  blocks: Record<string, number>;
-  blockedCasts: [cast: string, until: number][];
+  blocks: [what: string, until: number][];
+  breakHidden: number;
   outroBuff: number;
   timeStop: [from: number, to: number] | null;
   motionStop: [from: number, to: number] | null;

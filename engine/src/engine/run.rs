@@ -1,4 +1,4 @@
-use super::action::{Begun, INPUT_PRECISION, NEVER, Need, P, Pace, Picked, Timing};
+use super::action::{Begun, Block, INPUT_PRECISION, NEVER, Need, P, Pace, Picked, Timing};
 use super::clock::Clock;
 use super::effect::NOTHING;
 use super::facts::Facts;
@@ -7,6 +7,7 @@ use super::frames::Kind;
 use super::height::{Moving, STANDING, Stance};
 use super::picks::Walks;
 use super::resonator::STAMINA_TO_GLIDE;
+use super::resonator::everybodys::LANDED;
 use super::rotation::{Does, Found, NO_DODGE, NO_JUMP, STEP, Sight, Step, Until, is_swap};
 use super::rules;
 use super::stats::*;
@@ -220,7 +221,7 @@ impl Fight {
                 after: None,
                 position: self.arrival(who).position.or(Position::Grounded),
                 opening: true,
-                paid: false,
+                ..View::default()
             }
         } else {
             self.view(who)
@@ -512,6 +513,7 @@ impl Fight {
             });
             m.moved_by = None;
             m.last_press = m.chain_kept.take().or(m.last_press);
+            self.grounds();
         }
         if mover {
             self.settle_mover(who, p, row, cast_at, if swaps { p.field_frames } else { out.frames });
@@ -533,6 +535,7 @@ impl Fight {
         let is_for_it = p.shots.is_empty() && of.peek().is_some();
         is_for_it && !of.any(|a| written.is_some_and(|by| std::ptr::eq(by, a.root)))
     }
+    #[inline(always)]
     fn set_clock(&mut self, real: i32) {
         self.clock.set(real);
         if real >= self.next_stand {
@@ -542,8 +545,27 @@ impl Fight {
     fn moves(&mut self, who: usize, p: P, cast_at: i32) {
         let m = &mut self.members[who];
         m.moved_by = Some(m.moving(p, cast_at));
+        if self.lands_each && p.blocks.iter().any(|(block, _)| *block == Block::Morph) {
+            self.clears(who);
+        }
         self.stand();
     }
+    #[cold]
+    fn clears(&mut self, who: usize) {
+        LANDED.iter().for_each(|of| self.revoke_on(who, of));
+        self.lands_each = (0..self.team()).any(|on| LANDED.iter().any(|of| self.stacks_on(on, of) > 0));
+    }
+    // What goes from who is on the field and on the ground.
+    #[inline]
+    fn grounds(&mut self) {
+        if self.lands_each
+            && let Some(who) = self.on_field.filter(|who| self.members[*who].position != Position::Midair)
+        {
+            self.clears(who);
+        }
+    }
+    #[inline(always)]
+    #[inline(never)]
     fn stand(&mut self) {
         let now = self.clock.real;
         self.next_stand = NEVER;
@@ -555,6 +577,7 @@ impl Fight {
             }
             self.next_stand = self.next_stand.min(by.stands_until(now - by.cast_at).saturating_add(by.cast_at));
         }
+        self.grounds();
     }
     fn settle_mover(&mut self, who: usize, p: P, row: usize, cast_at: i32, frames: i32) {
         let outro = p.cast == Cast::Outro;
@@ -564,7 +587,7 @@ impl Fight {
         let frame = |at| {
             if rules::HELD_SWAP_IN { self.held_to(who, self.members[who].since, cast_at + at) } else { cast_at + at }
         };
-        let (ends_at, arrived_at) = (frame(if outro { p.field_frames } else { frames }), frame(p.arrival));
+        let (ends_at, arrived_at) = (frame(if outro { p.field_frames } else { frames }), frame(p.arrival()));
         let m = &mut self.members[who];
         let kept = m.chain_kept.take();
         if !outro || p.end_skill > 0 {
@@ -572,11 +595,11 @@ impl Fight {
             m.playing = Some(row);
             m.ends_at = ends_at;
             m.fades = outro;
-            m.transform_until = if p.arrival > 0 { arrived_at } else { m.transform_until.min(cast_at) };
+            m.transform_until = if p.arrival() > 0 { arrived_at } else { m.transform_until.min(cast_at) };
             self.moves(who, p, cast_at);
         }
-        if p.swap > 0 {
-            self.no_swap_until = cast_at + p.swap;
+        if p.no_swap_to() > 0 {
+            self.no_swap_until = cast_at + p.no_swap_to();
         } else if p.pace != Pace::Summon {
             self.no_swap_until = self.no_swap_until.min(cast_at);
         }
@@ -599,6 +622,7 @@ impl Fight {
                 m.moved_by = None;
             }
             self.last_actor = Some(who);
+            self.grounds();
         }
         let neutral = std::mem::take(&mut self.neutral);
         let mut view = self.view(who);
@@ -1007,8 +1031,9 @@ impl Fight {
     fn next_standing(&self, by: Moving, first: i32) -> Option<((P, Step), i32)> {
         let press = by.press;
         let found = |frame| {
-            let position = by.stance(frame).position;
-            let view = View { after: Some(press), position, ..View::default() };
+            let stance = by.stance(frame);
+            let (position, height) = (stance.position, Some(stance.cm()));
+            let view = View { after: Some(press), position, height, ..View::default() };
             let next = self.next_written(view)?;
             let summon = self.written(view).next().filter(|(p, _)| p.pace == Pace::Summon);
             let stands = |p: P| [Position::Any, position].contains(&p.action.cast_position);
@@ -1029,7 +1054,7 @@ impl Fight {
         let first = press.target(timing);
         self.who = owner;
         let ((next, written), target) = self.next_standing(m.moving(press, start), first)?;
-        let mut last = press.end_skill.max(press.swap).max(press.last_hit);
+        let mut last = press.end_skill.max(press.no_swap_to()).max(press.last_hit);
         let due = self.timed.iter().filter(|t| t.who == owner).map(|t| t.due - start);
         last = due.fold(last, i32::max);
         if next.swap_out {
@@ -1155,10 +1180,7 @@ impl Fight {
     // Until when the last answer is taken to hold where nothing it looked at changes but by itself. `quiet`: until when
     // nothing at all does.
     fn holds_until(&self, w: &Watch, now: i32, quiet: impl FnOnce() -> i32) -> i32 {
-        if !w.looked_at.is_told() {
-            return quiet();
-        }
-        if w.other.is_some() {
+        if !w.looked_at.is_told() || w.other.is_some() {
             return quiet().min(w.turns);
         }
         let expires = if w.looked_at.has_effects() { self.next_own_expiry } else { NEVER };

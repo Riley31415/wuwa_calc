@@ -240,6 +240,8 @@ impl Fight {
         }
     }
 
+    #[cold]
+    #[inline(never)]
     pub(super) fn trace_open(&mut self, part: Part) {
         let (who, bars) = (self.who, self.bars(self.who));
         let own = !self.triggered || self.press.cast == Cast::Outro;
@@ -265,14 +267,15 @@ impl Fight {
             behind: if carries { Bars::NONE } else { lag },
         });
     }
+    #[cold]
+    #[inline(never)]
     pub(super) fn trace_held(&mut self) {
-        if self.trace.is_none() {
-            return;
-        }
         let held = self.rosters(self.who);
         self.trace.as_mut().unwrap().now.as_mut().unwrap().held = held;
     }
     // From here on `row` logs what it is paid; what every hit is paid the same comes first.
+    #[cold]
+    #[inline(never)]
     pub(super) fn trace_worn_lines(&mut self, row: &mut Row) {
         let Some(trace) = &self.trace else { return };
         row.log = Some(Vec::new());
@@ -300,6 +303,7 @@ impl Fight {
         }
     }
     #[cold]
+    #[inline(never)]
     fn trace_logged(&mut self, row: &mut Row, by: Option<E>) {
         let Some(log) = &mut row.log else { return };
         let own = self.source();

@@ -274,6 +274,7 @@ fn holder(of: Holder) -> &'static str {
     match of {
         Holder::Own => "own",
         Holder::Team => "team",
+        Holder::Each => "each",
         Holder::Enemy => "enemy",
         Holder::Next => "next",
         Holder::Qte => "qte",

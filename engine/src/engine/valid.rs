@@ -14,6 +14,8 @@ use super::time::Time;
 pub struct View {
     pub after: Option<P>,
     pub position: Position,
+    // How high, in whole cm above, where it is not as high as she is now.
+    pub height: Option<i16>,
     // Opening a visit: `after` holds whatever came before, and nothing outranks it.
     pub opening: bool,
     // It is being cast, and its cooldown spent.
@@ -68,12 +70,23 @@ impl Fight {
         let met = a.holds.iter().all(|g| held(g) || coming(g))
             && !a.lacks.iter().any(|g| held(g))
             && p.needs.iter().all(|&need| self.bar_meets(who, need))
-            && a.stacks.iter().all(|&of| self.stacks_meet(who, of));
+            && a.stacks.iter().all(|&of| match of {
+                StackNeed::OrOver(of, height) => held(of) || self.is_over(who, view, height),
+                _ => self.stacks_meet(who, of),
+            });
         if met { Verdict::Met } else { Verdict::Unmet }
+    }
+    #[cold]
+    fn is_over(&self, who: usize, view: View, height: i32) -> bool {
+        // She rises and falls by the frame, and no change tells of it.
+        self.turns_at(self.clock.real + 1);
+        let now = || self.members[who].stance_at(self.clock.real).cm();
+        i32::from(view.height.unwrap_or_else(now)) > height
     }
     pub(super) fn stacks_meet(&self, who: usize, asked: StackNeed) -> bool {
         match asked {
             StackNeed::Least(of, n) => self.any_works(who, of, |stacks| stacks >= n),
+            StackNeed::OrOver(of, _) => self.any_works(who, of, |stacks| stacks > 0),
             StackNeed::Most(of, n) => !self.any_works(who, of, |stacks| stacks > n),
         }
     }
@@ -139,7 +152,7 @@ impl Fight {
         self.valid(action.press(), self.who, view)
     }
     pub fn swap_in(&self, who: usize, position: Position) -> Option<P> {
-        let view = View { after: None, position, opening: true, paid: false };
+        let view = View { after: None, position, opening: true, ..View::default() };
         self.members[who].moves.on(Input::SwapIn).iter().copied().find(|p| self.valid(p, who, view))
     }
 }

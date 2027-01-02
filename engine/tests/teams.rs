@@ -92,7 +92,7 @@ fn a_press_of_a_genre_what_plays_forbids_waits_for_its_tag() {
     const LIBERATION: Action = Action { plays: &[play(M1310, "1310200 AM_Burst01")], ..ACTION };
     const PRESSED: Action = Action { input: Input::Skill, cast: Cast::Skill, cast_priority: 11, ..ACTION };
     static OF_THE_DATA: Action = LIBERATION;
-    static BY_HAND: Action = Action { blocks: Blocks { casts: &[(Cast::Skill, 30)], ..BLOCKS }, ..LIBERATION };
+    static BY_HAND: Action = Action { blocks: [(Block::Genre(Cast::Skill), 30), BLOCKS[1], BLOCKS[2]], ..LIBERATION };
     static SKILLED: Action = PRESSED;
     static HEAVY: Action = Action { cast: Cast::Heavy, ..PRESSED };
     let first = |of: &'static Action, next: &'static Action| (0..999).find(|&f| of.press().opens_to(next.press(), f));

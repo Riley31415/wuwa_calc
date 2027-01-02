@@ -40,6 +40,7 @@ pub const PLAY: Fields = Fields {
         "nextWindow",
         "onCast",
         "otherwise",
+        "person",
         "picks",
         "qteFrames",
         "rise",
@@ -58,6 +59,7 @@ pub const PLAY: Fields = Fields {
         "ends",
         "gives",
         "launches",
+        "locks",
         "montageEnd",
         "playedBy",
         "programs",
@@ -97,7 +99,6 @@ pub const HIT: Fields = Fields {
     ],
     left: &["gives", "heals", "mvPer", "or"],
 };
-pub const BLOCKS: Fields = Fields { read: &["casts", "dodge", "echo", "input", "jump", "swap"], left: &[] };
 pub const BUFF: Fields = Fields {
     read: &[
         "adds",

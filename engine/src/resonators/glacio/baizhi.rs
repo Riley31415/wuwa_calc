@@ -18,6 +18,7 @@ use crate::weapons::standard::VARIATION;
 presses!(
     1103,
     companion(1): always,
+    unread("根据实体ID获取对象.2"): always,
     distance(to, companion, 1, >=, 1500): never,
     tag(-995517649): never,
     skill(1103003): never,
@@ -35,22 +36,6 @@ static BA3: Action =
     Action { bullets: &[Bullet { at: At::Hit(7), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA3 };
 static BA4: Action =
     Action { bullets: &[Bullet { at: At::Hit(1), gives: ONE_CONCENTRATION, ..BULLET }], ..presses::BA4 };
-
-const DODGE_BACK: Action = Action {
-    input_priority: 0,
-    end_skill: Some(15),
-    anim_priority: &[(0, 9)],
-    blocks: Blocks { dodge: Some(39), ..BLOCKS },
-    ..PERFECT
-};
-static SUCCESSFUL_DODGE: Action = Action { cast_priority: 9, ..DODGE_BACK };
-static SUCCESSFUL_DODGE_FORWARD: Action = Action {
-    name: named("Forward"),
-    cast_priority: 9,
-    end_skill: Some(13),
-    form_of: Some(&SUCCESSFUL_DODGE),
-    ..DODGE_BACK
-};
 
 static CONCENTRATION_HEALS: Effect = Effect {
     rows: rows(&[buff(1103200014), buff(1103200015), buff(1103200016), buff(1103200017)]),

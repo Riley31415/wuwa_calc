@@ -7,6 +7,7 @@ use std::{collections::HashSet, env, fmt::Write, fs, thread};
 use fields::Fields;
 use kit::Kit;
 use pieces::{Gifts, Piece, Taken, There};
+use presses::dodges::{self, Locks};
 use presses::{Data, Made, Maker};
 use serde_json::Value;
 
@@ -53,6 +54,33 @@ fn list<'a>(rows: impl Iterator<Item = String> + 'a) -> String {
 fn span(v: &Value) -> String {
     v.as_array().map_or("None".into(), |s| format!("Some(({}, {}))", s[0], s[1]))
 }
+// What the handler of a tag refuses, by the name the data has the tag by (`action::Block`).
+fn refusal(tag: &str) -> Option<&'static str> {
+    Some(match tag {
+        "不能切人" => "Swap",
+        "输入硬直" => "Common",
+        "被击硬直时间" => "Stunned",
+        "行为限制.禁止跳跃" => "GroundJump",
+        "行为限制.滑翔禁止" => "Glide",
+        "输入限制.禁止攻击" => "Key(Input::Basic)",
+        "输入限制.禁止技能" => "Key(Input::Skill)",
+        "输入限制.禁止大招" => "Key(Input::Liberation)",
+        "输入限制.禁止幻象2" => "Key(Input::Echo)",
+        "输入限制.禁止闪避" => "Key(Input::Dodge)",
+        "输入限制.禁止跳跃" => "Key(Input::Jump)",
+        "技能限制.禁止普攻" => "Genre(Cast::Basic)",
+        "技能限制.禁止蓄力攻击" => "Genre(Cast::Heavy)",
+        "技能限制.禁止E技能" => "Genre(Cast::Skill)",
+        "技能限制.禁止大招" => "Genre(Cast::Liberation)",
+        "技能限制.禁止QTE" => "Genre(Cast::Intro)",
+        "技能限制.禁止地面闪避" => "Genre(Cast::GroundDodge)",
+        "技能限制.禁止极限闪避" => "Genre(Cast::PerfectDodge)",
+        "技能限制.禁止战斗幻象技能" => "Genre(Cast::Echo)",
+        "技能限制.禁止空中闪避" => "Genre(Cast::AirDodge)",
+        "camera" => "Camera",
+        _ => return None,
+    })
+}
 fn kind(name: &str) -> Option<&'static str> {
     Some(match name {
         "energy" => "Energy",
@@ -81,7 +109,6 @@ fn tag(v: &Value) -> String {
 }
 
 fn play(name: &str, m: &Value) -> String {
-    fields::BLOCKS.check(name, &m["blocks"]);
     let cooldown = exact(&m["cooldownSeconds"]).map_or("None".into(), |time| format!("Some({time})"));
     let hits = list(m["hits"].as_array().into_iter().flatten().map(|h| {
         fields::HIT.check(name, h);
@@ -119,8 +146,10 @@ fn play(name: &str, m: &Value) -> String {
         Value::Number(n) => format!("Some(Some({n}))"),
         _ => "None".to_string(),
     };
-    let block = |k: &str| m["blocks"].get(k).cloned().unwrap_or(0.into());
-    let blocked_casts = list(pairs(&m["blocks"]["casts"]).map(|(cast, until)| format!("(Cast::{cast}, {until})")));
+    let blocks = list(pairs(&m["blocks"]).map(|(tag, spans)| {
+        let until = spans.as_array().and_then(|spans| spans.last()).and_then(|span| span[1].as_i64()).unwrap();
+        format!("(Block::{}, {until})", refusal(tag).unwrap_or_else(|| panic!("{name}: no handler refuses by {tag}")))
+    }));
     let stamina = list(
         m["stamina"].as_array().into_iter().flatten().map(|r| format!("({}, {:?})", r[0], r[1].as_f64().unwrap())),
     );
@@ -149,7 +178,7 @@ fn play(name: &str, m: &Value) -> String {
     let air = list(m["air"].as_array().into_iter().flatten().map(|span| format!("({}, {})", span[0], span[1])));
     format!(
         "({name:?}, Play {{ key: {name:?}, name: {}, cast: {}, button: {}, cast_priority: {}, cooldown: {cooldown}, chain_frame: {}, break_point: {}, end_skill: {}, field_frames: {}, \
-         qte_frames: {}, anim_priority: {}, swap: {}, input: {}, dodge: {}, jump: {}, echo: {}, blocked_casts: {blocked_casts}, clears_break: {clears}, timestop: {}, \
+         qte_frames: {}, anim_priority: {}, blocks: {blocks}, clears_break: {clears}, timestop: {}, \
          motion_stop: {}, hits: {hits}, on_cast: {on_cast}, effects: {effects}, stamina: {stamina}, \
          stamina_rate: {rates}, holds: {holds}, air: {air}, lands: {}, grounds_arriver: {}, flight: {flight}, slice: WHOLE }})",
         self::name(&m["name"]),
@@ -162,11 +191,6 @@ fn play(name: &str, m: &Value) -> String {
         option(&m["fieldFrames"]),
         option(&m["qteFrames"]),
         list(anim.iter().map(|(frame, tier)| format!("({frame}, {tier})"))),
-        block("swap"),
-        block("input"),
-        block("dodge"),
-        block("jump"),
-        block("echo"),
         span(&m["timestop"]),
         span(&m["motionStop"]),
         option(&m["lands"]),
@@ -444,9 +468,18 @@ fn row_id(name: &str) -> String {
     }
 }
 
-fn data(path: impl AsRef<Path>) -> Value {
+fn read_data(path: impl AsRef<Path>) -> Value {
     let from = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../data").join(path);
-    serde_json::from_str(&fs::read_to_string(from).unwrap()).unwrap()
+    serde_json::from_str(&fs::read_to_string(&from).unwrap()).unwrap()
+}
+// The plays of a resonator are less the dodges that every body has, which are no press of a kit's: `build/dodges.rs`.
+fn data(path: impl AsRef<Path>) -> Value {
+    let is_plays = path.as_ref().starts_with("actions");
+    let mut of = read_data(path);
+    if let Some(plays) = of.as_object_mut().filter(|_| is_plays) {
+        plays.retain(|key, _| !dodges::is_everybodys(key));
+    }
+    of
 }
 type Tables = Vec<(String, Value)>;
 fn checked(of: Tables, from: &str, fields: &Fields) -> Tables {
@@ -526,9 +559,10 @@ fn amplified(mut rows: Value) -> Value {
 // What each resonator's file in `from` has, by its id.
 fn resonators(from: &str, fields: &Fields) -> Tables {
     let mut files = files_in(&Path::new("../data").join(from));
+    files.retain(|file| !file.ends_with("shared.json"));
     files.sort();
     let named = |file: &PathBuf| file.file_stem().unwrap().to_str().unwrap().to_string();
-    let read = |file: &PathBuf| (named(file), data(Path::new(from).join(file.file_name().unwrap())));
+    let read = |file: &PathBuf| (named(file), read_data(Path::new(from).join(file.file_name().unwrap())));
     checked(files.iter().map(read).collect(), from, fields)
 }
 fn echo_casts() {
@@ -612,6 +646,7 @@ struct Pressed {
     actions: Vec<String>,
     there: Vec<There>,
     buttons: String,
+    dodges: Vec<String>,
     // What `presses!` brings, less what is told ahead of it all.
     head: String,
     lines: Vec<Line>,
@@ -633,8 +668,36 @@ fn pressed(id: &str, text: &str, resonators: &Value) -> Pressed {
     if let Some(from) = &kit.made_of {
         made(from, &kit, &resonators[from]["forte"], &mut of);
     }
-    of.buttons = tables_of(kit.made_of.as_deref().unwrap_or(id), &kit, resonators, &of.actions);
+    let id = kit.made_of.as_deref().unwrap_or(id);
+    of.buttons = tables_of(id, &kit, resonators, &of.actions);
+    of.dodges = dodges_of(id, &kit, resonators);
     of
+}
+// Its dodges that the kit does not have, and its jump.
+fn dodges_of(id: &str, kit: &Kit, resonators: &Value) -> Vec<String> {
+    let of = |folder: &str| read_data(format!("{folder}/{id}.json"));
+    let (plays, inputs, names, tags, buffs) = (of("actions"), of("inputs"), of("names"), of("tags"), of("buffs"));
+    let caps = &resonators[id]["forte"];
+    let of = Data {
+        id,
+        plays: &plays,
+        inputs: &inputs,
+        names: &names,
+        tags: &tags,
+        buffs: &buffs,
+        passives: &Value::Null,
+        caps,
+    };
+    let locks = Locks::of(&read_data("actions/shared.json"));
+    let mut all = dodges::dodges(&of, &read_data("inputs/shared.json"), &locks, kit);
+    // Who has no montage of a jump has none.
+    all.extend(resonators[id]["jumpLock"].as_i64().map(|until| {
+        format!(
+            "Action {{ end_skill: Some({until}), blocks: [(Block::Common, {until}), BLOCKS[1], BLOCKS[2]], \
+             ..$crate::engine::resonator::everybodys::LEAP }}"
+        )
+    }));
+    all
 }
 
 // `resonator!`, an arm a kit: its presses as they are declared and then those of the data, its inherents and sequences by
@@ -658,7 +721,7 @@ fn kits() {
     });
     // One by one: a piece that sleeps goes by the rows that the kits before it have named.
     for (nth, ((file, id, text), of)) in texts.iter().zip(all).enumerate() {
-        let Pressed { mut actions, mut there, buttons, head, lines } = of;
+        let Pressed { mut actions, mut there, buttons, dodges, head, lines } = of;
         let kit = read(text);
         let (mut named, mut gifts, mut behind) = (Vec::new(), BTreeMap::new(), String::new());
         NAMED.lock().unwrap().extend(kit.pieces.iter().flat_map(|(_, rows)| rows.iter().flat_map(|row| numbers(row))));
@@ -706,10 +769,19 @@ fn kits() {
         assert!(matches!(sequences.len(), 0 | 6), "{file:?} declares only {sequences:?}");
         let refs = |of: &[String]| of.iter().map(|name| format!("&{name}")).collect::<Vec<_>>().join(", ");
         let (pieces, presses) = (refs(&sequences), refs(&actions));
+        let statics = dodges.iter().enumerate().map(|(nth, code)| format!("static D{nth}: Action = {code};"));
+        let statics = statics.collect::<String>();
+        let uses = [(&"play(", "frames::play"), (&"BLOCKS", "action::{BLOCKS, Block}")];
+        let uses = uses
+            .iter()
+            .filter(|(word, _)| statics.contains(**word))
+            .map(|(_, of)| format!("use $crate::engine::{of}; "));
+        let statics = uses.collect::<String>() + &statics;
+        let dodges = (0..dodges.len()).map(|nth| format!("&D{nth}")).collect::<Vec<_>>().join(", ");
         writeln!(
             arms,
-            "({id}, $name:literal) => {{ {{ use $crate::engine::buttons::*; static BUTTONS: Buttons = Buttons {{ nth: {nth}, {buttons} }}; Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
-             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{pieces}], actions: &[{presses}], buttons: &BUTTONS, ..RESONATOR }} }} }};"
+            "({id}, $name:literal) => {{ {{ use $crate::engine::buttons::*; {statics} static BUTTONS: Buttons = Buttons {{ nth: {nth}, {buttons} }}; Resonator {{ id: {id}, name: $name, effect: Effect {{ name: $name, ..PIECE }}, \
+             inherents: [&INHERENT_1, &INHERENT_2], sequences: &[{pieces}], actions: &[{presses}], dodges: &[{dodges}], buttons: &BUTTONS, ..RESONATOR }} }} }};"
         )
         .unwrap();
         let path = file.to_str().unwrap().replace('\\', "/");
@@ -722,6 +794,33 @@ fn kits() {
     if !strays.is_empty() {
         println!("cargo::warning=no node of the data lists what these sequences have: {}", strays.join("; "));
     }
+}
+// What everybody's presses have alike, `engine::resonator::everybodys`.
+fn everybodys() {
+    let shared = read_data("actions/shared.json");
+    let locks = Locks::of(&shared);
+    let mut out = String::new();
+    for id in &locks.all {
+        let row = &shared["rows"][id];
+        let spills = row["overflows"][0].as_i64().map_or("None".into(), |to| format!("Some(&B{to})"));
+        let name = if row["tags"].is_null() { "" } else { "No Dash/Dodge" };
+        let lasts = frames(&row["seconds"]).unwrap_or(0);
+        writeln!(out, "pub static B{id}: Effect = Effect {{ name: {name:?}, duration: Duration::Frames({lasts}), spills: {spills}, ..BUFF }};").unwrap();
+    }
+    let locked = list(locks.up.iter().map(|id| format!("&B{id}")));
+    let starts = shared["starts"]["100001"].as_array().unwrap().iter().map(Value::to_string);
+    let given = list(starts.filter(|id| locks.all.contains(id)).map(|id| format!("{}(&B{id})", locks.holder(&id))));
+    writeln!(out, "pub const LOCKED: &[E] = {locked};").unwrap();
+    let landed = list(locks.landed.iter().map(|id| format!("&B{id}")));
+    writeln!(out, "pub const LANDED: &[E] = {landed};").unwrap();
+    writeln!(out, "pub const LOCKS: Effect = Effect {{ grants: &[Change {{ gives: {given}, ..CHANGE }}], ..BUFF }};")
+        .unwrap();
+    let held = shared["glide"]["gives"].as_array().unwrap().iter().map(|row| &shared["rows"][row.to_string()]);
+    let rate: f64 = held.filter_map(|row| row["staminaRate"].as_f64()).sum();
+    writeln!(out, "pub const JUMP_PRIORITY: i32 = {};", shared["jump"]["castPriority"]).unwrap();
+    writeln!(out, "pub const GLIDE_PRIORITY: i32 = {};", shared["glide"]["castPriority"]).unwrap();
+    writeln!(out, "pub const GLIDE_RATE: f64 = {rate:?};").unwrap();
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("everybodys.rs"), out).unwrap();
 }
 // The tables of its buttons, for the resonator itself.
 fn tables_of(id: &str, kit: &Kit, resonators: &Value, presses: &[String]) -> String {
@@ -995,6 +1094,7 @@ fn named_in(code: &str) -> Vec<String> {
 fn main() {
     println!("cargo:rerun-if-env-changed=ALL_PIECES");
     sources();
+    everybodys();
     kits();
     let plays: Tables = resonators("actions", &fields::PLAY);
     let plays: Tables = plays.into_iter().map(|(id, plays)| (id, with_late_gains(plays))).collect();

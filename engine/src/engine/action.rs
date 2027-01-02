@@ -79,20 +79,60 @@ pub const BULLET: Bullet = Bullet {
     every_hit: None,
 };
 
-// The first frame each kind of press comes out of this one; unset ones take the data's or the cast's.
-#[derive(Clone, Copy)]
-pub struct Blocks {
-    pub swap: Option<i32>,
-    pub morph: Option<i32>,
-    pub arrival: Option<i32>,
-    pub input: Option<i32>,
-    pub dodge: Option<i32>,
-    pub jump: Option<i32>,
-    pub echo: Option<i32>,
-    pub casts: &'static [(Cast, i32)],
+// What refuses presses while the one before holds it: a tag of the game's, by what the class that asks for it does, or the
+// camera of its cutscene. `build.rs` has the tags by their names.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Block {
+    // `CooperationController.TryCooperate`
+    Swap,
+    // `InputFunctionCommon.CanResponseInput`
+    Common,
+    // The same and `CharacterMoveComponent.cannotResponseInputTag`.
+    Stunned,
+    // `CharacterInputComponent.AddBlockEvents`, of the button whose press this is.
+    Key(Input),
+    // `BaseSkillComponent.IsSkillGenreForbidden`
+    Genre(Cast),
+    // `CharacterMoveComponent.JumpCheck`
+    GroundJump,
+    // `CharacterMoveComponent.TrySetGlide`
+    Glide,
+    // `BlockInputDistribute`
+    Camera,
+    // A transform's, and the same seen from the team, which keeps nobody's own press.
+    Morph,
+    Arrival,
 }
-pub const BLOCKS: Blocks =
-    Blocks { swap: None, morph: None, arrival: None, input: None, dodge: None, jump: None, echo: None, casts: &[] };
+// A press's own, and how long each stands: none at frame 0.
+pub type Blocks = [(Block, i32); 3];
+pub const BLOCKS: Blocks = [(Block::Swap, 0); 3];
+pub const fn no_swap(until: i32) -> Blocks {
+    [(Block::Swap, until), BLOCKS[1], BLOCKS[2]]
+}
+impl Block {
+    fn refuses(self, next: &Press) -> bool {
+        use Input::{
+            Basic, BasicHold, Dodge, Echo, Jump, Liberation, LiberationHold, None, PerfectDodge, Skill, SkillHold,
+            TuneBreak,
+        };
+        let input = next.input;
+        let is_common =
+            matches!(input, Basic | BasicHold | Skill | SkillHold | Liberation | LiberationHold | Echo | TuneBreak);
+        let is_glide = input == Jump && next.action.cast_position == Position::Midair;
+        match self {
+            Block::Swap => next.cast == Cast::Outro,
+            Block::Common => is_common,
+            Block::Stunned => is_common || input.dodges() || input == Jump,
+            Block::Key(key) => input.button() == key,
+            Block::Genre(cast) => next.genre == cast,
+            Block::GroundJump => input == Jump && !is_glide,
+            Block::Glide => is_glide,
+            Block::Camera => next.cast == Cast::Outro || input.dodges() || matches!(input, Jump | Echo),
+            Block::Morph => !next.swap_out && !matches!(input, None | Dodge | PerfectDodge | Echo),
+            Block::Arrival => false,
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Need {
@@ -125,6 +165,8 @@ impl Need {
 pub enum StackNeed {
     Least(E, i32),
     Most(E, i32),
+    // One of it, or to be over so many cm above the ground.
+    OrOver(E, i32),
 }
 
 // Presses that name one spend it together. `upgrade`: while this is held, this time and these charges instead.
@@ -185,6 +227,7 @@ pub struct Action {
     pub anim_priority: &'static [(i32, i32)],
     // 0: none of its own.
     pub cast_priority: i32,
+    // In place of the data's of the same kind, each to the frame it stands to.
     pub blocks: Blocks,
     pub timestop: Option<(i32, i32)>,
     pub motion_stop: Option<(i32, i32)>,
@@ -475,14 +518,7 @@ pub struct Press {
     pub anim_priority: Vec<(i32, i32)>,
     // 0: weighed against nothing.
     pub cast_priority: i32,
-    pub swap: i32,
-    pub morph: i32,
-    pub arrival: i32,
-    pub common: i32,
-    pub dodge: i32,
-    pub jump: i32,
-    pub echo: i32,
-    pub blocked_casts: Vec<(Cast, i32)>,
+    pub blocks: Vec<(Block, i32)>,
     // The genre of its skill in the data, which a kit's `cast` may differ from.
     pub genre: Cast,
     pub tune_break: i32,
@@ -603,17 +639,13 @@ impl Press {
         let span = |stop: Option<(i32, i32)>| stop.map_or((0, 0), |(from, to)| (from, to - from));
         let timestop = span(a.timestop.or_else(|| joined(plays.iter().filter_map(|p| p.timestop))));
         let motion_stop = span(a.motion_stop.or_else(|| joined(plays.iter().filter_map(|p| p.motion_stop))));
-        let blocked = |own: Option<i32>, data: fn(&Play) -> i32| {
-            let of = |p: Option<&Play>| p.map(data).filter(|&n| n != 0);
-            own.or(of(last)).or(of(first)).unwrap_or(0)
-        };
-        let mut blocked_casts = a.blocks.casts.to_vec();
-        for &(cast, until) in plays.iter().rev().flat_map(|p| p.blocked_casts) {
-            if !blocked_casts.iter().any(|(known, _)| *known == cast) {
-                blocked_casts.push((cast, until));
+        let mut blocks: Vec<(Block, i32)> = a.blocks.into_iter().filter(|(_, until)| *until > 0).collect();
+        for &(block, until) in plays.iter().rev().flat_map(|p| p.blocks) {
+            if !blocks.iter().any(|(known, _)| *known == block) {
+                blocks.push((block, until));
             }
         }
-        let morph = a.blocks.morph.unwrap_or(0);
+        let morph = until(&blocks, Block::Morph);
         let hides_break = matches!(cast, Cast::Liberation | Cast::Intro);
         let default_clears = if timestop.1 > 0 { Some(timestop.0) } else { (morph > 0).then_some(0) };
 
@@ -680,14 +712,7 @@ impl Press {
             field_frames: a.field_frames.or(last.and_then(|p| p.field_frames)).unwrap_or(end_skill),
             anim_priority,
             cast_priority: if a.cast_priority != 0 { a.cast_priority } else { first.map_or(0, |p| p.cast_priority) },
-            swap: blocked(a.blocks.swap, |p| p.swap),
-            morph,
-            arrival: a.blocks.arrival.unwrap_or(morph),
-            common: blocked(a.blocks.input, |p| p.input),
-            dodge: blocked(a.blocks.dodge, |p| p.dodge),
-            jump: blocked(a.blocks.jump, |p| p.jump),
-            echo: blocked(a.blocks.echo, |p| p.echo),
-            blocked_casts,
+            blocks,
             genre: first.map_or(cast, |p| p.cast),
             tune_break: if hides_break { end_skill } else { 0 },
             qte_frames: first.and_then(|p| p.qte_frames).unwrap_or(0),
@@ -901,39 +926,20 @@ impl Press {
         next(next(levels, self.chain_frame), self.end_skill)
     }
     pub fn blocked_until(&self, next: &Press) -> i32 {
-        let mut out = 0;
-        let mut block = |until: i32, refuses: bool| {
-            if refuses {
-                out = out.max(until);
-            }
-        };
-        block(self.swap, next.cast == Cast::Outro);
-        block(
-            self.morph,
-            !next.swap_out && !matches!(next.input, Input::None | Input::Dodge | Input::PerfectDodge | Input::Echo),
-        );
-        block(
-            self.common,
-            matches!(
-                next.input,
-                Input::Basic
-                    | Input::BasicHold
-                    | Input::Skill
-                    | Input::SkillHold
-                    | Input::Liberation
-                    | Input::LiberationHold
-                    | Input::Echo
-                    | Input::TuneBreak
-            ),
-        );
-        block(self.dodge, next.input.dodges());
-        block(self.jump, next.input == Input::Jump);
-        block(self.echo, next.input == Input::Echo);
-        block(self.tune_break, next.input == Input::TuneBreak);
-        for &(cast, until) in &self.blocked_casts {
-            block(until, next.genre == cast);
-        }
-        out
+        let refused = self.blocks.iter().filter(|(block, _)| block.refuses(next)).map(|&(_, until)| until);
+        let hidden = if next.input == Input::TuneBreak { self.tune_break } else { 0 };
+        refused.fold(hidden, i32::max)
+    }
+    // The frame that one of its blocks stands to.
+    pub fn holds_to(&self, block: Block) -> i32 {
+        until(&self.blocks, block)
+    }
+    pub fn no_swap_to(&self) -> i32 {
+        self.holds_to(Block::Swap).max(self.holds_to(Block::Camera))
+    }
+    // That her team sees.
+    pub fn arrival(&self) -> i32 {
+        self.holds_to(Block::Arrival).max(0)
     }
     pub fn opens_to(&self, next: &Press, frame: i32) -> bool {
         frame >= self.blocked_until(next) && self.gives_way_to(next, frame)
@@ -1049,4 +1055,8 @@ impl<T> Clone for Made<T> {
     fn clone(&self) -> Made<T> {
         Made::new()
     }
+}
+
+fn until(blocks: &[(Block, i32)], block: Block) -> i32 {
+    blocks.iter().find(|(of, _)| *of == block).map_or(0, |&(_, until)| until)
 }

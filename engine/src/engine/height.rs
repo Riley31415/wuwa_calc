@@ -29,6 +29,10 @@ pub struct Build {
     pub step: f64,
 }
 impl Stance {
+    // Her height in whole cm, upwards: over a whole number where that is.
+    pub fn cm(self) -> i16 {
+        self.height.ceil() as i16
+    }
     // How the next member stands where she takes this one's place, and where she comes in beside them.
     pub fn handed(self, left: Build, comes: Build) -> Stance {
         match self.position {
@@ -256,7 +260,8 @@ impl Moving {
         if self.press.end_position != Position::Any {
             return NEVER;
         }
-        let turns = self.press.air.iter().flat_map(|&(up, down)| [up, down.saturating_add(1)]).chain([self.lands]);
-        turns.filter(|&at| at > frame).fold(NEVER, i32::min)
+        let sooner = |next: i32, at: i32| if at > frame { next.min(at) } else { next };
+        let lands = sooner(NEVER, self.lands);
+        self.press.air.iter().fold(lands, |next, &(up, down)| sooner(sooner(next, up), down.saturating_add(1)))
     }
 }

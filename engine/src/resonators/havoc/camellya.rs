@@ -50,17 +50,8 @@ const fn hang(from: i32) -> Rate {
 }
 
 // In the game this dodge is outside the dodge lockout.
-const BLOSSOM_DODGE_DEF: Action = Action {
-    name: named("Blossom Mode"),
-    input: Input::Dodge,
-    casts: &[(Stamina, -2000.0)],
-    holds: &[&BLOSSOM_MODE],
-    end_skill: Some(21),
-    anim_priority: &[(0, 6), (20, 5)],
-    cast_priority: 6,
-    blocks: Blocks { swap: Some(12), ..BLOCKS },
-    ..ACTION
-};
+const BLOSSOM_DODGE_DEF: Action =
+    Action { name: named("Blossom Mode"), input: Input::Dodge, holds: &[&BLOSSOM_MODE], ..ACTION };
 static BLOSSOM_DODGE: Action = Action {
     cast: Cast::GroundDodge,
     cast_position: Grounded,
@@ -68,12 +59,13 @@ static BLOSSOM_DODGE: Action = Action {
     form_of: Some(&GROUND_DODGE),
     ..BLOSSOM_DODGE_DEF
 };
+const DODGES_IN_AIR: Play = play(M1603, "1603711 AM_Move_B_Ex");
 static BLOSSOM_AIR_DODGE: Action = Action {
     cast: Cast::AirDodge,
     cast_position: Midair,
     form_of: Some(&AIR_DODGE),
-    plays: &[play(M1603, "1603711 AM_Move_B_Ex")],
-    stamina_rate: &[hang(21)],
+    plays: &[DODGES_IN_AIR],
+    stamina_rate: &[hang(DODGES_IN_AIR.end_skill)],
     ..BLOSSOM_DODGE_DEF
 };
 

@@ -156,31 +156,24 @@ pub fn sonata_id(name: &str) -> Option<u32> {
 struct Own {
     element: Tag,
     weapon: WeaponType,
-    body: Body,
     max_energy: f64,
     max_forte: [f64; 3],
     stats: &'static [StatLine],
     talents: &'static [StatLine],
     effect: OnceLock<Effect>,
-    // Of its jump, then of its dodges in the air, back and forward.
-    flights: [Flight; 3],
+    leap: Flight,
     build: Build,
 }
 static OWN: LazyLock<BTreeMap<u32, Own>> = LazyLock::new(|| {
     let own = |v: &Value| Own {
         element: tag(text(&v["element"])),
         weapon: weapon_type(&v["weapon"]),
-        body: named!(text(&v["body"]); Body: FemaleS FemaleM FemaleMS FemaleXL MaleS MaleM MaleXL),
         max_energy: number(&v["energy"], 0),
         max_forte: [0, 1, 2].map(|i| number(&v["forte"], i)),
         stats: list(stats(&v["stats"], 0)),
         talents: list(stats(&v["talents"], 0)),
         effect: OnceLock::new(),
-        flights: [
-            Flight { rise: path(&v["jump"]), ..LEVEL },
-            Flight { fall: path(&v["airDodges"][0]), ..LEVEL },
-            Flight { fall: path(&v["airDodges"][1]), ..LEVEL },
-        ],
+        leap: Flight { rise: path(&v["jump"]), ..LEVEL },
         build: Build { half: number(&v["halfHeight"], 0), step: number(&v["stepHeight"], 0) },
     };
     RESONATORS.iter().map(|(&id, v)| (id, own(v))).collect()
@@ -189,8 +182,9 @@ impl Resonator {
     fn own(&self) -> &'static Own {
         &OWN[&self.id]
     }
-    pub fn flights(&self) -> &'static [Flight; 3] {
-        &self.own().flights
+    // How its jump moves it.
+    pub fn leap(&self) -> &'static Flight {
+        &self.own().leap
     }
     pub fn build(&self) -> Build {
         self.own().build
@@ -200,9 +194,6 @@ impl Resonator {
     }
     pub fn weapon(&self) -> WeaponType {
         self.own().weapon
-    }
-    pub fn body(&self) -> Body {
-        self.body.unwrap_or(self.own().body)
     }
     pub fn max_energy(&self) -> f64 {
         self.own().max_energy
@@ -296,7 +287,7 @@ fn echo_cast(v: &Value, name: Title) -> Action {
             let morph = whole("morph").unwrap_or(end);
             let mut cast = transform(end, Some(morph));
             if let Some(arrival) = whole("arrival") {
-                cast.blocks.arrival = Some(arrival);
+                cast.blocks[1].1 = arrival;
                 cast.field_frames = Some(end.max(arrival + STAND_UP));
             }
             if let Some(window) = whole("window") {

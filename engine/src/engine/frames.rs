@@ -1,4 +1,4 @@
-use super::action::{HOLD_BUFFER, NEVER, Need};
+use super::action::{Block, HOLD_BUFFER, NEVER, Need};
 use super::height::{Flight, Knot, LEVEL};
 use super::stamina::Rate;
 use super::stats::*;
@@ -55,12 +55,7 @@ pub struct Play {
     pub field_frames: Option<i32>,
     pub qte_frames: Option<i32>,
     pub anim_priority: &'static [(i32, i32)],
-    pub swap: i32,
-    pub input: i32,
-    pub dodge: i32,
-    pub jump: i32,
-    pub echo: i32,
-    pub blocked_casts: &'static [(Cast, i32)],
+    pub blocks: &'static [(Block, i32)],
     pub clears_break: Option<Option<i32>>,
     pub timestop: Option<(i32, i32)>,
     pub motion_stop: Option<(i32, i32)>,
@@ -70,8 +65,8 @@ pub struct Play {
     pub effects: &'static [(Kind, &'static [Moved])],
     pub stamina: &'static [(i32, f64)],
     pub stamina_rate: &'static [Rate],
-    // How long the resonator's Basic, Skill and Liberation are down before their hold comes out.
-    pub holds: [i32; 3],
+    // How long the resonator's Basic, Skill, Liberation and Dodge are down before their hold comes out.
+    pub holds: [i32; 4],
     // From which frame to which it is in the air, pressed on the ground, and the frame it touches the ground on, pressed in the air.
     pub air: &'static [(i32, i32)],
     pub lands: Option<i32>,
@@ -215,7 +210,6 @@ impl Play {
     fn moved(self, by: i32) -> Play {
         let on = |n: Option<i32>| n.map(|n| n + by);
         let span = |s: Option<(i32, i32)>| s.map(|(from, to)| (from + by, to + by));
-        let block = |n: i32| if n == 0 { 0 } else { n + by };
         Play {
             chain_frame: on(self.chain_frame),
             break_point: on(self.break_point),
@@ -223,12 +217,7 @@ impl Play {
             field_frames: on(self.field_frames),
             qte_frames: on(self.qte_frames),
             anim_priority: leak(self.anim_priority.iter().map(|&(frame, level)| (frame + by, level))),
-            swap: block(self.swap),
-            input: block(self.input),
-            dodge: block(self.dodge),
-            jump: block(self.jump),
-            echo: block(self.echo),
-            blocked_casts: leak(self.blocked_casts.iter().map(|&(cast, until)| (cast, until + by))),
+            blocks: leak(self.blocks.iter().map(|&(block, until)| (block, until + by))),
             timestop: span(self.timestop),
             motion_stop: span(self.motion_stop),
             air: leak(self.air.iter().map(|&(from, to)| (from + by, to + by))),
@@ -299,12 +288,7 @@ const NO_PLAY: Play = Play {
     field_frames: None,
     qte_frames: None,
     anim_priority: &[],
-    swap: 0,
-    input: 0,
-    dodge: 0,
-    jump: 0,
-    echo: 0,
-    blocked_casts: &[],
+    blocks: &[],
     clears_break: None,
     timestop: None,
     motion_stop: None,
@@ -313,7 +297,7 @@ const NO_PLAY: Play = Play {
     effects: &[],
     stamina: &[],
     stamina_rate: &[],
-    holds: [HOLD_BUFFER; 3],
+    holds: [HOLD_BUFFER; 4],
     air: &[],
     lands: None,
     grounds_arriver: false,

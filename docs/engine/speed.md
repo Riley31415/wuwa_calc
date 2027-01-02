@@ -165,6 +165,14 @@ for Rebecca's and Cartethyia's ticks, which nobody asks of.
 
 tried and dropped: finding where the hits still to land that are due end by halving their list, sorted by due (-27M).
 
+the trace's work (its moment, rosters, worn lines and the row it shows) stands out of line behind one question in
+`evaluate`, where each evaluation used to read the bars for it, and the function's stack is under a page again: on the
+same tree +0.42% went to -0.43%, so -0.85% by itself. the generated dodges, the lockout by its rows and the landing that
+ends it cost those +0.42%, measured before it. a later head had taken most of the trace's part by itself, which left the
+whole at +0.06%. what brought it under the base, to -0.03%: what an effect pays and credits is put in place in its loop,
+the clock's question in `set_clock` in place with `stand` out of line (left to the compiler, `stand` goes into `set_clock`,
+which then is a call at each thing that lands: +0.5%), and `stands_until` is a plain fold.
+
 # a team pays only for what it uses
 A system that a team never uses costs it the question whether it does. what a team uses can't be told ahead: hooks are
 functions, and the search changes gear and nodes from fight to fight. so it is told as the fight goes, and can't be wrong:

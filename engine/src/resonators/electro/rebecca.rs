@@ -125,7 +125,7 @@ const fn volley(frames: i32) -> Action {
         kind: BASIC,
         cast_priority: 10,
         end_skill: Some(frames),
-        blocks: Blocks { swap: Some(frames), ..BLOCKS },
+        blocks: no_swap(frames),
         timestop: Some((0, frames)),
         motion_stop: Some((0, frames)),
         holds: LOADED,

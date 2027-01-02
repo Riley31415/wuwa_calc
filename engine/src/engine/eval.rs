@@ -215,7 +215,9 @@ impl Fight {
             self.steady(row);
             phase::APPLY
         };
-        self.trace_worn_lines(row);
+        if self.trace.is_some() {
+            self.trace_worn_lines(row);
+        }
         let from = self.hooks.len();
         let own = phase::APPLY | self.press.phases & phase::CONVERT;
         self.hooks.push(Held { phases: own, ..Held::new(self.press.effect, 1) });
@@ -428,7 +430,9 @@ impl Fight {
         self.word = self.hit().map_or(0, |hit| hit.word);
         self.waited = wait.map_or(0, |w| w.frames);
         self.begin(part);
-        self.trace_open(part);
+        if self.trace.is_some() {
+            self.trace_open(part);
+        }
         let mut out = Outcome { at: self.clock.game, ..Outcome::default() };
         (self.gained, self.gaining) = (Bars::NONE, true);
         if casts {
@@ -445,7 +449,9 @@ impl Fight {
             self.stats(&mut row);
         }
         let beside = self.layers.land();
-        self.trace_held();
+        if self.trace.is_some() {
+            self.trace_held();
+        }
         if self.bullet.is_some() {
             // What its own hooks change comes too late for it.
             self.hit_side();
@@ -517,6 +523,8 @@ impl Fight {
         *last = Some(all.len() - 1);
         all.len() - 1
     }
+    #[cold]
+    #[inline(never)]
     fn show(&mut self, start: i32, at: i32, mv: f64, row: &Row, wait: Option<Wait>) {
         let hits = self.bullet.is_some();
         let paid = Paid { row: row.clone(), converts: if hits { self.converts.clone() } else { Converts::new() } };

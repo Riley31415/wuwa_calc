@@ -41,24 +41,6 @@ static STAGE3_OPEN: Effect = Effect {
     ..BUFF
 };
 
-static DODGED: Action = Action {
-    input_priority: 0,
-    end_skill: Some(18),
-    anim_priority: &[(0, 8), (31, 2)],
-    blocks: Blocks { dodge: Some(39), ..BLOCKS },
-    ..PERFECT
-};
-static DODGED_FORWARD: Action = Action {
-    name: named("Forward"),
-    form_of: Some(&DODGED),
-    input_priority: 0,
-    chain_frame: Some(35),
-    end_skill: Some(49),
-    anim_priority: &[(0, 8), (35, 2)],
-    blocks: Blocks { dodge: Some(36), ..BLOCKS },
-    ..PERFECT
-};
-
 const GAINS_CRUELTY: Bullet = Bullet {
     at: At::Hit(1),
     at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&DEATHBLADE_GEAR)), gains: &[(Forte1, 1.0)], ..CHANGE }],

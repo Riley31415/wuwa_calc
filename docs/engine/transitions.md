@@ -30,17 +30,20 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   start of `S:NextAtt` to its end or the skill's: `TsAnimNotifyStateNextAtt`, `DoSkillEnd`), or `IsMainSkillReadyEnd()`,
   which is true past the skill's end and with nothing playing. a branch that asks the first alone is refused there in
   the game, and not in the engine
-- a dodge or a jump is weighed like any press. the plain grounded dodge casts at 6 and holds 6, 20 frames back (MaleXL
-  18), 21 forward; the mid-air one casts at 7, holds 7 for 18 frames back, 19 forward (window at 20, end at 54), no swap
-  through 12; the jump casts at 8, the game's `jump_priority`, holds nothing and blocks input for its 7-frame take-off
-  (# blocks); a perfect dodge casts at 8 and holds 8 to its drop to 2, its window opening within a frame of it: 31-32
-  frames back, forward 31 (male bodies 34-35), the team slowed to 0.6 inside it. where the drop comes later than the
-  window (Fleurdelys: 21 then 29 back, 26 then 35 forward) a dodge counter (8) is let out at the window. every frame is
-  the tick the game fires it on, a mid-frame one rounded up
-- the dodges are made per body (`body_presses()` in `resonator.rs`), each back (no direction held) and forward. a
-  resonator's `forms` swap their body while a buff is held (Fleurdelys FemaleZ, Aemeath's Mech FemaleZ2): that body's
-  dodges need the buff, their own need it gone. a kit's own dodge that only swaps the animation is a form of the plain
-  one (`form_of: Some(&GROUND_DODGE)`), so a Tune Break can stand in for it
+- a dodge or a jump is weighed like any press, with the priorities, the window and the blocks of its play. the jump
+  casts at the game's `jump_priority`, holds nothing and blocks input for its take-off (# blocks). where a perfect
+  dodge's priority drops later than its window opens (Fleurdelys) a dodge counter is let out at the window. every frame
+  is the tick the game fires it on, a mid-frame one rounded up
+- no dodge is written in the engine or for a body: `engine/build/dodges.rs` walks each resonator's own list of the Dodge
+  button (`data/inputs/`, the shared one where it has none), on the ground and in the air, with no direction held (back)
+  and with one (`Forward`), and makes a press of each skill it comes to that the kit has not made itself
+  (`Resonator.dodges`). a perfect dodge is what the ability of her trigger casts
+  (`castBy` on `perfect dodge`): her own first, as Baizhi's 1103405 and 1103404 out of her 1103406, then on the ground
+  everybody's 100007 back and 100006 forward. it pays and locks as the plain dodge it comes out of, which the game has
+  cast by then. near the target and facing it the game gives the back one for the forward one too: name that. a form's list needs its
+  buff by the kit's `form(...)` join, the person's needs it gone, and each plays the montages of its own model. a state
+  that the kit has no word for counts as never up. each is a form of `GROUND_DODGE`, `AIR_DODGE` or `PERFECT_DODGE`, so a
+  Tune Break can stand in for it
 
 ## the window and the end
 - `chain_frame`, the chaining window: the frame the game's next-attack window (`S:NextAtt`) opens. from it on a press of
@@ -64,9 +67,12 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
   press). the chain reads it from its cast on (`Member::last_press`)
 
 # blocks
-- `Blocks` are the game's tags a press puts on its owner that refuse other presses, each its frames from
-  the cast; a press one refuses waits it out (`blocked_until()`), past the skill's end too, and a cut ends them:
-  - `swap`, 不能切人: an Outro or a swap (`no_swap_until`), the only thing that holds one back. the tag is
+- `Press::blocks` are the game's tags a press holds that refuse other presses, each to the frame from the cast it stands to. the
+  data has them by the game's names with their spans, `refusal()` in `build.rs` says which handler asks for each, and a
+  `Block` is what that handler refuses: a tag no handler asks for blocks nothing, whatever it is called. a press one
+  refuses waits it out (`blocked_until()`), past the skill's end too, and a cut ends them. only the end of a span is
+  read: one that starts late (Brant's plunge, Carlotta's second Liberation) refuses from the cast on
+  - `Swap`, 不能切人 (**C#** `CooperationController.TryCooperate`): an Outro or a swap (`no_swap_until`), the only thing that holds one back. the tag is
     `S:AddTag`'s, `S:Burst`'s (`TsAnimNotifyStateBurst`) or the skill's own row's, and most Liberations hold it to their
     time stop's end
     - a time stop holds no swap: the game refuses one by the tag (`CooperationController.TryCooperate`; its handlers and
@@ -78,21 +84,25 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
     - the next press ends it as it cuts the montage (`TsAnimNotifyStateBurst.K2_NotifyEnd`), unless that press is a
       `Summon`, which plays beside the montage: Mortefi's Liberation holds 3 frames on past Hecate, none past a
       transform
-  - `morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo
+  - `Morph`, a transform echo's morph tag (`docs/echoes.md` # transforms): everything but the swap, dodge and echo
     inputs and none
-  - `arrival`, the same tag seen from the team: no swap-in or Intro into its owner before it (`transform_until`). it is
-    `morph` unless the echo gives the input back early; it refuses no press of its owner's
-  - `input`, 输入硬直 (the common input check): Basic, Skill, Liberation, Echo and the Tune Break, held or not; a
-    jump's take-off puts it on for 7 (6-6.24, its BreakPoint replaying the press at 7). Dodge, swap and jump pass
-  - `dodge`, 不可闪避/禁止闪避: the dodge inputs; a perfect dodge's runs 22-39 frames, past its window on most bodies
-  - `jump`, 禁止跳跃: the jump input
-  - `echo`: the Echo input, from a cutscene camera alone
-  - `casts`, 战斗状态.技能限制.禁止E技能 and its siblings: every press cast as that, whatever its input or its priority
+  - `Arrival`, the same tag seen from the team: no swap-in or Intro into its owner before it (`transform_until`). it is
+    the morph's unless the echo gives the input back early; it refuses no press of its owner's
+  - `Common`, 输入硬直 (**C#** `InputFunctionCommon.CanResponseInput`): Basic, Skill, Liberation, Echo and the Tune Break, held or
+    not. no play holds it but a jump's take-off, for 7 frames (6-6.24, its BreakPoint replaying the press at 7)
+  - `Stunned`, 被击硬直时间: those, and the dodges and the jump, which ask `CharacterMoveComponent.cannotResponseInputTag`
+  - `Key`, 战斗状态.输入限制.禁止闪避 and its siblings of the other buttons (**C#** `CharacterInputComponent.AddBlockEvents`): each press of
+    that button, tapped or held
+  - `GroundJump`, 行为限制.禁止跳跃 (**C#** `CharacterMoveComponent.JumpCheck`): a jump from the ground; `Glide`, 行为限制.滑翔禁止
+    (`TrySetGlide`): the glide
+  - `Genre`, 战斗状态.技能限制.禁止E技能 and its siblings: every press cast as that, whatever its input or its priority
     (**C#** `BaseSkillComponent.IsSkillGenreForbidden`, asked as a skill begins). it goes by the genre the data has of the press's
     skill (`Press::genre`), not by a `cast` its kit writes: one of no genre (无类别, `None`: Zani's Targeted Action) is never held
     off, nor is a dodge counter, which no tag is for
-  - a cutscene camera refuses the swap, dodge, jump and echo keys alike (`BlockInputDistribute` lets
-    `CharacterSkillInput` through alone: basic, skill and Liberation), so its last frame is in those four blocks where
+  - 过程标识.不可闪避, which most perfect dodges hold, is no block: no class, ability, blueprint or table asks for it. out of
+    a perfect dodge another comes by priority and its window, behind the lockout (below)
+  - `Camera`, a cutscene's, refuses the swap, dodge, jump and echo keys alike (`BlockInputDistribute` lets
+    `CharacterSkillInput` through alone: basic, skill and Liberation), so a press one holds waits for its last frame where
     no tag stands longer: Jiyan's Liberation to 149 (tag 109), Verina's 135 (106), Lynae's 247 (240). it runs in the
     caster's game time, a skill that interrupts the press ends it, and no player setting turns it off. a key pressed
     while it plays is dropped, not kept: an echo out of Lynae's Liberation, whose window opens at 240, is pressed at 247
@@ -104,16 +114,25 @@ Break's gates in `mechanics.rs`. The swap cooldown and the fade are off (`docs/e
 # jumps and the glide
 - the plain jump needs the ground: the game has no second jump, and a jump pressed mid-air resolves to
   a kit's own `Input::Jump` press or to the glide, else the fight stops there
-- the glide (`GLIDE`, every body's, on `Input::Jump`) needs mid-air, 11 stamina and `CAN_GLIDE`, which Jué grants its
-  caster for 3s (the client's buff 280012003). it casts at 5 (`fly_priority`), so it cuts a basic and not a plunge, and
-  holds nothing: any press ends it. gliding from a height with no such buff isn't modelled
+- the glide (`GLIDE`, every body's, on `Input::Jump`) is the game's `TrySetGlide` (**C#** `CharacterMoveComponent`): mid-air,
+  over 10 stamina, and over 250 cm above the ground (`StackNeed::OrOver`, by the height of `height.rs`) or `CAN_GLIDE`, the tag
+  跳跃进滑翔, which Jué grants its caster for 3s (the client's buff 280012003). it casts at 5 (`fly_priority`), so it cuts a
+  basic and not a plunge, drains stamina as it lasts (buff 1206), and holds nothing: any press ends it
+- not modelled of it: a press refused mid-air is tried again each tick for 0.5s (`TryGlideTime`), where a rotation's waits
+  as long as its move lasts; a jump press while gliding leaves the glide; its block on another for 0.8s (buff 1212,
+  禁止开伞); how she sinks while she glides
 
 # dodges and swaps
-- dodge lockout, on the dodge definitions alone (`LOCKS`, `LOCKED`): every plain grounded dodge and a perfect dodge
-  included, and a kit's own one built off `..GROUND` (Camellya's Blossom Mode dodge and Hiyuki's Iai Stance aside: no
-  start buff 1101003012, and only the common dash, `GA_Role_Move_F_Net`/`_B_Net`, checks for it); a mid-air dodge
-  neither counts nor is held off. the first starts a hidden 0.5s window (the game's 1101003012), and a second inside it
-  gives `No Dash/Dodge` for 1s (1101003010)
+- dodge lockout: the tag 闪避禁止, which the lists of the Dodge button ask to be off. it is a buff of the data's
+  (`everybodys::B<row>`, by `data/actions/shared.json`): a dodge gives the rows its play has in `locks`, and lacks those
+  with the tag where its list asks for it. 1101003012, of the dashes on the ground, lasts 0.5s, and a second inside it
+  spills into 1101003010, `No Dash/Dodge` for 1s. it is the team's: the game gives each of them a copy (`SharedByFormation`) that runs and
+  spills alike. Camellya's Blossom Mode dodge, Iuno's and Hiyuki's Iai Stance give none
+- one air dodge until a landing: 1101004005, of every shared air dodge and some of the kits' own, holds the same tag. each of
+  the team gets one (`each`) and loses it once on the field and on the ground (`everybodys::LANDED`, `Fight::grounds`), so
+  who swaps in behind it in the air can't dodge there either. a transform takes its caster's off (**C#**
+  `GameplayAbilityVisionMorph`). a perfect dodge in the air does too, which isn't modelled: it has no montage, and no
+  rotation writes one
 - swap cooldown (off, the feature `swap-cooldown`): leaving the field (a swap or an Outro) starts 60 real frames (they run
   through time stop) before a swap may bring that member back (`Member::swap_ready_at`). an Intro into them bypasses and
   clears it, and leaving starts none where the last press they made was their Intro

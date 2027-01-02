@@ -249,6 +249,23 @@ what the movers' reports list and is not fixed. in brackets the report and its n
   ASHFALL_BARRAGE_1208028 (Hellsent Barrage's plunge), Qingxiao's BA1_14130111 (her first Basic in the air) and Rebecca's
   TACTICAL_DODGE_GUTS_HA (the Huntress Heavies; k6 h)
 
+## Dodges, jump and glide
+No dodge has a frame by hand: every play is the data's. What the data gives and no press plays yet:
+- a state no kit has a word for, so its dodges are never up: Suisui 1110000, 1110100, 1110018 and 1110019 (810952830,
+  -69562997, -453337085), Lingyang's in the air 1104070 (Forte over 0), Augusta 1306601 (1519720150), Qingxiao 14130183 and
+  14130184 (1552667325), Phoebe 1506701 and 1506702 (1940616802), Chisa 1508801 and 1508802 (-1373839165)
+- a dodge to the side, as a held direction is the one she faces here: Aemeath's Mech 12102803, 12102804, 12102807,
+  12102808, 12102813 and 12102814, the Waybreaker 71011103, 71011104, 71011111 and 71011112. and what water or another way
+  to fly asks for: 100023, the Waybreaker's 71011105
+- a perfect dodge in the air of who has none of her own for it: `GA_LimitDodge` plays nothing there and casts no skill of
+  the perfect dodge's genre. the air dodge goes on, its lockout (1101004005) goes and 3152 is given. so there are no frames
+  to read, but the lockout's end is not modelled
+- 30 presses whose swap block begins later than their first frame, as Brant's 1206400, Carlotta's 1107091, Lucy's
+  1511400 and the Shorekeeper's 1505201: `Press.blocks` has an end alone, so these stand from frame 0
+- of the glide: the half second before another try, leaving it by a jump press, 1212's 0.8 s, and how fast she sinks
+- Ciaccona's air dodge has a montage the export does not read
+- `body` in `data/resonators.json` is read by nothing: the writer can leave it out
+
 ## Toward the full export
 - a wait a player chooses belongs in the rotation: the kits that still wait through a press's own `waits` take
   `wait_for` ([rotations.md](rotations.md) # waiting for something) before their presses are generated
@@ -385,7 +402,7 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a press that can never happen needs no row; summoned and off-field actions that can be triggered keep theirs. What to avoid is a row only an
   event has
 - a rotation that asks for a press the game would not allow stops the fight, or fails at compile time; the branches that can be made are made
-- the engine's states are the game's own tags, under the game's names, and what refuses or allows a press is the game's handler for that tag, translated: no window or block written from a tag's name or from a number measured by hand. Our own code translates the client's handlers and reads the export; what is custom goes as the export and a handler replace it. The perfect dodge's no-dodge window is the first case: it was read off a marker tag nothing was found to read, while the tag that does block the Dodge input (战斗状态.输入限制.禁止闪避) is another
+- the engine's states are the game's own tags, under the game's names, and what refuses or allows a press is the game's handler for that tag, translated: no window or block written from a tag's name or from a number measured by hand. Our own code translates the client's handlers and reads the export; what is custom goes as the export and a handler replace it. The input tags, the dodges, the lockout, the jump and the glide are so now ([transitions.md](engine/transitions.md)).
 - open: whether `llm` is squashed as it merges into `main`, or regrouped into a few commits by topic before
 
 ## Taken while the owner was away, each by the game's data against the kit

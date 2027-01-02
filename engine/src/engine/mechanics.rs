@@ -1,4 +1,4 @@
-use super::action::{ACTION, Action, At, BLOCKS, BULLET, Blocks, Bullet, Need, P};
+use super::action::{ACTION, Action, At, BULLET, Bullet, Need, P, no_swap};
 use super::effect::*;
 use super::fight::Fight;
 use super::frames::Kind;
@@ -379,7 +379,7 @@ pub const fn tune_break(frames: i32, motion_stop: i32, bullets: &'static [Bullet
     Action {
         form_of: Some(&TUNE_BREAK),
         end_skill: Some(frames),
-        blocks: Blocks { swap: Some(frames), ..BLOCKS },
+        blocks: no_swap(frames),
         timestop: Some((0, frames)),
         motion_stop: Some((0, motion_stop)),
         bullets,

@@ -32,13 +32,11 @@ edited by hand. Two ways in:
 
 # resonators
 - `data/resonators.json` has, by its id, what every resonator of the game is, its kit written or not: element, weapon
-  type, body, max Energy, Forte caps, base stats and talents. a kit writes none of them: `r.element()`, `r.weapon()`,
-  `r.body()`, `r.max_energy()`, `r.max_forte()`, `r.stats()` and `r.talents()` read them (`src/gear.rs`). what a loadout
+  type, max Energy, Forte caps, base stats and talents. a kit writes none of them: `r.element()`, `r.weapon()`,
+  `r.max_energy()`, `r.max_forte()`, `r.stats()` and `r.talents()` read them (`src/gear.rs`). what a loadout
   has past them goes on its gear (the Waybreaker's mechsuit level is its weapon)
 - a Forte cap there is 0 where no play fills or spends the gauge. a kit that counts a gauge in units of its own, or
   leaves one out, gives its three caps as `max_forte: Some(..)`
-- `body: Some(..)` is for a kit that plays another body's moves than its id's (Spectro Rover, id 1501 with the female
-  1502's)
 - a play's hits bring their element, damage type, subtype and scaling, one each. a cast gives none: a hit the kit writes
   by hand (`At::Frame`, `At::BehindEach`) needs them on its bullet or on its action. an action's also stand over its
   plays', and a bullet's over its action's. a hit that deals damage and lacks one stops the program with the action's
@@ -221,7 +219,8 @@ the site has them from the catalog (`fight`), so none is written twice.
   taken. where it can't be said the generated file has `not fired`, with why
 - no side has what a bullet fires as it ends or hits (`atEnd`, `onHit`): how long it flies is not in the data
 - a play under a tag of hers has the hits of it already: join the tag in `presses!`, and fire no side beside it
-- not made: Tune Breaks, dodges, and a field's hits that hang on more than the clock
+- the dodges and the jump are made apart, by `engine/build/dodges.rs` (`docs/engine/transitions.md` # priority)
+- not made: Tune Breaks, and a field's hits that hang on more than the clock
 - weighed and not taken: a table of what kits add, joined to the presses as the program starts (a press in two places, and work at
   every start); a second file beside each kit for the generator (hooks are Rust, so half of a press would stay in the kit)
 

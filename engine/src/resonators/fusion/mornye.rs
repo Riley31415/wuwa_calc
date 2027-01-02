@@ -43,17 +43,6 @@ static PARRY: Effect = Effect {
     ..BUFF
 };
 
-static DODGE_BACK: Action = Action { input_priority: 0, end_skill: Some(20), anim_priority: &[(0, 6)], ..GROUND };
-static DODGE_FORWARD: Action = Action {
-    name: named("Forward"),
-    form_of: Some(&DODGE_BACK),
-    input_priority: 0,
-    chain_frame: Some(10),
-    end_skill: Some(21),
-    anim_priority: &[(0, 6), (9, 0)],
-    ..GROUND
-};
-
 static GEOPOTENTIAL_SHIFT: Action = Action {
     name: named("Geopotential Shift"),
     plays: &[Play { hits: &[SHIFT_PLAY.hits[0], SHIFT_PLAY.hits[2]], ..SHIFT_PLAY }],

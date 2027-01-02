@@ -255,7 +255,7 @@ static S6: Effect = Effect {
 };
 
 static FREQUENCY_BREAK: Action =
-    Action { blocks: Blocks { swap: Some(92), ..BLOCKS }, timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
+    Action { blocks: no_swap(92), timestop: Some((0, 91)), ..tune_break(90, 70, SWORD_BREAK) };
 pub static SUOMING_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Suoming",

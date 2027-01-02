@@ -8,6 +8,8 @@ use super::fields::PLAY;
 use super::kit::{Join, Kit};
 use super::{kind, pairs};
 
+#[path = "dodges.rs"]
+pub mod dodges;
 #[path = "tables.rs"]
 mod tables;
 
@@ -329,12 +331,12 @@ fn first_down(is_long: impl Fn(f32) -> bool) -> i64 {
     frames.find(is_there).unwrap()
 }
 // The frames each button is down before its hold comes out, in the blueprint that gives this skill, else the plain one.
-pub fn holds_of(inputs: &Value, skill: i64) -> [Option<i64>; 3] {
+pub fn holds_of(inputs: &Value, skill: i64) -> [Option<i64>; 4] {
     let blueprints = || pairs(inputs).filter(|(name, _)| *name != "tags").map(|(_, of)| of);
     let gives =
         |of: &&Value| pairs(of).filter_map(|(_, ways)| ways.as_array()).flatten().any(|way| way["skill"] == skill);
     let own = blueprints().find(gives).or_else(|| blueprints().next());
-    ["Basic", "Skill", "Liberation"].map(|button| {
+    ["Basic", "Skill", "Liberation", "Dodge"].map(|button| {
         let own = own?;
         let from = holds_after(own, button);
         let repeats = own["holdRepeats"][button] == true;
@@ -352,7 +354,10 @@ fn tail(key: &str) -> &str {
 fn montage(key: &str) -> &str {
     key.split(' ').nth(1).unwrap_or_default()
 }
-
+// Another montage that goes by the name of one before it.
+fn is_namesake(key: &str) -> bool {
+    tail(key).parse::<u32>().is_ok()
+}
 fn is_midair(key: &str) -> bool {
     tail(key).split(' ').any(|word| word == "midair")
 }
@@ -648,7 +653,7 @@ impl<'a> Maker<'a> {
                 && play["actor"].is_null()
                 && play["picks"].is_array()
                 && play["when"] == *when
-                && !chain.iter().any(|of| montage(of) == montage(key))
+                && !chain.iter().any(|of| montage(of) == montage(key) && !is_namesake(key))
         };
         let ones: Vec<&str> = all.iter().filter(is_one).copied().collect();
         let of_stand = |key: &&&str| {
