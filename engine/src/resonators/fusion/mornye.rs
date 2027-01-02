@@ -329,7 +329,7 @@ pub static MORNYE: Loadout = Loadout {
                 INVERSION
             ]),
             visits(rotation![
-                DISTRIBUTED_ARRAY,
+                DISTRIBUTED_ARRAY.wait_for(gone(&pieces::S3_1209700034_COOLDOWN).named("Blueprint of Recursion")),
                 INVERSION,
                 WIDE_FIELD_OBSERVATION_MODE_MA1,
                 WIDE_FIELD_OBSERVATION_MODE_MA2,

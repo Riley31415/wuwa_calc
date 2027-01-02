@@ -128,7 +128,7 @@ const REBIRTH: Change = Change {
     gives: &[own(&ABYSSAL_REBIRTH).n(6), own(&REBIRTH_SPENT)],
     ..CHANGE
 };
-static RIPPLE: Action = Action { lacks: &[&MIRAGE], effect: Effect { at_cast: &[REBIRTH], ..BUFF }, ..presses::RIPPLE };
+static RIPPLE: Action = Action { effect: Effect { at_cast: &[REBIRTH], ..BUFF }, ..presses::RIPPLE };
 static TIDAL_SURGE: Action = Action {
     plays: &[TIDAL_SURGE_PLAY],
     holds: &[&MIRAGE],

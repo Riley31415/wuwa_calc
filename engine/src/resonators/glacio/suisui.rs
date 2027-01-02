@@ -17,6 +17,7 @@ presses!(
     tag(592002978): own,
     tag(-308894317): own,
     tag(-808232414): S3,
+    tag(1060722439): !SKY_OVER_WATER_SPENT,
     above(500): never,
     above(1000): never,
 );
@@ -51,12 +52,8 @@ const ENTERS_DRIZZLE: Effect = Effect {
 const SPENDS_SKY_OVER_WATER: Effect =
     Effect { at_cast: &[Change { gives: &[own(&SKY_OVER_WATER_SPENT)], ..CHANGE }], ..ENTERS_DRIZZLE };
 static AWAKENING_SPRING: Action = Action { effect: ENTERS_DRIZZLE, ..presses::AWAKENING_SPRING };
-static AWAKENING_SPRING_SKY_OVER_WATER: Action = Action {
-    name: noted("Sky Over Water"),
-    lacks: &[&SKY_OVER_WATER_SPENT],
-    effect: SPENDS_SKY_OVER_WATER,
-    ..presses::AWAKENING_SPRING_WITH_FORTE1
-};
+static AWAKENING_SPRING_SKY_OVER_WATER: Action =
+    Action { name: noted("Sky Over Water"), effect: SPENDS_SKY_OVER_WATER, ..presses::AWAKENING_SPRING_WITH_FORTE1 };
 
 const LAYS_CHAFE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&CHAFE)], ..CHANGE }], ..BUFF };
 static DRIZZLE_STANCE4: Action = Action { effect: LAYS_CHAFE, ..presses::DRIZZLE_STANCE4 };
@@ -86,12 +83,8 @@ static SONG_OF_THOROUGHFARE: Action = Action {
 static TINKLING_JADE: Action = Action { effect: ENTERS_DRIZZLE, ..presses::TINKLING_JADE };
 static TINKLING_JADE_SKY_OVER_WATER: Action = Action {
     name: noted("Sky Over Water"),
-    plays: &[play(M1110, "1110022 AM_QTE ceaf58f4")],
-    input_priority: 1,
-    lacks: &[&SKY_OVER_WATER_SPENT],
     effect: SPENDS_SKY_OVER_WATER,
-    gifts: presses::TINKLING_JADE.gifts,
-    ..ACTION
+    ..presses::TINKLING_JADE_WITHOUT_SKY_OVER_WATER_SPENT
 };
 
 static ENRICHMENT: Effect = Effect {

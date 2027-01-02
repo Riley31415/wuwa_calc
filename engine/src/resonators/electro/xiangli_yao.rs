@@ -28,8 +28,6 @@ static INTUITION: Effect = Effect {
 };
 
 // Said for Divergence on its cooldown, when the button gives nothing.
-static DEDUCTION: Action = Action { lacks: &[&INTUITION], ..presses::DEDUCTION };
-static DECIPHER: Action = Action { lacks: &[&INTUITION], ..presses::DECIPHER };
 
 static COGITATION_MODEL: Action =
     Action { effect: Effect { on_cast: Some(|f| f.hold(&INTUITION, 3)), ..BUFF }, ..presses::COGITATION_MODEL };

@@ -38,7 +38,6 @@ static CLIP_IT: Action = Action { lacks: &[&REMINISCENCE], bullets: CHAFES, ..pr
 static HARD_CUT: Action = Action { bullets: CHAFES, ..presses::CLIP_IT_HARD_CUT };
 
 // A Tune Break that cuts Letting It Go ends Reminiscence with it, so the state is asked here and not left to the order.
-static BA1: Action = Action { lacks: &[&REMINISCENCE], ..presses::BA1 };
 static BA2: Action = Action { after: &[&BA1, &PLUNGE, &COMPENSATE, &SPOTLIGHT], ..presses::BA2 };
 // Let go before the pointer (`DT_Qta` 11090011) the shot goes off on 26; the pointer (11090012) starts there and is in
 // its first zone from 0.257s on (`DA_Qta_LimitedHold_Lusela`: 0.12 + 0.38t >= 0.25 - 0.125t).

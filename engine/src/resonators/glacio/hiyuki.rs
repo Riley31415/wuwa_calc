@@ -353,17 +353,15 @@ static S1: Effect = Effect {
     }],
     ..B1108.buff(sequence(1)).worn()
 };
-const FORECLAIMED_SKILLS: Trigger = Trigger::Action(&[&JADE_CLEAVE, &PETALFALL]);
+const SPENDS_SURGE: Change = Change { takes: &[own(&FROSTHEART_SURGE).n(1)], gains: &[(Forte2, 50.0)], ..CHANGE };
 static FROSTHEART_SURGE: Effect = Effect {
     name: "Hiyuki S2: To Burn Cold in Silence",
-    rows: rows(&[buff(1108501405), buff(1108501406)]),
+    rows: rows(&[buff(1108501405), buff(1108501407), buff(1108501408)]),
     max_stacks: 2,
-    at_cast: &[Change {
-        when: FORECLAIMED_SKILLS,
-        takes: &[own(&FROSTHEART_SURGE).n(1)],
-        gains: &[(Forte2, 50.0)],
-        ..CHANGE
-    }],
+    at_cast: &[
+        Change { when: Trigger::Action(&[&JADE_CLEAVE]), at: 18, ..SPENDS_SURGE },
+        Change { when: Trigger::Action(&[&PETALFALL]), at: 16, ..SPENDS_SURGE },
+    ],
     ..BUFF
 };
 static S2: Effect = Effect {

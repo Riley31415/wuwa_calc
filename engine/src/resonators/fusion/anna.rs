@@ -45,12 +45,8 @@ const OPENS_FINALE: Bullet =
 static ECLIPSE_PHANTOM_DC: Action = Action { bullets: &[OPENS_OVERTURE], ..presses::ECLIPSE_PHANTOM_DC };
 static CRESCENT_MOON_WALTZ2: Action = Action { bullets: &[OPENS_OVERTURE], ..presses::CRESCENT_MOON_WALTZ2 };
 
-static CRESCENT_MOON_WALTZ3: Action =
-    Action { input: Input::BasicHold, bullets: &[OPENS_FINALE], ..presses::CRESCENT_MOON_WALTZ3 };
-static CRESCENT_MOON_WALTZ3_AFTER_OVERTURE: Action =
-    Action { after: &[&OVERTURE], holds: &[&ECLIPSE_PHANTOM], ..on_input(&CRESCENT_MOON_WALTZ3, Input::Basic) };
+static CRESCENT_MOON_WALTZ3: Action = Action { bullets: &[OPENS_FINALE], ..presses::CRESCENT_MOON_WALTZ3 };
 static CRESCENT_MOON_WALTZ4: Action = Action {
-    input: Input::BasicHold,
     effect: Effect {
         on_cast: Some(|f| {
             let n = f.stacks_of(&BLOODTHIRST).min(40);

@@ -72,7 +72,6 @@ const SPENDS_FORTE: Bullet = Bullet { at: At::Effect(Forte1), ..BULLET };
 static OVERSHOCK: Action = Action { bullets: &[SPENDS_FORTE], ..presses::OVERSHOCK };
 static OVERSHOCK_HOLD: Action = Action {
     name: noted("Hold"),
-    needs: &[Need::Least(Concerto, 6000.0), Need::Least(Forte1, 12000.0)],
     bullets: &[SPENDS_FORTE, Bullet { at: At::Effect(Forte2), ..BULLET }],
     ..presses::OVERSHOCK_1310112
 };

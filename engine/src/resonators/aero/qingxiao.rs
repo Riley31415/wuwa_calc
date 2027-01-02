@@ -19,6 +19,7 @@ presses!(
     tag(-512477991): own,
     tag(913062114): never,
     tag(864090242): Need::Least(Forte1, 10000.0),
+    tag(-415065140): [Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
     above(1000): never,
 );
 pieces!(1413);
@@ -48,29 +49,29 @@ static BA3: Action =
 static DC: Action = Action { effect: READIES_ASCENDANT, ..presses::DC };
 
 static HA: Action = Action {
-    plays: &[play(M1413, "1413070 AM_Skill01")],
-    needs: &[Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
-    casts: &[(Forte1, -10000.0), (Forte2, -10000.0)],
-    bullets: &[Bullet {
-        at: At::Hit(10),
-        on_hit: Some(|f| {
-            if f.is_held(&HEAVENS_CLARITY) {
-                f.apply_on(f.enemy(), &MINDLOCK, if f.is_held(&S2) { 6 } else { 3 });
-            }
-        }),
-        every_hit: Some(|f| {
-            let mindlock = f.enemy_stacks(&MINDLOCK);
-            if f.is_held(&S3) {
-                f.apply(&WORLD_IN_CHORUS, mindlock);
-            }
-            if f.is_held(&S6) {
-                f.apply(&EXORCISING_SEAL, mindlock);
-            }
-        }),
-        ..BULLET
-    }],
-    effect: Effect { at_cast: &[Change { at: 68, gives: &[own(&EPHEMERAL_TRANSCENDENCE)], ..CHANGE }], ..BUFF },
-    ..ACTION
+    bullets: &[
+        Bullet { at: At::Effect(Forte1), ..BULLET },
+        Bullet { at: At::Effect(Forte2), ..BULLET },
+        Bullet {
+            at: At::Hit(10),
+            on_hit: Some(|f| {
+                if f.is_held(&HEAVENS_CLARITY) {
+                    f.apply_on(f.enemy(), &MINDLOCK, if f.is_held(&S2) { 6 } else { 3 });
+                }
+            }),
+            every_hit: Some(|f| {
+                let mindlock = f.enemy_stacks(&MINDLOCK);
+                if f.is_held(&S3) {
+                    f.apply(&WORLD_IN_CHORUS, mindlock);
+                }
+                if f.is_held(&S6) {
+                    f.apply(&EXORCISING_SEAL, mindlock);
+                }
+            }),
+            ..BULLET
+        },
+    ],
+    ..presses::HA
 };
 
 static BA4: Action = Action { after: &[&BA3, &DC, &JUDGEMENT], ..presses::BA4 };

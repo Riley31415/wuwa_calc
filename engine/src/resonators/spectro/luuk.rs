@@ -16,6 +16,7 @@ presses!(
     tag(1988523871): never,
     tag(1524936646): never,
     tag(615330790): always,
+    tag(2092030875): MIDAIR_BASICS,
     tag(-1580467527): never,
 );
 pieces!(1510);

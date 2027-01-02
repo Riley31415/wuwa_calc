@@ -17,8 +17,8 @@ presses!(
     form(BP_Input_XinyuehuShen): ILLUMINING_FORM,
     tag(1748929007): own,
     tag(-773681040): Need::Least(Forte1, 10000.0),
-    tag(-336508915): MECHANISM_DOMINION,
-    tag(-751161556): Need::Least(Forte2, 30000.0),
+    tag(-336508915): [MECHANISM_DOMINION, Need::Most(Forte2, 0.0)],
+    tag(-751161556): [!MECHANISM_DOMINION, Need::Least(Forte2, 30000.0)],
     tag(-768110633): own,
     tag(-94398580): own,
     tag(918479507): own,
@@ -26,6 +26,8 @@ presses!(
     tag(-1656597578): own,
     tag(1140274167): MODE_UNISON,
     tag(-526292850): MODE_FLARE,
+    tag(1270285136): !STILLING_SPENT,
+    tag(-1359976178): never,
 );
 pieces!(1311);
 
@@ -200,11 +202,8 @@ const PILLAR_FLARE: Bullet = Bullet {
     }),
     ..BULLET
 };
-static PILLARS_ALIGNED_SKILL: Action = Action {
-    lacks: &[&MECHANISM_DOMINION],
-    bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_5, ..BULLET }],
-    ..presses::PILLARS_ALIGNED_SKILL
-};
+static PILLARS_ALIGNED_SKILL: Action =
+    Action { bullets: &[Bullet { at: At::Hit(1), on_hit: FLARE_5, ..BULLET }], ..presses::PILLARS_ALIGNED_SKILL };
 static PILLARS_ALIGNED1: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED1 };
 static PILLARS_ALIGNED2: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED2 };
 static PILLARS_ALIGNED3: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED3 };
@@ -212,8 +211,6 @@ static PILLARS_ALIGNED4: Action =
     Action { bullets: &[PILLAR_FLARE, Bullet { at: At::Hit(8), ..PILLAR_FLARE }], ..presses::PILLARS_ALIGNED4 };
 static PILLARS_ALIGNED_DC: Action = Action { bullets: &[PILLAR_FLARE], ..presses::PILLARS_ALIGNED_DC };
 
-static BEHOLDING_ALL_HORIZONS: Action =
-    Action { needs: &[Need::Most(Forte2, 0.0)], empties: &[Forte2], ..presses::BEHOLDING_ALL_HORIZONS };
 static STILLING_SPENT: Effect = Effect {
     name: "Hsin: Stilling All Horizons Cooldown",
     rows: rows(&[buff(1311400008)]),
@@ -221,10 +218,7 @@ static STILLING_SPENT: Effect = Effect {
     ..BUFF
 };
 static STILLING_ALL_HORIZONS: Action = Action {
-    lacks: &[&STILLING_SPENT],
     bullets: &[Bullet { at: At::Hit(5), on_hit: FLARE_5, ..BULLET }],
-    needs: &[Need::Most(Forte2, 0.0)],
-    empties: &[Forte2],
     ..presses::BEHOLDING_ALL_HORIZONS_WITH_ILLUMINING_FORM
 };
 

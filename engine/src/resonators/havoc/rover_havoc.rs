@@ -27,8 +27,6 @@ static DARK_SURGE: Effect = Effect {
     ..BUFF
 };
 
-static BA1: Action = Action { lacks: &[&DARK_SURGE], ..presses::BA1 };
-static UMBRA1: Action = Action { input_priority: -1, ..presses::UMBRA1 };
 static UMBRA5_S5: Action = Action { form_of: Some(&UMBRA5), ..presses::UMBRA5_S5 };
 
 static INHERENT_1: Effect =

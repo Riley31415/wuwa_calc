@@ -115,40 +115,28 @@ fn push_rune(f: &mut Fight, kind: i32) -> bool {
     set_runes(f, (word & !(0xf << at)) | (pair << at));
     a == 0 || b == 0
 }
-// The hit's Forte already counts every Rune it may bank: one that finds no room takes its 1 back.
-const NO_ROOM: &[(Kind, f64)] = &[(Forte1, -1.0)];
+// As `SpecialSkillXigelika.AddBean`: a full board leaves Convergent and Divergent be, and Convergent goes first.
 fn gain_rune(f: &mut Fight, kind: i32) {
-    if !push_rune(f, kind) {
-        f.gain(NO_ROOM);
+    if open_pair(f.stacks_of(&RUNES)).0 >= 8 {
+        return;
     }
-}
-fn gain_two(f: &mut Fight, doubler: E, kind: i32, extra: i32) {
-    let doubles = f.is_held(doubler);
-    if doubles {
-        f.revoke(doubler);
-    } else {
-        f.gain(NO_ROOM);
+    let mut runes = vec![kind];
+    if f.is_held(&CONVERGENT) {
+        f.revoke(&CONVERGENT);
+        runes.push(kind);
+    } else if f.is_held(&DIVERGENT) {
+        f.revoke(&DIVERGENT);
+        runes.push(TRUST + ANSWER - kind);
     }
-    gain_rune(f, kind);
-    if doubles {
-        gain_rune(f, extra);
+    for rune in runes {
+        if push_rune(f, rune) {
+            f.gain(&[(Forte1, 1.0)]);
+        }
     }
 }
 
-const ONE_RUNE: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte1, 1.0)], ..BULLET };
-const TWO_RUNES: Bullet = Bullet { gives: &[(Forte1, 2.0)], ..ONE_RUNE };
-const GAINS_TRUST: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_rune(f, TRUST)), ..ONE_RUNE }];
-const GAINS_ANSWER: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_rune(f, ANSWER)), ..ONE_RUNE }];
-const TRUST_CONVERGENT: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_two(f, &CONVERGENT, TRUST, TRUST)), ..TWO_RUNES }];
-const TRUST_DIVERGENT: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_two(f, &DIVERGENT, TRUST, ANSWER)), ..TWO_RUNES }];
-const ANSWER_CONVERGENT: &[Bullet] =
-    &[Bullet { on_hit: Some(|f| gain_two(f, &CONVERGENT, ANSWER, ANSWER)), ..TWO_RUNES }];
-const ANSWER_DIVERGENT: &[Bullet] = &[Bullet { on_hit: Some(|f| gain_two(f, &DIVERGENT, ANSWER, TRUST)), ..TWO_RUNES }];
-const DECIPHERING: &[E] = &[&DECIPHER];
-const IN_CONVERGENT: &[E] = &[&DECIPHER, &CONVERGENT];
-const IN_DIVERGENT: &[E] = &[&DECIPHER, &DIVERGENT];
-const HALF_FULL: Need = Need::Least(Forte2, 50.0);
-const NOT_FULL: Need = Need::Most(Forte2, 99.0);
+const GAINS_TRUST: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(|f| gain_rune(f, TRUST)), ..BULLET }];
+const GAINS_ANSWER: &[Bullet] = &[Bullet { at: At::Hit(1), on_hit: Some(|f| gain_rune(f, ANSWER)), ..BULLET }];
 
 static BA4: Action = Action {
     bullets: &[Bullet { at: At::Frame(60), at_hit: &[Change { gives: &[own(&DECIPHER)], ..CHANGE }], ..MARK }],
@@ -166,117 +154,11 @@ const fn spends_runes(of: Action) -> Action {
     Action { effect: SPENDS_RUNES, ..of }
 }
 static ELUCIDATED: Action = Action { bullets: GAINS_TRUST, ..spends_runes(presses::ELUCIDATED) };
-static ELUCIDATED_CONVERGENT: Action = Action {
-    name: noted("Convergent"),
-    input_priority: 5,
-    holds: IN_CONVERGENT,
-    needs: &[NOT_FULL],
-    bullets: TRUST_CONVERGENT,
-    ..spends_runes(presses::ELUCIDATED)
-};
-static ELUCIDATED_DIVERGENT: Action = Action {
-    name: noted("Divergent"),
-    input_priority: 4,
-    holds: IN_DIVERGENT,
-    needs: &[NOT_FULL],
-    bullets: TRUST_DIVERGENT,
-    ..spends_runes(presses::ELUCIDATED)
-};
 static DECIPHER_COUNTER: Action = Action { bullets: GAINS_TRUST, ..spends_runes(presses::DECIPHER) };
-static DECIPHER_COUNTER_CONVERGENT: Action = Action {
-    name: noted("Convergent"),
-    input_priority: 15,
-    holds: IN_CONVERGENT,
-    needs: &[NOT_FULL],
-    bullets: TRUST_CONVERGENT,
-    ..spends_runes(presses::DECIPHER)
-};
-static DECIPHER_COUNTER_DIVERGENT: Action = Action {
-    name: noted("Divergent"),
-    input_priority: 14,
-    holds: IN_DIVERGENT,
-    needs: &[NOT_FULL],
-    bullets: TRUST_DIVERGENT,
-    ..spends_runes(presses::DECIPHER)
-};
 
-static BOOMY_BOOM: Action = Action { input_priority: 0, needs: &[], ..presses::BOOMY_BOOM };
 static BIG_BOOMY_BOOM: Action =
-    Action { input_priority: 1, holds: DECIPHERING, bullets: GAINS_ANSWER, ..spends_runes(presses::BIG_BOOMY_BOOM) };
-static BIG_BOOMY_BOOM_CONVERGENT: Action = Action {
-    name: noted("Convergent"),
-    input_priority: 3,
-    holds: IN_CONVERGENT,
-    needs: &[NOT_FULL],
-    bullets: ANSWER_CONVERGENT,
-    ..spends_runes(presses::BIG_BOOMY_BOOM)
-};
-static BIG_BOOMY_BOOM_DIVERGENT: Action = Action {
-    name: noted("Divergent"),
-    input_priority: 2,
-    holds: IN_DIVERGENT,
-    needs: &[NOT_FULL],
-    bullets: ANSWER_DIVERGENT,
-    ..spends_runes(presses::BIG_BOOMY_BOOM)
-};
-static SOLISKIN_TO_THE_AID: Action = Action {
-    input_priority: 4,
-    needs: &[HALF_FULL],
-    bullets: GAINS_ANSWER,
-    ..spends_runes(presses::SOLISKIN_TO_THE_AID)
-};
-static SOLISKIN_TO_THE_AID_CONVERGENT: Action = Action {
-    name: noted("Convergent"),
-    input_priority: 6,
-    holds: IN_CONVERGENT,
-    needs: &[HALF_FULL, NOT_FULL],
-    bullets: ANSWER_CONVERGENT,
-    ..spends_runes(presses::SOLISKIN_TO_THE_AID)
-};
-static SOLISKIN_TO_THE_AID_DIVERGENT: Action = Action {
-    name: noted("Divergent"),
-    input_priority: 5,
-    holds: IN_DIVERGENT,
-    needs: &[HALF_FULL, NOT_FULL],
-    bullets: ANSWER_DIVERGENT,
-    ..spends_runes(presses::SOLISKIN_TO_THE_AID)
-};
-
-fn rune_form(f: &Fight, [plain, convergent, divergent]: [&'static Action; 3]) -> Option<&'static Action> {
-    Some(if f.forte(2) >= 100.0 {
-        plain
-    } else if f.is_held(&CONVERGENT) {
-        convergent
-    } else if f.is_held(&DIVERGENT) {
-        divergent
-    } else {
-        plain
-    })
-}
-static ANY_ELUCIDATED: Action = Action {
-    name: named("Elucidated Resolver"),
-    input: Input::Basic,
-    cast_priority: 2,
-    cast: Cast::Basic,
-    resolve: Some(|f, _| rune_form(f, [&ELUCIDATED, &ELUCIDATED_CONVERGENT, &ELUCIDATED_DIVERGENT])),
-    ..ACTION
-};
-static ANY_DECIPHER_SKILL: Action = Action {
-    name: named("Decipher Skill Resolver"),
-    input: Input::Skill,
-    cast: Cast::Skill,
-    resolve: Some(|f, _| {
-        rune_form(
-            f,
-            if f.forte(2) >= 50.0 {
-                [&SOLISKIN_TO_THE_AID, &SOLISKIN_TO_THE_AID_CONVERGENT, &SOLISKIN_TO_THE_AID_DIVERGENT]
-            } else {
-                [&BIG_BOOMY_BOOM, &BIG_BOOMY_BOOM_CONVERGENT, &BIG_BOOMY_BOOM_DIVERGENT]
-            },
-        )
-    }),
-    ..ACTION
-};
+    Action { ways: &[&SOLISKIN_TO_THE_AID], bullets: GAINS_ANSWER, ..spends_runes(presses::BIG_BOOMY_BOOM) };
+static SOLISKIN_TO_THE_AID: Action = Action { bullets: GAINS_ANSWER, ..spends_runes(presses::SOLISKIN_TO_THE_AID) };
 
 const RUNIC: Action = Action {
     node: Node::Forte,
@@ -303,74 +185,27 @@ static RUNIC_SOLISKIN: Action =
     Action { name: named("Forte - Runic Soliskin"), plays: presses::BULLET_141220298.plays, ..RUNIC };
 const RUNICS: &[&Action] = &[&RUNIC_OUTBURST, &RUNIC_CHAIN_WHIP, &RUNIC_SOLISKIN];
 
-const SCHEMATA_HIT: Bullet = Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET };
-const fn schemata(of: Action) -> Action {
-    Action {
-        effect: Effect {
-            on_cast: Some(|f| {
-                f.revoke(&VITALITY_SPENT);
-                let vitality = f.stacks_of(&SOLISKIN_VITALITY);
-                if (1..30).contains(&vitality) {
-                    spend_vitality(f, vitality);
-                }
-            }),
-            ..BUFF
-        },
-        ..of
-    }
+const fn follows(after: u64, by: u64, on_hit: Option<Hook>) -> Bullet {
+    Bullet { at: At::Frame(F1412.after(after, by)), on_hit, ..MARK }
 }
-static SCHEMATA_OF_RUNES: Action = Action { bullets: &[SCHEMATA_HIT], ..schemata(presses::SCHEMATA_OF_RUNES) };
-static SCHEMATA_OUTBURST: Action = Action {
-    name: noted("Outburst"),
-    input_priority: 2,
-    holds: &[&OUTBURST_READY],
+static SCHEMATA_OF_RUNES: Action = Action {
+    effect: Effect {
+        on_cast: Some(|f| {
+            f.revoke(&VITALITY_SPENT);
+            let vitality = f.stacks_of(&SOLISKIN_VITALITY);
+            if (1..30).contains(&vitality) {
+                spend_vitality(f, vitality);
+            }
+        }),
+        ..BUFF
+    },
     bullets: &[
-        SCHEMATA_HIT,
-        Bullet {
-            at: At::Frame(F1412.after(1412202951, 141220294)),
-            on_hit: Some(|f| spend_runes(f, &OUTBURST_READY, &RUNIC_OUTBURST)),
-            ..MARK
-        },
+        Bullet { at: At::Hit(1), gives: &[(Forte2, 50.0)], ..BULLET },
+        follows(1412202951, 141220294, Some(|f| spend_runes(f, &OUTBURST_READY, &RUNIC_OUTBURST))),
+        follows(1412202991, 141220298, Some(|f| spend_runes(f, &SOLISKIN_READY, &RUNIC_SOLISKIN))),
+        follows(1412202971, 141220296, Some(|f| spend_runes(f, &CHAIN_WHIP_READY, &RUNIC_CHAIN_WHIP))),
     ],
-    ..schemata(presses::SCHEMATA_OF_RUNES)
-};
-static SCHEMATA_SOLISKIN: Action = Action {
-    name: noted("Soliskin"),
-    input_priority: 2,
-    holds: &[&SOLISKIN_READY],
-    bullets: &[
-        SCHEMATA_HIT,
-        Bullet {
-            at: At::Frame(F1412.after(1412202991, 141220298)),
-            on_hit: Some(|f| spend_runes(f, &SOLISKIN_READY, &RUNIC_SOLISKIN)),
-            ..MARK
-        },
-    ],
-    ..schemata(presses::SCHEMATA_OF_RUNES)
-};
-static SCHEMATA_CHAIN_WHIP: Action = Action {
-    name: noted("Chain Whip"),
-    input_priority: 2,
-    holds: &[&CHAIN_WHIP_READY],
-    bullets: &[
-        SCHEMATA_HIT,
-        Bullet {
-            at: At::Frame(F1412.after(1412202971, 141220296)),
-            on_hit: Some(|f| spend_runes(f, &CHAIN_WHIP_READY, &RUNIC_CHAIN_WHIP)),
-            ..MARK
-        },
-    ],
-    ..schemata(presses::SCHEMATA_OF_RUNES)
-};
-static ANY_SCHEMATA: Action = Action {
-    name: named("Schemata of Runes Resolver"),
-    input: Input::BasicHold,
-    cast: Cast::Heavy,
-    resolve: Some(|f, _| {
-        let ready = [&SCHEMATA_OUTBURST, &SCHEMATA_SOLISKIN, &SCHEMATA_CHAIN_WHIP];
-        Some(ready.into_iter().find(|a| f.is_held(a.holds[0])).unwrap_or(&NO_PRESS))
-    }),
-    ..ACTION
+    ..presses::SCHEMATA_OF_RUNES
 };
 
 static LEARN_MY_TRUE_NAME: Action = Action {
@@ -499,17 +334,17 @@ pub static SIGRIKA: Loadout = Loadout {
             BA2,
             BA3,
             BA4,
-            ANY_ELUCIDATED,
-            ANY_SCHEMATA,
+            ELUCIDATED,
+            SCHEMATA_OF_RUNES,
             WHERE_TRUST_LEADS_ME,
             BA2,
             BA3,
             BA4,
-            ANY_ELUCIDATED,
-            ANY_SCHEMATA,
+            ELUCIDATED,
+            SCHEMATA_OF_RUNES,
             LEARN_MY_TRUE_NAME,
         ];
-        let boom = rotation![BOOMY_BOOM, BA3, BA4, ANY_ELUCIDATED];
+        let boom = rotation![BOOMY_BOOM, BA3, BA4, ELUCIDATED];
         let outro = rotation![IN_THIS_VERY_MOMENT];
         vec![[fast.clone(), boom, outro.clone()].concat(), [fast, outro].concat()]
     },
@@ -525,27 +360,27 @@ pub static SIGRIKA_DOUBLE: Loadout = Loadout {
             BOOMY_BOOM,
             BA3,
             BA4,
-            ANY_ELUCIDATED.insta(),
+            ELUCIDATED.insta(),
             SWAP,
             SOLSWORN_ETYMOLOGY.in_last_slot(),
             NAMELESS_EXPLORER,
-            ANY_SCHEMATA.commit(0),
+            SCHEMATA_OF_RUNES.commit(0),
             DODGE,
             BA2,
             BA3,
             BA4,
-            ANY_DECIPHER_SKILL,
+            BIG_BOOMY_BOOM,
             BA2,
             BA3,
             BA4,
-            ANY_ELUCIDATED,
-            ANY_SCHEMATA,
+            ELUCIDATED,
+            SCHEMATA_OF_RUNES,
             LEARN_MY_TRUE_NAME,
             WHERE_TRUST_LEADS_ME,
             BOOMY_BOOM,
             BA3,
             BA4,
-            ANY_ELUCIDATED,
+            ELUCIDATED,
             IN_THIS_VERY_MOMENT,
         ]]
     },

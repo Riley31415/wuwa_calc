@@ -28,10 +28,12 @@ for its area, not here; a kit's unconfirmed numbers stay in [kits.md](kits.md) #
 - rotations to tune, which now wait for a window the game makes them wait for: Anna's own damage ones (Finale and Overture are pressed once
   their tag is on, where a tap at once gives the next Waltz), her visits without an Intro in Eclipse Phantom (Waltz 2, her Liberation, then Basics up to
   100 of Forte; played as the second half of her Sub-DPS rotation, behind Suoming and Brant), every Rebecca (no Plunge out of Hey, Leadhead, so Basic 3 fills the Fervor of
-  the later visits), Zhezhi's Creation's Zenith and Xuanling's opening switch
+  the later visits), Zhezhi's Creation's Zenith and Xuanling's opening switch, and from S3 on Mornye's rotation that opens Wide Field on Distributed Array:
+  her S3 (1209700034) fills her bar for Inversion once in 25s, and behind a team that is faster than that the press now waits for it. it was found with Ciaccona or
+  Lynae and Sigrika, who got faster as her Schemata of Runes cuts Elucidated 30 frames in
 - still by hand though the data has part of it: Brant's mid-air chain, whose flips the kit has on no input, and Verina's ground
   Starflowers, which no input gives here
-- a resolver that picks one press by a state can be the first press with the others in its `ways` (Sigrika's runes, Aemeath's Duet, Phoebe's
+- a resolver that picks one press by a state can be the first press with the others in its `ways` (Aemeath's Duet, Phoebe's
   Starflash and Liberation, Carlotta's and Lily's by a Sequence, Buling's Liberation)
 - Lucielle: the Liberation asks 4 Heartforge in the kit and full Energy alone in the game (`BP_Input_Luxier`); after Wave Chaser 3 the game
   gives a skill of its own, the same in all that is read; Moby Jr.'s Shock has a loop the kit lacks
@@ -106,6 +108,24 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - a tag asked by its parent is not matched with the child a skill has (Ciaccona's Basic 2 after Harmonic Allegro; k7 g)
 - a `skill(..): never` also takes the branch behind it out of what stands below: Roccia's Plunge refused Beyond Imagination as long as her
   S6's press was left out so (k7 k)
+- found by joining the states that the kits asked by hand, each with what it waits for:
+  - a refused state whose own press stands above is left unsaid, by its rank alone. it is then missing where that press has other asks as
+    well: Hiyuki's Basics (1108001 to 1108005, which refuse tag 2062253766) stand above her Foreclaimed Self and IAI, Xuanling's Flows (1610052,
+    1610152) lose their empty bar, and Suisui's Skill is made with the spent state as its plain press
+  - a first press by its state, for an Intro, which a rotation follows by another chain in each: Lily's 15129002 and 15128002, Galbrena's
+    1208401, Lucilla's 1109601
+  - a join whose state has a generated form of its own stops the build (`form_on` a press the kit names otherwise): Hsin's 1518898975, and with it Realm
+    Protector
+  - a tag asked by what runs out into it is not followed: Galbrena's Burst leads to her Basic 2 by 1208002001, which runs out into 1208002011
+  - a chain on a held button alone: Spectro Rover's 1502006 after Basic 3, Lynae's 1509001
+  - two skills joined as one lose what the first refuses of the second: Yangyang's 1402401 and 1402402
+  - forms with two states at once: Ciaccona's 1407004 with S6 and an instrument, Phoebe's 1506200 with Absolution and S1
+  - a cooldown another skill has, asked by its tag: Hiyuki's 1108132 asks the one of 1108131 (-1759440971)
+  - a give with nothing but a place on the frames of a cast, or of a bullet with no damage: Hsin's 1311140101 (her 5 Flare). `launches` has it
+    at 254 and the notify of `AM_Burst01` is at 206: for the export
+  - two bullets that part a press by a state of the target and give the same row ask nothing together, which is not seen: Lupa's S6 row 12070006004 comes of
+    Feral Fang's bullet 120760201 without the Mark and of 120760211 with it, so it is the kit's
+  - a montage of another actor (`Zhezhi_He`), no hits, stands among the picks: 11 of Zhezhi's presses say "which of its montages it plays"
 - a hit does not know its bullet, so a row that asks for one is told by the presses where only that bullet deals its damage row. a word for it is `bullet`
   on `Hit` and `Shot`, set where some row of the resonator asks, and a `Trigger` beside `Deals`. it waits for Chixia's kit: her S1 (1202951013) is the one
   row that needs it. of the others whose bullet deals a row beside another, Mortefi's S5 (1204050001) is told by its press, and Changli's 1205400002 has no giver

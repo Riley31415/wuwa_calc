@@ -72,8 +72,8 @@ static MANIFESTATION_MID_AIR: Action = Action {
     ..presses::MANIFESTATION_MID_AIR
 };
 static PAINTERS_DELIGHT: Effect =
-    Effect { rows: rows(&[buff(1105120001)]), max_stacks: 2, duration: B1105.lasts(1105120001), ..BUFF };
-static STROKE_OF_GENIUS: Action = presses::STROKE_OF_GENIUS;
+    Effect { rows: rows(&[buff(1105120001)]), max_stacks: 3, duration: B1105.lasts(1105120001), ..BUFF };
+static STROKE_OF_GENIUS: Action = Action { ways: &[&STROKE_OF_GENIUS_WITH_S6], ..presses::STROKE_OF_GENIUS };
 static STROKE_OF_GENIUS_MID_AIR: Action =
     Action { name: noted("Mid-Air"), form_of: Some(&STROKE_OF_GENIUS), ..presses::STROKE_OF_GENIUS_MID_AIR };
 static STROKE_OF_GENIUS_PAINTERS_DELIGHT: Action = Action {
@@ -100,7 +100,7 @@ static CREATIONS_ZENITH_MID_AIR: Action = Action {
     form_of: Some(&CREATIONS_ZENITH),
     ..presses::CREATIONS_ZENITH_1105122
 };
-static STROKE_OF_GENIUS_WITH_S6: Action = presses::STROKE_OF_GENIUS_WITH_S6;
+static STROKE_OF_GENIUS_WITH_S6: Action = presses::STROKE_OF_GENIUS_WITHOUT_3_PAINTERS_DELIGHT;
 static STROKE_OF_GENIUS_PAINTERS_DELIGHT_WITH_S6: Action = presses::STROKE_OF_GENIUS_1105111_WITH_PAINTERS_DELIGHT;
 static STROKE_OF_GENIUS_MID_AIR_PAINTERS_DELIGHT_WITH_S6: Action =
     presses::STROKE_OF_GENIUS_1105121_WITH_PAINTERS_DELIGHT;

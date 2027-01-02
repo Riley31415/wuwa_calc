@@ -50,7 +50,6 @@ const HEALS_SELF: &[Bullet] =
 static CHAOSCLEAVE: Action = Action { bullets: HEALS_SELF, casts: &[(Energy, 0.0)], ..presses::CHAOSCLEAVE };
 static FULL_ENERGY_CHAOSCLEAVE: Action = Action { bullets: HEALS_SELF, ..presses::FULL_ENERGY_CHAOSCLEAVE };
 
-static VINDICATION: Action = Action { casts: &[(Energy, 1000.0)], ..presses::VINDICATION };
 static INCINERATING_WILL: Effect = Effect {
     name: "Danjin: Incinerating Will",
     rows: rows(&[buff(1602201010), buff(1602201011)]),

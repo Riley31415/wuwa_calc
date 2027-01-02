@@ -302,7 +302,7 @@ static CROWN_OF_FATE: Effect = Effect {
 };
 static S2: Effect = Effect {
     name: "Cartethyia S2: Blade Broken by Tempest",
-    rows: rows(&[sequence(2), buff(1409402001), buff(1409402002), buff(1409402003)]),
+    rows: rows(&[sequence(2), buff(1409402003), bullet(140990006)]),
     on_cast: Some(|f| {
         if f.runs(&A_KNIGHTS_HEARTFELT_PRAYERS) {
             f.raise_max(&EROSION, 3);
