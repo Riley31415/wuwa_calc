@@ -158,6 +158,11 @@ impl Fight {
     }
     // Inside a press it goes in with what the press gives; outside one, at once.
     pub fn gain(&mut self, gains: &[(Kind, f64)]) {
+        // The player's one bar, and no member's.
+        gains.iter().filter(|of| of.0 == Kind::Stamina).for_each(|of| self.add_stamina(of.1));
+        if gains.iter().all(|of| of.0 == Kind::Stamina) {
+            return;
+        }
         if self.layer != FIGHT {
             self.gain_beside(gains);
         } else if self.gaining {

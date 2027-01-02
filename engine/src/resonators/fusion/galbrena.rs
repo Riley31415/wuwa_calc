@@ -166,16 +166,6 @@ static INHERENT_1: Effect = Effect {
     }),
     ..PIECE
 };
-static INHERENT_2: Effect = Effect {
-    name: "Inherent: Sin Feaster",
-    rows: rows(&[buff(1208003201), buff(1208003202), passive(1208003201)]),
-    on_cast: Some(|f| {
-        if f.runs_any(&[&BA4, &SERAPHIC_EXECUTION5, &VOLLEY_OF_DEATH3, &FLAMEWING_VERDICT3]) {
-            f.add_stamina(1000.0);
-        }
-    }),
-    ..PIECE
-};
 static AFTERFLAME_ECHOES: Effect = Effect { rows: rows(&[passive(1208003101)]), ..BUFF };
 const EIGHT_AFTERFLAME_AMP: [StatLine; 5] = [
     B1208.line(1208003481),

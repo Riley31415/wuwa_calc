@@ -118,7 +118,6 @@ what the movers' reports list and is not fixed. in brackets the report and its n
     Protector
   - a tag asked by what runs out into it is not followed: Galbrena's Burst leads to her Basic 2 by 1208002001, which runs out into 1208002011
   - a chain on a held button alone: Spectro Rover's 1502006 after Basic 3, Lynae's 1509001
-  - two skills joined as one lose what the first refuses of the second: Yangyang's 1402401 and 1402402
   - forms with two states at once: Ciaccona's 1407004 with S6 and an instrument, Phoebe's 1506200 with Absolution and S1
   - a cooldown another skill has, asked by its tag: Hiyuki's 1108132 asks the one of 1108131 (-1759440971)
   - a give with nothing but a place on the frames of a cast, or of a bullet with no damage: Hsin's 1311140101 (her 5 Flare). `launches` has it

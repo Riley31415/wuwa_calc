@@ -2509,7 +2509,7 @@ impl<'a> Maker<'a> {
         let mut own = Act { asks: asks.to_vec(), ..Act::default() };
         for gain in row["gains"].as_array().into_iter().flatten() {
             match self.moved(gain, |bar| self.kit.bar(bar)) {
-                Some(act) if gain[0] != "stamina" && !act.is_empty() => {
+                Some(act) if !act.is_empty() => {
                     own.add(act);
                     self.write(format!("{id} gains"));
                 }

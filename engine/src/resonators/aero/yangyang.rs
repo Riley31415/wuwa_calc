@@ -15,18 +15,7 @@ presses!(
 );
 pieces!(1402);
 
-static ZEPHYR_DOMAIN: Action = Action { lacks: &[], casts: &[(Forte1, 1.0)], ..presses::ZEPHYR_DOMAIN };
-
-static INHERENT_1: Effect = Effect {
-    name: "Inherent: Compassion",
-    rows: rows(&[buff(1402801001)]),
-    on_cast: Some(|f| {
-        if f.runs(&FEATHER_RELEASE) {
-            f.add_stamina(3000.0);
-        }
-    }),
-    ..PIECE
-};
+static ZEPHYR_DOMAIN: Action = Action { casts: &[(Forte1, 1.0)], ..presses::ZEPHYR_DOMAIN };
 
 static YANGYANG_BREAK: Action = Action { timestop: Some((0, 90)), ..tune_break(89, 70, SWORD_BREAK) };
 pub static YANGYANG_RESONATOR: Resonator =

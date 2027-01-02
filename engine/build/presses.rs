@@ -1493,6 +1493,9 @@ impl<'a> Maker<'a> {
                         && !self.is_charge(*skill)
                 };
                 let ends = asks.is_empty();
+                // What only hands on comes to what it begins, each where its ability does.
+                let twin = skill.filter(|skill| !self.through.contains_key(skill)).and_then(|skill| self.twin(skill));
+                let skill = twin.or(skill);
                 let gives = match skill.filter(is_here) {
                     Some(skill) => Gives::Press((skill, "")),
                     None if way["command"] == "nothing" => Gives::Nothing,
@@ -1703,9 +1706,17 @@ impl<'a> Maker<'a> {
     fn is_through(&self, (_, state): Press) -> bool {
         self.through.values().any(|key| *key == state)
     }
+    // No press of its own.
     fn is_never(&self, skill: i64) -> bool {
         matches!(self.kit.joins.get(&format!("skill({skill})")), Some(Join::Never | Join::Skill(_)))
             || self.is_never_cast(skill)
+    }
+    // The skill whose press it is another way to.
+    fn twin(&self, skill: i64) -> Option<i64> {
+        match self.kit.joins.get(&format!("skill({skill})"))? {
+            Join::Skill(twin) => Some(*twin),
+            _ => None,
+        }
     }
     // An Intro that nothing of hers casts, where the data says what casts the others.
     fn is_never_cast(&self, skill: i64) -> bool {

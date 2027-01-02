@@ -102,6 +102,8 @@ edited by hand. Two ways in:
   comes on, and an `after` names the kit's press that has that montage. a kit's press stands for the data's by its montage too
 - a new hold behind a held skill is a new hold, and only its release lets go of the old one. each blueprint has its own `holdAfter`
   and `holdRepeats`, and what frame they come to is `docs/engine/transitions.md` # how long a hold is
+- a skill joined to another (`skill(1402402): skill(1402401)`) has no press of its own, and each branch of it is a way to the other's, asked with its own tags.
+  one with no montage that only hands on (Ciaccona's 1407100) comes to what its `hands` say, join or not
 - what gives no press (a command, a skill the kit says is `never`) still bars what the game asks after it: that is asked not to be met
 - two presses are held against each other only by what both ask in the same moment, so an order that differs from one moment to the next
   parts a press by what it comes after, and only a real circle is the kit's to settle
