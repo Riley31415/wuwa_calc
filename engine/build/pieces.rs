@@ -678,9 +678,6 @@ impl<'a> Maker<'a> {
         for mut act in handed {
             // What is given again is renewed.
             act.takes.retain(|taken| !given.iter().any(|of| of == held_by(taken)));
-            if !act.gains.is_empty() {
-                unsaid.push(format!("who gains {}", act.gains.join(", ")));
-            }
             // No change takes from who comes in.
             act.takes.retain(|taken| {
                 let is_said = !taken.starts_with("qte(");
@@ -2106,6 +2103,13 @@ impl<'a> Maker<'a> {
             self.left.entry(id.to_string()).or_insert("what gives it is told");
         }
     }
+    // Whether the state of the Outro leaves it to whoever takes over, as the Intro ends that.
+    fn is_left_by_outro(&self, id: i64) -> bool {
+        ids(&self.of.nodes["outro"]["rows"]).iter().any(|(state, _)| {
+            let row = &self.of.buffs[state.to_string()];
+            is_handed_over(row) && row["needs"].is_null() && mentions(&row["runsOut"], &[id])
+        })
+    }
     fn no_giver(&self, id: i64) -> String {
         let rows = pairs(self.of.buffs).filter(|(of, _)| **of != id.to_string()).chain(pairs(self.of.passives));
         let gives = |row: &Value| GIVING.iter().chain(&["passives", "also"]).any(|field| mentions(&row[*field], &[id]));
@@ -2151,6 +2155,10 @@ impl<'a> Maker<'a> {
             // A press of the kit's gives it.
             if !self.alone && self.standing(&[format!("buff({id})")]).is_some() {
                 return self.leave(id, "the kit's own");
+            }
+            if is_never && giving.later.is_empty() && self.is_left_by_outro(id) {
+                let gift = serde_json::json!({ "on": "outro", "gives": [id], "to": "taker" });
+                return self.answer(id, &gift, "buffs", &[], &Node { part, name, family }, to);
             }
             to.unsaid.extend((is_never && giving.later.is_empty()).then(|| self.no_giver(id)));
             to.unsaid.extend(giving.later);
@@ -2593,6 +2601,8 @@ impl<'a> Maker<'a> {
             Some("attacker") => doer,
             Some("team") => Holder::Team,
             Some("next" | "incoming") => Holder::Next,
+            // As the state of the Outro has them.
+            Some("taker") => Holder::Qte,
             // Where its hits go.
             Some("aimed at")
                 if on == Holder::Qte || ["takes", "gives", "gains"].iter().all(|of| row[*of].is_null()) =>
@@ -2607,6 +2617,10 @@ impl<'a> Maker<'a> {
         let mut own = Act { asks: asks.to_vec(), ..Act::default() };
         for gain in row["gains"].as_array().into_iter().flatten() {
             match self.moved(gain, |bar| self.kit.bar(bar)) {
+                // No change moves the bars of who comes in.
+                Some(act) if on == Holder::Qte && !act.is_empty() => {
+                    unsaid.push(format!("who gains {}", act.gains.join(", ")));
+                }
                 Some(act) if !act.is_empty() => {
                     own.add(act);
                     self.write(format!("{id} gains"));

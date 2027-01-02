@@ -1,3 +1,4 @@
+use crate::buffs;
 use crate::buffs::B1509;
 use crate::cooldowns::K1509;
 use crate::echoes::jinzhou::{HERON, HERON_MAINSLOT, MOONLIT_CLOUDS, STONEWALL_BRACER_1, STONEWALL_BRACER_MAINSLOT};
@@ -144,18 +145,7 @@ static MODE_STRAIN: Effect = Effect {
 };
 
 static PRISMATIC_OVERBLAST: Effect = Effect { name: "Lynae: Prismatic Overblast", ..B1509.buff(1509002103) };
-static LYNAE_OUTRO: Effect = Effect {
-    name: "Lynae: Let's Hit the Road!",
-    rows: rows(&[buff(2002203811), buff(2002203812), buff(2002203813)]),
-    stats: &[B1509.line(2002203811), B1509.line(2002203812)],
-    apply: Some(|f, row| {
-        if f.stacks_on(f.member_of(&LYNAE_RESONATOR), &S2) > 0 {
-            let (stat, amount, to) = const { B1509.line(2002203813) };
-            row.credit(&S2, |row| row.add(stat, amount, to));
-        }
-    }),
-    ..B1509.buff(2002203811)
-};
+static LYNAE_OUTRO: Effect = Effect { name: "Lynae: Let's Hit the Road!", ..buffs!(B1509, 2002203811, 2002203812) };
 static SPECTRAL_ANALYSIS_TBB: Effect = Effect { name: "Lynae: Visual Impact", ..B1509.buff(1509002003) };
 
 static INHERENT_1: Effect = pieces::INHERENT_1;

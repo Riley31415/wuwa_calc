@@ -150,6 +150,8 @@ the site has them from the catalog (`fight`), so none is written twice.
   and no press of its own begins with the other. two that differ in more than their hits are not paired, and such a press is the kit's to say
 - the generator knows no resonator. what one kit needs otherwise is a join or a field in that kit
 - a tag that starts or ends while the window is open is judged as it opens
+- what an Outro's state leaves that only a sequence or an inherent has (its row `needs` the node) is that piece's to give, on the Outro and to who
+  comes in (`is_left_by_outro`; Lynae's S2)
 - an Outro is made with the pieces, as it is made of buff rows (`Maker::outro` in `build/pieces.rs`): a row its node names ends as the next Intro's
   tag lands, and what it runs out into is what the Outro does. a row that is given goes to who comes in (`qte`), or to all where it is a `team`
   row (`qte_team`). a bullet it shoots is a press of its own, `<handle>_HITS`, played at `HANDOFF`. a kit that adds to either builds on

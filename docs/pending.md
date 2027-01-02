@@ -285,6 +285,8 @@ No dodge has a frame by hand: every play is the data's. What the data gives and 
   - Baizhi's 1103000010 to 1103000012: nothing in use names them
   - rows given to somebody else: Shorekeeper's 1505009001 and 1505009003 (from rows on the adjacent roles), 1505999511 (to what `GA_summonShouAnRen` summons)
   - rows that no asset, row or ability read gives: of Aalto, Baizhi, Lucielle, Lucy (two of whose hits her kit has), Lynae, Spectro Rover and Taoqi
+- a change moves the bars of who acts, not of who comes in, so an Outro that leaves them a gain is told (`who gains`) and by hand: Zhezhi's second
+  inherent (1105001031)
 - Outros still by hand: Jiyan's, Xiangli Yao's, Iuno's, Hsin's, Suoming's, Jinhsi's, Rebecca's and Camellya's
 - Rebecca's volley (1308201002, 1308202002, 1308203002): `sent` of `playedBy` has the frames of her aim's loop that shoot, but how long each stage goes on is with her
   ability's tags (`GA_Rebecca_BurstAttack`): her kit times them. nothing in the engine reads `sent`
