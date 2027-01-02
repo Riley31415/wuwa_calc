@@ -86,6 +86,10 @@ fights hardly shows in it.
 - two builds of the same sources are not always the same program: commit 4e0a612 against ff48e94 counted -10.016% on target
   folders built on from earlier sources and -9.987% built from nothing (5M of a side), each the same again when the same two
   programs were counted twice more. so 0.1 to 0.2 points between two measures of one change is the build's, not the change's
+- the counted build keeps the 16 code units and the thin LTO of `solve`. more units compile a one-kit change sooner, but a change of the
+  generator or the data takes as long as before, and the count then says other things of a change: of one commit +0.23% with 64 and with
+  256, -0.01% with 16. without LTO a side counts 63% more, so it is another program. counts of builds with other settings are
+  not to be compared
 - an edit anywhere can turn what the compiler inlines elsewhere, always the same way for the same sources: picking the teams by an
   edit of `precompute.rs`, as was done before the tool, moved 68M (0.4%, valgrind) of commit 624852b, 184M of it on the one line of
   `library/core/src/slice/cmp.rs` that calls `memcmp`. so a difference under some 0.5% is only the change's where the lines it
