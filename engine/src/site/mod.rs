@@ -88,7 +88,7 @@ fn traced(search: &mut Search, picks: Picks) -> request::Asked<Json> {
     let scored = search.fought(&picks).map_err(|failed| failed.why)?;
     let holds = break_plan(&builds, &mut search.fights);
     let run = Fights { holds: &holds, traced: true, ..Fights::default() }.replayed(&builds, &scored)?;
-    let row = scored::row(search, Ok(run), picks);
+    let row = rows::Row::new(search, picks, Ok(run));
     let score = pack::packed_row(search.team, &row);
     row.run.map(|run| report::report(&run, &builds, score))
 }

@@ -1,4 +1,5 @@
 use crate::engine::prelude::*;
+use crate::find;
 
 // The numbers of one of a resonator's or a piece's buffs, as the data export writes them to `data/`.
 #[derive(Clone, Copy)]
@@ -36,14 +37,7 @@ pub struct Table(&'static [(u64, Row)]);
 
 impl Table {
     const fn at(self, id: u64) -> &'static (u64, Row) {
-        let mut i = 0;
-        while i < self.0.len() {
-            if self.0[i].0 == id {
-                return &self.0[i];
-            }
-            i += 1;
-        }
-        panic!("data/ has no such buff")
+        find(self.0, id).expect("data/ has no such buff")
     }
     // Its stats are paid for each stack where it has more than one, unless the row pays once.
     pub const fn buff(self, id: u64) -> Effect {
@@ -188,11 +182,7 @@ include!(concat!(env!("OUT_DIR"), "/handed.rs"));
 // A value from so many stacks on, a rung for each that changes it. A number alone is from 0 on.
 pub type Ladder = &'static [(i32, f64)];
 pub const fn handed(id: u64, nth: usize) -> Ladder {
-    let mut i = 0;
-    while HANDED[i].0 != id {
-        i += 1;
-    }
-    HANDED[i].1[nth]
+    find(HANDED, id).expect("no status of data/ hands that").1[nth]
 }
 // The total DMG half of a later cycle's General Enhancement, without its half for one type of attack.
 pub const GENERAL: StatLine = T13.line(9101000103);

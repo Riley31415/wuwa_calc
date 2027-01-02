@@ -16,13 +16,17 @@
                                                                  # plays, in what those launch, set off or lead to, or nowhere
     python -I tools/generated.py gives list [id ...]         # by kit: each of them, the row and the moment the data has for it
     python -I tools/generated.py lines [id ...]              # what the lines of the kits are: loadouts, joins, presses, states, ...
+    python -I tools/generated.py same [before] [after]       # whether two commits write the same: every file of the build's OUT_DIR, with
+                                                                 # ALL_PIECES too, and its warnings. without them: the last commit and the tree
     python -I tools/generated.py clean                  # deletes the copy and its build
 
 `compare` holds the effects against each other as well. `count` and `list` build a copy of the engine, in which every kit has all its generated presses beside its own, outside the repo (the
 folder `clean` names); --again reads what the copy last said in place of building it, --cores N (default all). They print, and write
-nothing in the repo; `lines` reads the kits alone and builds nothing. A give is matched by its row alone, so its stacks and its condition are
+nothing in the repo; `lines` reads the kits alone and builds nothing. `same` runs `build.rs` alone, in copies beside that one, and ends with 1
+where a file differs; `sources.rs` is left out, as it holds the generator's own text. A give is matched by its row alone, so its stacks and its condition are
 still to be compared. "With the joins" is the most the joins can give: a state said may still differ from the kit's."""
 import argparse
+import itertools
 import json
 import os
 import re
@@ -32,6 +36,7 @@ import sys
 import tempfile
 import zlib
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -167,6 +172,50 @@ def answered(again, cores):
             sys.exit("the copy did not build or run: its error is above")
         file.write_bytes(done.stdout)
     return json.loads(file.read_text(encoding="utf-8"))["kits"]
+
+
+def generated(side, commit):
+    """What `build.rs` writes at a commit, or in the tree for None, by name: made from nothing, for a crate with no code to compile."""
+    from count import put, sources
+    tree = SCRATCH / "same" / side
+    put(tree, sources(commit))
+    swap(tree / "engine/Cargo.toml", ("[lib]\n", '[lib]\npath = "none.rs"\n'))
+    (tree / "engine/none.rs").touch()
+    def with_(pieces):
+        target, out = SCRATCH / "same" / f"target_{side}_{pieces.strip()}", {}
+        for old in target.glob("debug/build/phrololab-*/out"):
+            shutil.rmtree(old.parent)
+        args = ["cargo", "check", "--quiet", "--offline", "--locked", "--lib", "--target-dir", str(target)]
+        env = {name: value for name, value in os.environ.items() if name != "ALL_PIECES"} | ({"ALL_PIECES": "1"} if pieces else {})
+        if (done := subprocess.run(args, cwd=tree / "engine", env=env, stderr=subprocess.PIPE, encoding="utf-8")).returncode:
+            sys.exit(f"{commit or 'the tree'}: build.rs did not run\n{done.stderr[-4000:]}")
+        [made] = target.glob("debug/build/phrololab-*/out")
+        for file in made.rglob("*"):
+            if file.is_file() and file.name != "sources.rs":
+                out[pieces + file.relative_to(made).as_posix()] = file.read_bytes().decode().split("\n")
+        said = (made.parent / "output").read_text(encoding="utf-8").splitlines()
+        return out | {f"{pieces}warnings": [line for line in said if line.startswith(("cargo:warning", "cargo::warning"))]}
+    with ThreadPoolExecutor() as on:
+        plain, more = on.map(with_, ("", "ALL_PIECES "))
+    return plain | more
+
+
+def same(before="HEAD", after=None):
+    # not there under -I
+    sys.path.insert(0, str(ROOT / "tools"))
+    with ThreadPoolExecutor() as on:
+        a, b = on.map(generated, ("before", "after"), (before, after))
+    apart = [name for name in sorted(a.keys() | b.keys()) if a.get(name) != b.get(name)]
+    for name in apart:
+        if name not in a or name not in b:
+            print(f"{name}: only {'before' if name in a else 'after'}")
+            continue
+        lines = [(nth, *of) for nth, of in enumerate(itertools.zip_longest(a[name], b[name], fillvalue="no such line"), 1) if of[0] != of[1]]
+        nth, was, now = lines[0]
+        at = max(0, len(os.path.commonprefix([was, now])) - 40)
+        print(f"{name}: {len(lines)} lines, the first {nth}\n  - {short(was[at:])}\n  + {short(now[at:])}")
+    print(f"{len(apart)} of {len(a.keys() | b.keys())} files differ" if apart else f"the same: {len(a)} files")
+    return not apart
 
 
 def skills(press): return {int(p.split()[0]) for p in press["plays"] if p.split()[0].isdigit()}
@@ -801,7 +850,7 @@ def compare(before, after, ids):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["count", "list", "why", "compare", "pieces", "gives", "lines", "clean"])
+    parser.add_argument("command", choices=["count", "list", "why", "compare", "pieces", "gives", "lines", "same", "clean"])
     parser.add_argument("of", nargs="*")
     parser.add_argument("--again", action="store_true")
     parser.add_argument("--cores", type=int, default=os.cpu_count())
@@ -813,6 +862,8 @@ def main():
         print("deleted", SCRATCH)
     elif args.command == "compare":
         compare(args.of[0], args.of[1], args.of[2:])
+    elif args.command == "same":
+        sys.exit(not same(*args.of))
     elif args.command == "pieces":
         what, *ids = args.of or ["count"]
         pieces(answered(args.again, args.cores), what, ids, args.top)

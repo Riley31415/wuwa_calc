@@ -299,6 +299,7 @@ impl Fight {
             self.trace_logged(row, by);
         }
     }
+    #[cold]
     fn trace_logged(&mut self, row: &mut Row, by: Option<E>) {
         let Some(log) = &mut row.log else { return };
         let own = self.source();

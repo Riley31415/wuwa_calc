@@ -13,6 +13,12 @@ pub struct Row {
     // Who it leaves short, and of what.
     pub warning: Option<String>,
 }
+impl Row {
+    pub fn new(search: &Search, picks: Picks, run: Result<Run, String>) -> Row {
+        let warning = run.as_ref().ok().and_then(|run| warning(search, &picks, run));
+        Row { picks, run, warning }
+    }
+}
 #[derive(Default)]
 pub struct Solved {
     pub best: Picks,
@@ -70,8 +76,7 @@ pub fn solve(search: &mut Search, known: Option<Picks>, listed: bool, progress: 
     let all = rows.len() as f64;
     let mut played = |picks: Picks| {
         let run = search.played(&picks);
-        let warning = run.as_ref().ok().and_then(|run| warning(search, &picks, run));
-        Row { picks, run, warning }
+        Row::new(search, picks, run)
     };
     let rows = rows.into_iter().enumerate().map(|(i, picks)| {
         progress(0.5 + i as f64 / 2.0 / all);
@@ -84,15 +89,10 @@ pub fn solve(search: &mut Search, known: Option<Picks>, listed: bool, progress: 
 fn warning(search: &Search, picks: &[Pick], run: &Run) -> Option<String> {
     picks.iter().enumerate().find_map(|(i, &p)| {
         let of = search.team[i].of;
-        search.short(i, p, run.er[i].1).map(|short| {
-            let (name, mainstats) = (of.resonator.name, of.mainstat_name(p.mainstat));
-            match short {
-                Short::CritRate => format!("{name} on {mainstats} shows under their {}% Crit Rate", of.min_crit_rate),
-                Short::Energy => {
-                    let most = p.spread(of).most();
-                    format!("{name} on {mainstats} cannot fill their Energy bar using {most} ER rolls.")
-                }
-            }
+        let on = || format!("{} on {}", of.resonator.name, of.mainstat_name(p.mainstat));
+        search.short(i, p, run.er[i].1).map(|short| match short {
+            Short::CritRate => format!("{} shows under their {}% Crit Rate", on(), of.min_crit_rate),
+            Short::Energy => format!("{} cannot fill their Energy bar using {} ER rolls.", on(), p.spread(of).most()),
         })
     })
 }

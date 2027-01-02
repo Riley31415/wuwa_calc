@@ -11,6 +11,12 @@ pub struct Sections {
     pub starts: Vec<i32>,
     pub end: i32,
 }
+impl Fight {
+    // An Outro's hits belong past its handoff; any other on the frame a section closes stays in it.
+    pub fn counts(&self, hit: &Landed, end: i32) -> bool {
+        hit.at < end || hit.at == end && self.rows[hit.row].press.cast != Cast::Outro
+    }
+}
 // The fight stopped: why is on it.
 struct Halt;
 type Going<T = ()> = Result<T, Halt>;

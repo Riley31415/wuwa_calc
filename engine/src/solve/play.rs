@@ -182,13 +182,9 @@ fn same_slot(a: &Choice, b: &Choice) -> bool {
 // `first`: the layer of the first of those in `between`.
 fn sort_blows(f: &Fight, played: &Sections, sections: &mut [Section], first: usize, between: &[Between]) -> Blows {
     let mut hits = Vec::with_capacity(f.hits.len());
-    for landed in &f.hits {
+    for landed in f.hits.iter().filter(|landed| f.counts(landed, played.end)) {
         let row = &f.rows[landed.row];
-        // An Outro's hits belong past its handoff; any other on the frame a section closes stays in it.
         let outro = row.press.cast == Cast::Outro;
-        if landed.at > played.end || outro && landed.at == played.end {
-            continue;
-        }
         let mut k = played.starts.partition_point(|&start| start <= landed.at) - 1;
         if k > 0 && landed.at == played.starts[k] && !outro && row.section == k - 1 {
             k -= 1;

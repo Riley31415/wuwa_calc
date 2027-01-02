@@ -102,6 +102,8 @@ cargo rustc --release --target wasm32-unknown-unknown --lib --crate-type cdylib
   - `build.rs` runs at each change of `src/` or `data/`. unoptimized and on one thread it took as long as the crate, so `dev`,
     `quick` and `solve` optimize it, and it makes each kit's presses on a thread of its own. pieces stay one by one: whether one
     sleeps goes by the rows of the kits before it
+  - a change to it that is to leave all it writes as it was: `python tools/generated.py same`. with the same files and the same
+    `src/` it is the same engine, with no solve to run
   - tests unwind on a panic and link the program too, so a profile that aborts compiles the library twice for them. `quick`
     and `solve` unwind
   - most of the rest in `solve` is thin LTO: one unit's change optimizes others again. `lto = "off"` spares that and makes

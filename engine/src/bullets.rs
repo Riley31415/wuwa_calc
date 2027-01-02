@@ -1,4 +1,5 @@
 use crate::engine::prelude::*;
+use crate::find;
 
 // The times of one of a resonator's bullets, as the data export writes them to `data/`.
 #[derive(Clone, Copy)]
@@ -30,14 +31,7 @@ const fn whole(frames: f64) -> i32 {
 
 impl Bullets {
     const fn at(self, id: u64) -> Flight {
-        let mut i = 0;
-        while i < self.0.len() {
-            if self.0[i].0 == id {
-                return self.0[i].1;
-            }
-            i += 1;
-        }
-        panic!("data/ has no such bullet")
+        find(self.0, id).expect("data/ has no such bullet").1
     }
     pub const fn lasts(self, id: u64) -> Duration {
         Duration::Frames(self.frames(id))

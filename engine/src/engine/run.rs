@@ -40,15 +40,28 @@ impl Fight {
     }
 
     fn pass(&mut self, until: Option<i32>) {
-        self.walk();
-        self.land(Vec::new(), until);
-        if self.ends_wait() {
+        // Strides follow one another in here: entering it anew for each costs 1% of a fight.
+        loop {
+            self.walk();
             self.land(Vec::new(), until);
+            if self.ends_wait() {
+                self.land(Vec::new(), until);
+            }
+            if self.stop.is_some() {
+                return;
+            }
+            if self.clock.real >= self.plays_to {
+                break;
+            }
+            if until.is_some() || self.steps.is_empty() {
+                return;
+            }
         }
-        if self.stop.is_some() || self.clock.real < self.plays_to {
-            return;
+        if let Some(step) = self.steps.take() {
+            self.take_step(step, until);
         }
-        let Some(step) = self.steps.take() else { return };
+    }
+    fn take_step(&mut self, step: Step, until: Option<i32>) {
         let own = step.written();
         if own {
             self.trace_end(self.clock.real);

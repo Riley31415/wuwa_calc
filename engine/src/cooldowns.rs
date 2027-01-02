@@ -1,4 +1,5 @@
 use crate::engine::prelude::*;
+use crate::find;
 
 // How long until a resonator's or a piece's passive answers again, by its row, as the data export writes it.
 #[derive(Clone, Copy)]
@@ -6,14 +7,7 @@ pub struct Passives(&'static [(u64, Time)]);
 
 impl Passives {
     const fn at(self, row: u64) -> Time {
-        let mut i = 0;
-        while i < self.0.len() {
-            if self.0[i].0 == row {
-                return self.0[i].1;
-            }
-            i += 1;
-        }
-        panic!("data/ has no cooldown of such a passive")
+        find(self.0, row).expect("data/ has no cooldown of such a passive").1
     }
     pub const fn cooldown(self, id: u64) -> Duration {
         Duration::Time(self.at(passive(id)))
@@ -43,14 +37,7 @@ pub struct Skills(&'static [(u64, Skill)]);
 
 impl Skills {
     const fn at(self, id: u64) -> Skill {
-        let mut i = 0;
-        while i < self.0.len() {
-            if self.0[i].0 == id {
-                return self.0[i].1;
-            }
-            i += 1;
-        }
-        panic!("data/ has no times of such a skill")
+        find(self.0, id).expect("data/ has no times of such a skill").1
     }
     pub const fn cooldown(self, id: u64) -> Cooldown {
         let of = self.at(id);
