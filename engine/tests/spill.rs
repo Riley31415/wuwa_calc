@@ -1,5 +1,5 @@
 use phrololab::engine::fight::Member;
-use phrololab::engine::mechanics::{FLARE, RAGE};
+use phrololab::engine::mechanics::{FLARE, FRAZZLE, RAGE, SHIMMER};
 use phrololab::engine::prelude::*;
 use phrololab::resonators::LOADOUTS;
 
@@ -29,6 +29,17 @@ fn flare_past_a_raised_cap_that_ends_is_rage() {
     assert_eq!([&FLARE, &RAGE].map(|of| f.enemy_stacks(of)), [10, 3]);
     f.drop_max(&FLARE);
     assert_eq!([&FLARE, &RAGE].map(|of| f.enemy_stacks(of)), [10, 3]);
+}
+#[test]
+fn shimmer_keeps_all_of_frazzle_but_its_last() {
+    let left = |stacks| {
+        let mut f = fight();
+        f.apply_on(f.enemy(), &FRAZZLE, stacks);
+        f.apply_on(f.enemy(), &SHIMMER, 1);
+        f.run_ticks(0, 180, 0, 0);
+        f.enemy_stacks(&FRAZZLE)
+    };
+    assert_eq!([1, 2].map(left), [0, 2]);
 }
 
 static AFTER: Effect = Effect { max_stacks: 9, ..BUFF };

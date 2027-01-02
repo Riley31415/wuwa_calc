@@ -9,6 +9,7 @@ use super::stats::*;
 use super::time::Time;
 use super::title::named;
 use super::valid::{Verdict, View};
+use crate::buffs::{Ladder, STATUSES, handed};
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -34,8 +35,8 @@ pub fn gain_shield(f: &mut Fight) {
 
 // A status's damage for each number of stacks, one first.
 pub type Rungs = LazyLock<Vec<&'static Action>>;
-pub fn rungs(name: &str, element: Tag, subtype: Tag, mvs: &[f64]) -> Vec<&'static Action> {
-    let rung = |(i, &mv): (usize, &f64)| -> &'static Action {
+fn rungs(name: &str, element: Tag, subtype: Tag, mvs: Ladder) -> Vec<&'static Action> {
+    let rung = |(i, &(_, mv)): (usize, &(i32, f64))| -> &'static Action {
         let label = format!("{name} - {} Stack{}", i + 1, if i > 0 { "s" } else { "" }).leak();
         let bullets = vec![Bullet { mv: Some(mv), ..BULLET }].leak();
         let kind = STATUS;
@@ -64,31 +65,28 @@ impl Fight {
     }
 }
 
-pub static HAVOC_BANE: Effect = Effect {
-    name: "Havoc Bane",
-    max_stacks: 3,
-    duration: Duration::Frames(60 * 25),
-    stats: &[(Stat::DefReduce, 2.0, ANY)],
-    per_stack: true,
-    ..BUFF
-};
+const fn status(name: &'static str, id: u64) -> Effect {
+    Effect { name, ..STATUSES.buff(id) }
+}
+// Its period under a row that changes it, by a share.
+const fn period_by(id: u64, by: u64) -> Time {
+    STATUSES.period(id).times(1.0 + handed(by, 1)[0].1 / 10000.0)
+}
+pub static HAVOC_BANE: Effect =
+    Effect { stats: &[(Stat::DefReduce, handed(10061000, 0)[0].1 / -100.0, ANY)], ..status("Havoc Bane", 10061000) };
 
-pub static CHAFE_RUNGS: Rungs = LazyLock::new(|| {
-    let mvs = [
-        2450.0, 4442.0, 6434.0, 8426.0, 10417.0, 12409.0, 14401.0, 16393.0, 18385.0, 20377.0, 27169.0, 33961.0,
-        40753.0, 47546.0, 54338.0, 61130.0,
-    ];
-    rungs("Glacio Chafe", GLACIO, GLACIO_CHAFE, &mvs)
-});
+pub static CHAFE_RUNGS: Rungs = LazyLock::new(|| rungs("Glacio Chafe", GLACIO, GLACIO_CHAFE, handed(10011000, 2)));
+// In ms, by the stacks it comes at.
+const FREEZES: Ladder = handed(10011000, 1);
 static FROZEN: Effect = Effect {
     name: "Frozen",
-    duration: Duration::By(|f, _| Time::frames(240 + 30 * (f.enemy_max(&CHAFE) - 10).min(3))),
+    duration: Duration::By(|f, _| {
+        let reached = FREEZES.iter().rfind(|(stacks, _)| *stacks <= f.enemy_max(&CHAFE));
+        reached.map_or(Time::NONE, |&(_, ms)| Time::units(ms as i32 * 6))
+    }),
     ..BUFF
 };
 pub static CHAFE: Effect = Effect {
-    name: "Glacio Chafe",
-    max_stacks: 10,
-    duration: Duration::Frames(60 * 15),
     barred_by: Some(&FROZEN),
     asks_given: true,
     every_hit: Some(|f| {
@@ -104,24 +102,16 @@ pub static CHAFE: Effect = Effect {
             f.apply_on(f.enemy(), &FROZEN, 1);
         }
     }),
-    ..BUFF
+    ..status("Glacio Chafe", 10011000)
 };
 
-pub static BURST_RUNGS: Rungs = LazyLock::new(|| {
-    let mvs = [
-        8400.0, 15229.0, 22058.0, 28888.0, 35717.0, 42546.0, 49375.0, 56204.0, 63034.0, 69863.0, 93150.0, 116438.0,
-        139726.0, 163013.0, 186301.0, 209588.0,
-    ];
-    rungs("Fusion Burst", FUSION, FUSION_BURST, &mvs)
-});
+pub static BURST_RUNGS: Rungs = LazyLock::new(|| rungs("Fusion Burst", FUSION, FUSION_BURST, handed(10021000, 0)));
 // Whether the running hit is a kit's own of this status: with no value written, it is worth a rung.
 fn worth_a_rung(f: &Fight, status: Tag) -> bool {
     f.is_type(status) && f.hit().is_some_and(|hit| hit.mv == 0.0)
 }
+static BURST_COOLDOWN: Effect = Effect { duration: STATUSES.cooldown(10021000), ..BUFF };
 pub static BURST: Effect = Effect {
-    name: "Fusion Burst",
-    max_stacks: 10,
-    duration: Duration::Frames(60 * 15),
     apply: Some(|f, row| {
         if worth_a_rung(f, FUSION_BURST)
             && let Some(rung) = BURST_RUNGS.get(f.enemy_max(&BURST) as usize - 1)
@@ -129,63 +119,63 @@ pub static BURST: Effect = Effect {
             row.add(Stat::AddMv, mv_of(rung), ANY);
         }
     }),
-    on_hit: Some(|f| {
-        if f.stacks >= f.enemy_max(&BURST) {
-            f.queue_on_applier(&BURST, BURST_RUNGS[f.stacks as usize - 1]);
-            f.consume(&BURST, f.enemy_stacks(&BURST));
+    asks_given: true,
+    every_hit: Some(|f| {
+        let held = f.enemy_stacks(&BURST);
+        if f.applied(&BURST) > 0
+            && held >= f.enemy_max(&BURST)
+            && f.enemy_stacks(&BURST_COOLDOWN) == 0
+            && let Some(rung) = rung(&BURST_RUNGS, held)
+        {
+            f.queue_on_applier(&BURST, rung);
+            f.consume(&BURST, held);
+            f.apply_on(f.enemy(), &BURST_COOLDOWN, 1);
         }
     }),
-    ..BUFF
+    ..status("Fusion Burst", 10021000)
 };
 
-pub static EROSION_RUNGS: Rungs = LazyLock::new(|| {
-    let mvs = [
-        4500.0, 11250.0, 22500.0, 33750.0, 45000.0, 56250.0, 67500.0, 78750.0, 90000.0, 101250.0, 112500.0, 123750.0,
-        135000.0, 146250.0, 157500.0,
-    ];
-    rungs("Aero Erosion", AERO, AERO_EROSION, &mvs)
-});
+pub static EROSION_RUNGS: Rungs = LazyLock::new(|| rungs("Aero Erosion", AERO, AERO_EROSION, handed(10041000, 0)));
 pub static EROSION: Effect = Effect {
-    name: "Aero Erosion",
-    max_stacks: 3,
-    duration: Duration::Frames(888),
     tick: Some(Tick {
-        every: Every::By(|f| Time::frames(if f.enemy_stacks(&EROSION_HASTE) > 0 { 90 } else { 180 })),
-        first: Some(AT_ONCE),
+        every: Every::By(|f| if f.enemy_stacks(&EROSION_HASTE) > 0 { EROSION_HASTENED } else { EROSION_PERIOD }),
         fire: Fire::Now(|f| {
             if let Some(rung) = rung(&EROSION_RUNGS, f.enemy_stacks(&EROSION)) {
                 f.queue_on_applier(&EROSION, rung);
             }
         }),
-        ..TICK
+        ..STATUSES.ticks(10041000)
     }),
-    ..BUFF
+    ..status("Aero Erosion", 10041000)
 };
 pub static EROSION_HASTE: Effect = BUFF;
+const EROSION_PERIOD: Time = STATUSES.period(10041000);
+const EROSION_HASTENED: Time = period_by(10041000, 1409201022);
 
-const FRAZZLE_MVS: [f64; 16] = [
-    3000.0, 5439.0, 7878.0, 10317.0, 12756.0, 15195.0, 17634.0, 20073.0, 22512.0, 24951.0, 33268.0, 41585.0, 49902.0,
-    58219.0, 66536.0, 74853.0,
-];
-pub static FRAZZLE_RUNGS: Rungs = LazyLock::new(|| rungs("Spectro Frazzle", SPECTRO, SPECTRO_FRAZZLE, &FRAZZLE_MVS));
+pub static FRAZZLE_RUNGS: Rungs =
+    LazyLock::new(|| rungs("Spectro Frazzle", SPECTRO, SPECTRO_FRAZZLE, handed(10051000, 0)));
 pub static FRAZZLE_SLOWED: Effect = BUFF;
+const FRAZZLE_PERIOD: Time = STATUSES.period(10051000);
+const SLOWED_PERIOD: Time = period_by(10051000, 1506000112);
 pub static SHIMMER: Effect = Effect { name: "Shimmer", duration: Duration::Frames(60 * 9), ..BUFF };
 pub static FRAZZLE: Effect = Effect {
-    name: "Spectro Frazzle",
-    max_stacks: 10,
+    duration: BUFF.duration,
+    expires_by: 0,
     tick: Some(Tick {
-        every: Every::By(|f| Time::frames(if f.enemy_stacks(&FRAZZLE_SLOWED) > 0 { 270 } else { 180 })),
+        every: Every::By(|f| if f.enemy_stacks(&FRAZZLE_SLOWED) > 0 { SLOWED_PERIOD } else { FRAZZLE_PERIOD }),
         fire: Fire::Now(|f| {
-            if let Some(rung) = rung(&FRAZZLE_RUNGS, f.enemy_stacks(&FRAZZLE)) {
+            let held = f.enemy_stacks(&FRAZZLE);
+            if let Some(rung) = rung(&FRAZZLE_RUNGS, held) {
                 f.queue_on_applier(&FRAZZLE, rung);
-                if f.enemy_stacks(&SHIMMER) == 0 {
+                // The game asks what keeps them only where a stack would be left.
+                if held == 1 || f.enemy_stacks(&SHIMMER) == 0 {
                     f.remove_on(f.enemy(), &FRAZZLE, 1);
                 }
             }
         }),
         ..TICK
     }),
-    ..BUFF
+    ..status("Spectro Frazzle", 10051000)
 };
 // What a Spectro Frazzle turned into, no Negative Status itself.
 pub static EMBER: Effect = Effect {
@@ -194,29 +184,17 @@ pub static EMBER: Effect = Effect {
     tick: Some(Tick { every: Every::Frames(360), fire: Fire::Now(|f| f.remove_on(f.enemy(), &EMBER, 1)), ..TICK }),
     ..BUFF
 };
-// Worth every rung of Spectro Frazzle up to its own.
-pub static EMBER_RUNGS: Rungs = LazyLock::new(|| {
-    let mut sum = 0.0;
-    let mvs = FRAZZLE_MVS.map(|mv| {
-        sum += mv;
-        sum
-    });
-    rungs("Heliacal Ember", SPECTRO, SPECTRO_FRAZZLE, &mvs)
-});
+pub static EMBER_RUNGS: Rungs =
+    LazyLock::new(|| rungs("Heliacal Ember", SPECTRO, SPECTRO_FRAZZLE, handed(150721001, 0)));
 
-const FLARE_MVS: [f64; 16] = [
-    5000.0, 9065.0, 13130.0, 17195.0, 21260.0, 25325.0, 29390.0, 33455.0, 37520.0, 41585.0, 55447.0, 69308.0, 83170.0,
-    97032.0, 110893.0, 124755.0,
-];
-pub static FLARE_RUNGS: Rungs = LazyLock::new(|| rungs("Electro Flare", ELECTRO, ELECTRO_FLARE, &FLARE_MVS));
-pub static RAGE_RUNGS: Rungs = LazyLock::new(|| rungs("Electro Rage", ELECTRO, ELECTRO_FLARE, &FLARE_MVS));
-pub static RAGE: Effect = Effect { name: "Electro Rage", max_stacks: 10, ..BUFF };
+pub static FLARE_RUNGS: Rungs = LazyLock::new(|| rungs("Electro Flare", ELECTRO, ELECTRO_FLARE, handed(10031000, 3)));
+pub static RAGE_RUNGS: Rungs = LazyLock::new(|| rungs("Electro Rage", ELECTRO, ELECTRO_FLARE, handed(10031000, 4)));
+pub static RAGE: Effect = status("Electro Rage", 10035000);
 pub static FLARE_RETAINED: Effect = BUFF;
+// What share of its stacks a tick takes.
+const FLARE_SPENT: f64 = handed(10031000, 0)[0].1 / 10000.0;
 pub static FLARE: Effect = Effect {
-    name: "Electro Flare",
-    max_stacks: 10,
     spills: Some(&RAGE),
-    duration: Duration::Frames(60 * 15),
     apply: Some(|f, row| {
         if worth_a_rung(f, ELECTRO_FLARE)
             && let Some(rung) = rung(&FLARE_RUNGS, f.stacks)
@@ -225,7 +203,6 @@ pub static FLARE: Effect = Effect {
         }
     }),
     tick: Some(Tick {
-        every: Every::Frames(300),
         fire: Fire::Now(|f| {
             let (enemy, held) = (f.enemy(), f.enemy_stacks(&FLARE));
             let Some(own) = rung(&FLARE_RUNGS, held) else { return };
@@ -235,12 +212,12 @@ pub static FLARE: Effect = Effect {
                 f.revoke_on(enemy, &RAGE);
             }
             if f.enemy_stacks(&FLARE_RETAINED) == 0 {
-                f.remove_on(enemy, &FLARE, held - held / 2);
+                f.remove_on(enemy, &FLARE, (held as f64 * FLARE_SPENT).ceil() as i32);
             }
         }),
-        ..TICK
+        ..STATUSES.ticks(10031000)
     }),
-    ..BUFF
+    ..status("Electro Flare", 10031000)
 };
 pub const NEGATIVE_STATUSES: [E; 6] = [&HAVOC_BANE, &CHAFE, &FLARE, &BURST, &EROSION, &FRAZZLE];
 impl Fight {

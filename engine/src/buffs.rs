@@ -182,5 +182,17 @@ macro_rules! buffs {
 
 include!(concat!(env!("OUT_DIR"), "/buffs.rs"));
 include!(concat!(env!("OUT_DIR"), "/tokens.rs"));
+// The rows of the enemy's statuses, and what each hands its handler in the game's code.
+include!(concat!(env!("OUT_DIR"), "/statuses.rs"));
+include!(concat!(env!("OUT_DIR"), "/handed.rs"));
+// A value from so many stacks on, a rung for each that changes it. A number alone is from 0 on.
+pub type Ladder = &'static [(i32, f64)];
+pub const fn handed(id: u64, nth: usize) -> Ladder {
+    let mut i = 0;
+    while HANDED[i].0 != id {
+        i += 1;
+    }
+    HANDED[i].1[nth]
+}
 // The total DMG half of a later cycle's General Enhancement, without its half for one type of attack.
 pub const GENERAL: StatLine = T13.line(9101000103);

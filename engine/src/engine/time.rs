@@ -29,6 +29,9 @@ impl Time {
     pub const fn plus(self, other: Time) -> Time {
         Time(self.0 + other.0)
     }
+    pub const fn times(self, rate: f64) -> Time {
+        Time((self.0 as f64 * rate) as i32)
+    }
 }
 impl Add for Time {
     type Output = Time;

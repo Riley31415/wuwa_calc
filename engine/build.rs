@@ -360,6 +360,30 @@ fn buff(name: &str, v: &Value) -> String {
         })),
     )
 }
+// What a row hands its handler: `1#2450 | 2#4442`, or one number, and behind them what grows with its level.
+fn handed(name: &str, v: &Value) -> String {
+    let rung = |of: &str| {
+        let (stacks, n) = of.trim().split_once('#').unwrap_or(("0", of));
+        format!("({stacks}, {:?})", n.trim().parse::<f64>().unwrap())
+    };
+    let given = v["given"].as_array().into_iter().flatten().map(|of| list(of.as_str().unwrap().split('|').map(rung)));
+    let high = v["high"].as_f64().map(|high| format!("&[(0, {high:?})]"));
+    format!("({name}, {})", list(given.chain(high)))
+}
+// The rows that a status's handler runs, those they name, and those that change a status's time.
+fn statuses(buffs: &Tables) -> Tables {
+    let is_by = |v: &Value, handler: &str| v["effect"].as_str().is_some_and(|of| of.contains(handler));
+    let of = |is: &dyn Fn(&str, &Value) -> bool| -> BTreeMap<String, Value> {
+        let rows = buffs.iter().flat_map(|(_, rows)| pairs(rows));
+        rows.filter(|(id, v)| is(id, v)).map(|(id, v)| (id.clone(), v.clone())).collect()
+    };
+    let statuses = of(&|_, v| is_by(v, ":Abnormal"));
+    let others = of(&|id, v| {
+        statuses.values().any(|of| of["given"].as_array().unwrap().iter().any(|given| given == id))
+            || is_by(v, ":ModifyBuffDurationOrPeriod") && statuses.contains_key(v["given"][0].as_str().unwrap())
+    });
+    vec![(String::new(), statuses.into_iter().chain(others).collect())]
+}
 fn passive(id: &str, v: &Value) -> String {
     format!("(passive({id}), {})", cooldown(v))
 }
@@ -970,6 +994,9 @@ fn main() {
     }
     tables(with_holds(with_names(with_amounts(plays.clone()))), "frames.rs", "M", ("&[(&str, Play)]", "&", ""), play);
     tables(plays, "skills.rs", "K", ("Skills", "Skills(&", ")"), skill);
+    let statuses = statuses(&buffs);
+    tables(statuses.clone(), "statuses.rs", "STATUSES", ("Table", "Table(&", ")"), buff);
+    tables(statuses, "handed.rs", "HANDED", ("&[(u64, &[Ladder])]", "&", ""), handed);
     let paid = [buffs, gears].concat().into_iter().map(|(id, rows)| (id, amplified(rows))).collect();
     tables(paid, "buffs.rs", "B", ("Table", "Table(&", ")"), buff);
     let tokens = tokens().into_iter().map(|(id, rows)| (id, amplified(rows))).collect();

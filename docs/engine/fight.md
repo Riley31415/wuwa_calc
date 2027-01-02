@@ -495,15 +495,17 @@ a full bar alone lets no break out: the button has to be up (`BREAK_BUTTON` in `
 ## statuses
 A status is an `Effect` on the enemy. what it deals is a list of actions, one for each number of stacks (`rungs`), and
 is the doing of whoever put it up (`queue_on_applier`). a kit's own hit of Fusion Burst or Electro Flare with no motion
-value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, or at the stacks of Electro Flare.
+value written is worth a rung (`worth_a_rung`): the one at Fusion Burst's cap, or at the stacks of Electro Flare. its cap, life,
+period and cooldown are its row's (`STATUSES`), and its ladders and shares what the row hands the game's handler (`handed(row, nth)`,
+in the handler's own order: the data export's `docs/game/buffs.md` # the Negative Statuses)
 
 | status | stacks | time | what it does |
 | --- | --- | --- | --- |
 | `HAVOC_BANE` | 3 | 25s | 2% `DefReduce` a stack |
 | `CHAFE` | 10 | 15s | a hit that puts up stacks plays the rung of each. full, it goes and `FROZEN` keeps new ones off for 4s, and 0.5s more for each stack its cap was raised by, up to 3. while its applier is on field, their `Resonator::chafe` takes the rungs' place |
-| `BURST` | 10 | 15s | a hit on a full one plays the rung of its stacks and spends them all |
+| `BURST` | 10 | 15s | what fills it plays the rung of its stacks and spends them all, at most once in 0.2s: full within that, it goes with the next one given |
 | `EROSION` | 3 | 14.8s | plays its rung every 3s, or 1.5s while the enemy has `EROSION_HASTE` |
-| `FRAZZLE` | 10 | | plays its rung every 3s, or 4.5s while the enemy has `FRAZZLE_SLOWED`, and loses a stack unless `SHIMMER` is up |
+| `FRAZZLE` | 10 | | plays its rung every 3s, or 4.5s while the enemy has `FRAZZLE_SLOWED`, and loses a stack. `SHIMMER` keeps all but the last |
 | `EMBER` | 60 | | loses a stack every 6s. its rungs (`EMBER_RUNGS`) are for a kit to play |
 | `FLARE` | 10 | 15s | plays its rung every 5s, and that of `RAGE`, which is spent. then half its stacks go, unless `FLARE_RETAINED` is up |
 
