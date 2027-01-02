@@ -6,8 +6,8 @@
   "S4": {"name": "Overflowing Quietude", "rows": [1505900410]},
   "S5": {"name": "Echoes in Silence", "rows": [1505900510], "acts": [{"montage": "AM_Attack03", "at": 20, "bullet": 1505003011, "when": [["tag", 1281869785]]}, {"montage": "AM_Attack03", "at": 20, "bullet": 1505003001, "when": [["not", "tag", 1281869785]]}, {"montage": "AM_AttackL02", "at": 22, "bullet": 1505211011, "when": [["tag", 1281869785]]}, {"montage": "AM_AttackL02", "at": 22, "bullet": 1505211001, "when": [["not", "tag", 1281869785]]}]},
   "S6": {"name": "To the New World", "rows": [1505900610], "acts": [{"montage": "AM_Burst02", "at": 143, "bullet": 1505505011, "when": [["tag", 1231536928]]}, {"montage": "AM_Burst02", "at": 143, "bullet": 1505505001, "when": [["not", "tag", 1231536928]]}]},
-  "I1": {"name": "Life Entwined", "unread": "no row is known to do what its text states"},
-  "I2": {"name": "Self Gravitation", "rows": [1505701012], "byText": [1505701002, 1505701003], "acts": [{"ability": "GA_ShouAnRen_Burst_1st", "skills": [1505401, 1505402], "on": ["event", -821394085], "bullet": 1505505032, "when": [["tag", 1348980261], ["tag", -1792158241]]}, {"ability": "GA_ShouAnRen_Burst_1st", "skills": [1505401, 1505402], "on": ["event", -821394085], "bullet": 1505505022, "when": [["not", "tag", 1348980261], ["tag", -1792158241]]}]},
+  "I1": {"name": "Life Entwined", "rows": [1505700000]},
+  "I2": {"name": "Self Gravitation", "rows": [1505701012], "by": "tag", "byText": [1505701002, 1505701003], "acts": [{"ability": "GA_ShouAnRen_Burst_1st", "skills": [1505401, 1505402], "on": ["event", -821394085], "bullet": 1505505032, "when": [["tag", 1348980261], ["tag", -1792158241]]}, {"ability": "GA_ShouAnRen_Burst_1st", "skills": [1505401, 1505402], "on": ["event", -821394085], "bullet": 1505505022, "when": [["not", "tag", 1348980261], ["tag", -1792158241]]}]},
   "normal": {"name": "Origin Calculus"},
   "skill": {"name": "Chaos Theory"},
   "liberation": {"name": "End Loop"},
@@ -15,5 +15,5 @@
   "intro": {"name": "Proof of Existence"},
   "outro": {"name": "Binary Butterfly", "rows": [2002202310]},
   "forte": {"name": "Astral Chord"},
-  "born": {"rows": [1505000002, 1505007002, 1505007005, 1505403001, 1505403002, 1505403003, 1505700000, 1505701001]}
+  "born": {"rows": [1505000002, 1505007002, 1505007005, 1505403001, 1505403002, 1505403003, 1505701001]}
 }

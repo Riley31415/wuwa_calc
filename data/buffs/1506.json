@@ -55,7 +55,7 @@
   "1506200123": {"gives": [[10051000, 5]]},
   "1506200130": {"stats": [], "on": "bar", "about": ["forte2"], "gives": [1506200131]},
   "1506200131": {"clears": [{"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒1", "buffs": [1506200111]}, {"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒2", "buffs": [1506200121]}, {"tag": "角色.R2T1FeibiMd10011.逻辑.可重击Ex", "buffs": [1506200113, 1506200115]}]},
-  "1506200140": {"stats": [], "stacks": 3, "needs": [{"none": [{"tag": "角色.R2T1FeibiMd10011.逻辑.可重击Ex", "buffs": [1506200113, 1506200115]}], "of": "giver"}], "ends": [{"none": [{"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒1", "buffs": [1506200111]}, {"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒2", "buffs": [1506200121]}], "of": "giver"}], "overflows": [1506200113, 1506200115], "emptiedBySpill": true},
+  "1506200140": {"stats": [], "stacks": 3, "needs": [{"none": [{"tag": "角色.R2T1FeibiMd10011.逻辑.可重击Ex", "buffs": [1506200113, 1506200115]}], "of": "giver"}], "ends": [{"none": [{"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒1", "buffs": [1506200111]}, {"tag": "角色.R2T1FeibiMd10011.逻辑.觉醒2", "buffs": [1506200121]}], "of": "giver"}], "overflows": [1506200113, 1506200115], "emptiedBySpill": true, "unnamed": true},
   "1506300010": {"gains": [["energy", 800, "by ER"]], "to": "team"},
   "1506300020": {"gains": [["concerto", 1000]]},
   "1506300030": {"gives": [[10051000, 8]]},

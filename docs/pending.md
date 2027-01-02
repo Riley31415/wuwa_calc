@@ -155,9 +155,8 @@ what the movers' reports list and is not fixed. in brackets the report and its n
     bullet that a cut does not stop, and a state given has no `commit`
   - Brant's flips give what readies the next mid-air Basic (1206008001 at 14 of `AM_SwAttack01_F`, 1206009001): the game asks for that state and for
     being in the air alone. the kit has it so behind his Intro, and by `after` and `chain_as` behind the flips
-  - Jiyan's Qingloong Mode (1404300001) asks for none of a tag that only 1404300013 has. nothing found gives that row,
-    but it has no end, so only the server's list at birth could say, and the export leaves it unsettled: no join says `never`. were she born with it, her Liberation could never be cast.
-    that alone settles no such row: Hsin's 1311001423 refuses one of her own rows the same way and may well be there
+  - Jiyan's Qingloong Mode (1404300001) asks for none of a tag that only 1404300013 has. that row is a switch for special fights by its tag
+    (特殊用), and the export has it `unnamed`. Hsin's 1311001423 refuses one of her own rows the same way and may well be there
   - Cartethyia's swords are bullets a play launches: a state given has no `commit`, so a cut would lose them
   - Hsin's gains that ask for none of two tags of their giver (1311200101 and on) stay in Mechanism Dominion's `on_hit`
   - Iuno's New Moon (1410100004) on Absolute Fullness, which her S6 gives: a take of Lunar Cycle made behind what the kit gives by hand takes it along
@@ -221,13 +220,11 @@ what the movers' reports list and is not fixed. in brackets the report and its n
 - the rows a play gives that nothing read ends: `calcdata actions --gaps`. Some are never meant to end, and which is not told apart
 - an ability that asks many things that have nothing to do with each other can't be run to its end (`GA_Summon_Bailian_Skill`, Cartethyia's and Phoebe's):
   its ways double with each. a hundred times the steps did not reach the end either. it wants the ways told apart by what they change
-- `named_by_tables` of the export's `births.py` looks for whole numbers and text, where ConfigDB stores ids as doubles: it misses most rows a table names
 - a sequence or inherent whose tag only a damage row's variables ask for is a name in the files and no effect
 - a bullet an ability shoots past what the export runs has its hits and what it asks (`bullet <id>`), not when it is launched (Yinlin's third)
 - `onCast` has 200 Forte for Roccia's Acrobatic Trick and the text 100: 1606001005, given as the skill starts, and 1606009004, given by
   1606009003 on the same cast. nothing in the client gives her 1606009003 (`born` by rule, as the row of her Intro's 100 is). S1's own 100
   (1606010110) is not in the sum. the kit has 100 (k7 f)
-- the same of Danjin's Chaoscleave: 20 Energy by 1602310201, which nothing gives (k7 f)
 - a window that opens on the frame of `EndSkill`, or the one before, is no `chainFrame`: Lucilla's `AM_Skill_SpQTE`, `AM_Skill01_End2`,
   `AM_Attack03_End2` and `AM_Skill_QTE`, Qingxiao's Judgement and Tune Break, which her Basics 4 and 3 follow by hand (k7 c)
 - handles that name another press: Chisa's CHAINSAW_MODE (Blitz 2's dodge counter), Lingyang's LIONS_VIGOR (Strive), Galbrena's

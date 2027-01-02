@@ -4,7 +4,7 @@
   "1307095001": {"on": "hit", "gives": [1307095002], "when": [["damage", 1307004001]], "unnamed": true},
   "1307095002": {"on": "hit", "gives": [1307095003], "when": [["target", "tag", -2084261306]], "unnamed": true},
   "1307095003": {"stats": [["DmgBonus", 50]], "seconds": 6, "stacks": 2, "expiresBy": 1, "unnamed": true},
-  "1307095004": {"amps": [[9001, 50, "ElectroFlare"]], "seconds": 1.5},
+  "1307095004": {"amps": [[9001, 50, "ElectroFlare"]], "seconds": 1.5, "unnamed": true},
   "1307095005": {"gives": [[10031000, 4]]},
   "1307095006": {"stats": [], "passives": [900303020022]},
   "1307100001": {"stats": [], "seconds": 15, "unnamed": true},

@@ -34,7 +34,7 @@
   "1105001056": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [1105001052], "whileThere": true, "when": [["forte1", ">", 5999], ["forte1", "<=", 8999]]},
   "1105001057": {"stats": [], "on": "bar", "about": ["forte1"], "gives": [1105001053], "whileThere": true, "when": [["forte1", ">", 8999], ["forte1", "<=", 10000]]},
   "1105001101": {"stats": [], "passives": [1105001101]},
-  "1105001901": {"stats": [], "effect": "14:LockValue", "given": ["62", "0"]},
+  "1105001901": {"stats": [], "effect": "14:LockValue", "given": ["62", "0"], "unnamed": true},
   "1105001910": {"gains": [["forte1", 9000]], "unnamed": true},
   "1105001920": {"stats": [], "seconds": 0.2, "unnamed": true},
   "1105001930": {"stats": [], "seconds": 0.2, "clears": [{"tag": "角色.R2T1ZhezhiMd10011.状态.派生攻击计数", "buffs": [1105120001]}], "unnamed": true},

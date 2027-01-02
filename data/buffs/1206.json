@@ -19,7 +19,7 @@
   "1206000401": {"converts": [{"to": ["FlatAtk"], "from": ["ER"], "over": 150, "per": 20, "most": 2600, "of": "giver"}], "works": [{"all": [{"tag": "角色.R2T1BulanteMd10011.状态标识.特殊能量充能强化状态", "buffs": [1206000300]}]}]},
   "1206000500": {"stats": [], "on": "bar", "about": ["forte1"], "whose": "giver", "gives": [1206000501], "whileThere": true, "when": [["forte1", "of its most", ">", 0.9999]]},
   "1206000501": {"stats": []},
-  "1206000600": {"stats": [], "cooldown": 1, "on": "cast", "gives": [1206888825], "when": [["genre", "Intro"]]},
+  "1206000600": {"stats": [], "cooldown": 1, "on": "cast", "gives": [1206888825], "when": [["genre", "Intro"]], "unnamed": true},
   "1206000700": {"stats": [["DmgBonus", 15, "Fusion"]], "works": [{"all": [{"tag": "角色.R2T1BulanteMd10011.被动.被动2", "buffs": [1206990020]}]}]},
   "1206000701": {"stats": [], "attributes": [{"attribute": "ToughReduce", "times": 0.75}], "works": [{"all": [{"tag": "角色.Common.技能通用标识.普攻", "buffs": [], "skills": [1206001, 1206002, 1206003, 1206004, 1206010, 1206020, 1206030, 1206040, 1206501]}, {"tag": "角色.R2T1BulanteMd10011.状态标识.空中状态标识", "buffs": [1206008000], "plays": [1206203, 1206300], "skills": [1206010, 1206020, 1206030, 1206040, 1206200, 1206400]}]}]},
   "1206006000": {"stats": [], "seconds": 1, "works": [{"all": [{"tag": "角色.R2T1BulanteMd10011.状态标识.空中状态标识", "buffs": [1206008000], "plays": [1206203, 1206300], "skills": [1206010, 1206020, 1206030, 1206040, 1206200, 1206400]}]}], "ends": [{"none": [{"tag": "角色.R2T1BulanteMd10011.状态标识.空中状态标识", "buffs": [1206008000], "plays": [1206203, 1206300], "skills": [1206010, 1206020, 1206030, 1206040, 1206200, 1206400]}]}], "runsOut": [1206006006], "cutShort": [1206006006]},

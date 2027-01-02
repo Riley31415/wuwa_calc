@@ -139,7 +139,7 @@
   "1407500062": {"clears": [{"tag": "角色.R2T1XiakongMd10011.继承攻击.空中普攻2", "buffs": [1407500060, 1407500061]}], "unnamed": true},
   "1407500070": {"stats": [], "seconds": 1, "unnamed": true},
   "1407600010": {"gains": [["forte1", 4]], "unnamed": true},
-  "1407800000": {"stats": [["DmgBonus", 15, "Basic"]], "when": [["genre", "Basic"]]},
+  "1407800000": {"stats": [["DmgBonus", 15, "Basic"]], "when": [["genre", "Basic"]], "unnamed": true},
   "1407800001": {"stats": [], "attributes": [{"attribute": "ToughReduce", "times": 0.3164}], "works": [{"all": [{"tag": "角色.Common.技能通用标识.普攻", "buffs": [], "skills": [1407001, 1407002, 1407003, 1407004, 1407005, 1407006, 1407021, 1407022, 1407030, 1407041, 1407042, 1407999001]}]}], "when": [["genre", "Basic"]]},
   "1407800010": {"stats": [], "period": 0.5, "ticksAtOnce": true, "works": [{"all": [{"tag": "角色.R2T1XiakongMd10011.共鸣.共鸣2", "node": "S2", "buffs": [1407000040]}]}], "team": true, "one": true, "to": ["giver", "giver's allies"], "within": 5000, "gives": [1407800011], "on": "tick"},
   "1407800011": {"stats": [["DmgBonus", 40, "Aero"]], "team": true, "one": true, "needs": [{"all": [{"tag": "角色.R2T1XiakongMd10011.共鸣.共鸣2", "node": "S2", "buffs": [1407000040]}], "of": "giver"}]},

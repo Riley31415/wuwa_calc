@@ -58,7 +58,7 @@
   "1103300003": {"gains": [["forte1", 1, "set of", "SpecialEnergy1Max"]]},
   "1103300004": {"team": true, "plays": [["damage", 106]], "unnamed": true},
   "1103300005": {"gains": [["forte1", 1, "set"]], "unnamed": true},
-  "1103300006": {"stats": [], "effect": "16:LockLowerBound", "given": ["3"], "low": 100},
+  "1103300006": {"stats": [], "effect": "16:LockLowerBound", "given": ["3"], "low": 100, "unnamed": true},
   "1103410000": {"gives": [1103200000]},
   "1103410001": {"stats": [], "seconds": 20},
   "1103411000": {"needs": [{"all": [{"tag": "角色.R2T1BaiLianMd10011.被动.被动1", "buffs": [1103801001]}], "of": "giver"}], "plays": [["bullet", 110360102]]},

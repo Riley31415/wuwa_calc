@@ -233,9 +233,8 @@ reference's (its export's `births.json`).
   `ability` (of `skills`, `on` an event) or a `montage` (`at` a frame) does as `when` holds: `gives` and `takes` rows, shoots a `bullet`, `casts` a skill, `plays` a montage,
   `sends` an event, `calls` a function of the game's by its name. With `unread` the ability could not be run, and `names` are the rows in it that ask for the tag
 - `branches` of `born` are the ways a role can be set to play, by the id of each, with the rows it has from the start in that way
-- A sequence's row can be named by no table and ask for no tag: Zani's S2, S5 and S6 each have one that stands from birth like any other. What says
-  whose it is is the designers' old note of it (`old_buff_notes.tsv`), and `noted` are the rows a sequence has by that. A note can be older than
-  the kit, so the sequence's text has to state every amount the row pays too: Ciaccona's 1407800000 is noted for S1 and stays in `born`. A
+- A row that only the designers' old note (`old_buff_notes.tsv`) ties to a sequence is not among `born`. `noted` are those a sequence has by its
+  note, where its text states every amount the row pays too. Changli's has one. Zani's S2, S5 and S6 had: the sequence's own bullets have that rate by now. A
   resonator from after the notes has no such word: `pieces!` warns of those a kit puts in a sequence
 - A tag that neither these nor another file asks for is asked by a damage row's variables or by what is not a fight's.
   `look.py <kit> who <tag>` says which

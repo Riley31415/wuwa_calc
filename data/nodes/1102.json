@@ -6,14 +6,13 @@
   "S4": {"name": "Blade Mastery", "rows": [1102904001]},
   "S5": {"name": "Unraveling Fate", "rows": [1102905001], "bullets": {"with": [1102020004, 1102030011, 1102040011]}},
   "S6": {"name": "Daybreak Radiance", "rows": [1102906001]},
-  "I1": {"name": "Condensation", "rows": [1102951001], "by": "tag"},
-  "I2": {"name": "Avalanche", "rows": [1102952001], "by": "tag"},
+  "I1": {"name": "Condensation", "rows": [1102951001]},
+  "I2": {"name": "Avalanche", "rows": [1102952001]},
   "normal": {"name": "Frigid Light"},
   "skill": {"name": "Eternal Frost"},
   "liberation": {"name": "Glacial Gaze"},
   "intro": {"name": "Freezing Thorns"},
   "outro": {"name": "Silversnow", "rows": [2002100731, 2002200610]},
   "tuneBreak": {"name": "Tune Break: Sword"},
-  "forte": {"name": "Clarity of Mind"},
-  "born": {"rows": [1102951001, 1102952001]}
+  "forte": {"name": "Clarity of Mind"}
 }

@@ -6,7 +6,7 @@
   "S4": {"name": "A Torch Illuminating the Path", "rows": [1608340000, 1608340001]},
   "S5": {"name": "A Forked Road in Fate's Heartland", "rows": [1608350000, 1608350001], "bullets": {"with": [1608309005]}},
   "S6": {"name": "A Night to Depart From Eternal Rest", "rows": [1608360000, 1608360001, 1608360002, 1608360003]},
-  "I1": {"name": "Accidental", "rows": [1608200000], "byText": [1608200001, 1608200004, 1608200005]},
+  "I1": {"name": "Accidental", "rows": [1608200000, 1608200001], "byText": [1608200004, 1608200005]},
   "I2": {"name": "Octet", "rows": [1608210000], "byText": [1608210003, 1608210006]},
   "normal": {"name": "Movement of Life and Death"},
   "skill": {"name": "Whispers in a Fleeting Dream"},
@@ -15,5 +15,5 @@
   "outro": {"name": "Unfinished Piece", "rows": [2002203310]},
   "tuneBreak": {"name": "Tune Break: Rectifier"},
   "forte": {"name": "Rhapsody of a New World"},
-  "born": {"rows": [1608000000, 1608000001, 1608000004, 1608200001, 1608210001, 1608210003, 1608210004, 1608210006, 1608210010, 1608220002, 1608250003, 1608301006, 1608400000, 1608991001]}
+  "born": {"rows": [1608000000, 1608000001, 1608000004, 1608210001, 1608210003, 1608210004, 1608210006, 1608210010, 1608220002, 1608250003, 1608301006, 1608400000]}
 }

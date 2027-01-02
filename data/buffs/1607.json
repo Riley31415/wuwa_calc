@@ -89,7 +89,7 @@
   "1607777000": {"stats": [], "passives": [1607701001, 1607701002, 1607801001, 1607801002]},
   "1607900000": {"gains": [["forte1", 5]]},
   "1607900001": {"clears": [{"tag": "角色.R2T1KanteleilaMd10011.状态标识.普通状态", "buffs": [1607220001], "cooldowns": [1607220, 1607221]}], "cuts": {"skills": [1607220, 1607221], "share": 1}},
-  "1607999102": {"cuts": {"skills": [1607210, 1607211], "seconds": 1}},
+  "1607999102": {"cuts": {"skills": [1607210, 1607211], "seconds": 1}, "unnamed": true},
   "1607999104": {"stats": [], "stacks": 2, "overflows": [1607999105], "emptiedBySpill": true, "unnamed": true},
   "1607999106": {"clears": [{"tag": "角色.R2T1KanteleilaMd10011.肉鸽.强化E计数", "buffs": [1607999105]}]},
   "1607999401": {"clears": [{"tag": "角色.R2T1KanteleilaMd10011.状态标识.强化状态", "buffs": [1607301011]}], "unnamed": true},

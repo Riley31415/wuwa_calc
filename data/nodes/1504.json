@@ -6,8 +6,8 @@
   "S4": {"name": "Captain Lumi, At Your Service", "rows": [15041401]},
   "S5": {"name": "Parcel Collected On Time", "rows": [15041501]},
   "S6": {"name": "Give Me A Five-star Rating", "rows": [15041601]},
-  "I1": {"name": "Pathfinding", "rows": [15040201], "by": "tag"},
-  "I2": {"name": "Expediting", "rows": [15040202], "by": "tag"},
+  "I1": {"name": "Pathfinding", "rows": [15040201]},
+  "I2": {"name": "Expediting", "rows": [15040202]},
   "normal": {"name": "Navigation Support"},
   "skill": {"name": "Searchlight Service"},
   "liberation": {"name": "Squeakie Express"},
@@ -15,5 +15,5 @@
   "outro": {"name": "Escorting", "rows": [2002202510, 2002202511, 2002202512, 2002202513, 2002202514, 2002202518]},
   "tuneBreak": {"name": "Tune Break: Broadblade"},
   "forte": {"name": "Signal Light"},
-  "born": {"rows": [15040060, 15040061, 15040084, 15040085, 15040088, 15040105]}
+  "born": {"rows": [15040060, 15040061, 15040084, 15040085, 15040088, 15040101, 15040105]}
 }

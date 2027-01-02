@@ -1,7 +1,7 @@
 {
   "-2044964178": {"name": "功能.功能制作.被击硬直时间", "buffs": [1505009007], "code": ["CharacterHitComponent", "CommonNpcPerformComponent"], "fight": false, "acts": [{"ability": "GA_summonShouAnRen", "skills": [100023], "common": true, "gives": 1505009007}, {"ability": "GA_summonShouAnRen", "skills": [100023], "common": true, "takes": 1505009007, "after": 0.2}]},
   "-1936884442": {"name": "战斗状态.技能限制.禁止空中闪避", "buffs": [80017011, 80045001], "acts": [{"skills": [100022], "common": true, "gives": 80017011}], "rows": {"80017011": {"triggerChance": 1}, "80045001": {"triggerChance": 1}}},
-  "-1792158241": {"name": "角色.R2T1ShouanrenMd10011.buff标识.被动2", "buffs": [1505701012], "parts": {"1505701012": [["inherent", "1002505"]]}},
+  "-1792158241": {"name": "角色.R2T1ShouanrenMd10011.buff标识.被动2", "buffs": [1505701012], "nobody": [1505701012]},
   "-1390464883": {"name": "战斗状态.技能限制.禁止地面闪避", "buffs": [80045001], "rows": {"80045001": {"triggerChance": 1}}},
   "-1250416304": {"name": "角色.R2T1ShouanrenMd10011.动作标识.技能.大招", "skills": [1505401, 1505402]},
   "-1234270885": {"name": "角色.R2T1ShouanrenMd10011.动作标识.重击.强化重击", "skills": [1505211, 1505212]},

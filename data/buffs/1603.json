@@ -38,7 +38,7 @@
   "1603600105": {"stats": []},
   "1603600202": {"stats": [], "works": [{"all": [{"tag": "角色.R2T1ChunMd10011.状态标识.凋零状态", "buffs": [621500217], "cooldowns": [1603014]}]}, {"none": [{"tag": "角色.R2T1ChunMd10011.状态标识.空中普攻2已释放", "buffs": [1603100003, 1603600102]}]}]},
   "1603601000": {"clears": [{"tag": "功能.功能制作.QTE.激活QTE"}]},
-  "1603660001": {"stats": [], "period": 0.5, "gains": [["concerto", 1000]], "on": "tick"},
+  "1603660001": {"stats": [], "period": 0.5, "gains": [["concerto", 1000]], "on": "tick", "unnamed": true},
   "1603660003": {"stats": [], "on": "bar", "about": ["concerto"], "gives": [1603660004, 1603660005], "whileThere": true, "when": [["concerto", "of its most", ">", 0.9999]]},
   "1603660004": {"stats": [], "works": [{"none": [{"tag": "角色.R2T1ChunMd10011.状态标识.凋零状态", "buffs": [621500217], "cooldowns": [1603014]}]}]},
   "1603660005": {"cuts": {"skills": [1603014], "share": 1}},

@@ -6,7 +6,7 @@
   "S4": {"name": "High and Aflame Is Her Banner", "rows": [12070004001], "bullets": {"with": [120751311, 120751312, 120751313], "without": [120751301, 120751302, 120751303]}},
   "S5": {"name": "Embrace the Thunderous Triumph", "rows": [12070005001]},
   "S6": {"name": "To the Brightest Flaming Star", "rows": [12070006001, 12070006002], "acts": [{"montage": "AM_SkillQte_Sp", "at": 0, "gives": 12079010102, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000021, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000022, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000023, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079000024, "when": [["not", "tag", 927578118]]}, {"montage": "AM_SkillQte_Sp", "at": 0, "takes": 12079010131, "when": [["unread", "not as the group before asks"], ["tag", 927578118]]}]},
-  "I1": {"name": "Remember My Name", "unread": "no row is known to do what its text states"},
+  "I1": {"name": "Remember My Name", "rows": [12079000200]},
   "I2": {"name": "Applause of Victory", "byText": [12079000021, 12079000022]},
   "normal": {"name": "Flaming Star"},
   "skill": {"name": "Shewolf's Hunt"},
@@ -15,5 +15,5 @@
   "outro": {"name": "Stand by Me, Warrior", "rows": [2002203110]},
   "tuneBreak": {"name": "Tune Break: Broadblade"},
   "forte": {"name": "Ignis Lupa"},
-  "born": {"rows": [12070000001, 12070001004, 12070001006, 12070600102, 12070900101, 12070900201, 12071200101, 12072919001, 12072919002, 12072919003, 12072919006, 12076120101, 12078020101, 12079000001, 12079000100, 12079000141, 12079000200]}
+  "born": {"rows": [12070000001, 12070001004, 12070001006, 12070600102, 12070900101, 12070900201, 12071200101, 12072919001, 12072919002, 12072919003, 12072919006, 12076120101, 12078020101, 12079000001, 12079000141]}
 }

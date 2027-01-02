@@ -6,7 +6,7 @@
   "S4": {"name": "Polished Words", "rows": [1205900410], "acts": [{"montage": "AM_QTE", "at": 6, "gives": 1205900401, "when": [["tag", 494323783]]}]},
   "S5": {"name": "Sacrificed Gains", "rows": [1205900510], "acts": [{"montage": "AM_Burst02", "at": 9, "bullet": 1205007001, "when": [["not", "tag", 477546164]]}, {"montage": "AM_Burst02", "at": 9, "bullet": 1205007101, "when": [["tag", 477546164]]}, {"montage": "AM_Burst02", "at": 52, "bullet": 1205007002, "when": [["not", "tag", 477546164]]}, {"montage": "AM_Burst02", "at": 52, "bullet": 1205007102, "when": [["tag", 477546164]]}]},
   "S6": {"name": "Realized Plans", "rows": [1205900610, 1205900601], "noted": [1205900601]},
-  "I1": {"name": "Secret Strategist", "byText": [1205301004, 1205301005, 1205301006, 1205301007]},
+  "I1": {"name": "Secret Strategist", "rows": [1205301004, 1205301005, 1205301006, 1205301007]},
   "I2": {"name": "Sweeping Force", "byText": [1205301002, 1205301003]},
   "normal": {"name": "Blazing Enlightment"},
   "skill": {"name": "Tripartite Flames"},
@@ -16,5 +16,5 @@
   "outro": {"name": "Strategy of Duality", "rows": [2002100731, 2002202010]},
   "forte": {"name": "Flaming Sacrifice"},
   "matrix": {"rows": [9102000101]},
-  "born": {"rows": [1205104020, 1205104030, 1205104040, 1205301002, 1205301003, 1205301004, 1205301005, 1205301006, 1205301007, 1205301010, 1205601003, 12051040421]}
+  "born": {"rows": [1205104020, 1205104030, 1205104040, 1205301002, 1205301003, 1205301010, 1205601003]}
 }

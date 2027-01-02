@@ -6,7 +6,7 @@
   "S4": {"name": "Toccata and Fugue", "rows": [1407000060]},
   "S5": {"name": "Eternal Idyll to Lasting Summer", "rows": [1407000070]},
   "S6": {"name": "Unending Cadence", "rows": [1407000080], "bullets": {"with": [1407004045]}},
-  "I1": {"name": "Interlude Tune", "rows": [1407000010]},
+  "I1": {"name": "Interlude Tune", "rows": [1407000010, 1407000014, 1407000015, 1407000016, 1407000056, 1407100001, 1407100002, 1407100003, 1407100004, 1407100005, 1407100006, 1407100080, 1407100081, 1407100082, 1407800053]},
   "I2": {"name": "Winds of Rinascita", "rows": [1407000020]},
   "normal": {"name": "Quadruple Time Steps"},
   "skill": {"name": "Harmonic Allegro"},
@@ -15,5 +15,5 @@
   "outro": {"name": "Windcalling Tune", "rows": [1407000110]},
   "tuneBreak": {"name": "Tune Break: Pistols"},
   "forte": {"name": "Symphony of Wind and Verse"},
-  "born": {"rows": [1407000000, 1407000001, 1407000013, 1407000014, 1407000015, 1407000016, 1407000056, 1407100001, 1407100002, 1407100003, 1407100004, 1407100005, 1407100006, 1407100080, 1407100081, 1407100082, 1407800000, 1407800001, 1407800053, 1407900002]}
+  "born": {"rows": [1407000000, 1407000001, 1407000013, 1407800001, 1407900002]}
 }

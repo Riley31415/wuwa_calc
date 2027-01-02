@@ -18,7 +18,7 @@
   "7101004601": {"on": "bar", "about": ["energy"], "when": [["energy", "of its most", "==", 1], ["not", "tag", -1756646546]], "gives": [7101020006], "unnamed": true},
   "7101004602": {"on": "bar", "about": ["energy"], "when": [["energy", "of its most", "<", 1], ["tag", -1756646546]], "takes": [7101020006], "unnamed": true},
   "7101004603": {"on": "tag", "about": [-1245668178], "gives": [71013018, 71013019, 71013020]},
-  "7101004604": {"on": "bar", "about": ["team 22"], "when": [["value", "NewValue", "<", "OldValue"], ["tag", -236482044]], "casts": [71011001]},
+  "7101004604": {"on": "bar", "about": ["team 22"], "when": [["value", "NewValue", "<", "OldValue"], ["tag", -236482044]], "casts": [71011001], "unnamed": true},
   "71011003001": {"on": "tag", "about": [1726713505], "when": [["never"]], "gives": [71011004, 71011010]},
   "710100101401": {"on": "bar", "about": ["forte1"], "when": [["forte1", ">=", 3000], ["not", "tag", 896429142]], "gives": [7101240114], "unnamed": true},
   "710100101402": {"on": "bar", "about": ["forte1"], "when": [["forte1", "<", 3000], ["tag", 896429142]], "takes": [7101240114], "unnamed": true},
