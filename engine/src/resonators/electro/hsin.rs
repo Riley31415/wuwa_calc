@@ -6,7 +6,7 @@ use crate::echoes::mengzhou::{SUHSIN_MAINSLOT, SWORN_VIGIL};
 use crate::echoes::substats::{Spread, Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, Weapons, keep};
-use crate::resonators::shared::{WHILE_IT_PLAYS, answer_field, answering};
+use crate::resonators::shared::{answer_field, answering};
 use crate::solve::loadout::{EchoSet, LOADOUT, Loadout, five};
 use crate::weapons::battlepass::AUGMENT;
 use crate::weapons::rectifier::{BLOOMING_JADEHAVEN, FREEZE_FRAME, LETHEAN_ELEGY, STRINGMASTER};
@@ -28,6 +28,7 @@ presses!(
     tag(-526292850): MODE_FLARE,
     tag(1270285136): !STILLING_SPENT,
     tag(-1359976178): never,
+    tag(1789841994): own,
 );
 pieces!(1311);
 
@@ -89,14 +90,7 @@ static BA3_WITH_MODE_UNISON: Action =
     Action { after: &[&ANSWERING_FORM_INTRO, &MANIFOLD_ANSWERING], ..presses::BA3_WITH_MODE_UNISON };
 static ANSWERING_FORM_SKILL: Action = Action {
     bullets: &[Bullet { at: At::Hit(-1), on_hit: Some(|f| detonate_heart(f, &ANSWERING_THUNDER)), ..BULLET }],
-    effect: Effect { at_cast: &[Change { gives: &[own(&SKILL_RUNS)], ..CHANGE }], ..BUFF },
     ..presses::ANSWERING_FORM_SKILL
-};
-static SKILL_RUNS: Effect = Effect {
-    rows: rows(&[tag(1789841994)]),
-    duration: WHILE_IT_PLAYS,
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&ANSWERING_FORM_SKILL])),
-    ..BUFF
 };
 
 static PROTECTOR_SPENT: Effect = Effect {
@@ -260,7 +254,7 @@ static FORMSHIFT: Action = Action {
     effect: Effect {
         at_cast: &[
             Change { when: Trigger::Held(&FORMSHIFT_UNISON), gives: &[own(&UNISON)], ..CHANGE },
-            Change { gives: &[own(&ILLUMINING_FORM), own(&HEART_MANIFEST), team(&EDICT).n(21)], ..CHANGE },
+            Change { gives: &[team(&EDICT).n(21)], ..CHANGE },
         ],
         at_end: &[Change {
             when: Trigger::Held(&MODE_FLARE),

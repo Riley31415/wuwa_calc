@@ -360,8 +360,27 @@ at the game's frame, Luuk's mid-air count, Qiuyuan's Flowing Panacea, Lucy's SQL
   that exclude each other; one Taoqi row has no gains; one Lucy tag has no entry
 - generator causes still open: fields that live inside a press, plays handed on by a check, mirrored montages, Calcharo's shadow casts and
   kept chains, Zhezhi's "which montage", the place among others for Aero Rover and Lynae
-- about ten kits still hand-write presses the generator now makes as begun ones, as Verina did
-- the presses that are whole but for what the kit adds are tracked nowhere yet: `python -I tools/generated.py count` has their number
+- what a kit still adds to a press that is otherwise whole, and the data has, by the word it wants (`python -I tools/generated.py gives list` has the
+  row and the moment of each):
+  - a status that a hit, or a row the play gives, lays on the target (10011000 to 10061000): a press's gifts run over the kit's own effects and
+    never over `STATUSES`. Hiyuki, Ciaccona, Cartethyia, Phoebe, Suisui, Xuanling, Hsin, Denia, Spectro and Aero Rover, Lucilla
+  - a heal of the play (`heals`), by hand as `own(&HEALS)`: Cantarella, Shorekeeper, Mornye, Lucielle, Verina, Baizhi, both Rovers, Danjin and others
+  - a bar that a row gains which is given at a frame or on a hit (Baizhi's 1103200005, Calcharo's 1301900003, Hsin's 1311001002, Ciaccona's
+    1407900000), or that is under a state (`gainsIf`: Carlotta's 11070000104, Zani's 1507001018, Rebecca's 1308101008)
+  - the stacks a row starts with (`starts`): Yinlin's 1302121031, Zhezhi's 1105040011, Hsin's 1311001102, Xiangli Yao's 1305061100, Cantarella's
+    1607301308
+  - an effect that stands for rows of two moments ("its rows come at different times"): Iuno's Full Moon Domain, Roccia's Beyond Imagination, Lucy's
+    Outdated Hallucination, Qingxiao's Resonant Chime, Ciaccona's Solo Concert
+  - a row that a worn row or passive answers the cast of a skill with: Mortefi's 1204100004, Roccia's 1606009907, Zhezhi's 1105001033, Hsin's
+    1311400010, Xuanling's 1610005002, Camellya's 1603600105, Lupa's 12079000140. with the hand's give gone nothing gives it
+  - a state given by hand in one place is made in none of the others: Qingxiao's Sword Flight (14130020) waits on her air dodge, Cantarella's Mirage
+    on S3's Liberation
+  - Anna's 526680885 and -1922072519 start while the window is open: joined as `own` the presses they open are not made and the build fails
+- tried without the kit's own give, and nothing came in its place, the cause not found: Lily's Cradle Lullaby (1512800101, still told as given by
+  hand) and Waybreaker's Annihilation Mode (71010048) at Resonance Deploy. the same with Tidal Surge's takes of Cantarella's 1607101001 and 1607101002
+- Xuanling's -1811380249 as `own` in place of her hand-made Feather Rise, measured and left out until it is decided: Feather Fall then comes 21 frames
+  sooner (88 solves in 44 teams move, most up about 1%). the game is for it: `GA_Xuanling_Hold01` begins 1610132 itself (`使用技能`) on the event
+  that each hit of 161012102 sends, frame 46, and asks no tag. only the two Basic branches of `BP_Input_Xuanling` ask the tag, to do nothing
 
 ## Not run since many result-moving changes
 The browser check of the WASM, `npm run precompute`, `--profile solve --test every`, the `checked` profile, and the measure in the real tree

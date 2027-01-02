@@ -20,6 +20,7 @@ presses!(
     tag(1060722439): !SKY_OVER_WATER_SPENT,
     above(500): never,
     above(1000): never,
+    tag(20964148): own,
 );
 pieces!(1110);
 
@@ -59,22 +60,6 @@ const LAYS_CHAFE: Effect = Effect { at_hit: &[Change { gives: &[enemy(&CHAFE)], 
 static DRIZZLE_STANCE4: Action = Action { effect: LAYS_CHAFE, ..presses::DRIZZLE_STANCE4 };
 static DRIZZLE_STANCE4_S3: Action =
     Action { form_of: Some(&DRIZZLE_STANCE4), input_priority: 5, effect: LAYS_CHAFE, ..presses::DRIZZLE_STANCE4_S3 };
-const DRIZZLE_STRING: Trigger = Trigger::Action(&[
-    &DRIZZLE_STANCE1,
-    &DRIZZLE_STANCE1_AFTER_DODGE,
-    &DRIZZLE_STANCE2,
-    &DRIZZLE_STANCE3,
-    &DRIZZLE_STANCE4,
-]);
-// The tag stands to the window of each stage, and the fourth has none.
-static HEAVY_SHUT: Effect = Effect {
-    rows: rows(&[tag(20964148)]),
-    duration: Duration::By(|f, _| Time::frames(if f.runs(&DRIZZLE_STANCE4) { 62 } else { f.press.chain_frame })),
-    lost_at_cast: Trigger::If(|f| {
-        f.press.cast.is_dodge() || matches!(f.press.cast, Cast::Skill | Cast::Liberation | Cast::TuneBreak)
-    }),
-    ..BUFF
-};
 
 static SONG_OF_THOROUGHFARE: Action = Action {
     effect: Effect { at_cast: &[Change { gives: &[team(&CEASELESS_LANDSCAPE)], ..CHANGE }], ..BUFF },
@@ -298,7 +283,6 @@ static INHERENT_2: Effect = pieces::INHERENT_2;
 static SUISUI_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Suisui",
-        at_cast: &[Change { when: DRIZZLE_STRING, gives: &[own(&HEAVY_SHUT)], ..CHANGE }],
         on_cast: Some(|f| {
             if f.runs(&PERFECT_DODGE)
                 && f.is_held(&DRIZZLE_STANCE)

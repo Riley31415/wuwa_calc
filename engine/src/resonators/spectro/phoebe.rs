@@ -13,6 +13,7 @@ use crate::weapons::standard::{BOSON_ASTROLABE, COSMIC_RIPPLES, OCEANS_GIFT_R5};
 
 presses!(
     1506,
+    tag(691571478): own,
     ..PHOEBE_ACTION,
     tag(1615892223): RING_OF_MIRRORS,
     tag(-1876550146): STARFLASH_READY,
@@ -46,38 +47,6 @@ const READIES_STARFLASH: Effect = Effect {
     at_cast: &[Change { when: Trigger::If(|f| f.forte(2) > 0.0), gives: &[own(&STARFLASH_READY)], ..CHANGE }],
     ..BUFF
 };
-
-// Her heavies and Utter Confession are refused through the start of these.
-static WIND_UP: Effect = Effect {
-    rows: rows(&[tag(691571478)]),
-    duration: Duration::By(|f, _| {
-        let lasts: [(&[&'static Action], i32); 8] = [
-            (&[&BA1], 26),
-            (&[&CHAMUELS_STAR1], 22),
-            (&[&BA2], 33),
-            (&[&CHAMUELS_STAR2], 32),
-            (&[&BA3, &DC], 41),
-            (&[&CHAMUELS_STAR3, &CHAMUELS_STAR_DC], 40),
-            (&[&HA], 61),
-            (&[&PLUNGE], 114),
-        ];
-        Time::frames(lasts.iter().find(|(of, _)| f.runs_any(of)).map_or(0, |of| of.1))
-    }),
-    lost_at_cast: Trigger::Not(&WINDS_UP),
-    ..BUFF
-};
-const WINDS_UP: Trigger = Trigger::Action(&[
-    &BA1,
-    &BA2,
-    &BA3,
-    &CHAMUELS_STAR1,
-    &CHAMUELS_STAR2,
-    &CHAMUELS_STAR3,
-    &DC,
-    &CHAMUELS_STAR_DC,
-    &HA,
-    &PLUNGE,
-]);
 
 static BA3: Action = Action { effect: READIES_STARFLASH, ..presses::BA3 };
 static DC: Action = Action { effect: READIES_STARFLASH, ..presses::DC };
@@ -307,12 +276,7 @@ static MATRIX_TEAM: Effect = Effect { name: "Phoebe: Matrix Buff", ..B1506.buff(
 
 static PHOEBE_RESONATOR: Resonator = Resonator {
     matrix: Some(&MATRIX),
-    effect: Effect {
-        name: "Phoebe",
-        at_cast: &[Change { when: WINDS_UP, gives: &[own(&WIND_UP)], ..CHANGE }],
-        at_hit: &[REFRACTS],
-        ..PIECE
-    },
+    effect: Effect { name: "Phoebe", at_hit: &[REFRACTS], ..PIECE },
     max_forte: Some([0.0, 60.0, 0.0]),
     by_table: true,
     ..resonator!(1506, "Phoebe")

@@ -94,13 +94,6 @@ static SNIP_AFTER_SPREAD: Action = Action {
     ..SNIP_END
 };
 /*
-static THREAD_WITHDRAWN: Action = Action {
-    name: named("Basic - Thread Withdrawn"),
-    node: Node::Normal,
-    after: &[&DEATH_SNIP_SPREAD],
-    plays: &[play(M1508, "1508005 AM_Attack_Ex2_Dash")],
-    ..CHISA_ACTION
-};
 */
 
 const SPENDS_RINGS: Effect = Effect {

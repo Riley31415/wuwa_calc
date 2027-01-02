@@ -7,7 +7,6 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::septimont::{FENRICO, FENRICO_MAINSLOT, LAW_OF_HARMONY};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
-use crate::resonators::shared::WHILE_IT_PLAYS;
 use crate::solve::loadout::{LOADOUT, Loadout, NO_SET, five, mixed};
 use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
@@ -23,6 +22,7 @@ presses!(
     tag(1421603257): never,
     tag(-1341940254): never,
     tag(1090818054): never,
+    tag(2014703263): own,
 );
 pieces!(1411);
 
@@ -39,15 +39,6 @@ static STRAW_CAPE_IN_DRIZZLY_RAIN: Action = Action {
     ..presses::THROUGH_THE_GROVES_1411280
 };
 static SUNDERING_STRIKE_CAST: Action = Action { ..presses::SUNDERING_STRIKE };
-// A held Basic gives no second one while it plays.
-static HEAVY_PLAYS: Effect = Effect {
-    rows: rows(&[tag(2014703263)]),
-    duration: WHILE_IT_PLAYS,
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&HA])),
-    ..BUFF
-};
-static HA: Action =
-    Action { effect: Effect { at_cast: &[Change { gives: &[own(&HEAVY_PLAYS)], ..CHANGE }], ..BUFF }, ..presses::HA };
 static UNDAUNTED_WAYFARER: Action = Action {
     plays: &[play(M1411, "1411210 AM_EX_Skill01_Hit")],
     shared_cooldown: Some(&presses::COOLDOWN_1411200),

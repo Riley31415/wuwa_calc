@@ -4,7 +4,6 @@ use crate::echoes::mainstats::{Main, main_options};
 use crate::echoes::mengzhou::{FEATHERED_TRACE, THOUSAND_PUPPET_PAVILION, THOUSAND_PUPPET_PAVILION_MAINSLOT};
 use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
-use crate::resonators::shared::{NOT_CUT, PLAYS_ANOTHER, notify};
 use crate::solve::loadout::{LOADOUT, Loadout, five};
 use crate::weapons::battlepass::LUMINGLOSS;
 use crate::weapons::standard::EMERALD_OF_GENESIS;
@@ -44,56 +43,14 @@ const LAST_STAGE_BANE: Bullet = Bullet {
     at_hit: &[Change { when: Trigger::Not(&Trigger::Held(&S3)), gives: &[enemy(&HAVOC_BANE)], ..CHANGE }],
     ..BULLET
 };
-// A stance switch comes out of the other stance's Basics alone, on the frames their montages hold these.
-static TO_FEATHER_OPEN: Effect = Effect {
-    rows: rows(&[tag(1230663142)]),
-    duration: Duration::By(|f, _| Time::frames(if f.runs(&BA4) { 80 } else { 82 })),
-    lost_at_cast: PLAYS_ANOTHER,
-    ..BUFF
-};
-static TO_AZURE_OPEN: Effect = Effect {
-    rows: rows(&[tag(-2142004278)]),
-    duration: Duration::By(|f, _| {
-        let lasts: [(&'static Action, i32); 3] =
-            [(&FEATHER_SWORD_STANCE1, 82), (&FEATHER_SWORD_STANCE3, 87), (&FEATHER_SWORD_STANCE4, 84)];
-        Time::frames(lasts.iter().find(|(of, _)| f.runs(of)).map_or(142, |of| of.1))
-    }),
-    lost_at_cast: PLAYS_ANOTHER,
-    ..BUFF
-};
-const OPENS_TO_FEATHER: &[Change] = &[Change { when: NOT_CUT, gives: &[own(&TO_FEATHER_OPEN)], ..CHANGE }];
-const fn to_feather(at: i32) -> Bullet {
-    Bullet { at_hit: OPENS_TO_FEATHER, ..notify(at) }
-}
-const OPENS_TO_AZURE: &[Change] = &[Change { when: NOT_CUT, gives: &[own(&TO_AZURE_OPEN)], ..CHANGE }];
-const fn to_azure(at: i32) -> Bullet {
-    Bullet { at_hit: OPENS_TO_AZURE, ..notify(at) }
-}
-static BA1: Action = Action { bullets: &[to_feather(17)], ..presses::BA1 };
-static BA1_BY_SKILL: Action = Action { bullets: &[to_feather(17)], ..presses::BA1_BY_SKILL };
-static BA2: Action = Action { bullets: &[to_feather(41)], ..presses::BA2 };
-static BA3: Action = Action { bullets: &[to_feather(40)], ..presses::BA3 };
-static BA4: Action = Action { bullets: &[LAST_STAGE_BANE, to_feather(45)], ..presses::BA4 };
-static DC: Action = Action { bullets: &[to_feather(41)], ..presses::DC };
-static FEATHER_SWORD_STANCE1: Action = Action { bullets: &[to_azure(30)], ..presses::FEATHER_SWORD_STANCE1 };
-static FEATHER_SWORD_STANCE2: Action = Action { bullets: &[to_azure(39)], ..presses::FEATHER_SWORD_STANCE2 };
-static FEATHER_SWORD_STANCE3: Action = Action { bullets: &[to_azure(30)], ..presses::FEATHER_SWORD_STANCE3 };
-static FEATHER_SWORD_STANCE4: Action =
-    Action { bullets: &[LAST_STAGE_BANE, to_azure(60)], ..presses::FEATHER_SWORD_STANCE4 };
-static FEATHER_SWORD_STANCE_DC: Action = Action { bullets: &[to_azure(39)], ..presses::FEATHER_SWORD_STANCE_DC };
+static BA4: Action = Action { bullets: &[LAST_STAGE_BANE], ..presses::BA4 };
+static FEATHER_SWORD_STANCE4: Action = Action { bullets: &[LAST_STAGE_BANE], ..presses::FEATHER_SWORD_STANCE4 };
 
 const TO_FEATHER: Change = Change { gives: &[own(&FEATHER_STANCE)], ..CHANGE };
-static FEATHER_SWORD_STANCE1_BY_SKILL: Action = Action {
-    bullets: &[to_azure(30)],
-    effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
-    ..presses::FEATHER_SWORD_STANCE1_BY_SKILL
-};
-static SWORD_STANCE_SWITCH_AZURE: Action = Action { holds: &[&TO_AZURE_OPEN], ..presses::SWORD_STANCE_SWITCH_AZURE };
-static SWORD_STANCE_SWITCH_FEATHER: Action = Action {
-    holds: &[&TO_FEATHER_OPEN],
-    effect: Effect { at_cast: &[TO_FEATHER], ..BUFF },
-    ..presses::SWORD_STANCE_SWITCH_FEATHER
-};
+static FEATHER_SWORD_STANCE1_BY_SKILL: Action =
+    Action { effect: Effect { at_cast: &[TO_FEATHER], ..BUFF }, ..presses::FEATHER_SWORD_STANCE1_BY_SKILL };
+static SWORD_STANCE_SWITCH_FEATHER: Action =
+    Action { effect: Effect { at_cast: &[TO_FEATHER], ..BUFF }, ..presses::SWORD_STANCE_SWITCH_FEATHER };
 
 static FEATHER_RELEASE: Action = Action {
     name: named("Inherent - Feather Release"),

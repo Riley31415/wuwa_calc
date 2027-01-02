@@ -81,7 +81,7 @@ static ABSOLUTE_FULLNESS: Action = Action {
         at_cast: &[
             Change { takes: &[team(&FULL_MOON_DOMAIN)], gives: &[team(&FULL_MOON_DOMAIN)], ..CHANGE },
             Change { takes: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
-            Change { when: Trigger::Held(&S6), gives: &[own(&NEW_MOON)], ..CHANGE },
+            Change { when: Trigger::Held(&S6), gives: &[own(&LUNAR_CYCLE), own(&NEW_MOON)], ..CHANGE },
         ],
         ..BUFF
     },

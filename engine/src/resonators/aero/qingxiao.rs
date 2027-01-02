@@ -21,20 +21,13 @@ presses!(
     tag(864090242): Need::Least(Forte1, 10000.0),
     tag(-415065140): [Need::Least(Forte1, 10000.0), Need::Least(Forte2, 10000.0)],
     above(1000): never,
+    tag(1325097422): own,
 );
 pieces!(1413);
 
 static EPHEMERAL_TRANSCENDENCE: Effect =
     Effect { name: "Qingxiao: Ephemeral Transcendence", rows: rows(&[buff(14130010)]), ..BUFF };
-static ASCENDANT_READY: Effect = Effect {
-    name: "Qingxiao: Severing Note: Ascendant Ready",
-    rows: rows(&[tag(1325097422)]),
-    lost_at_cast: Trigger::Not(&Trigger::Action(&[&BA2, &BA3, &DC])),
-    ..BUFF
-};
-const READIES_ASCENDANT: Effect = Effect { at_cast: &[Change { gives: &[own(&ASCENDANT_READY)], ..CHANGE }], ..BUFF };
 
-static BA2: Action = Action { effect: READIES_ASCENDANT, ..presses::BA2 };
 // From her Intro, or `GA_AttackDash_QingXiao`: an air dodge or an attack begun in the air.
 static SWORD_FLIGHT: Effect = Effect {
     rows: rows(&[buff(14130020)]),
@@ -44,9 +37,7 @@ static SWORD_FLIGHT: Effect = Effect {
 };
 static PLUNGE: Action = Action { input: Input::Jump, holds: &[&SWORD_FLIGHT], ..presses::PLUNGE };
 static PLUNGE_SWAP_IN: Action = Action { cast_position: Midair, ..on_input(&PLUNGE, Input::SwapIn) };
-static BA3: Action =
-    Action { after: &[&BA2, &MA3, &MA3_14130114, &PLUNGE, &TUNE_BREAK], effect: READIES_ASCENDANT, ..presses::BA3 };
-static DC: Action = Action { effect: READIES_ASCENDANT, ..presses::DC };
+static BA3: Action = Action { after: &[&BA2, &MA3, &MA3_14130114, &PLUNGE, &TUNE_BREAK], ..presses::BA3 };
 
 static HA: Action = Action {
     bullets: &[
@@ -159,7 +150,6 @@ static RESONANT_CHIME: Effect =
 static HEAVENS_CLARITY: Effect = Effect {
     name: "Qingxiao: Heaven's Clarity",
     rows: rows(&[buff(1413700412)]),
-    at_cast: &[Change { when: Trigger::Action(&[&HA]), gives: &[own(&RECKONING_ENHANCED)], ..CHANGE }],
     on_hit: Some(|f| {
         if f.runs_any(&[&BA1, &BA2, &BA3, &BA4, &BA1_14130111, &MA2, &MA3, &MA3_14130114, &DC, &ASCENDANT])
             && let Some(hit) = f.hit()

@@ -12,7 +12,6 @@ use crate::echoes::substats::{Sub, high_subs, substats};
 use crate::engine::prelude::*;
 use crate::gear::{Loaded, keep};
 use crate::resonators::fusion::jingran::JINGRAN_RESONATOR;
-use crate::resonators::shared::{PLAYS_ANOTHER, WHILE_IT_PLAYS};
 use crate::solve::loadout::{LOADOUT, Loadout, five, mixed};
 use crate::weapons::pistol::SKULL_THRASHER;
 use crate::weapons::standard::{PHASIC_HOMOGENIZER, STATIC_MIST};
@@ -28,6 +27,7 @@ presses!(
     tag(-997735775): own,
     tag(874212399): own,
     tag(1512625754): never,
+    tag(1369328943): own,
     ..REBECCA_ACTION
 );
 
@@ -57,15 +57,7 @@ static HUNTRESS_HA_OUT_OF_DODGE: Action = Action {
 
 static SKILL_COOLDOWN: Cooldown = K1308.cooldown(1308121);
 static ITS_BIG_BOOMIN_TIME: Action = Action { shared_cooldown: Some(&SKILL_COOLDOWN), ..presses::ITS_BIG_BOOMIN_TIME };
-// What a Basic in the air comes to on the way down from drawing Huntress: Comin' in Hot!, not the Plunge.
-static DRAWS_HUNTRESS: Effect =
-    Effect { rows: rows(&[tag(1369328943)]), duration: WHILE_IT_PLAYS, lost_at_cast: PLAYS_ANOTHER, ..BUFF };
-const DRAWS: &[Change] = &[Change { gives: &[own(&DRAWS_HUNTRESS)], ..CHANGE }];
-static COME_N_GET_ME: Action = Action {
-    shared_cooldown: Some(&SKILL_COOLDOWN),
-    effect: Effect { at_cast: DRAWS, ..BUFF },
-    ..presses::COME_N_GET_ME
-};
+static COME_N_GET_ME: Action = Action { shared_cooldown: Some(&SKILL_COOLDOWN), ..presses::COME_N_GET_ME };
 
 const fn hack_cooldown(rows: Rows) -> Effect {
     Effect { rows, duration: P1308.cooldown_of(rows), ..BUFF }
@@ -183,7 +175,7 @@ static HEY_COOLDOWN: Effect = Effect {
     ..hack_cooldown(rows(&[passive(1308700015)]))
 };
 static HEY_LEADHEAD_COME_N_GET_ME: Action = Action {
-    effect: Effect { at_cast: DRAWS, on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
+    effect: Effect { on_hit: Some(|f| hack_every_3s(f, &HEY_COOLDOWN)), ..BUFF },
     ..presses::HEY_LEADHEAD_COME_N_GET_ME
 };
 static COMIN_IN_HOT_HUNTRESS: Action = Action { name: named("Comin' in Hot!: Huntress"), ..presses::BA };

@@ -34,17 +34,6 @@ static BA2: Action = Action { after: &[&BA1, &HARMONIC_ALLEGRO], ..presses::BA2 
 // Basic 4 plays as what she last took up: the microphone by Basic 1 and her Intro, the drum by her plunge, else the strings.
 static MICROPHONE: Effect = Effect { name: "Ciaccona: Microphone", rows: rows(&[buff(1407100102)]), ..BUFF };
 static DRUM: Effect = Effect { name: "Ciaccona: Drum", rows: rows(&[buff(1407100101)]), ..BUFF };
-const TAKES_MICROPHONE: Change = Change {
-    when: Trigger::Action(&[&BA1, &ROAMING_WITH_THE_WIND]),
-    takes: &[own(&DRUM)],
-    gives: &[own(&MICROPHONE)],
-    ..CHANGE
-};
-const TAKES_DRUM: Change =
-    Change { when: Trigger::Action(&[&MA2]), takes: &[own(&MICROPHONE)], gives: &[own(&DRUM)], ..CHANGE };
-const TAKES_STRINGS: Change =
-    Change { when: Trigger::Action(&[&DC, &HARMONIC_ALLEGRO]), takes: &[own(&MICROPHONE), own(&DRUM)], ..CHANGE };
-
 // Her Vision's aura gives the bonus with its first tick.
 const fn solo_concert<const AURA: i32>() -> Bullet {
     Bullet {
@@ -246,8 +235,6 @@ static S6: Effect = pieces::S6;
 pub static CIACCONA_RESONATOR: Resonator = Resonator {
     effect: Effect {
         name: "Ciaccona",
-        at_cast: &[TAKES_MICROPHONE, TAKES_DRUM, TAKES_STRINGS],
-        at_end: &[Change { when: Trigger::Action(&[&BA4]), takes: &[own(&MICROPHONE), own(&DRUM)], ..CHANGE }],
         on_cast: Some(|f| {
             let pressed = f.press.input != Input::None && !f.press.swap_out && !f.triggered;
             if pressed && !f.runs_any(CADENZAS) {

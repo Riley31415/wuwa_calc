@@ -17,6 +17,7 @@ presses!(
     tag(1039422942): Need::Least(Forte1, 2.0),
     tag(1896584801): never,
     forte2: Forte2,
+    tag(-692814213): own,
     ..SIGRIKA_ACTION
 );
 pieces!(1412);
@@ -143,22 +144,12 @@ static BA4: Action = Action {
     ..presses::BA4
 };
 
-static RUNES_SPENT: Effect = Effect {
-    rows: rows(&[tag(-692814213)]),
-    duration: Duration::Frames(30),
-    lost_at_cast: Trigger::If(|f| f.press.cast.is_dodge() || f.casting(Cast::TuneBreak)),
-    ..BUFF
-};
-const SPENDS_RUNES: Effect = Effect { at_cast: &[Change { gives: &[own(&RUNES_SPENT)], ..CHANGE }], ..BUFF };
-const fn spends_runes(of: Action) -> Action {
-    Action { effect: SPENDS_RUNES, ..of }
-}
-static ELUCIDATED: Action = Action { bullets: GAINS_TRUST, ..spends_runes(presses::ELUCIDATED) };
-static DECIPHER_COUNTER: Action = Action { bullets: GAINS_TRUST, ..spends_runes(presses::DECIPHER) };
+static ELUCIDATED: Action = Action { bullets: GAINS_TRUST, ..presses::ELUCIDATED };
+static DECIPHER_COUNTER: Action = Action { bullets: GAINS_TRUST, ..presses::DECIPHER };
 
 static BIG_BOOMY_BOOM: Action =
-    Action { ways: &[&SOLISKIN_TO_THE_AID], bullets: GAINS_ANSWER, ..spends_runes(presses::BIG_BOOMY_BOOM) };
-static SOLISKIN_TO_THE_AID: Action = Action { bullets: GAINS_ANSWER, ..spends_runes(presses::SOLISKIN_TO_THE_AID) };
+    Action { ways: &[&SOLISKIN_TO_THE_AID], bullets: GAINS_ANSWER, ..presses::BIG_BOOMY_BOOM };
+static SOLISKIN_TO_THE_AID: Action = Action { bullets: GAINS_ANSWER, ..presses::SOLISKIN_TO_THE_AID };
 
 const RUNIC: Action = Action {
     node: Node::Forte,

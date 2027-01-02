@@ -40,20 +40,6 @@ static ELECTROMAGNETIC_BLAST: Action = Action {
     ..ACTION
 };
 
-const MARKED: Trigger = Trigger::Any(&[Trigger::Enemy(&SINNERS_MARK), Trigger::Enemy(&PUNISHMENT_MARK)]);
-static CHAMELEON_CIPHER: Action = Action {
-    effect: Effect {
-        at_cast: &[Change {
-            when: MARKED,
-            at: 31,
-            takes: &[enemy(&SINNERS_MARK)],
-            gives: &[enemy(&PUNISHMENT_MARK)],
-            ..CHANGE
-        }],
-        ..BUFF
-    },
-    ..presses::CHAMELEON_CIPHER
-};
 static JUDGMENT_STRIKE: Action = Action {
     name: named("Forte - Judgment Strike"),
     node: Node::Forte,
@@ -84,6 +70,7 @@ static PUNISHMENT_MARK: Effect = Effect {
     name: "Yinlin: Punishment Mark",
     rows: rows(&[buff(1302101060)]),
     duration: B1302.lasts(1302101060),
+    replaces: &[&SINNERS_MARK],
     ..BUFF
 };
 static JUDGING: Effect = Effect {

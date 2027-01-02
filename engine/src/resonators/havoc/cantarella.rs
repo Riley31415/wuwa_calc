@@ -48,7 +48,7 @@ static BA3: Action =
 const ENTERS_MIRAGE: Change = Change { when: Trigger::Not(&Trigger::Held(&MIRAGE)), gives: &[own(&MIRAGE)], ..CHANGE };
 static DELUSIVE_DIVE: Action = Action {
     bullets: &[Bullet {
-        at: At::Frame(22),
+        at: At::Frame(25),
         element: NONE,
         kind: NONE,
         subtype: NONE,
